@@ -68,12 +68,13 @@ class BlankRegistry {
 
 // Dynamic BlankWidget that adapts to theme with keyboard navigation
 class BlankWidget extends WidgetType {
-  constructor(placeholder, isDark = true, onFillBlankChange = null, blankRegistry = null) {
+  constructor(placeholder, isDark = true, onFillBlankChange = null, blankRegistry = null, totalBlanks = 0) {
     super()
     this.placeholder = placeholder
     this.isDark = isDark
     this.onFillBlankChange = onFillBlankChange
     this.blankRegistry = blankRegistry
+    this.totalBlanks = totalBlanks
     this.inputElement = null
     this.eventListeners = []
   }
@@ -96,9 +97,12 @@ class BlankWidget extends WidgetType {
     const blankId = this.placeholder.replace("BLANK_", "")
     input.dataset.blankId = blankId
 
-    // ✅ ARIA attributes for accessibility
+    // ✅ ARIA attributes for accessibility (WCAG 2.1.1 Level A compliance)
     input.setAttribute('role', 'textbox')
-    input.setAttribute('aria-label', `Fill in blank ${blankId}`)
+    const ariaLabel = this.totalBlanks > 0
+      ? `Fill in blank ${blankId} of ${this.totalBlanks}`
+      : `Fill in blank ${blankId}`
+    input.setAttribute('aria-label', ariaLabel)
     input.setAttribute('aria-required', 'true')
     input.setAttribute('aria-describedby', 'blank-instructions')
 
@@ -304,18 +308,18 @@ class BlankWidget extends WidgetType {
 }
 
 // Dynamic matcher that adapts to theme with BlankRegistry
-const createBlankMatcher = (isDark, onFillBlankChange, blankRegistry) => new MatchDecorator({
+const createBlankMatcher = (isDark, onFillBlankChange, blankRegistry, totalBlanks) => new MatchDecorator({
   // Match pattern like {{BLANK_1}} where 1 is any number
   regexp: /\{\{BLANK_(\d+)\}\}/g,
   decoration: match => Decoration.replace({
-    widget: new BlankWidget(`BLANK_${match[1]}`, isDark, onFillBlankChange, blankRegistry),
+    widget: new BlankWidget(`BLANK_${match[1]}`, isDark, onFillBlankChange, blankRegistry, totalBlanks),
     inclusive: false
   })
 })
 
 // Dynamic ViewPlugin that adapts to theme with BlankRegistry
-const createBlankPlugin = (isDark, onFillBlankChange, blankRegistry) => {
-  const matcher = createBlankMatcher(isDark, onFillBlankChange, blankRegistry)
+const createBlankPlugin = (isDark, onFillBlankChange, blankRegistry, totalBlanks) => {
+  const matcher = createBlankMatcher(isDark, onFillBlankChange, blankRegistry, totalBlanks)
   
   return ViewPlugin.fromClass(class {
     constructor(view) {
@@ -396,8 +400,12 @@ const InteractiveCodeEditor = ({
 
   // Memoize extensions to avoid recreating on every render
   const extensions = useMemo(() => {
+    // Calculate total blanks from template for ARIA labels
+    const blankMatches = value.match(/\{\{BLANK_\d+\}\}/g) || []
+    const totalBlanks = blankMatches.length
+
     // Create theme-responsive blank plugin with BlankRegistry
-    const blankPlugin = createBlankPlugin(isDark, onFillBlankChange, blankRegistryRef.current)
+    const blankPlugin = createBlankPlugin(isDark, onFillBlankChange, blankRegistryRef.current, totalBlanks)
     
     // Additional theme overrides to ensure proper theming
     const customTheme = EditorView.theme({
@@ -434,7 +442,7 @@ const InteractiveCodeEditor = ({
       blankPlugin, // Our blank widget plugin
       EditorView.editable.of(false) // Template is READ-ONLY
     ].filter(Boolean)
-  }, [language, isDark, languageExtensions, onFillBlankChange])
+  }, [language, isDark, languageExtensions, onFillBlankChange, value])
 
   return (
     <div className={`interactive-code-editor ${className}`}>
