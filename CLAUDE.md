@@ -165,6 +165,257 @@ docker-compose logs -f code-executor       # View logs
 
 ## Critical Development Patterns
 
+### Type Hint Standards
+
+**All Python code MUST include type hints** for functions, methods, and class attributes following PEP 484.
+
+#### Type Checking Configuration
+- **mypy** is configured in `mypy.ini` with Django plugin support
+- **Pre-commit hook** runs mypy automatically on `apps/` directory
+- **Target**: 90%+ type hint coverage across codebase
+
+#### Standard Type Hint Patterns
+
+**ViewSets and API Methods:**
+```python
+from typing import Any, Optional, Dict, List
+from django.db.models import QuerySet
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.serializers import Serializer
+
+class CourseViewSet(viewsets.ModelViewSet):
+    queryset = Course.objects.all()
+    serializer_class = CourseSerializer
+
+    def get_queryset(self) -> QuerySet[Course]:
+        """Get optimized queryset with annotations."""
+        return Course.objects.select_related('instructor').prefetch_related('lessons')
+
+    def perform_create(self, serializer: Serializer) -> None:
+        """Save course with current user as instructor."""
+        serializer.save(instructor=self.request.user)
+
+    @action(detail=True, methods=['post'])
+    def enroll(self, request: Request, pk: Optional[int] = None) -> Response:
+        """Enroll authenticated user in course."""
+        course: Course = self.get_object()
+        # Implementation...
+        return Response({'message': 'Enrolled successfully'}, status=status.HTTP_201_CREATED)
+```
+
+**Repository Pattern:**
+```python
+from typing import List, Optional, TypeVar, Generic
+from django.db.models import Model, QuerySet
+
+T = TypeVar('T', bound=Model)
+
+class BaseRepository(Generic[T]):
+    """Base repository with type-safe operations."""
+
+    def __init__(self, model: type[T]) -> None:
+        self.model = model
+
+    def get_by_id(self, id: int) -> Optional[T]:
+        """Get single object by primary key."""
+        try:
+            return self.model.objects.get(pk=id)
+        except self.model.DoesNotExist:
+            return None
+
+    def filter(self, **kwargs: Any) -> QuerySet[T]:
+        """Filter queryset by keyword arguments."""
+        return self.model.objects.filter(**kwargs)
+
+    def all(self) -> QuerySet[T]:
+        """Get all objects."""
+        return self.model.objects.all()
+```
+
+**Service Classes:**
+```python
+from typing import Dict, Any, Optional, List
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
+
+class ForumStatisticsService:
+    """Service for calculating forum statistics."""
+
+    def __init__(
+        self,
+        user_repo: UserRepository,
+        topic_repo: TopicRepository,
+        cache: BaseCache
+    ) -> None:
+        """Initialize with injected dependencies."""
+        self.user_repo = user_repo
+        self.topic_repo = topic_repo
+        self.cache = cache
+
+    def get_forum_statistics(self) -> Dict[str, Any]:
+        """Get overall forum statistics."""
+        return {
+            'total_users': self.user_repo.count_active_users(),
+            'total_topics': self.topic_repo.count_approved(),
+            'online_users': self.user_repo.count_online_users()
+        }
+
+    def get_user_stats(self, user: User) -> Dict[str, int]:
+        """Get statistics for specific user."""
+        return {
+            'post_count': user.posts.count(),
+            'topic_count': user.topics.count()
+        }
+```
+
+**Model Methods:**
+```python
+from typing import Optional, List
+from django.db import models
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
+
+class Course(models.Model):
+    title = models.CharField(max_length=200)
+    instructor = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    def is_user_enrolled(self, user: User) -> bool:
+        """Check if user is enrolled in course."""
+        return self.enrollments.filter(user=user, status='active').exists()
+
+    def get_user_progress(self, user: User) -> Optional[int]:
+        """Get user's progress percentage (0-100) or None if not enrolled."""
+        try:
+            enrollment = self.enrollments.get(user=user)
+            return enrollment.progress_percentage
+        except CourseEnrollment.DoesNotExist:
+            return None
+
+    def get_active_students(self) -> List[User]:
+        """Get list of actively enrolled students."""
+        return list(
+            User.objects.filter(
+                enrollments__course=self,
+                enrollments__status='active'
+            ).distinct()
+        )
+```
+
+#### Common Type Imports
+```python
+# Essential type imports for Django/DRF projects
+from typing import (
+    Any,              # Use sparingly, prefer specific types
+    Optional,         # For nullable values: Optional[str] = str | None
+    Dict,             # Dict[str, Any] for JSON-like data
+    List,             # List[User] for lists of objects
+    Tuple,            # Tuple[int, str] for fixed-size tuples
+    Union,            # Union[str, int] for multiple types
+    TYPE_CHECKING,    # For circular import prevention
+    TypeVar,          # For generic types
+    Generic,          # For generic classes
+    Callable,         # For function types
+)
+
+from django.db.models import QuerySet, Model
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.serializers import Serializer
+```
+
+#### Type Hint Best Practices
+
+1. **Always annotate function signatures:**
+   ```python
+   # ✅ Good
+   def calculate_score(submission: Submission) -> int:
+       return (submission.passed_tests / submission.total_tests) * 100
+
+   # ❌ Bad
+   def calculate_score(submission):
+       return (submission.passed_tests / submission.total_tests) * 100
+   ```
+
+2. **Use Optional for nullable values:**
+   ```python
+   # ✅ Good
+   def get_user_by_email(email: str) -> Optional[User]:
+       try:
+           return User.objects.get(email=email)
+       except User.DoesNotExist:
+           return None
+
+   # ❌ Bad
+   def get_user_by_email(email: str) -> User:  # Could return None!
+       try:
+           return User.objects.get(email=email)
+       except User.DoesNotExist:
+           return None
+   ```
+
+3. **Specify QuerySet generic types:**
+   ```python
+   # ✅ Good
+   def get_active_courses(self) -> QuerySet[Course]:
+       return Course.objects.filter(is_active=True)
+
+   # ❌ Bad
+   def get_active_courses(self) -> QuerySet:
+       return Course.objects.filter(is_active=True)
+   ```
+
+4. **Use TYPE_CHECKING for circular imports:**
+   ```python
+   from __future__ import annotations
+   from typing import TYPE_CHECKING
+
+   if TYPE_CHECKING:
+       from apps.learning.models import Course
+
+   class CourseService:
+       def get_course(self, id: int) -> Optional[Course]:
+           # Implementation...
+   ```
+
+#### Running Type Checks
+
+```bash
+# Check all apps
+mypy apps/ --config-file=mypy.ini
+
+# Check specific app
+mypy apps/api --config-file=mypy.ini
+
+# Check specific file
+mypy apps/api/viewsets/learning.py --config-file=mypy.ini
+
+# Install missing type stubs
+mypy --install-types apps/
+
+# Generate HTML coverage report
+mypy --html-report mypy-report apps/
+# Open mypy-report/index.html to view coverage
+```
+
+#### Pre-commit Hook
+
+The `.pre-commit-config.yaml` automatically runs mypy on staged files:
+
+```bash
+# Install pre-commit hooks (one-time)
+pip install pre-commit
+pre-commit install
+
+# Run manually on all files
+pre-commit run --all-files
+
+# Run only mypy
+pre-commit run mypy --all-files
+```
+
 ### Exercise Development
 ```javascript
 // Fill-in-blank template format
