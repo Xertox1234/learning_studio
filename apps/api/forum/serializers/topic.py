@@ -9,7 +9,7 @@ from .forum import ForumSerializer
 
 class TopicSerializer(serializers.ModelSerializer):
     """Basic topic serializer."""
-    poster = UserSerializer(read_only=True)
+    poster = serializers.SerializerMethodField()
     forum = ForumSerializer(read_only=True)
     is_locked = serializers.SerializerMethodField()
 
@@ -30,6 +30,28 @@ class TopicSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    def get_poster(self, obj):
+        """
+        Get poster information with fallback for deleted users.
+
+        Flow:
+        1. If poster FK exists → return full user data
+        2. If poster is None but poster_username exists → return cached username (deleted user)
+        3. Otherwise → return None (anonymous topic)
+        """
+        if obj.poster:
+            return UserSerializer(obj.poster, context=self.context).data
+        elif obj.poster_username:
+            # Deleted user - return minimal info with cached username
+            return {
+                'id': None,
+                'username': obj.poster_username,
+                'avatar': None,
+                'trust_level': {'level': 0, 'name': 'Deleted User', 'can_moderate': False},
+                'is_staff': False,
+            }
+        return None
+
     def get_is_locked(self, obj):
         """Check if topic is locked."""
         return obj.status == Topic.TOPIC_LOCKED
@@ -37,7 +59,7 @@ class TopicSerializer(serializers.ModelSerializer):
 
 class TopicListSerializer(serializers.ModelSerializer):
     """Serializer for topic lists with statistics."""
-    poster = UserSerializer(read_only=True)
+    poster = serializers.SerializerMethodField()
     last_post_info = serializers.SerializerMethodField()
     stats = serializers.SerializerMethodField()
     is_pinned = serializers.SerializerMethodField()
@@ -64,12 +86,40 @@ class TopicListSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    def get_poster(self, obj):
+        """Get poster information with fallback for deleted users."""
+        if obj.poster:
+            return UserSerializer(obj.poster, context=self.context).data
+        elif obj.poster_username:
+            return {
+                'id': None,
+                'username': obj.poster_username,
+                'avatar': None,
+                'trust_level': {'level': 0, 'name': 'Deleted User', 'can_moderate': False},
+                'is_staff': False,
+            }
+        return None
+
     def get_last_post_info(self, obj):
         """Get information about the last post in this topic."""
         if obj.last_post:
+            # Get poster info with fallback for deleted users
+            poster_data = None
+            if obj.last_post.poster:
+                poster_data = UserSerializer(obj.last_post.poster, context=self.context).data
+            elif obj.last_post.username:
+                # Deleted user - use cached username from Post model
+                poster_data = {
+                    'id': None,
+                    'username': obj.last_post.username,
+                    'avatar': None,
+                    'trust_level': {'level': 0, 'name': 'Deleted User', 'can_moderate': False},
+                    'is_staff': False,
+                }
+
             return {
                 'id': obj.last_post.id,
-                'poster': UserSerializer(obj.last_post.poster).data,
+                'poster': poster_data,
                 'created': obj.last_post.created,
             }
         return None
@@ -100,7 +150,7 @@ class TopicListSerializer(serializers.ModelSerializer):
 
 class TopicDetailSerializer(serializers.ModelSerializer):
     """Detailed topic serializer with all fields and relationships."""
-    poster = UserSerializer(read_only=True)
+    poster = serializers.SerializerMethodField()
     forum = ForumSerializer(read_only=True)
     subscribers = serializers.SerializerMethodField()
     is_subscribed = serializers.SerializerMethodField()
@@ -129,6 +179,20 @@ class TopicDetailSerializer(serializers.ModelSerializer):
             'permissions',
         ]
         read_only_fields = fields
+
+    def get_poster(self, obj):
+        """Get poster information with fallback for deleted users."""
+        if obj.poster:
+            return UserSerializer(obj.poster, context=self.context).data
+        elif obj.poster_username:
+            return {
+                'id': None,
+                'username': obj.poster_username,
+                'avatar': None,
+                'trust_level': {'level': 0, 'name': 'Deleted User', 'can_moderate': False},
+                'is_staff': False,
+            }
+        return None
 
     def get_subscribers(self, obj):
         """Get count of users subscribed to this topic."""

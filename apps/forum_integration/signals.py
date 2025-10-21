@@ -9,7 +9,8 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
-from machina.apps.forum_conversation.models import Topic, Post
+# Import from custom forum_conversation app (not machina)
+from apps.forum_conversation.models import Topic, Post
 from .middleware import ForumActivityTracker
 from .models import TrustLevel
 from apps.api.services.container import container
@@ -67,6 +68,10 @@ def track_post_creation(sender, instance, created, **kwargs):
     """
     Track when users create new posts and broadcast real-time updates
     """
+    # Guard against non-Post models (migrations, etc.)
+    if not hasattr(instance, 'poster'):
+        return
+
     if created and instance.poster:
         ForumActivityTracker.track_post_created(instance.poster, instance)
         
@@ -157,6 +162,10 @@ def track_topic_creation(sender, instance, created, **kwargs):
     """
     Track when users create new topics and broadcast real-time updates
     """
+    # Guard against non-Topic models (migrations, etc.)
+    if not hasattr(instance, 'poster'):
+        return
+
     if created and instance.poster:
         ForumActivityTracker.track_topic_created(instance.poster, instance)
         
@@ -250,6 +259,10 @@ def broadcast_post_deletion(sender, instance, **kwargs):
     """
     Broadcast post deletion before it's removed from database
     """
+    # Guard against non-Post models
+    if not hasattr(instance, 'topic'):
+        return
+
     if instance.topic and instance.topic.id:
         topic_group = f'topic_{instance.topic.id}'
         broadcast_to_channel(topic_group, 'post_deleted', {
@@ -266,6 +279,10 @@ def handle_post_deletion(sender, instance, **kwargs):
     Note: In a production system, you might want to keep the metrics
     and just mark posts as deleted rather than decrementing counts
     """
+    # Guard against non-Post models
+    if not hasattr(instance, 'poster'):
+        return
+
     if instance.poster:
         try:
             trust_level = TrustLevel.objects.get(user=instance.poster)
@@ -281,6 +298,10 @@ def handle_topic_deletion(sender, instance, **kwargs):
     """
     Handle topic deletion by updating user metrics
     """
+    # Guard against non-Topic models
+    if not hasattr(instance, 'poster'):
+        return
+
     if instance.poster:
         try:
             trust_level = TrustLevel.objects.get(user=instance.poster)

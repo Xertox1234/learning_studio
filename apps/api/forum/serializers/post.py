@@ -8,7 +8,7 @@ from .user import UserSerializer
 
 class PostSerializer(serializers.ModelSerializer):
     """Basic post serializer."""
-    poster = UserSerializer(read_only=True)
+    poster = serializers.SerializerMethodField()
 
     class Meta:
         model = Post
@@ -22,10 +22,39 @@ class PostSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    def get_poster(self, obj):
+        """
+        Get poster information with fallback for deleted users.
+
+        Flow:
+        1. If poster FK exists → return full user data
+        2. If poster is None but username exists → return cached username (deleted user)
+        3. Otherwise → return anonymous user info
+        """
+        if obj.poster:
+            return UserSerializer(obj.poster, context=self.context).data
+        elif obj.username:
+            # Deleted user - return minimal info with cached username
+            return {
+                'id': None,
+                'username': obj.username,
+                'avatar': None,
+                'trust_level': {'level': 0, 'name': 'Deleted User', 'can_moderate': False},
+                'is_staff': False,
+            }
+        # Anonymous post
+        return {
+            'id': None,
+            'username': 'Anonymous',
+            'avatar': None,
+            'trust_level': {'level': 0, 'name': 'Anonymous', 'can_moderate': False},
+            'is_staff': False,
+        }
+
 
 class PostListSerializer(serializers.ModelSerializer):
     """Serializer for post lists with user info."""
-    poster = UserSerializer(read_only=True)
+    poster = serializers.SerializerMethodField()
     is_topic_head = serializers.SerializerMethodField()
     permissions = serializers.SerializerMethodField()
 
@@ -43,6 +72,26 @@ class PostListSerializer(serializers.ModelSerializer):
             'permissions',
         ]
         read_only_fields = ['id', 'created', 'updated', 'approved', 'position', 'is_topic_head']
+
+    def get_poster(self, obj):
+        """Get poster information with fallback for deleted users."""
+        if obj.poster:
+            return UserSerializer(obj.poster, context=self.context).data
+        elif obj.username:
+            return {
+                'id': None,
+                'username': obj.username,
+                'avatar': None,
+                'trust_level': {'level': 0, 'name': 'Deleted User', 'can_moderate': False},
+                'is_staff': False,
+            }
+        return {
+            'id': None,
+            'username': 'Anonymous',
+            'avatar': None,
+            'trust_level': {'level': 0, 'name': 'Anonymous', 'can_moderate': False},
+            'is_staff': False,
+        }
 
     def get_is_topic_head(self, obj):
         """Check if this is the first post in the topic."""
@@ -73,7 +122,7 @@ class PostListSerializer(serializers.ModelSerializer):
 
 class PostDetailSerializer(serializers.ModelSerializer):
     """Detailed post serializer with all information."""
-    poster = UserSerializer(read_only=True)
+    poster = serializers.SerializerMethodField()
     topic_info = serializers.SerializerMethodField()
     permissions = serializers.SerializerMethodField()
     edit_history = serializers.SerializerMethodField()
@@ -93,6 +142,26 @@ class PostDetailSerializer(serializers.ModelSerializer):
             'edit_history',
         ]
         read_only_fields = fields
+
+    def get_poster(self, obj):
+        """Get poster information with fallback for deleted users."""
+        if obj.poster:
+            return UserSerializer(obj.poster, context=self.context).data
+        elif obj.username:
+            return {
+                'id': None,
+                'username': obj.username,
+                'avatar': None,
+                'trust_level': {'level': 0, 'name': 'Deleted User', 'can_moderate': False},
+                'is_staff': False,
+            }
+        return {
+            'id': None,
+            'username': 'Anonymous',
+            'avatar': None,
+            'trust_level': {'level': 0, 'name': 'Anonymous', 'can_moderate': False},
+            'is_staff': False,
+        }
 
     def get_topic_info(self, obj):
         """Get topic information for this post."""

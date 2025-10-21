@@ -85,6 +85,12 @@ class Post(AbstractPost):
         app_label = 'forum_conversation'
 
 
-# CRITICAL: Import machina models AFTER custom models
-# This ensures our custom models are loaded instead of the defaults
-from machina.apps.forum_conversation.models import *  # noqa: F401, F403, E402
+# CRITICAL: Don't import Topic/Post from machina - we've overridden them
+# Import only the other machina models to avoid conflicts
+from machina.apps.forum_conversation.models import (
+    AbstractTopic,
+    AbstractPost,
+    # Don't import Topic or Post - we define them above
+)
+# Re-export our custom models for django-machina compatibility
+__all__ = ['Topic', 'Post', 'AbstractTopic', 'AbstractPost']

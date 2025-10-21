@@ -8,10 +8,8 @@ be displayed even after a user deletes their account.
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
-from .models import Topic, Post
 
-
-@receiver(pre_save, sender=Topic)
+@receiver(pre_save)
 def cache_topic_poster_username(sender, instance, **kwargs):
     """
     Cache poster username before saving Topic.
@@ -24,13 +22,21 @@ def cache_topic_poster_username(sender, instance, **kwargs):
     2. If poster FK is NULL and poster_username exists → preserve cached value
     3. If both NULL → leave empty (anonymous topic)
     """
+    # Only process Topic instances
+    if sender.__name__ != 'Topic':
+        return
+
+    # Check if instance has the required attributes
+    if not hasattr(instance, 'poster') or not hasattr(instance, 'poster_username'):
+        return
+
     if instance.poster and not instance.poster_username:
         # Cache the username from the poster
         instance.poster_username = instance.poster.username
     # If poster is None but poster_username exists, preserve it (deleted user)
 
 
-@receiver(pre_save, sender=Post)
+@receiver(pre_save)
 def cache_post_poster_username(sender, instance, **kwargs):
     """
     Cache poster username before saving Post.
@@ -42,6 +48,14 @@ def cache_post_poster_username(sender, instance, **kwargs):
     2. If poster FK is NULL and username exists → preserve cached value
     3. If both NULL → leave empty (will use anonymous_key if set)
     """
+    # Only process Post instances
+    if sender.__name__ != 'Post':
+        return
+
+    # Check if instance has the required attributes
+    if not hasattr(instance, 'poster') or not hasattr(instance, 'username'):
+        return
+
     if instance.poster and not instance.username:
         # Cache the username from the poster
         instance.username = instance.poster.username

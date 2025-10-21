@@ -65,10 +65,24 @@ class ForumListSerializer(serializers.ModelSerializer):
         ).order_by('-last_post_on').first()
 
         if latest_topic and latest_topic.last_post:
+            # Get author info with fallback for deleted users
+            author_data = None
+            if latest_topic.last_post.poster:
+                author_data = UserSerializer(latest_topic.last_post.poster, context=self.context).data
+            elif latest_topic.last_post.username:
+                # Deleted user - use cached username
+                author_data = {
+                    'id': None,
+                    'username': latest_topic.last_post.username,
+                    'avatar': None,
+                    'trust_level': {'level': 0, 'name': 'Deleted User', 'can_moderate': False},
+                    'is_staff': False,
+                }
+
             return {
                 'id': latest_topic.last_post.id,
                 'title': latest_topic.subject,
-                'author': UserSerializer(latest_topic.last_post.poster).data,
+                'author': author_data,
                 'created_at': latest_topic.last_post_on.isoformat() if latest_topic.last_post_on else None,
             }
         return None
