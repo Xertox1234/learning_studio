@@ -4,9 +4,13 @@ paths:
   - "apps/api/views/wagtail.py"
   - "apps/api/urls.py"
   - "frontend/src/components/code-editor/**"
+  - "frontend/src/pages/WagtailExercisePage.jsx"
+  - "frontend/src/pages/StepBasedExercisePage.jsx"
 ---
 
 # Wagtail pages and exercises
 
 - **Where things are.** Every page model is in `apps/blog/models.py`, courses, lessons and exercises included. React reads them through the function views in `apps/api/views/wagtail.py`, which look pages up by slug (Django models elsewhere in the API use ids); routes are in `apps/api/urls.py`. A new page type needs a view and a route there before React can see it.
 - **Exercises.** Fill-in-the-blank templates mark blanks as `{{BLANK_1}}`, `{{BLANK_2}}`, and solutions are a JSON object keyed by blank number. Hints carry `triggerTime` and `triggerAttempts`. The editor widget is `BlankWidget` in `frontend/src/components/code-editor/InteractiveCodeEditor.jsx`.
+- **What React renders.** `/exercises/<slug>` shows every `ExercisePage` as a fill-in-the-blank (`FillInBlankExercise.jsx`), whatever its `exercise_type`; code steps and quizzes are rendered only by `StepBasedExercisePage` at `/step-exercises/<slug>`. Answers are checked in the browser, so `solutions` is public.
+- **New exercise content.** Use the `create-exercise` skill: it holds the data rules the pages impose and a script that checks a spec and creates the page. Do not run the seed commands in `apps/blog/management/commands/` against a database with content; some delete exercises.
