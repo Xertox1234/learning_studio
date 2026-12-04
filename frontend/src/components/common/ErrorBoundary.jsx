@@ -26,30 +26,10 @@ class ErrorBoundary extends React.Component {
       errorInfo: errorInfo,
       eventId: this.generateEventId()
     })
-    
-    // Report to error monitoring service (e.g., Sentry)
-    if (import.meta.env.PROD) {
-      this.reportError(error, errorInfo)
-    }
   }
 
   generateEventId = () => {
     return `err_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
-  }
-
-  reportError = (error, errorInfo) => {
-    // Integration with error reporting service
-    // Example: Sentry, LogRocket, or custom endpoint
-    // There is no reporting service or endpoint yet (the POST that used to
-    // be here went to a route that does not exist). Log it so it is at least
-    // visible in the browser console.
-    console.error('Unhandled UI error', {
-      name: error.name,
-      message: error.message,
-      componentStack: errorInfo?.componentStack,
-      eventId: this.state.eventId,
-      url: window.location.href,
-    })
   }
 
   handleRetry = () => {

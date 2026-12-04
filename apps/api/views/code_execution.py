@@ -427,11 +427,12 @@ class AIAssistanceView(APIView):
                 return Response(response_serializer.data)
                 
             except Exception as e:
+                logger.error(f"AI assistance error ({assistance_type}): {e}")
                 response_serializer = AIAssistanceResponseSerializer({
                     'assistance_type': assistance_type,
                     'response': '',
                     'success': False,
-                    'error_message': str(e)
+                    'error_message': 'The assistant could not answer. Please try again.'
                 })
                 return Response(
                     response_serializer.data,
@@ -458,6 +459,9 @@ class AIAssistanceView(APIView):
             # Parse context for contextual chat
             try:
                 context_data = json.loads(context) if context else {}
+                # Valid JSON that is not an object (a list, a number).
+                if not isinstance(context_data, dict):
+                    context_data = {}
                 exercise_context = context_data.get('exercise', {})
                 student_code = context_data.get('student_code', '')
                 conversation_history = context_data.get('conversation_history', [])
@@ -475,6 +479,9 @@ class AIAssistanceView(APIView):
             # Parse context for struggle analysis
             try:
                 context_data = json.loads(context) if context else {}
+                # Valid JSON that is not an object (a list, a number).
+                if not isinstance(context_data, dict):
+                    context_data = {}
                 time_spent = context_data.get('time_spent', 0)
                 wrong_attempts = context_data.get('wrong_attempts', 0)
                 code_attempts = context_data.get('code_attempts', [])

@@ -1,7 +1,6 @@
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.conf import settings
-from django.views.generic import TemplateView
 import os
 import json
 
@@ -20,25 +19,27 @@ def react_app_view(request, path=''):
             'path': path,
         }
         return render(request, 'frontend/dev_proxy.html', context)
-    else:
-        # Production: Serve built React app from static/react/
-        # The index.html references assets with absolute paths
-        react_html_path = os.path.join(settings.BASE_DIR, 'static', 'react', 'index.html')
+    return built_react_app()
 
-        if os.path.exists(react_html_path):
-            with open(react_html_path, 'r', encoding='utf-8') as f:
-                html_content = f.read()
 
-            # Update asset paths to work with Django static files
-            html_content = html_content.replace('="/assets/', f'="{settings.STATIC_URL}react/assets/')
-            html_content = html_content.replace("='/assets/", f"='{settings.STATIC_URL}react/assets/")
+def built_react_app():
+    """The built React app from static/react/, with asset paths made static URLs."""
+    react_html_path = os.path.join(settings.BASE_DIR, 'static', 'react', 'index.html')
 
-            return HttpResponse(html_content, content_type='text/html')
-        else:
-            return HttpResponse(
-                '<h1>React App Not Built</h1><p>Please run: cd frontend && npm run build</p>',
-                status=503
-            )
+    if os.path.exists(react_html_path):
+        with open(react_html_path, 'r', encoding='utf-8') as f:
+            html_content = f.read()
+
+        # Update asset paths to work with Django static files
+        html_content = html_content.replace('="/assets/', f'="{settings.STATIC_URL}react/assets/')
+        html_content = html_content.replace("='/assets/", f"='{settings.STATIC_URL}react/assets/")
+
+        return HttpResponse(html_content, content_type='text/html')
+    return HttpResponse(
+        '<h1>React App Not Built</h1><p>Please run: cd frontend && npm run build</p>',
+        status=503
+    )
+
 
 def api_status_view(request):
     """
@@ -54,31 +55,20 @@ def api_status_view(request):
     )
 
 
-class ReactAuthView(TemplateView):
-    """
-    Serve React authentication pages (login/register).
-    """
-    template_name = 'auth/react_auth.html'
-    
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['page_type'] = 'auth'
-        return context
-
-
 def react_login_view(request):
     """
-    Serve the React login page: the same app as every other route.
+    Serve the React login page from the built app, in development too: the
+    development redirect to the Vite server would drop the query string and
+    assumes port 3000.
 
-    It used to render auth/react_auth.html, which loads the webpack bundle
-    in static/js/dist. That bundle was last built in 2025 and knows nothing
-    of later changes to the API (it sends no CSRF token, for one).
+    It used to render its own template with a separate webpack build of the
+    app, which was last built in 2025 and sent no CSRF token. Both are gone.
     """
-    return react_app_view(request, 'login')
+    return built_react_app()
 
 
 def react_register_view(request):
     """
     Serve the React register page: the same app as every other route.
     """
-    return react_app_view(request, 'register')
+    return built_react_app()

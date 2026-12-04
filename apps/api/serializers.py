@@ -791,7 +791,13 @@ class AIAssistanceRequestSerializer(serializers.Serializer):
         ('error_help', 'Error Help'),
         ('hint_generation', 'Hint Generation'),
         ('code_review', 'Code Review'),
-        ('exercise_generation', 'Exercise Generation')
+        ('exercise_generation', 'Exercise Generation'),
+        # Handled by AIAssistanceView and sent by the React assistant, but
+        # missing here, so every such request was rejected with a 400.
+        ('contextual_chat', 'Contextual Chat'),
+        ('real_world_examples', 'Real World Examples'),
+        ('debugging_guidance', 'Debugging Guidance'),
+        ('struggle_analysis', 'Struggle Analysis'),
     ])
     content = serializers.CharField()
     context = serializers.CharField(required=False, default='')

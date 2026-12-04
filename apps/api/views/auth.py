@@ -23,7 +23,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
 from django.conf import settings
-from django.contrib.auth import authenticate
+from django.contrib.auth import authenticate, get_user_model
 
 
 class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -191,7 +191,19 @@ class CookieTokenRefreshView(TokenRefreshView):
             if hasattr(request.data, '_mutable'):
                 request.data._mutable = False
 
-        return super().post(request, *args, **kwargs)
+        try:
+            return super().post(request, *args, **kwargs)
+        except get_user_model().DoesNotExist:
+            # A valid refresh token whose user has since been deleted.
+            # simplejwt looks the user up without catching this, which was a
+            # 500. The session is over: answer 401 and drop both cookies.
+            response = Response(
+                {'detail': 'User not found', 'code': 'user_not_found'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+            response.delete_cookie(settings.SIMPLE_JWT['AUTH_COOKIE'], path=settings.SIMPLE_JWT['AUTH_COOKIE_PATH'])
+            response.delete_cookie(settings.SIMPLE_JWT['AUTH_COOKIE_REFRESH'], path=settings.SIMPLE_JWT['AUTH_COOKIE_PATH'])
+            return response
 
     def finalize_response(self, request, response, *args, **kwargs):
         if response.status_code == 200:

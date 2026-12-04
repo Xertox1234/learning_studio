@@ -164,6 +164,39 @@ class CodeExecutionEndpointTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
 
+class AIAssistanceRequestTests(TestCase):
+    """The request serializer accepts every type the view handles."""
+
+    def test_every_handled_assistance_type_is_accepted(self) -> None:
+        from apps.api.serializers import AIAssistanceRequestSerializer
+
+        for assistance_type in (
+            'code_explanation', 'error_help', 'hint_generation', 'code_review',
+            'exercise_generation', 'contextual_chat', 'real_world_examples',
+            'debugging_guidance', 'struggle_analysis',
+        ):
+            with self.subTest(assistance_type=assistance_type):
+                serializer = AIAssistanceRequestSerializer(
+                    data={'assistance_type': assistance_type, 'content': 'What is a list?'}
+                )
+                self.assertTrue(serializer.is_valid(), serializer.errors)
+
+    def test_context_that_is_json_but_not_an_object_is_not_a_500(self) -> None:
+        user = User.objects.create_user(
+            username='asker', email='asker@example.com', password='testpass123'
+        )
+        client = APIClient()
+        client.force_authenticate(user=user)
+        with patch('apps.api.views.code_execution.learning_ai') as ai:
+            ai.contextual_chat_response.return_value = 'A list holds items in order.'
+            response = client.post(
+                reverse('api:ai-assistance'),
+                {'assistance_type': 'contextual_chat', 'content': 'hi', 'context': '[1]'},
+                format='json',
+            )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+
 class RatelimitedOutsideDrfTests(TestCase):
     """The 429 for a Ratelimited that is raised outside a DRF view."""
 
@@ -251,6 +284,14 @@ class CodeExecutionCsrfTests(TestCase):
             reverse('api:execute-code'), {'code': 'print(1)'}, format='json'
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_refresh_for_a_deleted_user_is_a_401_not_a_500(self) -> None:
+        self.log_in_by_jwt_cookie()
+        self.user.delete()
+        response = self.client.post(reverse('api:auth-refresh'), {}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        for name in ('access_token', 'refresh_token'):
+            self.assertEqual(response.cookies[name].value, '')
 
     def test_api_response_issues_the_csrf_cookie_to_a_signed_out_visitor(self) -> None:
         client = APIClient()

@@ -3,8 +3,7 @@ const path = require('path');
 module.exports = {
   entry: {
     'codemirror-enhanced': './static/js/codemirror6-enhanced.js',
-    'codemirror-themes': './static/js/codemirror-themes.js',
-    'react-app': './frontend/src/main.jsx'
+    'codemirror-themes': './static/js/codemirror-themes.js'
   },
   output: {
     filename: '[name].bundle.js',

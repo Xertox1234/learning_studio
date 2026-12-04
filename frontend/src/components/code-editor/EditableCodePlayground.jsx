@@ -125,13 +125,17 @@ const EditableCodePlayground = ({
       // request comes back as success: false with the reason in `error`.
       const result = await runCode(code, currentLanguage)
 
-      if (result.success) {
-        setOutput(result.output || '(no output)')
-      } else {
-        setOutput(result.error ? `Error: ${result.error}` : result.output || 'The code did not run.')
-      }
+      // Keep what the program printed before it failed.
+      const shown = [result.output, result.error && `Error: ${result.error}`]
+        .filter(Boolean)
+        .join('\n')
+      setOutput(shown || (result.success ? '(no output)' : 'The code did not run.'))
 
-      onExecute(code, result)
+      try {
+        onExecute(code, result)
+      } catch (callbackError) {
+        console.error('onExecute handler failed:', callbackError)
+      }
     } finally {
       setIsRunning(false)
     }

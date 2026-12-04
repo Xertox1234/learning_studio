@@ -36,7 +36,11 @@ function getCsrfToken() {
 }
 
 // Pages a signed-out visitor may stay on: the auth pages and the forum.
-function isPublicPath(pathname) {
+function isPublicPath(rawPathname) {
+  // Django serves these pages with a trailing slash (/login/). Without this,
+  // a signed-out visitor there was sent to /login, redirected back to
+  // /login/, and reloaded forever.
+  const pathname = rawPathname.length > 1 ? rawPathname.replace(/\/+$/, '') : rawPathname
   return (
     pathname === '/login' ||
     pathname === '/register' ||
