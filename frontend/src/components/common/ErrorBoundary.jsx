@@ -1,5 +1,6 @@
 import React from 'react'
 import { AlertTriangle, RefreshCw, Home, Bug } from 'lucide-react'
+import { csrfHeader } from '../../utils/api'
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -45,6 +46,7 @@ class ErrorBoundary extends React.Component {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...csrfHeader(),
         },
         body: JSON.stringify({
           error: {

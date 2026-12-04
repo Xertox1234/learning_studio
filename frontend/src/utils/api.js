@@ -12,6 +12,29 @@ export const getAuthHeaders = () => {
 }
 
 /**
+ * The CSRF token Django put in the readable `csrftoken` cookie.
+ */
+export const getCsrfToken = () => {
+  for (const part of document.cookie.split(';')) {
+    const cookie = part.trim()
+    if (cookie.startsWith('csrftoken=')) {
+      return decodeURIComponent(cookie.slice('csrftoken='.length))
+    }
+  }
+  return null
+}
+
+/**
+ * The header a write request must carry. The API refuses POST, PUT, PATCH
+ * and DELETE from a cookie login without it. Spread it into `headers` of any
+ * request that does not go through apiRequest.
+ */
+export const csrfHeader = () => {
+  const token = getCsrfToken()
+  return token ? { 'X-CSRFToken': token } : {}
+}
+
+/**
  * Get the correct API base URL depending on environment
  */
 const getApiBaseUrl = () => {
@@ -38,6 +61,9 @@ export const apiRequest = async (url, options = {}) => {
     ...options,
     headers: {
       ...getAuthHeaders(),
+      ...(['GET', 'HEAD', 'OPTIONS'].includes((options.method || 'GET').toUpperCase())
+        ? {}
+        : csrfHeader()),
       ...options.headers
     }
   }

@@ -372,12 +372,12 @@ CSRF_COOKIE_SAMESITE = 'Lax'
 
 ### Automated Test Suites
 
-The Django tests for the endpoints that run code are `apps/api/tests/test_code_execution_endpoints.py` (login, input validation, the per-user rate limit, CSRF for session logins), `apps/api/tests/test_code_execution_security.py` (no execution without Docker) and `apps/learning/tests/test_docker_executor.py` (the executor itself).
+The Django tests for the endpoints that run code are `apps/api/tests/test_code_execution_endpoints.py` (login, input validation, the per-user rate limit, CSRF for cookie logins), `apps/api/tests/test_code_execution_security.py` (no execution without Docker) and `apps/learning/tests/test_docker_executor.py` (the executor itself).
 
-Two behaviours those tests found, as of December 2026:
+Behaviour those tests pin, as of December 2026:
 
-- A rate-limited request is answered with 403, not 429.
-- A request logged in by the JWT cookie is not asked for a CSRF token. The cookie's `SameSite=Lax` attribute is the only protection against cross-site requests. A session login is asked for the token.
+- A rate-limited request is answered with 429.
+- An unsafe request (POST, PUT, PATCH, DELETE) logged in by a cookie, session or JWT, must send the CSRF token in `X-CSRFToken`. An API response issues the readable `csrftoken` cookie to a client that has none. A request with no cookie, only an `Authorization` header, is not asked for a token. Two endpoints are outside the check because they run no authentication class: login and token refresh (`v1/auth/login/`, `v1/auth/refresh/`); the refresh cookie's `SameSite=Lax` is their only cross-site protection.
 
 ### Run Tests
 

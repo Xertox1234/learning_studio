@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react'
 import InteractiveCodeEditor from './InteractiveCodeEditor'
+import { apiRequest } from '../../utils/api'
 import { Play, Save, Download, Upload, Settings, Terminal, Eye, EyeOff } from 'lucide-react'
 
 const AdvancedCodePlayground = ({
@@ -63,12 +64,9 @@ const AdvancedCodePlayground = ({
     setOutput('Running...')
     
     try {
-      const response = await fetch('/api/v1/execute/', {
+      // apiRequest sends the login cookie and the CSRF token.
+      const response = await apiRequest('/api/v1/execute/', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}` // Add auth if needed
-        },
         body: JSON.stringify({
           code,
           language

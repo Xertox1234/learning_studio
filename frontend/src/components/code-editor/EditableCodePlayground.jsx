@@ -10,6 +10,7 @@ import { oneDark } from '@codemirror/theme-one-dark'
 import { EditorView } from '@codemirror/view'
 import { EditorState } from '@codemirror/state'
 import { useTheme } from '../../contexts/ThemeContext'
+import { apiRequest } from '../../utils/api'
 import { Play, Save, Download, Upload, Settings, Terminal, Eye, EyeOff } from 'lucide-react'
 
 /**
@@ -119,12 +120,9 @@ const EditableCodePlayground = ({
     setOutput('Running...')
     
     try {
-      const response = await fetch('/api/v1/execute/', {
+      // apiRequest sends the login cookie and the CSRF token.
+      const response = await apiRequest('/api/v1/execute/', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('authToken')}` // Use correct token key
-        },
         body: JSON.stringify({
           code,
           language: currentLanguage

@@ -3,10 +3,8 @@ Request-level tests for the two endpoints that run arbitrary code:
 `v1/execute/` (`execute_code`) and `v1/code-execution/` (`CodeExecutionView`).
 
 They cover login, input validation, the per-user rate limit and CSRF for
-session logins. One thing is deliberately not asserted, because the code
-does not do it: a request logged in by the JWT cookie is not asked for a
-CSRF token (the cookie's SameSite=Lax attribute is the only protection). The executor is always mocked: with a Docker daemon running,
-an unpatched call starts a real container.
+logins by session cookie and by JWT cookie. The executor is always mocked:
+with a Docker daemon running, an unpatched call starts a real container.
 """
 
 from typing import Any
@@ -205,3 +203,57 @@ class CodeExecutionCsrfTests(TestCase):
                 self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
                 self.assertIn('CSRF', str(response.data.get('detail', '')))
         self.get_executor.assert_not_called()
+
+    def log_in_by_jwt_cookie(self) -> str:
+        """Log in through the API; returns the CSRF token the response issued."""
+        response = self.client.post(
+            reverse('api:auth-login'),
+            {'email': 'runner@example.com', 'password': 'testpass123'},
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.content)
+        self.assertIn('access_token', self.client.cookies)
+        return self.client.cookies['csrftoken'].value
+
+    def test_jwt_cookie_login_without_csrf_token_is_refused(self) -> None:
+        self.log_in_by_jwt_cookie()
+        for url_name in EXECUTE_URL_NAMES:
+            with self.subTest(url_name=url_name):
+                response = self.client.post(
+                    reverse(url_name), {'code': 'print(1)'}, format='json'
+                )
+                self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+                self.assertIn('CSRF', str(response.data.get('detail', '')))
+        self.get_executor.assert_not_called()
+
+    def test_jwt_cookie_login_with_csrf_token_runs_the_code(self) -> None:
+        token = self.log_in_by_jwt_cookie()
+        for url_name in EXECUTE_URL_NAMES:
+            with self.subTest(url_name=url_name):
+                response = self.client.post(
+                    reverse(url_name), {'code': 'print(1)'}, format='json',
+                    HTTP_X_CSRFTOKEN=token,
+                )
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_jwt_cookie_login_can_still_read_without_a_token(self) -> None:
+        self.log_in_by_jwt_cookie()
+        response = self.client.get(reverse('api:docker-status'))
+        self.assertNotEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_authorization_header_needs_no_csrf_token(self) -> None:
+        # No other site can make a browser send this header, so there is
+        # nothing for a CSRF token to protect.
+        from rest_framework_simplejwt.tokens import AccessToken
+
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {AccessToken.for_user(self.user)}')
+        response = self.client.post(
+            reverse('api:execute-code'), {'code': 'print(1)'}, format='json'
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_api_response_issues_the_csrf_cookie_to_a_signed_out_visitor(self) -> None:
+        client = APIClient()
+        self.assertIn('csrftoken', client.get(reverse('api:docker-status')).cookies)
+        # Not re-sent once the client holds it.
+        self.assertNotIn('csrftoken', client.get(reverse('api:docker-status')).cookies)
