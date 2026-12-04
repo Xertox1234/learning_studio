@@ -23,7 +23,7 @@ User = get_user_model()
 
 EXECUTOR = 'apps.api.services.code_execution_service.get_code_executor'
 EXECUTE_URL_NAMES = ('api:execute-code', 'api:code-execution')
-REFUSED = (status.HTTP_403_FORBIDDEN, status.HTTP_429_TOO_MANY_REQUESTS)
+REFUSED = status.HTTP_429_TOO_MANY_REQUESTS
 
 
 def fake_executor() -> MagicMock:
@@ -144,11 +144,7 @@ class CodeExecutionEndpointTests(TestCase):
                             status.HTTP_200_OK,
                         )
                     response = self.post(url_name, 'print(1)')
-                # The refusal is 403 today: django-ratelimit raises a
-                # PermissionDenied subclass, and nothing maps it to the 429
-                # that apps.api.mixins.ratelimited would send. Either status
-                # is a refusal; what matters is that the code does not run.
-                self.assertIn(response.status_code, REFUSED)
+                self.assertEqual(response.status_code, REFUSED)
                 self.assertEqual(self.get_executor.call_count, 10)
 
     def test_rate_limit_is_counted_per_user(self) -> None:
@@ -163,11 +159,25 @@ class CodeExecutionEndpointTests(TestCase):
                     self.post('api:execute-code', 'print(1)').status_code,
                     status.HTTP_200_OK,
                 )
-            self.assertIn(self.post('api:execute-code', 'print(1)').status_code, REFUSED)
+            self.assertEqual(self.post('api:execute-code', 'print(1)').status_code, REFUSED)
             response = client.post(
                 reverse('api:execute-code'), {'code': 'print(1)'}, format='json'
             )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+
+class RatelimitedOutsideDrfTests(TestCase):
+    """The 429 for a Ratelimited that is raised outside a DRF view."""
+
+    def test_middleware_answers_a_ratelimited_exception_with_429(self) -> None:
+        from django.test import RequestFactory
+        from django_ratelimit.exceptions import Ratelimited
+        from django_ratelimit.middleware import RatelimitMiddleware
+
+        middleware = RatelimitMiddleware(lambda request: None)
+        response = middleware.process_exception(RequestFactory().post('/'), Ratelimited())
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        self.assertIn(b'Rate limit exceeded', response.content)
 
 
 @override_settings(RATELIMIT_ENABLE=True)
@@ -193,6 +203,5 @@ class CodeExecutionCsrfTests(TestCase):
                     reverse(url_name), {'code': 'print(1)'}, format='json'
                 )
                 self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-                # A rate-limited request is 403 as well, so check the reason.
                 self.assertIn('CSRF', str(response.data.get('detail', '')))
         self.get_executor.assert_not_called()

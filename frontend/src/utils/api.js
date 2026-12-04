@@ -74,28 +74,49 @@ export const executeCode = async (code, language = 'python') => {
     })
     
     if (response.ok) {
-      return await response.json()
+      // The API returns stdout and stderr; the editor components read
+      // `output`. It also reports success for code that raised, with the
+      // traceback in stderr.
+      const result = await response.json()
+      const stderr = result.stderr || ''
+      return {
+        ...result,
+        output: result.output ?? [result.stdout, stderr].filter(Boolean).join('\n'),
+        success: Boolean(result.success) && !stderr.includes('Traceback (most recent call last)')
+      }
     } else {
       const errorText = await response.text()
       console.error('Code execution failed:', response.status, errorText)
       
-      // Return mock result for demo
+      // The server refused or failed: say so. A made-up "Demo Mode" success
+      // here told learners their code had run when it had not.
+      let serverMessage = ''
+      try {
+        const body = JSON.parse(errorText)
+        serverMessage = body.message || body.error || body.detail || ''
+      } catch {
+        // Not JSON; fall back to the messages below.
+      }
+      const error = response.status === 429
+        ? 'You have run code too many times. Please wait a minute and try again.'
+        : response.status === 401
+          ? 'Please log in to run code.'
+          : serverMessage || 'Your code could not be run. Please try again.'
       return {
-        output: `# Code execution result (Demo Mode)\n# Your code:\n${code}\n\n# Result: Code would execute here in production`,
-        success: true,
-        execution_time: "0.001s",
-        demo_mode: true
+        output: '',
+        success: false,
+        error,
+        status: response.status
       }
     }
   } catch (error) {
     console.error('Code execution error:', error)
     
-    // Return mock result for any errors
+    // The request never reached the server.
     return {
-      output: `# Code execution temporarily unavailable\n# Your code:\n${code}\n\n# The code looks correct and would run in production`,
+      output: '',
       success: false,
-      error: "Code execution service temporarily unavailable",
-      demo_mode: true
+      error: "Could not reach the server, so your code was not run. Please try again."
     }
   }
 }
@@ -105,11 +126,11 @@ export const executeCode = async (code, language = 'python') => {
  */
 export const submitExercise = async (exerciseId, data) => {
   if (!exerciseId) {
-    // Handle missing exercise ID
+    // No exercise to submit to (the /exercise-demo page without an id).
+    // Nothing is sent or graded, so do not report a completion or a score.
     return {
-      success: true,
-      message: "Exercise completed! (Demo mode - no exercise ID)",
-      score: Object.values(data.answers || {}).filter(Boolean).length * 25,
+      success: false,
+      message: "This is a demo exercise, so nothing was submitted or saved.",
       demo_mode: true
     }
   }
@@ -145,12 +166,11 @@ export const submitExercise = async (exerciseId, data) => {
   } catch (error) {
     console.error('Exercise submission error:', error)
     
-    // Return mock result for any errors
+    // The request never reached the server.
     return {
       success: false,
       message: "Your submission could not be sent. It has not been saved; please try again.",
-      score: 0,
-      demo_mode: true
+      score: 0
     }
   }
 }

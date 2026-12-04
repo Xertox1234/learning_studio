@@ -29,7 +29,6 @@ from apps.learning.views import execute_code_view
 # )
 # from apps.users.views import dashboard_view
 from apps.frontend.views import react_login_view, react_register_view
-from apps.api.mixins import ratelimited
 
 urlpatterns = [
     # Django Admin (moved to different URL)
@@ -101,5 +100,4 @@ if settings.DEBUG:
     except ImportError:
         pass
 
-# Custom error handlers
-handler429 = ratelimited
+

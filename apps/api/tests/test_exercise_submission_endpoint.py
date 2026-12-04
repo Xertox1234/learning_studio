@@ -381,7 +381,7 @@ class ExerciseSubmissionEndpointTests(TestCase):
             for _ in range(20):
                 self.assertEqual(self.submit('x = 1').status_code, status.HTTP_200_OK)
             response = self.submit('x = 1')
-        self.assertIn(response.status_code, REFUSED)
+        self.assertEqual(response.status_code, REFUSED)
         self.assertEqual(self.executor.execute_code.call_count, 20)
         self.assertEqual(Submission.objects.count(), 20)
 
@@ -408,7 +408,6 @@ class ExerciseSubmissionCsrfTests(TestCase):
             reverse(SUBMIT, args=[self.exercise.id]), {'code': 'x = 1'}, format='json'
         )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-        # A rate-limited request is 403 as well, so check the reason.
         self.assertIn('CSRF', str(response.data.get('detail', '')))
         self.get_executor.assert_not_called()
         self.assertEqual(Submission.objects.count(), 0)
