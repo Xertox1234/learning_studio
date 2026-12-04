@@ -11,6 +11,7 @@
  */
 import { AUTH_BASE } from '../config/api';
 import { getCsrfToken } from '../utils/csrf';
+import { clearAllDrafts } from '../utils/forumDrafts';
 import { logger } from '../utils/logger';
 
 /** Renew when the token is older than this. Well inside its 15 minutes. */
@@ -33,6 +34,9 @@ export function setSignedIn(value: boolean): void {
   if (value !== signedIn) {
     lastRefreshAt = 0;
     lastFailureAt = 0;
+    // Drafts are stored per topic, not per user: drop them on sign-out so the
+    // next person on this device does not find them in their composer.
+    if (!value) clearAllDrafts();
   }
   signedIn = value;
 }
@@ -60,6 +64,7 @@ export function refreshAccessToken(): Promise<boolean> {
       return response.ok;
     } catch (error) {
       logger.warn('[forum] Could not renew the session', { error: String(error) });
+      lastFailureAt = Date.now();
       return false;
     } finally {
       inFlight = null;

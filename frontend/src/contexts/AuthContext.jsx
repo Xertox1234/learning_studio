@@ -65,7 +65,11 @@ axios.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // A 401 from the refresh call itself must not trigger another refresh,
+    // or a rejected refresh cookie loops forever.
+    const isRefreshCall = originalRequest?.url?.includes('/auth/refresh/')
+
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isRefreshCall) {
       originalRequest._retry = true
 
       // Try to refresh the token (reads from httpOnly cookie automatically)

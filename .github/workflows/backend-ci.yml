@@ -26,7 +26,8 @@ jobs:
 
     services:
       postgres:
-        # Same major version as local development. The project refuses SQLite.
+        # The project refuses SQLite. docker-compose.yml still starts
+        # PostgreSQL 15; the forum package is developed against 18.
         image: postgres:18
         env:
           POSTGRES_USER: postgres
