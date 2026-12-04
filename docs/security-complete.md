@@ -374,10 +374,9 @@ CSRF_COOKIE_SAMESITE = 'Lax'
 
 The Django tests for the endpoints that run code are `apps/api/tests/test_code_execution_endpoints.py` (login, input validation, the per-user rate limit, CSRF for session logins), `apps/api/tests/test_code_execution_security.py` (no execution without Docker) and `apps/learning/tests/test_docker_executor.py` (the executor itself).
 
-Three behaviours those tests found, as of December 2026:
+Two behaviours those tests found, as of December 2026:
 
 - A rate-limited request is answered with 403, not 429.
-- `v1/code-execution/` has no limit on the length of the code; `v1/execute/` limits it to 10,000 characters.
 - A request logged in by the JWT cookie is not asked for a CSRF token. The cookie's `SameSite=Lax` attribute is the only protection against cross-site requests. A session login is asked for the token.
 
 ### Run Tests

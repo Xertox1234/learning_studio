@@ -764,7 +764,8 @@ class NotificationSerializer(serializers.ModelSerializer):
 # Custom API Response Serializers
 class CodeExecutionRequestSerializer(serializers.Serializer):
     """Serializer for code execution requests."""
-    code = serializers.CharField()
+    # The same limit execute_code applies to v1/execute/.
+    code = serializers.CharField(max_length=10000)
     language = serializers.CharField(default='python')
     test_inputs = serializers.ListField(
         child=serializers.CharField(),

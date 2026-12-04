@@ -3,10 +3,9 @@ Request-level tests for the two endpoints that run arbitrary code:
 `v1/execute/` (`execute_code`) and `v1/code-execution/` (`CodeExecutionView`).
 
 They cover login, input validation, the per-user rate limit and CSRF for
-session logins. Two things are deliberately not asserted, because the code
-does not do them: `v1/code-execution/` has no length limit, and a request
-logged in by the JWT cookie is not asked for a CSRF token (the cookie's
-SameSite=Lax attribute is the only protection). The executor is always mocked: with a Docker daemon running,
+session logins. One thing is deliberately not asserted, because the code
+does not do it: a request logged in by the JWT cookie is not asked for a
+CSRF token (the cookie's SameSite=Lax attribute is the only protection). The executor is always mocked: with a Docker daemon running,
 an unpatched call starts a real container.
 """
 
@@ -104,12 +103,16 @@ class CodeExecutionEndpointTests(TestCase):
         self.get_executor.assert_not_called()
 
     def test_code_at_the_length_limit_runs(self) -> None:
-        response = self.post('api:execute-code', 'x' * 10000)
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        for url_name in EXECUTE_URL_NAMES:
+            with self.subTest(url_name=url_name):
+                response = self.post(url_name, 'x' * 10000)
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_code_over_the_length_limit_is_rejected(self) -> None:
-        response = self.post('api:execute-code', 'x' * 10001)
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        for url_name in EXECUTE_URL_NAMES:
+            with self.subTest(url_name=url_name):
+                response = self.post(url_name, 'x' * 10001)
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.get_executor.assert_not_called()
 
     def test_eleventh_request_in_a_minute_is_refused(self) -> None:
