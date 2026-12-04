@@ -1,0 +1,178 @@
+"""
+Request-level tests for the two endpoints that run arbitrary code:
+`v1/execute/` (`execute_code`) and `v1/code-execution/` (`CodeExecutionView`).
+
+They cover login, input validation, the per-user rate limit and CSRF for
+session logins. Two things are deliberately not asserted, because the code
+does not do them: `v1/code-execution/` has no length limit, and a request
+logged in by the JWT cookie is not asked for a CSRF token (the cookie's
+SameSite=Lax attribute is the only protection). The executor is always mocked: with a Docker daemon running,
+an unpatched call starts a real container.
+"""
+
+from typing import Any
+from unittest.mock import MagicMock, patch
+
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APIClient
+
+User = get_user_model()
+
+EXECUTOR = 'apps.api.services.code_execution_service.get_code_executor'
+EXECUTE_URL_NAMES = ('api:execute-code', 'api:code-execution')
+REFUSED = (status.HTTP_403_FORBIDDEN, status.HTTP_429_TOO_MANY_REQUESTS)
+
+
+def fake_executor() -> MagicMock:
+    """An executor whose every run succeeds without touching Docker."""
+    # spec limits the mock to the one method the service calls: a bare
+    # MagicMock would hand back another mock for any other name, and the
+    # JSON renderer never finishes serialising one.
+    executor = MagicMock(spec=['execute_code'])
+    executor.execute_code.return_value = {
+        'success': True,
+        'stdout': 'ok\n',
+        'stderr': '',
+        'execution_time': 0.01,
+    }
+    return executor
+
+
+def frozen_ratelimit_clock() -> Any:
+    """Hold django-ratelimit's clock still.
+
+    It counts in fixed one-minute windows, so requests that straddle a window
+    boundary would be counted separately. Only the `time` name inside
+    django_ratelimit.core is replaced; the rest of the process keeps real time.
+    """
+    clock = MagicMock(spec=['time'])
+    clock.time.return_value = 1_800_000_000.0
+    return patch('django_ratelimit.core.time', clock)
+
+
+@override_settings(RATELIMIT_ENABLE=True)
+class CodeExecutionEndpointTests(TestCase):
+    """Login, validation and rate limiting on both code-running endpoints."""
+
+    def setUp(self) -> None:
+        # Rate-limit counters live in the cache, and the per-IP counter is
+        # shared by every request a test client makes.
+        cache.clear()
+        self.addCleanup(cache.clear)
+        patcher = patch(EXECUTOR, return_value=fake_executor())
+        self.get_executor = patcher.start()
+        self.addCleanup(patcher.stop)
+        self.user = User.objects.create_user(
+            username='runner', email='runner@example.com', password='testpass123'
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
+
+    def post(self, url_name: str, code: Any) -> Any:
+        return self.client.post(reverse(url_name), {'code': code}, format='json')
+
+    def test_anonymous_request_is_refused_and_runs_nothing(self) -> None:
+        for url_name in EXECUTE_URL_NAMES:
+            with self.subTest(url_name=url_name):
+                response = APIClient().post(
+                    reverse(url_name), {'code': 'print(1)'}, format='json'
+                )
+                self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.get_executor.assert_not_called()
+
+    def test_logged_in_request_runs_the_code(self) -> None:
+        for url_name in EXECUTE_URL_NAMES:
+            with self.subTest(url_name=url_name):
+                response = self.post(url_name, 'print(1)')
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                self.assertTrue(response.data['success'])
+
+    def test_empty_code_is_rejected(self) -> None:
+        for url_name in EXECUTE_URL_NAMES:
+            with self.subTest(url_name=url_name):
+                response = self.post(url_name, '')
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.get_executor.assert_not_called()
+
+    def test_code_that_is_not_a_string_is_rejected(self) -> None:
+        response = self.post('api:execute-code', ['print(1)'])
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.get_executor.assert_not_called()
+
+    def test_code_at_the_length_limit_runs(self) -> None:
+        response = self.post('api:execute-code', 'x' * 10000)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_code_over_the_length_limit_is_rejected(self) -> None:
+        response = self.post('api:execute-code', 'x' * 10001)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.get_executor.assert_not_called()
+
+    def test_eleventh_request_in_a_minute_is_refused(self) -> None:
+        for url_name in EXECUTE_URL_NAMES:
+            with self.subTest(url_name=url_name):
+                cache.clear()
+                self.get_executor.reset_mock()
+                with frozen_ratelimit_clock():
+                    for _ in range(10):
+                        self.assertEqual(
+                            self.post(url_name, 'print(1)').status_code,
+                            status.HTTP_200_OK,
+                        )
+                    response = self.post(url_name, 'print(1)')
+                # The refusal is 403 today: django-ratelimit raises a
+                # PermissionDenied subclass, and nothing maps it to the 429
+                # that apps.api.mixins.ratelimited would send. Either status
+                # is a refusal; what matters is that the code does not run.
+                self.assertIn(response.status_code, REFUSED)
+                self.assertEqual(self.get_executor.call_count, 10)
+
+    def test_rate_limit_is_counted_per_user(self) -> None:
+        other = User.objects.create_user(
+            username='other', email='other@example.com', password='testpass123'
+        )
+        client = APIClient()
+        client.force_authenticate(user=other)
+        with frozen_ratelimit_clock():
+            for _ in range(10):
+                self.assertEqual(
+                    self.post('api:execute-code', 'print(1)').status_code,
+                    status.HTTP_200_OK,
+                )
+            self.assertIn(self.post('api:execute-code', 'print(1)').status_code, REFUSED)
+            response = client.post(
+                reverse('api:execute-code'), {'code': 'print(1)'}, format='json'
+            )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+
+@override_settings(RATELIMIT_ENABLE=True)
+class CodeExecutionCsrfTests(TestCase):
+    """CSRF on the code-running endpoints, by how the request is logged in."""
+
+    def setUp(self) -> None:
+        cache.clear()
+        self.addCleanup(cache.clear)
+        patcher = patch(EXECUTOR, return_value=fake_executor())
+        self.get_executor = patcher.start()
+        self.addCleanup(patcher.stop)
+        self.user = User.objects.create_user(
+            username='runner', email='runner@example.com', password='testpass123'
+        )
+        self.client = APIClient(enforce_csrf_checks=True)
+
+    def test_session_login_without_csrf_token_is_refused(self) -> None:
+        self.client.force_login(self.user)
+        for url_name in EXECUTE_URL_NAMES:
+            with self.subTest(url_name=url_name):
+                response = self.client.post(
+                    reverse(url_name), {'code': 'print(1)'}, format='json'
+                )
+                self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+                # A rate-limited request is 403 as well, so check the reason.
+                self.assertIn('CSRF', str(response.data.get('detail', '')))
+        self.get_executor.assert_not_called()

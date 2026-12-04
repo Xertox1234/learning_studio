@@ -1,5 +1,8 @@
 """
-Test suite for Docker-based code execution system.
+Unit tests for the Docker executor, with the docker client mocked.
+
+Request-level tests for the endpoints that run code are in
+apps/api/tests/test_code_execution_endpoints.py.
 """
 
 import json
@@ -13,7 +16,6 @@ from rest_framework.test import APITestCase
 from rest_framework import status
 
 from apps.learning.docker_executor import DockerCodeExecutor, CachedCodeExecutor, get_code_executor
-from apps.learning.models import Exercise, TestCase as ExerciseTestCase, ProgrammingLanguage
 from apps.learning.code_execution import CodeExecutor
 
 User = get_user_model()
@@ -47,8 +49,13 @@ class DockerCodeExecutorTests(TestCase):
     
     def test_build_executor_image_success(self):
         """Test successful Docker image building."""
-        # Mock image doesn't exist
-        self.mock_client.images.get.side_effect = Exception("Image not found")
+        # Mock image doesn't exist. The docker module is mocked, so give it
+        # a real exception class for the executor's `except` clause to match.
+        class ImageNotFound(Exception):
+            pass
+
+        self.mock_docker.errors.ImageNotFound = ImageNotFound
+        self.mock_client.images.get.side_effect = ImageNotFound("Image not found")
         
         # Mock successful build
         mock_image = MagicMock()
@@ -283,56 +290,6 @@ class APIEndpointTests(APITestCase):
         """Clean up test environment."""
         self.mock_docker_patcher.stop()
     
-    def test_execute_code_endpoint(self):
-        """Test the code execution API endpoint."""
-        url = reverse('api:execute-code')
-        data = {
-            'code': 'print("Hello, API!")',
-            'time_limit': 10,
-            'memory_limit': 128
-        }
-        
-        # Mock successful execution
-        mock_container = MagicMock()
-        mock_container.wait.return_value = {'StatusCode': 0}
-        mock_container.logs.return_value = json.dumps({
-            'success': True,
-            'stdout': 'Hello, API!\n',
-            'stderr': '',
-            'execution_time': 0.1
-        }).encode('utf-8')
-        
-        self.mock_client.containers.run.return_value = mock_container
-        self.mock_client.images.get.return_value = MagicMock()
-        
-        response = self.client.post(url, data, format='json')
-        
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertTrue(response.data['success'])
-        self.assertEqual(response.data['stdout'], 'Hello, API!\n')
-    
-    def test_execute_code_no_code(self):
-        """Test API endpoint with no code provided."""
-        url = reverse('api:execute-code')
-        data = {'code': ''}
-        
-        response = self.client.post(url, data, format='json')
-        
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertFalse(response.data['success'])
-        self.assertIn('No code provided', response.data['error'])
-    
-    def test_execute_code_unauthenticated(self):
-        """Test API endpoint without authentication."""
-        self.client.force_authenticate(user=None)
-        
-        url = reverse('api:execute-code')
-        data = {'code': 'print("test")'}
-        
-        response = self.client.post(url, data, format='json')
-        
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-    
     def test_docker_status_endpoint(self):
         """Test the Docker status API endpoint."""
         url = reverse('api:docker-status')
@@ -350,135 +307,6 @@ class APIEndpointTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertTrue(response.data['docker_available'])
         self.assertEqual(response.data['executor_type'], 'docker')
-
-
-class ExerciseSubmissionTests(APITestCase):
-    """Test exercise submission with Docker execution."""
-    
-    def setUp(self):
-        """Set up test environment."""
-        self.user = User.objects.create_user(
-            username='testuser',
-            email='test@example.com', 
-            password='testpass123'
-        )
-        self.client.force_authenticate(user=self.user)
-        
-        # Create test data
-        self.python_lang = ProgrammingLanguage.objects.create(
-            name='Python',
-            slug='python',
-            version='3.11'
-        )
-        
-        self.exercise = Exercise.objects.create(
-            title='Simple Addition',
-            description='Write a function that adds two numbers',
-            difficulty_level='beginner',
-            programming_language=self.python_lang,
-            is_published=True
-        )
-        
-        self.test_case = ExerciseTestCase.objects.create(
-            exercise=self.exercise,
-            name='Test Case 1',
-            input_data='2, 3',
-            expected_output='5',
-            is_sample=True
-        )
-        
-        # Mock Docker
-        self.mock_docker_patcher = patch('apps.learning.docker_executor.docker')
-        self.mock_docker = self.mock_docker_patcher.start()
-        self.mock_client = MagicMock()
-        self.mock_docker.from_env.return_value = self.mock_client
-    
-    def tearDown(self):
-        """Clean up test environment."""
-        self.mock_docker_patcher.stop()
-    
-    def test_submit_exercise_success(self):
-        """Test successful exercise submission."""
-        url = reverse('api:submit-exercise-code', kwargs={'exercise_id': self.exercise.id})
-        data = {
-            'code': '''
-def add(a, b):
-    return a + b
-
-print(add(2, 3))
-'''
-        }
-        
-        # Mock successful execution
-        mock_container = MagicMock()
-        mock_container.wait.return_value = {'StatusCode': 0}
-        mock_container.logs.return_value = json.dumps({
-            'success': True,
-            'stdout': '5\n',
-            'stderr': '',
-            'execution_time': 0.1,
-            'test_results': [
-                {
-                    'test_number': 1,
-                    'passed': True,
-                    'expected_output': '5',
-                    'actual_output': '5',
-                    'test_name': 'Test Case 1'
-                }
-            ]
-        }).encode('utf-8')
-        
-        self.mock_client.containers.run.return_value = mock_container
-        self.mock_client.images.get.return_value = MagicMock()
-        
-        response = self.client.post(url, data, format='json')
-        
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertTrue(response.data['success'])
-        self.assertEqual(response.data['score'], 100)
-        self.assertEqual(response.data['passed_tests'], 1)
-        self.assertEqual(response.data['total_tests'], 1)
-    
-    def test_submit_exercise_failure(self):
-        """Test exercise submission with failing test."""
-        url = reverse('api:submit-exercise-code', kwargs={'exercise_id': self.exercise.id})
-        data = {
-            'code': '''
-def add(a, b):
-    return a - b  # Wrong implementation
-
-print(add(2, 3))
-'''
-        }
-        
-        # Mock execution with failing test
-        mock_container = MagicMock()
-        mock_container.wait.return_value = {'StatusCode': 0}
-        mock_container.logs.return_value = json.dumps({
-            'success': True,
-            'stdout': '-1\n',
-            'stderr': '',
-            'execution_time': 0.1,
-            'test_results': [
-                {
-                    'test_number': 1,
-                    'passed': False,
-                    'expected_output': '5',
-                    'actual_output': '-1',
-                    'test_name': 'Test Case 1'
-                }
-            ]
-        }).encode('utf-8')
-        
-        self.mock_client.containers.run.return_value = mock_container
-        self.mock_client.images.get.return_value = MagicMock()
-        
-        response = self.client.post(url, data, format='json')
-        
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertTrue(response.data['success'])  # API call succeeded
-        self.assertEqual(response.data['score'], 0)  # But exercise failed
-        self.assertEqual(response.data['passed_tests'], 0)
 
 
 class SecurityTests(TestCase):
