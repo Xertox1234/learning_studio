@@ -1,6 +1,5 @@
 import React from 'react'
 import { AlertTriangle, RefreshCw, Home, Bug } from 'lucide-react'
-import { csrfHeader } from '../../utils/api'
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -41,29 +40,16 @@ class ErrorBoundary extends React.Component {
   reportError = (error, errorInfo) => {
     // Integration with error reporting service
     // Example: Sentry, LogRocket, or custom endpoint
-    try {
-      fetch('/api/v1/error-report/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...csrfHeader(),
-        },
-        body: JSON.stringify({
-          error: {
-            name: error.name,
-            message: error.message,
-            stack: error.stack,
-          },
-          errorInfo: errorInfo,
-          eventId: this.state.eventId,
-          userAgent: navigator.userAgent,
-          url: window.location.href,
-          timestamp: new Date().toISOString(),
-        }),
-      })
-    } catch (reportingError) {
-      console.error('Failed to report error:', reportingError)
-    }
+    // There is no reporting service or endpoint yet (the POST that used to
+    // be here went to a route that does not exist). Log it so it is at least
+    // visible in the browser console.
+    console.error('Unhandled UI error', {
+      name: error.name,
+      message: error.message,
+      componentStack: errorInfo?.componentStack,
+      eventId: this.state.eventId,
+      url: window.location.href,
+    })
   }
 
   handleRetry = () => {

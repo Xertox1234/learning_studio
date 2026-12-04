@@ -68,19 +68,17 @@ class ReactAuthView(TemplateView):
 
 def react_login_view(request):
     """
-    Serve the React login page.
+    Serve the React login page: the same app as every other route.
+
+    It used to render auth/react_auth.html, which loads the webpack bundle
+    in static/js/dist. That bundle was last built in 2025 and knows nothing
+    of later changes to the API (it sends no CSRF token, for one).
     """
-    return render(request, 'auth/react_auth.html', {
-        'page_type': 'login',
-        'title': 'Login - Python Learning Studio'
-    })
+    return react_app_view(request, 'login')
 
 
 def react_register_view(request):
     """
-    Serve the React register page.
+    Serve the React register page: the same app as every other route.
     """
-    return render(request, 'auth/react_auth.html', {
-        'page_type': 'register', 
-        'title': 'Register - Python Learning Studio'
-    })
+    return react_app_view(request, 'register')

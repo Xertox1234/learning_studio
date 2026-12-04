@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react'
 import InteractiveCodeEditor from './InteractiveCodeEditor'
-import { apiRequest } from '../../utils/api'
+import { executeCode as runCode } from '../../utils/api'
 import { Play, Save, Download, Upload, Settings, Terminal, Eye, EyeOff } from 'lucide-react'
 
 const AdvancedCodePlayground = ({
@@ -64,27 +64,18 @@ const AdvancedCodePlayground = ({
     setOutput('Running...')
     
     try {
-      // apiRequest sends the login cookie and the CSRF token.
-      const response = await apiRequest('/api/v1/execute/', {
-        method: 'POST',
-        body: JSON.stringify({
-          code,
-          language
-        })
-      })
-      
-      const result = await response.json()
-      
+      // runCode sends the login cookie and the CSRF token, maps the API's
+      // stdout and stderr to `output`, and never throws: a refused or failed
+      // request comes back as success: false with the reason in `error`.
+      const result = await runCode(code, language)
+
       if (result.success) {
-        setOutput(result.output || 'Code executed successfully!')
+        setOutput(result.output || '(no output)')
       } else {
-        setOutput(`Error: ${result.error || 'Unknown error occurred'}`)
+        setOutput(result.error ? `Error: ${result.error}` : result.output || 'The code did not run.')
       }
-      
+
       onExecute(code, result)
-      
-    } catch (error) {
-      setOutput(`Network Error: ${error.message}`)
     } finally {
       setIsRunning(false)
     }

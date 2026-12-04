@@ -10,7 +10,7 @@ import { oneDark } from '@codemirror/theme-one-dark'
 import { EditorView } from '@codemirror/view'
 import { EditorState } from '@codemirror/state'
 import { useTheme } from '../../contexts/ThemeContext'
-import { apiRequest } from '../../utils/api'
+import { executeCode as runCode } from '../../utils/api'
 import { Play, Save, Download, Upload, Settings, Terminal, Eye, EyeOff } from 'lucide-react'
 
 /**
@@ -120,34 +120,18 @@ const EditableCodePlayground = ({
     setOutput('Running...')
     
     try {
-      // apiRequest sends the login cookie and the CSRF token.
-      const response = await apiRequest('/api/v1/execute/', {
-        method: 'POST',
-        body: JSON.stringify({
-          code,
-          language: currentLanguage
-        })
-      })
-      
-      const result = await response.json()
-      
-      if (result.success) {
-        setOutput(result.output || 'Code executed successfully!')
-      } else {
-        setOutput(`Error: ${result.error || 'Unknown error occurred'}`)
-      }
-      
-      onExecute(code, result)
-      
-    } catch (error) {
-      console.error('Code execution error:', error)
-      // Provide a demo output for development
-      setOutput(`# Demo Mode - Code would execute here
-# Your code:
-${code}
+      // runCode sends the login cookie and the CSRF token, maps the API's
+      // stdout and stderr to `output`, and never throws: a refused or failed
+      // request comes back as success: false with the reason in `error`.
+      const result = await runCode(code, currentLanguage)
 
-# Result: Code execution simulated (${currentLanguage})
-# Output would appear here in production mode`)
+      if (result.success) {
+        setOutput(result.output || '(no output)')
+      } else {
+        setOutput(result.error ? `Error: ${result.error}` : result.output || 'The code did not run.')
+      }
+
+      onExecute(code, result)
     } finally {
       setIsRunning(false)
     }
