@@ -128,10 +128,17 @@ def execute_code(request):
 @ratelimit(key='user', rate='20/m', method='POST', block=True)  # 🔒 SECURITY: Higher limit for exercise submissions
 def submit_exercise_code(request, exercise_id):
     """Submit code for an exercise using Docker executor."""
+    # Outside the try block, so a missing or unpublished exercise is a 404
+    # and not swallowed by the blanket handler below.
+    exercise = get_object_or_404(Exercise, id=exercise_id, is_published=True)
     try:
-        exercise = get_object_or_404(Exercise, id=exercise_id, is_published=True)
-        data = request.data
-        code = data.get('code', '')
+        code = request.data.get('code', '')
+
+        if not isinstance(code, str):
+            return Response({
+                'success': False,
+                'error': 'Valid code string is required'
+            }, status=status.HTTP_400_BAD_REQUEST)
 
         # 🔒 SECURITY AUDIT LOG: Track exercise submission attempts
         client_ip = request.META.get('REMOTE_ADDR', 'unknown')
@@ -148,6 +155,13 @@ def submit_exercise_code(request, exercise_id):
             return Response({
                 'success': False,
                 'error': 'No code provided'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # The same limit execute_code applies to v1/execute/.
+        if len(code) > 10000:
+            return Response({
+                'success': False,
+                'error': 'Code exceeds maximum length of 10,000 characters'
             }, status=status.HTTP_400_BAD_REQUEST)
         
         # Get test cases for the exercise
@@ -171,12 +185,9 @@ def submit_exercise_code(request, exercise_id):
         # Create submission record
         # Determine submission status
         if result.get('success'):
-            tests_passed = result.get('tests_passed', 0)
-            tests_total = result.get('tests_total', 0)
-            if tests_total > 0 and tests_passed == tests_total:
+            # execute_with_test_cases reports these as passed_tests / total_tests.
+            if 0 < result.get('total_tests', 0) == result.get('passed_tests', 0):
                 submission_status = 'passed'
-            elif tests_passed > 0:
-                submission_status = 'failed'
             else:
                 submission_status = 'failed'
         else:
@@ -202,8 +213,8 @@ def submit_exercise_code(request, exercise_id):
             code=code,
             status=submission_status,
             score=result.get('score', 0),
-            passed_tests=result.get('tests_passed', 0),
-            total_tests=result.get('tests_total', 0),
+            passed_tests=result.get('passed_tests', 0),
+            total_tests=result.get('total_tests', 0),
             execution_time=result.get('execution_time'),
             output=result.get('output', ''),
             error_message=result.get('error', ''),
@@ -216,11 +227,6 @@ def submit_exercise_code(request, exercise_id):
         
         return Response(result)
         
-    except Exercise.DoesNotExist:
-        return Response({
-            'success': False,
-            'error': 'Exercise not found'
-        }, status=status.HTTP_404_NOT_FOUND)
     except Exception as e:
         logger.error(f"Exercise submission error: {e}")
         return Response({

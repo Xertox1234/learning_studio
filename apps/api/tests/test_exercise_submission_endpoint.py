@@ -4,8 +4,7 @@ which runs a learner's code against an exercise's test cases and saves a
 `Submission` row.
 
 The executor is always mocked: with a Docker daemon running, an unpatched
-call starts a real container. Where the view answers a bad request with the
-wrong status, the tests assert only that nothing ran and nothing was saved.
+call starts a real container.
 """
 
 from typing import Any
@@ -159,6 +158,8 @@ class ExerciseSubmissionEndpointTests(TestCase):
         self.assertEqual(submission.exercise, self.exercise)
         self.assertEqual(submission.code, code)
         self.assertEqual(submission.score, 100)
+        self.assertEqual(submission.status, 'passed')
+        self.assertEqual((submission.passed_tests, submission.total_tests), (2, 2))
         self.assertEqual(response.data['submission_id'], str(submission.submission_id))
 
     def test_attempt_number_counts_up_per_user(self) -> None:
@@ -191,6 +192,28 @@ class ExerciseSubmissionEndpointTests(TestCase):
         self.submit('while True: pass')
         self.assertEqual(Submission.objects.get().status, 'timeout')
 
+    def test_partly_passing_run_is_saved_as_failed(self) -> None:
+        self.executor.execute_code.return_value = {
+            'success': True,
+            'output': '3\n41\n',
+            'test_results': [
+                {'name': 'small', 'passed': True},
+                {'name': 'large', 'passed': False},
+            ],
+        }
+        self.submit('def add(a, b):\n    return a + b - (a > 9)\n')
+        submission = Submission.objects.get()
+        self.assertEqual(submission.status, 'failed')
+        self.assertEqual((submission.passed_tests, submission.total_tests), (1, 2))
+
+    def test_code_at_the_length_limit_runs(self) -> None:
+        self.assertEqual(self.submit('x' * 10000).status_code, status.HTTP_200_OK)
+
+    def test_code_over_the_length_limit_is_rejected(self) -> None:
+        response = self.submit('x' * 10001)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assert_nothing_ran_or_saved()
+
     def test_blank_code_is_rejected(self) -> None:
         for code in ('', '   \n'):
             with self.subTest(code=code):
@@ -198,22 +221,22 @@ class ExerciseSubmissionEndpointTests(TestCase):
                 self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assert_nothing_ran_or_saved()
 
-    def test_code_that_is_not_a_string_runs_nothing(self) -> None:
+    def test_code_that_is_not_a_string_is_rejected(self) -> None:
         response = self.submit(['x = 1'])
-        self.assertGreaterEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assert_nothing_ran_or_saved()
 
-    def test_unpublished_exercise_runs_nothing(self) -> None:
+    def test_unpublished_exercise_is_not_found(self) -> None:
         draft = make_exercise(slug='draft', is_published=False)
         response = self.submit('x = 1', exercise=draft)
-        self.assertGreaterEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
         self.assert_nothing_ran_or_saved()
 
-    def test_missing_exercise_runs_nothing(self) -> None:
+    def test_missing_exercise_is_not_found(self) -> None:
         response = self.client.post(
             reverse(SUBMIT, args=[self.exercise.id + 1000]), {'code': 'x = 1'}, format='json'
         )
-        self.assertGreaterEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
         self.assert_nothing_ran_or_saved()
 
     def test_twenty_first_request_in_a_minute_is_refused(self) -> None:

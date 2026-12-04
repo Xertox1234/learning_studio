@@ -17,7 +17,11 @@ def dashboard_view(request):
     
     # Calculate stats
     enrolled_courses_count = enrolled_courses.count()
-    completed_exercises_count = user.exercise_submissions.filter(status='passed').count()
+    # Distinct exercises: a learner can pass the same exercise many times.
+    completed_exercises_count = (
+        user.exercise_submissions.filter(status='passed')
+        .values('exercise').distinct().count()
+    )
     total_study_hours = round(user.total_study_time / 3600, 1) if hasattr(user, 'total_study_time') else 0
     average_score = user.exercise_submissions.aggregate(
         avg_score=models.Avg('score')
