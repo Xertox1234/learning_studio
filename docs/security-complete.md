@@ -372,26 +372,11 @@ CSRF_COOKIE_SAMESITE = 'Lax'
 
 ### Automated Test Suites
 
-1. **CSRF Protection Tests** - `test_csrf_protection.py`
-   - ✅ Deprecated endpoint returns 410
-   - ✅ JWT auth works without CSRF
-   - ✅ Unauthenticated requests blocked
-
-2. **Code Execution Security Tests** - `test_code_execution_security.py`
-   - ✅ Authentication required
-   - ✅ Rate limiting enforced
-   - ✅ Input validation works
-   - ✅ Docker status accessible
+The two standalone scripts this section used to list (`test_csrf_protection.py` and `test_code_execution_security.py`, run against a live server) were removed in December 2026: they called forum routes that no longer exist. The Django suite does not yet test the rate limit on code execution, CSRF enforcement for cookie logins, or the code length limit.
 
 ### Run Tests
 
 ```bash
-# CSRF protection tests
-python3 test_csrf_protection.py
-
-# Code execution security tests
-python3 test_code_execution_security.py
-
 # All API tests
 DJANGO_SETTINGS_MODULE=learning_community.settings.development python manage.py test apps.api.tests
 ```
@@ -502,9 +487,8 @@ python manage.py check --deploy
 # Generate SECRET_KEY
 python3 -c "import secrets; print(secrets.token_urlsafe(50))"
 
-# Run security tests
-python3 test_csrf_protection.py
-python3 test_code_execution_security.py
+# Run the API tests
+DJANGO_SETTINGS_MODULE=learning_community.settings.development python manage.py test apps.api.tests
 
 # Start development server
 DJANGO_SETTINGS_MODULE=learning_community.settings.development \
