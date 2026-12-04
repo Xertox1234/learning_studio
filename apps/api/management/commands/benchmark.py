@@ -88,12 +88,7 @@ class Command(BaseCommand):
             client, 'GET', '/api/v1/categories/', iterations, verbose
         ))
 
-        # Benchmark 3: Forum topics endpoint
-        results.append(self._benchmark_endpoint(
-            client, 'GET', '/api/v1/forum/topics/', iterations, verbose
-        ))
-
-        # Benchmark 4: User profile endpoint (authenticated)
+        # Benchmark 3: User profile endpoint (authenticated)
         client.force_login(user)
         results.append(self._benchmark_endpoint(
             client, 'GET', '/api/v1/auth/user/', iterations, verbose

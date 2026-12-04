@@ -24,12 +24,6 @@ from modelcluster.fields import ParentalKey, ParentalManyToManyField
 from modelcluster.contrib.taggit import ClusterTaggableManager
 from taggit.models import TaggedItemBase
 
-# Import machina models for forum integration
-try:
-    from machina.apps.forum.models import Forum
-except ImportError:
-    Forum = None
-
 User = get_user_model()
 
 
@@ -137,6 +131,32 @@ class BlogPageTag(TaggedItemBase):
     """
     content_object = ParentalKey(
         'BlogPage',
+        related_name='tagged_items',
+        on_delete=models.CASCADE
+    )
+
+
+class TutorialPageTag(TaggedItemBase):
+    """
+    Tags for tutorial pages.
+
+    Each page type needs its own through model: the `content_object` key
+    names one page model, and the `tagged_items` reverse name the tag manager
+    and the search indexer read lives on that model only.
+    """
+    content_object = ParentalKey(
+        'TutorialPage',
+        related_name='tagged_items',
+        on_delete=models.CASCADE
+    )
+
+
+class CoursePageTag(TaggedItemBase):
+    """
+    Tags for course pages. See TutorialPageTag for why this is separate.
+    """
+    content_object = ParentalKey(
+        'CoursePage',
         related_name='tagged_items',
         on_delete=models.CASCADE
     )
@@ -402,7 +422,7 @@ class TutorialPage(Page):
     
     # Categories and tags (reuse from blog)
     categories = ParentalManyToManyField('blog.BlogCategory', blank=True)
-    tags = ClusterTaggableManager(through=BlogPageTag, blank=True)
+    tags = ClusterTaggableManager(through=TutorialPageTag, blank=True)
     
     # Featured image
     featured_image = models.ForeignKey(
@@ -659,7 +679,7 @@ class CoursePage(Page):
     
     # Tags and categories (reuse from blog)
     categories = ParentalManyToManyField('blog.BlogCategory', blank=True)
-    tags = ClusterTaggableManager(through=BlogPageTag, blank=True)
+    tags = ClusterTaggableManager(through=CoursePageTag, blank=True)
 
     search_fields = Page.search_fields + [
         index.SearchField('short_description'),
@@ -1631,270 +1651,3 @@ class WagtailCourseEnrollment(models.Model):
 
 
 logger = logging.getLogger(__name__)
-
-
-class ForumIntegratedBlogPage(BlogPage):
-    """
-    Blog page that integrates with forum discussions.
-    Extends BlogPage to automatically create forum topics for community discussion.
-    """
-    
-    # Forum integration fields
-    create_forum_topic = models.BooleanField(
-        default=True,
-        help_text="Automatically create a forum topic for this post"
-    )
-    
-    forum_topic_id = models.IntegerField(
-        null=True,
-        blank=True,
-        help_text="ID of the associated forum topic"
-    )
-    
-    discussion_forum = models.ForeignKey(
-        Forum,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        help_text="Forum where the discussion topic will be created"
-    )
-    
-    forum_topic_title = models.CharField(
-        max_length=255,
-        blank=True,
-        help_text="Custom title for forum topic (defaults to blog post title)"
-    )
-    
-    forum_discussion_intro = models.TextField(
-        blank=True,
-        help_text="Introduction text for the forum discussion (optional)"
-    )
-    
-    enable_rich_forum_content = models.BooleanField(
-        default=True,
-        help_text="Use rich content blocks in forum posts"
-    )
-    
-    # Trust level requirements
-    min_trust_level_to_post = models.IntegerField(
-        default=0,
-        choices=[
-            (0, 'TL0 - New Users'),
-            (1, 'TL1 - Basic Users'),
-            (2, 'TL2 - Members'),
-            (3, 'TL3 - Regular Users'),
-            (4, 'TL4 - Leaders'),
-        ],
-        help_text="Minimum trust level required to participate in discussion"
-    )
-    
-    content_panels = BlogPage.content_panels + [
-        MultiFieldPanel([
-            FieldPanel('create_forum_topic'),
-            FieldPanel('discussion_forum'),
-            FieldPanel('forum_topic_title'),
-            FieldPanel('forum_discussion_intro'),
-            FieldPanel('enable_rich_forum_content'),
-            FieldPanel('min_trust_level_to_post'),
-        ], heading="Forum Integration", classname="collapsible"),
-    ]
-    
-    class Meta:
-        verbose_name = "Forum-Integrated Blog Post"
-        verbose_name_plural = "Forum-Integrated Blog Posts"
-    
-    def save(self, *args, **kwargs):
-        """Override save to handle forum topic creation."""
-        is_new = self.pk is None
-        was_live = False
-        
-        if not is_new:
-            # Check if page was previously live
-            try:
-                old_instance = ForumIntegratedBlogPage.objects.get(pk=self.pk)
-                was_live = old_instance.live
-            except ForumIntegratedBlogPage.DoesNotExist:
-                pass
-        
-        # Call parent save first
-        super().save(*args, **kwargs)
-        
-        # Create forum topic if conditions are met
-        if (self.create_forum_topic and 
-            self.live and 
-            not self.forum_topic_id and 
-            (is_new or not was_live)):
-            self._create_forum_topic()
-    
-    def _create_forum_topic(self):
-        """Create associated forum topic."""
-        try:
-            from machina.apps.forum.models import Forum
-            from machina.apps.forum_conversation.models import Topic, Post
-            
-            # Use specified forum or get default discussion forum
-            forum = self.discussion_forum
-            if not forum:
-                # Try to get a default "Blog Discussions" forum
-                try:
-                    forum = Forum.objects.get(name="Blog Discussions")
-                except Forum.DoesNotExist:
-                    # Create default forum if it doesn't exist
-                    logger.warning("No discussion forum found for blog integration")
-                    return
-            
-            # Check if forum allows posting
-            if forum.type != Forum.FORUM_POST:
-                logger.warning(f"Forum {forum.name} doesn't allow posting")
-                return
-            
-            # Prepare topic title and content
-            topic_title = self.forum_topic_title or f"Discussion: {self.title}"
-            
-            # Create forum content
-            forum_content = self._generate_forum_content()
-            
-            # Create topic
-            topic = Topic.objects.create(
-                forum=forum,
-                subject=topic_title,
-                poster=self.author or self.owner,
-                type=Topic.TOPIC_POST,
-                status=Topic.TOPIC_UNLOCKED,
-                approved=True,
-                created=timezone.now(),
-                updated=timezone.now()
-            )
-            
-            # Create first post
-            post = Post.objects.create(
-                topic=topic,
-                poster=self.author or self.owner,
-                subject=topic_title,
-                content=forum_content,
-                approved=True,
-                enable_signature=False,
-                created=timezone.now(),
-                updated=timezone.now()
-            )
-            
-            # Update topic references
-            topic.first_post = post
-            topic.last_post = post
-            topic.last_post_on = post.created
-            topic.posts_count = 1
-            topic.save()
-            
-            # Save the topic ID to this blog post
-            self.forum_topic_id = topic.id
-            ForumIntegratedBlogPage.objects.filter(pk=self.pk).update(
-                forum_topic_id=topic.id
-            )
-            
-            logger.info(f"Created forum topic {topic.id} for blog post {self.title}")
-            
-        except Exception as e:
-            logger.error(f"Failed to create forum topic for blog post {self.title}: {e}")
-    
-    def _generate_forum_content(self):
-        """Generate forum post content from blog content."""
-        if not self.enable_rich_forum_content:
-            # Simple format
-            content = f"**New Blog Post: {self.title}**\n\n"
-            content += f"{self.intro}\n\n"
-            if self.forum_discussion_intro:
-                content += f"{self.forum_discussion_intro}\n\n"
-            content += f"[Read the full post]({self.full_url})\n\n"
-            content += "What are your thoughts on this topic? Share your experience and ask questions below!"
-            return content
-        
-        # Rich format with StreamField content
-        content = f"**📝 New Blog Post: {self.title}**\n\n"
-        content += f"*{self.intro}*\n\n"
-        
-        if self.forum_discussion_intro:
-            content += f"{self.forum_discussion_intro}\n\n"
-        
-        # Add preview of blog content
-        if self.body:
-            content += "**Preview:**\n\n"
-            preview_blocks = 0
-            for block in self.body:
-                if preview_blocks >= 2:  # Limit preview
-                    break
-                
-                if block.block_type == 'paragraph':
-                    # Extract plain text from rich text
-                    block_text = str(block.value.source) if hasattr(block.value, 'source') else str(block.value)
-                    content += f"{block_text}\n\n"
-                    preview_blocks += 1
-                elif block.block_type == 'heading':
-                    content += f"## {block.value}\n\n"
-                    preview_blocks += 1
-                elif block.block_type == 'code':
-                    lang = block.value.get('language', 'python')
-                    code = block.value.get('code', '')
-                    content += f"```{lang}\n{code}\n```\n\n"
-                    preview_blocks += 1
-            
-            if len(self.body) > 2:
-                content += "*[... continued in full post]*\n\n"
-        
-        content += f"[**📖 Read the Full Post**]({self.full_url})\n\n"
-        content += "---\n\n"
-        content += "**💬 Discussion Questions:**\n"
-        content += "- What are your thoughts on this topic?\n"
-        content += "- Have you encountered similar challenges?\n"
-        content += "- Any questions or suggestions to share?\n\n"
-        content += f"*Minimum trust level to participate: TL{self.min_trust_level_to_post}*"
-        
-        return content
-    
-    def get_forum_topic(self):
-        """Get the associated forum topic."""
-        if not self.forum_topic_id:
-            return None
-        
-        try:
-            from machina.apps.forum_conversation.models import Topic
-            return Topic.objects.get(id=self.forum_topic_id)
-        except Topic.DoesNotExist:
-            return None
-    
-    def get_forum_url(self):
-        """Get URL to the forum discussion."""
-        topic = self.get_forum_topic()
-        if not topic:
-            return None
-        
-        # Generate forum topic URL
-        return reverse('machina:forum_conversation:topic_detail', kwargs={
-            'forum_slug': topic.forum.slug,
-            'forum_pk': topic.forum.pk,
-            'slug': topic.slug,
-            'pk': topic.pk,
-        })
-    
-    def get_context(self, request):
-        """Add forum context to template."""
-        context = super().get_context(request)
-        
-        # Add forum topic information
-        context['forum_topic'] = self.get_forum_topic()
-        context['forum_url'] = self.get_forum_url()
-        
-        # Add recent forum posts for this topic
-        if self.forum_topic_id:
-            try:
-                from machina.apps.forum_conversation.models import Post
-                recent_posts = Post.objects.filter(
-                    topic_id=self.forum_topic_id,
-                    approved=True
-                ).select_related('poster').order_by('-created')[:5]
-                context['recent_forum_posts'] = recent_posts
-            except Exception:
-                context['recent_forum_posts'] = []
-        
-        return context
-
-

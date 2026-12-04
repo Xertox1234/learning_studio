@@ -191,7 +191,7 @@ const ConfettiCelebration = ({
                     isDark ? 'bg-gray-600' : 'bg-gray-200'
                   }`}>
                     <div 
-                      className="h-full bg-gradient-to-r from-blue-500 to-purple-600 animate-pulse"
+                      className="h-full bg-linear-to-r from-blue-500 to-purple-600 animate-pulse"
                       style={{
                         animation: `shrink ${autoHideDelay}ms linear`,
                       }}

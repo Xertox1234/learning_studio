@@ -7,7 +7,11 @@ on:
     paths:
       - "apps/**/*.py"
       - "learning_community/**/*.py"
-      - "frontend/**/*.{js,jsx,ts,tsx}"
+      # One line per extension: path filters do not expand {a,b} braces.
+      - "frontend/**/*.js"
+      - "frontend/**/*.jsx"
+      - "frontend/**/*.ts"
+      - "frontend/**/*.tsx"
       - "*.py"
       - "requirements*.txt"
       - "setup.py"
@@ -38,7 +42,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0  # Full history for proper PR context
 
@@ -48,15 +52,15 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
-            Review this pull request following CLAUDE.md code review guidelines.
+            Review this pull request for correctness bugs and security problems.
+            Read CLAUDE.md first for how this project works.
 
-            Focus on:
-            - Code quality and best practices
-            - Potential bugs or issues
-            - Performance considerations
-            - Security concerns
-            - Test coverage
+            Look hardest at authentication, permissions, code execution and
+            HTML sanitising. Report a problem only when you can point to the
+            line that causes it, and say what input or state triggers it.
+            Leave out style points and general advice.
 
-            Be constructive and helpful. Use `gh pr comment` to post your review.
+            Post one review with `gh pr comment`. If you find nothing, say so
+            in one line.
 
           claude_args: '--allowed-tools "Bash(gh issue view:*),Bash(gh search:*),Bash(gh issue list:*),Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr list:*),Read,Grep"'

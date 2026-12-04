@@ -144,7 +144,16 @@ class CategorySerializer(serializers.ModelSerializer):
         fields = '__all__'
         read_only_fields = ['created_at', 'updated_at']
     
-    def get_course_count(self, obj):
+    def get_course_count(self, obj: Category) -> int:
+        """Published courses in the category.
+
+        Uses the `published_course_count` annotation when the queryset supplies
+        it (see `categories_with_counts` in viewsets/learning.py) and falls back
+        to a query for a category loaded some other way.
+        """
+        annotated = getattr(obj, 'published_course_count', None)
+        if annotated is not None:
+            return annotated
         return obj.courses.filter(is_published=True).count()
 
 

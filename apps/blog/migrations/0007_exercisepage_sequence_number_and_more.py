@@ -8,7 +8,6 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('blog', '0006_stepbasedexercisepage_and_more'),
-        ('forum', '0012_alter_forum_id'),
     ]
 
     operations = [
@@ -32,7 +31,6 @@ class Migration(migrations.Migration):
                 ('forum_discussion_intro', models.TextField(blank=True, help_text='Introduction text for the forum discussion (optional)')),
                 ('enable_rich_forum_content', models.BooleanField(default=True, help_text='Use rich content blocks in forum posts')),
                 ('min_trust_level_to_post', models.IntegerField(choices=[(0, 'TL0 - New Users'), (1, 'TL1 - Basic Users'), (2, 'TL2 - Members'), (3, 'TL3 - Regular Users'), (4, 'TL4 - Leaders')], default=0, help_text='Minimum trust level required to participate in discussion')),
-                ('discussion_forum', models.ForeignKey(blank=True, help_text='Forum where the discussion topic will be created', null=True, on_delete=django.db.models.deletion.SET_NULL, to='forum.forum')),
             ],
             options={
                 'verbose_name': 'Forum-Integrated Blog Post',

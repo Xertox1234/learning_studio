@@ -244,6 +244,8 @@ def docker_status(request):
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+@method_decorator(ratelimit(key='user', rate='10/m', method='POST', block=True), name='post')
+@method_decorator(ratelimit(key='ip', rate='30/m', method='POST', block=True), name='post')
 class CodeExecutionView(APIView):
     """API view for code execution - legacy endpoint for compatibility."""
     permission_classes = [permissions.IsAuthenticated]
@@ -251,13 +253,27 @@ class CodeExecutionView(APIView):
     def post(self, request):
         serializer = CodeExecutionRequestSerializer(data=request.data)
         if serializer.is_valid():
-            # Use the unified service
-            result = CodeExecutionService.execute_code(
-                code=serializer.validated_data['code'],
-                test_cases=serializer.validated_data.get('test_inputs', []),
-                time_limit=serializer.validated_data.get('timeout', 10),
-                use_cache=True
-            )
+            # Use the unified service. Docker is required: if it is unavailable
+            # the service raises, and this endpoint answers 503 like execute_code.
+            try:
+                result = CodeExecutionService.execute_code(
+                    code=serializer.validated_data['code'],
+                    test_cases=serializer.validated_data.get('test_inputs', []),
+                    time_limit=serializer.validated_data.get('timeout', 10),
+                    use_cache=True
+                )
+            except Exception as docker_error:
+                logger.error(
+                    f"CODE_EXECUTION_UNAVAILABLE: "
+                    f"user_id={request.user.id} "
+                    f"docker_error={str(docker_error)[:200]}"
+                )
+                return Response({
+                    'success': False,
+                    'error': 'Code execution service temporarily unavailable',
+                    'message': 'Our secure code execution environment is currently offline. Please try again in a few moments.',
+                    'details': 'Docker container service is required for secure code execution.'
+                }, status=status.HTTP_503_SERVICE_UNAVAILABLE)
             
             # Format response for legacy API
             response_serializer = CodeExecutionResponseSerializer({

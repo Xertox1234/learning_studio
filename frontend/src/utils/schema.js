@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+
 /**
  * Schema.org structured data utilities for SEO
  */
@@ -273,7 +275,7 @@ export const injectStructuredData = (schema) => {
  * React hook for managing structured data
  */
 export const useStructuredData = (schema) => {
-  React.useEffect(() => {
+  useEffect(() => {
     if (schema) {
       injectStructuredData(schema)
     }

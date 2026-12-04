@@ -76,23 +76,6 @@
                         <i class="bi bi-people me-1"></i>Community
                     </a>
                     <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" href="{% url 'community_index' %}">
-                            <i class="bi bi-chat-dots me-2"></i>Community Hub
-                        </a></li>
-                        <li><a class="dropdown-item" href="{% url 'forum:index' %}">
-                            <i class="bi bi-chat-square me-2"></i>Forum
-                        </a></li>
-                        {% comment %}
-                        {% if user.is_authenticated %}
-                        <li><a class="dropdown-item" href="{% url 'forum_integration:trust_level_profile' %}">
-                            <i class="bi bi-shield-check me-2"></i>My Trust Level
-                        </a></li>
-                        {% endif %}
-                        <li><a class="dropdown-item" href="{% url 'forum_integration:advanced_search' %}">
-                            <i class="bi bi-search me-2"></i>Advanced Search
-                        </a></li>
-                        {% endcomment %}
-                        <li><hr class="dropdown-divider"></li>
                         <li><a class="dropdown-item" href="#" onclick="alert('Coming soon!')">
                             <i class="bi bi-chat-square me-2"></i>Discussions
                         </a></li>
@@ -124,18 +107,6 @@
             
             <!-- Right navigation -->
             <ul class="navbar-nav">
-                <!-- Search -->
-                <li class="nav-item">
-                    <form class="d-flex me-3" role="search" method="get" action="/forum/search/">
-                        <div class="input-group">
-                            <input type="search" name="q" class="form-control form-control-sm" placeholder="Search courses, topics..." style="min-width: 200px;" autocomplete="off">
-                            <button class="btn btn-outline-light btn-sm" type="submit">
-                                <i class="bi bi-search"></i>
-                            </button>
-                        </div>
-                    </form>
-                </li>
-                
                 <!-- Theme Toggle -->
                 <li class="nav-item">
                     <button class="btn btn-outline-light btn-sm me-2" id="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">

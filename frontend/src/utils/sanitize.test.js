@@ -101,15 +101,15 @@ describe('XSS Protection - JavaScript Protocol Injection', () => {
     })
   })
 
-  test('allows data: URLs in img tags (browser renders as image, not HTML)', () => {
+  test('strips an img src whose data: URL carries a script tag', () => {
     const dirty = '<img src="data:text/html,<script>alert(1)</script>">'
     const clean = sanitizeHTML(dirty)
-    // DOMPurify allows data: URIs in <img src> because browsers render them
-    // as images, not as executable HTML. This is safe behavior.
-    // The key protection is that the <img> tag itself is preserved, not removed
+    // DOMPurify still allows data: URLs in <img src> (a plain
+    // data:text/html,hello survives). This src is removed because its value
+    // contains a closing script tag. The tag survives; the src does not.
     expect(clean).toContain('<img')
-    expect(clean).toContain('src')
-    // If it were in an iframe or object tag, it would be dangerous, but those are blocked
+    expect(clean).not.toContain('data:text/html')
+    expect(clean).not.toContain('script')
   })
 
   test('blocks vbscript: URLs', () => {

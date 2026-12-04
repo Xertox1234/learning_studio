@@ -1,6 +1,12 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+/* Forum design tokens and component styles (see that file's header). */
+@import "../forum/forum.css";
+
+/* Theme (colors, fonts, animations) still lives in the JS config. */
+@config "../../tailwind.config.js";
+
+/* Dark mode follows the `.dark` class on <html>, as it did with darkMode: 'class'. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
@@ -65,16 +71,37 @@
     height: 12px;
   }
 
+  /* Dark variants are written as explicit `.dark` rules: Tailwind 4 puts the
+     dark selector after the pseudo-element when `dark:` is used in @apply,
+     which never matches. */
   ::-webkit-scrollbar-track {
-    @apply bg-gray-100 dark:bg-gray-800;
+    @apply bg-gray-100;
+  }
+
+  .dark ::-webkit-scrollbar-track {
+    @apply bg-gray-800;
   }
 
   ::-webkit-scrollbar-thumb {
-    @apply bg-gray-300 dark:bg-gray-600 rounded-md;
+    @apply bg-gray-300 rounded-md;
+  }
+
+  .dark ::-webkit-scrollbar-thumb {
+    @apply bg-gray-600;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-gray-400 dark:bg-gray-500;
+    @apply bg-gray-400;
+  }
+
+  .dark ::-webkit-scrollbar-thumb:hover {
+    @apply bg-gray-500;
+  }
+
+  /* Tailwind 4's preflight no longer sets this (v3 did). */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
 
   /* Code blocks */
@@ -84,7 +111,11 @@
 
   /* Selection */
   ::selection {
-    @apply bg-blue-200 text-blue-900 dark:bg-blue-800 dark:text-blue-100;
+    @apply bg-blue-200 text-blue-900;
+  }
+
+  .dark ::selection {
+    @apply bg-blue-800 text-blue-100;
   }
 }
 
@@ -103,7 +134,7 @@
   }
 
   .card-modern {
-    @apply bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow;
+    @apply bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs hover:shadow-md transition-shadow;
   }
 
   .btn-primary {
@@ -114,15 +145,6 @@
     @apply bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 px-4 py-2 rounded-md font-medium transition-colors;
   }
 
-  /* Forum-specific styles */
-  .forum-card {
-    @apply card-modern p-6 mb-4 hover:border-blue-500/50 transition-all;
-  }
-
-  .forum-stat {
-    @apply text-sm text-gray-600 dark:text-gray-400;
-  }
-
   /* Code editor styles */
   .code-editor-container {
     @apply rounded-lg overflow-hidden border;
@@ -130,7 +152,7 @@
 
   /* Loading states */
   .skeleton {
-    @apply animate-pulse bg-gray-200 dark:bg-gray-700 rounded;
+    @apply animate-pulse bg-gray-200 dark:bg-gray-700 rounded-sm;
   }
 }
 
@@ -151,11 +173,11 @@
 
   /* Gradient utilities */
   .gradient-primary {
-    @apply bg-gradient-to-r from-blue-500 to-blue-600;
+    @apply bg-linear-to-r from-blue-500 to-blue-600;
   }
 
   .gradient-dark {
-    @apply bg-gradient-to-br from-gray-800 via-gray-900 to-black;
+    @apply bg-linear-to-br from-gray-800 via-gray-900 to-black;
   }
 
   /* Line clamp utilities */

@@ -111,10 +111,10 @@ export default function BlogPostPage() {
       
       case 'callout':
         const calloutStyles = {
-          info: 'bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-950/20 dark:to-cyan-950/20 border-blue-200 dark:border-blue-800',
-          warning: 'bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-950/20 dark:to-yellow-950/20 border-amber-200 dark:border-amber-800',
-          tip: 'bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-950/20 dark:to-green-950/20 border-emerald-200 dark:border-emerald-800',
-          danger: 'bg-gradient-to-r from-red-50 to-pink-50 dark:from-red-950/20 dark:to-pink-950/20 border-red-200 dark:border-red-800'
+          info: 'bg-linear-to-r from-blue-50 to-cyan-50 dark:from-blue-950/20 dark:to-cyan-950/20 border-blue-200 dark:border-blue-800',
+          warning: 'bg-linear-to-r from-amber-50 to-yellow-50 dark:from-amber-950/20 dark:to-yellow-950/20 border-amber-200 dark:border-amber-800',
+          tip: 'bg-linear-to-r from-emerald-50 to-green-50 dark:from-emerald-950/20 dark:to-green-950/20 border-emerald-200 dark:border-emerald-800',
+          danger: 'bg-linear-to-r from-red-50 to-pink-50 dark:from-red-950/20 dark:to-pink-950/20 border-red-200 dark:border-red-800'
         }
         
         const calloutIcons = {
@@ -133,7 +133,7 @@ export default function BlogPostPage() {
         
         return (
           <div className={clsx(
-            'border-l-4 rounded-lg p-6 mb-8 shadow-sm',
+            'border-l-4 rounded-lg p-6 mb-8 shadow-xs',
             calloutStyles[block.value.type] || calloutStyles.info
           )}>
             {block.value.title && (
@@ -154,7 +154,7 @@ export default function BlogPostPage() {
       
       case 'quote':
         return (
-          <blockquote className="relative border-l-4 border-gradient-to-b from-blue-500 to-purple-500 pl-8 py-6 mb-8 bg-gradient-to-r from-gray-50 to-blue-50/30 dark:from-gray-800 dark:to-blue-900/10 rounded-r-lg shadow-sm">
+          <blockquote className="relative border-l-4 border-gradient-to-b from-blue-500 to-purple-500 pl-8 py-6 mb-8 bg-linear-to-r from-gray-50 to-blue-50/30 dark:from-gray-800 dark:to-blue-900/10 rounded-r-lg shadow-xs">
             <div className="absolute top-4 left-2 text-blue-500 text-4xl font-serif">“</div>
             <div className="prose prose-lg dark:prose-invert max-w-none text-gray-700 dark:text-gray-300 italic font-medium leading-relaxed">
               {block.value.text}
@@ -177,12 +177,12 @@ export default function BlogPostPage() {
     return (
       <div className="container-custom py-8">
         <div className="animate-pulse max-w-4xl mx-auto">
-          <div className="h-4 bg-muted rounded w-32 mb-4"></div>
-          <div className="h-8 bg-muted rounded w-3/4 mb-4"></div>
-          <div className="h-4 bg-muted rounded w-1/2 mb-8"></div>
+          <div className="h-4 bg-muted rounded-sm w-32 mb-4"></div>
+          <div className="h-8 bg-muted rounded-sm w-3/4 mb-4"></div>
+          <div className="h-4 bg-muted rounded-sm w-1/2 mb-8"></div>
           <div className="space-y-4">
             {[...Array(5)].map((_, i) => (
-              <div key={i} className="h-4 bg-muted rounded w-full"></div>
+              <div key={i} className="h-4 bg-muted rounded-sm w-full"></div>
             ))}
           </div>
         </div>
@@ -215,7 +215,7 @@ export default function BlogPostPage() {
       {/* Reading Progress Bar */}
       <div className="fixed top-0 left-0 w-full h-1 bg-gray-200 dark:bg-gray-700 z-50">
         <div 
-          className="h-full bg-gradient-to-r from-blue-500 to-purple-500 transition-all duration-150 ease-out"
+          className="h-full bg-linear-to-r from-blue-500 to-purple-500 transition-all duration-150 ease-out"
           style={{ width: `${readingProgress * 100}%` }}
         />
       </div>
@@ -265,7 +265,7 @@ export default function BlogPostPage() {
           <div className="flex flex-wrap items-center gap-8 pb-8 border-b border-gray-200 dark:border-gray-700">
             {post.author && (
               <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                <div className="w-12 h-12 bg-linear-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg">
                   {post.author.display_name.charAt(0).toUpperCase()}
                 </div>
                 <div>
@@ -300,7 +300,7 @@ export default function BlogPostPage() {
               )}
 
               {post.ai_generated && (
-                <div className="flex items-center px-4 py-2 bg-gradient-to-r from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 text-blue-800 dark:text-blue-200 rounded-full font-semibold text-sm border border-blue-200 dark:border-blue-700">
+                <div className="flex items-center px-4 py-2 bg-linear-to-r from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 text-blue-800 dark:text-blue-200 rounded-full font-semibold text-sm border border-blue-200 dark:border-blue-700">
                   <span className="mr-2">🤖</span>
                   AI Enhanced
                 </div>
@@ -349,14 +349,14 @@ export default function BlogPostPage() {
 
         {/* Share Section */}
         <div className="border-t border-gray-200 dark:border-gray-700 pt-8 mb-12">
-          <div className="bg-gradient-to-br from-blue-50 to-purple-50 dark:from-gray-800 dark:to-gray-700 rounded-2xl p-8">
+          <div className="bg-linear-to-br from-blue-50 to-purple-50 dark:from-gray-800 dark:to-gray-700 rounded-2xl p-8">
             <h3 className="text-2xl font-bold mb-2 text-gray-900 dark:text-white">Share this article</h3>
             <p className="text-gray-600 dark:text-gray-300 mb-6">Help others discover this content</p>
             
             <div className="flex flex-wrap gap-4">
               <button
                 onClick={() => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(window.location.href)}`, '_blank')}
-                className="flex items-center space-x-3 px-6 py-3 bg-gradient-to-r from-blue-400 to-blue-600 text-white rounded-full hover:from-blue-500 hover:to-blue-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 font-semibold"
+                className="flex items-center space-x-3 px-6 py-3 bg-linear-to-r from-blue-400 to-blue-600 text-white rounded-full hover:from-blue-500 hover:to-blue-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 font-semibold"
               >
                 <ExternalLink className="h-5 w-5" />
                 <span>Share on Twitter</span>
@@ -364,7 +364,7 @@ export default function BlogPostPage() {
               
               <button
                 onClick={() => window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(window.location.href)}`, '_blank')}
-                className="flex items-center space-x-3 px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-800 text-white rounded-full hover:from-blue-700 hover:to-blue-900 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 font-semibold"
+                className="flex items-center space-x-3 px-6 py-3 bg-linear-to-r from-blue-600 to-blue-800 text-white rounded-full hover:from-blue-700 hover:to-blue-900 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 font-semibold"
               >
                 <ExternalLink className="h-5 w-5" />
                 <span>Share on LinkedIn</span>
@@ -372,7 +372,7 @@ export default function BlogPostPage() {
               
               <button
                 onClick={() => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`, '_blank')}
-                className="flex items-center space-x-3 px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-700 text-white rounded-full hover:from-blue-600 hover:to-blue-800 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 font-semibold"
+                className="flex items-center space-x-3 px-6 py-3 bg-linear-to-r from-blue-500 to-blue-700 text-white rounded-full hover:from-blue-600 hover:to-blue-800 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 font-semibold"
               >
                 <ExternalLink className="h-5 w-5" />
                 <span>Share on Facebook</span>
@@ -383,7 +383,7 @@ export default function BlogPostPage() {
                 className={clsx(
                   "flex items-center space-x-3 px-6 py-3 rounded-full transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 font-semibold",
                   copiedUrl 
-                    ? "bg-gradient-to-r from-green-500 to-green-600 text-white" 
+                    ? "bg-linear-to-r from-green-500 to-green-600 text-white" 
                     : "bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border-2 border-gray-300 dark:border-gray-600 hover:border-blue-400 dark:hover:border-blue-500"
                 )}
               >
@@ -412,8 +412,8 @@ export default function BlogPostPage() {
               {post.related_posts.map((relatedPost) => (
                 <article key={relatedPost.id} className="group bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-600 transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 overflow-hidden">
                   {/* Image placeholder */}
-                  <div className="h-32 bg-gradient-to-br from-blue-100 to-purple-100 dark:from-gray-700 dark:to-gray-600 relative overflow-hidden">
-                    <div className="absolute inset-0 bg-gradient-to-br from-blue-400/20 to-purple-400/20"></div>
+                  <div className="h-32 bg-linear-to-br from-blue-100 to-purple-100 dark:from-gray-700 dark:to-gray-600 relative overflow-hidden">
+                    <div className="absolute inset-0 bg-linear-to-br from-blue-400/20 to-purple-400/20"></div>
                     <div className="absolute top-2 right-2 bg-white/90 dark:bg-gray-800/90 text-gray-700 dark:text-gray-300 px-2 py-1 rounded-full text-xs font-medium">
                       {relatedPost.reading_time ? `${relatedPost.reading_time} min` : 'Quick read'}
                     </div>

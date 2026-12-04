@@ -5,7 +5,6 @@ import { useAuth } from '../../contexts/AuthContext'
 import {
   Code2,
   BookOpen,
-  MessageSquare,
   User,
   Sun,
   Moon,
@@ -18,7 +17,7 @@ import {
   ChevronDown,
   Settings,
   FileText,
-  Shield
+  MessagesSquare
 } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -35,32 +34,16 @@ export default function Navbar() {
     { name: 'Courses', href: '/courses', icon: BookOpen },
     { name: 'Exercises', href: '/exercises', icon: Target },
     { name: 'Blog', href: '/blog', icon: FileText },
-    { name: 'Forum', href: '/forum', icon: MessageSquare },
+    { name: 'Forum', href: '/forum', icon: MessagesSquare },
     { name: 'Playground', href: '/playground', icon: Terminal },
     { name: 'Exercise Demo', href: '/exercise-demo', icon: BookOpen },
   ]
 
-  // Check if user can moderate (TL3+)
-  const canModerate = user && (
-    user.is_staff ||
-    user.is_superuser ||
-    (user.trust_level && user.trust_level.level >= 3)
-  )
-
-  // Build user menu items dynamically
-  const baseUserMenuItems = [
+  const userMenuItems = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Profile', href: '/profile', icon: User },
     { name: 'Settings', href: '/settings', icon: Settings },
   ]
-
-  // Add moderation queue for TL3+ users
-  const userMenuItems = canModerate
-    ? [
-        ...baseUserMenuItems,
-        { name: 'Moderation Queue', href: '/forum/moderation/queue', icon: Shield },
-      ]
-    : baseUserMenuItems
 
   const isActive = (path) => {
     return location.pathname === path || location.pathname.startsWith(path + '/')
@@ -93,12 +76,12 @@ export default function Navbar() {
           <div className="flex items-center">
             <Link to="/" className="flex items-center space-x-2">
               <Code2 className="h-8 w-8 text-primary" />
-              <span className="text-xl font-bold">Python Learning Studio</span>
+              <span className="text-xl font-bold whitespace-nowrap">Python Learning Studio</span>
             </Link>
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex md:items-center md:space-x-1">
+          <div className="hidden xl:flex xl:items-center xl:space-x-1">
             {navigation.map((item) => {
               const Icon = item.icon
               return (
@@ -106,7 +89,7 @@ export default function Navbar() {
                   key={item.name}
                   to={item.href}
                   className={clsx(
-                    'flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors',
+                    'flex items-center space-x-2 px-2.5 py-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors',
                     isActive(item.href)
                       ? 'bg-primary text-primary-foreground'
                       : 'text-foreground hover:bg-muted'
@@ -136,7 +119,7 @@ export default function Navbar() {
 
             {/* User menu */}
             {user ? (
-              <div className="hidden md:flex items-center space-x-4">
+              <div className="hidden xl:flex items-center space-x-4">
                 <div className="relative" ref={dropdownRef}>
                   <button
                     onClick={() => setUserDropdownOpen(!userDropdownOpen)}
@@ -181,16 +164,16 @@ export default function Navbar() {
                 </div>
               </div>
             ) : (
-              <div className="hidden md:flex items-center space-x-2">
+              <div className="hidden xl:flex items-center space-x-2">
                 <Link
                   to="/login"
-                  className="px-4 py-2 rounded-md text-sm font-medium hover:bg-muted transition-colors"
+                  className="whitespace-nowrap px-4 py-2 rounded-md text-sm font-medium hover:bg-muted transition-colors"
                 >
                   Login
                 </Link>
                 <Link
                   to="/register"
-                  className="px-4 py-2 rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                  className="whitespace-nowrap px-4 py-2 rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
                 >
                   Sign Up
                 </Link>
@@ -200,7 +183,7 @@ export default function Navbar() {
             {/* Mobile menu button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-md hover:bg-muted transition-colors"
+              className="xl:hidden p-2 rounded-md hover:bg-muted transition-colors"
             >
               {mobileMenuOpen ? (
                 <X className="h-6 w-6" />
@@ -213,7 +196,7 @@ export default function Navbar() {
 
         {/* Mobile menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden py-4 space-y-2 animate-slide-down">
+          <div className="xl:hidden py-4 space-y-2 animate-slide-down">
             {navigation.map((item) => {
               const Icon = item.icon
               return (

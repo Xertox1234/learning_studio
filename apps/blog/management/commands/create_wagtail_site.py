@@ -29,6 +29,11 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING('HomePage already exists. Using existing page.'))
             home_page = home_pages.first()
         else:
+            # A fresh database has Wagtail's placeholder welcome page at slug
+            # "home"; it must go or the new HomePage's slug collides with it.
+            Page.objects.filter(depth=2, slug='home').exact_type(Page).delete()
+            root_page = Page.objects.get(id=1)
+
             # Create HomePage
             home_page = HomePage(
                 title="Python Learning Studio",
@@ -91,10 +96,7 @@ class Command(BaseCommand):
             ]
             
             # Convert to StreamValue
-            home_page.features = StreamValue(
-                stream_block=home_page.features.stream_block,
-                stream_data=features_data,
-            )
+            home_page.features = features_data
             
             # Add stats
             stats_data = [
@@ -132,10 +134,7 @@ class Command(BaseCommand):
                 }
             ]
             
-            home_page.stats = StreamValue(
-                stream_block=home_page.stats.stream_block,
-                stream_data=stats_data,
-            )
+            home_page.stats = stats_data
             
             # Add HomePage as child of root
             root_page.add_child(instance=home_page)
@@ -300,10 +299,7 @@ class Command(BaseCommand):
                 }
             ]
             
-            sample_post.body = StreamValue(
-                stream_block=sample_post.body.stream_block,
-                stream_data=body_data,
-            )
+            sample_post.body = body_data
             
             blog_index_page.add_child(instance=sample_post)
             

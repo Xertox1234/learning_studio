@@ -364,7 +364,7 @@ def learning_index(request: Request) -> Response:
             featured=True
         ).prefetch_related(
             'categories',          # M2M for categories
-            # Note: tags prefetch skipped - see note in courses_list view
+            # Tags are not prefetched: this endpoint does not return them.
         ).select_related(
             'instructor',          # FK for instructor
             'skill_level'          # FK for skill level
@@ -454,7 +454,8 @@ def courses_list(request: Request) -> Response:
         page_size = int(request.GET.get('page_size', 12))
         
         # Start with base queryset with optimized prefetch
-        from django.db.models import Count, Q, OuterRef, Subquery
+        from django.db.models import Count, IntegerField, Q, OuterRef, Subquery
+        from django.db.models.functions import Coalesce
         from wagtail.models import Page
 
         # Use subquery to count child pages (lessons) efficiently
@@ -463,18 +464,23 @@ def courses_list(request: Request) -> Response:
             path__startswith=OuterRef('path'),
             depth=OuterRef('depth') + 1,
             live=True
-        ).values('path').annotate(count=Count('id')).values('count')
+        # Group by `depth`, which is the same for every child, so the subquery
+        # returns one row. Grouping by `path` returned one row per lesson:
+        # PostgreSQL rejects that and SQLite silently used the first row.
+        ).order_by().values('depth').annotate(count=Count('id')).values('count')
 
         courses = CoursePage.objects.live().public().prefetch_related(
             'categories',          # M2M for categories
-            # Note: tags prefetch skipped - BlogPageTag through model is hardcoded to BlogPage
-            # and doesn't work correctly with CoursePage
+            # Tags are not prefetched: this endpoint does not return them.
         ).select_related(
             'instructor',          # FK for instructor
             'skill_level'          # FK for skill level
         ).annotate(
-            # Annotate with subquery result (prevents N+1)
-            lesson_count=Subquery(lesson_count_subquery)
+            # Annotate with subquery result (prevents N+1). A course with no
+            # live lessons gives the subquery no rows, which is NULL: make it 0.
+            lesson_count=Coalesce(
+                Subquery(lesson_count_subquery, output_field=IntegerField()), 0
+            )
         ).order_by('-first_published_at')
         
         # Apply filters
@@ -543,7 +549,7 @@ def courses_list(request: Request) -> Response:
                     }
                     for cat in course.categories.all()
                 ],
-                # tags field omitted - BlogPageTag model doesn't work with CoursePage
+                # tags are not returned by this endpoint
             })
         
         # Pagination info
@@ -576,8 +582,7 @@ def course_detail(request: Request, course_slug: str) -> Response:
         from apps.blog.models import CoursePage
 
         # Get course with optimized prefetch
-        # Note: tags prefetch skipped - BlogPageTag through model is hardcoded to BlogPage
-        # and doesn't work correctly with CoursePage
+        # Tags are not prefetched: this endpoint does not return them.
         course = get_object_or_404(
             CoursePage.objects.live().public().prefetch_related(
                 'learning_objectives',

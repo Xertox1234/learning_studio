@@ -42,14 +42,16 @@ class PerformanceTrackingMiddleware(MiddlewareMixin):
 
         # Calculate metrics
         total_time = time.time() - request._perf_start_time
-        query_count = len(connection.queries) - request._perf_query_count_start
+        # process_request sets this; default to 0 if another middleware short-circuited it.
+        query_start = getattr(request, '_perf_query_count_start', 0)
+        query_count = len(connection.queries) - query_start
 
         # Calculate query time
         query_time = 0
         if settings.DEBUG:
             query_time = sum(
                 float(q['time'])
-                for q in connection.queries[request._perf_query_count_start:]
+                for q in connection.queries[query_start:]
             )
 
         # Add performance headers (for development/debugging)
@@ -57,6 +59,16 @@ class PerformanceTrackingMiddleware(MiddlewareMixin):
             response['X-Request-Time'] = f'{total_time:.3f}s'
             response['X-Query-Count'] = str(query_count)
             response['X-Query-Time'] = f'{query_time:.3f}s'
+
+            # Cache counters are per request: `_cache_hits` / `_cache_misses` when a
+            # cache layer sets them, else the zeros process_request starts with.
+            cache_hits = getattr(request, '_cache_hits', getattr(request, '_perf_cache_hits', 0))
+            cache_misses = getattr(request, '_cache_misses', getattr(request, '_perf_cache_misses', 0))
+            cache_total = cache_hits + cache_misses
+            hit_ratio = (cache_hits / cache_total * 100) if cache_total else 0.0
+            response['X-Cache-Hits'] = str(cache_hits)
+            response['X-Cache-Misses'] = str(cache_misses)
+            response['X-Cache-Hit-Ratio'] = f'{hit_ratio:.1f}%'
 
         # Log slow requests
         threshold = getattr(settings, 'SLOW_REQUEST_THRESHOLD', 1.0)  # 1 second

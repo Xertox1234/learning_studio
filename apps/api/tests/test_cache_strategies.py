@@ -8,7 +8,8 @@ from unittest.mock import Mock, patch, MagicMock
 from django.test import TestCase, RequestFactory
 from django.core.cache import cache
 from django.contrib.auth import get_user_model
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from apps.api.cache.strategies import (
@@ -104,6 +105,7 @@ class CacheResponseDecoratorTests(TestCase):
 
         @cache_response(timeout=60)
         @api_view(['GET'])
+        @permission_classes([AllowAny])
         def test_view(request):
             call_count['count'] += 1
             return Response({'data': 'test', 'count': call_count['count']})
@@ -125,6 +127,7 @@ class CacheResponseDecoratorTests(TestCase):
 
         @cache_response(timeout=60, vary_on_user=True)
         @api_view(['GET'])
+        @permission_classes([AllowAny])
         def test_view(request):
             call_count['count'] += 1
             return Response({'data': 'test', 'count': call_count['count']})
@@ -151,6 +154,7 @@ class CacheResponseDecoratorTests(TestCase):
 
         @cache_response(timeout=60, vary_on_query_params=True)
         @api_view(['GET'])
+        @permission_classes([AllowAny])
         def test_view(request):
             call_count['count'] += 1
             return Response({'data': 'test', 'count': call_count['count']})
@@ -198,23 +202,24 @@ class CacheQuerysetDecoratorTests(TestCase):
         self.assertEqual(call_count['count'], 1)  # Function called only once
 
     def test_cache_queryset_with_mock_queryset(self):
-        """Test queryset caching with mock QuerySet."""
+        """A real QuerySet is evaluated to a list, cached, and served from cache."""
         call_count = {'count': 0}
+        User.objects.create_user(username='cached', email='cached@example.com', password='testpass123')
 
         @cache_queryset(timeout=60)
         def get_queryset():
             call_count['count'] += 1
-            # Mock QuerySet
-            mock_qs = Mock()
-            mock_qs.__iter__ = Mock(return_value=iter([1, 2, 3]))
-            return mock_qs
+            return User.objects.filter(username='cached')
 
-        # First call
+        # First call - evaluated and stored as a list
         result1 = get_queryset()
+        self.assertIsInstance(result1, list)
+        self.assertEqual([u.username for u in result1], ['cached'])
         self.assertEqual(call_count['count'], 1)
 
         # Second call - should be cached
         result2 = get_queryset()
+        self.assertEqual([u.username for u in result2], ['cached'])
         self.assertEqual(call_count['count'], 1)
 
 

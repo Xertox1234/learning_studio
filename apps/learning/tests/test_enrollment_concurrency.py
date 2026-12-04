@@ -6,13 +6,16 @@ Related: Todo #022 - Fix Enrollment Race Condition
 """
 
 import threading
-from django.test import TransactionTestCase
+from django.test import TransactionTestCase, override_settings
 from django.contrib.auth import get_user_model
+from apps.learning.tests.concurrency_utils import db_thread
 from apps.learning.models import Course, CourseEnrollment, Category
 
 User = get_user_model()
 
 
+# The view under test is not in the project URLconf; see enroll_urls.py.
+@override_settings(ROOT_URLCONF='apps.learning.tests.enroll_urls')
 class EnrollmentConcurrencyTests(TransactionTestCase):
     """
     Use TransactionTestCase (not TestCase) to allow real database transactions.
@@ -69,12 +72,15 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
                 client = Client()
                 client.force_login(user)
                 response = client.post(f'/learning/courses/{course.id}/enroll/')
-                results.append(response.status_code)
+                # "Already enrolled" is also HTTP 200; the JSON `success`
+                # flag is what tells the one winner from the rest.
+                enrolled = response.status_code == 200 and response.json().get('success') is True
+                results.append(200 if enrolled else 409)
             except Exception as e:
                 errors.append(str(e))
 
         # Run 10 concurrent enrollment attempts for same user
-        threads = [threading.Thread(target=enroll) for _ in range(10)]
+        threads = [threading.Thread(target=db_thread(enroll)) for _ in range(10)]
 
         for t in threads:
             t.start()
@@ -158,7 +164,7 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
                 errors.append({'user': user.username, 'error': str(e)})
 
         # Run enrollments in parallel
-        threads = [threading.Thread(target=enroll, args=(u,)) for u in users]
+        threads = [threading.Thread(target=db_thread(enroll), args=(u,)) for u in users]
 
         for t in threads:
             t.start()
@@ -236,7 +242,7 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
             enrollment_ids.append(enrollment.id)
 
         # Run 10 concurrent get_or_create attempts
-        threads = [threading.Thread(target=try_create) for _ in range(10)]
+        threads = [threading.Thread(target=db_thread(try_create)) for _ in range(10)]
 
         for t in threads:
             t.start()
@@ -340,7 +346,7 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
             )
 
         # Run 100 concurrent increments
-        threads = [threading.Thread(target=increment_counter) for _ in range(100)]
+        threads = [threading.Thread(target=db_thread(increment_counter)) for _ in range(100)]
 
         for t in threads:
             t.start()

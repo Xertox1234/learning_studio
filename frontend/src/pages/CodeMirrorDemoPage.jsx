@@ -76,7 +76,7 @@ print(f"The sum is: {sum_result}")`,
               theme={theme}
             />
           </CodeEditorErrorBoundary>
-          <div className="mt-4 p-4 bg-muted rounded">
+          <div className="mt-4 p-4 bg-muted rounded-sm">
             <p className="text-sm text-muted-foreground">
               Current value length: {editorValue.length} characters
             </p>
@@ -100,7 +100,7 @@ print(f"The sum is: {sum_result}")`,
           </CodeEditorErrorBoundary>
         </div>
         {Object.keys(fillInBlankAnswers).length > 0 && (
-          <div className="mt-4 p-4 bg-muted rounded">
+          <div className="mt-4 p-4 bg-muted rounded-sm">
             <p className="text-sm text-muted-foreground">
               Submitted answers: {JSON.stringify(fillInBlankAnswers)}
             </p>
@@ -227,7 +227,7 @@ def hello_dark():
       <section className="mb-12">
         <h2 className="text-2xl font-semibold text-foreground mb-4">Component Features</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <div className="bg-card p-6 rounded-lg shadow">
+          <div className="bg-card p-6 rounded-lg shadow-sm">
             <h3 className="text-lg font-semibold text-foreground mb-2">InteractiveCodeEditor</h3>
             <ul className="text-sm text-muted-foreground space-y-1">
               <li>✓ Syntax highlighting</li>
@@ -237,7 +237,7 @@ def hello_dark():
               <li>✓ Multiple languages</li>
             </ul>
           </div>
-          <div className="bg-card p-6 rounded-lg shadow">
+          <div className="bg-card p-6 rounded-lg shadow-sm">
             <h3 className="text-lg font-semibold text-foreground mb-2">FillInBlankExercise</h3>
             <ul className="text-sm text-muted-foreground space-y-1">
               <li>✓ Interactive widgets</li>
@@ -247,7 +247,7 @@ def hello_dark():
               <li>✓ Answer checking</li>
             </ul>
           </div>
-          <div className="bg-card p-6 rounded-lg shadow">
+          <div className="bg-card p-6 rounded-lg shadow-sm">
             <h3 className="text-lg font-semibold text-foreground mb-2">AdvancedCodePlayground</h3>
             <ul className="text-sm text-muted-foreground space-y-1">
               <li>✓ Code execution</li>

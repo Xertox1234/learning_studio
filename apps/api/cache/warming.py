@@ -29,7 +29,6 @@ class CacheWarmer:
             self.warm_courses,
             self.warm_categories,
             self.warm_programming_languages,
-            self.warm_forum_statistics,
         ]
 
     def warm_all(self, verbose: bool = True) -> dict:
@@ -127,24 +126,6 @@ class CacheWarmer:
         cache.set(cache_key, list(languages), CacheTimeout.VERY_LONG)
 
         logger.info(f"Warmed {len(languages)} programming languages")
-
-    def warm_forum_statistics(self):
-        """Warm forum statistics caches."""
-        try:
-            from apps.api.services.statistics_service import ForumStatisticsService
-            from apps.api.cache import CacheKeyBuilder, CacheTimeout
-
-            service = ForumStatisticsService()
-
-            # Warm global statistics
-            stats = service.get_global_statistics()
-            cache_key = CacheKeyBuilder.build('forum', 'global_stats')
-            cache.set(cache_key, stats, CacheTimeout.SHORT)
-
-            logger.info("Warmed forum global statistics")
-
-        except Exception as e:
-            logger.warning(f"Could not warm forum statistics: {e}")
 
     def warm_user_specific(self, user_id: int, verbose: bool = True):
         """

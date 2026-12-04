@@ -1,11 +1,336 @@
 {
+  "_Avatar-C_GMbJj9.js": {
+    "file": "assets/Avatar-C_GMbJj9.js",
+    "name": "Avatar",
+    "imports": [
+      "index.html",
+      "_ForumSkeleton-C9i_iqJw.js",
+      "_hashString-BP_4qUEA.js"
+    ]
+  },
+  "_Button-G4UXwLWX.js": {
+    "file": "assets/Button-G4UXwLWX.js",
+    "name": "Button",
+    "imports": [
+      "_buttonStyles-Dvemojsr.js",
+      "index.html"
+    ]
+  },
+  "_ButtonLink-Dpjs9hTv.js": {
+    "file": "assets/ButtonLink-Dpjs9hTv.js",
+    "name": "ButtonLink",
+    "imports": [
+      "index.html",
+      "_buttonStyles-Dvemojsr.js"
+    ]
+  },
+  "_Chip-Cgys2nGH.js": {
+    "file": "assets/Chip-Cgys2nGH.js",
+    "name": "Chip",
+    "imports": [
+      "index.html",
+      "_ForumSkeleton-C9i_iqJw.js",
+      "_hashString-BP_4qUEA.js"
+    ]
+  },
+  "_ForumErrorState-DMXu-nN5.js": {
+    "file": "assets/ForumErrorState-DMXu-nN5.js",
+    "name": "ForumErrorState",
+    "imports": [
+      "_Button-G4UXwLWX.js",
+      "index.html"
+    ]
+  },
+  "_ForumSkeleton-C9i_iqJw.js": {
+    "file": "assets/ForumSkeleton-C9i_iqJw.js",
+    "name": "ForumSkeleton",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_Input-CQJ4kiUk.js": {
+    "file": "assets/Input-CQJ4kiUk.js",
+    "name": "Input",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_LinkPreviewCard-DhqYEJOx.js": {
+    "file": "assets/LinkPreviewCard-DhqYEJOx.js",
+    "name": "LinkPreviewCard",
+    "imports": [
+      "index.html",
+      "_blogService-DVf162lx.js"
+    ]
+  },
+  "_PageMeta-CZTkcZ6y.js": {
+    "file": "assets/PageMeta-CZTkcZ6y.js",
+    "name": "PageMeta",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_RailModule-YFN0ajMJ.js": {
+    "file": "assets/RailModule-YFN0ajMJ.js",
+    "name": "RailModule",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_ThreadCard-CIxpmsST.js": {
+    "file": "assets/ThreadCard-CIxpmsST.js",
+    "name": "ThreadCard",
+    "imports": [
+      "index.html",
+      "_pin-GabQ9uxH.js",
+      "_reply-BYto0Ukk.js",
+      "_ForumSkeleton-C9i_iqJw.js"
+    ]
+  },
+  "_TipTapEditor-rop3ZFDE.js": {
+    "file": "assets/TipTapEditor-rop3ZFDE.js",
+    "name": "TipTapEditor",
+    "imports": [
+      "index.html",
+      "_forumBody-B1LiQIiN.js",
+      "_LinkPreviewCard-DhqYEJOx.js",
+      "_Button-G4UXwLWX.js",
+      "_useIdentitySwap-3zNj6U3s.js"
+    ]
+  },
+  "_blogService-DVf162lx.js": {
+    "file": "assets/blogService-DVf162lx.js",
+    "name": "blogService",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_buttonStyles-Dvemojsr.js": {
+    "file": "assets/buttonStyles-Dvemojsr.js",
+    "name": "buttonStyles"
+  },
+  "_forumBody-B1LiQIiN.js": {
+    "file": "assets/forumBody-B1LiQIiN.js",
+    "name": "forumBody",
+    "imports": [
+      "index.html",
+      "_blogService-DVf162lx.js",
+      "_LinkPreviewCard-DhqYEJOx.js"
+    ]
+  },
+  "_hashString-BP_4qUEA.js": {
+    "file": "assets/hashString-BP_4qUEA.js",
+    "name": "hashString"
+  },
+  "_pin-GabQ9uxH.js": {
+    "file": "assets/pin-GabQ9uxH.js",
+    "name": "pin",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_reply-BYto0Ukk.js": {
+    "file": "assets/reply-BYto0Ukk.js",
+    "name": "reply",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_reportReasons-CaQ7qk6T.js": {
+    "file": "assets/reportReasons-CaQ7qk6T.js",
+    "name": "reportReasons",
+    "imports": [
+      "index.html",
+      "_Button-G4UXwLWX.js",
+      "_useIdentitySwap-3zNj6U3s.js"
+    ]
+  },
+  "_useForumCategory-B3-fyW7h.js": {
+    "file": "assets/useForumCategory-B3-fyW7h.js",
+    "name": "useForumCategory",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_useIdentitySwap-3zNj6U3s.js": {
+    "file": "assets/useIdentitySwap-3zNj6U3s.js",
+    "name": "useIdentitySwap",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_useScrollToTop-DOkgttLV.js": {
+    "file": "assets/useScrollToTop-DOkgttLV.js",
+    "name": "useScrollToTop",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_volume-x-BvIWnvA8.js": {
+    "file": "assets/volume-x-BvIWnvA8.js",
+    "name": "volume-x",
+    "imports": [
+      "index.html"
+    ]
+  },
   "index.html": {
-    "file": "assets/main-BXC7Q4YD.js",
+    "file": "assets/main-DX7HPHdm.js",
     "name": "main",
     "src": "index.html",
     "isEntry": true,
+    "dynamicImports": [
+      "src/forum/pages/forum/CategoryListPage.tsx",
+      "src/forum/pages/forum/ThreadListPage.tsx",
+      "src/forum/pages/forum/ThreadDetailPage.tsx",
+      "src/forum/pages/forum/NewThreadPage.tsx",
+      "src/forum/pages/forum/SearchPage.tsx",
+      "src/forum/pages/forum/UserProfilePage.tsx",
+      "src/forum/pages/forum/MessagesPage.tsx",
+      "src/forum/pages/forum/ConversationPage.tsx"
+    ],
     "css": [
-      "assets/main-BDn38Znm.css"
+      "assets/main-EoyW_n7A.css"
+    ]
+  },
+  "src/forum/pages/forum/CategoryListPage.tsx": {
+    "file": "assets/CategoryListPage-CP50WmFH.js",
+    "name": "CategoryListPage",
+    "src": "src/forum/pages/forum/CategoryListPage.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_reply-BYto0Ukk.js",
+      "_blogService-DVf162lx.js",
+      "_ForumSkeleton-C9i_iqJw.js",
+      "_Chip-Cgys2nGH.js",
+      "_RailModule-YFN0ajMJ.js",
+      "_ForumErrorState-DMXu-nN5.js",
+      "_Button-G4UXwLWX.js",
+      "_ButtonLink-Dpjs9hTv.js",
+      "_Avatar-C_GMbJj9.js",
+      "_PageMeta-CZTkcZ6y.js",
+      "_useScrollToTop-DOkgttLV.js"
+    ]
+  },
+  "src/forum/pages/forum/ConversationPage.tsx": {
+    "file": "assets/ConversationPage-Dye6jZRm.js",
+    "name": "ConversationPage",
+    "src": "src/forum/pages/forum/ConversationPage.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_reportReasons-CaQ7qk6T.js",
+      "_useIdentitySwap-3zNj6U3s.js",
+      "_Avatar-C_GMbJj9.js",
+      "_Button-G4UXwLWX.js",
+      "_ForumSkeleton-C9i_iqJw.js",
+      "_ForumErrorState-DMXu-nN5.js"
+    ]
+  },
+  "src/forum/pages/forum/MessagesPage.tsx": {
+    "file": "assets/MessagesPage-D4K0zKBL.js",
+    "name": "MessagesPage",
+    "src": "src/forum/pages/forum/MessagesPage.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_Avatar-C_GMbJj9.js",
+      "_Button-G4UXwLWX.js",
+      "_ForumSkeleton-C9i_iqJw.js",
+      "_ForumErrorState-DMXu-nN5.js",
+      "_Input-CQJ4kiUk.js"
+    ]
+  },
+  "src/forum/pages/forum/NewThreadPage.tsx": {
+    "file": "assets/NewThreadPage-CsKmEuNg.js",
+    "name": "NewThreadPage",
+    "src": "src/forum/pages/forum/NewThreadPage.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_useIdentitySwap-3zNj6U3s.js",
+      "_LinkPreviewCard-DhqYEJOx.js",
+      "_TipTapEditor-rop3ZFDE.js",
+      "_ForumErrorState-DMXu-nN5.js",
+      "_Button-G4UXwLWX.js",
+      "_ButtonLink-Dpjs9hTv.js",
+      "_PageMeta-CZTkcZ6y.js",
+      "_useScrollToTop-DOkgttLV.js",
+      "_forumBody-B1LiQIiN.js"
+    ]
+  },
+  "src/forum/pages/forum/SearchPage.tsx": {
+    "file": "assets/SearchPage-K9yRXT-4.js",
+    "name": "SearchPage",
+    "src": "src/forum/pages/forum/SearchPage.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_ThreadCard-CIxpmsST.js",
+      "_ForumSkeleton-C9i_iqJw.js",
+      "_Button-G4UXwLWX.js",
+      "_PageMeta-CZTkcZ6y.js"
+    ]
+  },
+  "src/forum/pages/forum/ThreadDetailPage.tsx": {
+    "file": "assets/ThreadDetailPage-pe4DqwjH.js",
+    "name": "ThreadDetailPage",
+    "src": "src/forum/pages/forum/ThreadDetailPage.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_pin-GabQ9uxH.js",
+      "_reply-BYto0Ukk.js",
+      "_LinkPreviewCard-DhqYEJOx.js",
+      "_useIdentitySwap-3zNj6U3s.js",
+      "_Avatar-C_GMbJj9.js",
+      "_reportReasons-CaQ7qk6T.js",
+      "_volume-x-BvIWnvA8.js",
+      "_blogService-DVf162lx.js",
+      "_ForumSkeleton-C9i_iqJw.js",
+      "_Button-G4UXwLWX.js",
+      "_ForumErrorState-DMXu-nN5.js",
+      "_RailModule-YFN0ajMJ.js",
+      "_useScrollToTop-DOkgttLV.js",
+      "_useForumCategory-B3-fyW7h.js",
+      "_PageMeta-CZTkcZ6y.js"
+    ],
+    "dynamicImports": [
+      "_TipTapEditor-rop3ZFDE.js",
+      "_forumBody-B1LiQIiN.js"
+    ]
+  },
+  "src/forum/pages/forum/ThreadListPage.tsx": {
+    "file": "assets/ThreadListPage-Gjfzbj7B.js",
+    "name": "ThreadListPage",
+    "src": "src/forum/pages/forum/ThreadListPage.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_useForumCategory-B3-fyW7h.js",
+      "_RailModule-YFN0ajMJ.js",
+      "_Chip-Cgys2nGH.js",
+      "_ThreadCard-CIxpmsST.js",
+      "_ForumErrorState-DMXu-nN5.js",
+      "_ForumSkeleton-C9i_iqJw.js",
+      "_Button-G4UXwLWX.js",
+      "_Input-CQJ4kiUk.js",
+      "_ButtonLink-Dpjs9hTv.js",
+      "_PageMeta-CZTkcZ6y.js",
+      "_useScrollToTop-DOkgttLV.js"
+    ]
+  },
+  "src/forum/pages/forum/UserProfilePage.tsx": {
+    "file": "assets/UserProfilePage-C2QZY0UH.js",
+    "name": "UserProfilePage",
+    "src": "src/forum/pages/forum/UserProfilePage.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_Avatar-C_GMbJj9.js",
+      "_volume-x-BvIWnvA8.js",
+      "_ForumSkeleton-C9i_iqJw.js",
+      "_ButtonLink-Dpjs9hTv.js"
     ]
   }
 }

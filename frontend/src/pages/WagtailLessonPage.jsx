@@ -257,7 +257,7 @@ function InteractiveExerciseBlock({ content }) {
             </summary>
             <div className="mt-3 space-y-2">
               {hints.map((hint, index) => (
-                <div key={index} className="text-sm text-muted-foreground bg-muted p-3 rounded">
+                <div key={index} className="text-sm text-muted-foreground bg-muted p-3 rounded-sm">
                   <strong>Hint {index + 1}:</strong> {hint}
                 </div>
               ))}
@@ -526,12 +526,12 @@ export default function WagtailLessonPage() {
     return (
       <div className="container-custom py-8">
         <div className="animate-pulse max-w-4xl mx-auto">
-          <div className="h-6 bg-muted rounded w-32 mb-4"></div>
-          <div className="h-8 bg-muted rounded w-3/4 mb-4"></div>
-          <div className="h-4 bg-muted rounded w-1/2 mb-8"></div>
+          <div className="h-6 bg-muted rounded-sm w-32 mb-4"></div>
+          <div className="h-8 bg-muted rounded-sm w-3/4 mb-4"></div>
+          <div className="h-4 bg-muted rounded-sm w-1/2 mb-8"></div>
           <div className="space-y-6">
             {[...Array(5)].map((_, i) => (
-              <div key={i} className="h-32 bg-muted rounded"></div>
+              <div key={i} className="h-32 bg-muted rounded-sm"></div>
             ))}
           </div>
         </div>
@@ -598,7 +598,7 @@ export default function WagtailLessonPage() {
             <ul className="space-y-2">
               {lesson.objectives.map((objective, index) => (
                 <li key={index} className="flex items-start space-x-2">
-                  <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+                  <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 shrink-0" />
                   <span>{objective}</span>
                 </li>
               ))}

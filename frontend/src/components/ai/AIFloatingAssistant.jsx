@@ -174,7 +174,7 @@ const AIFloatingAssistant = ({
       {!isOpen && (
         <button
           onClick={toggleAssistant}
-          className={`fixed bottom-6 right-6 w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-full shadow-2xl hover:shadow-3xl transform hover:scale-110 transition-all duration-300 z-50 flex items-center justify-center ${className}`}
+          className={`fixed bottom-6 right-6 w-16 h-16 bg-linear-to-r from-blue-500 to-purple-600 text-white rounded-full shadow-2xl hover:shadow-3xl transform hover:scale-110 transition-all duration-300 z-50 flex items-center justify-center ${className}`}
         >
           <div className="relative">
             <Bot className="w-7 h-7" />
@@ -189,7 +189,7 @@ const AIFloatingAssistant = ({
         <div className={`fixed bottom-6 right-6 w-96 max-w-[calc(100vw-3rem)] h-[600px] max-h-[calc(100vh-6rem)] bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col z-50 ${isMinimized ? 'h-16' : ''} transition-all duration-300`}>
           
           {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700 rounded-t-2xl bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+          <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700 rounded-t-2xl bg-linear-to-r from-blue-500 to-purple-600 text-white">
             <div className="flex items-center space-x-3">
               <div className="relative">
                 <Bot className="w-6 h-6" />
@@ -247,7 +247,7 @@ const AIFloatingAssistant = ({
                   >
                     <div className={`max-w-[80%] ${message.type === 'user' ? 'order-2' : 'order-1'}`}>
                       <div className={`flex items-start space-x-2 ${message.type === 'user' ? 'flex-row-reverse space-x-reverse' : ''}`}>
-                        <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${message.type === 'user' ? 'bg-blue-500' : 'bg-gradient-to-r from-purple-500 to-blue-500'}`}>
+                        <div className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${message.type === 'user' ? 'bg-blue-500' : 'bg-linear-to-r from-purple-500 to-blue-500'}`}>
                           {message.type === 'user' ? (
                             <User className="w-4 h-4 text-white" />
                           ) : (
@@ -272,7 +272,7 @@ const AIFloatingAssistant = ({
                 {isLoading && (
                   <div className="flex justify-start">
                     <div className="flex items-start space-x-2">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-r from-purple-500 to-blue-500 flex items-center justify-center">
+                      <div className="w-8 h-8 rounded-full bg-linear-to-r from-purple-500 to-blue-500 flex items-center justify-center">
                         <Bot className="w-4 h-4 text-white" />
                       </div>
                       <div className="bg-gray-100 dark:bg-gray-800 rounded-2xl px-4 py-2">
@@ -298,13 +298,13 @@ const AIFloatingAssistant = ({
                     onChange={(e) => setInputMessage(e.target.value)}
                     onKeyPress={handleKeyPress}
                     placeholder="Ask me anything about programming..."
-                    className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-white text-sm"
+                    className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-full focus:outline-hidden focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-white text-sm"
                     disabled={isLoading}
                   />
                   <button
                     type="submit"
                     disabled={!inputMessage.trim() || isLoading}
-                    className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-full flex items-center justify-center hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-10 h-10 bg-linear-to-r from-blue-500 to-purple-600 text-white rounded-full flex items-center justify-center hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Send className="w-4 h-4" />
                   </button>

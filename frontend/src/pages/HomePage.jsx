@@ -34,10 +34,10 @@ export default function HomePage() {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-primary/5 to-background py-20 lg:py-32">
+      <section className="relative overflow-hidden bg-linear-to-br from-primary/10 via-primary/5 to-background py-20 lg:py-32">
         <div className="container-custom">
           <div className="max-w-3xl">
-            <h1 className="text-5xl lg:text-6xl font-bold mb-6 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+            <h1 className="text-5xl lg:text-6xl font-bold mb-6 bg-linear-to-r from-primary to-primary/60 bg-clip-text text-transparent">
               {homepageData?.hero_title || "Master Python with AI-Powered Learning"}
             </h1>
             <p className="text-xl text-muted-foreground mb-8">
@@ -158,7 +158,7 @@ export default function HomePage() {
                     </div>
                     <div className="flex items-center justify-between">
                       {post.ai_generated && (
-                        <span className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 rounded">
+                        <span className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 rounded-sm">
                           AI Enhanced
                         </span>
                       )}

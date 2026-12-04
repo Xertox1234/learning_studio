@@ -66,12 +66,17 @@ DJANGO_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.sites',
     'django.contrib.humanize',
+    # Wagtail's PostgreSQL search backend (SearchVectorField, GinIndex) needs it.
+    'django.contrib.postgres',
 ]
 
 THIRD_PARTY_APPS = [
     # Wagtail CMS
     'wagtail.contrib.forms',
     'wagtail.contrib.redirects',
+    # wagtail-ai 3 registers an admin setting; without this app the admin
+    # sidebar fails to reverse 'wagtailsettings:edit' on every page.
+    'wagtail.contrib.settings',
     'wagtail.embeds',
     'wagtail.sites',
     'wagtail.users',
@@ -104,46 +109,26 @@ THIRD_PARTY_APPS = [
     # Security
     'corsheaders',
     'csp',
-    
-    # Forum dependencies
-    'mptt',
-    'haystack',
-    'widget_tweaks',
-    
-    # Django-machina apps
-    # NOTE: 'machina.apps.forum_conversation' is replaced by 'apps.forum_conversation'
-    # to override CASCADE behavior (see LOCAL_APPS below)
-    'machina',
-    'machina.apps.forum',
-    # 'machina.apps.forum_conversation',  # ❌ Removed - using custom version
-    'machina.apps.forum_conversation.forum_attachments',
-    'machina.apps.forum_conversation.forum_polls',
-    'machina.apps.forum_feeds',
-    'machina.apps.forum_member',
-    'machina.apps.forum_moderation',
-    'machina.apps.forum_permission',
-    'machina.apps.forum_search',
-    'machina.apps.forum_tracking',
 ]
 
 LOCAL_APPS = [
     'apps.users',
     'apps.learning',
     'apps.exercises',
-    'apps.community',
     'apps.api',
     'apps.blog',
-    'apps.forum_integration',
     'apps.frontend',
 ]
 
-# Custom forum_conversation app - MUST come before THIRD_PARTY_APPS
-# Overrides django-machina's forum_conversation to change CASCADE to SET_NULL
-CUSTOM_MACHINA_APPS = [
-    'apps.forum_conversation',
+# Forum: the shared package, then this project's integration. forum_host must
+# come after wagtail_forum (its post-migrate bootstrap needs the package's
+# permission rows).
+FORUM_APPS = [
+    'wagtail_forum',
+    'apps.forum_host',
 ]
 
-INSTALLED_APPS = DJANGO_APPS + CUSTOM_MACHINA_APPS + THIRD_PARTY_APPS + LOCAL_APPS
+INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS + FORUM_APPS
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
@@ -157,21 +142,16 @@ MIDDLEWARE = [
     'allauth.account.middleware.AccountMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'machina.apps.forum_permission.middleware.ForumPermissionMiddleware',
-    'apps.forum_integration.middleware.TrustLevelTrackingMiddleware',
     'wagtail.contrib.redirects.middleware.RedirectMiddleware',
 ]
 
 ROOT_URLCONF = 'learning_community.urls'
 
-from machina import MACHINA_MAIN_TEMPLATE_DIR
-
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         'DIRS': [
-            BASE_DIR / 'templates',  # Your custom templates FIRST
-            MACHINA_MAIN_TEMPLATE_DIR,  # Machina templates as fallback
+            BASE_DIR / 'templates',
         ],
         'APP_DIRS': True,
         'OPTIONS': {
@@ -181,8 +161,6 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'wagtail.contrib.settings.context_processors.settings',
-                'machina.core.context_processors.metadata',
-                'apps.forum_integration.context_processors.forum_stats',
             ],
         },
     },
@@ -190,11 +168,15 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'learning_community.wsgi.application'
 
-# Database
+# Database: PostgreSQL only. The forum package's migrations and search, and the
+# row locks the enrollment and soft-delete code relies on, do not work on
+# SQLite. The defaults reach a local server over its unix socket as the
+# current OS user; set DB_HOST / DB_USER / DB_PASSWORD for anything else.
+# `apps.forum_host.checks` refuses to start on any other engine.
 DATABASES = {
     'default': {
-        'ENGINE': config('DB_ENGINE', default='django.db.backends.sqlite3'),
-        'NAME': config('DB_NAME', default=BASE_DIR / 'db.sqlite3'),
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': config('DB_NAME', default='learning_studio'),
         'USER': config('DB_USER', default=''),
         'PASSWORD': config('DB_PASSWORD', default=''),
         'HOST': config('DB_HOST', default=''),
@@ -229,6 +211,12 @@ USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = '/static/'
+
+# File storage. Environment settings override the 'staticfiles' entry.
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [
     BASE_DIR / 'static',
@@ -266,7 +254,6 @@ AUTHENTICATION_BACKENDS = [
 ACCOUNT_LOGIN_METHODS = {'email', 'username'}
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'username*', 'password1*', 'password2*']
 ACCOUNT_EMAIL_VERIFICATION = config('ACCOUNT_EMAIL_VERIFICATION', default='mandatory')
-ACCOUNT_EMAIL_REQUIRED = True
 
 # Email Configuration
 EMAIL_BACKEND = config('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')
@@ -296,10 +283,32 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_PAGINATION_CLASS': 'apps.api.pagination.StandardResultsSetPagination',
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    # How many reverse proxies sit in front of the app. Rate limits for
+    # signed-out visitors are counted per client address, which DRF reads
+    # from X-Forwarded-For only when it knows how many proxies to trust.
+    # 0 = no proxy: use the connecting address and ignore the header, which
+    # a client could otherwise change on every request to dodge the limit.
+    # production.py defaults this to 1.
+    'NUM_PROXIES': config('NUM_PROXIES', default=0, cast=int),
     # 🔒 SECURITY: Rate limiting for file uploads (CWE-400, CVE-2024-FILE-001)
     'DEFAULT_THROTTLE_RATES': {
         'file_upload': '10/minute',  # Limit file uploads to prevent abuse
+        # Forum API (see apps/forum_host/throttling.py)
+        # Counted per user, or per IP for guests. Reads are loose because
+        # pages poll, and because a classroom of guests can share one IP.
+        'forum_read': '240/minute',
+        'forum_search': '30/minute',
+        'forum_light': '120/minute',
+        'forum_write': '20/minute',
+        'forum_message': '10/minute',
+        'forum_upload': '10/minute',
+        'forum_report': '5/minute',
+        'forum_unlock': '5/minute',
     },
+    # Only acts on forum API routes; everything else passes.
+    'DEFAULT_THROTTLE_CLASSES': [
+        'apps.forum_host.throttling.ForumRateThrottle',
+    ],
 }
 
 # JWT Configuration
@@ -463,7 +472,7 @@ CACHES = {
 # Rate Limiting Configuration
 RATELIMIT_ENABLE = config('RATELIMIT_ENABLE', default=True, cast=bool)
 RATELIMIT_USE_CACHE = 'default'
-RATELIMIT_VIEW = 'apps.api.views.ratelimited'
+RATELIMIT_VIEW = 'apps.api.mixins.ratelimited'
 
 # Rate limiting settings
 RATE_LIMIT_SETTINGS = {
@@ -483,6 +492,16 @@ OPENAI_API_KEY = config('OPENAI_API_KEY', default='')
 
 # Wagtail AI Configuration
 WAGTAIL_AI = {
+    # wagtail-ai 3 reads PROVIDERS for the editor features in the Wagtail admin.
+    "PROVIDERS": {
+        "default": {
+            "provider": "openai",
+            "model": "gpt-4o-mini",
+            "api_key": OPENAI_API_KEY,
+        },
+    },
+    # The legacy BACKENDS API is still what apps/learning/services.py calls
+    # (wagtail_ai.ai.get_backend). Keep it until that module moves to PROVIDERS.
     "BACKENDS": {
         "default": {
             "CLASS": "wagtail_ai.ai.openai.OpenAIBackend",
@@ -502,47 +521,6 @@ WAGTAIL_AI = {
     "TEXT_COMPLETION_BACKEND": "default",
     "IMAGE_DESCRIPTION_BACKEND": "vision",
     "IMAGE_DESCRIPTION_PROMPT": "Generate a concise, educational alt-text description for this programming-related image.",
-}
-
-# Django-Machina Configuration
-
-# Anonymous (non-authenticated) users can only read
-MACHINA_DEFAULT_ANONYMOUS_USER_FORUM_PERMISSIONS = [
-    'can_see_forum',
-    'can_read_forum',
-]
-
-# Authenticated users get full permissions
-MACHINA_DEFAULT_AUTHENTICATED_USER_FORUM_PERMISSIONS = [
-    'can_see_forum',
-    'can_read_forum',
-    'can_start_new_topics',
-    'can_reply_to_topics',
-    'can_edit_own_posts',
-    'can_post_without_approval',
-    'can_create_polls',
-    'can_vote_in_polls',
-    'can_download_file',
-]
-
-
-# Forum markup settings
-MACHINA_MARKUP_LANGUAGE = None  # Disable markup for now, can enable later
-MACHINA_MARKUP_WIDGET = None  # Disable markup widget to avoid circular imports
-
-# Forum attachment settings
-MACHINA_ATTACHMENT_CACHE_NAME = 'default'
-MACHINA_ATTACHMENT_FILE_UPLOAD_TO = 'machina/attachments/%Y/%m/%d/'
-
-# Custom machina template settings
-MACHINA_BASE_TEMPLATE_NAME = 'base/base.html'
-MACHINA_FORUM_NAME = 'Python Learning Studio Forum'
-
-# Haystack configuration for forum search (using simple backend for compatibility)
-HAYSTACK_CONNECTIONS = {
-    'default': {
-        'ENGINE': 'haystack.backends.simple_backend.SimpleEngine',
-    },
 }
 
 # Django Channels Configuration for Real-time Updates

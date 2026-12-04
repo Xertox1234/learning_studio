@@ -1,0 +1,57 @@
+# Production dependencies: the packages the code imports or the deploy runs.
+#
+# requirements.txt is COMPILED from this file with pip-tools. Never edit
+# requirements.txt by hand. Change this file, then run
+# `bash scripts/compile-requirements.sh`, which rewrites both locks.
+#
+# The compile is constrained by plant_id_community's lock when that checkout
+# is present, so the two projects stay on the same versions of the packages
+# they share (the forum package `wagtail_forum` is developed there).
+#
+# Dev and test tools live in requirements-dev.in.
+
+# Framework
+django
+wagtail
+django-modelcluster
+django-taggit
+djangorestframework
+djangorestframework-simplejwt
+drf-spectacular
+channels
+channels-redis
+
+# Forum: the shared package developed in plant_id_community, pinned to a commit
+# of that (public) repo. To update, change the commit hash and recompile.
+wagtail-forum[api] @ git+https://github.com/Xertox1234/plant_id_community.git@373cf96a1ce64870951208d07f5565a20270cc7d#subdirectory=backend/packages/wagtail_forum
+
+# Django and Wagtail apps (INSTALLED_APPS, MIDDLEWARE)
+django-allauth
+django-cors-headers
+django-csp
+django-ratelimit
+django-redis
+wagtail-ai
+
+# Server and workers
+gunicorn
+whitenoise
+celery
+redis[hiredis]
+
+# Database and configuration
+psycopg2-binary
+python-decouple
+
+# Services the code calls
+openai
+docker
+sentry-sdk
+
+# Content, images and text
+pillow
+python-magic
+markdown
+pygments
+bleach[css]
+beautifulsoup4

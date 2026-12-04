@@ -20,7 +20,11 @@ services:
       - learning_studio_network
     restart: unless-stopped
 
-  # PostgreSQL database (optional - for production-like environment)
+  # PostgreSQL database. Required: the app does not run on any other database.
+  # Behind the `db` profile, so a plain `docker compose up` does not collide
+  # with a local PostgreSQL on port 5432. To use this container instead of a
+  # local one: `docker compose --profile db up`, and set in .env:
+  #   DB_HOST=localhost  DB_USER=postgres  DB_PASSWORD=postgres
   postgres:
     image: postgres:15-alpine
     container_name: learning_studio_db
@@ -29,7 +33,7 @@ services:
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -41,7 +45,7 @@ services:
       - learning_studio_network
     restart: unless-stopped
     profiles:
-      - production
+      - db
 
 volumes:
   redis_data:

@@ -10,11 +10,14 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header('Access-Control-Allow-Origin', '*')
         super().end_headers()
 
-print(f"Starting test server on port {PORT}...")
-print(f"Try accessing: http://127.0.0.1:{PORT}")
-print(f"Also try: http://localhost:{PORT}")
-print(f"And: http://0.0.0.0:{PORT}")
+# Guarded so that test discovery (`manage.py test`), which imports every
+# test*.py file, does not start a server that never returns.
+if __name__ == "__main__":
+    print(f"Starting test server on port {PORT}...")
+    print(f"Try accessing: http://127.0.0.1:{PORT}")
+    print(f"Also try: http://localhost:{PORT}")
+    print(f"And: http://0.0.0.0:{PORT}")
 
-with socketserver.TCPServer(("", PORT), MyHTTPRequestHandler) as httpd:
-    print(f"Server started successfully on port {PORT}")
-    httpd.serve_forever()
+    with socketserver.TCPServer(("", PORT), MyHTTPRequestHandler) as httpd:
+        print(f"Server started successfully on port {PORT}")
+        httpd.serve_forever()

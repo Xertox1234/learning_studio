@@ -32,7 +32,8 @@ const DEFAULT_CONFIG = {
     'aria-hidden', 'aria-expanded', 'aria-controls',
     'role', 'tabindex'
   ],
-  // Only allow safe protocols - explicitly block data:, javascript:, vbscript:, file:
+  // Only allow safe protocols - blocks javascript:, vbscript:, file: and data:.
+  // Exception: DOMPurify itself still lets data: URLs through on <img src>.
   ALLOWED_URI_REGEXP: /^(?:https?|mailto|tel|callto|sms|cid|xmpp):|^(?:\/|\.\/|\.\.\/|#)/i,
   ALLOW_DATA_ATTR: false,
   SAFE_FOR_TEMPLATES: true,

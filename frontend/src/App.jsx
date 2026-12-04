@@ -3,17 +3,9 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import Layout from './components/common/Layout'
 import ProtectedRoute from './components/auth/ProtectedRoute'
+import { forumRoutes, messageRoutes } from './forum/routes'
 import ErrorBoundary from './components/common/ErrorBoundary'
 import HomePage from './pages/HomePage'
-import ForumPage from './pages/ForumPage'
-import ForumDetailPage from './pages/ForumDetailPage'
-import ForumTopicPage from './pages/ForumTopicPage'
-import TopicCreatePage from './pages/TopicCreatePage'
-import TopicReplyPage from './pages/TopicReplyPage'
-import ForumUserProfilePage from './pages/ForumUserProfilePage'
-import ForumSearchPage from './pages/ForumSearchPage'
-import ModerationQueuePage from './pages/ModerationQueuePage'
-import ModerationAnalyticsPage from './pages/ModerationAnalyticsPage'
 import ExercisePage from './pages/ExercisePage'
 import CodePlaygroundPage from './pages/CodePlaygroundPage'
 import WagtailPlaygroundPage from './pages/WagtailPlaygroundPage'
@@ -30,7 +22,6 @@ import WagtailExercisePage from './pages/WagtailExercisePage'
 import StepBasedExercisePage from './pages/StepBasedExercisePage'
 import CodeMirrorDemoPage from './pages/CodeMirrorDemoPage'
 import MinimalInteractiveDemo from './pages/MinimalInteractiveDemo'
-import IntegratedContentDemo from './pages/IntegratedContentDemo'
 import TestPage from './pages/TestPage'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { AuthProvider } from './contexts/AuthContext'
@@ -90,7 +81,6 @@ function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/test" element={<TestPage />} />
-              <Route path="/integrated-content-demo" element={<IntegratedContentDemo />} />
               
               {/* Protected routes with Layout */}
               <Route path="/" element={
@@ -99,15 +89,6 @@ function App() {
                 </ProtectedRoute>
               }>
                 <Route index element={<HomePage />} />
-                <Route path="forum" element={<ForumPage />} />
-                <Route path="forum/search" element={<ForumSearchPage />} />
-                <Route path="forum/users/:userId" element={<ForumUserProfilePage />} />
-                <Route path="forum/moderation/queue" element={<ModerationQueuePage />} />
-                <Route path="forum/moderation/analytics" element={<ModerationAnalyticsPage />} />
-                <Route path="forum/:forumSlug/:forumId" element={<ForumDetailPage />} />
-                <Route path="forum/topics/:forumSlug/:forumId/:topicSlug/:topicId" element={<ForumTopicPage />} />
-                <Route path="forum/topics/create" element={<TopicCreatePage />} />
-                <Route path="forum/topics/:forumSlug/:forumId/:topicSlug/:topicId/reply" element={<TopicReplyPage />} />
                 <Route path="courses" element={<WagtailCoursesPage />} />
                 <Route path="courses/:courseSlug" element={<WagtailCourseDetailPage />} />
                 <Route path="courses/:courseSlug/lessons/:lessonSlug" element={<WagtailLessonPage />} />
@@ -122,13 +103,26 @@ function App() {
                 <Route path="exercise-demo" element={<ExercisePage />} />
                 <Route path="codemirror-demo" element={<CodeMirrorDemoPage />} />
                 <Route path="minimal-code-demo" element={<MinimalInteractiveDemo />} />
-                <Route path="integrated-content-demo" element={<IntegratedContentDemo />} />
                 <Route path="dashboard" element={<DashboardPage />} />
+              </Route>
+
+              {/* Forum: anyone may read. Not inside the ProtectedRoute above. */}
+              <Route path="/forum" element={<Layout />}>
+                {forumRoutes((page) => <ProtectedRoute>{page}</ProtectedRoute>)}
+              </Route>
+
+              {/* Direct messages: signed-in members only */}
+              <Route path="/messages" element={
+                <ProtectedRoute>
+                  <Layout />
+                </ProtectedRoute>
+              }>
+                {messageRoutes()}
               </Route>
             </Routes>
           </AuthProvider>
         </ThemeProvider>
-        {process.env.NODE_ENV === 'development' && (
+        {import.meta.env.DEV && (
           <ReactQueryDevtools initialIsOpen={false} />
         )}
       </BrowserRouter>

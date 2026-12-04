@@ -18,12 +18,10 @@ if not TESTING:
     INSTALLED_APPS += [
         'django_extensions',
         'debug_toolbar',
-        # 'silk',  # Performance profiling - commented out temporarily
     ]
 
     # Debug Toolbar Middleware
     MIDDLEWARE += [
-        # 'silk.middleware.SilkyMiddleware',  # Must be first for accurate profiling - commented out temporarily
         'debug_toolbar.middleware.DebugToolbarMiddleware',
         'apps.api.middleware.QueryLoggingMiddleware',
         'apps.api.middleware.query_count_middleware.QueryCountMiddleware',
@@ -40,13 +38,8 @@ else:
         'django_extensions',
     ]
 
-# Database for development (SQLite)
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
-}
+# Database: PostgreSQL, configured in base.py (DB_NAME defaults to
+# `learning_studio` on the local server).
 
 # Cache for development (Redis with fallback to local memory)
 import os
@@ -136,7 +129,10 @@ SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False
 
 # Static files configuration for development
-STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.StaticFilesStorage'
+STORAGES = {
+    **STORAGES,
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
 
 # Disable some security features for development
 SECURE_SSL_REDIRECT = False
@@ -150,16 +146,3 @@ ENVIRONMENT = 'development'
 # Query logging for development (helps identify N+1 queries and slow queries)
 # Set to False if query logging is too verbose
 QUERY_LOGGING_ENABLED = config('QUERY_LOGGING_ENABLED', default=False, cast=bool)
-
-# Django Silk Configuration (Performance Profiling)
-SILKY_PYTHON_PROFILER = True
-SILKY_PYTHON_PROFILER_BINARY = True
-SILKY_ANALYZE_QUERIES = True
-SILKY_META = True
-SILKY_INTERCEPT_PERCENT = 100  # Profile 100% of requests in development
-SILKY_MAX_RECORDED_REQUESTS = 10000
-SILKY_MAX_RECORDED_REQUESTS_CHECK_PERCENT = 10
-# Authentication required to access silk
-SILKY_AUTHENTICATION = True
-SILKY_AUTHORISATION = True
-SILKY_PERMISSIONS = lambda user: user.is_superuser

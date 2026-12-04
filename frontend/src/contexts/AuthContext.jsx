@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react'
 import axios from 'axios'
+import { clearDraftsOnSignOut, refreshAccessToken } from '../forum/services/authService'
 
 const AuthContext = createContext()
 
@@ -34,6 +35,16 @@ function getCsrfToken() {
   return null
 }
 
+// Pages a signed-out visitor may stay on: the auth pages and the forum.
+function isPublicPath(pathname) {
+  return (
+    pathname === '/login' ||
+    pathname === '/register' ||
+    pathname === '/forum' ||
+    pathname.startsWith('/forum/')
+  )
+}
+
 // Add CSRF token to mutation requests (POST, PUT, PATCH, DELETE)
 axios.interceptors.request.use(
   (config) => {
@@ -55,19 +66,30 @@ axios.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // A 401 from the refresh call itself must not trigger another refresh,
+    // or a rejected refresh cookie loops forever.
+    const isRefreshCall = originalRequest?.url?.includes('/auth/refresh/')
+
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isRefreshCall) {
       originalRequest._retry = true
 
       // Try to refresh the token (reads from httpOnly cookie automatically)
       try {
-        await axios.post('/auth/refresh/')
+        // Shared with the forum's own renewal: the server rotates refresh
+        // tokens, so two refresh calls racing would make the second one fail.
+        if (!(await refreshAccessToken())) throw new Error('Session refresh refused')
 
         // Token refreshed successfully (new token set in httpOnly cookie)
         // Retry the original request
         return axios(originalRequest)
       } catch (refreshError) {
-        // Refresh failed, redirect to login
-        window.location.href = '/login'
+        // Refresh failed, redirect to login. Not from pages a signed-out
+        // visitor may use: the "who am I" check gets a 401 for every one of
+        // them, so redirecting would lock guests out of the public forum
+        // and reload the auth pages forever.
+        if (!isPublicPath(window.location.pathname)) {
+          window.location.href = '/login'
+        }
       }
     }
 
@@ -152,6 +174,9 @@ export function AuthProvider({ children }) {
       // 🔒 SECURITY: No localStorage to clear!
       // Cookies are cleared by the server's logout endpoint
       setUser(null)
+      // Forum drafts sit in sessionStorage per topic, not per user: drop them
+      // so the next person to sign in on this device does not inherit them.
+      clearDraftsOnSignOut()
     }
   }
 

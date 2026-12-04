@@ -13,22 +13,6 @@ from .models import Course, Category, Exercise, ProgrammingLanguage, Lesson, Cou
 import json
 
 
-def home_view(request):
-    """
-    Home page view with platform overview.
-
-    Uses ForumStatisticsService for cached platform statistics.
-    Cache TTL: 60 seconds for reasonably fresh data.
-    """
-    from apps.api.services.container import container
-
-    # Get statistics service with caching
-    stats_service = container.get_statistics_service()
-    context = stats_service.get_platform_statistics()
-
-    return render(request, 'base/home.html', context)
-
-
 def course_list_view(request):
     """Course listing view with filtering and pagination."""
     courses = Course.objects.filter(is_published=True)

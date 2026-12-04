@@ -143,7 +143,7 @@ const ProgressiveHintPanel = ({
   }
 
   return (
-    <div className="progressive-hints bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
+    <div className="progressive-hints bg-linear-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-2">
@@ -158,7 +158,7 @@ const ProgressiveHintPanel = ({
           <span>Level {hintsRevealed.length}/{maxHintLevel}</span>
           <div className="w-20 h-2 bg-blue-200 dark:bg-blue-800 rounded-full overflow-hidden">
             <div 
-              className="h-full bg-gradient-to-r from-blue-500 to-purple-500 transition-all duration-500"
+              className="h-full bg-linear-to-r from-blue-500 to-purple-500 transition-all duration-500"
               style={{ width: `${(hintsRevealed.length / maxHintLevel) * 100}%` }}
             />
           </div>
@@ -172,11 +172,11 @@ const ProgressiveHintPanel = ({
           .map((hint, index) => (
             <div 
               key={hint.level}
-              className="hint-card bg-white dark:bg-gray-800 p-3 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm animate-in slide-in-from-right duration-300"
+              className="hint-card bg-white dark:bg-gray-800 p-3 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs animate-in slide-in-from-right duration-300"
               style={{ animationDelay: `${index * 100}ms` }}
             >
               <div className="flex items-start space-x-3">
-                <div className="flex-shrink-0 mt-0.5">
+                <div className="shrink-0 mt-0.5">
                   {getHintIcon(hint.type)}
                 </div>
                 <div className="flex-1">
@@ -195,7 +195,7 @@ const ProgressiveHintPanel = ({
                   
                   {/* Show solution for level 5 */}
                   {hint.level === 5 && exerciseData?.solutions && (
-                    <div className="mt-2 p-2 bg-gray-50 dark:bg-gray-900 rounded border">
+                    <div className="mt-2 p-2 bg-gray-50 dark:bg-gray-900 rounded-sm border">
                       <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
                         Complete Solution:
                       </p>
@@ -223,7 +223,7 @@ const ProgressiveHintPanel = ({
         <div className="flex justify-center">
           <button
             onClick={() => handleRevealHint(getNextHintLevel())}
-            className="px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-lg hover:from-blue-600 hover:to-purple-600 transition-all duration-200 flex items-center space-x-2 shadow-lg hover:shadow-xl"
+            className="px-4 py-2 bg-linear-to-r from-blue-500 to-purple-500 text-white rounded-lg hover:from-blue-600 hover:to-purple-600 transition-all duration-200 flex items-center space-x-2 shadow-lg hover:shadow-xl"
           >
             <Lightbulb className="w-4 h-4" />
             <span>Get Next Hint (Level {getNextHintLevel()})</span>

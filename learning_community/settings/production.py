@@ -8,6 +8,10 @@ from .base import *
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
+# base.py computes this from its own DEBUG before the line above runs, so set
+# it here: JWT cookies must always be HTTPS-only in production.
+SIMPLE_JWT = {**SIMPLE_JWT, 'AUTH_COOKIE_SECURE': True}
+
 # Note: SECRET_KEY validation is handled in base.py
 # It's required and must be set via environment variable
 
@@ -89,25 +93,42 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 SECURE_SSL_REDIRECT = True
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+# Production runs behind one reverse proxy (see the header above), so the
+# client address for rate limits is the last entry of X-Forwarded-For.
+# Set NUM_PROXIES to match if there are more hops (a CDN plus a proxy = 2).
+REST_FRAMEWORK = {
+    **REST_FRAMEWORK,
+    'NUM_PROXIES': config('NUM_PROXIES', default=1, cast=int),
+}
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'
 
 # Content Security Policy (django-csp)
 # Keep tight, allow SPA and CodeMirror assets. Extend via env if needed.
-CSP_DEFAULT_SRC = ("'self'",)
-CSP_SCRIPT_SRC = ("'self'",)
-CSP_STYLE_SRC = ("'self'", "'unsafe-inline'", 'https://fonts.googleapis.com')
-CSP_IMG_SRC = ("'self'", 'data:', 'blob:')
-CSP_FONT_SRC = ("'self'", 'data:', 'https://fonts.gstatic.com')
-CSP_CONNECT_SRC = ("'self'",) + tuple(CORS_ALLOWED_ORIGINS)
-CSP_FRAME_ANCESTORS = ("'none'",)
-CSP_OBJECT_SRC = ("'none'",)
-CSP_BASE_URI = ("'self'",)
+# django-csp 4 reads one CONTENT_SECURITY_POLICY dict; the old CSP_* names are ignored.
+CONTENT_SECURITY_POLICY = {
+    'DIRECTIVES': {
+        'default-src': ("'self'",),
+        'script-src': ("'self'",),
+        'style-src': ("'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'),
+        'img-src': ("'self'", 'data:', 'blob:'),
+        'font-src': ("'self'", 'data:', 'https://fonts.gstatic.com'),
+        'connect-src': ("'self'",) + tuple(CORS_ALLOWED_ORIGINS),
+        # Forum video embeds: the only two player hosts the forum renders.
+        'frame-src': ("'self'", 'https://www.youtube-nocookie.com', 'https://player.vimeo.com'),
+        'frame-ancestors': ("'none'",),
+        'object-src': ("'none'",),
+        'base-uri': ("'self'",),
+    },
+}
 
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STORAGES = {
+    **STORAGES,
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
 # Media files
 MEDIA_URL = '/media/'

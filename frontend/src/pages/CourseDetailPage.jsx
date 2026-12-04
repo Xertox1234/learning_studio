@@ -25,13 +25,13 @@ import ErrorBoundary from '../components/common/ErrorBoundary'
 function CourseHeaderSkeleton() {
   return (
     <div className="animate-pulse">
-      <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-3/4 mb-4"></div>
-      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-full mb-2"></div>
-      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-2/3 mb-4"></div>
+      <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded-sm w-3/4 mb-4"></div>
+      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-sm w-full mb-2"></div>
+      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-sm w-2/3 mb-4"></div>
       <div className="flex gap-4 mb-6">
-        <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-20"></div>
-        <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-16"></div>
-        <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-24"></div>
+        <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded-sm w-20"></div>
+        <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded-sm w-16"></div>
+        <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded-sm w-24"></div>
       </div>
     </div>
   )
@@ -43,10 +43,10 @@ function LessonSkeleton() {
       <div className="flex items-center gap-4">
         <div className="w-8 h-8 bg-gray-200 dark:bg-gray-700 rounded-full"></div>
         <div className="flex-1">
-          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4 mb-2"></div>
-          <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-1/2"></div>
+          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded-sm w-3/4 mb-2"></div>
+          <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded-sm w-1/2"></div>
         </div>
-        <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-12"></div>
+        <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded-sm w-12"></div>
       </div>
     </div>
   )
@@ -75,7 +75,7 @@ function LessonItem({ lesson, courseId, isEnrolled, userProgress }) {
 
   const content = (
     <div className="flex items-center gap-4 p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
-      <div className="flex-shrink-0">
+      <div className="shrink-0">
         {getLessonIcon()}
       </div>
       
@@ -294,8 +294,8 @@ export default function CourseDetailPage() {
             <div className="lg:col-span-1">
               <div className="card-modern p-6 animate-pulse">
                 <div className="aspect-video bg-gray-200 dark:bg-gray-700 rounded-lg mb-4"></div>
-                <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-3/4 mb-4"></div>
-                <div className="h-12 bg-gray-200 dark:bg-gray-700 rounded mb-4"></div>
+                <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded-sm w-3/4 mb-4"></div>
+                <div className="h-12 bg-gray-200 dark:bg-gray-700 rounded-sm mb-4"></div>
               </div>
             </div>
           </div>
@@ -508,7 +508,7 @@ export default function CourseDetailPage() {
             <div className="lg:col-span-1">
               <div className="card-modern p-6 sticky top-6">
                 {/* Course Preview */}
-                <div className="aspect-video bg-gradient-to-br from-blue-50 to-blue-100 dark:from-gray-800 dark:to-gray-700 rounded-lg mb-6 overflow-hidden">
+                <div className="aspect-video bg-linear-to-br from-blue-50 to-blue-100 dark:from-gray-800 dark:to-gray-700 rounded-lg mb-6 overflow-hidden">
                   {course.thumbnail ? (
                     <img 
                       src={course.thumbnail} 

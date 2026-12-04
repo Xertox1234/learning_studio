@@ -97,11 +97,9 @@ declare -a PYTHON_UPDATES=(
     "channels-redis==4.1.0::4.3.0::MEDIUM - Bug fixes"
     "django-cors-headers==4.3.1::4.9.0::MEDIUM - Security and bug fixes"
     "whitenoise==6.7.0::6.11.0::MEDIUM - Performance improvements"
-    "django-mptt==0.16.0::0.18.0::MEDIUM - Bug fixes"
     "drf-spectacular==0.27.2::0.28.0::LOW - Feature updates"
     "python-dotenv==1.0.1::1.1.1::LOW - Bug fixes"
     "Markdown==3.6::3.9::LOW - Feature updates"
-    "django-haystack==3.2.1::3.3.0::LOW - Bug fixes"
 )
 
 echo "Packages to update:"

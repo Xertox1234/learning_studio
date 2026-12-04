@@ -1,0 +1,10 @@
+# Dev and test tools. Compiled to requirements-dev.txt; see requirements.in.
+-c requirements.txt
+
+django-extensions
+django-debug-toolbar
+coverage
+mypy
+django-stubs
+djangorestframework-stubs
+pip-tools
