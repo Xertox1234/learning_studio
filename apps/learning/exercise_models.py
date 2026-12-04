@@ -198,12 +198,16 @@ class Exercise(models.Model):
 
     def generate_ai_hints(self):
         """Generate AI-powered hints for the exercise."""
-        from .services import learning_ai
+        from .services import AI_UNAVAILABLE, learning_ai
         if not self.ai_generated_hints:
             hints = learning_ai.generate_hints_for_exercise(
                 self.description, 
                 self.starter_code
             )
+            # Never store the "no AI" notice as the hints: it would be
+            # returned for ever, even once the AI works again.
+            if hints == AI_UNAVAILABLE:
+                return hints
             self.ai_generated_hints = hints
             self.save(update_fields=['ai_generated_hints'])
         return self.ai_generated_hints
@@ -328,12 +332,14 @@ class Submission(models.Model):
 
     def generate_ai_feedback(self):
         """Generate AI-powered feedback for the submission."""
-        from .services import learning_ai
+        from .services import AI_UNAVAILABLE, learning_ai
         if not self.ai_feedback and self.code:
             feedback = learning_ai.review_student_code(
                 self.code, 
                 self.exercise.description
             )
+            if feedback == AI_UNAVAILABLE:
+                return feedback
             self.ai_feedback = feedback
             self.feedback_generated = True
             self.save(update_fields=['ai_feedback', 'feedback_generated'])

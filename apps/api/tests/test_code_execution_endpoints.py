@@ -117,6 +117,24 @@ class CodeExecutionEndpointTests(TestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_a_language_other_than_python_is_rejected(self) -> None:
+        response = self.client.post(
+            reverse('api:execute-code'),
+            {'code': 'console.log(1)', 'language': 'javascript'},
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.get_executor.assert_not_called()
+
+    def test_the_class_based_endpoint_rejects_other_languages_too(self) -> None:
+        from apps.api.serializers import CodeExecutionRequestSerializer
+
+        serializer = CodeExecutionRequestSerializer(
+            data={'code': 'console.log(1)', 'language': 'javascript'}
+        )
+        self.assertFalse(serializer.is_valid())
+        self.assertIn('language', serializer.errors)
+
     def test_code_at_the_length_limit_runs(self) -> None:
         for url_name in EXECUTE_URL_NAMES:
             with self.subTest(url_name=url_name):
@@ -195,6 +213,24 @@ class AIAssistanceRequestTests(TestCase):
                 format='json',
             )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_missing_ai_backend_is_a_503_not_a_success(self) -> None:
+        from apps.learning.services import AI_UNAVAILABLE
+
+        user = User.objects.create_user(
+            username='asker2', email='asker2@example.com', password='testpass123'
+        )
+        client = APIClient()
+        client.force_authenticate(user=user)
+        with patch('apps.api.views.code_execution.learning_ai') as ai:
+            ai.contextual_chat_response.return_value = AI_UNAVAILABLE
+            response = client.post(
+                reverse('api:ai-assistance'),
+                {'assistance_type': 'contextual_chat', 'content': 'hi'},
+                format='json',
+            )
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertFalse(response.data['success'])
 
 
 class RatelimitedOutsideDrfTests(TestCase):
@@ -285,10 +321,25 @@ class CodeExecutionCsrfTests(TestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-    def test_refresh_for_a_deleted_user_is_a_401_not_a_500(self) -> None:
+    def test_refresh_without_csrf_token_is_refused(self) -> None:
         self.log_in_by_jwt_cookie()
-        self.user.delete()
         response = self.client.post(reverse('api:auth-refresh'), {}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_refresh_with_csrf_token_issues_a_new_access_cookie(self) -> None:
+        token = self.log_in_by_jwt_cookie()
+        response = self.client.post(
+            reverse('api:auth-refresh'), {}, format='json', HTTP_X_CSRFTOKEN=token
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn('access_token', response.cookies)
+
+    def test_refresh_for_a_deleted_user_is_a_401_not_a_500(self) -> None:
+        token = self.log_in_by_jwt_cookie()
+        self.user.delete()
+        response = self.client.post(
+            reverse('api:auth-refresh'), {}, format='json', HTTP_X_CSRFTOKEN=token
+        )
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
         for name in ('access_token', 'refresh_token'):
             self.assertEqual(response.cookies[name].value, '')

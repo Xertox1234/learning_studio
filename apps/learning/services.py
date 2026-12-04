@@ -3,8 +3,14 @@ AI-powered learning content services for Python Learning Studio.
 This module integrates with Wagtail AI to provide programming education assistance.
 """
 
+import logging
 from typing import Optional, Dict, Any
 from django.conf import settings
+
+logger = logging.getLogger(__name__)
+
+# What every AI call returns when no backend is configured or the call fails.
+AI_UNAVAILABLE = 'The AI assistant is not available right now.'
 
 # Import Wagtail AI components
 try:
@@ -42,20 +48,22 @@ class LearningContentAI:
     def _safe_ai_call(self, func, *args, **kwargs):
         """Safely call AI function with error handling."""
         if not self.ai_available:
-            return "AI service not available"
-        
+            return AI_UNAVAILABLE
+
         try:
             return func(*args, **kwargs)
         except Exception as e:
-            print(f"AI service error: {e}")
-            return f"AI service temporarily unavailable: {str(e)}"
+            # The exception text names settings and keys; keep it in the log
+            # and out of what the learner reads.
+            logger.error(f"AI service error: {e}")
+            return AI_UNAVAILABLE
     
     def generate_exercise_explanation(self, code_snippet: str) -> str:
         """Generate explanation for code exercises."""
         def _call():
             backend = self._get_backend(BackendFeature.TEXT_COMPLETION)
             if not backend:
-                return "AI backend not available"
+                return AI_UNAVAILABLE
             
             prompt = "Explain this code in simple terms for beginners learning programming:"
             response = backend.prompt_with_context(
@@ -71,7 +79,7 @@ class LearningContentAI:
         def _call():
             backend = self._get_backend()
             if not backend:
-                return "AI backend not available"
+                return AI_UNAVAILABLE
             
             prompt = "Generate comprehensive test cases for this function. Include edge cases:"
             response = backend.prompt_with_context(
@@ -103,7 +111,7 @@ class LearningContentAI:
         def _call():
             backend = self._get_backend()
             if not backend:
-                return f"# Code examples for {concept}\n# AI service not available"
+                return AI_UNAVAILABLE
             
             prompt = f"Generate practical, well-commented code examples for this programming concept: {concept}. Include multiple examples with different difficulty levels."
             response = backend.prompt_with_context(
@@ -236,7 +244,7 @@ class LearningContentAI:
         def _call():
             backend = self._get_backend()
             if not backend:
-                return "Code review not available - AI service not configured."
+                return AI_UNAVAILABLE
             
             prompt = """Review this student's code and provide constructive feedback focusing on:
             1. Code quality and best practices
@@ -287,7 +295,7 @@ class LearningContentAI:
         def _call():
             backend = self._get_backend()
             if not backend:
-                return f"Error explanation not available. Error: {error_message}"
+                return AI_UNAVAILABLE
             
             prompt = "Explain this programming error message in simple terms. Help the student understand what went wrong and how to fix it."
             context = f"Error: {error_message}"

@@ -25,6 +25,8 @@ from rest_framework import status
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 
+from apps.api.authentication import JWTCookieAuthentication
+
 
 class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
     """
@@ -183,6 +185,12 @@ class CookieTokenRefreshView(TokenRefreshView):
         refresh_token = request.COOKIES.get(settings.SIMPLE_JWT['AUTH_COOKIE_REFRESH'])
 
         if refresh_token:
+            # 🔒 SECURITY: this view runs no authentication class, so the
+            # check JWTCookieAuthentication makes never happens here. The
+            # browser attaches the refresh cookie by itself, so ask for the
+            # CSRF token as for any other cookie-authenticated write.
+            JWTCookieAuthentication().enforce_csrf(request)
+
             # Inject refresh token into request data for parent class
             # We need to make request.data mutable
             if hasattr(request.data, '_mutable'):

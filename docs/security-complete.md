@@ -377,7 +377,7 @@ The Django tests for the endpoints that run code are `apps/api/tests/test_code_e
 Behaviour those tests pin, as of December 2026:
 
 - A rate-limited request is answered with 429.
-- An unsafe request (POST, PUT, PATCH, DELETE) logged in by a cookie, session or JWT, must send the CSRF token in `X-CSRFToken`. An API response issues the readable `csrftoken` cookie to a client that has none. A request with no cookie, only an `Authorization` header, is not asked for a token. Two endpoints are outside the check because they run no authentication class: login and token refresh (`v1/auth/login/`, `v1/auth/refresh/`); the refresh cookie's `SameSite=Lax` is their only cross-site protection.
+- An unsafe request (POST, PUT, PATCH, DELETE) logged in by a cookie, session or JWT, must send the CSRF token in `X-CSRFToken`. An API response issues the readable `csrftoken` cookie to a client that has none. A request with no cookie, only an `Authorization` header, is not asked for a token. Token refresh (`v1/auth/refresh/`) makes the same check itself when the refresh cookie is present. Login (`v1/auth/login/`) is not checked: it carries no credential a browser attaches by itself.
 
 ### Run Tests
 

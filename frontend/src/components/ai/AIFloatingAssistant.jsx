@@ -119,7 +119,7 @@ const AIFloatingAssistant = ({
       const aiMessage = {
         id: Date.now() + 1,
         type: 'ai',
-        content: data.response || 'I apologize, but I encountered an error. Please try again.',
+        content: data.response || data.error_message || 'I apologize, but I encountered an error. Please try again.',
         timestamp: new Date()
       }
 

@@ -17,7 +17,7 @@ from rest_framework.views import APIView
 from apps.learning.models import Exercise
 from apps.learning.exercise_models import Submission
 from apps.learning.code_execution import exercise_evaluator, code_executor
-from apps.learning.services import learning_ai
+from apps.learning.services import AI_UNAVAILABLE, learning_ai
 from ..serializers import (
     CodeExecutionRequestSerializer, CodeExecutionResponseSerializer,
     AIAssistanceRequestSerializer, AIAssistanceResponseSerializer
@@ -81,6 +81,15 @@ def execute_code(request):
             return Response({
                 'success': False,
                 'error': 'Valid code string is required'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Only Python can be run. Any other language used to be run as
+        # Python, and the resulting errors read as the learner's mistake.
+        language = data.get('language') or 'python'
+        if not isinstance(language, str) or language.lower() not in ('python', 'python3', 'py'):
+            return Response({
+                'success': False,
+                'error': 'Only Python code can be run.'
             }, status=status.HTTP_400_BAD_REQUEST)
 
         # Length limit for safety
@@ -418,6 +427,16 @@ class AIAssistanceView(APIView):
                     assistance_type, content, context, difficulty
                 )
                 
+                # The service reports "no AI backend" as this text, not as
+                # an exception. That is not an answer: say so honestly.
+                if response == AI_UNAVAILABLE:
+                    return Response(AIAssistanceResponseSerializer({
+                        'assistance_type': assistance_type,
+                        'response': '',
+                        'success': False,
+                        'error_message': AI_UNAVAILABLE
+                    }).data, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
                 response_serializer = AIAssistanceResponseSerializer({
                     'assistance_type': assistance_type,
                     'response': response,

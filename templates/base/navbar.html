@@ -28,23 +28,23 @@
                         <i class="bi bi-book me-1"></i>Courses
                     </a>
                     <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" href="{% url 'course_list' %}">
+                        <li><a class="dropdown-item" href="/courses">
                             <i class="bi bi-grid me-2"></i>Browse Courses
                         </a></li>
-                        <li><a class="dropdown-item" href="{% url 'course_list' %}?category=python-programming">
+                        <li><a class="dropdown-item" href="/courses?category=python-programming">
                             <i class="bi bi-code me-2"></i>Python Programming
                         </a></li>
-                        <li><a class="dropdown-item" href="{% url 'course_list' %}?category=web-development">
+                        <li><a class="dropdown-item" href="/courses?category=web-development">
                             <i class="bi bi-globe me-2"></i>Web Development
                         </a></li>
-                        <li><a class="dropdown-item" href="{% url 'course_list' %}?category=data-science">
+                        <li><a class="dropdown-item" href="/courses?category=data-science">
                             <i class="bi bi-bar-chart me-2"></i>Data Science
                         </a></li>
                         <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item" href="{% url 'course_list' %}?difficulty=beginner">
+                        <li><a class="dropdown-item" href="/courses?difficulty=beginner">
                             <i class="bi bi-star me-2"></i>Beginner Friendly
                         </a></li>
-                        <li><a class="dropdown-item" href="{% url 'course_list' %}?difficulty=advanced">
+                        <li><a class="dropdown-item" href="/courses?difficulty=advanced">
                             <i class="bi bi-lightning me-2"></i>Advanced Topics
                         </a></li>
                     </ul>
@@ -55,14 +55,14 @@
                         <i class="bi bi-terminal me-1"></i>Practice
                     </a>
                     <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" href="{% url 'exercises_list' %}">
+                        <li><a class="dropdown-item" href="/exercises">
                             <i class="bi bi-puzzle me-2"></i>Coding Exercises
                         </a></li>
                         <li><a class="dropdown-item" href="{% url 'test_exercise_interface' %}">
                             <i class="bi bi-gear me-2"></i>Exercise Interface
                         </a></li>
                         <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item" href="{% url 'code_playground' %}">
+                        <li><a class="dropdown-item" href="/playground-legacy">
                             <i class="bi bi-code-square me-2"></i>Code Playground
                         </a></li>
                         <li><a class="dropdown-item" href="{% url 'playground' %}">
@@ -150,9 +150,9 @@
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><h6 class="dropdown-header">{{ user.get_full_name|default:user.username }}</h6></li>
                             <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item" href="{% url 'dashboard' %}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
-                            <li><a class="dropdown-item" href="{% url 'my_courses' %}"><i class="bi bi-bookmark me-2"></i>My Courses</a></li>
-                            <li><a class="dropdown-item" href="{% url 'exercises_list' %}"><i class="bi bi-puzzle me-2"></i>My Exercises</a></li>
+                            <li><a class="dropdown-item" href="/dashboard"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
+                            <li><a class="dropdown-item" href="/courses"><i class="bi bi-bookmark me-2"></i>My Courses</a></li>
+                            <li><a class="dropdown-item" href="/exercises"><i class="bi bi-puzzle me-2"></i>My Exercises</a></li>
                             <li><a class="dropdown-item" href="#"><i class="bi bi-graph-up me-2"></i>Progress</a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item" href="#"><i class="bi bi-person me-2"></i>Profile Settings</a></li>

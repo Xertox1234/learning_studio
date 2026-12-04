@@ -767,6 +767,13 @@ class CodeExecutionRequestSerializer(serializers.Serializer):
     # The same limit execute_code applies to v1/execute/.
     code = serializers.CharField(max_length=10000)
     language = serializers.CharField(default='python')
+
+    def validate_language(self, value: str) -> str:
+        # Only Python can be run; anything else used to be run as Python.
+        if value.lower() not in ('python', 'python3', 'py'):
+            raise serializers.ValidationError('Only Python code can be run.')
+        return value
+
     test_inputs = serializers.ListField(
         child=serializers.CharField(),
         required=False,

@@ -30,6 +30,9 @@ from apps.learning.views import execute_code_view
 # from apps.users.views import dashboard_view
 from apps.frontend.views import react_login_view, react_register_view
 
+# Serves the React app for addresses only React knows; see the view.
+handler404 = 'apps.frontend.views.react_app_or_404'
+
 urlpatterns = [
     # Django Admin (moved to different URL)
     path('django-admin/', admin.site.urls),
