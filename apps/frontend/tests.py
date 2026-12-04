@@ -9,6 +9,7 @@ class ReactFallbackTests(TestCase):
     def test_browser_request_for_a_react_route_gets_the_app(self) -> None:
         response = self.client.get('/dashboard', headers={'Accept': 'text/html'})
         self.assertEqual(response.status_code, 200)
+        self.assertIn('Accept', response['Vary'])
         self.assertIn('react/assets/', response.content.decode())
 
     @override_settings(DEBUG=True)

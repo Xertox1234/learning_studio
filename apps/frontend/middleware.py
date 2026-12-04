@@ -5,6 +5,7 @@ Serve the React app for addresses that only the React router knows.
 from typing import Callable
 
 from django.http import HttpRequest, HttpResponse
+from django.utils.cache import patch_vary_headers
 
 from .views import built_react_app
 
@@ -13,7 +14,7 @@ from .views import built_react_app
 REACT_ROUTES = frozenset({
     'courses', 'blog', 'exercises', 'step-exercises', 'exercise-demo',
     'playground-legacy', 'codemirror-demo', 'minimal-code-demo', 'dashboard',
-    'forum', 'messages',
+    'forum', 'messages', 'test',
 })
 
 
@@ -37,10 +38,17 @@ class ReactAppFallbackMiddleware:
     def __call__(self, request: HttpRequest) -> HttpResponse:
         response = self.get_response(request)
         if (
-            response.status_code == 404
-            and request.method in ('GET', 'HEAD')
-            and request.path.strip('/').split('/', 1)[0] in REACT_ROUTES
-            and 'text/html' in request.headers.get('Accept', '')
+            response.status_code != 404
+            or request.method not in ('GET', 'HEAD')
+            or request.path.strip('/').split('/', 1)[0] not in REACT_ROUTES
         ):
-            return built_react_app()
+            return response
+
+        # The answer at this address depends on Accept; tell caches so.
+        if 'text/html' in request.headers.get('Accept', ''):
+            app = built_react_app()
+            # No build on disk: the 404 is more honest than a 503.
+            if app.status_code == 200:
+                response = app
+        patch_vary_headers(response, ('Accept',))
         return response

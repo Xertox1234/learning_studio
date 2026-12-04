@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -21,7 +21,12 @@ const openAndAsk = async (question) => {
 describe('AIFloatingAssistant', () => {
   beforeEach(() => {
     apiRequest.mockReset()
+    // jsdom has no scrollIntoView; the panel calls it on every message.
     window.HTMLElement.prototype.scrollIntoView = vi.fn()
+  })
+
+  afterEach(() => {
+    delete window.HTMLElement.prototype.scrollIntoView
   })
 
   it('sends the question as a request the API accepts and shows the answer', async () => {
