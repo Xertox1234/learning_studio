@@ -9,6 +9,7 @@ from django.core.checks import register, Warning, Error
 
 from apps.learning.code_execution import code_executor
 from apps.learning.docker_executor import get_code_executor
+from apps.learning.exercise_models import PASSING_SCORE
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +65,10 @@ def check_docker_availability(app_configs, **kwargs):
         )
 
     return errors
+
+
+class CodeExecutionUnavailable(Exception):
+    """Docker could not run the code. Views answer this with a 503."""
 
 
 class CodeExecutionService:
@@ -129,7 +134,7 @@ class CodeExecutionService:
 
             # Re-raise the exception to be handled by the view layer
             # This will result in a ServiceUnavailable response to the user
-            raise Exception(
+            raise CodeExecutionUnavailable(
                 "Code execution service unavailable: Docker container system is required "
                 "for secure code execution. Please contact support if this persists."
             ) from e
@@ -166,13 +171,25 @@ class CodeExecutionService:
         test_results = result.get('test_results', [])
         passed_tests = sum(1 for test in test_results if test.get('passed', False))
         total_tests = len(test_results)
-        score = int((passed_tests / total_tests) * 100) if total_tests > 0 else 0
-        
+        if test_cases:
+            score = int((passed_tests / total_tests) * 100) if total_tests > 0 else 0
+        else:
+            # Nothing to grade against: a run that finishes without an error
+            # passes, as ExerciseEvaluator does. The executor reports
+            # success=True even when the code raised, and writes the
+            # traceback to stderr. Warnings go to stderr as well, so look for
+            # the traceback and not for any output at all.
+            clean_run = (
+                bool(result.get('success'))
+                and 'Traceback (most recent call last)' not in str(result.get('stderr', ''))
+            )
+            score = 100 if clean_run else 0
+
         # Add score to result
         result['score'] = score
         result['passed_tests'] = passed_tests
         result['total_tests'] = total_tests
-        result['is_correct'] = score >= 80  # 80% passing threshold
+        result['is_correct'] = bool(result.get('success')) and score >= PASSING_SCORE
         
         return result
     

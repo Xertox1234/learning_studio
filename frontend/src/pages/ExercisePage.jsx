@@ -100,10 +100,25 @@ print(f"The area is: {result}")`,
     try {
       const result = await submitExercise(exerciseId, {
         answers,
-        completed_code: code,
+        // The API reads the submitted code from `code`.
+        code,
         execution_result: executionResult
       })
       
+      // A graded response from the API has no `message` or `output`, which
+      // the results panel reads; `success` there only means the code ran.
+      if (result.is_correct !== undefined) {
+        setResults({
+          ...result,
+          success: result.is_correct,
+          output: result.stdout,
+          message: result.is_correct
+            ? `Passed ${result.passed_tests} of ${result.total_tests} tests`
+            : `Not passed yet: ${result.passed_tests} of ${result.total_tests} tests`,
+        })
+        return
+      }
+
       setResults(result)
     } catch (error) {
       console.error('Failed to submit exercise:', error)
@@ -111,7 +126,7 @@ print(f"The area is: {result}")`,
       // Fallback result
       const fallbackResult = {
         success: false,
-        message: "Submission failed, but your work is saved locally",
+        message: "Submission failed. It has not been saved; please try again.",
         score: 0,
         error: error.message
       }

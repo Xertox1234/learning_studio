@@ -4,7 +4,9 @@ which runs a learner's code against an exercise's test cases and saves a
 `Submission` row.
 
 The executor is always mocked: with a Docker daemon running, an unpatched
-call starts a real container.
+call starts a real container. The mocked results copy the shape that
+`docker/python-executor/execute_code.py` returns (`stdout`, `stderr`,
+`test_name`, `error_type`), because the view depends on those key names.
 """
 
 from typing import Any
@@ -12,6 +14,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.db import IntegrityError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from rest_framework import status
@@ -85,24 +88,38 @@ def make_exercise(slug: str = 'add-two', is_published: bool = True) -> Exercise:
         exercise=exercise, name='small', input_data='add(1, 2)', expected_output='3', order=1
     )
     ExerciseTestCase.objects.create(
-        exercise=exercise, name='large', input_data='add(40, 2)', expected_output='42', order=2
+        exercise=exercise, name='large', input_data='add(40, 2)', expected_output='42',
+        order=2, is_hidden=True,
     )
     return exercise
+
+
+def run_result(*passed: bool, stdout: str = 'hello\n', stderr: str = '') -> dict[str, Any]:
+    """What the executor returns for a run that finished, one flag per test case."""
+    expected = ['3', '42']
+    return {
+        'success': True,
+        'stdout': stdout,
+        'stderr': stderr,
+        'execution_time': 0.02,
+        'memory_used': 20480,
+        'test_results': [
+            {
+                'test_number': number + 1,
+                'passed': ok,
+                'expected_output': expected[number],
+                'actual_output': expected[number] if ok else '0',
+                'test_name': ('small', 'large')[number],
+            }
+            for number, ok in enumerate(passed)
+        ],
+    }
 
 
 def passing_executor() -> Any:
     """An executor that reports both test cases as passed."""
     executor = fake_executor()
-    executor.execute_code.return_value = {
-        'success': True,
-        'output': '3\n42\n',
-        'error': '',
-        'execution_time': 0.02,
-        'test_results': [
-            {'name': 'small', 'passed': True},
-            {'name': 'large', 'passed': True},
-        ],
-    }
+    executor.execute_code.return_value = run_result(True, True)
     return executor
 
 
@@ -160,7 +177,17 @@ class ExerciseSubmissionEndpointTests(TestCase):
         self.assertEqual(submission.score, 100)
         self.assertEqual(submission.status, 'passed')
         self.assertEqual((submission.passed_tests, submission.total_tests), (2, 2))
+        self.assertEqual(submission.output, 'hello\n')
+        self.assertEqual(submission.memory_used, 20.0)
         self.assertEqual(response.data['submission_id'], str(submission.submission_id))
+
+    def test_hidden_test_case_answers_are_not_sent_back(self) -> None:
+        response = self.submit('def add(a, b):\n    return 0\n')
+        shown, hidden = response.data['test_results']
+        self.assertEqual(shown['expected_output'], '3')
+        self.assertEqual(
+            hidden, {'test_number': 2, 'test_name': 'large', 'passed': True, 'hidden': True}
+        )
 
     def test_attempt_number_counts_up_per_user(self) -> None:
         self.assertEqual(self.submit('x = 1').data['attempt_number'], 1)
@@ -176,8 +203,8 @@ class ExerciseSubmissionEndpointTests(TestCase):
     def test_failed_run_is_saved_as_an_error(self) -> None:
         self.executor.execute_code.return_value = {
             'success': False,
-            'error': 'NameError: name "ad" is not defined',
-            'test_results': [],
+            'error': 'Execution Error: invalid syntax',
+            'error_type': 'execution',
         }
         response = self.submit('ad(1, 2)')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -186,25 +213,130 @@ class ExerciseSubmissionEndpointTests(TestCase):
     def test_timed_out_run_is_saved_as_a_timeout(self) -> None:
         self.executor.execute_code.return_value = {
             'success': False,
-            'error': 'Execution timeout after 30 seconds',
-            'test_results': [],
+            'error': 'Code execution timed out',
+            'error_type': 'timeout',
         }
         self.submit('while True: pass')
         self.assertEqual(Submission.objects.get().status, 'timeout')
 
-    def test_partly_passing_run_is_saved_as_failed(self) -> None:
-        self.executor.execute_code.return_value = {
-            'success': True,
-            'output': '3\n41\n',
-            'test_results': [
-                {'name': 'small', 'passed': True},
-                {'name': 'large', 'passed': False},
-            ],
-        }
-        self.submit('def add(a, b):\n    return a + b - (a > 9)\n')
+    def test_one_of_two_passing_is_saved_as_failed(self) -> None:
+        self.executor.execute_code.return_value = run_result(True, False)
+        response = self.submit('def add(a, b):\n    return 3\n')
         submission = Submission.objects.get()
         self.assertEqual(submission.status, 'failed')
         self.assertEqual((submission.passed_tests, submission.total_tests), (1, 2))
+        # The response and the saved row must agree.
+        self.assertFalse(response.data['is_correct'])
+        self.assertFalse(submission.is_successful())
+
+    def test_response_and_saved_row_agree_on_a_pass(self) -> None:
+        response = self.submit('def add(a, b):\n    return a + b\n')
+        submission = Submission.objects.get()
+        self.assertTrue(response.data['is_correct'])
+        self.assertTrue(submission.is_successful())
+
+    def test_exercise_without_test_cases_passes_on_a_clean_run(self) -> None:
+        self.exercise.test_cases.all().delete()
+        self.executor.execute_code.return_value = run_result()
+        self.submit('print("hello")')
+        submission = Submission.objects.get()
+        self.assertEqual((submission.status, submission.score), ('passed', 100))
+
+    def test_exercise_without_test_cases_fails_when_the_code_raises(self) -> None:
+        self.exercise.test_cases.all().delete()
+        # The executor reports success=True here, with the traceback in stderr.
+        self.executor.execute_code.return_value = run_result(
+            stdout='',
+            stderr='Error: division by zero\nTraceback (most recent call last):\n  ...\n',
+        )
+        self.submit('1 / 0')
+        submission = Submission.objects.get()
+        self.assertEqual((submission.status, submission.score), ('failed', 0))
+        self.assertIn('division by zero', submission.error_message)
+
+    def test_exercise_without_test_cases_passes_despite_a_warning(self) -> None:
+        self.exercise.test_cases.all().delete()
+        self.executor.execute_code.return_value = run_result(
+            stderr='<string>:1: SyntaxWarning: invalid escape sequence\n'
+        )
+        self.submit('pattern = "\\d+"')
+        self.assertEqual(Submission.objects.get().status, 'passed')
+
+    def test_out_of_memory_run_is_saved_as_memory_exceeded(self) -> None:
+        self.executor.execute_code.return_value = {
+            'success': False,
+            'error': 'Memory limit exceeded',
+            'error_type': 'memory',
+        }
+        self.submit('x = [0] * 10**12')
+        self.assertEqual(Submission.objects.get().status, 'memory_exceeded')
+
+    def test_executor_system_failure_is_a_503_and_saves_nothing(self) -> None:
+        self.executor.execute_code.return_value = {
+            'success': False,
+            'error': 'Invalid output from executor',
+            'error_type': 'system',
+            'raw_output': '{"expected_output": "42"}',
+        }
+        response = self.submit('x = 1')
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertNotIn('raw_output', response.data)
+        self.assertEqual(Submission.objects.count(), 0)
+
+    def test_internal_detail_is_not_sent_back(self) -> None:
+        self.executor.execute_code.return_value = {
+            'success': False,
+            'error': 'Execution Error: boom',
+            'error_type': 'execution',
+            'traceback': 'Traceback ...',
+            'raw_output': 'anything',
+        }
+        response = self.submit('x = 1')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertNotIn('traceback', response.data)
+        self.assertNotIn('raw_output', response.data)
+
+    def test_output_with_a_nul_character_is_saved(self) -> None:
+        self.executor.execute_code.return_value = run_result(
+            True, True, stdout='a\x00b\n' + 'x' * 20000
+        )
+        response = self.submit('print("a\\0b")')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        output = Submission.objects.get().output
+        self.assertTrue(output.startswith('ab\n'))
+        self.assertEqual(len(output), 10000)
+
+    def test_docker_being_down_is_a_503(self) -> None:
+        self.executor.execute_code.side_effect = RuntimeError('daemon not running')
+        response = self.submit('x = 1')
+        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertEqual(Submission.objects.count(), 0)
+
+    def test_attempt_number_clash_is_retried(self) -> None:
+        # What a second request sees when another one saved the same attempt
+        # number between its read and its insert.
+        real_create = Submission.objects.create
+        outcomes = [IntegrityError('duplicate attempt_number'), None]
+
+        def create(**kwargs: Any) -> Submission:
+            error = outcomes.pop(0)
+            if error:
+                raise error
+            return real_create(**kwargs)
+
+        with patch.object(Submission.objects, 'create', side_effect=create):
+            response = self.submit('x = 1')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(Submission.objects.count(), 1)
+
+    def test_body_that_is_not_a_json_object_is_rejected(self) -> None:
+        for body in (['x = 1'], 'x = 1'):
+            with self.subTest(body=body):
+                response = self.client.post(self.url(), body, format='json')
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        response = self.client.post(self.url(), '{"code": ', content_type='application/json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assert_nothing_ran_or_saved()
 
     def test_code_at_the_length_limit_runs(self) -> None:
         self.assertEqual(self.submit('x' * 10000).status_code, status.HTTP_200_OK)

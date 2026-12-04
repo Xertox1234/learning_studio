@@ -125,13 +125,21 @@ export const submitExercise = async (exerciseId, data) => {
     } else {
       const errorText = await response.text()
       console.error('Exercise submission failed:', response.status, errorText)
-      
-      // Return mock result for demo
+
+      // The server refused or failed: say so. Reporting this as a success
+      // told learners their work was graded when nothing had been saved.
+      let serverMessage = ''
+      try {
+        const body = JSON.parse(errorText)
+        serverMessage = body.error || body.detail || ''
+      } catch {
+        // Not JSON; fall back to the generic message.
+      }
       return {
-        success: true,
-        message: "Exercise completed! (Demo mode - API not connected)",
-        score: Object.values(data.answers || {}).filter(Boolean).length * 25,
-        demo_mode: true
+        success: false,
+        message: serverMessage || 'Your submission could not be saved. Please try again.',
+        score: 0,
+        status: response.status
       }
     }
   } catch (error) {
@@ -140,7 +148,7 @@ export const submitExercise = async (exerciseId, data) => {
     // Return mock result for any errors
     return {
       success: false,
-      message: "Submission temporarily unavailable, but your work is saved locally",
+      message: "Your submission could not be sent. It has not been saved; please try again.",
       score: 0,
       demo_mode: true
     }

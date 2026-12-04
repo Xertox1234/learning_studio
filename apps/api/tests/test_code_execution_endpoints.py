@@ -102,6 +102,23 @@ class CodeExecutionEndpointTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.get_executor.assert_not_called()
 
+    def test_body_that_is_not_a_json_object_is_rejected(self) -> None:
+        urls = [reverse(name) for name in EXECUTE_URL_NAMES]
+        urls.append(reverse('api:exercise-evaluation'))
+        for url in urls:
+            with self.subTest(url=url):
+                response = self.client.post(url, ['print(1)'], format='json')
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.get_executor.assert_not_called()
+
+    def test_evaluation_rejects_exercise_data_that_is_not_an_object(self) -> None:
+        response = self.client.post(
+            reverse('api:exercise-evaluation'),
+            {'code': 'print(1)', 'exercise_data': 'abc'},
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_code_at_the_length_limit_runs(self) -> None:
         for url_name in EXECUTE_URL_NAMES:
             with self.subTest(url_name=url_name):

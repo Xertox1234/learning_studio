@@ -15,6 +15,11 @@ from django.conf import settings
 User = get_user_model()
 
 
+# A submission passes when it scores at least this percentage of its test
+# cases. One number for the API, the evaluator and Submission.is_successful.
+PASSING_SCORE = 80
+
+
 class ProgrammingLanguage(models.Model):
     """Supported programming languages for exercises."""
     name = models.CharField(max_length=50, unique=True)
@@ -319,7 +324,7 @@ class Submission(models.Model):
 
     def is_successful(self):
         """Check if submission passed all tests."""
-        return self.status == 'passed' and self.score >= 80
+        return self.status == 'passed' and self.score >= PASSING_SCORE
 
     def generate_ai_feedback(self):
         """Generate AI-powered feedback for the submission."""
