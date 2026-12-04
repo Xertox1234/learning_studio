@@ -34,18 +34,6 @@ const FillInBlankExercise = ({
 
   const { isAuthenticated, user } = useAuth()
 
-  // Performance monitoring in development mode (disabled by default)
-  const ENABLE_RENDER_TRACKING = false // Set to true only when debugging performance
-
-  if (import.meta.env.DEV && ENABLE_RENDER_TRACKING) {
-    const renderCountRef = useRef(0)
-    renderCountRef.current++
-
-    useEffect(() => {
-      console.log(`[FillInBlankExercise] Render #${renderCountRef.current}`)
-    })
-  }
-
   // Reset start time when exercise changes
   useEffect(() => {
     if (!exerciseData?.id) return
@@ -253,26 +241,26 @@ const FillInBlankExercise = ({
               <div className="exercise-instructions text-xs text-slate-600 dark:text-slate-400 mt-2 flex flex-wrap items-center gap-2" aria-hidden="true">
                 <span className="font-medium">Keyboard shortcuts:</span>
                 <span className="flex items-center gap-1">
-                  <kbd className="px-2 py-0.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded text-[10px] font-mono">Tab</kbd>
+                  <kbd className="px-2 py-0.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-sm text-[10px] font-mono">Tab</kbd>
                   <span>or</span>
-                  <kbd className="px-2 py-0.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded text-[10px] font-mono">→</kbd>
+                  <kbd className="px-2 py-0.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-sm text-[10px] font-mono">→</kbd>
                   <span className="text-slate-500">next</span>
                 </span>
                 <span className="text-slate-400">·</span>
                 <span className="flex items-center gap-1">
-                  <kbd className="px-2 py-0.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded text-[10px] font-mono">Shift+Tab</kbd>
+                  <kbd className="px-2 py-0.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-sm text-[10px] font-mono">Shift+Tab</kbd>
                   <span>or</span>
-                  <kbd className="px-2 py-0.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded text-[10px] font-mono">←</kbd>
+                  <kbd className="px-2 py-0.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-sm text-[10px] font-mono">←</kbd>
                   <span className="text-slate-500">previous</span>
                 </span>
                 <span className="text-slate-400">·</span>
                 <span className="flex items-center gap-1">
-                  <kbd className="px-2 py-0.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded text-[10px] font-mono">Enter</kbd>
+                  <kbd className="px-2 py-0.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-sm text-[10px] font-mono">Enter</kbd>
                   <span className="text-slate-500">submit</span>
                 </span>
                 <span className="text-slate-400">·</span>
                 <span className="flex items-center gap-1">
-                  <kbd className="px-2 py-0.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded text-[10px] font-mono">Esc</kbd>
+                  <kbd className="px-2 py-0.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-sm text-[10px] font-mono">Esc</kbd>
                   <span className="text-slate-500">clear</span>
                 </span>
               </div>
@@ -402,7 +390,7 @@ const FillInBlankExercise = ({
           >
             <CheckCircle className="w-4 h-4" />
             <span>Validate</span>
-            <kbd className="ml-2 px-1.5 py-0.5 bg-blue-700 rounded text-xs">Enter</kbd>
+            <kbd className="ml-2 px-1.5 py-0.5 bg-blue-700 rounded-sm text-xs">Enter</kbd>
           </button>
           
           <button

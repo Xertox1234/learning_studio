@@ -298,7 +298,7 @@ ${code}
             <select
               value={currentLanguage}
               onChange={(e) => setCurrentLanguage(e.target.value)}
-              className="px-3 py-1 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100"
+              className="px-3 py-1 border border-slate-300 dark:border-slate-600 rounded-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100"
             >
               <option value="python">Python</option>
               <option value="javascript">JavaScript</option>
@@ -393,7 +393,7 @@ ${code}
                   type="checkbox"
                   checked={settings.wordWrap}
                   onChange={(e) => setSettings(prev => ({ ...prev, wordWrap: e.target.checked }))}
-                  className="rounded"
+                  className="rounded-sm"
                 />
                 <span className="text-sm text-slate-700 dark:text-slate-300">Word Wrap</span>
               </label>
@@ -405,7 +405,7 @@ ${code}
                   type="checkbox"
                   checked={settings.showLineNumbers}
                   onChange={(e) => setSettings(prev => ({ ...prev, showLineNumbers: e.target.checked }))}
-                  className="rounded"
+                  className="rounded-sm"
                 />
                 <span className="text-sm text-slate-700 dark:text-slate-300">Line Numbers</span>
               </label>
@@ -417,7 +417,7 @@ ${code}
                   type="checkbox"
                   checked={settings.autoSave}
                   onChange={(e) => setSettings(prev => ({ ...prev, autoSave: e.target.checked }))}
-                  className="rounded"
+                  className="rounded-sm"
                 />
                 <span className="text-sm text-slate-700 dark:text-slate-300">Auto Save</span>
               </label>

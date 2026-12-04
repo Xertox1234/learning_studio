@@ -41,19 +41,17 @@ class CacheWarmerTests(TestCase):
     @patch('apps.api.cache.warming.CacheWarmer.warm_courses')
     @patch('apps.api.cache.warming.CacheWarmer.warm_categories')
     @patch('apps.api.cache.warming.CacheWarmer.warm_programming_languages')
-    @patch('apps.api.cache.warming.CacheWarmer.warm_forum_statistics')
-    def test_warm_all_success(self, mock_forum, mock_langs, mock_cats, mock_courses):
+    def test_warm_all_success(self, mock_langs, mock_cats, mock_courses):
         """Test warming all caches successfully."""
         # Mock all tasks to succeed
         mock_courses.return_value = None
         mock_cats.return_value = None
         mock_langs.return_value = None
-        mock_forum.return_value = None
 
         stats = self.warmer.warm_all(verbose=False)
 
-        self.assertEqual(stats['total'], 4)
-        self.assertEqual(stats['succeeded'], 4)
+        self.assertEqual(stats['total'], 3)
+        self.assertEqual(stats['succeeded'], 3)
         self.assertEqual(stats['failed'], 0)
         self.assertEqual(len(stats['errors']), 0)
 
@@ -131,15 +129,6 @@ class CacheWarmerTests(TestCase):
             self.assertTrue(mock_cache.set.called)
         except Exception as e:
             self.fail(f"warm_programming_languages raised exception: {e}")
-
-    def test_warm_forum_statistics_handles_missing_service(self):
-        """Test that forum statistics warming handles missing service gracefully."""
-        # This should not raise an exception even if service is missing
-        try:
-            self.warmer.warm_forum_statistics()
-            self.assertTrue(True)
-        except Exception as e:
-            self.fail(f"warm_forum_statistics should handle errors gracefully: {e}")
 
     @patch('apps.learning.models.CourseEnrollment')
     def test_warm_user_specific(self, mock_enrollment_model):

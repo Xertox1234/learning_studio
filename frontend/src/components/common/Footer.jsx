@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { Code2, Github, Twitter, Mail } from 'lucide-react'
+import { Code2, Mail } from 'lucide-react'
 
 export default function Footer() {
   const currentYear = new Date().getFullYear()
@@ -16,7 +16,6 @@ export default function Footer() {
       { name: 'Documentation', href: '/docs' },
       { name: 'API Reference', href: '/api-docs' },
       { name: 'Blog', href: '/blog' },
-      { name: 'Community', href: '/forum' },
     ],
     Support: [
       { name: 'Help Center', href: '/help' },
@@ -46,12 +45,6 @@ export default function Footer() {
               Learn Python through AI-powered interactive coding exercises and a supportive community.
             </p>
             <div className="flex space-x-4">
-              <a href="https://github.com" className="text-muted-foreground hover:text-primary transition-colors">
-                <Github className="h-5 w-5" />
-              </a>
-              <a href="https://twitter.com" className="text-muted-foreground hover:text-primary transition-colors">
-                <Twitter className="h-5 w-5" />
-              </a>
               <a href="mailto:contact@example.com" className="text-muted-foreground hover:text-primary transition-colors">
                 <Mail className="h-5 w-5" />
               </a>

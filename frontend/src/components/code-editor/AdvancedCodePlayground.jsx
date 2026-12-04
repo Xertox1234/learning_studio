@@ -4,12 +4,13 @@ import { Play, Save, Download, Upload, Settings, Terminal, Eye, EyeOff } from 'l
 
 const AdvancedCodePlayground = ({
   initialCode = '',
-  language = 'python',
+  language: initialLanguage = 'python',
   onSave = () => {},
   onExecute = () => {},
   className = ''
 }) => {
   const [code, setCode] = useState(initialCode)
+  const [language, setLanguage] = useState(initialLanguage)
   const [output, setOutput] = useState('')
   const [isRunning, setIsRunning] = useState(false)
   const [settings, setSettings] = useState({
@@ -223,7 +224,7 @@ const AdvancedCodePlayground = ({
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
-            className="px-3 py-1 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100"
+            className="px-3 py-1 border border-slate-300 dark:border-slate-600 rounded-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100"
           >
             <option value="python">Python</option>
             <option value="javascript">JavaScript</option>
@@ -287,7 +288,7 @@ const AdvancedCodePlayground = ({
             <select
               value={settings.theme}
               onChange={(e) => setSettings(prev => ({ ...prev, theme: e.target.value }))}
-              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-700"
+              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-sm bg-white dark:bg-slate-700"
             >
               <option value="light">Light</option>
               <option value="dark">Dark</option>
@@ -315,7 +316,7 @@ const AdvancedCodePlayground = ({
                 type="checkbox"
                 checked={settings.wordWrap}
                 onChange={(e) => setSettings(prev => ({ ...prev, wordWrap: e.target.checked }))}
-                className="rounded"
+                className="rounded-sm"
               />
               <span className="text-sm text-slate-700 dark:text-slate-300">Word Wrap</span>
             </label>
@@ -327,7 +328,7 @@ const AdvancedCodePlayground = ({
                 type="checkbox"
                 checked={settings.autoSave}
                 onChange={(e) => setSettings(prev => ({ ...prev, autoSave: e.target.checked }))}
-                className="rounded"
+                className="rounded-sm"
               />
               <span className="text-sm text-slate-700 dark:text-slate-300">Auto Save</span>
             </label>

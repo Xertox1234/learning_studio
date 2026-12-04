@@ -29,13 +29,13 @@ export default function Layout() {
         id="main-content"
         ref={mainContentRef}
         tabIndex={-1}
-        className="flex-1 outline-none"
+        className="flex-1 outline-hidden"
       >
         <Outlet />
       </main>
 
       <Footer />
-      <AuthDebug />
+      {import.meta.env.DEV && <AuthDebug />}
     </div>
   )
 }

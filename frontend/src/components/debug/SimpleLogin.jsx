@@ -51,7 +51,7 @@ const SimpleLogin = () => {
             placeholder="Email"
             value={credentials.email}
             onChange={(e) => setCredentials({...credentials, email: e.target.value})}
-            className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+            className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
             required
           />
         </div>
@@ -62,7 +62,7 @@ const SimpleLogin = () => {
             placeholder="Password"
             value={credentials.password}
             onChange={(e) => setCredentials({...credentials, password: e.target.value})}
-            className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+            className="w-full px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
             required
           />
         </div>
@@ -71,7 +71,7 @@ const SimpleLogin = () => {
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 px-3 py-1 bg-blue-600 text-white rounded text-xs hover:bg-blue-700 disabled:opacity-50"
+            className="flex-1 px-3 py-1 bg-blue-600 text-white rounded-sm text-xs hover:bg-blue-700 disabled:opacity-50"
           >
             {loading ? 'Logging in...' : 'Login'}
           </button>
@@ -79,7 +79,7 @@ const SimpleLogin = () => {
           <button
             type="button"
             onClick={handleQuickDemo}
-            className="px-3 py-1 bg-gray-600 text-white rounded text-xs hover:bg-gray-700"
+            className="px-3 py-1 bg-gray-600 text-white rounded-sm text-xs hover:bg-gray-700"
           >
             Demo
           </button>
@@ -87,7 +87,7 @@ const SimpleLogin = () => {
       </form>
       
       {message && (
-        <div className="mt-2 p-2 bg-gray-100 dark:bg-gray-900 rounded text-xs text-gray-800 dark:text-gray-200">
+        <div className="mt-2 p-2 bg-gray-100 dark:bg-gray-900 rounded-sm text-xs text-gray-800 dark:text-gray-200">
           {message}
         </div>
       )}

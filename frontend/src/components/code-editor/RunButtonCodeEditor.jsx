@@ -228,7 +228,7 @@ Program executed successfully!`
             : 'bg-blue-50 border-blue-200 text-blue-800'
         }`}>
           <div className="flex items-start space-x-2">
-            <Sparkles className="h-4 w-4 mt-0.5 flex-shrink-0" />
+            <Sparkles className="h-4 w-4 mt-0.5 shrink-0" />
             <div>
               <h4 className="text-sm font-medium mb-1">AI Explanation</h4>
               <p className="text-xs leading-relaxed">{getAiExplanation()}</p>

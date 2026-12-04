@@ -7,6 +7,7 @@ Related: Todo #024 - Implement Soft Delete Infrastructure
 
 from django.test import TestCase, TransactionTestCase
 from django.contrib.auth import get_user_model
+from apps.learning.tests.concurrency_utils import db_thread
 from django.utils import timezone
 from datetime import timedelta
 
@@ -336,7 +337,7 @@ class SoftDeleteConcurrencyTests(TransactionTestCase):
                     errors.append(error_msg)
 
         # Run 5 concurrent soft deletes
-        threads = [threading.Thread(target=soft_delete) for _ in range(5)]
+        threads = [threading.Thread(target=db_thread(soft_delete)) for _ in range(5)]
 
         for t in threads:
             t.start()

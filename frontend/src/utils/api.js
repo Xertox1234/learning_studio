@@ -35,7 +35,6 @@ export const apiRequest = async (url, options = {}) => {
 
   const config = {
     credentials: 'include', // Send httpOnly cookies with every request
-    headers: getAuthHeaders(),
     ...options,
     headers: {
       ...getAuthHeaders(),
@@ -43,7 +42,7 @@ export const apiRequest = async (url, options = {}) => {
     }
   }
 
-  if (process.env.NODE_ENV === 'development') {
+  if (import.meta.env.DEV) {
     console.log('Making API request to:', fullUrl)
   }
 
@@ -184,9 +183,6 @@ export const getSessionAuth = async () => {
  * This function is deprecated - cookies are sent automatically with every request
  */
 export const initAuth = async () => {
-  if (process.env.NODE_ENV === 'development') {
-    console.log('Authentication is handled automatically via httpOnly cookies')
-  }
   return null
 }
 

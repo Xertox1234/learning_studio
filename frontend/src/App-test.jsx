@@ -21,7 +21,6 @@ function App() {
         <Routes>
           <Route path="/" element={<Layout />}>
             <Route index element={<HomePage />} />
-            <Route path="forum" element={<TestPage name="Forum" />} />
             <Route path="courses" element={<TestPage name="Courses" />} />
             <Route path="playground" element={<TestPage name="Playground" />} />
             <Route path="dashboard" element={<TestPage name="Dashboard" />} />

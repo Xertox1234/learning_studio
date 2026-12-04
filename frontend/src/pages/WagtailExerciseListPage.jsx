@@ -38,7 +38,7 @@ const WagtailExerciseListPage = () => {
       setLoading(true)
       setError(null)
       
-      const baseUrl = process.env.NODE_ENV === 'development' 
+      const baseUrl = import.meta.env.DEV 
         ? 'http://localhost:8000' 
         : ''
       
@@ -249,7 +249,7 @@ const WagtailExerciseListPage = () => {
     <Link
       key={exercise.id}
       to={`/step-exercises/${exercise.slug}`}
-      className="group bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-900/20 dark:to-purple-900/20 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200 overflow-hidden border border-indigo-200 dark:border-indigo-700/50"
+      className="group bg-linear-to-br from-indigo-50 to-purple-50 dark:from-indigo-900/20 dark:to-purple-900/20 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200 overflow-hidden border border-indigo-200 dark:border-indigo-700/50"
     >
       <div className="p-6">
         {/* Step-based indicator */}
@@ -333,7 +333,7 @@ const WagtailExerciseListPage = () => {
   )
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
+    <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
       <div className="container mx-auto px-4 py-8">
         {/* Hero Section */}
         <div className="text-center mb-12">

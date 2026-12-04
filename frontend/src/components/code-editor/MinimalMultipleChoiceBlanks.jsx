@@ -36,7 +36,7 @@ class MinimalChoiceWidget extends WidgetType {
     wrapper.className = "inline-block relative"
     
     const select = document.createElement("select")
-    select.className = `cm-choice-select text-sm px-1 py-0 border-b-2 bg-transparent outline-none transition-colors appearance-none cursor-pointer ${
+    select.className = `cm-choice-select text-sm px-1 py-0 border-b-2 bg-transparent outline-hidden transition-colors appearance-none cursor-pointer ${
       this.isCorrect === true 
         ? 'border-green-500 text-green-600' 
         : this.isCorrect === false 
@@ -399,7 +399,7 @@ const MinimalMultipleChoiceBlanks = ({
             : 'bg-orange-50 border-orange-200 text-orange-800'
         }`}>
           <div className="flex items-start space-x-2">
-            <Sparkles className="h-4 w-4 mt-0.5 flex-shrink-0" />
+            <Sparkles className="h-4 w-4 mt-0.5 shrink-0" />
             <div>
               <h4 className="text-sm font-medium mb-1">AI Explanation</h4>
               <p className="text-xs leading-relaxed">{getAiExplanation()}</p>
@@ -416,7 +416,7 @@ const MinimalMultipleChoiceBlanks = ({
             : 'bg-green-50 border-green-200 text-green-800'
         }`}>
           <div className="flex items-start space-x-2">
-            <Sparkles className="h-4 w-4 mt-0.5 flex-shrink-0" />
+            <Sparkles className="h-4 w-4 mt-0.5 shrink-0" />
             <div>
               <h4 className="text-sm font-medium mb-1">AI Explanation</h4>
               <p className="text-xs leading-relaxed">

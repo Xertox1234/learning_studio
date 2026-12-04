@@ -3,7 +3,7 @@ Learning management ViewSets for courses, lessons, and progress tracking.
 """
 
 from typing import Any, Optional
-from django.db.models import Q, Count, Exists, OuterRef, QuerySet
+from django.db.models import Q, Count, Exists, OuterRef, Prefetch, QuerySet
 from rest_framework import viewsets, status, permissions
 from rest_framework.decorators import action
 from rest_framework.request import Request
@@ -23,9 +23,23 @@ from ..serializers import (
 from ..permissions import IsOwnerOrReadOnly, IsInstructorOrReadOnly, IsOwnerOrAdmin
 
 
+def categories_with_counts() -> QuerySet[Category]:
+    """Categories with what CategorySerializer needs, in a fixed number of queries.
+
+    Annotates `published_course_count` (read by the serializer's `course_count`)
+    and prefetches `subcategories`, so serializing N categories does not issue
+    two extra queries for each one.
+    """
+    return Category.objects.annotate(
+        published_course_count=Count(
+            'courses', filter=Q(courses__is_published=True), distinct=True
+        )
+    ).prefetch_related('subcategories')
+
+
 class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
     """ViewSet for Category model."""
-    queryset = Category.objects.all()
+    queryset = categories_with_counts()
     serializer_class = CategorySerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
@@ -60,8 +74,10 @@ class CourseViewSet(viewsets.ModelViewSet):
             is_published=True
         ).select_related(
             'instructor',
-            'category'
         ).prefetch_related(
+            # Prefetch (not select_related) so each category arrives annotated
+            # and with its subcategories loaded; see categories_with_counts().
+            Prefetch('category', queryset=categories_with_counts()),
             'lessons'
         ).annotate(
             # Count total enrollments

@@ -20,6 +20,8 @@ Security Focus:
 import io
 from django.test import TestCase
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.db import models
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 from rest_framework import status
@@ -43,6 +45,16 @@ class ImageUploadTestCase(TestCase):
             password='testpass123'
         )
         self.client.force_authenticate(user=self.user)
+
+    def assert_field_rejected(self, instance: models.Model, field: str) -> None:
+        """Assert that the model's validators reject the value of `field`.
+
+        Field validators run in `clean_fields()` (which forms, serializers and
+        the admin call), not in `save()`, so `objects.create()` never raises.
+        """
+        with self.assertRaises(ValidationError) as ctx:
+            instance.clean_fields()
+        self.assertIn(field, ctx.exception.message_dict)
 
     def create_test_image(self, format='JPEG', size=(100, 100), color='red'):
         """
@@ -300,14 +312,14 @@ class AchievementIconUploadTests(ImageUploadTestCase):
         # Achievement icons use 5 MB limit (same as avatars)
         large_icon = self.create_oversized_image(size_mb=6)
 
-        with self.assertRaises(Exception):  # ValidationError from model validators
-            Achievement.objects.create(
-                name='Test Achievement',
-                slug='test-achievement-large',
-                description='Test description',
-                achievement_type='course',
-                icon=large_icon
-            )
+        instance = Achievement(
+            name='Test Achievement',
+            slug='test-achievement-large',
+            description='Test description',
+            achievement_type='course',
+            icon=large_icon
+        )
+        self.assert_field_rejected(instance, 'icon')
 
 
 class ProgrammingLanguageIconUploadTests(ImageUploadTestCase):
@@ -335,13 +347,13 @@ class ProgrammingLanguageIconUploadTests(ImageUploadTestCase):
             content_type='image/svg+xml'
         )
 
-        with self.assertRaises(Exception):  # ValidationError from model validators
-            ProgrammingLanguage.objects.create(
-                name='JavaScript',
-                slug='javascript',
-                description='JavaScript programming language',
-                icon=svg_file
-            )
+        instance = ProgrammingLanguage(
+            name='JavaScript',
+            slug='javascript',
+            description='JavaScript programming language',
+            icon=svg_file
+        )
+        self.assert_field_rejected(instance, 'icon')
 
 
 class CourseImageUploadTests(ImageUploadTestCase):
@@ -366,6 +378,7 @@ class CourseImageUploadTests(ImageUploadTestCase):
             description='Test course description',
             instructor=self.user,
             category=self.category,
+            estimated_duration=10,
             thumbnail=thumbnail
         )
 
@@ -381,6 +394,7 @@ class CourseImageUploadTests(ImageUploadTestCase):
             description='Test course description',
             instructor=self.user,
             category=self.category,
+            estimated_duration=10,
             banner_image=banner
         )
 
@@ -398,6 +412,7 @@ class CourseImageUploadTests(ImageUploadTestCase):
             description='Test course description',
             instructor=self.user,
             category=self.category,
+            estimated_duration=10,
             thumbnail=large_thumbnail
         )
 
@@ -408,15 +423,16 @@ class CourseImageUploadTests(ImageUploadTestCase):
         gif = self.create_test_image(format='GIF')
 
         # GIF should be rejected for course images (allow_gif=False)
-        with self.assertRaises(Exception):  # ValidationError from model validators
-            Course.objects.create(
-                title='Test Course',
-                slug='test-course-gif',
-                description='Test course description',
-                instructor=self.user,
-                category=self.category,
-                thumbnail=gif
-            )
+        instance = Course(
+            title='Test Course',
+            slug='test-course-gif',
+            description='Test course description',
+            instructor=self.user,
+            category=self.category,
+            estimated_duration=10,
+            thumbnail=gif
+        )
+        self.assert_field_rejected(instance, 'thumbnail')
 
 
 class ExtensionSpoofingTests(ImageUploadTestCase):

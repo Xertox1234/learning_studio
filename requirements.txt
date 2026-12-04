@@ -1,70 +1,450 @@
-# Core Django and Web Framework
-Django==5.2.7
-Pillow==10.3.0
-python-decouple==3.8
-
-# Wagtail CMS
-wagtail==7.1.1
-wagtail-ai==2.1.2
-
-
-# Database
-psycopg2-binary==2.9.9
-
-# Authentication
-django-allauth==0.63.3
-PyJWT==2.8.0
-cryptography==42.0.8
-
-# API Framework
-djangorestframework==3.16.1
-djangorestframework-simplejwt==5.3.0
-dj-rest-auth==5.0.2
-drf-spectacular==0.27.2
+amqp==5.4.2
+    # via
+    #   kombu
+annotated-types==0.8.0
+    # via
+    #   pydantic
+anthropic==2.9.0
+    # via
+    #   any-llm-sdk
+any-llm-sdk==1.53.1
+    # via
+    #   django-ai-core
+anyascii==0.3.3
+    # via
+    #   wagtail
+anyio==4.16.0
+    # via
+    #   anthropic
+    #   httpx
+    #   httpx2
+    #   openai
+asgiref==3.13.0
+    # via
+    #   channels
+    #   channels-redis
+    #   django
+    #   django-allauth
+    #   django-cors-headers
+attrs==26.1.0
+    # via
+    #   jsonschema
+    #   referencing
+beautifulsoup4==4.15.0
+    # via
+    #   -r requirements.in
+    #   wagtail
+billiard==4.3.2
+    # via
+    #   celery
+bleach==6.4.0
+    # via
+    #   -r requirements.in
+celery==5.7.0
+    # via
+    #   -r requirements.in
+certifi==2026.10.23
+    # via
+    #   httpcore
+    #   httpx
+    #   requests
+    #   sentry-sdk
+channels==4.3.2
+    # via
+    #   -r requirements.in
+    #   channels-redis
+channels-redis==4.3.0
+    # via
+    #   -r requirements.in
+charset-normalizer==3.5.2
+    # via
+    #   requests
+click==8.5.1
+    # via
+    #   celery
+    #   click-default-group
+    #   click-didyoumean
+    #   click-plugins
+    #   click-repl
+    #   llm
+    #   sqlite-utils
+click-default-group==1.2.4
+    # via
+    #   llm
+    #   sqlite-utils
+click-didyoumean==0.3.1
+    # via
+    #   celery
+click-plugins==1.1.1.2
+    # via
+    #   celery
+click-repl==0.4.1
+    # via
+    #   celery
+condense-json==1.1
+    # via
+    #   llm
+defusedxml==0.7.1
+    # via
+    #   willow
+django==6.1.3
+    # via
+    #   -r requirements.in
+    #   channels
+    #   django-allauth
+    #   django-cors-headers
+    #   django-csp
+    #   django-filter
+    #   django-modelcluster
+    #   django-ninja
+    #   django-permissionedforms
+    #   django-redis
+    #   django-stubs-ext
+    #   django-taggit
+    #   django-tasks
+    #   django-treebeard
+    #   djangorestframework
+    #   djangorestframework-simplejwt
+    #   drf-spectacular
+    #   laces
+    #   modelsearch
+    #   wagtail
+    #   wagtail-ai
+    #   wagtail-forum
+django-ai-core==0.1.7
+    # via
+    #   wagtail-ai
+django-allauth==65.22.1
+    # via
+    #   -r requirements.in
+django-cors-headers==4.9.0
+    # via
+    #   -r requirements.in
+django-csp==4.0
+    # via
+    #   -r requirements.in
+django-filter==26.2
+    # via
+    #   wagtail
+django-modelcluster==6.5
+    # via
+    #   -r requirements.in
+    #   wagtail
+django-ninja==1.8.0
+    # via
+    #   wagtail
+django-permissionedforms==0.1
+    # via
+    #   wagtail
 django-ratelimit==4.1.0
+    # via
+    #   -r requirements.in
+django-redis==7.0.0
+    # via
+    #   -r requirements.in
+django-stubs-ext==6.1.2
+    # via
+    #   django-tasks
+django-taggit==6.1.0
+    # via
+    #   -r requirements.in
+    #   wagtail
+django-tasks==0.12.0
+    # via
+    #   modelsearch
+    #   wagtail
+django-treebeard==5.3.1
+    # via
+    #   wagtail
+djangorestframework==3.18.3
+    # via
+    #   -r requirements.in
+    #   djangorestframework-simplejwt
+    #   drf-spectacular
+    #   wagtail
+    #   wagtail-forum
+djangorestframework-simplejwt==5.5.1
+    # via
+    #   -r requirements.in
+docker==7.2.0
+    # via -r requirements.in
+docstring-parser==0.18.0
+    # via
+    #   anthropic
+draftjs-exporter==7.3.1
+    # via
+    #   wagtail
+drf-spectacular==0.30.0
+    # via
+    #   -r requirements.in
+et-xmlfile==2.0.0
+    # via
+    #   openpyxl
+filetype==1.2.0
+    # via
+    #   willow
+gunicorn==27.0.1
+    # via
+    #   -r requirements.in
+h11==0.16.0
+    # via
+    #   httpcore
+    #   httpcore2
+hiredis==3.5.0
+    # via redis
+httpcore==1.0.9
+    # via
+    #   httpx
+httpcore2==2.16.0
+    # via
+    #   httpx2
+httpx==0.28.1
+    # via
+    #   any-llm-sdk
+httpx2==2.16.0
+    # via
+    #   anthropic
+    #   llm
+    #   openai
+idna==3.20
+    # via
+    #   anyio
+    #   httpx
+    #   httpx2
+    #   requests
+inflection==0.5.1
+    # via
+    #   drf-spectacular
+jiter==0.19.0
+    # via
+    #   anthropic
+    #   openai
+jsonschema==4.26.0
+    # via
+    #   drf-spectacular
+jsonschema-specifications==2025.9.1
+    # via
+    #   jsonschema
+kombu==5.7.0
+    # via
+    #   celery
+laces==0.1.2
+    # via
+    #   wagtail
+llm==0.38
+    # via
+    #   wagtail-ai
+markdown==3.11.4
+    # via -r requirements.in
+markdown-it-py==4.2.0
+    # via
+    #   rich
+mdurl==0.1.2
+    # via
+    #   markdown-it-py
+modelsearch==1.3.2
+    # via
+    #   wagtail
+msgpack==1.2.4
+    # via
+    #   channels-redis
+nh3==0.3.7
+    # via
+    #   wagtail-forum
+openai==3.57.0
+    # via
+    #   -r requirements.in
+    #   any-llm-sdk
+    #   llm
+openpyxl==3.1.5
+    # via
+    #   wagtail
+openresponses-types==2.4.0
+    # via
+    #   any-llm-sdk
+opentelemetry-api==1.45.2
+    # via
+    #   anthropic
+packaging==26.3
+    # via
+    #   django-csp
+pillow==13.0.0
+    # via
+    #   -r requirements.in
+    #   pillow-heif
+    #   wagtail
+pillow-heif==1.8.1
+    # via
+    #   willow
+pluggy==1.7.0
+    # via
+    #   llm
+    #   sqlite-utils
+prompt-toolkit==3.0.53
+    # via
+    #   click-repl
+psycopg2-binary==2.9.13
+    # via
+    #   -r requirements.in
+puremagic==1.30
+    # via
+    #   llm
+pydantic==2.14.3
+    # via
+    #   anthropic
+    #   any-llm-sdk
+    #   django-ninja
+    #   llm
+    #   openai
+    #   openresponses-types
+    #   wagtail
+pydantic-core==2.50.4
+    # via
+    #   pydantic
+pygments==2.21.0
+    # via
+    #   -r requirements.in
+    #   rich
+pyjwt==2.15.1
+    # via
+    #   djangorestframework-simplejwt
+python-dateutil==2.9.0.post0
+    # via
+    #   celery
+    #   sqlite-utils
+python-decouple==3.8
+    # via
+    #   -r requirements.in
+python-magic==0.4.27
+    # via
+    #   -r requirements.in
+python-ulid==3.1.0
+    # via
+    #   llm
+pyyaml==6.0.3
+    # via
+    #   drf-spectacular
+    #   llm
+queryish==0.3
+    # via
+    #   django-ai-core
+redis==8.1.0
+    # via
+    #   -r requirements.in
+    #   channels-redis
+    #   django-redis
+referencing==0.37.0
+    # via
+    #   jsonschema
+    #   jsonschema-specifications
+requests==2.34.2
+    # via
+    #   docker
+    #   queryish
+    #   wagtail
+rich==14.2.0
+    # via
+    #   any-llm-sdk
+rpds-py==2026.9.1
+    # via
+    #   jsonschema
+    #   referencing
+sentry-sdk==2.75.0
+    # via
+    #   -r requirements.in
+six==1.17.0
+    # via
+    #   python-dateutil
+sniffio==1.3.1
+    # via
+    #   anthropic
+    #   openai
+soupsieve==4.0.1
+    # via
+    #   beautifulsoup4
+sqlite-fts4==1.0.3
+    # via
+    #   sqlite-utils
+sqlite-utils==4.2.1
+    # via
+    #   llm
+sqlparse==0.6.1
+    # via
+    #   django
+swapper==1.5.0
+    # via
+    #   wagtail
+tabulate==0.10.0
+    # via
+    #   sqlite-utils
+telepath==0.3.1
+    # via
+    #   wagtail
+tinycss2==1.5.1
+    # via bleach
+truststore==0.10.5
+    # via
+    #   httpcore2
+    #   httpx2
+typing-extensions==4.16.0
+    # via
+    #   anthropic
+    #   any-llm-sdk
+    #   anyio
+    #   beautifulsoup4
+    #   click-repl
+    #   django-stubs-ext
+    #   django-tasks
+    #   llm
+    #   openai
+    #   opentelemetry-api
+    #   pydantic
+    #   pydantic-core
+    #   typing-inspection
+typing-inspection==0.4.5
+    # via
+    #   pydantic
+tzlocal==5.4.5
+    # via
+    #   celery
+uritemplate==4.2.0
+    # via
+    #   drf-spectacular
+urllib3==2.8.0
+    # via
+    #   docker
+    #   requests
+    #   sentry-sdk
+vine==5.1.0
+    # via
+    #   amqp
+    #   celery
+    #   kombu
+wagtail==8.1
+    # via
+    #   -r requirements.in
+    #   wagtail-ai
+    #   wagtail-forum
+wagtail-ai==3.1.1
+    # via
+    #   -r requirements.in
+wagtail-forum @ git+https://github.com/Xertox1234/plant_id_community.git@373cf96a1ce64870951208d07f5565a20270cc7d#subdirectory=backend/packages/wagtail_forum
+    # via -r requirements.in
+wcwidth==0.9.4
+    # via
+    #   prompt-toolkit
+webencodings==0.6.1
+    # via
+    #   bleach
+    #   tinycss2
+whitenoise==6.12.0
+    # via
+    #   -r requirements.in
+willow==1.12.0
+    # via
+    #   wagtail
+    #   willow
 
-# AI Integration
-openai==1.35.5
-requests==2.31.0
-
-# Development Tools
-django-extensions==3.2.3
-django-debug-toolbar==4.4.2
-django-silk==5.3.0  # Performance profiling and request inspection
-
-# Real-time WebSocket Support
-channels==4.3.1
-channels-redis==4.1.0
-
-# Production Dependencies
-gunicorn==22.0.0
-whitenoise==6.7.0
-redis==5.0.7
-django-redis==5.4.0
-hiredis==2.3.2  # High-performance Redis parser
-celery==5.5.3
-
-# Security
-django-cors-headers==4.3.1
-django-csp==3.8
-python-magic==0.4.27  # MIME type detection for file upload validation
-
-# Monitoring and Error Tracking
-sentry-sdk==2.20.0  # Error tracking and performance monitoring
-
-# Utilities
-python-dotenv==1.0.1
-markdown==3.6
-bleach==6.1.0
-beautifulsoup4==4.14.2  # HTML parsing for embed sanitization
-tinycss2==1.4.0  # CSS sanitization for bleach
-
-# Docker Integration
-docker==7.1.0
-
-# Forum integration
-django-machina==1.3.1
-django-mptt==0.16.0
-django-haystack==3.2.1
-whoosh==2.7.4
-django-widget-tweaks==1.5.0
+# The following packages are considered to be unsafe in a requirements file:
+# pip
+# setuptools

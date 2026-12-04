@@ -62,10 +62,10 @@ print(f"The answer to everything times 2 is: {result}")
         <div className="bg-card p-4 rounded-lg">
           <h3 className="font-semibold text-lg mb-2">Keyboard Shortcuts</h3>
           <ul className="space-y-1 text-sm text-muted-foreground">
-            <li>• <kbd className="bg-muted px-1 rounded">Ctrl+S</kbd> - Save code</li>
-            <li>• <kbd className="bg-muted px-1 rounded">Ctrl+Enter</kbd> - Run code</li>
-            <li>• <kbd className="bg-muted px-1 rounded">Tab</kbd> - Indent</li>
-            <li>• <kbd className="bg-muted px-1 rounded">Shift+Tab</kbd> - Unindent</li>
+            <li>• <kbd className="bg-muted px-1 rounded-sm">Ctrl+S</kbd> - Save code</li>
+            <li>• <kbd className="bg-muted px-1 rounded-sm">Ctrl+Enter</kbd> - Run code</li>
+            <li>• <kbd className="bg-muted px-1 rounded-sm">Tab</kbd> - Indent</li>
+            <li>• <kbd className="bg-muted px-1 rounded-sm">Shift+Tab</kbd> - Unindent</li>
           </ul>
         </div>
       </div>

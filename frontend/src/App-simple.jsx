@@ -9,7 +9,7 @@ function SimpleHome() {
       <p className="text-lg text-gray-600 dark:text-gray-400">
         React app is working! 🎉
       </p>
-      <div className="mt-8 p-4 bg-white dark:bg-gray-800 rounded-lg shadow">
+      <div className="mt-8 p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm">
         <p>If you can see this, the React app is loading correctly.</p>
       </div>
     </div>

@@ -19,7 +19,7 @@ const AuthDebug = () => {
             localStorage.setItem('authToken', 'demo-token-12345')
             window.location.reload()
           }}
-          className="mt-2 px-2 py-1 bg-blue-600 rounded text-xs hover:bg-blue-700"
+          className="mt-2 px-2 py-1 bg-blue-600 rounded-sm text-xs hover:bg-blue-700"
         >
           Set Demo Token
         </button>
@@ -28,7 +28,7 @@ const AuthDebug = () => {
             localStorage.removeItem('authToken')
             window.location.reload()
           }}
-          className="ml-2 px-2 py-1 bg-red-600 rounded text-xs hover:bg-red-700"
+          className="ml-2 px-2 py-1 bg-red-600 rounded-sm text-xs hover:bg-red-700"
         >
           Clear Token
         </button>

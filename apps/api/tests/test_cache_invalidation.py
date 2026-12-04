@@ -276,28 +276,6 @@ class CacheInvalidationErrorHandlingTests(TestCase):
     def tearDown(self):
         cache.clear()
 
-    @patch('apps.api.cache.invalidation.logger')
-    def test_invalidation_logs_errors(self, mock_logger):
-        """Test that errors during invalidation are logged."""
-        # Create instance with missing attributes
-        mock_instance = Mock()
-        mock_instance.id = None
-        mock_instance.forum = None
-
-        # This should handle the error gracefully
-        try:
-            from apps.api.cache.invalidation import invalidate_topic_cache
-            invalidate_topic_cache(
-                sender=Mock(),
-                instance=mock_instance,
-                created=False
-            )
-            # Should not raise exception
-            self.assertTrue(True)
-        except Exception:
-            # If exception is raised, ensure it's caught
-            pass
-
     def test_invalidation_with_none_values(self):
         """Test cache invalidation with None values."""
         mock_instance = Mock()

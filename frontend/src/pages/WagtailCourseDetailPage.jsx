@@ -102,12 +102,7 @@ export default function WagtailCourseDetailPage() {
   }
 
   const handleEnrollment = async () => {
-    console.log('handleEnrollment called')
-    console.log('isAuthenticated:', isAuthenticated)
-    console.log('user:', user)
-    
     if (!isAuthenticated) {
-      console.log('User not authenticated, redirecting to login')
       // Redirect to login or show login modal
       window.location.href = '/login'
       return
@@ -115,17 +110,8 @@ export default function WagtailCourseDetailPage() {
 
     try {
       setEnrollmentLoading(true)
-      console.log('Making enrollment request for course:', courseSlug)
-      
-      // Check if we have an auth token
-      const token = localStorage.getItem('authToken')
-      console.log('Auth token available:', !!token)
-      if (token) {
-        console.log('Token preview:', token.substring(0, 20) + '...')
-      }
       
       const response = await api.post(`/learning/courses/${courseSlug}/enroll/`)
-      console.log('Enrollment response:', response)
 
       // Update enrollment status (backend returns enrollment object directly)
       setEnrollmentStatus({
@@ -183,21 +169,21 @@ export default function WagtailCourseDetailPage() {
     return (
       <div className="container-custom py-8">
         <div className="animate-pulse max-w-4xl mx-auto">
-          <div className="h-6 bg-muted rounded w-32 mb-4"></div>
-          <div className="h-8 bg-muted rounded w-3/4 mb-4"></div>
-          <div className="h-4 bg-muted rounded w-1/2 mb-8"></div>
+          <div className="h-6 bg-muted rounded-sm w-32 mb-4"></div>
+          <div className="h-8 bg-muted rounded-sm w-3/4 mb-4"></div>
+          <div className="h-4 bg-muted rounded-sm w-1/2 mb-8"></div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2 space-y-6">
-              <div className="h-64 bg-muted rounded"></div>
+              <div className="h-64 bg-muted rounded-sm"></div>
               <div className="space-y-4">
                 {[...Array(5)].map((_, i) => (
-                  <div key={i} className="h-4 bg-muted rounded w-full"></div>
+                  <div key={i} className="h-4 bg-muted rounded-sm w-full"></div>
                 ))}
               </div>
             </div>
             <div className="space-y-4">
-              <div className="h-32 bg-muted rounded"></div>
-              <div className="h-48 bg-muted rounded"></div>
+              <div className="h-32 bg-muted rounded-sm"></div>
+              <div className="h-48 bg-muted rounded-sm"></div>
             </div>
           </div>
         </div>
@@ -265,7 +251,7 @@ export default function WagtailCourseDetailPage() {
             <div className="mb-8">
               {/* Course Code and Featured Badge */}
               <div className="flex items-center space-x-3 mb-4">
-                <span className="px-3 py-1 text-sm font-medium bg-primary/10 text-primary rounded">
+                <span className="px-3 py-1 text-sm font-medium bg-primary/10 text-primary rounded-sm">
                   {course.course_code}
                 </span>
                 {course.featured && (
@@ -276,7 +262,7 @@ export default function WagtailCourseDetailPage() {
                 )}
                 {course.skill_level && (
                   <span 
-                    className="px-3 py-1 text-sm font-medium text-white rounded"
+                    className="px-3 py-1 text-sm font-medium text-white rounded-sm"
                     style={{ backgroundColor: course.skill_level.color }}
                   >
                     {course.skill_level.name}
@@ -370,7 +356,7 @@ export default function WagtailCourseDetailPage() {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {course.learning_objectives.map((objective, index) => (
                           <div key={index} className="flex items-start space-x-3">
-                            <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+                            <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 shrink-0" />
                             <div>
                               <h3 className="font-medium">{objective.title}</h3>
                               {objective.description && (
@@ -433,7 +419,7 @@ export default function WagtailCourseDetailPage() {
                               <h4 className="font-medium">Lessons:</h4>
                               <ul className="space-y-2">
                                 {module.lessons.map((lesson, lessonIndex) => (
-                                  <li key={lessonIndex} className="flex items-center justify-between p-3 bg-muted/30 rounded">
+                                  <li key={lessonIndex} className="flex items-center justify-between p-3 bg-muted/30 rounded-sm">
                                     <div>
                                       <div className="font-medium">{lesson.lesson_title}</div>
                                       <div className="text-sm text-muted-foreground">{lesson.lesson_description}</div>
@@ -477,12 +463,12 @@ export default function WagtailCourseDetailPage() {
                                   <div className="flex items-center space-x-2">
                                     <h3 className="font-semibold">{exercise.title}</h3>
                                     {exercise.type === 'step_based' && (
-                                      <span className="text-xs bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 px-2 py-0.5 rounded">
+                                      <span className="text-xs bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 px-2 py-0.5 rounded-sm">
                                         {exercise.step_count} steps
                                       </span>
                                     )}
                                     <span className={clsx(
-                                      "text-xs px-2 py-0.5 rounded",
+                                      "text-xs px-2 py-0.5 rounded-sm",
                                       exercise.difficulty === 'easy' && "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400",
                                       exercise.difficulty === 'medium' && "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400",
                                       exercise.difficulty === 'hard' && "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400"
@@ -681,7 +667,7 @@ export default function WagtailCourseDetailPage() {
                         <img 
                           src={related.course_image} 
                           alt={related.title}
-                          className="w-full h-24 object-cover rounded mb-3"
+                          className="w-full h-24 object-cover rounded-sm mb-3"
                         />
                       )}
                       <h4 className="font-medium mb-2">

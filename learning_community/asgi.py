@@ -9,14 +9,16 @@ from channels.routing import ProtocolTypeRouter, URLRouter
 from channels.auth import AuthMiddlewareStack
 from channels.security.websocket import AllowedHostsOriginValidator
 from django.core.asgi import get_asgi_application
+from django.urls import URLPattern
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'learning_community.settings.development')
 
 # Initialize Django ASGI application early
 django.setup()
 
-# Import WebSocket routing after Django setup
-from apps.forum_integration.routing import websocket_urlpatterns
+# No WebSocket consumers are registered yet. The previous forum consumers were
+# removed with django-machina; the replacement forum package adds its own.
+websocket_urlpatterns: list[URLPattern] = []
 
 application = ProtocolTypeRouter({
     # HTTP requests

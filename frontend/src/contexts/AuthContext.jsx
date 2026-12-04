@@ -34,6 +34,16 @@ function getCsrfToken() {
   return null
 }
 
+// Pages a signed-out visitor may stay on: the auth pages and the forum.
+function isPublicPath(pathname) {
+  return (
+    pathname === '/login' ||
+    pathname === '/register' ||
+    pathname === '/forum' ||
+    pathname.startsWith('/forum/')
+  )
+}
+
 // Add CSRF token to mutation requests (POST, PUT, PATCH, DELETE)
 axios.interceptors.request.use(
   (config) => {
@@ -66,8 +76,13 @@ axios.interceptors.response.use(
         // Retry the original request
         return axios(originalRequest)
       } catch (refreshError) {
-        // Refresh failed, redirect to login
-        window.location.href = '/login'
+        // Refresh failed, redirect to login. Not from pages a signed-out
+        // visitor may use: the "who am I" check gets a 401 for every one of
+        // them, so redirecting would lock guests out of the public forum
+        // and reload the auth pages forever.
+        if (!isPublicPath(window.location.pathname)) {
+          window.location.href = '/login'
+        }
       }
     }
 

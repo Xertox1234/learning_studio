@@ -1,0 +1,770 @@
+/*
+ * Styles for the forum UI in src/forum.
+ *
+ * The forum components come from plant_id_community's web app and are styled
+ * with that app's design tokens (`bg-surface`, `text-ink`, `gt-h2`, ...).
+ * This file supplies those tokens for this app, in this app's own colours,
+ * so the forum looks like part of Python Learning Studio.
+ *
+ * It is imported by src/styles/index.css and compiled with the rest of the
+ * app. Three rules keep it from changing anything outside the forum:
+ *   1. every token name here is new to this app (nothing is redefined);
+ *   2. the palette (`--gt-*`) is defined on `.forum-root` only. Some token
+ *      names (`text-primary`, `bg-secondary`, ...) are also written in older
+ *      pages of this app, where they have never produced any CSS. Outside
+ *      the forum the variables do not exist, so those classes still do
+ *      nothing there;
+ *   3. the forum's larger corner radii are set on `.forum-root` only, so
+ *      `rounded-md` and friends keep their usual size everywhere else.
+ *
+ * Consequence: a forum component must render inside `.forum-root`
+ * (ForumLayout). One appended to <body> loses its colours unless it carries
+ * the `forum-root` class itself, as the @mention dropdown does. The class
+ * sets variables and the default text colour, nothing about layout.
+ */
+
+/* ───────── raw ramp: the names the carried-over rules below refer to ───────── */
+.forum-root {
+  --canopy-abyss: #0f172a;
+  --canopy-pine: #1e293b;
+  --canopy-moss: #273449;
+  --canopy-forest: #0369a1;
+  --canopy-sage: #7dd3fc;
+  --canopy-mint: #e0f2fe;
+  --canopy-pollen: #f59e0b;
+  --canopy-bloom: #fb7185;
+  --canopy-orchid: #a78bfa;
+  --canopy-red: #ef4444;
+}
+
+/* ───────── semantic tokens, light (the app's default) ───────── */
+.forum-root {
+  --gt-ground: #f1f5f9;
+  --gt-surface: #ffffff;
+  --gt-surface-2: #f8fafc;
+  --gt-surface-3: #f1f5f9;
+  --gt-ink: #0f172a;
+  --gt-ink-2: #334155;
+  --gt-ink-3: #5b6b82;
+  --gt-line: color-mix(in oklab, #94a3b8 38%, transparent);
+  --gt-line-2: color-mix(in oklab, #94a3b8 65%, transparent);
+  --gt-primary: #0369a1;
+  --gt-on-primary: #ffffff;
+  --gt-secondary: #475569;
+  /* Accents are dark enough to read as text on the light surfaces (AA). */
+  --gt-tertiary: #92400e;
+  --gt-clay: #92400e;
+  --gt-on-clay: #fffbeb;
+  --gt-leaf: #047857;
+  --gt-berry: #be123c;
+  --gt-sky: #6d28d9;
+  --gt-ok: #047857;
+  --gt-warn: #92400e;
+  --gt-error: #b91c1c;
+  --gt-on-error: #ffffff;
+  --gt-pad-card: 16px;
+  --gt-pad-screen: 16px;
+  --gt-gap: 12px;
+  --gt-shadow-1: 0 1px 0 rgba(15, 23, 42, 0.04), 0 2px 6px rgba(15, 23, 42, 0.07);
+  --gt-shadow-2: 0 2px 0 rgba(15, 23, 42, 0.05), 0 8px 22px rgba(15, 23, 42, 0.1);
+  --gt-shadow-3: 0 4px 0 rgba(15, 23, 42, 0.06), 0 18px 40px rgba(15, 23, 42, 0.16);
+  --gt-grad-card: linear-gradient(150deg, #ffffff 0%, #f8fafc 55%, #f1f5f9 100%);
+  --gt-grad-sweep: radial-gradient(
+    120% 90% at 12% -10%,
+    rgba(255, 255, 255, 0.85) 0%,
+    transparent 55%
+  );
+  --gt-grad-cta: linear-gradient(135deg, #0369a1, #0284c7);
+  --gt-grad-ambient: radial-gradient(
+    70rem 40rem at 15% -20%,
+    rgba(224, 242, 254, 0.7) 0%,
+    transparent 60%
+  );
+  --gt-tile-sage: linear-gradient(135deg, #e0f2fe, #7dd3fc);
+  --gt-tile-pollen: linear-gradient(135deg, #fde68a, #f59e0b);
+  --gt-tile-bloom: linear-gradient(135deg, #fecdd3, #fb7185);
+  --gt-tile-orchid: linear-gradient(135deg, #ddd6fe, #a78bfa);
+}
+
+/* ───────── semantic tokens, dark (the app's `.dark` class on <html>) ───────── */
+.dark .forum-root {
+  --gt-ground: #0f172a;
+  --gt-surface: #1e293b;
+  --gt-surface-2: #273449;
+  --gt-surface-3: #334155;
+  --gt-ink: #f1f5f9;
+  --gt-ink-2: #cbd5e1;
+  --gt-ink-3: #a3b1c6;
+  --gt-line: color-mix(in oklab, #64748b 45%, transparent);
+  --gt-line-2: color-mix(in oklab, #64748b 75%, transparent);
+  --gt-primary: #7dd3fc;
+  --gt-on-primary: #0f172a;
+  --gt-secondary: #94a3b8;
+  --gt-tertiary: #fbbf24;
+  --gt-clay: #fbbf24;
+  --gt-on-clay: #0f172a;
+  --gt-leaf: #6ee7b7;
+  --gt-berry: #fda4af;
+  --gt-sky: #c4b5fd;
+  --gt-ok: #6ee7b7;
+  --gt-warn: #fbbf24;
+  --gt-error: #f87171;
+  --gt-on-error: #0f172a;
+  --gt-shadow-1: 0 1px 0 rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.18);
+  --gt-shadow-2: 0 2px 0 rgba(0, 0, 0, 0.12), 0 8px 22px rgba(0, 0, 0, 0.26);
+  --gt-shadow-3: 0 4px 0 rgba(0, 0, 0, 0.14), 0 18px 40px rgba(0, 0, 0, 0.38);
+  --gt-grad-card: linear-gradient(150deg, #2b3a52 0%, #273449 46%, #222f43 100%);
+  --gt-grad-sweep: radial-gradient(
+    120% 90% at 12% -10%,
+    color-mix(in oklab, #e0f2fe 8%, transparent) 0%,
+    transparent 55%
+  );
+  --gt-grad-cta: linear-gradient(135deg, #bae6fd 0%, #7dd3fc 100%);
+  --gt-grad-ambient: radial-gradient(
+    90rem 60rem at 18% -12%,
+    color-mix(in oklab, #38bdf8 10%, transparent) 0%,
+    transparent 60%
+  );
+}
+
+/* ───────── the forum subtree: larger corners, as the components expect ───────── */
+.forum-root {
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  color: var(--gt-ink);
+}
+
+/* ───────── carried over from plant_id_community web/src/index.css (commit 4893594f) ───────── */
+/* Mode selectors rewritten: [data-mode='dark'] -> .dark, [data-mode='light'] -> :root:not(.dark). */
+
+
+/* ───────── per-forum themes (todo 681) ─────────
+ * A fixed set of token scopes, set by `data-forum-theme` on the forum and
+ * thread pages (owner decision 2026-10-30: botanical, moss, terracotta,
+ * slate). Each overrides the surface/ink/primary tokens for light AND dark,
+ * as literal hex so utils/forumThemeContrast.test.ts can check every pair; a
+ * forum's accent colour (todo 669) stays on top, from the mode's own tokens.
+ */
+:root:not(.dark) [data-forum-theme='botanical'] {
+  --gt-ground: #d6ead0;
+  --gt-surface: #eef7ea;
+  --gt-surface-2: #f7fbf4;
+  --gt-surface-3: #e3f0dd;
+  --gt-ink: #1d3a1f;
+  --gt-ink-2: #3a5a3c;
+  --gt-ink-3: #516b52;
+  --gt-primary: #2f6b33;
+  --gt-on-primary: #f7fbf4;
+  --gt-grad-card: linear-gradient(150deg, #f7fbf4 0%, #eef7ea 100%);
+}
+.dark [data-forum-theme='botanical'] {
+  --gt-ground: #0c1f10;
+  --gt-surface: #13301a;
+  --gt-surface-2: #1a3d22;
+  --gt-surface-3: #214a2a;
+  --gt-ink: #e3f4e0;
+  --gt-ink-2: #b9d6b5;
+  --gt-ink-3: #92b88f;
+  --gt-primary: #bfe8b8;
+  --gt-on-primary: #0c1f10;
+  --gt-grad-card: linear-gradient(150deg, #1a3d22 0%, #13301a 100%);
+}
+:root:not(.dark) [data-forum-theme='moss'] {
+  --gt-ground: #d9e4cf;
+  --gt-surface: #eef3e6;
+  --gt-surface-2: #f6f9f1;
+  --gt-surface-3: #e4ecd9;
+  --gt-ink: #26331b;
+  --gt-ink-2: #45573a;
+  --gt-ink-3: #58674d;
+  --gt-primary: #4a6b2a;
+  --gt-on-primary: #f6f9f1;
+  --gt-grad-card: linear-gradient(150deg, #f6f9f1 0%, #eef3e6 100%);
+}
+.dark [data-forum-theme='moss'] {
+  --gt-ground: #141a0e;
+  --gt-surface: #1d2614;
+  --gt-surface-2: #26321b;
+  --gt-surface-3: #2f3d22;
+  --gt-ink: #eaf0dc;
+  --gt-ink-2: #c3d0aa;
+  --gt-ink-3: #9caf80;
+  --gt-primary: #c9dca0;
+  --gt-on-primary: #141a0e;
+  --gt-grad-card: linear-gradient(150deg, #26321b 0%, #1d2614 100%);
+}
+:root:not(.dark) [data-forum-theme='terracotta'] {
+  --gt-ground: #f3dccf;
+  --gt-surface: #fbede5;
+  --gt-surface-2: #fdf6f2;
+  --gt-surface-3: #f6e2d7;
+  --gt-ink: #3d1f14;
+  --gt-ink-2: #6a3a28;
+  --gt-ink-3: #865744;
+  --gt-primary: #a3472a;
+  --gt-on-primary: #fdf6f2;
+  --gt-grad-card: linear-gradient(150deg, #fdf6f2 0%, #fbede5 100%);
+}
+.dark [data-forum-theme='terracotta'] {
+  --gt-ground: #24120c;
+  --gt-surface: #321a11;
+  --gt-surface-2: #402317;
+  --gt-surface-3: #4d2c1e;
+  --gt-ink: #fbe9df;
+  --gt-ink-2: #e7c2ad;
+  --gt-ink-3: #c99a82;
+  --gt-primary: #f2b394;
+  --gt-on-primary: #24120c;
+  --gt-grad-card: linear-gradient(150deg, #402317 0%, #321a11 100%);
+}
+:root:not(.dark) [data-forum-theme='slate'] {
+  --gt-ground: #d8dee6;
+  --gt-surface: #eef1f5;
+  --gt-surface-2: #f7f9fb;
+  --gt-surface-3: #e3e8ee;
+  --gt-ink: #1c2733;
+  --gt-ink-2: #3b4a5a;
+  --gt-ink-3: #556271;
+  --gt-primary: #3c5a78;
+  --gt-on-primary: #f7f9fb;
+  --gt-grad-card: linear-gradient(150deg, #f7f9fb 0%, #eef1f5 100%);
+}
+.dark [data-forum-theme='slate'] {
+  --gt-ground: #0f151c;
+  --gt-surface: #171f29;
+  --gt-surface-2: #1f2935;
+  --gt-surface-3: #283442;
+  --gt-ink: #e6edf5;
+  --gt-ink-2: #b9c6d4;
+  --gt-ink-3: #8fa0b2;
+  --gt-primary: #b8cde3;
+  --gt-on-primary: #0f151c;
+  --gt-grad-card: linear-gradient(150deg, #1f2935 0%, #171f29 100%);
+}
+.forum-theme {
+  border-radius: var(--radius-lg);
+  background: var(--gt-ground);
+  color: var(--gt-ink);
+}
+
+/* ───────── register tokens → utilities resolve the var AT THE ELEMENT ───────── */
+
+@theme inline {
+  --color-surface: var(--gt-surface);
+  --color-surface-2: var(--gt-surface-2);
+  --color-surface-3: var(--gt-surface-3);
+  --color-ink: var(--gt-ink);
+  --color-ink-2: var(--gt-ink-2);
+  --color-ink-3: var(--gt-ink-3);
+  --color-line: var(--gt-line);
+  --color-line-2: var(--gt-line-2);
+  --color-primary: var(--gt-primary);
+  --color-on-primary: var(--gt-on-primary);
+  --color-secondary: var(--gt-secondary);
+  --color-tertiary: var(--gt-tertiary);
+  --color-clay: var(--gt-clay);
+  --color-on-clay: var(--gt-on-clay);
+  --color-leaf: var(--gt-leaf);
+  --color-berry: var(--gt-berry);
+  --color-sky: var(--gt-sky);
+  --color-ok: var(--gt-ok);
+  --color-warn: var(--gt-warn);
+  --color-error: var(--gt-error);
+  --color-on-error: var(--gt-on-error);
+  --color-abyss: var(--canopy-abyss);
+  --color-pollen: var(--canopy-pollen);
+  --color-bloom: var(--canopy-bloom);
+  --color-orchid: var(--canopy-orchid);
+  --color-ground: var(--gt-ground);
+  --spacing-card: var(--gt-pad-card);
+  --spacing-screen: var(--gt-pad-screen);
+  --spacing-gapy: var(--gt-gap);
+  --shadow-1: var(--gt-shadow-1);
+  --shadow-2: var(--gt-shadow-2);
+  --shadow-3: var(--gt-shadow-3);
+  --font-display: 'Inter', system-ui, sans-serif;
+}
+
+@theme {
+  --radius-pill: 999px;
+}
+
+/* ───────── body-text scale (todo 351): the rungs the UI actually uses, line-heights paired.
+   Display sizes stay on the .gt-* classes below; `text-hero` is the one display rung
+   used as a responsive override (`gt-h1 md:text-hero`). Use these, never text-[NNpx]. ───────── */
+@theme {
+  --text-micro: 11px;
+  --text-micro--line-height: 1.35;
+  --text-meta: 12.5px;
+  --text-meta--line-height: 1.4;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 1.45;
+  --text-body: 14px;
+  --text-body--line-height: 1.5;
+  --text-body-lg: 15px;
+  --text-body-lg--line-height: 1.5;
+  --text-lead: 17px;
+  --text-lead--line-height: 1.4;
+  --text-hero: 38px;
+  --text-hero--line-height: 1.1; /* gt-h1's leading — the hero rung only changes size */
+}
+
+@layer components {
+  .gt-display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 2rem;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+  .gt-h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.75rem;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .gt-h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.375rem;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .gt-h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.125rem;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* ═══════════ Canopy chrome & materials (PR 1) ═══════════ */
+@layer components {
+  .canopy-card {
+    position: relative;
+    overflow: hidden;
+    background: var(--gt-grad-sweep), var(--gt-grad-card);
+    border: 1px solid var(--gt-line);
+  }
+  .canopy-interactive {
+    transition: border-color 0.15s ease;
+  }
+  .canopy-interactive:hover {
+    border-color: var(--gt-line-2);
+  }
+  .canopy-cta {
+    background: var(--gt-grad-cta);
+    color: var(--gt-on-primary);
+  }
+  .canopy-ground {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--gt-grad-ambient);
+  }
+  .app-shell {
+    position: relative;
+    z-index: 1;
+  }
+  .app-nav-active {
+    background: var(--gt-grad-card);
+    border: 1px solid var(--gt-line);
+    color: var(--gt-ink);
+  }
+}
+/* rail hides itself when no page fills it (portal target is empty) — unlayered:
+   author CSS outside @layer beats the utilities layer, so this still wins over
+   the rail's `xl:flex` Tailwind utility even though @layer components never does. */
+.app-rail:not(:has(*)) {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .canopy-ground {
+    animation: canopy-drift 70s ease-in-out infinite alternate;
+  }
+  .canopy-interactive {
+    transition:
+      transform 0.15s ease,
+      border-color 0.15s ease;
+  }
+  .canopy-interactive:hover {
+    transform: translateY(-1px);
+  }
+}
+@keyframes canopy-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-3%, 2.5%, 0) scale(1.06);
+  }
+}
+
+/* ═══════════ Canopy forum (PR 2) ═══════════ */
+@layer components {
+  /* Mono data voice — eyebrows, stat lines, tiny badges. */
+  .gt-label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gt-ink-3);
+  }
+}
+/* Deep-link / just-posted highlight ring — unlayered: author CSS outside @layer
+   beats the utilities layer, so this still wins over the accepted answer's
+   `ring-1 ring-secondary/40` utility box-shadow (an @layer components rule
+   would lose that fight). Static ring under reduced motion (JS removes the
+   class after ~2.5s); faded out where motion is allowed. */
+.canopy-flash .canopy-card {
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--gt-secondary) 55%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .canopy-flash .canopy-card {
+    animation: canopy-flash-fade 2.4s ease-out both;
+  }
+  .canopy-float {
+    animation: canopy-float 7s ease-in-out infinite alternate;
+  }
+}
+@keyframes canopy-flash-fade {
+  from {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--gt-secondary) 55%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 2px transparent;
+  }
+}
+
+/* Row-card keyboard focus — unlayered for the same reason as the flash ring
+   above. The row's primary action must be the card's direct-child <a>: inner
+   controls (tag filters, subcategory pills) keep their own focus treatment,
+   since lighting the whole card would misstate what Enter activates.
+   Secondary is the app-wide focus accent (Button/Chip rings, the flash). */
+.canopy-interactive:has(> a:focus-visible) {
+  outline: 2px solid var(--gt-secondary);
+  outline-offset: -2px;
+}
+.canopy-interactive > a:focus-visible {
+  outline: none;
+}
+@keyframes canopy-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-10px);
+  }
+}
+
+/* View transitions (list ↔ detail): quick and quiet; none under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.22s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+.forum-editor-toolbar {
+  scrollbar-color: var(--gt-line-2) transparent;
+  scrollbar-width: thin;
+}
+
+.forum-editor-toolbar::-webkit-scrollbar {
+  height: 6px;
+}
+
+.forum-editor-toolbar::-webkit-scrollbar-thumb {
+  background: var(--gt-line-2);
+  border-radius: 999px;
+}
+
+.forum-editor-content {
+  background: var(--gt-surface);
+}
+
+.forum-editor-content .ProseMirror {
+  min-height: 13rem;
+  padding: 1.25rem;
+  color: var(--gt-ink);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
+.forum-editor-content .ProseMirror:focus {
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--gt-secondary) 42%, transparent);
+}
+
+.forum-editor-content .ProseMirror::selection {
+  background: color-mix(in oklab, var(--gt-secondary) 35%, transparent);
+}
+
+.forum-editor-content .ProseMirror > * {
+  max-width: 70ch;
+}
+
+.forum-editor-content .ProseMirror > * + * {
+  margin-top: 0.875rem;
+}
+
+.forum-editor-content .ProseMirror > :first-child {
+  margin-top: 0;
+}
+
+.forum-editor-content .ProseMirror p {
+  margin-bottom: 0;
+}
+
+.forum-editor-content .ProseMirror h2,
+.forum-editor-content .ProseMirror h3 {
+  color: var(--gt-ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.forum-editor-content .ProseMirror h2 {
+  font-size: 1.375rem;
+}
+
+.forum-editor-content .ProseMirror h3 {
+  font-size: 1.125rem;
+}
+
+.forum-editor-content .ProseMirror ul,
+.forum-editor-content .ProseMirror ol {
+  padding-inline-start: 1.5rem;
+}
+
+.forum-editor-content .ProseMirror ul {
+  list-style: disc;
+}
+
+.forum-editor-content .ProseMirror ol {
+  list-style: decimal;
+}
+
+.forum-editor-content .ProseMirror li + li {
+  margin-top: 0.35rem;
+}
+
+.forum-editor-content .ProseMirror blockquote {
+  border-left: 2px solid var(--gt-secondary);
+  background: color-mix(in oklab, var(--gt-surface-2) 78%, transparent);
+  color: var(--gt-ink-2);
+  padding: 0.75rem 1rem;
+  font-style: italic;
+}
+
+.forum-editor-content .ProseMirror code {
+  border: 1px solid var(--gt-line);
+  border-radius: 0.35rem;
+  background: color-mix(in oklab, var(--gt-surface-2) 85%, transparent);
+  padding: 0.1rem 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+}
+
+.forum-editor-content .ProseMirror pre {
+  max-width: none;
+  overflow-x: auto;
+  border: 1px solid var(--gt-line);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--gt-surface-2) 82%, transparent);
+  padding: 0.875rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  white-space: pre;
+}
+
+.forum-editor-content .ProseMirror pre code {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.forum-editor-content .ProseMirror a {
+  color: var(--gt-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.16em;
+}
+
+.forum-editor-content .ProseMirror a:focus-visible {
+  outline: 2px solid var(--gt-secondary);
+  outline-offset: 2px;
+}
+
+.forum-editor-content .ProseMirror img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--gt-line);
+  border-radius: var(--radius-sm);
+}
+
+.forum-editor-content .ProseMirror p.is-editor-empty:first-child::before {
+  float: left;
+  height: 0;
+  color: var(--gt-ink-3);
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+
+@media (max-width: 639px) {
+  .forum-editor-content .ProseMirror {
+    min-height: 10rem;
+    padding: 1rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* Rich text from the CMS (todo 401), e.g. the forum category intro, and every
+   StreamField `paragraph` block: forum posts and blog articles (todo 450).
+   Tailwind's preflight strips paragraph spacing, list markers and link styling,
+   and the app does not ship @tailwindcss/typography, so its classes never
+   compiled. These rules mirror .forum-editor-content on the --gt-* tokens, so
+   both themes follow. */
+.rich-text {
+  color: var(--gt-ink-2);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.rich-text > * + * {
+  margin-top: 0.875rem;
+}
+
+.rich-text h2,
+.rich-text h3,
+.rich-text h4 {
+  color: var(--gt-ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.rich-text h2 {
+  font-size: 1.375rem;
+}
+
+.rich-text h3 {
+  font-size: 1.125rem;
+}
+
+.rich-text h4 {
+  font-size: 1rem;
+}
+
+.rich-text ul,
+.rich-text ol {
+  padding-inline-start: 1.5rem;
+}
+
+.rich-text ul {
+  list-style: disc;
+}
+
+.rich-text ol {
+  list-style: decimal;
+}
+
+.rich-text li + li {
+  margin-top: 0.35rem;
+}
+
+.rich-text blockquote {
+  border-left: 2px solid var(--gt-secondary);
+  padding-inline-start: 1rem;
+  font-style: italic;
+}
+
+.rich-text a {
+  color: var(--gt-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.16em;
+}
+
+.rich-text a:focus-visible {
+  outline: 2px solid var(--gt-secondary);
+  outline-offset: 2px;
+}
+
+.rich-text strong,
+.rich-text b {
+  color: var(--gt-ink);
+  font-weight: 600;
+}
+
+/* Legal documents (/privacy, /terms): rendered markdown, no typography plugin. */
+.legal-doc > * + * {
+  margin-top: 1rem;
+}
+
+.legal-doc h1,
+.legal-doc h2,
+.legal-doc h3 {
+  color: var(--gt-ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.legal-doc h1 {
+  font-size: 1.875rem;
+}
+
+.legal-doc h2 {
+  font-size: 1.375rem;
+  margin-top: 2rem;
+}
+
+.legal-doc h3 {
+  font-size: 1.125rem;
+  margin-top: 1.5rem;
+}
+
+.legal-doc ul,
+.legal-doc ol {
+  padding-inline-start: 1.5rem;
+}
+
+.legal-doc ul {
+  list-style: disc;
+}
+
+.legal-doc ol {
+  list-style: decimal;
+}
+
+.legal-doc li + li {
+  margin-top: 0.35rem;
+}
+
+.legal-doc a {
+  text-decoration: underline;
+}
+
+.legal-doc blockquote {
+  border-left: 2px solid var(--gt-secondary);
+  color: var(--gt-ink-2);
+  padding-inline-start: 1rem;
+}

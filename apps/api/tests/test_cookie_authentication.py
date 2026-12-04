@@ -125,7 +125,9 @@ class CookieAuthenticationTests(TestCase):
 
         # Check Secure flag (HTTPS only in production)
         # Note: In test environment, secure flag may be empty string instead of False
-        expected_secure = not settings.DEBUG
+        # The cookie follows SIMPLE_JWT['AUTH_COOKIE_SECURE'], fixed when settings load.
+        # (settings.DEBUG is no guide here: the test runner forces it to False.)
+        expected_secure = settings.SIMPLE_JWT['AUTH_COOKIE_SECURE']
         access_secure = access_cookie.get('secure', False)
         refresh_secure = refresh_cookie.get('secure', False)
 
@@ -388,7 +390,7 @@ class CookieAuthenticationIntegrationTests(TestCase):
             'username': 'newuser',
             'email': 'new@example.com',
             'password': 'newpass123',
-        })
+        }, format='json')  # the register view reads a JSON body
 
         self.assertEqual(register_response.status_code, status.HTTP_200_OK)
         access_token = register_response.cookies.get('access_token').value

@@ -1,0 +1,20 @@
+{
+  /*
+   * The forum UI in src/forum is carried over from plant_id_community's web
+   * app, which is type-checked with `strict` off. It keeps those settings
+   * here so it can be updated from its source without rewriting it. New
+   * TypeScript outside src/forum is checked strictly by tsconfig.json.
+   */
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": false,
+    "noImplicitAny": false,
+    "strictNullChecks": false,
+    "paths": {
+      "@/*": ["./src/*"],
+      "@forum/*": ["./src/forum/*"]
+    }
+  },
+  "include": ["src/forum/**/*.ts", "src/forum/**/*.tsx"],
+  "exclude": ["node_modules", "dist", "coverage"]
+}

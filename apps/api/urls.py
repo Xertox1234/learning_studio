@@ -5,9 +5,7 @@ Provides REST API endpoints for all core functionality.
 
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from . import views  # Keep for backward compatibility during migration
 from . import auth_views
-from . import forum_api
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 from rest_framework import permissions
 
@@ -15,7 +13,7 @@ from rest_framework import permissions
 from .viewsets import (
     user, learning, exercises, community
 )
-from .views import code_execution, wagtail, integrated_content, progress
+from .views import code_execution, wagtail, progress
 
 # 🔒 SECURITY: Cookie-based JWT authentication (CVE-2024-JWT-003)
 from .views.auth import CookieTokenObtainPairView, CookieTokenRefreshView, LogoutView
@@ -62,9 +60,6 @@ urlpatterns = [
     # API Root
     path('v1/', include(router.urls)),
 
-    # Forum API (New DRF ViewSets)
-    path('v2/forum/', include('apps.api.forum.urls')),
-
     # Authentication endpoints for React frontend
     path('v1/auth/user/', auth_views.current_user, name='current-user'),
     # 🔒 SECURITY: Cookie-based JWT authentication (CVE-2024-JWT-003)
@@ -89,59 +84,7 @@ urlpatterns = [
     path('v1/execute/', code_execution.execute_code, name='execute-code'),
     path('v1/exercises/<int:exercise_id>/submit/', code_execution.submit_exercise_code, name='submit-exercise-code'),
     path('v1/docker/status/', code_execution.docker_status, name='docker-status'),
-    
-    # Forum API endpoints
-    path('v1/forums/', forum_api.forum_list, name='forum-list'),
-    path('v1/forums/<slug:forum_slug>/<int:forum_id>/', forum_api.forum_detail, name='forum-detail'),
-    path('v1/forums/<slug:forum_slug>/<int:forum_id>/topics/<slug:topic_slug>/<int:topic_id>/', forum_api.forum_topic_detail, name='forum-topic-detail'),
-    
-    # Forum Topic CRUD endpoints
-    path('v1/topics/create/', forum_api.topic_create, name='topic-create'),
-    path('v1/topics/<int:topic_id>/edit/', forum_api.topic_edit, name='topic-edit'),
-    path('v1/topics/<int:topic_id>/delete/', forum_api.topic_delete, name='topic-delete'),
-    
-    # Forum Post CRUD endpoints
-    path('v1/posts/create/', forum_api.post_create, name='post-create'),
-    path('v1/topics/<int:topic_id>/reply/', forum_api.post_reply, name='post-reply'),
-    path('v1/posts/<int:post_id>/edit/', forum_api.post_edit, name='post-edit'),
-    path('v1/posts/<int:post_id>/delete/', forum_api.post_delete, name='post-delete'),
-    path('v1/posts/<int:post_id>/quote/', forum_api.post_quote, name='post-quote'),
-    
-    # Dashboard Forum Stats
-    path('v1/dashboard/forum-stats/', forum_api.dashboard_forum_stats, name='dashboard-forum-stats'),
 
-    # User Profile & Activity
-    path('v1/forums/users/<int:user_id>/profile/', forum_api.user_forum_profile, name='user-forum-profile'),
-    path('v1/forums/users/<int:user_id>/posts/', forum_api.user_forum_posts, name='user-forum-posts'),
-    path('v1/forums/users/<int:user_id>/topics/', forum_api.user_forum_topics, name='user-forum-topics'),
-    path('v1/forums/users/<int:user_id>/subscriptions/', forum_api.user_topic_subscriptions, name='user-topic-subscriptions'),
-
-    # Topic Subscriptions
-    path('v1/topics/<int:topic_id>/subscribe/', forum_api.topic_subscribe, name='topic-subscribe'),
-    path('v1/topics/<int:topic_id>/unsubscribe/', forum_api.topic_unsubscribe, name='topic-unsubscribe'),
-
-    # Search & Discovery
-    path('v1/forums/search/', forum_api.forum_search, name='forum-search'),
-    path('v1/forums/recent-activity/', forum_api.forum_recent_activity, name='forum-recent-activity'),
-
-    # Moderation endpoints
-    path('v1/topics/<int:topic_id>/lock/', forum_api.topic_lock, name='topic-lock'),
-    path('v1/topics/<int:topic_id>/unlock/', forum_api.topic_unlock, name='topic-unlock'),
-    path('v1/topics/<int:topic_id>/pin/', forum_api.topic_pin, name='topic-pin'),
-    path('v1/topics/<int:topic_id>/unpin/', forum_api.topic_unpin, name='topic-unpin'),
-    path('v1/topics/<int:topic_id>/move/', forum_api.topic_move, name='topic-move'),
-    path('v1/moderation/queue/', forum_api.moderation_queue, name='moderation-queue'),
-    path('v1/moderation/queue/<int:item_id>/review/', forum_api.moderation_review, name='moderation-review'),
-    path('v1/moderation/stats/', forum_api.moderation_stats, name='moderation-stats'),
-
-    # Integrated Content API (Wagtail + Forum)
-    path('v1/integrated-content/create/', integrated_content.create_integrated_content, name='create-integrated-content'),
-    path('v1/integrated-content/permissions/', integrated_content.user_permissions, name='integrated-content-permissions'),
-    path('v1/integrated-content/forums/', integrated_content.available_forums, name='available-forums'),
-    path('v1/integrated-content/stats/', integrated_content.integrated_content_stats, name='integrated-content-stats'),
-    path('v1/integrated-content/recent/', integrated_content.recent_integrated_content, name='recent-integrated-content'),
-    path('v1/integrated-content/blog/<int:blog_post_id>/sync-forum/', integrated_content.sync_forum_topic, name='sync-forum-topic'),
-    
     # Blog/Wagtail API endpoints - using views for compatibility during migration
     path('v1/blog/', wagtail.blog_index, name='blog-index'),
     path('v1/blog/categories/', wagtail.blog_categories, name='blog-categories'),

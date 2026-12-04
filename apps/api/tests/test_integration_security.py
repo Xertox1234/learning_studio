@@ -325,8 +325,6 @@ class SecurityRegressionTest(TestCase):
         # Check important models that reference User
         models_to_check = [
             ('apps.learning.models', 'CourseEnrollment'),
-            ('apps.forum_integration.models', 'TrustLevel'),
-            ('apps.forum_integration.models', 'UserActivity'),
         ]
 
         for app_models, model_name in models_to_check:

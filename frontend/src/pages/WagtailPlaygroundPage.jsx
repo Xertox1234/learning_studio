@@ -164,7 +164,7 @@ export default function WagtailPlaygroundPage() {
         {/* Features and Information */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
           {/* Features */}
-          <div className="bg-card p-6 rounded-lg shadow-sm">
+          <div className="bg-card p-6 rounded-lg shadow-xs">
             <h3 className="text-lg font-semibold mb-4 flex items-center">
               <span className="mr-2 text-yellow-500">⭐</span>
               Features
@@ -183,7 +183,7 @@ export default function WagtailPlaygroundPage() {
           </div>
 
           {/* Keyboard Shortcuts */}
-          <div className="bg-card p-6 rounded-lg shadow-sm">
+          <div className="bg-card p-6 rounded-lg shadow-xs">
             <h3 className="text-lg font-semibold mb-4 flex items-center">
               <span className="mr-2 text-blue-500">⌨️</span>
               Keyboard Shortcuts
@@ -191,7 +191,7 @@ export default function WagtailPlaygroundPage() {
             <div className="space-y-3">
               {shortcuts.map((shortcut, index) => (
                 <div key={index} className="flex justify-between items-center">
-                  <kbd className="bg-muted px-2 py-1 rounded text-sm font-mono">
+                  <kbd className="bg-muted px-2 py-1 rounded-sm text-sm font-mono">
                     {shortcut.keys}
                   </kbd>
                   <span className="text-muted-foreground text-sm">{shortcut.description}</span>
@@ -222,10 +222,10 @@ export default function WagtailPlaygroundPage() {
                   </div>
                   <p className="text-muted-foreground text-xs mb-3">{example.description}</p>
                   <div className="relative">
-                    <pre className="bg-muted p-3 rounded text-xs overflow-auto max-h-48">
+                    <pre className="bg-muted p-3 rounded-sm text-xs overflow-auto max-h-48">
                       <code>{example.code}</code>
                     </pre>
-                    <span className="absolute top-2 right-2 bg-secondary text-secondary-foreground px-2 py-1 rounded text-xs">
+                    <span className="absolute top-2 right-2 bg-secondary text-secondary-foreground px-2 py-1 rounded-sm text-xs">
                       {example.language}
                     </span>
                   </div>

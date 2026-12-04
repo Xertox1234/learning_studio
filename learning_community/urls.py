@@ -28,7 +28,6 @@ from apps.learning.views import execute_code_view
 #     enroll_course, submit_exercise, code_playground_view, test_exercise_interface_view
 # )
 # from apps.users.views import dashboard_view
-# from apps.community.views import community_index_view
 from apps.frontend.views import react_login_view, react_register_view
 from apps.api.mixins import ratelimited
 
@@ -37,6 +36,9 @@ urlpatterns = [
     path('django-admin/', admin.site.urls),
     
     # API (must be before Wagtail catch-all)
+    # Forum API from the shared wagtail_forum package. Auth comes from the DRF
+    # defaults, rate limits from apps.forum_host.throttling.
+    path('api/v1/forum/', include('apps.forum_host.api_urls')),
     path('api/', include('apps.api.urls')),
     
     # Authentication
@@ -63,7 +65,6 @@ urlpatterns = [
     # path('my-courses/', my_courses_view, name='my_courses'),
     # path('enroll/<int:course_id>/', enroll_course, name='enroll_course'),
     # path('code-playground/', code_playground_view, name='code_playground'),
-    # path('community/', community_index_view, name='community_index'),
 
     # Test/Demo routes (keep for debugging if needed)
     path('playground/', lambda request: render(request, 'learning/code_playground_modern.html'), name='playground'),
@@ -71,16 +72,6 @@ urlpatterns = [
     path('test-editor/', lambda request: render(request, 'test-editor.html'), name='test_editor'),
     path('simple-test/', lambda request: render(request, 'simple-test.html'), name='simple_test'),
 
-    # FORUM - NOW FULLY HEADLESS (React SPA Only)
-    # Django-machina templates disabled - forum is now 100% API-driven via React
-    # API endpoints: /api/v1/forums/, /api/v1/topics/, /api/v1/posts/
-    # React routes: /forum, /forum/:slug/:id, /forum/topics/:slug/:id
-    #
-    # path('forum/', include('apps.forum_integration.forum_urls')),  # DISABLED
-
-    # Forum integration features (keep for now - may have API endpoints)
-    path('forum-features/', include('apps.forum_integration.urls')),
-    
     # PWA support
     path('offline/', lambda request: render(request, 'offline.html'), name='offline'),
     
@@ -107,14 +98,6 @@ if settings.DEBUG:
         urlpatterns = [
             path('__debug__/', include('debug_toolbar.urls')),
         ] + urlpatterns
-    except ImportError:
-        pass
-
-    # Django Silk Performance Profiler
-    try:
-        urlpatterns += [
-            path('silk/', include('silk.urls', namespace='silk')),
-        ]
     except ImportError:
         pass
 

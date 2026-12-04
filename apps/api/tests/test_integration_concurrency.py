@@ -12,13 +12,16 @@ This integration test verifies the fix works end-to-end with:
 """
 
 import threading
-from django.test import TransactionTestCase, Client
+from django.test import TransactionTestCase, override_settings, Client
 from django.contrib.auth import get_user_model
+from apps.learning.tests.concurrency_utils import db_thread
 from apps.learning.models import Course, CourseEnrollment, Category
 
 User = get_user_model()
 
 
+# The view under test is not in the project URLconf; see enroll_urls.py.
+@override_settings(ROOT_URLCONF='apps.learning.tests.enroll_urls')
 class ConcurrentEnrollmentIntegrationTest(TransactionTestCase):
     """Test enrollment under concurrent load (race condition fix validation)."""
 
@@ -91,7 +94,7 @@ class ConcurrentEnrollmentIntegrationTest(TransactionTestCase):
                 errors.append(str(e))
 
         # Run 10 concurrent enrollment attempts
-        threads = [threading.Thread(target=attempt_enrollment) for _ in range(10)]
+        threads = [threading.Thread(target=db_thread(attempt_enrollment)) for _ in range(10)]
 
         for t in threads:
             t.start()
@@ -178,7 +181,7 @@ class ConcurrentEnrollmentIntegrationTest(TransactionTestCase):
                 errors.append(f"{user.username}: {str(e)}")
 
         # Run 20 concurrent enrollments (one per user)
-        threads = [threading.Thread(target=enroll_user, args=(u,)) for u in users]
+        threads = [threading.Thread(target=db_thread(enroll_user), args=(u,)) for u in users]
 
         for t in threads:
             t.start()
@@ -244,7 +247,7 @@ class ConcurrentEnrollmentIntegrationTest(TransactionTestCase):
                 pass  # Ignore errors for this test
 
         # Run 50 concurrent enrollments
-        threads = [threading.Thread(target=enroll_user, args=(u,)) for u in users]
+        threads = [threading.Thread(target=db_thread(enroll_user), args=(u,)) for u in users]
 
         for t in threads:
             t.start()

@@ -37,20 +37,6 @@ export default function AuthDebug() {
     } catch (error) {
       setTestResult(prev => prev + `\n3. API call error: ${error.message}\n`);
     }
-    
-    // Test forum API
-    try {
-      const response = await fetch('/api/v1/forums/', {
-        headers: {
-          'Authorization': token ? `Bearer ${token}` : '',
-          'Content-Type': 'application/json'
-        }
-      });
-      
-      setTestResult(prev => prev + `\n4. Forum API response: ${response.status}\n`);
-    } catch (error) {
-      setTestResult(prev => prev + `\n4. Forum API error: ${error.message}\n`);
-    }
   };
 
   const quickLogin = async () => {
@@ -67,7 +53,7 @@ export default function AuthDebug() {
     return (
       <button 
         onClick={() => setShowDebug(true)}
-        className="fixed bottom-4 right-4 bg-purple-600 text-white px-3 py-1 rounded text-sm hover:bg-purple-700 z-50"
+        className="fixed bottom-4 right-4 bg-purple-600 text-white px-3 py-1 rounded-sm text-sm hover:bg-purple-700 z-50"
       >
         Debug Auth
       </button>
@@ -89,20 +75,20 @@ export default function AuthDebug() {
       <div className="space-y-2">
         <button 
           onClick={testAuth}
-          className="w-full bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700"
+          className="w-full bg-blue-600 text-white px-3 py-1 rounded-sm text-sm hover:bg-blue-700"
         >
           Test Auth Status
         </button>
         
         <button 
           onClick={quickLogin}
-          className="w-full bg-green-600 text-white px-3 py-1 rounded text-sm hover:bg-green-700"
+          className="w-full bg-green-600 text-white px-3 py-1 rounded-sm text-sm hover:bg-green-700"
         >
           Quick Login (Demo User)
         </button>
         
         {testResult && (
-          <pre className="mt-2 p-2 bg-gray-100 dark:bg-gray-700 rounded text-xs overflow-auto max-h-64">
+          <pre className="mt-2 p-2 bg-gray-100 dark:bg-gray-700 rounded-sm text-xs overflow-auto max-h-64">
             {testResult}
           </pre>
         )}

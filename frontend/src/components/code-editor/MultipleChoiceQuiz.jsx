@@ -130,7 +130,7 @@ const MultipleChoiceQuiz = ({
             >
               {/* Question Text */}
               <div className="flex items-start space-x-3 mb-3">
-                <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center text-sm font-bold">
+                <div className="shrink-0 w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center text-sm font-bold">
                   {qIndex + 1}
                 </div>
                 <div className="flex-1">
@@ -139,7 +139,7 @@ const MultipleChoiceQuiz = ({
                   </p>
                 </div>
                 {isValidated && (
-                  <div className="flex-shrink-0">
+                  <div className="shrink-0">
                     {isCorrect ? (
                       <CheckCircle className="w-6 h-6 text-green-600 dark:text-green-400" />
                     ) : (
@@ -203,7 +203,7 @@ const MultipleChoiceQuiz = ({
 
               {/* Explanation (if validated and incorrect) */}
               {isValidated && !isCorrect && question.explanation && (
-                <div className="mt-3 ml-9 p-3 bg-blue-50 dark:bg-blue-900/20 border-l-4 border-blue-500 rounded">
+                <div className="mt-3 ml-9 p-3 bg-blue-50 dark:bg-blue-900/20 border-l-4 border-blue-500 rounded-sm">
                   <p className="text-sm text-blue-800 dark:text-blue-200">
                     <span className="font-semibold">Explanation: </span>
                     {question.explanation}
