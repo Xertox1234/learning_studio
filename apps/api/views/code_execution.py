@@ -244,6 +244,8 @@ def docker_status(request):
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+@method_decorator(ratelimit(key='user', rate='10/m', method='POST', block=True), name='post')
+@method_decorator(ratelimit(key='ip', rate='30/m', method='POST', block=True), name='post')
 class CodeExecutionView(APIView):
     """API view for code execution - legacy endpoint for compatibility."""
     permission_classes = [permissions.IsAuthenticated]

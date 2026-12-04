@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from io import StringIO
+from unittest.mock import patch
 
 from django.core.management import call_command
 from django.db import connection
@@ -34,6 +35,7 @@ class DropLegacyForumTablesTests(TestCase):
         with connection.cursor() as cursor:
             for name in LEGACY:
                 cursor.execute(f'DROP TABLE {name}')
+        MigrationRecorder.Migration.objects.filter(app='forum_integration').delete()
         self.assertIn('No legacy forum tables found', run())
 
     def test_without_confirm_it_lists_and_drops_nothing(self) -> None:
@@ -52,7 +54,23 @@ class DropLegacyForumTablesTests(TestCase):
             MigrationRecorder.Migration.objects.filter(app='forum_integration').exists()
         )
 
-    def test_tables_of_installed_apps_are_never_listed(self) -> None:
-        output = run()
-        self.assertNotIn('wagtail_forum_', output)
-        self.assertNotIn('forum_host_', output)
+    def test_a_table_an_installed_model_uses_is_kept(self) -> None:
+        in_use = LEGACY[0]
+        real = connection.introspection.django_table_names()
+        with patch.object(
+            connection.introspection, 'django_table_names', return_value=[*real, in_use]
+        ):
+            output = run('--confirm')
+        self.assertNotIn(in_use, output)
+        self.assertIn(in_use, table_names())
+        self.assertFalse(set(LEGACY[1:]) & table_names())
+
+    def test_stale_migration_records_go_even_when_the_tables_are_gone(self) -> None:
+        with connection.cursor() as cursor:
+            for name in LEGACY:
+                cursor.execute(f'DROP TABLE {name}')
+        self.assertIn('1 migration record(s)', run())
+        run('--confirm')
+        self.assertFalse(
+            MigrationRecorder.Migration.objects.filter(app='forum_integration').exists()
+        )

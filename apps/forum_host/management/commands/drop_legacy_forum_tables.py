@@ -5,7 +5,11 @@ The machina forum and its companion apps were removed from INSTALLED_APPS, so
 still has them, with foreign keys to users that can block deleting a user.
 A database created after the removal has none, and this command does nothing.
 
-Without --confirm it only lists what it would drop.
+Without --confirm it only lists what it would drop. Tables are matched by
+name: every table that starts with a removed app's label and belongs to no
+installed model, so read the list before confirming. A copy named, say,
+`forum_conversation_post_backup` matches too. The drop uses CASCADE, so views
+and foreign keys that depend on a listed table go with it.
 """
 from typing import Any
 
@@ -54,7 +58,11 @@ class Command(BaseCommand):
 
     def handle(self, *args: Any, **options: Any) -> None:
         tables = find_legacy_tables()
-        if not tables:
+        records = MigrationRecorder.Migration.objects.filter(app__in=LEGACY_APP_LABELS)
+        # An unmigrated database has no django_migrations table to count in.
+        has_records_table = MigrationRecorder(connection).has_table()
+        record_count = records.count() if has_records_table else 0
+        if not tables and not record_count:
             self.stdout.write('No legacy forum tables found.')
             return
 
@@ -63,8 +71,11 @@ class Command(BaseCommand):
 
         if not options['confirm']:
             self.stdout.write(
-                f'{len(tables)} legacy table(s) found. Nothing was dropped; '
-                'back up the database, then rerun with --confirm.'
+                f'{len(tables)} legacy table(s) and {record_count} migration '
+                'record(s) found. Nothing was dropped. Every table above goes, '
+                'with any view or foreign key that depends on it: check the '
+                'list, back up the database outside these names, then rerun '
+                'with --confirm.'
             )
             return
 
@@ -74,6 +85,10 @@ class Command(BaseCommand):
                     cursor.execute(
                         f'DROP TABLE IF EXISTS {connection.ops.quote_name(name)} CASCADE'
                     )
-            MigrationRecorder.Migration.objects.filter(app__in=LEGACY_APP_LABELS).delete()
+            if has_records_table:
+                records.delete()
 
-        self.stdout.write(self.style.SUCCESS(f'Dropped {len(tables)} legacy table(s).'))
+        self.stdout.write(self.style.SUCCESS(
+            f'Dropped {len(tables)} legacy table(s) and removed '
+            f'{record_count} migration record(s).'
+        ))

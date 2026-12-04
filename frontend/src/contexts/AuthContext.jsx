@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react'
 import axios from 'axios'
+import { clearDraftsOnSignOut, refreshAccessToken } from '../forum/services/authService'
 
 const AuthContext = createContext()
 
@@ -74,7 +75,9 @@ axios.interceptors.response.use(
 
       // Try to refresh the token (reads from httpOnly cookie automatically)
       try {
-        await axios.post('/auth/refresh/')
+        // Shared with the forum's own renewal: the server rotates refresh
+        // tokens, so two refresh calls racing would make the second one fail.
+        if (!(await refreshAccessToken())) throw new Error('Session refresh refused')
 
         // Token refreshed successfully (new token set in httpOnly cookie)
         // Retry the original request
@@ -171,6 +174,9 @@ export function AuthProvider({ children }) {
       // 🔒 SECURITY: No localStorage to clear!
       // Cookies are cleared by the server's logout endpoint
       setUser(null)
+      // Forum drafts sit in sessionStorage per topic, not per user: drop them
+      // so the next person to sign in on this device does not inherit them.
+      clearDraftsOnSignOut()
     }
   }
 

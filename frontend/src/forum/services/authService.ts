@@ -28,17 +28,61 @@ let inFlight: Promise<boolean> | null = null;
  * in would send a doomed renewal before every forum request, polls included.
  */
 const RETRY_AFTER_FAILURE_MS = 60 * 1000;
+/** After a request that never got an answer, wait only this long. */
+const RETRY_AFTER_ERROR_MS = 5 * 1000;
 
 /** Called by the auth adapter whenever the app's signed-in state changes. */
 export function setSignedIn(value: boolean): void {
   if (value !== signedIn) {
     lastRefreshAt = 0;
     lastFailureAt = 0;
-    // Drafts are stored per topic, not per user: drop them on sign-out so the
-    // next person on this device does not find them in their composer.
-    if (!value) clearAllDrafts();
   }
   signedIn = value;
+}
+
+const DRAFT_OWNER_KEY = 'forum-drafts-owner';
+let knownDraftOwner: string | null = null;
+
+/**
+ * Composer drafts are stored per topic, not per user. Remember whose they
+ * are, and drop them when a different user turns up in this tab. Signing out
+ * clears them too (the app's `logout`); a failed "who am I" check does not,
+ * so a network error cannot cost a signed-in user their drafts.
+ */
+export function noteDraftOwner(userId: number | null): void {
+  if (userId === null) return;
+  const owner = String(userId);
+  if (owner === knownDraftOwner) return;
+  knownDraftOwner = owner;
+  try {
+    const previous = sessionStorage.getItem(DRAFT_OWNER_KEY);
+    if (previous !== null && previous !== owner) clearAllDrafts();
+    sessionStorage.setItem(DRAFT_OWNER_KEY, owner);
+  } catch {
+    /* storage unavailable: nothing to protect */
+  }
+}
+
+const SIGN_OUT_SIGNAL_KEY = 'forum-signed-out-at';
+
+/**
+ * Called by the app's `logout`. Drops this tab's drafts and tells the other
+ * tabs to drop theirs: sessionStorage is per tab, so a tab left open on a
+ * thread would otherwise keep the previous user's draft.
+ */
+export function clearDraftsOnSignOut(): void {
+  clearAllDrafts();
+  try {
+    localStorage.setItem(SIGN_OUT_SIGNAL_KEY, String(Date.now()));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === SIGN_OUT_SIGNAL_KEY) clearAllDrafts();
+  });
 }
 
 /**
@@ -64,7 +108,9 @@ export function refreshAccessToken(): Promise<boolean> {
       return response.ok;
     } catch (error) {
       logger.warn('[forum] Could not renew the session', { error: String(error) });
-      lastFailureAt = Date.now();
+      // A thrown request (offline, server restarting) gets a short pause, not
+      // the full one: the session is probably still good.
+      lastFailureAt = Date.now() - RETRY_AFTER_FAILURE_MS + RETRY_AFTER_ERROR_MS;
       return false;
     } finally {
       inFlight = null;

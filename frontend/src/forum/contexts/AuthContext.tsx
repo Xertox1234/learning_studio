@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useAuth as useAppAuth } from '../../contexts/AuthContext';
 import { AUTH_BASE } from '../config/api';
-import { setSignedIn } from '../services/authService';
+import { noteDraftOwner, setSignedIn } from '../services/authService';
 import type { User } from '../types/auth';
 
 interface AppAuth {
@@ -49,6 +49,9 @@ export function useAuth(): ForumAuth {
   }, [isAuthenticated]);
 
   const currentId = user?.id ?? null;
+  // During render, not in an effect: a composer below reads its draft while
+  // it mounts, which is before any effect here would run.
+  noteDraftOwner(currentId);
   const revalidateIdentity = useCallback(async (): Promise<User | null> => {
     const current = await fetchCurrentUser();
     if ((current?.id ?? null) !== currentId) {

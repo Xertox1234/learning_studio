@@ -114,6 +114,8 @@ CONTENT_SECURITY_POLICY = {
         'img-src': ("'self'", 'data:', 'blob:'),
         'font-src': ("'self'", 'data:', 'https://fonts.gstatic.com'),
         'connect-src': ("'self'",) + tuple(CORS_ALLOWED_ORIGINS),
+        # Forum video embeds: the only two player hosts the forum renders.
+        'frame-src': ("'self'", 'https://www.youtube-nocookie.com', 'https://player.vimeo.com'),
         'frame-ancestors': ("'none'",),
         'object-src': ("'none'",),
         'base-uri': ("'self'",),
