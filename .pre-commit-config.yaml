@@ -8,7 +8,7 @@ repos:
     rev: 25.1.0
     hooks:
       - id: black
-        language_version: python3.11
+        language_version: python3.13
         args: [--line-length=100]
 
   # Python import sorting with isort
@@ -24,8 +24,8 @@ repos:
     hooks:
       - id: mypy
         additional_dependencies:
-          - django-stubs==5.2.7
-          - djangorestframework-stubs==3.16.4
+          - django-stubs==6.1.2
+          - djangorestframework-stubs==3.18.2
           - types-requests==2.32.4.20250913
           - types-bleach==6.2.0.20250809
           - types-markdown==3.9.0.20250906
@@ -70,7 +70,7 @@ repos:
 
   # Django-specific checks
   - repo: https://github.com/adamchainz/django-upgrade
-    rev: 1.23.0
+    rev: 1.33.0
     hooks:
       - id: django-upgrade
-        args: [--target-version=5.2]
+        args: [--target-version=6.1]

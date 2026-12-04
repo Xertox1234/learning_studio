@@ -46,7 +46,9 @@ class CodeExecutionSecurityTests(TestCase):
         code = "print('hello world')"
 
         # Mock Docker to fail
-        with patch('apps.learning.docker_executor.get_code_executor') as mock_docker:
+        # Patch the name the service imported, not the defining module, so the
+        # real executor is never reached when a Docker daemon is running.
+        with patch('apps.api.services.code_execution_service.get_code_executor') as mock_docker:
             mock_docker.side_effect = Exception("Docker unavailable")
 
             # Should raise exception, not fall back to exec()
@@ -252,38 +254,27 @@ class SecurityRegressionTests(TestCase):
 
         Security Test: CVE-2024-EXEC-001 Regression Prevention
 
-        Note: exec() may appear in comments/docstrings explaining why it was removed.
-        This test specifically checks that exec() is not CALLED in the code.
+        The check walks the syntax tree, so the words "exec()" in comments,
+        docstrings and log messages (which explain why it was removed) do not
+        count; only a real call to the builtin does.
         """
+        import ast
         import inspect
-        import re
         from apps.api.views import code_execution
 
-        # Get source code
-        source = inspect.getsource(code_execution)
+        tree = ast.parse(inspect.getsource(code_execution))
+        called: set[str] = set()
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            if isinstance(node.func, ast.Name):
+                called.add(node.func.id)
+            elif isinstance(node.func, ast.Attribute):
+                # builtins.exec(...) / __builtins__.eval(...)
+                called.add(node.func.attr)
 
-        # Remove docstrings (triple quotes)
-        source = re.sub(r'""".*?"""', '', source, flags=re.DOTALL)
-        source = re.sub(r"'''.*?'''", '', source, flags=re.DOTALL)
-
-        # Remove comments
-        lines = source.split('\n')
-        code_lines = [
-            line.split('#')[0]  # Remove inline comments
-            for line in lines
-        ]
-        code_only = '\n'.join(code_lines)
-
-        # Look for actual exec() CALLS (not just the word "exec")
-        # Regex to match exec( with code, not just the word in strings
-        exec_call_pattern = r'\bexec\s*\('
-        eval_call_pattern = r'\beval\s*\('
-
-        # Should not contain dangerous function CALLS
-        self.assertIsNone(re.search(exec_call_pattern, code_only),
-                         "Views should not call exec()")
-        self.assertIsNone(re.search(eval_call_pattern, code_only),
-                         "Views should not call eval()")
+        self.assertNotIn('exec', called, "Views should not call exec()")
+        self.assertNotIn('eval', called, "Views should not call eval()")
 
     def test_cve_2024_exec_001_documented(self):
         """

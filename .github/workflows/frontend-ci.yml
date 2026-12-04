@@ -1,0 +1,54 @@
+name: Frontend CI
+
+'on':
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    # No path filter: if this check is made required, it has to report on
+    # every pull request, including ones that touch nothing in frontend/.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Type-check, lint, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check (app and forum configs)
+        run: npm run type-check
+
+      - name: Lint (ESLint)
+        # Warnings do not fail this step; there were 138 when it was added.
+        run: npm run lint
+
+      - name: Unit and component tests (Vitest)
+        # test:run is a single pass; plain `npm test` starts watch mode.
+        run: npm run test:run
+
+      - name: Production build
+        # `npm run build` would repeat the type-check above.
+        run: npx vite build
