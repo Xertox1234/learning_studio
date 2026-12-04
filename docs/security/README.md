@@ -13,7 +13,7 @@
 - **📋 Security Guide:** [Complete Security Overview](../security-complete.md)
 - **🛡️ IDOR/BOLA Prevention:** [Prevention Guide](../idor-bola-prevention-guide.md)
 - **⚡ Quick Reference:** [Security Patterns Cheat Sheet](../idor-quick-reference.md)
-- **📊 Security Audit:** [2025 Security Audit](../audits/security-audit-2025.md)
+- **📊 Security Audit:** [2025 Security Audit](../archive/audits/security-audit-2025.md)
 
 ---
 
@@ -139,13 +139,13 @@ Python Learning Studio underwent comprehensive security hardening in October 202
 
 **Need historical context?**
 
-1. **[Security Audit 2025](../audits/security-audit-2025.md)** (738 lines)
+1. **[Security Audit 2025](../archive/audits/security-audit-2025.md)** (738 lines)
    - Security evolution timeline
    - Before/after comparisons
    - Test coverage details
    - Compliance status
 
-2. **[Critical Findings Summary](../audits/critical-findings-summary.md)**
+2. **[Critical Findings Summary](../archive/audits/critical-findings-summary.md)**
    - High-level executive summary
    - Risk assessments
    - Remediation status
@@ -374,7 +374,7 @@ Instead:
 - [IDOR/BOLA Prevention Guide](../idor-bola-prevention-guide.md) - Implementation guide
 - [IDOR Quick Reference](../idor-quick-reference.md) - Developer cheat sheet
 - [E2E Testing Guide](../e2e-testing.md) - Security testing with Playwright
-- [Security Audit 2025](../audits/security-audit-2025.md) - Historical audit
+- [Security Audit 2025](../archive/audits/security-audit-2025.md) - Historical audit
 
 ### External Resources
 - [OWASP API Security Top 10](https://owasp.org/API-Security/)

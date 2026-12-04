@@ -761,7 +761,7 @@ For security vulnerabilities:
 - **IDOR/BOLA Prevention:** `docs/idor-bola-prevention-guide.md`
 - **Quick Reference:** `docs/idor-quick-reference.md`
 - **E2E Testing:** `docs/e2e-testing.md`
-- **Security Audit:** `docs/audits/security-audit-2025.md`
+- **Security Audit:** `docs/archive/audits/security-audit-2025.md`
 
 ### External Resources
 - **OWASP API Security:** https://owasp.org/API-Security/
