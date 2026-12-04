@@ -11,6 +11,12 @@ class ReactFallbackTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('react/assets/', response.content.decode())
 
+    @override_settings(DEBUG=True)
+    def test_react_route_gets_the_app_in_development_too(self) -> None:
+        response = self.client.get('/courses/', headers={'Accept': 'text/html'})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('react/assets/', response.content.decode())
+
     def test_unknown_api_path_stays_a_404(self) -> None:
         response = self.client.get('/api/v1/no-such-thing/', headers={'Accept': 'text/html'})
         self.assertEqual(response.status_code, 404)

@@ -1,10 +1,6 @@
-from django.http import HttpRequest, HttpResponse
-from wagtail.contrib.redirects.middleware import get_redirect
-from wagtail.contrib.redirects.models import Redirect
-from urllib.parse import urlparse
+from django.http import HttpResponse
 from django.shortcuts import render
 from django.conf import settings
-from django.views.defaults import page_not_found
 import os
 import json
 
@@ -43,49 +39,6 @@ def built_react_app() -> HttpResponse:
         '<h1>React App Not Built</h1><p>Please run: cd frontend && npm run build</p>',
         status=503
     )
-
-
-# First path segments that the React router owns (frontend/src/App.jsx).
-# Keep in step with the routes there.
-REACT_ROUTES = frozenset({
-    'courses', 'blog', 'exercises', 'step-exercises', 'exercise-demo',
-    'playground-legacy', 'codemirror-demo', 'minimal-code-demo', 'dashboard',
-    'forum', 'messages',
-})
-
-
-def _has_wagtail_redirect(request: HttpRequest) -> bool:
-    """Whether Wagtail's RedirectMiddleware would redirect this address.
-
-    The same two lookups the middleware makes: the normalised full path,
-    then that path without its query string.
-    """
-    path = Redirect.normalise_path(request.get_full_path(), decode_unicode=False)
-    return (
-        get_redirect(request, path) is not None
-        or get_redirect(request, urlparse(path).path) is not None
-    )
-
-
-def react_app_or_404(request: HttpRequest, exception: Exception) -> HttpResponse:
-    """handler404: serve the React app for an address only React knows.
-
-    React routes (/dashboard, /courses/<slug>, /forum/...) exist only in the
-    browser. Without this, opening or reloading one on a server where Django
-    answers every request was a 404. Everything else keeps its 404: paths
-    outside REACT_ROUTES, requests that do not ask for a page, and paths an
-    editor has redirected in Wagtail (the redirect middleware acts only on
-    a 404). Django uses handler404 only when DEBUG is off.
-    """
-    first_segment = request.path.strip('/').split('/', 1)[0]
-    if (
-        request.method in ('GET', 'HEAD')
-        and first_segment in REACT_ROUTES
-        and 'text/html' in request.headers.get('Accept', '')
-        and not _has_wagtail_redirect(request)
-    ):
-        return built_react_app()
-    return page_not_found(request, exception)
 
 
 def api_status_view(request):

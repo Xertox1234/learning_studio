@@ -144,6 +144,9 @@ MIDDLEWARE = [
     'allauth.account.middleware.AccountMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Serves the React app for a 404 under a React route. Above the redirect
+    # middleware so that redirects editors make are applied first.
+    'apps.frontend.middleware.ReactAppFallbackMiddleware',
     'wagtail.contrib.redirects.middleware.RedirectMiddleware',
     # Turns a Ratelimited raised outside DRF into RATELIMIT_VIEW's 429.
     'django_ratelimit.middleware.RatelimitMiddleware',
