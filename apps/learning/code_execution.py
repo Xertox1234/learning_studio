@@ -3,33 +3,22 @@ Secure code execution service for Python Learning Studio.
 Handles safe execution of student code submissions in isolated Docker containers.
 """
 
-import os
-import json
-import time
-import uuid
-import tempfile
-import subprocess
-from typing import Dict, Any, Optional, List
-from dataclasses import dataclass
-from django.conf import settings
-from django.utils import timezone
 import logging
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional
+
+from .docker_executor import get_code_executor
 
 logger = logging.getLogger(__name__)
 
-# Import the new Docker executor
-try:
-    from .docker_executor import get_code_executor
-    # Test if Docker is actually available
-    try:
-        get_code_executor()
-        DOCKER_EXECUTOR_AVAILABLE = True
-    except (ImportError, Exception) as e:
-        # Handle Docker not being available (not installed or not running)
-        logger.info(f"Docker executor not available: {e}")
-        DOCKER_EXECUTOR_AVAILABLE = False
-except ImportError:
-    DOCKER_EXECUTOR_AVAILABLE = False
+# Limits on what one evaluation may ask for. The test cases come from the
+# request body on the evaluation endpoint, so they are not trusted.
+MAX_TEST_CASE_TIMEOUT = 30
+MAX_TEST_CASES = 20
+
+
+class ExecutionUnavailable(Exception):
+    """The Docker executor could not run the code. Nothing was run."""
 
 
 @dataclass
@@ -56,253 +45,68 @@ class TestResult:
     error: str = ""
 
 
+def _clamped_timeout(value: Any) -> int:
+    """A test case's timeout in seconds, kept between 1 and the maximum."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return 10
+    return max(1, min(int(value), MAX_TEST_CASE_TIMEOUT))
+
+
 class CodeExecutor:
-    """Secure code execution engine using Docker containers."""
-    
-    def __init__(self):
-        self.docker_available = self._check_docker_availability()
-        self.docker_executor = get_code_executor() if DOCKER_EXECUTOR_AVAILABLE else None
-        self.base_images = {
-            'python': 'python:3.11-slim',
-            'javascript': 'node:18-alpine',
-            'java': 'openjdk:11-jre-slim',
-            'cpp': 'gcc:latest',
-        }
-        
-    def _check_docker_availability(self) -> bool:
-        """Check if Docker is available."""
-        try:
-            result = subprocess.run(
-                ['docker', '--version'], 
-                capture_output=True, 
-                text=True, 
-                timeout=5
-            )
-            return result.returncode == 0
-        except (subprocess.TimeoutExpired, FileNotFoundError):
-            logger.warning("Docker not available. Code execution will be limited.")
-            return False
-    
+    """
+    Runs learner code in the Docker executor, and nowhere else.
+
+    There is no second path. An earlier version fell back to the `docker`
+    command line, and then to a plain Python process on the server, when
+    the executor failed; code from a learner must never run outside the
+    hardened container, so a failure is now reported as a failure.
+    """
+
     def execute_python_code(
-        self, 
-        code: str, 
-        test_inputs: List[str] = None,
-        timeout: int = 10,
-        memory_limit: int = 128
-    ) -> ExecutionResult:
-        """Execute Python code safely."""
-        # Try new Docker executor first
-        if self.docker_executor:
-            try:
-                # Convert test_inputs to test_cases format
-                test_cases = []
-                if test_inputs:
-                    for i, test_input in enumerate(test_inputs):
-                        test_cases.append({
-                            'name': f'Test {i + 1}',
-                            'test_code': f'print({test_input})',
-                            'expected_output': str(test_input)
-                        })
-                
-                result = self.docker_executor.execute_code(
-                    code=code,
-                    test_cases=test_cases,
-                    time_limit=timeout,
-                    memory_limit=f"{memory_limit}m"
-                )
-                
-                # Convert to ExecutionResult format
-                return ExecutionResult(
-                    success=result.get('success', False),
-                    output=result.get('stdout', ''),
-                    error=result.get('stderr', '') or result.get('error', ''),
-                    execution_time=result.get('execution_time', 0.0),
-                    memory_used=result.get('memory_used', 0) / (1024 * 1024),  # Convert to MB
-                    exit_code=0 if result.get('success') else 1,
-                    timeout=result.get('error_type') == 'timeout'
-                )
-            except Exception as e:
-                logger.warning(f"Docker executor failed, falling back to local execution: {e}")
-        
-        # Fallback to existing implementation
-        if not self.docker_available:
-            return self._execute_python_locally(code, test_inputs, timeout)
-        
-        return self._execute_in_docker(
-            code=code,
-            language='python',
-            test_inputs=test_inputs,
-            timeout=timeout,
-            memory_limit=memory_limit
-        )
-    
-    def _execute_python_locally(
-        self, 
-        code: str, 
-        test_inputs: List[str] = None,
-        timeout: int = 10
-    ) -> ExecutionResult:
-        """Execute Python code locally (fallback when Docker unavailable)."""
-        start_time = time.time()
-        
-        try:
-            # Create temporary file for code
-            with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
-                f.write(code)
-                temp_file = f.name
-            
-            # Prepare input if provided
-            input_str = '\n'.join(test_inputs) if test_inputs else ""
-            
-            # Execute code
-            result = subprocess.run(
-                ['python', temp_file],
-                input=input_str,
-                capture_output=True,
-                text=True,
-                timeout=timeout
-            )
-            
-            execution_time = time.time() - start_time
-            
-            return ExecutionResult(
-                success=result.returncode == 0,
-                output=result.stdout,
-                error=result.stderr,
-                execution_time=execution_time,
-                memory_used=0.0,  # Cannot measure without Docker
-                exit_code=result.returncode
-            )
-            
-        except subprocess.TimeoutExpired:
-            return ExecutionResult(
-                success=False,
-                output="",
-                error="Code execution timed out",
-                execution_time=timeout,
-                memory_used=0.0,
-                exit_code=-1,
-                timeout=True
-            )
-        except Exception as e:
-            return ExecutionResult(
-                success=False,
-                output="",
-                error=f"Execution error: {str(e)}",
-                execution_time=time.time() - start_time,
-                memory_used=0.0,
-                exit_code=-1
-            )
-        finally:
-            # Clean up temporary file
-            try:
-                os.unlink(temp_file)
-            except:
-                pass
-    
-    def _execute_in_docker(
         self,
         code: str,
-        language: str,
-        test_inputs: List[str] = None,
+        test_inputs: Optional[List[str]] = None,
         timeout: int = 10,
         memory_limit: int = 128
     ) -> ExecutionResult:
-        """Execute code in Docker container."""
-        container_id = None
-        start_time = time.time()
-        
+        """Run Python code in the Docker executor; report a failure if it cannot."""
+        test_cases = [
+            {
+                'name': f'Test {number}',
+                'test_code': f'print({test_input})',
+                'expected_output': str(test_input),
+            }
+            for number, test_input in enumerate(test_inputs or [], start=1)
+        ]
+
         try:
-            # Create temporary directory for code
-            with tempfile.TemporaryDirectory() as temp_dir:
-                # Write code to file
-                if language == 'python':
-                    code_file = os.path.join(temp_dir, 'solution.py')
-                    run_command = ['python', '/app/solution.py']
-                elif language == 'javascript':
-                    code_file = os.path.join(temp_dir, 'solution.js')
-                    run_command = ['node', '/app/solution.js']
-                else:
-                    raise ValueError(f"Unsupported language: {language}")
-                
-                with open(code_file, 'w') as f:
-                    f.write(code)
-                
-                # Prepare input file if needed
-                if test_inputs:
-                    input_file = os.path.join(temp_dir, 'input.txt')
-                    with open(input_file, 'w') as f:
-                        f.write('\n'.join(test_inputs))
-                
-                # Docker run command
-                docker_cmd = [
-                    'docker', 'run', '--rm',
-                    f'--memory={memory_limit}m',
-                    f'--memory-swap={memory_limit}m',
-                    '--cpus=0.5',
-                    '--network=none',  # No network access
-                    '--user=1000:1000',  # Non-root user
-                    '-v', f'{temp_dir}:/app:ro',  # Read-only mount
-                    '--workdir', '/app',
-                    self.base_images[language]
-                ] + run_command
-                
-                # Execute with timeout
-                if test_inputs:
-                    with open(input_file, 'r') as input_f:
-                        result = subprocess.run(
-                            docker_cmd,
-                            stdin=input_f,
-                            capture_output=True,
-                            text=True,
-                            timeout=timeout + 5  # Add buffer for Docker overhead
-                        )
-                else:
-                    result = subprocess.run(
-                        docker_cmd,
-                        capture_output=True,
-                        text=True,
-                        timeout=timeout + 5
-                    )
-                
-                execution_time = time.time() - start_time
-                
-                # Parse memory usage from stderr if available
-                memory_used = 0.0
-                if "memory" in result.stderr.lower():
-                    # Try to extract memory usage information
-                    pass
-                
-                return ExecutionResult(
-                    success=result.returncode == 0,
-                    output=result.stdout,
-                    error=result.stderr,
-                    execution_time=execution_time,
-                    memory_used=memory_used,
-                    exit_code=result.returncode
-                )
-                
-        except subprocess.TimeoutExpired:
-            return ExecutionResult(
-                success=False,
-                output="",
-                error="Code execution timed out",
-                execution_time=timeout,
-                memory_used=0.0,
-                exit_code=-1,
-                timeout=True
+            # Looked up on every call: the executor may not have been
+            # available when this module was imported.
+            result = get_code_executor().execute_code(
+                code=code,
+                test_cases=test_cases,
+                time_limit=timeout,
+                memory_limit=f"{memory_limit}m",
+                # A cached result would repeat another run's output.
+                use_cache=False,
             )
-        except Exception as e:
-            logger.error(f"Docker execution error: {str(e)}")
-            return ExecutionResult(
-                success=False,
-                output="",
-                error=f"Execution error: {str(e)}",
-                execution_time=time.time() - start_time,
-                memory_used=0.0,
-                exit_code=-1
-            )
-    
+        except Exception as exc:
+            # Fail closed. Do not add a fallback here. Raising, not
+            # returning a failed result, keeps an outage from being graded
+            # as the learner's wrong answer.
+            logger.exception("Docker executor failed; the code was not run")
+            raise ExecutionUnavailable("Code execution is not available right now.") from exc
+
+        return ExecutionResult(
+            success=result.get('success', False),
+            output=result.get('stdout', ''),
+            error=result.get('stderr', '') or result.get('error', ''),
+            execution_time=result.get('execution_time', 0.0),
+            memory_used=result.get('memory_used', 0) / (1024 * 1024),  # Convert to MB
+            exit_code=0 if result.get('success') else 1,
+            timeout=result.get('error_type') == 'timeout'
+        )
+
     def run_test_cases(
         self, 
         code: str, 
@@ -312,7 +116,7 @@ class CodeExecutor:
         """Run multiple test cases against code."""
         results = []
         
-        for test_case in test_cases:
+        for test_case in test_cases[:MAX_TEST_CASES]:
             test_name = test_case.get('name', f'Test {len(results) + 1}')
             test_input = test_case.get('input', [])
             expected_output = test_case.get('expected', '').strip()
@@ -321,7 +125,7 @@ class CodeExecutor:
             execution_result = self.execute_python_code(
                 code=code,
                 test_inputs=test_input if isinstance(test_input, list) else [test_input],
-                timeout=test_case.get('timeout', 10)
+                timeout=_clamped_timeout(test_case.get('timeout', 10))
             )
             
             # Compare output
