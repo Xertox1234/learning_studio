@@ -1099,6 +1099,52 @@ def exercise_detail(
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+# Hint types the seed commands wrote, under the names the hint panel knows.
+_HINT_TYPE_NAMES = {'near_solution': 'near-solution', 'syntax': 'structure'}
+
+
+def _whole_number(value: Any, least: int, default: int) -> int:
+    """value if it is a whole number of at least `least`, else the default."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        return default
+    return max(value, least)
+
+
+def _step_hints(stored: Any) -> list[dict[str, Any]]:
+    """
+    A step's progressive hints in the shape ProgressiveHintPanel.jsx needs.
+
+    They are typed by hand as JSON text, so only what the panel can show is
+    kept: objects with text, levelled 1, 2, 3 in order. A first hint with
+    triggerAttempts 0 would open as the page loads, so the least is 1.
+    """
+    if isinstance(stored, str):
+        try:
+            stored = json.loads(stored or '[]')
+        except ValueError:
+            return []
+    if not isinstance(stored, list):
+        return []
+    hints: list[dict[str, Any]] = []
+    for entry in stored:
+        if not isinstance(entry, dict):
+            continue
+        content = entry.get('content')
+        if not isinstance(content, str) or not content.strip():
+            continue
+        hint_type = str(entry.get('type') or 'conceptual')
+        title = entry.get('title')
+        hints.append({
+            'level': len(hints) + 1,
+            'type': _HINT_TYPE_NAMES.get(hint_type, hint_type),
+            'title': title if isinstance(title, str) and title else 'Hint',
+            'content': content,
+            'triggerTime': _whole_number(entry.get('triggerTime'), 1, 60),
+            'triggerAttempts': _whole_number(entry.get('triggerAttempts'), 1, 2),
+        })
+    return hints
+
+
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
@@ -1139,16 +1185,8 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
                     else:
                         step_data['solutions'] = {}
 
-                    # Stored as JSON text. Anything but a list of objects
-                    # would break the hint panel, so it is left out.
-                    step_hints: Any = None
-                    try:
-                        step_hints = json.loads(block.value.get('progressive_hints') or '[]')
-                    except ValueError:
-                        pass
-                    step_data['progressive_hints'] = (
-                        [hint for hint in step_hints if isinstance(hint, dict)]
-                        if isinstance(step_hints, list) else []
+                    step_data['progressive_hints'] = _step_hints(
+                        block.value.get('progressive_hints')
                     )
 
                     steps.append(step_data)

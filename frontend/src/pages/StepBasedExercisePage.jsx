@@ -239,7 +239,8 @@ const StepBasedExercisePage = () => {
         level: 1,
         type: 'conceptual',
         title: 'Hint',
-        content: step.hint,
+        // The panel renders content as HTML; the hint is plain text.
+        content: step.hint.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
         triggerTime: 60,
         triggerAttempts: 2
       }]
@@ -259,6 +260,8 @@ const StepBasedExercisePage = () => {
       case 'fill_blank':
         return (
           <FillInBlankExercise
+            // A new step starts with fresh answers, timer and hints.
+            key={stepIndex}
             exerciseData={stepData}
             onSubmit={(code, executionResult, answers) =>
               handleStepSubmit(stepIndex, code, executionResult, answers)

@@ -242,7 +242,7 @@ def check_step_exercise(report: Report, spec: dict[str, Any]) -> None:
                 here,
                 'the step API does not return alternative_solutions, so they would never reach the page',
             )
-        if 'progressive_hints' in step:
+        if step.get('progressive_hints'):
             if step_type == 'fill_blank':
                 check_hints(report, here, step['progressive_hints'])
             else:

@@ -206,12 +206,33 @@ class WagtailRouteTests(TestCase):
         self.assertEqual(step['hint'], 'One word.')
 
     def test_step_hints_that_are_not_a_list_of_objects_are_left_out(self) -> None:
-        for position, stored in enumerate(('', 'not json', '{"level": 1}', '[1, "two"]', 'null')):
+        stored_values = ('', 'not json', '{"level": 1}', '[1, "two"]', 'null', '[{"title": "todo"}]')
+        for position, stored in enumerate(stored_values):
             with self.subTest(stored=stored):
                 self.add_step_page(f'bad-hints-{position}', stored)
                 response = self.client.get(f'/api/v1/wagtail/step-exercises/bad-hints-{position}/')
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.json()['steps'][0]['progressive_hints'], [])
+
+    def test_step_hints_come_out_in_the_shape_the_panel_needs(self) -> None:
+        self.add_step_page('rough-hints', json.dumps([
+            {'level': '1', 'type': 'near_solution', 'content': 'First.', 'triggerAttempts': 0},
+            'stray',
+            {'level': 7, 'title': 'Last', 'content': 'Second.', 'triggerTime': 90, 'triggerAttempts': 3},
+        ]))
+        step = self.client.get('/api/v1/wagtail/step-exercises/rough-hints/').json()['steps'][0]
+        self.assertEqual(step['progressive_hints'], [
+            {'level': 1, 'type': 'near-solution', 'title': 'Hint', 'content': 'First.',
+             'triggerTime': 60, 'triggerAttempts': 1},
+            {'level': 2, 'type': 'conceptual', 'title': 'Last', 'content': 'Second.',
+             'triggerTime': 90, 'triggerAttempts': 3},
+        ])
+
+    def test_step_hints_stored_as_a_list_are_read(self) -> None:
+        from apps.api.views.wagtail import _step_hints
+        self.assertEqual(len(_step_hints([{'content': 'c'}])), 1)
+        self.assertEqual(_step_hints(None), [])
+        self.assertEqual(_step_hints('[{"content": "c", "triggerTime": NaN}]')[0]['triggerTime'], 60)
 
     def test_nested_exercise_address(self) -> None:
         nested = '/api/v1/learning/courses/{}/lessons/{}/exercises/{}/'
