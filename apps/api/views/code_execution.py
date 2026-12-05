@@ -16,7 +16,11 @@ from rest_framework.views import APIView
 
 from apps.learning.models import Exercise
 from apps.learning.exercise_models import Submission
-from apps.learning.code_execution import ExecutionUnavailable, exercise_evaluator
+from apps.learning.code_execution import (
+    MAX_TEST_CASES,
+    ExecutionUnavailable,
+    exercise_evaluator,
+)
 from apps.learning.services import AI_UNAVAILABLE, learning_ai
 from ..serializers import (
     CodeExecutionRequestSerializer, CodeExecutionResponseSerializer,
@@ -546,6 +550,11 @@ class ExerciseEvaluationView(APIView):
         ):
             return Response({
                 'error': 'Test cases must be a list of objects with a text "expected" value'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        if len(test_cases) > MAX_TEST_CASES:
+            return Response({
+                'error': f'Too many test cases (max {MAX_TEST_CASES})'
             }, status=status.HTTP_400_BAD_REQUEST)
 
         try:
