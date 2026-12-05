@@ -9,6 +9,7 @@ from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
 from apps.learning.models import *
+from apps.learning.exercise_models import ProgrammingLanguage as ExerciseProgrammingLanguage
 from apps.users.models import UserProfile, Achievement, UserFollow, ProgrammingLanguage
 from .validators import ImageUploadValidator
 
@@ -462,6 +463,19 @@ class ProgrammingLanguageSerializer(serializers.ModelSerializer):
         return self.icon_validator(value)
 
 
+class ExerciseLanguageSerializer(serializers.ModelSerializer):
+    """
+    The language of an exercise: `apps.learning`'s ProgrammingLanguage.
+
+    `ProgrammingLanguageSerializer` above is for the model of the same name
+    in `apps.users`, which has an icon; using it on this model raises.
+    """
+
+    class Meta:
+        model = ExerciseProgrammingLanguage
+        fields = ['id', 'name', 'slug', 'file_extension', 'syntax_highlighter', 'is_active']
+
+
 class ExerciseTypeSerializer(serializers.ModelSerializer):
     """Serializer for ExerciseType model."""
     class Meta:
@@ -481,7 +495,7 @@ class ExerciseSerializer(serializers.ModelSerializer):
     """Serializer for Exercise model with optimized annotated fields."""
     lesson = LessonSerializer(read_only=True)
     exercise_type = ExerciseTypeSerializer(read_only=True)
-    programming_language = ProgrammingLanguageSerializer(read_only=True)
+    programming_language = ExerciseLanguageSerializer(read_only=True)
     lesson_id = serializers.IntegerField(write_only=True)
     exercise_type_id = serializers.IntegerField(write_only=True)
     programming_language_id = serializers.IntegerField(write_only=True)
@@ -522,7 +536,12 @@ class ExerciseSerializer(serializers.ModelSerializer):
 
     def get_test_cases(self, obj: Exercise) -> list[dict[str, Any]]:
         """Sample test cases only; hidden ones hold the answers."""
-        return TestCaseSerializer(obj.test_cases.shown_to_learners(), many=True).data
+        # A view that lists exercises prefetches these into
+        # `learner_test_cases`; without it, one query per exercise.
+        cases = getattr(obj, 'learner_test_cases', None)
+        if cases is None:
+            cases = obj.test_cases.shown_to_learners()
+        return TestCaseSerializer(cases, many=True).data
 
     def get_user_progress(self, obj):
         """Legacy method - prefer using annotated fields (user_has_submitted, user_best_score)."""
@@ -704,7 +723,7 @@ class StudyGroupPostSerializer(serializers.ModelSerializer):
 class PeerReviewSerializer(serializers.ModelSerializer):
     """Serializer for PeerReview model."""
     author = UserSerializer(read_only=True)
-    programming_language = ProgrammingLanguageSerializer(read_only=True)
+    programming_language = ExerciseLanguageSerializer(read_only=True)
     exercise = ExerciseSerializer(read_only=True)
     lesson = LessonSerializer(read_only=True)
     

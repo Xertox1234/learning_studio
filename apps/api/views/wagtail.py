@@ -2,6 +2,8 @@
 Wagtail CMS views for blog posts, courses, lessons, and homepage content.
 """
 
+from typing import Optional
+
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import status, permissions
@@ -117,6 +119,9 @@ def blog_index(request: Request) -> Response:
             }
         })
         
+    except Http404:
+        # A missing page is a 404, not a server error.
+        raise
     except Exception as e:
         return Response({
             'error': f'Failed to fetch blog posts: {str(e)}'
@@ -200,6 +205,9 @@ def blog_post_detail(request: Request, post_slug: str) -> Response:
             'related_posts': related_posts_data
         })
         
+    except Http404:
+        # A missing page is a 404, not a server error.
+        raise
     except Exception as e:
         return Response({
             'error': f'Failed to fetch blog post: {str(e)}'
@@ -238,6 +246,9 @@ def blog_categories(request: Request) -> Response:
         
         return Response({'categories': categories_data})
         
+    except Http404:
+        # A missing page is a 404, not a server error.
+        raise
     except Exception as e:
         return Response({
             'error': f'Failed to fetch blog categories: {str(e)}'
@@ -340,6 +351,9 @@ def wagtail_homepage(request: Request) -> Response:
             'recent_posts': recent_posts_data
         })
         
+    except Http404:
+        # A missing page is a 404, not a server error.
+        raise
     except Exception as e:
         return Response({
             'error': f'Failed to fetch homepage: {str(e)}'
@@ -432,6 +446,9 @@ def learning_index(request: Request) -> Response:
             'skill_levels': skill_levels_data
         })
         
+    except Http404:
+        # A missing page is a 404, not a server error.
+        raise
     except Exception as e:
         return Response({
             'error': f'Failed to fetch learning index: {str(e)}'
@@ -568,6 +585,9 @@ def courses_list(request: Request) -> Response:
             'pagination': pagination
         })
         
+    except Http404:
+        # A missing page is a 404, not a server error.
+        raise
     except Exception as e:
         return Response({
             'error': f'Failed to fetch courses: {str(e)}'
@@ -664,6 +684,9 @@ def course_detail(request: Request, course_slug: str) -> Response:
 
         return Response(course_data)
 
+    except Http404:
+        # A missing page is a 404, not a server error.
+        raise
     except Exception as e:
         return Response({
             'error': f'Failed to fetch course: {str(e)}'
@@ -753,6 +776,9 @@ def course_exercises(request: Request, course_slug: str) -> Response:
             'total_count': len(exercises),
         })
 
+    except Http404:
+        # A missing page is a 404, not a server error.
+        raise
     except Exception as e:
         return Response({
             'error': f'Failed to fetch course exercises: {str(e)}'
@@ -886,6 +912,9 @@ def exercises_list(request: Request) -> Response:
             'pagination': pagination
         })
         
+    except Http404:
+        # A missing page is a 404, not a server error.
+        raise
     except Exception as e:
         return Response({
             'error': f'Failed to fetch exercises: {str(e)}'
@@ -894,17 +923,40 @@ def exercises_list(request: Request) -> Response:
 
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
-def exercise_detail(request: Request, exercise_slug: str) -> Response:
-    """Get detailed information about a specific exercise."""
+def exercise_detail(
+    request: Request,
+    exercise_slug: str,
+    course_slug: Optional[str] = None,
+    lesson_slug: Optional[str] = None,
+) -> Response:
+    """
+    Get detailed information about a specific exercise.
+
+    The nested course/lesson address passes its two slugs as well; the
+    exercise must then sit under that course, and under that lesson unless
+    it is a direct child of the course.
+    """
     try:
         from apps.blog.models import ExercisePage
 
         # Get the exercise with optimized prefetch
         # Note: ExercisePage doesn't have tags field
-        exercise = get_object_or_404(
-            ExercisePage.objects.live().public().select_related('owner'),
+        exercises = ExercisePage.objects.live().public().select_related('owner').filter(
             slug=exercise_slug
         )
+        if course_slug is not None:
+            from apps.blog.models import CoursePage, LessonPage
+            course = get_object_or_404(CoursePage.objects.live().public(), slug=course_slug)
+            lesson = LessonPage.objects.live().public().child_of(course).filter(
+                slug=lesson_slug
+            ).first()
+            # An exercise sits under a lesson or straight under a course.
+            exercises = exercises.child_of(lesson if lesson else course)
+        # Slugs are unique among siblings only; take the first in tree order
+        # instead of failing when two pages share one.
+        exercise = exercises.order_by('path').first()
+        if exercise is None:
+            raise Http404('No exercise matches the given address.')
         
         # Parse progressive hints JSON
         progressive_hints = []
@@ -1022,7 +1074,6 @@ def exercise_detail(request: Request, exercise_slug: str) -> Response:
             'alternativeSolutions': alternative_solutions,  # Alias for frontend compatibility
             'progressive_hints': progressive_hints,
             'progressiveHints': progressive_hints,  # Alias for frontend compatibility
-            'question_data': exercise.question_data,
             'exercise_content': exercise_content,
             'test_cases': test_cases,
             'hints': hints_data,
@@ -1044,7 +1095,7 @@ def exercise_detail(request: Request, exercise_slug: str) -> Response:
         })
         
     except Http404:
-        # An unknown slug is a 404, not a server error.
+        # A missing page is a 404, not a server error.
         raise
     except Exception as e:
         return Response({
@@ -1146,6 +1197,9 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
             } if course else None,
         })
         
+    except Http404:
+        # A missing page is a 404, not a server error.
+        raise
     except Exception as e:
         return Response({
             'error': f'Failed to fetch step-based exercise: {str(e)}'
@@ -1192,6 +1246,9 @@ def wagtail_course_enroll(request: Request, course_slug: str) -> Response:
                 }
             }, status=status.HTTP_200_OK)
 
+    except Http404:
+        # A missing page is a 404, not a server error.
+        raise
     except Exception as e:
         return Response({
             'error': f'Failed to enroll: {str(e)}'
@@ -1223,6 +1280,9 @@ def wagtail_course_unenroll(request: Request, course_slug: str) -> Response:
                 'error': 'Not enrolled in this course'
             }, status=status.HTTP_404_NOT_FOUND)
 
+    except Http404:
+        # A missing page is a 404, not a server error.
+        raise
     except Exception as e:
         return Response({
             'error': f'Failed to unenroll: {str(e)}'
@@ -1262,6 +1322,9 @@ def wagtail_course_enrollment_status(request: Request, course_slug: str) -> Resp
                 'enrollment': None
             })
 
+    except Http404:
+        # A missing page is a 404, not a server error.
+        raise
     except Exception as e:
         return Response({
             'error': f'Failed to get enrollment status: {str(e)}'

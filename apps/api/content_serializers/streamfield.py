@@ -59,7 +59,7 @@ def serialize_streamfield(stream_value: Any, request: HttpRequest) -> List[Dict[
                 'title': val.get('title', ''),
                 'instructions': sanitize_rich_text(str(val.get('instructions', ''))),
                 'starter_code': val.get('starter_code', ''),
-                'solution': val.get('solution', ''),
+                # No 'solution': the answer stays on the server.
                 'hints': val.get('hints', []),
             }
         elif btype in {'video'}:

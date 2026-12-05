@@ -2,10 +2,11 @@
 Exercise system ViewSets for programming exercises, submissions, and progress tracking.
 """
 
-from typing import Any, Optional, Dict
-from django.db.models import Count, Exists, Max, Q, OuterRef, QuerySet
-from django.utils import timezone
-from rest_framework import viewsets, status, permissions
+from typing import Optional
+from django.db.models import (
+    BooleanField, Count, Exists, IntegerField, Max, OuterRef, Prefetch, Q, QuerySet, Value,
+)
+from rest_framework import viewsets, permissions
 from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -15,9 +16,8 @@ from apps.learning.models import (
     ProgrammingLanguage, ExerciseType, Exercise,
     Submission, TestCase, StudentProgress, ExerciseHint
 )
-from apps.learning.code_execution import ExecutionUnavailable, exercise_evaluator
 from ..serializers import (
-    ProgrammingLanguageSerializer, ExerciseTypeSerializer,
+    ExerciseLanguageSerializer, ExerciseTypeSerializer,
     ExerciseSerializer, SubmissionSerializer, TestCaseSerializer,
     StudentProgressSerializer, ExerciseHintSerializer
 )
@@ -28,7 +28,7 @@ from ..mixins import RateLimitMixin
 class ProgrammingLanguageViewSet(viewsets.ReadOnlyModelViewSet):
     """ViewSet for ProgrammingLanguage model."""
     queryset = ProgrammingLanguage.objects.filter(is_active=True)
-    serializer_class = ProgrammingLanguageSerializer
+    serializer_class = ExerciseLanguageSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
 
@@ -68,6 +68,14 @@ class ExerciseViewSet(viewsets.ReadOnlyModelViewSet):
         # Apply select_related for foreign keys
         queryset = queryset.select_related('lesson', 'exercise_type', 'programming_language')
 
+        # The serializer shows only the test cases a learner may read; one
+        # query fetches them for the whole page of exercises.
+        queryset = queryset.prefetch_related(Prefetch(
+            'test_cases',
+            queryset=TestCase.objects.shown_to_learners(),
+            to_attr='learner_test_cases',
+        ))
+
         # Add annotations for optimized data retrieval
         if user.is_authenticated:
             # Subquery for user submissions
@@ -93,8 +101,9 @@ class ExerciseViewSet(viewsets.ReadOnlyModelViewSet):
             # For unauthenticated users, only provide submission count
             queryset = queryset.annotate(
                 submission_count=Count('submissions', distinct=True),
-                user_has_submitted=False,  # Default value
-                user_best_score=None  # Default value
+                # annotate() takes expressions only, not bare values.
+                user_has_submitted=Value(False, output_field=BooleanField()),
+                user_best_score=Value(None, output_field=IntegerField()),
             )
 
         return queryset
@@ -116,60 +125,20 @@ class ExerciseViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(serializer.data)
 
 
-class SubmissionViewSet(RateLimitMixin, viewsets.ModelViewSet):
-    """ViewSet for Submission model."""
+class SubmissionViewSet(RateLimitMixin, viewsets.ReadOnlyModelViewSet):
+    """
+    A learner's own submissions, read only.
+
+    Code is submitted through `v1/exercises/<id>/submit/`
+    (`submit_exercise_code`), the one route that runs and grades it. This
+    viewset used to accept POST and grade through the older evaluator; it
+    never worked, and a second code-running route is not wanted.
+    """
     serializer_class = SubmissionSerializer
-    permission_classes = [permissions.IsAuthenticated, IsOwnerOrReadOnly]
+    permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self) -> QuerySet[Submission]:
         return Submission.objects.filter(user=self.request.user).select_related('exercise')
-
-    def perform_create(self, serializer: Serializer) -> Response:
-        """Create submission and evaluate code."""
-        submission: Submission = serializer.save(user=self.request.user)
-        
-        # Evaluate the submission
-        exercise_data: Dict[str, Any] = {
-            'test_cases': [
-                {
-                    'name': tc.name,
-                    'input': tc.get_input_as_dict(),
-                    'expected': tc.expected_output,
-                    'timeout': tc.timeout
-                }
-                for tc in submission.exercise.test_cases.all()
-            ],
-            'language': submission.exercise.programming_language.slug
-        }
-
-        try:
-            evaluation_result: Dict[str, Any] = exercise_evaluator.evaluate_submission(
-                submission.code,
-                exercise_data
-            )
-        except ExecutionUnavailable:
-            # Nothing ran: an outage is not the learner's wrong answer.
-            submission.status = 'error'
-            submission.error_message = 'Code execution is not available right now.'
-            submission.processed_at = timezone.now()
-            submission.save()
-            return
-        
-        # Update submission with results
-        submission.status = evaluation_result['status']
-        submission.score = evaluation_result['score']
-        submission.passed_tests = evaluation_result.get('passed_tests', 0)
-        submission.total_tests = evaluation_result.get('total_tests', 0)
-        submission.execution_time = evaluation_result.get('total_execution_time', 0)
-        submission.output = evaluation_result.get('message', '')
-        submission.processed_at = timezone.now()
-        submission.save()
-        
-        # Generate AI feedback
-        if submission.score < 100:
-            submission.generate_ai_feedback()
-        
-        return Response(self.get_serializer(submission).data, status=status.HTTP_201_CREATED)
 
 
 class TestCaseViewSet(viewsets.ReadOnlyModelViewSet):

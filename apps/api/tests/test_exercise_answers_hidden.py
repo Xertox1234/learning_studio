@@ -39,9 +39,7 @@ class DjangoExerciseAnswerTests(TestCase):
     """
     The `Exercise` model and the serializers that carry it.
 
-    The serializers are checked directly: the router's exercise routes
-    cannot serialise an exercise at all today (the nested language
-    serializer raises), so a request to them proves nothing.
+    The routes themselves are requested in test_exercise_api_routes.py.
     """
 
     def setUp(self) -> None:
@@ -77,9 +75,6 @@ class DjangoExerciseAnswerTests(TestCase):
         self.assertEqual([case['name'] for case in cases], ['sample'])
 
     def test_exercise_test_cases_action(self) -> None:
-        # Signed in: for a visitor this viewset's queryset raises (a
-        # separate, older fault), so there is no reply to inspect.
-        self.client.force_authenticate(self.exercise.lesson.course.instructor)
         response = self.client.get(f'/api/v1/exercises/{self.exercise.pk}/test_cases/')
         self.assertEqual(response.status_code, 200)
         self.assertEqual([case['name'] for case in response.json()], ['sample'])

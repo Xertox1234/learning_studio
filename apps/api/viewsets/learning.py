@@ -166,12 +166,13 @@ class LessonViewSet(viewsets.ModelViewSet):
         if course:
             queryset = queryset.filter(course__slug=course)
 
-        # Subquery for user completion
+        # Subquery for user completion. A visitor has no progress rows, and
+        # an AnonymousUser cannot be used in a filter.
         user_progress = UserProgress.objects.filter(
             lesson=OuterRef('pk'),
             user=user,
             completed=True
-        )
+        ) if user.is_authenticated else UserProgress.objects.none()
 
         # Apply annotations
         queryset = queryset.select_related(
