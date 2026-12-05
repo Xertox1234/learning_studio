@@ -55,7 +55,6 @@ urlpatterns = [
     # Custom API endpoints
     path('v1/code-execution/', views.CodeExecutionView.as_view(), name='code-execution'),
     path('v1/ai-assistance/', views.AIAssistanceView.as_view(), name='ai-assistance'),
-    path('v1/exercise-evaluation/', views.ExerciseEvaluationView.as_view(), name='exercise-evaluation'),
     
     # Docker-based code execution endpoints
     path('v1/execute/', views.execute_code, name='execute-code'),

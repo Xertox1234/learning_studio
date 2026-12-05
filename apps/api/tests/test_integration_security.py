@@ -174,7 +174,6 @@ class SecurityRegressionTest(TestCase):
             code_execution.execute_code,
             code_execution.submit_exercise_code,
             code_execution.CodeExecutionView,
-            code_execution.ExerciseEvaluationView,
         ]
 
         for item in code_exec_items:

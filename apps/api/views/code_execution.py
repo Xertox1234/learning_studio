@@ -16,11 +16,6 @@ from rest_framework.views import APIView
 
 from apps.learning.models import Exercise
 from apps.learning.exercise_models import Submission
-from apps.learning.code_execution import (
-    MAX_TEST_CASES,
-    ExecutionUnavailable,
-    exercise_evaluator,
-)
 from apps.learning.services import AI_UNAVAILABLE, learning_ai
 from ..serializers import (
     CodeExecutionRequestSerializer, CodeExecutionResponseSerializer,
@@ -516,56 +511,3 @@ class AIAssistanceView(APIView):
                 return "I'd be happy to help, but I need more information about what you're working on."
         else:
             raise ValueError(f"Invalid assistance type: {assistance_type}")
-
-
-@method_decorator(ratelimit(key='user', rate='10/m', method='POST', block=True), name='post')
-class ExerciseEvaluationView(APIView):
-    """API view for exercise evaluation."""
-    permission_classes = [permissions.IsAuthenticated]
-    
-    def post(self, request):
-        """Evaluate exercise code submission."""
-        if not isinstance(request.data, dict):
-            return _body_must_be_an_object()
-        code = request.data.get('code', '')
-        exercise_data = request.data.get('exercise_data', {})
-
-        if (
-            not code or not isinstance(code, str)
-            or not exercise_data or not isinstance(exercise_data, dict)
-        ):
-            return Response({
-                'error': 'Code and exercise data are required'
-            }, status=status.HTTP_400_BAD_REQUEST)
-        
-        if len(code) > 10000:
-            return Response({
-                'error': 'Code too long (max 10,000 characters)'
-            }, status=status.HTTP_400_BAD_REQUEST)
-
-        test_cases = exercise_data.get('test_cases', [])
-        if not isinstance(test_cases, list) or not all(
-            isinstance(case, dict) and isinstance(case.get('expected', ''), str)
-            for case in test_cases
-        ):
-            return Response({
-                'error': 'Test cases must be a list of objects with a text "expected" value'
-            }, status=status.HTTP_400_BAD_REQUEST)
-
-        if len(test_cases) > MAX_TEST_CASES:
-            return Response({
-                'error': f'Too many test cases (max {MAX_TEST_CASES})'
-            }, status=status.HTTP_400_BAD_REQUEST)
-
-        try:
-            result = exercise_evaluator.evaluate_submission(code, exercise_data)
-            return Response(result)
-        except ExecutionUnavailable:
-            return Response({
-                'error': 'Code execution is not available right now.'
-            }, status=status.HTTP_503_SERVICE_UNAVAILABLE)
-        except Exception as e:
-            logger.error(f"Exercise evaluation error: {e}")
-            return Response({
-                'error': 'Evaluation failed'
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

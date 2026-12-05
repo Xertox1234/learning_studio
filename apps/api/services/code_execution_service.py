@@ -174,7 +174,7 @@ class CodeExecutionService:
             score = int((passed_tests / total_tests) * 100) if total_tests > 0 else 0
         else:
             # Nothing to grade against: a run that finishes without an error
-            # passes, as ExerciseEvaluator does. The executor reports
+            # passes. The executor reports
             # success=True even when the code raised, and writes the
             # traceback to stderr. Warnings go to stderr as well, so look for
             # the traceback and not for any output at all.
