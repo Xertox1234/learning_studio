@@ -232,6 +232,19 @@ const StepBasedExercisePage = () => {
       }
     }
 
+    // A fill-in-the-blank step shows hints only through the hint panel, so a
+    // step with just the plain hint gets it as the panel's one level.
+    if (progressiveHints.length === 0 && step.exercise_type === 'fill_blank' && step.hint) {
+      progressiveHints = [{
+        level: 1,
+        type: 'conceptual',
+        title: 'Hint',
+        content: step.hint,
+        triggerTime: 60,
+        triggerAttempts: 2
+      }]
+    }
+
     const stepData = {
       ...step,
       exercise_type: step.exercise_type,

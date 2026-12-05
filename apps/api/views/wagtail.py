@@ -2,7 +2,8 @@
 Wagtail CMS views for blog posts, courses, lessons, and homepage content.
 """
 
-from typing import Optional
+import json
+from typing import Any, Optional
 
 from django.http import Http404
 from django.shortcuts import get_object_or_404
@@ -963,7 +964,6 @@ def exercise_detail(
                 progressive_hints = exercise.progressive_hints
             elif isinstance(exercise.progressive_hints, str):
                 try:
-                    import json
                     progressive_hints = json.loads(exercise.progressive_hints)
                 except (ValueError, json.JSONDecodeError):
                     progressive_hints = []
@@ -975,7 +975,6 @@ def exercise_detail(
                 solutions = exercise.solutions
             elif isinstance(exercise.solutions, str):
                 try:
-                    import json
                     solutions = json.loads(exercise.solutions)
                 except (ValueError, json.JSONDecodeError):
                     solutions = {}
@@ -987,7 +986,6 @@ def exercise_detail(
                 alternative_solutions = exercise.alternative_solutions
             elif isinstance(exercise.alternative_solutions, str):
                 try:
-                    import json
                     alternative_solutions = json.loads(exercise.alternative_solutions)
                 except (ValueError, json.JSONDecodeError):
                     alternative_solutions = {}
@@ -1135,13 +1133,24 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
                     solutions_text = block.value.get('solutions', '')
                     if solutions_text:
                         try:
-                            import json
                             step_data['solutions'] = json.loads(solutions_text)
                         except (ValueError, json.JSONDecodeError):
                             step_data['solutions'] = {}
                     else:
                         step_data['solutions'] = {}
-                    
+
+                    # Stored as JSON text. Anything but a list of objects
+                    # would break the hint panel, so it is left out.
+                    step_hints: Any = None
+                    try:
+                        step_hints = json.loads(block.value.get('progressive_hints') or '[]')
+                    except ValueError:
+                        pass
+                    step_data['progressive_hints'] = (
+                        [hint for hint in step_hints if isinstance(hint, dict)]
+                        if isinstance(step_hints, list) else []
+                    )
+
                     steps.append(step_data)
         
         # Sort steps by step_number
