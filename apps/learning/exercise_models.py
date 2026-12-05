@@ -213,6 +213,24 @@ class Exercise(models.Model):
         return self.ai_generated_hints
 
 
+class TestCaseQuerySet(models.QuerySet):
+    """Queries over an exercise's test cases."""
+
+    def shown_to_learners(self) -> 'TestCaseQuerySet':
+        """
+        The test cases a learner may read: samples that are not hidden.
+
+        The others grade a submission, and their expected output is the
+        answer, so no response that lists test cases may carry them.
+
+        Two neighbouring rules differ on purpose. The submit endpoint
+        reports the result of every case that is not hidden, sample or
+        not, once the learner has run their code. Wagtail's `ExercisePage`
+        test cases have no sample flag, so there the rule is "not hidden".
+        """
+        return self.filter(is_sample=True, is_hidden=False)
+
+
 class TestCase(models.Model):
     """Test cases for exercise validation."""
     exercise = models.ForeignKey(
@@ -244,6 +262,8 @@ class TestCase(models.Model):
     )
     order = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = TestCaseQuerySet.as_manager()
 
     class Meta:
         ordering = ['exercise', 'order']

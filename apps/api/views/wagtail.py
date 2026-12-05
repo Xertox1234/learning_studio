@@ -2,6 +2,7 @@
 Wagtail CMS views for blog posts, courses, lessons, and homepage content.
 """
 
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import status, permissions
 from rest_framework.decorators import api_view, permission_classes
@@ -969,12 +970,14 @@ def exercise_detail(request: Request, exercise_slug: str) -> Response:
         test_cases = []
         if exercise.test_cases:
             for block in exercise.test_cases:
-                if block.block_type == 'test_case':
+                # A hidden test case is for final validation; its expected
+                # output is the answer, so it is left out of the response.
+                if block.block_type == 'test_case' and not block.value.get('is_hidden', False):
                     test_cases.append({
                         'input': block.value.get('input', ''),
                         'expected_output': block.value.get('expected_output', ''),
                         'description': block.value.get('description', ''),
-                        'is_hidden': block.value.get('is_hidden', False)
+                        'is_hidden': False
                     })
         
         # Serialize hints
@@ -1012,7 +1015,6 @@ def exercise_detail(request: Request, exercise_slug: str) -> Response:
             'code_editor_height': exercise.code_editor_height,
             'description': str(exercise.description) if exercise.description else '',
             'starter_code': exercise.starter_code,
-            'solution_code': exercise.solution_code,
             'template_code': exercise.template_code,
             'template': exercise.template_code,  # Alias for frontend compatibility
             'solutions': solutions,
@@ -1041,6 +1043,9 @@ def exercise_detail(request: Request, exercise_slug: str) -> Response:
             } if course else None,
         })
         
+    except Http404:
+        # An unknown slug is a 404, not a server error.
+        raise
     except Exception as e:
         return Response({
             'error': f'Failed to fetch exercise: {str(e)}'
