@@ -199,8 +199,8 @@ def check_exercise(report: Report, spec: dict[str, Any]) -> None:
     if exercise_type != 'fill_blank':
         report.error(
             'spec',
-            f'exercise_type "{exercise_type}": the React page shows every ExercisePage as a '
-            'fill-in-the-blank. Use page_type "step_exercise" for code and quiz content.',
+            f'exercise_type "{exercise_type}": the React page fully supports only fill_blank '
+            'on an ExercisePage. Use page_type "step_exercise" for code and quiz content.',
         )
         return
     language = spec.get('programming_language', 'python')
