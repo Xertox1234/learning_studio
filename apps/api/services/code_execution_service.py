@@ -121,7 +121,6 @@ class CodeExecutionService:
                 memory_limit=f"{memory_limit}m",
                 use_cache=use_cache
             )
-            return result
 
         except Exception as e:
             # 🔒 SECURITY: No fallback - Docker failure means service unavailable
@@ -137,6 +136,18 @@ class CodeExecutionService:
                 "Code execution service unavailable: Docker container system is required "
                 "for secure code execution. Please contact support if this persists."
             ) from e
+
+        # The executor also reports its own failures (no image, no daemon,
+        # unreadable container output) as a result, not an exception. That is
+        # an outage, not the learner's run, and its error text is internal.
+        if not result.get('success') and result.get('error_type') == 'system':
+            logger.error(
+                f"CODE_EXECUTION_SYSTEM_ERROR: "
+                f"error={str(result.get('error', ''))[:200]}"
+            )
+            raise CodeExecutionUnavailable("Code execution is not available right now.")
+
+        return result
     
     @staticmethod
     def execute_with_test_cases(
