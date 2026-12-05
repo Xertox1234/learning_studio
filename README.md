@@ -268,7 +268,7 @@ DJANGO_SETTINGS_MODULE=learning_community.settings.development python manage.py 
 - **REST Framework**: Full CRUD operations for all models
 - **Authentication**: JWT and session-based authentication
 - **Permissions**: Role-based access control
-- **Specialized endpoints**: Code execution, AI assistance, exercise evaluation
+- **Specialized endpoints**: Code execution, AI assistance
 - **Serializers**: Comprehensive data transformation layer
 - **Documentation**: Complete API reference with examples
 

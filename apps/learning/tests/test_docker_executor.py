@@ -16,7 +16,6 @@ from rest_framework.test import APITestCase
 from rest_framework import status
 
 from apps.learning.docker_executor import DockerCodeExecutor, CachedCodeExecutor, get_code_executor
-from apps.learning.code_execution import CodeExecutor
 
 User = get_user_model()
 
@@ -307,45 +306,6 @@ class APIEndpointTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertTrue(response.data['docker_available'])
         self.assertEqual(response.data['executor_type'], 'docker')
-
-
-class SecurityTests(TestCase):
-    """Test security features of the code execution system."""
-    
-    def setUp(self):
-        """Set up test environment."""
-        # Use the actual code executor for security tests
-        self.executor = CodeExecutor()
-    
-    def test_validate_code_safety_dangerous_imports(self):
-        """Test detection of dangerous imports."""
-        dangerous_codes = [
-            "import os\nos.system('rm -rf /')",
-            "import subprocess\nsubprocess.call(['rm', '-rf', '/'])",
-            "import socket\nsocket.create_connection(('evil.com', 80))",
-            "from os import system\nsystem('echo hacked')"
-        ]
-        
-        for code in dangerous_codes:
-            with self.subTest(code=code):
-                result = self.executor.validate_code_safety(code)
-                self.assertFalse(result['safe'])
-                self.assertGreater(len(result['issues']), 0)
-    
-    def test_validate_code_safety_safe_code(self):
-        """Test validation of safe code."""
-        safe_codes = [
-            "print('Hello, World!')",
-            "def add(a, b):\n    return a + b\nprint(add(2, 3))",
-            "import math\nprint(math.sqrt(16))",
-            "for i in range(10):\n    print(i)"
-        ]
-        
-        for code in safe_codes:
-            with self.subTest(code=code):
-                result = self.executor.validate_code_safety(code)
-                self.assertTrue(result['safe'])
-                self.assertEqual(len(result['issues']), 0)
 
 
 class PerformanceTests(TestCase):
