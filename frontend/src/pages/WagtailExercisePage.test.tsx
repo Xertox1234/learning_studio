@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import WagtailExercisePage from './WagtailExercisePage'
 
@@ -34,7 +34,10 @@ const show = async (extra: Record<string, unknown>) => {
 
 describe('WagtailExercisePage', () => {
   beforeEach(() => vi.spyOn(console, 'log').mockImplementation(() => {}))
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
 
   it('shows a fill-in-the-blank exercise in the blank editor', async () => {
     await show({ exercise_type: 'fill_blank' })
@@ -42,25 +45,59 @@ describe('WagtailExercisePage', () => {
     expect(screen.queryByTestId('playground')).toBeNull()
   })
 
+  // Only the blank editor draws its own title, so the other types keep the
+  // standard layout even when the page asks for fullscreen.
   for (const layout_type of ['standard', 'fullscreen']) {
     it(`shows a coding exercise in an editor that runs code (${layout_type})`, async () => {
       await show({ exercise_type: 'coding', layout_type })
       expect(screen.getByTestId('playground').textContent).toBe('print("start")')
       expect(screen.queryByTestId('fill-blank')).toBeNull()
+      expect(screen.getByRole('heading', { name: 'An exercise' })).toBeTruthy()
     })
   }
 
-  it('shows no editor for a project', async () => {
-    await show({ exercise_type: 'project' })
+  it('shows no editor for a coding exercise in another language', async () => {
+    await show({ exercise_type: 'coding', programming_language: 'javascript' })
+    expect(screen.queryByTestId('playground')).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain('Only Python')
+  })
+
+  it('shows a project its instructions and no editor', async () => {
+    await show({
+      exercise_type: 'project',
+      exercise_content: [{ type: 'instruction', value: '<p>Build a calculator.</p>' }],
+    })
+    expect(screen.getByText(/Work through this project/)).toBeTruthy()
+    expect(screen.getByText('Build a calculator.')).toBeTruthy()
     expect(screen.queryByTestId('fill-blank')).toBeNull()
     expect(screen.queryByTestId('playground')).toBeNull()
   })
 
+  const questions = [
+    { id: 1, question: 'Which makes a list?', options: ['[1]', '(1,)'], correct: 0, explanation: 'Brackets.' },
+  ]
+
   for (const exercise_type of ['multiple_choice', 'quiz']) {
-    it(`says a ${exercise_type} exercise cannot be shown`, async () => {
-      await show({ exercise_type })
-      expect(screen.getByRole('status').textContent).toContain('cannot be shown here yet')
-      expect(screen.queryByTestId('fill-blank')).toBeNull()
+    it(`asks the questions of a ${exercise_type} exercise and completes on a right answer`, async () => {
+      await show({ exercise_type, layout_type: 'fullscreen', quiz: { questions } })
+      expect(screen.getByText('Which makes a list?')).toBeTruthy()
+      expect(screen.queryByText('Completed!')).toBeNull()
+      fireEvent.click(screen.getByText('[1]'))
+      fireEvent.click(screen.getByRole('button', { name: /Submit/ }))
+      expect(screen.getByText('Completed!')).toBeTruthy()
     })
   }
+
+  it('does not complete a quiz on a wrong answer', async () => {
+    await show({ exercise_type: 'quiz', quiz: { questions } })
+    fireEvent.click(screen.getByText('(1,)'))
+    fireEvent.click(screen.getByRole('button', { name: /Submit/ }))
+    expect(screen.getByText(/Brackets\./)).toBeTruthy()
+    expect(screen.queryByText('Completed!')).toBeNull()
+  })
+
+  it('says so when a quiz has no questions', async () => {
+    await show({ exercise_type: 'quiz', quiz: { questions: [] } })
+    expect(screen.getByRole('status').textContent).toContain('no questions yet')
+  })
 })

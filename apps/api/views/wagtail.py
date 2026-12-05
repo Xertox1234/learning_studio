@@ -3,6 +3,7 @@ Wagtail CMS views for blog posts, courses, lessons, and homepage content.
 """
 
 import json
+import logging
 from typing import Any, Optional
 
 from django.http import Http404
@@ -14,6 +15,8 @@ from rest_framework.response import Response
 
 from apps.api.content_serializers.streamfield import serialize_streamfield
 from apps.api.utils import serialize_tags, get_featured_image_url
+
+logger = logging.getLogger(__name__)
 
 
 @api_view(['GET'])
@@ -922,6 +925,67 @@ def exercises_list(request: Request) -> Response:
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+def _answer_position(value: Any, option_count: int) -> Optional[int]:
+    """value as a position among the options, or None. "1" and 1.0 count as 1."""
+    if isinstance(value, str) and value.strip().isdigit():
+        value = int(value.strip())
+    elif isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    return value if 0 <= value < option_count else None
+
+
+def _page_quiz(stored: Any, slug: str = '') -> list[dict[str, Any]]:
+    """
+    An ExercisePage's question_data as the questions the quiz component reads.
+
+    The stored value is one question ({question, options, correct_answer}),
+    or {questions: [...]}, or a list of questions, or any of those as JSON
+    text. A question that cannot be asked (no text, fewer than two options,
+    an option that is not text or a number, no valid right answer) is left
+    out, with a warning in the log.
+    """
+    if isinstance(stored, str):
+        try:
+            stored = json.loads(stored)
+        except ValueError:
+            stored = None
+    if isinstance(stored, dict):
+        stored = stored['questions'] if 'questions' in stored else [stored]
+    if not isinstance(stored, list):
+        return []
+    questions: list[dict[str, Any]] = []
+    for position, entry in enumerate(stored, start=1):
+        text = entry.get('question') if isinstance(entry, dict) else None
+        options = entry.get('options') if isinstance(entry, dict) else None
+        usable = (
+            isinstance(text, str) and bool(text.strip())
+            and isinstance(options, list) and len(options) >= 2
+            and all(
+                isinstance(option, (str, int, float)) and not isinstance(option, bool)
+                for option in options
+            )
+        )
+        correct = None
+        if usable:
+            correct = _answer_position(entry.get('correct'), len(options))
+            if correct is None:
+                correct = _answer_position(entry.get('correct_answer'), len(options))
+        if correct is None:
+            logger.warning('Quiz exercise %r: question %d cannot be asked and is left out', slug, position)
+            continue
+        explanation = entry.get('explanation')
+        questions.append({
+            'id': len(questions) + 1,
+            'question': text,
+            'options': [str(option) for option in options],
+            'correct': correct,
+            'explanation': explanation if isinstance(explanation, str) else '',
+        })
+    return questions
+
+
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def exercise_detail(
@@ -1049,7 +1113,19 @@ def exercise_detail(
         else:
             course = None
 
+        # A quiz is checked in the browser, like a fill-in-the-blank, so its
+        # answers go with it. No other type sends anything from question_data.
+        quiz = {}
+        if exercise.exercise_type in ('multiple_choice', 'quiz'):
+            quiz = {'quiz': {
+                'questions': _page_quiz(exercise.question_data, exercise.slug),
+                # Cleaned as a step's hints are: a stored triggerAttempts of
+                # 0 would open the first hint as the page loads.
+                'progressiveHints': _step_hints(exercise.progressive_hints),
+            }}
+
         return Response({
+            **quiz,
             'id': exercise.id,
             'title': exercise.title,
             'slug': exercise.slug,
