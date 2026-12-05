@@ -15,7 +15,7 @@ from apps.learning.models import (
     ProgrammingLanguage, ExerciseType, Exercise,
     Submission, TestCase, StudentProgress, ExerciseHint
 )
-from apps.learning.code_execution import exercise_evaluator
+from apps.learning.code_execution import ExecutionUnavailable, exercise_evaluator
 from ..serializers import (
     ProgrammingLanguageSerializer, ExerciseTypeSerializer,
     ExerciseSerializer, SubmissionSerializer, TestCaseSerializer,
@@ -142,10 +142,18 @@ class SubmissionViewSet(RateLimitMixin, viewsets.ModelViewSet):
             'language': submission.exercise.programming_language.slug
         }
 
-        evaluation_result: Dict[str, Any] = exercise_evaluator.evaluate_submission(
-            submission.code,
-            exercise_data
-        )
+        try:
+            evaluation_result: Dict[str, Any] = exercise_evaluator.evaluate_submission(
+                submission.code,
+                exercise_data
+            )
+        except ExecutionUnavailable:
+            # Nothing ran: an outage is not the learner's wrong answer.
+            submission.status = 'error'
+            submission.error_message = 'Code execution is not available right now.'
+            submission.processed_at = timezone.now()
+            submission.save()
+            return
         
         # Update submission with results
         submission.status = evaluation_result['status']

@@ -7,7 +7,6 @@ from typing import Dict, List, Any, Optional
 from django.conf import settings
 from django.core.checks import register, Warning, Error
 
-from apps.learning.code_execution import code_executor
 from apps.learning.docker_executor import get_code_executor
 from apps.learning.exercise_models import PASSING_SCORE
 
@@ -84,7 +83,7 @@ class CodeExecutionService:
         language: str = 'python'
     ) -> Dict[str, Any]:
         """
-        Execute code with Docker isolation, falling back to basic executor if needed.
+        Execute code in the Docker executor; raise CodeExecutionUnavailable if it cannot.
         
         Args:
             code: The code to execute
@@ -209,7 +208,7 @@ class CodeExecutionService:
                 'docker_available': True,
                 'system_info': system_info,
                 'executor_type': 'docker',
-                'languages_supported': ['python', 'javascript', 'java', 'cpp', 'html']
+                'languages_supported': ['python']
             }
             
         except Exception as e:
@@ -217,6 +216,7 @@ class CodeExecutionService:
             return {
                 'docker_available': False,
                 'error': str(e),
-                'executor_type': 'fallback',
-                'languages_supported': ['python']
+                # There is no other executor: without Docker nothing runs.
+                'executor_type': 'none',
+                'languages_supported': []
             }

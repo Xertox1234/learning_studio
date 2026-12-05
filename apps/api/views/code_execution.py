@@ -16,7 +16,11 @@ from rest_framework.views import APIView
 
 from apps.learning.models import Exercise
 from apps.learning.exercise_models import Submission
-from apps.learning.code_execution import exercise_evaluator, code_executor
+from apps.learning.code_execution import (
+    MAX_TEST_CASES,
+    ExecutionUnavailable,
+    exercise_evaluator,
+)
 from apps.learning.services import AI_UNAVAILABLE, learning_ai
 from ..serializers import (
     CodeExecutionRequestSerializer, CodeExecutionResponseSerializer,
@@ -534,9 +538,32 @@ class ExerciseEvaluationView(APIView):
                 'error': 'Code and exercise data are required'
             }, status=status.HTTP_400_BAD_REQUEST)
         
+        if len(code) > 10000:
+            return Response({
+                'error': 'Code too long (max 10,000 characters)'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        test_cases = exercise_data.get('test_cases', [])
+        if not isinstance(test_cases, list) or not all(
+            isinstance(case, dict) and isinstance(case.get('expected', ''), str)
+            for case in test_cases
+        ):
+            return Response({
+                'error': 'Test cases must be a list of objects with a text "expected" value'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        if len(test_cases) > MAX_TEST_CASES:
+            return Response({
+                'error': f'Too many test cases (max {MAX_TEST_CASES})'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
         try:
             result = exercise_evaluator.evaluate_submission(code, exercise_data)
             return Response(result)
+        except ExecutionUnavailable:
+            return Response({
+                'error': 'Code execution is not available right now.'
+            }, status=status.HTTP_503_SERVICE_UNAVAILABLE)
         except Exception as e:
             logger.error(f"Exercise evaluation error: {e}")
             return Response({

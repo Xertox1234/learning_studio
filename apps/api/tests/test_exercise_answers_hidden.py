@@ -1,6 +1,7 @@
 """
-No API response may carry an exercise's answers: its `solution_code`, or a
-test case that is hidden or is not a sample.
+No response that describes an exercise may carry its answers: its
+`solution_code`, or a test case that is hidden or is not a sample. (The
+submit endpoint, after a run, reports each case that is not hidden.)
 """
 
 from typing import Any
