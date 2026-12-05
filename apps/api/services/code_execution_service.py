@@ -100,6 +100,18 @@ class CodeExecutionService:
         time_limit = min(int(time_limit), 60)  # Max 60 seconds
         memory_limit = min(int(memory_limit), 512)  # Max 512MB
         
+        if '\x00' in code:
+            # Docker cannot pass a NUL to the container, and the failure
+            # would read as an outage.
+            return {
+                'success': False,
+                'error': 'Code cannot contain a NUL character',
+                'stdout': '',
+                'stderr': '',
+                'execution_time': 0,
+                'memory_used': 0
+            }
+
         if not code.strip():
             return {
                 'success': False,
@@ -121,7 +133,6 @@ class CodeExecutionService:
                 memory_limit=f"{memory_limit}m",
                 use_cache=use_cache
             )
-            return result
 
         except Exception as e:
             # 🔒 SECURITY: No fallback - Docker failure means service unavailable
@@ -137,6 +148,21 @@ class CodeExecutionService:
                 "Code execution service unavailable: Docker container system is required "
                 "for secure code execution. Please contact support if this persists."
             ) from e
+
+        # The executor also reports its own failures (no image, no daemon,
+        # unreadable container output) as a result, not an exception. That is
+        # an outage, not the learner's run, and its error text is internal.
+        if not result.get('success') and result.get('error_type') == 'system':
+            # The views log this message with the user; none sends it on.
+            raise CodeExecutionUnavailable(
+                f"Executor reported a system error: {str(result.get('error', ''))[:200]}"
+            )
+
+        # Internal detail: the container's unparsed output can carry the test
+        # cases' expected output.
+        result.pop('raw_output', None)
+        result.pop('traceback', None)
+        return result
     
     @staticmethod
     def execute_with_test_cases(
