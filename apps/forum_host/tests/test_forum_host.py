@@ -344,5 +344,16 @@ class ForumPackageFilesTests(TestCase):
         self.assertContains(response, "/admin/forum/pending/")
 
     def test_forum_index_page_renders(self) -> None:
-        """Django's own /forum/ is the package's Wagtail page."""
-        self.assertEqual(self.client.get("/forum/").status_code, 200)
+        """Without a built React app, /forum/ falls back to the package's page."""
+        from unittest import mock
+
+        from django.http import HttpResponse
+
+        # /forum/ normally serves the React app (apps.frontend.views.forum_home_view).
+        with mock.patch(
+            "apps.frontend.views.built_react_app",
+            return_value=HttpResponse(status=503),
+        ):
+            response = self.client.get("/forum/")
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "wagtail_forum/forum_index.html")

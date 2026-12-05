@@ -62,3 +62,38 @@ class AuthPageTests(TestCase):
         response = self.client.get('/login/?next=/courses')
         self.assertEqual(response.status_code, 200)
         self.assertIn('react/assets/', response.content.decode())
+
+
+class ForumHomeTests(TestCase):
+    """/forum/ is the React forum, although a Wagtail page holds that address."""
+
+    @classmethod
+    def setUpTestData(cls) -> None:
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        # With no Forum page, Wagtail answers 404 and the fallback middleware
+        # serves the app anyway: these tests need the page to mean anything.
+        call_command('create_wagtail_site', stdout=StringIO())
+        call_command('seed_default_forum', stdout=StringIO())
+
+    def test_forum_home_serves_the_react_app(self) -> None:
+        response = self.client.get('/forum/')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('react/assets/', response.content.decode())
+        self.assertTemplateNotUsed(response, 'wagtail_forum/forum_index.html')
+
+    @override_settings(DEBUG=True)
+    def test_forum_home_serves_the_app_in_development_too(self) -> None:
+        response = self.client.get('/forum/')
+        self.assertIn('react/assets/', response.content.decode())
+
+    def test_other_methods_still_reach_wagtail(self) -> None:
+        response = self.client.post('/forum/')
+        self.assertNotIn('react/assets/', response.content.decode())
+
+    def test_forum_address_without_the_slash_reaches_the_app(self) -> None:
+        response = self.client.get('/forum', headers={'Accept': 'text/html'}, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('react/assets/', response.content.decode())
