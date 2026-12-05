@@ -4,8 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { sanitizeHTML } from '../utils/sanitize'
 import FillInBlankExercise from '../components/code-editor/FillInBlankExercise'
-import InteractiveCodeEditor from '../components/code-editor/InteractiveCodeEditor'
-import RunButtonCodeEditor from '../components/code-editor/RunButtonCodeEditor'
+import EditableCodePlayground from '../components/code-editor/EditableCodePlayground'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
 import { 
   BookOpen, 
@@ -109,31 +108,62 @@ const WagtailExercisePage = () => {
   const renderExercise = () => {
     if (!exercise) return null
 
-    switch (exercise.layout_type) {
-      case 'fullscreen':
-        return (
-          <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
-            <FillInBlankExercise
-              exerciseData={exercise}
-              onSubmit={handleExerciseSubmit}
-              onValidate={handleValidation}
-              className="h-screen"
+    const fullscreen = exercise.layout_type === 'fullscreen'
+    let body
+
+    switch (exercise.exercise_type) {
+      case 'fill_blank':
+        body = (
+          <FillInBlankExercise
+            exerciseData={exercise}
+            onSubmit={handleExerciseSubmit}
+            onValidate={handleValidation}
+            className={fullscreen ? 'h-screen' : 'min-h-[500px]'}
+          />
+        )
+        break
+
+      case 'coding':
+        // The learner's code really runs, but nothing grades a Wagtail
+        // exercise, so this type has no "Completed" state.
+        body = (
+          <div className="p-6">
+            <EditableCodePlayground
+              initialCode={exercise.starter_code || ''}
+              language={exercise.programming_language || 'python'}
+              enableFileOperations={false}
+              enableAutoSave={false}
+              enableMultipleLanguages={false}
+              className={fullscreen ? 'h-screen' : 'min-h-[500px]'}
             />
           </div>
         )
+        break
+
+      case 'project':
+        // A project is its description and instructions; there is nothing to run here.
+        body = (
+          <div className="p-6 text-slate-600 dark:text-slate-300">
+            <p>Work through this project in your own editor, following the description and instructions on this page.</p>
+          </div>
+        )
+        break
 
       default:
-        return (
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg overflow-hidden">
-            <FillInBlankExercise
-              exerciseData={exercise}
-              onSubmit={handleExerciseSubmit}
-              onValidate={handleValidation}
-              className="min-h-[500px]"
-            />
+        // multiple_choice and quiz: the API does not send their questions,
+        // because the stored data carries the answers.
+        body = (
+          <div className="p-6 text-slate-600 dark:text-slate-300" role="status">
+            <p>This exercise cannot be shown here yet.</p>
           </div>
         )
     }
+
+    return fullscreen ? (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-900">{body}</div>
+    ) : (
+      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg overflow-hidden">{body}</div>
+    )
   }
 
   // Loading state
