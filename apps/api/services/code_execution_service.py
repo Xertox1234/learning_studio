@@ -100,6 +100,18 @@ class CodeExecutionService:
         time_limit = min(int(time_limit), 60)  # Max 60 seconds
         memory_limit = min(int(memory_limit), 512)  # Max 512MB
         
+        if '\x00' in code:
+            # Docker cannot pass a NUL to the container, and the failure
+            # would read as an outage.
+            return {
+                'success': False,
+                'error': 'Code cannot contain a NUL character',
+                'stdout': '',
+                'stderr': '',
+                'execution_time': 0,
+                'memory_used': 0
+            }
+
         if not code.strip():
             return {
                 'success': False,
@@ -141,12 +153,15 @@ class CodeExecutionService:
         # unreadable container output) as a result, not an exception. That is
         # an outage, not the learner's run, and its error text is internal.
         if not result.get('success') and result.get('error_type') == 'system':
-            logger.error(
-                f"CODE_EXECUTION_SYSTEM_ERROR: "
-                f"error={str(result.get('error', ''))[:200]}"
+            # The views log this message with the user; none sends it on.
+            raise CodeExecutionUnavailable(
+                f"Executor reported a system error: {str(result.get('error', ''))[:200]}"
             )
-            raise CodeExecutionUnavailable("Code execution is not available right now.")
 
+        # Internal detail: the container's unparsed output can carry the test
+        # cases' expected output.
+        result.pop('raw_output', None)
+        result.pop('traceback', None)
         return result
     
     @staticmethod

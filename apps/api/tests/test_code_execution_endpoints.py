@@ -108,6 +108,29 @@ class CodeExecutionEndpointTests(TestCase):
                 self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
                 self.assertNotIn('daemon socket', response.content.decode())
 
+    def test_executor_that_raises_is_a_503(self) -> None:
+        self.get_executor.return_value.execute_code.side_effect = RuntimeError(
+            'daemon socket refused'
+        )
+        for url_name in EXECUTE_URL_NAMES:
+            with self.subTest(url_name=url_name):
+                response = self.post(url_name, 'print(1)')
+                self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+                self.assertNotIn('daemon socket', response.content.decode())
+
+    def test_code_with_a_nul_reaches_no_executor(self) -> None:
+        # One endpoint's serializer refuses it (400); the other reports a
+        # failed run. Neither is an outage.
+        for url_name in EXECUTE_URL_NAMES:
+            with self.subTest(url_name=url_name):
+                response = self.post(url_name, 'print(1)\x00')
+                self.assertIn(
+                    response.status_code,
+                    (status.HTTP_200_OK, status.HTTP_400_BAD_REQUEST),
+                )
+                self.assertNotEqual(response.json().get('success'), True)
+        self.get_executor.assert_not_called()
+
     def test_a_run_that_fails_on_its_own_is_not_an_outage(self) -> None:
         self.get_executor.return_value.execute_code.return_value = {
             'success': False,
