@@ -33,9 +33,6 @@ class PythonLearningStudio {
             if (e.target.matches('.run-code-btn')) {
                 this.executeCode(e.target);
             }
-            if (e.target.matches('.submit-code-btn')) {
-                this.submitCode(e.target);
-            }
             if (e.target.matches('.get-hint-btn')) {
                 this.getHint(e.target);
             }
@@ -151,40 +148,6 @@ class PythonLearningStudio {
         }
     }
 
-    async submitCode(button) {
-        const editorId = button.dataset.editor;
-        const exerciseId = button.dataset.exercise;
-        const editor = this.getCodeEditor(editorId);
-        if (!editor || !exerciseId) return;
-
-        const code = editor.getValue();
-        const outputElement = document.querySelector(button.dataset.output);
-
-        button.disabled = true;
-        button.innerHTML = '<i class="bi bi-hourglass-split"></i> Submitting...';
-
-        try {
-            const response = await this.apiCall('exercise-evaluation/', {
-                method: 'POST',
-                body: JSON.stringify({
-                    exercise_id: exerciseId,
-                    code: code
-                })
-            });
-
-            this.displayCodeOutput(outputElement, response, 'submission');
-            this.updateProgress(response);
-        } catch (error) {
-            this.displayCodeOutput(outputElement, {
-                success: false,
-                error: error.message
-            }, 'submission');
-        } finally {
-            button.disabled = false;
-            button.innerHTML = '<i class="bi bi-check-circle"></i> Submit';
-        }
-    }
-
     displayCodeOutput(element, result, type) {
         if (!element) return;
 
@@ -209,56 +172,6 @@ class PythonLearningStudio {
                     </div>
                 `;
             }
-        } else if (type === 'submission') {
-            const scoreClass = result.score >= 80 ? 'success' : result.score >= 60 ? 'warning' : 'danger';
-            
-            outputHtml = `
-                <div class="submission-results">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h6 class="mb-0">Submission Results</h6>
-                        <span class="badge bg-${scoreClass} fs-6">${result.score}%</span>
-                    </div>
-                    
-                    <div class="test-summary mb-3">
-                        <div class="row text-center">
-                            <div class="col">
-                                <div class="fw-bold text-success">${result.passed_tests || 0}</div>
-                                <small class="text-muted">Passed</small>
-                            </div>
-                            <div class="col">
-                                <div class="fw-bold text-danger">${(result.total_tests || 0) - (result.passed_tests || 0)}</div>
-                                <small class="text-muted">Failed</small>
-                            </div>
-                            <div class="col">
-                                <div class="fw-bold">${result.total_tests || 0}</div>
-                                <small class="text-muted">Total</small>
-                            </div>
-                        </div>
-                    </div>
-            `;
-
-            if (result.test_results) {
-                outputHtml += '<div class="test-results">';
-                result.test_results.forEach(test => {
-                    outputHtml += `
-                        <div class="test-case ${test.passed ? 'passed' : 'failed'}">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span><i class="bi bi-${test.passed ? 'check' : 'x'}-circle"></i> ${test.name}</span>
-                                <small>${(test.execution_time * 1000).toFixed(2)}ms</small>
-                            </div>
-                            ${!test.passed ? `
-                                <div class="mt-2 small">
-                                    <div><strong>Expected:</strong> <code>${test.expected}</code></div>
-                                    <div><strong>Got:</strong> <code>${test.actual}</code></div>
-                                </div>
-                            ` : ''}
-                        </div>
-                    `;
-                });
-                outputHtml += '</div>';
-            }
-
-            outputHtml += '</div>';
         }
 
         element.innerHTML = outputHtml;
@@ -410,24 +323,6 @@ class PythonLearningStudio {
         if (countElement) {
             countElement.textContent = unreadCount || '';
             countElement.style.display = unreadCount ? 'block' : 'none';
-        }
-    }
-
-    // Progress Updates
-    updateProgress(submissionResult) {
-        // Update progress bars and statistics
-        const progressElements = document.querySelectorAll('[data-progress-type]');
-        progressElements.forEach(element => {
-            this.updateProgressElement(element, submissionResult);
-        });
-    }
-
-    updateProgressElement(element, result) {
-        const type = element.dataset.progressType;
-        
-        if (type === 'exercise' && result.score >= 80) {
-            element.style.width = '100%';
-            element.className = element.className.replace(/bg-\w+/, 'bg-success');
         }
     }
 
