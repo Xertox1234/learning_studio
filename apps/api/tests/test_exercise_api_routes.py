@@ -307,6 +307,29 @@ class WagtailRouteTests(TestCase):
             {'id': 2, 'question': 'Q?', 'options': ['a', '2'], 'correct': 1, 'explanation': ''},
         ])
 
+    def test_quiz_reads_answers_and_data_typed_loosely(self) -> None:
+        self.add_quiz_page('loose', json.dumps([
+            {'question': 'As text', 'options': ['a', 'b'], 'correct': '1'},
+            {'question': 'As a float', 'options': ['a', 'b'], 'correct': 1.0},
+            {'question': 'Other key', 'options': ['a', 'b'], 'correct': None, 'correct_answer': 0},
+            {'question': 'Odd options', 'options': [{'text': 'a'}, None], 'correct': 0},
+        ]))
+        with self.assertLogs('apps.api.views.wagtail', level='WARNING') as logs:
+            questions = self.quiz_questions('loose')
+        self.assertEqual([q['correct'] for q in questions], [1, 1, 0])
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn('question 4', logs.output[0])
+
+    def test_quiz_hints_come_out_in_the_shape_the_panel_needs(self) -> None:
+        self.root.add_child(instance=ExercisePage(
+            title='hinted', slug='hinted', description='d', exercise_type='quiz', live=True,
+            question_data={'question': 'Q?', 'options': ['a', 'b'], 'correct_answer': 0},
+            progressive_hints=[None, {'content': 'Think.', 'triggerAttempts': 0}],
+        ))
+        hints = self.client.get('/api/v1/wagtail/exercises/hinted/').json()['quiz']['progressiveHints']
+        self.assertEqual([(h['level'], h['content'], h['triggerAttempts']) for h in hints],
+                         [(1, 'Think.', 1)])
+
     def test_quiz_with_unusable_question_data_has_no_questions(self) -> None:
         for number, stored in enumerate((None, 'text', 5, {'questions': 'text'}, [])):
             self.add_quiz_page(f'unusable-{number}', stored)

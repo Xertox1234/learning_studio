@@ -44,6 +44,7 @@ const WagtailExercisePage = () => {
         setCompleted(false)
         setSubmissionResults(null)
         setValidationResults(null)
+        setShowCelebration(false)
         const baseUrl = import.meta.env.DEV 
           ? 'http://localhost:8000' 
           : ''
@@ -95,7 +96,7 @@ const WagtailExercisePage = () => {
 
   // Handle a checked quiz
   const handleQuizSubmit = (quizResult) => {
-    if (quizResult.score === 100 && !completed) {
+    if (quizResult.totalQuestions > 0 && quizResult.correctCount === quizResult.totalQuestions && !completed) {
       setCompleted(true)
       setShowCelebration(true)
 
@@ -187,7 +188,7 @@ const WagtailExercisePage = () => {
             quizData={{
               questions: exercise.quiz.questions,
               title: exercise.title,
-              progressiveHints: exercise.progressiveHints || []
+              progressiveHints: exercise.quiz.progressiveHints || []
             }}
             onSubmit={handleQuizSubmit}
             className="min-h-[400px]"
@@ -289,7 +290,7 @@ const WagtailExercisePage = () => {
               </Link>
             </>
           )}
-          {exercise.lesson && (
+          {exercise.lesson && exercise.course && (
             <>
               <span>•</span>
               <Link 
@@ -325,7 +326,7 @@ const WagtailExercisePage = () => {
                   exercise.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300' :
                   'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300'
                 }`}>
-                  {exercise.difficulty.charAt(0).toUpperCase() + exercise.difficulty.slice(1)}
+                  {(exercise.difficulty || '').charAt(0).toUpperCase() + (exercise.difficulty || '').slice(1)}
                 </span>
                 <span className="px-3 py-1 bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300 rounded-full text-sm font-medium capitalize">
                   {exercise.exercise_type.replace('_', ' ')}
