@@ -196,10 +196,14 @@ class DockerCodeExecutor:
                 except:
                     pass
                 
+                timed_out = 'timeout' in str(e).lower() or 'timed out' in str(e).lower()
+                logger.error(f"Container wait failed: {e}")
                 return {
                     'success': False,
-                    'error': f'Container execution failed: {str(e)}',
-                    'error_type': 'timeout' if 'timeout' in str(e).lower() else 'system'
+                    # A timeout is shown to the learner, so no exception text.
+                    'error': 'Time limit exceeded' if timed_out
+                             else f'Container execution failed: {str(e)}',
+                    'error_type': 'timeout' if timed_out else 'system'
                 }
                 
         except docker.errors.ContainerError as e:

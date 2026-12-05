@@ -237,18 +237,6 @@ def submit_exercise_code(request, exercise_id):
             )
             return _execution_unavailable()
 
-        # The executor reports its own failures (no image, no daemon,
-        # unreadable container output) as a result, not an exception. That is
-        # not the learner's attempt: save nothing and do not send back the
-        # internal error text.
-        if not result.get('success') and result.get('error_type') == 'system':
-            logger.error(
-                f"CODE_EXECUTION_SYSTEM_ERROR: "
-                f"user_id={request.user.id} "
-                f"error={str(result.get('error', ''))[:200]}"
-            )
-            return _execution_unavailable()
-
         # Internal detail that can carry the test cases' expected output.
         result.pop('raw_output', None)
         result.pop('traceback', None)
