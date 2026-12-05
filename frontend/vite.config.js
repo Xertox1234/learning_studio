@@ -4,8 +4,13 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
 
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react(), tailwindcss()],
+
+  // Django serves the build from STATIC_URL + 'react/' (see STATICFILES_DIRS and
+  // build.outDir below). The built code must know that address: it preloads
+  // lazy-loaded chunks by absolute path. The dev server serves from the root.
+  base: command === 'build' ? '/static/react/' : '/',
   
   server: {
     port: 3000,
@@ -56,4 +61,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))
