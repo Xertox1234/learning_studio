@@ -21,6 +21,11 @@ References:
 - Django REST Framework Simple JWT docs
 """
 
+from typing import Any
+
+from rest_framework import exceptions
+from rest_framework.request import Request
+from rest_framework.authentication import CSRFCheck
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from django.conf import settings
 
@@ -48,7 +53,8 @@ class JWTCookieAuthentication(JWTAuthentication):
 
     Security Properties:
     - Tokens stored in httpOnly cookies (not accessible to JavaScript)
-    - Automatic CSRF protection via SameSite cookie attribute
+    - CSRF token required on unsafe requests that log in by cookie
+      (X-CSRFToken header, value from the readable csrftoken cookie)
     - Falls back to header auth for API clients and testing
 
     Example Request:
@@ -93,4 +99,28 @@ class JWTCookieAuthentication(JWTAuthentication):
         # This will raise AuthenticationFailed if user doesn't exist
         user = self.get_user(validated_token)
 
+        # 🔒 SECURITY: The browser attaches the cookie by itself, so a cookie
+        # login needs the CSRF check that DRF's SessionAuthentication does.
+        # SameSite=Lax alone does not cover a sibling subdomain or an old
+        # browser. A request with no cookie, only an Authorization header, is
+        # not checked: no other site can make the browser send that header.
+        # The cookie is read first, so a request carrying both is checked.
+        self.enforce_csrf(request)
+
         return user, validated_token
+
+    def enforce_csrf(self, request: Request) -> None:
+        """Refuse an unsafe request without a valid CSRF token.
+
+        The same check as rest_framework.authentication.SessionAuthentication.
+        Safe methods (GET, HEAD, OPTIONS) pass.
+        """
+        def dummy_get_response(request: Any) -> None:  # pragma: no cover
+            return None
+
+        check = CSRFCheck(dummy_get_response)
+        # Populates request.META['CSRF_COOKIE'], which process_view needs.
+        check.process_request(request)
+        reason = check.process_view(request, None, (), {})
+        if reason:
+            raise exceptions.PermissionDenied(f'CSRF Failed: {reason}')

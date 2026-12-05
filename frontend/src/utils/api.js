@@ -12,6 +12,29 @@ export const getAuthHeaders = () => {
 }
 
 /**
+ * The CSRF token Django put in the readable `csrftoken` cookie.
+ */
+export const getCsrfToken = () => {
+  for (const part of document.cookie.split(';')) {
+    const cookie = part.trim()
+    if (cookie.startsWith('csrftoken=')) {
+      return decodeURIComponent(cookie.slice('csrftoken='.length))
+    }
+  }
+  return null
+}
+
+/**
+ * The header a write request must carry. The API refuses POST, PUT, PATCH
+ * and DELETE from a cookie login without it. Spread it into `headers` of any
+ * request that does not go through apiRequest.
+ */
+export const csrfHeader = () => {
+  const token = getCsrfToken()
+  return token ? { 'X-CSRFToken': token } : {}
+}
+
+/**
  * Get the correct API base URL depending on environment
  */
 const getApiBaseUrl = () => {
@@ -38,6 +61,9 @@ export const apiRequest = async (url, options = {}) => {
     ...options,
     headers: {
       ...getAuthHeaders(),
+      ...(['GET', 'HEAD', 'OPTIONS'].includes((options.method || 'GET').toUpperCase())
+        ? {}
+        : csrfHeader()),
       ...options.headers
     }
   }
@@ -74,28 +100,49 @@ export const executeCode = async (code, language = 'python') => {
     })
     
     if (response.ok) {
-      return await response.json()
+      // The API returns stdout and stderr; the editor components read
+      // `output`. It also reports success for code that raised, with the
+      // traceback in stderr.
+      const result = await response.json()
+      const stderr = result.stderr || ''
+      return {
+        ...result,
+        output: result.output ?? [result.stdout, stderr].filter(Boolean).join('\n'),
+        success: Boolean(result.success) && !stderr.includes('Traceback (most recent call last)')
+      }
     } else {
       const errorText = await response.text()
       console.error('Code execution failed:', response.status, errorText)
       
-      // Return mock result for demo
+      // The server refused or failed: say so. A made-up "Demo Mode" success
+      // here told learners their code had run when it had not.
+      let serverMessage = ''
+      try {
+        const body = JSON.parse(errorText)
+        serverMessage = body.message || body.error || body.detail || ''
+      } catch {
+        // Not JSON; fall back to the messages below.
+      }
+      const error = response.status === 429
+        ? 'You have run code too many times. Please wait a minute and try again.'
+        : response.status === 401
+          ? 'Please log in to run code.'
+          : serverMessage || 'Your code could not be run. Please try again.'
       return {
-        output: `# Code execution result (Demo Mode)\n# Your code:\n${code}\n\n# Result: Code would execute here in production`,
-        success: true,
-        execution_time: "0.001s",
-        demo_mode: true
+        output: '',
+        success: false,
+        error,
+        status: response.status
       }
     }
   } catch (error) {
     console.error('Code execution error:', error)
     
-    // Return mock result for any errors
+    // The request never reached the server.
     return {
-      output: `# Code execution temporarily unavailable\n# Your code:\n${code}\n\n# The code looks correct and would run in production`,
+      output: '',
       success: false,
-      error: "Code execution service temporarily unavailable",
-      demo_mode: true
+      error: "Could not reach the server, so your code was not run. Please try again."
     }
   }
 }
@@ -105,11 +152,11 @@ export const executeCode = async (code, language = 'python') => {
  */
 export const submitExercise = async (exerciseId, data) => {
   if (!exerciseId) {
-    // Handle missing exercise ID
+    // No exercise to submit to (the /exercise-demo page without an id).
+    // Nothing is sent or graded, so do not report a completion or a score.
     return {
-      success: true,
-      message: "Exercise completed! (Demo mode - no exercise ID)",
-      score: Object.values(data.answers || {}).filter(Boolean).length * 25,
+      success: false,
+      message: "This is a demo exercise, so nothing was submitted or saved.",
       demo_mode: true
     }
   }
@@ -125,24 +172,31 @@ export const submitExercise = async (exerciseId, data) => {
     } else {
       const errorText = await response.text()
       console.error('Exercise submission failed:', response.status, errorText)
-      
-      // Return mock result for demo
+
+      // The server refused or failed: say so. Reporting this as a success
+      // told learners their work was graded when nothing had been saved.
+      let serverMessage = ''
+      try {
+        const body = JSON.parse(errorText)
+        serverMessage = body.error || body.detail || ''
+      } catch {
+        // Not JSON; fall back to the generic message.
+      }
       return {
-        success: true,
-        message: "Exercise completed! (Demo mode - API not connected)",
-        score: Object.values(data.answers || {}).filter(Boolean).length * 25,
-        demo_mode: true
+        success: false,
+        message: serverMessage || 'Your submission could not be saved. Please try again.',
+        score: 0,
+        status: response.status
       }
     }
   } catch (error) {
     console.error('Exercise submission error:', error)
     
-    // Return mock result for any errors
+    // The request never reached the server.
     return {
       success: false,
-      message: "Submission temporarily unavailable, but your work is saved locally",
-      score: 0,
-      demo_mode: true
+      message: "Your submission could not be sent. It has not been saved; please try again.",
+      score: 0
     }
   }
 }

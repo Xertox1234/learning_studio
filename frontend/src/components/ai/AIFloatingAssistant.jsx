@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { MessageCircle, X, Send, Loader, Bot, User, Minimize2, Maximize2 } from 'lucide-react'
 import { useTheme } from '../../contexts/ThemeContext'
 import { sanitizeHTML } from '../../utils/sanitize'
+import { apiRequest } from '../../utils/api'
 
 const AIFloatingAssistant = ({
   exerciseContext = null,
@@ -98,12 +99,9 @@ const AIFloatingAssistant = ({
 
     try {
       // Call AI assistance API
-      const response = await fetch('/api/v1/ai-assistance/', {
+      // apiRequest sends the login cookie and the CSRF token.
+      const response = await apiRequest('/api/v1/ai-assistance/', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('authToken')}`
-        },
         body: JSON.stringify({
           assistance_type: 'contextual_chat',
           content: messageContent,
@@ -121,7 +119,7 @@ const AIFloatingAssistant = ({
       const aiMessage = {
         id: Date.now() + 1,
         type: 'ai',
-        content: data.response || 'I apologize, but I encountered an error. Please try again.',
+        content: data.response || data.error_message || 'I apologize, but I encountered an error. Please try again.',
         timestamp: new Date()
       }
 

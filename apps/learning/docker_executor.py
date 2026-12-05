@@ -156,13 +156,24 @@ class DockerCodeExecutor:
                     docker.types.Ulimit(name='nofile', soft=1024, hard=1024)
                 ],
                 detach=True,
-                remove=True,  # Auto-remove container when done
+                # Not auto-removed: Docker would delete the container as soon as
+                # it exits, before its output is read below. The finally block
+                # removes it.
+                remove=False,
                 name=f"code-executor-{execution_id}"
             )
             
             # Wait for container to complete with timeout
             try:
                 result = container.wait(timeout=time_limit + 5)
+                # 137 = killed by SIGKILL, which for a container that was not
+                # stopped by us means the kernel enforced mem_limit.
+                if result.get('StatusCode') == 137:
+                    return {
+                        'success': False,
+                        'error': 'Memory limit exceeded',
+                        'error_type': 'memory'
+                    }
                 logs = container.logs(stdout=True, stderr=False).decode('utf-8')
                 
                 # Parse the JSON output from the executor
@@ -210,8 +221,12 @@ class DockerCodeExecutor:
             if container:
                 try:
                     container.remove(force=True)
-                except:
+                except docker.errors.NotFound:
                     pass
+                except Exception as e:
+                    # Nothing else removes it, so a failure here leaves the
+                    # container on the host.
+                    logger.error(f"Could not remove container {container.name}: {e}")
     
     def _parse_memory_limit(self, memory_limit: str) -> int:
         """Parse memory limit string to bytes."""

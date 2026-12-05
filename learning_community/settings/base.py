@@ -138,11 +138,18 @@ MIDDLEWARE = [
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
+    # Gives React-only visitors the csrftoken cookie that cookie logins need.
+    'apps.api.middleware.csrf_cookie.ApiCsrfCookieMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'allauth.account.middleware.AccountMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Serves the React app for a 404 under a React route. Above the redirect
+    # middleware so that redirects editors make are applied first.
+    'apps.frontend.middleware.ReactAppFallbackMiddleware',
     'wagtail.contrib.redirects.middleware.RedirectMiddleware',
+    # Turns a Ratelimited raised outside DRF into RATELIMIT_VIEW's 429.
+    'django_ratelimit.middleware.RatelimitMiddleware',
 ]
 
 ROOT_URLCONF = 'learning_community.urls'
@@ -283,6 +290,8 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_PAGINATION_CLASS': 'apps.api.pagination.StandardResultsSetPagination',
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    # Answers a rate-limited request with 429 instead of DRF's default 403.
+    'EXCEPTION_HANDLER': 'apps.api.exceptions.api_exception_handler',
     # How many reverse proxies sit in front of the app. Rate limits for
     # signed-out visitors are counted per client address, which DRF reads
     # from X-Forwarded-For only when it knows how many proxies to trust.

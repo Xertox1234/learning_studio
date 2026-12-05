@@ -764,8 +764,16 @@ class NotificationSerializer(serializers.ModelSerializer):
 # Custom API Response Serializers
 class CodeExecutionRequestSerializer(serializers.Serializer):
     """Serializer for code execution requests."""
-    code = serializers.CharField()
+    # The same limit execute_code applies to v1/execute/.
+    code = serializers.CharField(max_length=10000)
     language = serializers.CharField(default='python')
+
+    def validate_language(self, value: str) -> str:
+        # Only Python can be run; anything else used to be run as Python.
+        if value.lower() not in ('python', 'python3', 'py'):
+            raise serializers.ValidationError('Only Python code can be run.')
+        return value
+
     test_inputs = serializers.ListField(
         child=serializers.CharField(),
         required=False,
@@ -790,7 +798,13 @@ class AIAssistanceRequestSerializer(serializers.Serializer):
         ('error_help', 'Error Help'),
         ('hint_generation', 'Hint Generation'),
         ('code_review', 'Code Review'),
-        ('exercise_generation', 'Exercise Generation')
+        ('exercise_generation', 'Exercise Generation'),
+        # Handled by AIAssistanceView and sent by the React assistant, but
+        # missing here, so every such request was rejected with a 400.
+        ('contextual_chat', 'Contextual Chat'),
+        ('real_world_examples', 'Real World Examples'),
+        ('debugging_guidance', 'Debugging Guidance'),
+        ('struggle_analysis', 'Struggle Analysis'),
     ])
     content = serializers.CharField()
     context = serializers.CharField(required=False, default='')

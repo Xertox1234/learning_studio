@@ -163,6 +163,10 @@ class CodeExecutor:
             with redirect_stdout(stdout_capture), redirect_stderr(stderr_capture):
                 try:
                     exec(code, safe_env)
+                except (CodeExecutionError, MemoryError):
+                    # The time limit or the memory limit: report it as such
+                    # below, not as an ordinary error in the learner's code.
+                    raise
                 except Exception as e:
                     stderr_capture.write(f"Error: {str(e)}\n")
                     stderr_capture.write(traceback.format_exc())
@@ -202,6 +206,12 @@ class CodeExecutor:
                 'error': str(e),
                 'error_type': 'timeout'
             }
+        except MemoryError:
+            return {
+                'success': False,
+                'error': 'Memory limit exceeded',
+                'error_type': 'memory'
+            }
         except Exception as e:
             return {
                 'success': False,
@@ -222,8 +232,11 @@ class CodeExecutor:
                 # Prepare test environment
                 test_env = safe_env.copy()
                 
-                # Execute the user code first
-                exec(code, test_env)
+                # Execute the user code first. Its output was already
+                # captured by the main run; printed again here it would land
+                # in front of the JSON result and make it unreadable.
+                with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+                    exec(code, test_env)
                 
                 # Run the test case
                 test_code = test_case.get('test_code', '')

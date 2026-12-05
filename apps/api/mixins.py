@@ -3,10 +3,10 @@ Common mixins and utilities for API views.
 """
 
 from django.conf import settings
+from django.http import JsonResponse
 from django.utils.decorators import method_decorator
 from django_ratelimit.decorators import ratelimit
 from rest_framework import status
-from rest_framework.response import Response
 
 
 def get_client_ip(request):
@@ -42,13 +42,22 @@ class RateLimitMixin:
         return super().dispatch(request, *args, **kwargs)
 
 
+RATE_LIMIT_BODY = {
+    'error': 'Rate limit exceeded',
+    'message': 'You have made too many requests. Please wait before trying again.',
+}
+# No Retry-After: the limits differ (per minute for most, per hour for AI
+# requests) and django-ratelimit does not say which window was hit.
+
+
 def ratelimited(request, exception):
     """
-    Custom view for handling rate limit exceeded responses.
-    Returns a user-friendly error message and appropriate HTTP status.
+    The 429 for a rate-limited request that DRF did not handle.
+
+    django-ratelimit raises Ratelimited, a PermissionDenied, which Django
+    answers with 403. RatelimitMiddleware calls this view instead
+    (RATELIMIT_VIEW). It is a plain JsonResponse because the middleware
+    runs outside DRF, where a DRF Response is never rendered. Inside a DRF
+    view the exception goes to apps.api.exceptions.api_exception_handler.
     """
-    return Response({
-        'error': 'Rate limit exceeded',
-        'message': 'You have made too many requests. Please wait before trying again.',
-        'retry_after': '60 seconds'
-    }, status=status.HTTP_429_TOO_MANY_REQUESTS)
+    return JsonResponse(RATE_LIMIT_BODY, status=status.HTTP_429_TOO_MANY_REQUESTS)

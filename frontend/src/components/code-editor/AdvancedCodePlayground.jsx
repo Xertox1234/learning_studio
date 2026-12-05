@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react'
 import InteractiveCodeEditor from './InteractiveCodeEditor'
+import { executeCode as runCode } from '../../utils/api'
 import { Play, Save, Download, Upload, Settings, Terminal, Eye, EyeOff } from 'lucide-react'
 
 const AdvancedCodePlayground = ({
@@ -63,30 +64,22 @@ const AdvancedCodePlayground = ({
     setOutput('Running...')
     
     try {
-      const response = await fetch('/api/v1/execute/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}` // Add auth if needed
-        },
-        body: JSON.stringify({
-          code,
-          language
-        })
-      })
-      
-      const result = await response.json()
-      
-      if (result.success) {
-        setOutput(result.output || 'Code executed successfully!')
-      } else {
-        setOutput(`Error: ${result.error || 'Unknown error occurred'}`)
+      // runCode sends the login cookie and the CSRF token, maps the API's
+      // stdout and stderr to `output`, and never throws: a refused or failed
+      // request comes back as success: false with the reason in `error`.
+      const result = await runCode(code, language)
+
+      // Keep what the program printed before it failed.
+      const shown = [result.output, result.error && `Error: ${result.error}`]
+        .filter(Boolean)
+        .join('\n')
+      setOutput(shown || (result.success ? '(no output)' : 'The code did not run.'))
+
+      try {
+        onExecute(code, result)
+      } catch (callbackError) {
+        console.error('onExecute handler failed:', callbackError)
       }
-      
-      onExecute(code, result)
-      
-    } catch (error) {
-      setOutput(`Network Error: ${error.message}`)
     } finally {
       setIsRunning(false)
     }

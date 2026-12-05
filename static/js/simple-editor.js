@@ -451,8 +451,12 @@ class SimpleCodeEditor {
 
     // Get CSRF token
     getCSRFToken() {
+        // A form's hidden input if the page has one, otherwise the cookie
+        // that every API response sets.
         const token = document.querySelector('[name=csrfmiddlewaretoken]');
-        return token ? token.value : '';
+        if (token) return token.value;
+        const match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
     }
 
     // Utility functions

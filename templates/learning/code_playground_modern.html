@@ -522,10 +522,19 @@ async function runPlaygroundCode() {
         const result = await response.json();
         const executionTime = Date.now() - startTime;
         
-        if (result.success) {
-            showPlaygroundOutput(result.output, 'success');
+        // The API returns stdout and stderr; code that raised comes back as
+        // success with the traceback in stderr.
+        const stderr = result.stderr || '';
+        const printed = [result.stdout, stderr].filter(Boolean).join('\n');
+        if (result.success && !stderr.includes('Traceback (most recent call last)')) {
+            showPlaygroundOutput(printed || '(no output)', 'success');
+        } else if (result.success) {
+            showPlaygroundOutput(printed, 'error');
         } else {
-            showPlaygroundOutput(result.error, 'error');
+            // Refusals (not signed in, rate limit) carry `detail` or `message`.
+            showPlaygroundOutput(
+                result.error || result.message || result.detail || 'The code did not run.', 'error'
+            );
         }
         
         document.getElementById('executionTime').textContent = `Executed in ${executionTime}ms`;
@@ -547,9 +556,11 @@ function showPlaygroundOutput(content, type = 'info') {
                 <i class="bi bi-${icon} ${className}"></i>
                 <span class="output-timestamp">${timestamp}</span>
             </div>
-            <pre class="output-content">${content}</pre>
+            <pre class="output-content"></pre>
         </div>
     `;
+    // Program output is text, never markup: print('<b>') must show <b>.
+    document.querySelector('#outputPanel .output-content').textContent = content;
 }
 
 function switchPlaygroundTab(tabName) {
@@ -601,8 +612,12 @@ function applyEditorSettings(settings) {
 }
 
 function getCSRFToken() {
+    // A form's hidden input if the page has one, otherwise the cookie
+    // that every API response sets.
     const token = document.querySelector('[name=csrfmiddlewaretoken]');
-    return token ? token.value : '';
+    if (token) return token.value;
+    const match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
 }
 
 // Load saved settings on page load

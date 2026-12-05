@@ -26,42 +26,10 @@ class ErrorBoundary extends React.Component {
       errorInfo: errorInfo,
       eventId: this.generateEventId()
     })
-    
-    // Report to error monitoring service (e.g., Sentry)
-    if (import.meta.env.PROD) {
-      this.reportError(error, errorInfo)
-    }
   }
 
   generateEventId = () => {
     return `err_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
-  }
-
-  reportError = (error, errorInfo) => {
-    // Integration with error reporting service
-    // Example: Sentry, LogRocket, or custom endpoint
-    try {
-      fetch('/api/v1/error-report/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          error: {
-            name: error.name,
-            message: error.message,
-            stack: error.stack,
-          },
-          errorInfo: errorInfo,
-          eventId: this.state.eventId,
-          userAgent: navigator.userAgent,
-          url: window.location.href,
-          timestamp: new Date().toISOString(),
-        }),
-      })
-    } catch (reportingError) {
-      console.error('Failed to report error:', reportingError)
-    }
   }
 
   handleRetry = () => {

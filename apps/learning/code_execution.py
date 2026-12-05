@@ -385,8 +385,8 @@ class ExerciseEvaluator:
         exercise_data: Dict[str, Any]
     ) -> Dict[str, Any]:
         """Evaluate a student submission."""
-        from .exercise_models import TestCase
-        
+        from .exercise_models import PASSING_SCORE
+
         # Basic validation
         safety_check = self.executor.validate_code_safety(
             submission_code, 
@@ -432,7 +432,7 @@ class ExerciseEvaluator:
         if score == 100:
             status = 'passed'
             message = 'All tests passed!'
-        elif score >= 80:
+        elif score >= PASSING_SCORE:
             status = 'passed'
             message = f'Most tests passed ({passed_tests}/{total_tests})'
         elif score > 0:

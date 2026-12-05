@@ -372,7 +372,12 @@ CSRF_COOKIE_SAMESITE = 'Lax'
 
 ### Automated Test Suites
 
-The two standalone scripts this section used to list (`test_csrf_protection.py` and `test_code_execution_security.py`, run against a live server) were removed in December 2026: they called forum routes that no longer exist. The Django suite does not yet test the rate limit on code execution, CSRF enforcement for cookie logins, or the code length limit.
+The Django tests for the endpoints that run code are `apps/api/tests/test_code_execution_endpoints.py` (login, input validation, the per-user rate limit, CSRF for cookie logins), `apps/api/tests/test_code_execution_security.py` (no execution without Docker) and `apps/learning/tests/test_docker_executor.py` (the executor itself).
+
+Behaviour those tests pin, as of December 2026:
+
+- A rate-limited request is answered with 429.
+- An unsafe request (POST, PUT, PATCH, DELETE) logged in by a cookie, session or JWT, must send the CSRF token in `X-CSRFToken`. An API response issues the readable `csrftoken` cookie to a client that has none. A request with no cookie, only an `Authorization` header, is not asked for a token. Token refresh (`v1/auth/refresh/`) makes the same check itself when the refresh cookie is present. Login (`v1/auth/login/`) is not checked: it carries no credential a browser attaches by itself.
 
 ### Run Tests
 
