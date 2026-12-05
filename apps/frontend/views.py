@@ -1,8 +1,10 @@
-from django.http import HttpResponse
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.conf import settings
 import os
 import json
+
+from wagtail.views import serve as wagtail_serve
 
 def react_app_view(request, path=''):
     """
@@ -72,3 +74,23 @@ def react_register_view(request):
     Serve the React register page: the same app as every other route.
     """
     return built_react_app()
+
+
+def forum_home_view(request: HttpRequest) -> HttpResponse:
+    """
+    Serve the React forum at /forum/.
+
+    The forum package's ForumIndex is a Wagtail page with this same address,
+    and its template is only a bare list of boards, so without this view
+    Django would answer /forum/ with that list instead of the app. Every
+    deeper forum address is unknown to Wagtail and reaches the app through
+    ReactAppFallbackMiddleware.
+
+    With no build on disk, or for a method other than GET or HEAD, Wagtail
+    serves the page as before.
+    """
+    if request.method in ('GET', 'HEAD'):
+        app = built_react_app()
+        if app.status_code == 200:
+            return app
+    return wagtail_serve(request, 'forum/')
