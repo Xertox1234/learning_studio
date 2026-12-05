@@ -34,7 +34,10 @@ const show = async (extra: Record<string, unknown>) => {
 
 describe('WagtailExercisePage', () => {
   beforeEach(() => vi.spyOn(console, 'log').mockImplementation(() => {}))
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
 
   it('shows a fill-in-the-blank exercise in the blank editor', async () => {
     await show({ exercise_type: 'fill_blank' })
@@ -42,23 +45,37 @@ describe('WagtailExercisePage', () => {
     expect(screen.queryByTestId('playground')).toBeNull()
   })
 
+  // Only the blank editor draws its own title, so the other types keep the
+  // standard layout even when the page asks for fullscreen.
   for (const layout_type of ['standard', 'fullscreen']) {
     it(`shows a coding exercise in an editor that runs code (${layout_type})`, async () => {
       await show({ exercise_type: 'coding', layout_type })
       expect(screen.getByTestId('playground').textContent).toBe('print("start")')
       expect(screen.queryByTestId('fill-blank')).toBeNull()
+      expect(screen.getByRole('heading', { name: 'An exercise' })).toBeTruthy()
     })
   }
 
-  it('shows no editor for a project', async () => {
-    await show({ exercise_type: 'project' })
+  it('shows no editor for a coding exercise in another language', async () => {
+    await show({ exercise_type: 'coding', programming_language: 'javascript' })
+    expect(screen.queryByTestId('playground')).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain('Only Python')
+  })
+
+  it('shows a project its instructions and no editor', async () => {
+    await show({
+      exercise_type: 'project',
+      exercise_content: [{ type: 'instruction', value: '<p>Build a calculator.</p>' }],
+    })
+    expect(screen.getByText(/Work through this project/)).toBeTruthy()
+    expect(screen.getByText('Build a calculator.')).toBeTruthy()
     expect(screen.queryByTestId('fill-blank')).toBeNull()
     expect(screen.queryByTestId('playground')).toBeNull()
   })
 
   for (const exercise_type of ['multiple_choice', 'quiz']) {
     it(`says a ${exercise_type} exercise cannot be shown`, async () => {
-      await show({ exercise_type })
+      await show({ exercise_type, layout_type: 'fullscreen' })
       expect(screen.getByRole('status').textContent).toContain('cannot be shown here yet')
       expect(screen.queryByTestId('fill-blank')).toBeNull()
     })

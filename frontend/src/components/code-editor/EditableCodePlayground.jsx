@@ -25,6 +25,8 @@ const EditableCodePlayground = ({
   className = '',
   enableFileOperations = true,
   enableAutoSave = true,
+  // false where nothing can restore the code: no Save button, shortcut or auto-save
+  enableSave = true,
   enableMultipleLanguages = true
 }) => {
   const { theme } = useTheme()
@@ -41,7 +43,7 @@ const EditableCodePlayground = ({
     wordWrap: false,
     showLineNumbers: true,
     showOutput: true,
-    autoSave: enableAutoSave
+    autoSave: enableSave && enableAutoSave
   })
   const fileInputRef = useRef(null)
 
@@ -143,6 +145,7 @@ const EditableCodePlayground = ({
 
   // Save code
   const saveCode = useCallback(() => {
+    if (!enableSave) return
     const codeData = {
       code,
       language: currentLanguage,
@@ -157,7 +160,7 @@ const EditableCodePlayground = ({
     
     // Show temporary feedback
     setOutput(prevOutput => prevOutput + '\n\n✅ Code saved successfully!')
-  }, [code, currentLanguage, settings, onSave])
+  }, [code, currentLanguage, settings, onSave, enableSave])
 
   // Load code from file
   const loadCode = useCallback((event) => {
@@ -250,13 +253,15 @@ const EditableCodePlayground = ({
             <span>{isRunning ? 'Running...' : 'Run'}</span>
           </button>
           
-          <button
-            onClick={saveCode}
-            className="flex items-center space-x-2 px-3 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
-          >
-            <Save className="w-4 h-4" />
-            <span>Save</span>
-          </button>
+          {enableSave && (
+            <button
+              onClick={saveCode}
+              className="flex items-center space-x-2 px-3 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+            >
+              <Save className="w-4 h-4" />
+              <span>Save</span>
+            </button>
+          )}
           
           {enableFileOperations && (
             <div className="flex items-center space-x-1">
@@ -397,7 +402,7 @@ const EditableCodePlayground = ({
               </label>
             </div>
             
-            <div>
+            {enableSave && <div>
               <label className="flex items-center space-x-2">
                 <input
                   type="checkbox"
@@ -407,7 +412,7 @@ const EditableCodePlayground = ({
                 />
                 <span className="text-sm text-slate-700 dark:text-slate-300">Auto Save</span>
               </label>
-            </div>
+            </div>}
           </div>
         </div>
       )}

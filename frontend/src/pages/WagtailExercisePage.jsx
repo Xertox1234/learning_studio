@@ -38,6 +38,11 @@ const WagtailExercisePage = () => {
     const fetchExercise = async () => {
       try {
         setLoading(true)
+        // The component stays mounted from one exercise to the next.
+        setError(null)
+        setCompleted(false)
+        setSubmissionResults(null)
+        setValidationResults(null)
         const baseUrl = import.meta.env.DEV 
           ? 'http://localhost:8000' 
           : ''
@@ -104,11 +109,17 @@ const WagtailExercisePage = () => {
     }
   }
 
+  // Only the fill-in-the-blank editor draws its own title and description,
+  // so only it can take the whole screen.
+  const isFullscreen = exercise?.layout_type === 'fullscreen' && exercise?.exercise_type === 'fill_blank'
+  // A project is nothing but its instructions, and they live in the sidebar.
+  const showSidebar = Boolean(exercise?.show_sidebar) || exercise?.exercise_type === 'project'
+
   // Render exercise based on type
   const renderExercise = () => {
     if (!exercise) return null
 
-    const fullscreen = exercise.layout_type === 'fullscreen'
+    const fullscreen = isFullscreen
     let body
 
     switch (exercise.exercise_type) {
@@ -126,16 +137,21 @@ const WagtailExercisePage = () => {
       case 'coding':
         // The learner's code really runs, but nothing grades a Wagtail
         // exercise, so this type has no "Completed" state.
-        body = (
+        body = (exercise.programming_language || 'python') === 'python' ? (
           <div className="p-6">
             <EditableCodePlayground
               initialCode={exercise.starter_code || ''}
-              language={exercise.programming_language || 'python'}
+              language="python"
               enableFileOperations={false}
-              enableAutoSave={false}
+              enableSave={false}
               enableMultipleLanguages={false}
-              className={fullscreen ? 'h-screen' : 'min-h-[500px]'}
+              className="min-h-[500px]"
             />
+          </div>
+        ) : (
+          // The execute endpoint runs Python only.
+          <div className="p-6 text-slate-600 dark:text-slate-300" role="status">
+            <p>Only Python exercises can be run here.</p>
           </div>
         )
         break
@@ -149,12 +165,21 @@ const WagtailExercisePage = () => {
         )
         break
 
-      default:
-        // multiple_choice and quiz: the API does not send their questions,
-        // because the stored data carries the answers.
+      case 'multiple_choice':
+      case 'quiz':
+        // The API does not send the questions, because the stored data
+        // carries the answers.
         body = (
           <div className="p-6 text-slate-600 dark:text-slate-300" role="status">
             <p>This exercise cannot be shown here yet.</p>
+          </div>
+        )
+        break
+
+      default:
+        body = (
+          <div className="p-6 text-slate-600 dark:text-slate-300" role="status">
+            <p>This page does not know how to show this kind of exercise.</p>
           </div>
         )
     }
@@ -209,7 +234,7 @@ const WagtailExercisePage = () => {
   }
 
   // Fullscreen layout
-  if (exercise.layout_type === 'fullscreen') {
+  if (isFullscreen) {
     return (
       <div className="relative">
         {showCelebration && <ConfettiCelebration />}
@@ -339,14 +364,14 @@ const WagtailExercisePage = () => {
         </div>
 
         {/* Exercise Content */}
-        <div className={`${exercise.show_sidebar ? 'grid grid-cols-1 lg:grid-cols-3 gap-8' : ''}`}>
+        <div className={`${showSidebar ? 'grid grid-cols-1 lg:grid-cols-3 gap-8' : ''}`}>
           {/* Main Exercise */}
-          <div className={`${exercise.show_sidebar ? 'lg:col-span-2' : ''}`}>
+          <div className={`${showSidebar ? 'lg:col-span-2' : ''}`}>
             {renderExercise()}
           </div>
 
           {/* Sidebar */}
-          {exercise.show_sidebar && (
+          {showSidebar && (
             <div className="space-y-6">
               {/* Instructions */}
               {exercise.exercise_content && exercise.exercise_content.length > 0 && (
