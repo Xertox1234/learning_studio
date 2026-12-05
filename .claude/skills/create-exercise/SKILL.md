@@ -101,7 +101,8 @@ Optional at the top level: `total_points` (default: the sum of the steps), `requ
 
 - Steps are numbered in the order you write them.
 - A `code` step has optional starter code in `template` and nothing to check. Without a template it is a reading step.
-- A `fill_blank` step follows the blank and answer rules above, with one limit: no alternative answers, because the step API does not return them, so the script refuses them. It can carry `progressive_hints` in the same shape as above; without them the plain `hint` string is shown as a single-level hint, and with them `hint` is not shown. A `code` step shows only `hint`, and a quiz step shows neither.
+- A `fill_blank` step follows the blank and answer rules above, with one limit: no alternative answers, because the step API does not return them, so the script refuses them.
+- Any step can carry `progressive_hints` in the same shape as above. With them, the plain `hint` string is not shown; without them, `hint` is shown as plain text (as a single-level hint on a `fill_blank` or quiz step, under the code on a `code` step).
 - A `multiple_choice` or `quiz` step takes `quiz.questions`. `correct` is the position of the right option, counting from 0. This is not the `correct_answer` shape that `create_sample_exercises.py` writes into `question_data`.
 
 ## Writing a good one

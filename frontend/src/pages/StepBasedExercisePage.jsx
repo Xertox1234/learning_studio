@@ -6,6 +6,7 @@ import { sanitizeHTML } from '../utils/sanitize'
 import FillInBlankExercise from '../components/code-editor/FillInBlankExercise'
 import RunButtonCodeEditor from '../components/code-editor/RunButtonCodeEditor'
 import MultipleChoiceQuiz from '../components/code-editor/MultipleChoiceQuiz'
+import ProgressiveHintPanel from '../components/code-editor/ProgressiveHintPanel'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
 import {
   BookOpen,
@@ -232,15 +233,17 @@ const StepBasedExercisePage = () => {
       }
     }
 
-    // A fill-in-the-blank step shows hints only through the hint panel, so a
-    // step with just the plain hint gets it as the panel's one level.
-    if (progressiveHints.length === 0 && step.exercise_type === 'fill_blank' && step.hint) {
+    // Fill-in-the-blank and quiz steps show hints only through the hint
+    // panel, so a step with just the plain hint gets it as the panel's one
+    // level. A code step shows its plain hint under the code.
+    const isCodeStep = !['fill_blank', 'quiz', 'multiple_choice'].includes(step.exercise_type)
+    if (progressiveHints.length === 0 && !isCodeStep && step.hint) {
       progressiveHints = [{
         level: 1,
         type: 'conceptual',
         title: 'Hint',
-        // The panel renders content as HTML; the hint is plain text.
-        content: step.hint.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+        content: step.hint,
+        plain: true,
         triggerTime: 60,
         triggerAttempts: 2
       }]
@@ -288,10 +291,13 @@ const StepBasedExercisePage = () => {
 
         return (
           <MultipleChoiceQuiz
+            // A new step starts with fresh answers and hints.
+            key={stepIndex}
             quizData={{
               ...quizData,
               title: step.title,
-              description: step.description
+              description: step.description,
+              progressiveHints
             }}
             onSubmit={(quizResult) => handleQuizSubmit(stepIndex, quizResult)}
             className="min-h-[400px]"
@@ -338,8 +344,13 @@ const StepBasedExercisePage = () => {
               </div>
             )}
 
-            {/* Hint (show below code or description) */}
-            {step.hint && (
+            {/* Hints (below code or description): the levelled ones if the step has them */}
+            {progressiveHints.length > 0 && (
+              <div className="mt-4">
+                <ProgressiveHintPanel key={stepIndex} exerciseData={{ progressiveHints }} />
+              </div>
+            )}
+            {progressiveHints.length === 0 && step.hint && (
               <div className="mt-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800">
                 <div className="flex items-start space-x-2">
                   <Lightbulb className="w-5 h-5 text-yellow-600 dark:text-yellow-400 mt-1" />
