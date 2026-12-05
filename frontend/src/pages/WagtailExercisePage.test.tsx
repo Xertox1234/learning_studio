@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import WagtailExercisePage from './WagtailExercisePage'
 
@@ -73,11 +73,31 @@ describe('WagtailExercisePage', () => {
     expect(screen.queryByTestId('playground')).toBeNull()
   })
 
+  const questions = [
+    { id: 1, question: 'Which makes a list?', options: ['[1]', '(1,)'], correct: 0, explanation: 'Brackets.' },
+  ]
+
   for (const exercise_type of ['multiple_choice', 'quiz']) {
-    it(`says a ${exercise_type} exercise cannot be shown`, async () => {
-      await show({ exercise_type, layout_type: 'fullscreen' })
-      expect(screen.getByRole('status').textContent).toContain('cannot be shown here yet')
-      expect(screen.queryByTestId('fill-blank')).toBeNull()
+    it(`asks the questions of a ${exercise_type} exercise and completes on a right answer`, async () => {
+      await show({ exercise_type, layout_type: 'fullscreen', quiz: { questions } })
+      expect(screen.getByText('Which makes a list?')).toBeTruthy()
+      expect(screen.queryByText('Completed!')).toBeNull()
+      fireEvent.click(screen.getByText('[1]'))
+      fireEvent.click(screen.getByRole('button', { name: /Submit/ }))
+      expect(screen.getByText('Completed!')).toBeTruthy()
     })
   }
+
+  it('does not complete a quiz on a wrong answer', async () => {
+    await show({ exercise_type: 'quiz', quiz: { questions } })
+    fireEvent.click(screen.getByText('(1,)'))
+    fireEvent.click(screen.getByRole('button', { name: /Submit/ }))
+    expect(screen.getByText(/Brackets\./)).toBeTruthy()
+    expect(screen.queryByText('Completed!')).toBeNull()
+  })
+
+  it('says so when a quiz has no questions', async () => {
+    await show({ exercise_type: 'quiz', quiz: { questions: [] } })
+    expect(screen.getByRole('status').textContent).toContain('no questions yet')
+  })
 })

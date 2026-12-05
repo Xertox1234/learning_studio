@@ -259,9 +259,58 @@ class WagtailRouteTests(TestCase):
         response = self.client.get('/api/v1/wagtail/exercises/practice/')
         self.assertEqual(response.status_code, 200)
 
-    def test_exercise_reply_has_no_question_data(self) -> None:
-        response = self.client.get('/api/v1/wagtail/exercises/sum-a-list/')
-        self.assertFalse(has_key(response.json(), 'question_data'))
+    def add_quiz_page(self, slug: str, question_data: Any, exercise_type: str = 'quiz') -> None:
+        self.root.add_child(instance=ExercisePage(
+            title=slug, slug=slug, description='d', exercise_type=exercise_type,
+            question_data=question_data, live=True,
+        ))
+
+    def quiz_questions(self, slug: str) -> Any:
+        return self.client.get(f'/api/v1/wagtail/exercises/{slug}/').json()['quiz']['questions']
+
+    def test_only_a_quiz_sends_its_question_data(self) -> None:
+        # A project page can hold question_data too; none of it is sent.
+        self.add_quiz_page('not-a-quiz', {'question': 'Q?', 'options': ['a', 'b'], 'correct_answer': 0},
+                           exercise_type='project')
+        for slug in ('sum-a-list', 'not-a-quiz'):
+            body = self.client.get(f'/api/v1/wagtail/exercises/{slug}/').json()
+            self.assertFalse(has_key(body, 'question_data'))
+            self.assertFalse(has_key(body, 'quiz'))
+
+    def test_quiz_reply_carries_one_stored_question(self) -> None:
+        # The shape create_sample_exercises wrote.
+        self.add_quiz_page('one-question', {
+            'question': 'Which makes a list?', 'options': ['[1]', '(1,)'],
+            'correct_answer': 0, 'explanation': 'Square brackets.',
+        }, exercise_type='multiple_choice')
+        self.assertEqual(self.quiz_questions('one-question'), [{
+            'id': 1, 'question': 'Which makes a list?', 'options': ['[1]', '(1,)'],
+            'correct': 0, 'explanation': 'Square brackets.',
+        }])
+        body = self.client.get('/api/v1/wagtail/exercises/one-question/').json()
+        self.assertFalse(has_key(body, 'question_data'))
+
+    def test_quiz_reply_carries_a_list_of_questions(self) -> None:
+        good = {'question': 'Q?', 'options': ['a', 2], 'correct': 1}
+        self.add_quiz_page('several', {'questions': [
+            good,
+            'not a question',
+            {'question': '', 'options': ['a', 'b'], 'correct': 0},
+            {'question': 'One option', 'options': ['a'], 'correct': 0},
+            {'question': 'Out of range', 'options': ['a', 'b'], 'correct': 2},
+            {'question': 'True is not a position', 'options': ['a', 'b'], 'correct': True},
+            {'question': 'No answer', 'options': ['a', 'b']},
+            good,
+        ]})
+        self.assertEqual(self.quiz_questions('several'), [
+            {'id': 1, 'question': 'Q?', 'options': ['a', '2'], 'correct': 1, 'explanation': ''},
+            {'id': 2, 'question': 'Q?', 'options': ['a', '2'], 'correct': 1, 'explanation': ''},
+        ])
+
+    def test_quiz_with_unusable_question_data_has_no_questions(self) -> None:
+        for number, stored in enumerate((None, 'text', 5, {'questions': 'text'}, [])):
+            self.add_quiz_page(f'unusable-{number}', stored)
+            self.assertEqual(self.quiz_questions(f'unusable-{number}'), [])
 
     def test_missing_pages_are_404(self) -> None:
         for path in (

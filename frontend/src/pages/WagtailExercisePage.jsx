@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { sanitizeHTML } from '../utils/sanitize'
 import FillInBlankExercise from '../components/code-editor/FillInBlankExercise'
+import MultipleChoiceQuiz from '../components/code-editor/MultipleChoiceQuiz'
 import EditableCodePlayground from '../components/code-editor/EditableCodePlayground'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
 import { 
@@ -92,6 +93,18 @@ const WagtailExercisePage = () => {
     }
   }
 
+  // Handle a checked quiz
+  const handleQuizSubmit = (quizResult) => {
+    if (quizResult.score === 100 && !completed) {
+      setCompleted(true)
+      setShowCelebration(true)
+
+      setTimeout(() => {
+        setShowCelebration(false)
+      }, 4000)
+    }
+  }
+
   // Handle validation results
   const handleValidation = (results, answers) => {
     console.log('Validation results:', results, answers)
@@ -167,11 +180,21 @@ const WagtailExercisePage = () => {
 
       case 'multiple_choice':
       case 'quiz':
-        // The API does not send the questions, because the stored data
-        // carries the answers.
-        body = (
+        // Checked in the browser; the exercise is complete when every answer is right.
+        body = exercise.quiz?.questions?.length > 0 ? (
+          <MultipleChoiceQuiz
+            key={exercise.slug}
+            quizData={{
+              questions: exercise.quiz.questions,
+              title: exercise.title,
+              progressiveHints: exercise.progressiveHints || []
+            }}
+            onSubmit={handleQuizSubmit}
+            className="min-h-[400px]"
+          />
+        ) : (
           <div className="p-6 text-slate-600 dark:text-slate-300" role="status">
-            <p>This exercise cannot be shown here yet.</p>
+            <p>This quiz has no questions yet.</p>
           </div>
         )
         break

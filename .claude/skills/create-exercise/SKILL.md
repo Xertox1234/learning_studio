@@ -18,7 +18,7 @@ What the React pages render decides this, not the list of choices on the model.
 | fill blanks in one piece of code | `"page_type": "exercise"` (an `ExercisePage`, type `fill_blank`) | `/exercises/<slug>` |
 | write or run code, answer a quiz, or work through several parts | `"page_type": "step_exercise"` (a `StepBasedExercisePage`) | `/step-exercises/<slug>` |
 
-`/exercises/<slug>` gives full support only to `fill_blank`. A `coding` page shows its starter code in an editor that runs it but checks nothing; a `project` page shows only its description; a `multiple_choice` or `quiz` page shows a notice, because its `question_data` is never sent. Put that content in a step exercise; one step is fine.
+`/exercises/<slug>` gives full support only to `fill_blank`. A `coding` page shows its starter code in an editor that runs it but checks nothing; a `project` page shows only its description; a `multiple_choice` or `quiz` page asks the questions in its `question_data`. This skill's script still creates only `fill_blank` pages of this kind, so put other content in a step exercise; one step is fine.
 
 ## Steps
 

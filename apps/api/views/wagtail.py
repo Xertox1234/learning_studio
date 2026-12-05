@@ -922,6 +922,44 @@ def exercises_list(request: Request) -> Response:
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+def _page_quiz(stored: Any) -> list[dict[str, Any]]:
+    """
+    An ExercisePage's question_data as the questions the quiz component reads.
+
+    The stored value is one question ({question, options, correct_answer}),
+    or {questions: [...]}, or a list of questions. A question that cannot be
+    asked (no text, fewer than two options, no valid right answer) is left out.
+    """
+    if isinstance(stored, dict):
+        stored = stored['questions'] if 'questions' in stored else [stored]
+    if not isinstance(stored, list):
+        return []
+    questions: list[dict[str, Any]] = []
+    for entry in stored:
+        if not isinstance(entry, dict):
+            continue
+        text = entry.get('question')
+        options = entry.get('options')
+        correct = entry.get('correct', entry.get('correct_answer'))
+        if not isinstance(text, str) or not text.strip():
+            continue
+        if not isinstance(options, list) or len(options) < 2:
+            continue
+        if isinstance(correct, bool) or not isinstance(correct, int):
+            continue
+        if not 0 <= correct < len(options):
+            continue
+        explanation = entry.get('explanation')
+        questions.append({
+            'id': len(questions) + 1,
+            'question': text,
+            'options': [str(option) for option in options],
+            'correct': correct,
+            'explanation': explanation if isinstance(explanation, str) else '',
+        })
+    return questions
+
+
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def exercise_detail(
@@ -1049,7 +1087,14 @@ def exercise_detail(
         else:
             course = None
 
+        # A quiz is checked in the browser, like a fill-in-the-blank, so its
+        # answers go with it. No other type sends anything from question_data.
+        quiz = {}
+        if exercise.exercise_type in ('multiple_choice', 'quiz'):
+            quiz = {'quiz': {'questions': _page_quiz(exercise.question_data)}}
+
         return Response({
+            **quiz,
             'id': exercise.id,
             'title': exercise.title,
             'slug': exercise.slug,
