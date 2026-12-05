@@ -3,6 +3,8 @@ Serializers for Python Learning Studio API.
 Handles serialization/deserialization of all model data.
 """
 
+from typing import Any
+
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -484,7 +486,8 @@ class ExerciseSerializer(serializers.ModelSerializer):
     exercise_type_id = serializers.IntegerField(write_only=True)
     programming_language_id = serializers.IntegerField(write_only=True)
 
-    test_cases = TestCaseSerializer(many=True, read_only=True)
+    # Only the test cases a learner may read; see get_test_cases.
+    test_cases = serializers.SerializerMethodField()
 
     # Annotated fields from ViewSet queryset (no database queries)
     submission_count = serializers.IntegerField(read_only=True)
@@ -497,9 +500,29 @@ class ExerciseSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Exercise
-        fields = '__all__'
+        # Named one by one, never '__all__': `solution_code` and
+        # `expected_output` are the answer and must not leave the server,
+        # and a field added to the model later stays private until it is
+        # listed here.
+        fields = [
+            'id', 'title', 'slug', 'description', 'instructions',
+            'lesson', 'lesson_id', 'exercise_type', 'exercise_type_id',
+            'programming_language', 'programming_language_id',
+            'difficulty_level', 'starter_code',
+            'estimated_time', 'points', 'is_published', 'order',
+            'ai_generated_hints', 'ai_common_mistakes', 'ai_learning_notes',
+            'execution_timeout', 'memory_limit', 'allow_imports',
+            'total_submissions', 'successful_submissions', 'average_attempts',
+            'created_at', 'updated_at',
+            'test_cases', 'submission_count', 'user_has_submitted',
+            'user_best_score', 'user_progress', 'success_rate',
+        ]
         read_only_fields = ['created_at', 'updated_at', 'total_submissions',
                            'successful_submissions', 'average_attempts']
+
+    def get_test_cases(self, obj: Exercise) -> list[dict[str, Any]]:
+        """Sample test cases only; hidden ones hold the answers."""
+        return TestCaseSerializer(obj.test_cases.shown_to_learners(), many=True).data
 
     def get_user_progress(self, obj):
         """Legacy method - prefer using annotated fields (user_has_submitted, user_best_score)."""

@@ -103,7 +103,7 @@ class ExerciseViewSet(viewsets.ReadOnlyModelViewSet):
     def test_cases(self, request: Request, pk: Optional[int] = None) -> Response:
         """Get sample test cases for exercise."""
         exercise: Exercise = self.get_object()
-        test_cases: QuerySet[TestCase] = exercise.test_cases.filter(is_sample=True)
+        test_cases: QuerySet[TestCase] = exercise.test_cases.shown_to_learners()
         serializer: TestCaseSerializer = TestCaseSerializer(test_cases, many=True)
         return Response(serializer.data)
 
@@ -166,7 +166,7 @@ class SubmissionViewSet(RateLimitMixin, viewsets.ModelViewSet):
 
 class TestCaseViewSet(viewsets.ReadOnlyModelViewSet):
     """ViewSet for TestCase model."""
-    queryset = TestCase.objects.filter(is_sample=True)
+    queryset = TestCase.objects.shown_to_learners()
     serializer_class = TestCaseSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
