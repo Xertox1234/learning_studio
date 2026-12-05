@@ -153,3 +153,12 @@ class EvaluationRunsInDockerOnlyTests(TestCase):
                     response = self.evaluate({'language': 'python', 'test_cases': test_cases})
                     self.assertEqual(response.status_code, 400)
         get_executor.assert_not_called()
+
+    def test_odd_timeouts_are_clamped(self) -> None:
+        from apps.learning.code_execution import _clamped_timeout
+        for value, expected in (
+            (float('inf'), 10), (float('-inf'), 1), (float('nan'), 10),
+            (0, 1), (3.9, 3), (True, 10), ('5', 10), (None, 10),
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(_clamped_timeout(value), expected)

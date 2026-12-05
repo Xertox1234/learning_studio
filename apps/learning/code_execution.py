@@ -51,9 +51,10 @@ class TestResult:
 
 def _clamped_timeout(value: Any) -> int:
     """A test case's timeout in seconds, kept between 1 and the maximum."""
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return 10
-    return max(1, min(int(value), MAX_TEST_CASE_TIMEOUT))
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:
+        return 10   # not a number, or NaN
+    # Clamp before int(): int() of a float infinity raises.
+    return int(max(1, min(value, MAX_TEST_CASE_TIMEOUT)))
 
 
 class CodeExecutor:
