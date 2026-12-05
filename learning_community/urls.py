@@ -28,7 +28,7 @@ from apps.learning.views import execute_code_view
 #     enroll_course, submit_exercise, code_playground_view, test_exercise_interface_view
 # )
 # from apps.users.views import dashboard_view
-from apps.frontend.views import react_login_view, react_register_view
+from apps.frontend.views import forum_home_view, react_login_view, react_register_view
 
 urlpatterns = [
     # Django Admin (moved to different URL)
@@ -82,6 +82,10 @@ urlpatterns = [
     # React frontend for modern UI (specific routes)
     path('frontend/', include('apps.frontend.urls')),
     
+    # The React forum. Above the Wagtail catch-all because the forum package's
+    # index page has this address too.
+    path('forum/', forum_home_view, name='forum_home'),
+
     # Wagtail pages (catch-all - must be last)
     path('', include('wagtail.urls')),
 ]
