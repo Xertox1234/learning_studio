@@ -321,10 +321,11 @@ const StepBasedExercisePage = () => {
             {hasCode && (
               <div>
                 <RunButtonCodeEditor
+                  key={stepIndex}
                   code={step.template}
                   language="python"
                   mockOutput=""
-                  aiExplanation={step.hint || ''}
+                  aiExplanation={progressiveHints.length === 0 ? step.hint || '' : ''}
                   className="min-h-[300px]"
                 />
 
@@ -354,7 +355,7 @@ const StepBasedExercisePage = () => {
               <div className="mt-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800">
                 <div className="flex items-start space-x-2">
                   <Lightbulb className="w-5 h-5 text-yellow-600 dark:text-yellow-400 mt-1" />
-                  <p className="text-sm text-yellow-700 dark:text-yellow-300">{step.hint}</p>
+                  <p className="text-sm text-yellow-700 dark:text-yellow-300 whitespace-pre-line">{step.hint}</p>
                 </div>
               </div>
             )}

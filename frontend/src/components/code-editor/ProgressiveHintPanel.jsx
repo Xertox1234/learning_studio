@@ -240,7 +240,7 @@ const ProgressiveHintPanel = ({
       )}
 
       {/* Auto-hint indicator */}
-      {!autoHintTriggered && progressiveHints[0] && (
+      {!autoHintTriggered && hintsRevealed.length === 0 && progressiveHints[0] && (
         <div className="mt-3 text-xs text-center text-gray-500 dark:text-gray-400">
           {timeSpent < progressiveHints[0].triggerTime ? (
             <>Automatic hint in {progressiveHints[0].triggerTime - timeSpent} seconds</>
