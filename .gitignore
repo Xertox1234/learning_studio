@@ -13,8 +13,10 @@ __pycache__/
 .env.local
 .env.*.local
 
-# Claude configuration
-.claude/
+# Claude configuration: shared, except per-machine files
+.claude/settings.local.json
+.claude/.cc-writes/
+.claude/worktrees/
 
 # Database
 *.sqlite3
