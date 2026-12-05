@@ -12,7 +12,9 @@ from .docker_executor import get_code_executor
 logger = logging.getLogger(__name__)
 
 # Limits on what one evaluation may ask for. The test cases come from the
-# request body on the evaluation endpoint, so they are not trusted.
+# request body on the evaluation endpoint, so they are not trusted; the
+# endpoint refuses more than MAX_TEST_CASES. Nothing is cut short here: a
+# grade over only some of the cases would be wrong.
 # Cases run one after another inside the request, so the worst case is the
 # product of the two: 100 seconds.
 MAX_TEST_CASE_TIMEOUT = 10
@@ -124,7 +126,7 @@ class CodeExecutor:
         """Run multiple test cases against code."""
         results = []
         
-        for test_case in test_cases[:MAX_TEST_CASES]:
+        for test_case in test_cases:
             test_name = test_case.get('name', f'Test {len(results) + 1}')
             test_input = test_case.get('input', [])
             expected_output = test_case.get('expected', '').strip()

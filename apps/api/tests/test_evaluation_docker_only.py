@@ -99,10 +99,22 @@ class EvaluationRunsInDockerOnlyTests(TestCase):
         executor.execute_code.return_value = {
             'success': True, 'stdout': '1\n', 'stderr': '', 'execution_time': 0.01,
         }
-        cases = [{'name': f't{n}', 'input': '1', 'expected': '1', 'timeout': 100000} for n in range(200)]
+
+        def cases(count: int) -> list[dict[str, Any]]:
+            return [
+                {'name': f't{n}', 'input': '1', 'expected': '1', 'timeout': 100000}
+                for n in range(count)
+            ]
+
         with patch(GET_EXECUTOR, return_value=executor):
-            response = self.evaluate({'language': 'python', 'test_cases': cases})
+            # Too many cases are refused outright, never cut short.
+            response = self.evaluate({'language': 'python', 'test_cases': cases(11)})
+            self.assertEqual(response.status_code, 400)
+            executor.execute_code.assert_not_called()
+
+            response = self.evaluate({'language': 'python', 'test_cases': cases(10)})
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['total_tests'], 10)
         self.assertEqual(executor.execute_code.call_count, 10)
         for call in executor.execute_code.call_args_list:
             self.assertLessEqual(call.kwargs['time_limit'], 10)
