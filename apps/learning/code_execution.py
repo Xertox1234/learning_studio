@@ -13,8 +13,10 @@ logger = logging.getLogger(__name__)
 
 # Limits on what one evaluation may ask for. The test cases come from the
 # request body on the evaluation endpoint, so they are not trusted.
-MAX_TEST_CASE_TIMEOUT = 30
-MAX_TEST_CASES = 20
+# Cases run one after another inside the request, so the worst case is the
+# product of the two: 100 seconds.
+MAX_TEST_CASE_TIMEOUT = 10
+MAX_TEST_CASES = 10
 
 
 class ExecutionUnavailable(Exception):
@@ -96,6 +98,12 @@ class CodeExecutor:
             # as the learner's wrong answer.
             logger.exception("Docker executor failed; the code was not run")
             raise ExecutionUnavailable("Code execution is not available right now.") from exc
+
+        # The executor reports its own failures (daemon down, image not
+        # built) as a result marked 'system', not as an exception.
+        if result.get('error_type') == 'system':
+            logger.error("Docker executor reported a system error; the code was not run")
+            raise ExecutionUnavailable("Code execution is not available right now.")
 
         return ExecutionResult(
             success=result.get('success', False),

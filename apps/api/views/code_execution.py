@@ -539,6 +539,15 @@ class ExerciseEvaluationView(APIView):
                 'error': 'Code too long (max 10,000 characters)'
             }, status=status.HTTP_400_BAD_REQUEST)
 
+        test_cases = exercise_data.get('test_cases', [])
+        if not isinstance(test_cases, list) or not all(
+            isinstance(case, dict) and isinstance(case.get('expected', ''), str)
+            for case in test_cases
+        ):
+            return Response({
+                'error': 'Test cases must be a list of objects with a text "expected" value'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
         try:
             result = exercise_evaluator.evaluate_submission(code, exercise_data)
             return Response(result)

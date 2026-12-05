@@ -103,9 +103,9 @@ class EvaluationRunsInDockerOnlyTests(TestCase):
         with patch(GET_EXECUTOR, return_value=executor):
             response = self.evaluate({'language': 'python', 'test_cases': cases})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(executor.execute_code.call_count, 20)
+        self.assertEqual(executor.execute_code.call_count, 10)
         for call in executor.execute_code.call_args_list:
-            self.assertLessEqual(call.kwargs['time_limit'], 30)
+            self.assertLessEqual(call.kwargs['time_limit'], 10)
             self.assertFalse(call.kwargs['use_cache'])
 
     def test_code_that_is_too_long_is_rejected(self) -> None:
@@ -116,4 +116,28 @@ class EvaluationRunsInDockerOnlyTests(TestCase):
                 format='json',
             )
         self.assertEqual(response.status_code, 400)
+        get_executor.assert_not_called()
+
+    def test_executor_reporting_a_system_error_is_a_503(self) -> None:
+        """The real executor returns this for a stopped daemon; it does not raise."""
+        executor = MagicMock(spec=['execute_code'])
+        executor.execute_code.return_value = {
+            'success': False, 'error_type': 'system', 'error': 'Failed to prepare execution environment',
+        }
+        with patch(GET_EXECUTOR, return_value=executor):
+            for exercise_data in (
+                {'language': 'python'},
+                {'language': 'python', 'test_cases': [{'name': 't', 'input': '1', 'expected': '1'}]},
+            ):
+                with self.subTest(exercise_data=exercise_data):
+                    response = self.evaluate(exercise_data)
+                    self.assertEqual(response.status_code, 503)
+                    self.assertNotIn('status', response.json())
+
+    def test_malformed_test_cases_are_rejected(self) -> None:
+        with patch(GET_EXECUTOR) as get_executor:
+            for test_cases in ({'a': 1}, ['text'], [{'expected': 5}]):
+                with self.subTest(test_cases=test_cases):
+                    response = self.evaluate({'language': 'python', 'test_cases': test_cases})
+                    self.assertEqual(response.status_code, 400)
         get_executor.assert_not_called()
