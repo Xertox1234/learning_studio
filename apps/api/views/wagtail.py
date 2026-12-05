@@ -2,7 +2,8 @@
 Wagtail CMS views for blog posts, courses, lessons, and homepage content.
 """
 
-from typing import Optional
+import json
+from typing import Any, Optional
 
 from django.http import Http404
 from django.shortcuts import get_object_or_404
@@ -963,7 +964,6 @@ def exercise_detail(
                 progressive_hints = exercise.progressive_hints
             elif isinstance(exercise.progressive_hints, str):
                 try:
-                    import json
                     progressive_hints = json.loads(exercise.progressive_hints)
                 except (ValueError, json.JSONDecodeError):
                     progressive_hints = []
@@ -975,7 +975,6 @@ def exercise_detail(
                 solutions = exercise.solutions
             elif isinstance(exercise.solutions, str):
                 try:
-                    import json
                     solutions = json.loads(exercise.solutions)
                 except (ValueError, json.JSONDecodeError):
                     solutions = {}
@@ -987,7 +986,6 @@ def exercise_detail(
                 alternative_solutions = exercise.alternative_solutions
             elif isinstance(exercise.alternative_solutions, str):
                 try:
-                    import json
                     alternative_solutions = json.loads(exercise.alternative_solutions)
                 except (ValueError, json.JSONDecodeError):
                     alternative_solutions = {}
@@ -1101,6 +1099,52 @@ def exercise_detail(
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+# Hint types the seed commands wrote, under the names the hint panel knows.
+_HINT_TYPE_NAMES = {'near_solution': 'near-solution', 'syntax': 'structure'}
+
+
+def _whole_number(value: Any, least: int, default: int) -> int:
+    """value if it is a whole number of at least `least`, else the default."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        return default
+    return max(value, least)
+
+
+def _step_hints(stored: Any) -> list[dict[str, Any]]:
+    """
+    A step's progressive hints in the shape ProgressiveHintPanel.jsx needs.
+
+    They are typed by hand as JSON text, so only what the panel can show is
+    kept: objects with text, levelled 1, 2, 3 in order. A first hint with
+    triggerAttempts 0 would open as the page loads, so the least is 1.
+    """
+    if isinstance(stored, str):
+        try:
+            stored = json.loads(stored or '[]')
+        except ValueError:
+            return []
+    if not isinstance(stored, list):
+        return []
+    hints: list[dict[str, Any]] = []
+    for entry in stored:
+        if not isinstance(entry, dict):
+            continue
+        content = entry.get('content')
+        if not isinstance(content, str) or not content.strip():
+            continue
+        hint_type = str(entry.get('type') or 'conceptual')
+        title = entry.get('title')
+        hints.append({
+            'level': len(hints) + 1,
+            'type': _HINT_TYPE_NAMES.get(hint_type, hint_type),
+            'title': title if isinstance(title, str) and title else 'Hint',
+            'content': content,
+            'triggerTime': _whole_number(entry.get('triggerTime'), 1, 60),
+            'triggerAttempts': _whole_number(entry.get('triggerAttempts'), 1, 2),
+        })
+    return hints
+
+
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
@@ -1135,13 +1179,16 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
                     solutions_text = block.value.get('solutions', '')
                     if solutions_text:
                         try:
-                            import json
                             step_data['solutions'] = json.loads(solutions_text)
                         except (ValueError, json.JSONDecodeError):
                             step_data['solutions'] = {}
                     else:
                         step_data['solutions'] = {}
-                    
+
+                    step_data['progressive_hints'] = _step_hints(
+                        block.value.get('progressive_hints')
+                    )
+
                     steps.append(step_data)
         
         # Sort steps by step_number

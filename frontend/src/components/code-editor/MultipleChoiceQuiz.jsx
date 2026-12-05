@@ -255,7 +255,7 @@ const MultipleChoiceQuiz = ({
       </div>
 
       {/* Progressive Hints for Quiz */}
-      {quizData?.progressiveHints && (
+      {quizData?.progressiveHints?.length > 0 && (
         <ProgressiveHintPanel
           exerciseData={quizData}
           currentAnswers={selectedAnswers}

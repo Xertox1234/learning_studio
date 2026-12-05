@@ -13,23 +13,24 @@ const ProgressiveHintPanel = ({
   const [hintsRevealed, setHintsRevealed] = useState([])
   const [autoHintTriggered, setAutoHintTriggered] = useState(false)
   const [timeSpent, setTimeSpent] = useState(0)
+  // A caller that keeps no clock of its own is timed from when the panel appears.
+  const [mountTime] = useState(() => Date.now())
+  const startedAt = startTime ?? mountTime
 
   // Internal timer for tracking time (doesn't affect parent component)
   useEffect(() => {
-    if (!startTime) return
-
     // Calculate initial elapsed time
-    const initialElapsed = Math.floor((Date.now() - startTime) / 1000)
+    const initialElapsed = Math.floor((Date.now() - startedAt) / 1000)
     setTimeSpent(initialElapsed)
 
     // Update every second
     const timer = setInterval(() => {
-      const newElapsed = Math.floor((Date.now() - startTime) / 1000)
+      const newElapsed = Math.floor((Date.now() - startedAt) / 1000)
       setTimeSpent(newElapsed)
     }, 1000)
 
     return () => clearInterval(timer)
-  }, [startTime])
+  }, [startedAt])
 
   // Progressive hint structure - each exercise should define these levels
   const getProgressiveHints = () => {
@@ -188,10 +189,17 @@ const ProgressiveHintPanel = ({
                       Level {hint.level}
                     </span>
                   </div>
-                  <div
-                    className="text-sm text-gray-700 dark:text-gray-300 prose prose-sm dark:prose-invert max-w-none"
-                    dangerouslySetInnerHTML={{ __html: sanitizeHTML(hint.content, { mode: 'rich' }) }}
-                  />
+                  {hint.plain ? (
+                    // Plain text: shown as written, line breaks kept.
+                    <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line">
+                      {hint.content}
+                    </p>
+                  ) : (
+                    <div
+                      className="text-sm text-gray-700 dark:text-gray-300 prose prose-sm dark:prose-invert max-w-none"
+                      dangerouslySetInnerHTML={{ __html: sanitizeHTML(hint.content, { mode: 'rich' }) }}
+                    />
+                  )}
                   
                   {/* Show solution for level 5 */}
                   {hint.level === 5 && exerciseData?.solutions && (
@@ -232,7 +240,7 @@ const ProgressiveHintPanel = ({
       )}
 
       {/* Auto-hint indicator */}
-      {!autoHintTriggered && progressiveHints[0] && (
+      {!autoHintTriggered && hintsRevealed.length === 0 && progressiveHints[0] && (
         <div className="mt-3 text-xs text-center text-gray-500 dark:text-gray-400">
           {timeSpent < progressiveHints[0].triggerTime ? (
             <>Automatic hint in {progressiveHints[0].triggerTime - timeSpent} seconds</>

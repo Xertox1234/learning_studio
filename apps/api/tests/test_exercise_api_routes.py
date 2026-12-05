@@ -7,6 +7,7 @@ Until these were repaired every one of them answered 500, which hid what
 they would have sent.
 """
 
+import json
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
@@ -28,7 +29,13 @@ from apps.api.tests.test_exercise_answers_hidden import (
     has_key,
 )
 from apps.api.tests.test_exercise_submission_endpoint import make_exercise
-from apps.blog.models import CoursePage, ExercisePage, LessonPage, SkillLevel
+from apps.blog.models import (
+    CoursePage,
+    ExercisePage,
+    LessonPage,
+    SkillLevel,
+    StepBasedExercisePage,
+)
 from apps.learning.exercise_models import ExerciseHint, StudentProgress, Submission
 from apps.learning.exercise_models import TestCase as ExerciseTestCase
 
@@ -174,7 +181,58 @@ class WagtailRouteTests(TestCase):
                 title=title, slug='practice', description='d', exercise_type='coding',
                 starter_code='pass', live=True,
             ))
+        self.root = root
         self.client = APIClient()
+
+    def add_step_page(self, slug: str, progressive_hints: str) -> None:
+        self.root.add_child(instance=StepBasedExercisePage(
+            title=slug, slug=slug, live=True,
+            exercise_steps=[('exercise_step', {
+                'step_number': 1, 'title': 'Append', 'description': '<p>Fill it in.</p>',
+                'exercise_type': 'fill_blank', 'template': 'items.{{BLANK_1}}(1)',
+                'solutions': '{"1": "append"}', 'points': 10, 'success_message': 'Done',
+                'hint': 'One word.', 'progressive_hints': progressive_hints,
+            })],
+        ))
+
+    def test_step_reply_carries_the_steps_progressive_hints(self) -> None:
+        hints = [{
+            'level': 1, 'type': 'conceptual', 'title': 'Think', 'content': 'Add to the end.',
+            'triggerTime': 30, 'triggerAttempts': 2,
+        }]
+        self.add_step_page('with-hints', json.dumps(hints))
+        step = self.client.get('/api/v1/wagtail/step-exercises/with-hints/').json()['steps'][0]
+        self.assertEqual(step['progressive_hints'], hints)
+        self.assertEqual(step['hint'], 'One word.')
+
+    def test_step_hints_that_are_not_a_list_of_objects_are_left_out(self) -> None:
+        stored_values = ('', 'not json', '{"level": 1}', '[1, "two"]', 'null', '[{"title": "todo"}]')
+        for position, stored in enumerate(stored_values):
+            with self.subTest(stored=stored):
+                self.add_step_page(f'bad-hints-{position}', stored)
+                response = self.client.get(f'/api/v1/wagtail/step-exercises/bad-hints-{position}/')
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()['steps'][0]['progressive_hints'], [])
+
+    def test_step_hints_come_out_in_the_shape_the_panel_needs(self) -> None:
+        self.add_step_page('rough-hints', json.dumps([
+            {'level': '1', 'type': 'near_solution', 'content': 'First.', 'triggerAttempts': 0},
+            'stray',
+            {'level': 7, 'title': 'Last', 'content': 'Second.', 'triggerTime': 90, 'triggerAttempts': 3},
+        ]))
+        step = self.client.get('/api/v1/wagtail/step-exercises/rough-hints/').json()['steps'][0]
+        self.assertEqual(step['progressive_hints'], [
+            {'level': 1, 'type': 'near-solution', 'title': 'Hint', 'content': 'First.',
+             'triggerTime': 60, 'triggerAttempts': 1},
+            {'level': 2, 'type': 'conceptual', 'title': 'Last', 'content': 'Second.',
+             'triggerTime': 90, 'triggerAttempts': 3},
+        ])
+
+    def test_step_hints_stored_as_a_list_are_read(self) -> None:
+        from apps.api.views.wagtail import _step_hints
+        self.assertEqual(len(_step_hints([{'content': 'c'}])), 1)
+        self.assertEqual(_step_hints(None), [])
+        self.assertEqual(_step_hints('[{"content": "c", "triggerTime": NaN}]')[0]['triggerTime'], 60)
 
     def test_nested_exercise_address(self) -> None:
         nested = '/api/v1/learning/courses/{}/lessons/{}/exercises/{}/'

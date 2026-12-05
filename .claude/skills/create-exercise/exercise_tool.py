@@ -237,12 +237,13 @@ def check_step_exercise(report: Report, spec: dict[str, Any]) -> None:
             continue
         if not is_int(step.get('points', 10)) or step.get('points', 10) < 0:
             report.error(here, '"points" must be a whole number, 0 or more')
-        if 'progressive_hints' in step or 'alternative_solutions' in step:
+        if 'alternative_solutions' in step:
             report.error(
                 here,
-                'steps take one "hint" string. The step API returns neither progressive_hints '
-                'nor alternative_solutions, so they would never reach the page.',
+                'the step API does not return alternative_solutions, so they would never reach the page',
             )
+        if step.get('progressive_hints'):
+            check_hints(report, here, step['progressive_hints'])
         if step_type == 'fill_blank':
             check_fill_blank(report, here, step.get('template'), step.get('solutions'), None, 'python')
         elif step_type in ('multiple_choice', 'quiz'):
@@ -287,7 +288,10 @@ def step_blocks(spec: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
             'points': step.get('points', 10),
             'success_message': step.get('success_message', "Great job! You've completed this step."),
             'hint': step.get('hint', ''),
-            'progressive_hints': '',
+            # JSON text, like solutions.
+            'progressive_hints': (
+                json.dumps(step['progressive_hints']) if step.get('progressive_hints') else ''
+            ),
         }))
     return blocks
 
