@@ -192,6 +192,10 @@ class WagtailRouteTests(TestCase):
         self.assertEqual(
             self.client.get(nested.format('other-course', 'a-lesson', 'practice')).status_code, 404
         )
+        # Nor does a lesson that does not exist in the course.
+        self.assertEqual(
+            self.client.get(nested.format('a-course', 'no-lesson', 'practice')).status_code, 404
+        )
 
     def test_flat_address_with_a_shared_slug_still_answers(self) -> None:
         response = self.client.get('/api/v1/wagtail/exercises/practice/')

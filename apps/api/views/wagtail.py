@@ -933,8 +933,7 @@ def exercise_detail(
     Get detailed information about a specific exercise.
 
     The nested course/lesson address passes its two slugs as well; the
-    exercise must then sit under that course, and under that lesson unless
-    it is a direct child of the course.
+    exercise must then be a child of that lesson in that course.
     """
     try:
         from apps.blog.models import ExercisePage
@@ -947,11 +946,10 @@ def exercise_detail(
         if course_slug is not None:
             from apps.blog.models import CoursePage, LessonPage
             course = get_object_or_404(CoursePage.objects.live().public(), slug=course_slug)
-            lesson = LessonPage.objects.live().public().child_of(course).filter(
-                slug=lesson_slug
-            ).first()
-            # An exercise sits under a lesson or straight under a course.
-            exercises = exercises.child_of(lesson if lesson else course)
+            lesson = get_object_or_404(
+                LessonPage.objects.live().public().child_of(course), slug=lesson_slug
+            )
+            exercises = exercises.child_of(lesson)
         # Slugs are unique among siblings only; take the first in tree order
         # instead of failing when two pages share one.
         exercise = exercises.order_by('path').first()
