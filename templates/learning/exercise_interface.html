@@ -184,7 +184,6 @@
     "language": "{{ exercise.programming_language.name|default:'Python' }}",
     "functionName": "{{ exercise.function_name|default:'solution'|escapejs }}",
     "starterCode": "{{ exercise.starter_code|escapejs }}",
-    "solution": "{{ exercise.solution_code|escapejs }}",
     "hint": "{{ exercise.hint|escapejs }}",
     "sampleTests": [
         {% for test in exercise.test_cases.all %}

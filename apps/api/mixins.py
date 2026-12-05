@@ -2,44 +2,40 @@
 Common mixins and utilities for API views.
 """
 
+from typing import Any
+
 from django.conf import settings
 from django.http import JsonResponse
-from django.utils.decorators import method_decorator
-from django_ratelimit.decorators import ratelimit
 from rest_framework import status
+from rest_framework.request import Request
+from rest_framework.throttling import SimpleRateThrottle
 
 
-def get_client_ip(request):
-    """Get the client's IP address from the request."""
-    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-    if x_forwarded_for:
-        ip = x_forwarded_for.split(',')[0]
-    else:
-        ip = request.META.get('REMOTE_ADDR')
-    return ip
+class ApiCallsThrottle(SimpleRateThrottle):
+    """
+    The general API limit (RATE_LIMIT_SETTINGS['API_CALLS']), per user, or
+    per client address for a visitor.
 
+    A DRF throttle runs after authentication, so a user signed in by JWT is
+    counted as that user; and `get_ident` reads the client address through
+    NUM_PROXIES, so a made-up X-Forwarded-For does not give a fresh bucket.
+    """
+    scope = 'api_calls'
 
-def get_user_or_ip(request):
-    """Get user ID if authenticated, otherwise use IP address for rate limiting."""
-    if request.user.is_authenticated:
-        return f"user_{request.user.id}"
-    return f"ip_{get_client_ip(request)}"
+    def get_rate(self) -> str:
+        return settings.RATE_LIMIT_SETTINGS['API_CALLS']
+
+    def get_cache_key(self, request: Request, view: Any) -> str:
+        if request.user and request.user.is_authenticated:
+            ident = f'user_{request.user.pk}'
+        else:
+            ident = f'ip_{self.get_ident(request)}'
+        return self.cache_format % {'scope': self.scope, 'ident': ident}
 
 
 class RateLimitMixin:
-    """
-    Mixin to add rate limiting to ViewSets.
-    Apply different rate limits based on action type.
-    """
-    
-    @method_decorator(ratelimit(
-        key=get_user_or_ip, 
-        rate=settings.RATE_LIMIT_SETTINGS['API_CALLS'], 
-        method=['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], 
-        block=True
-    ))
-    def dispatch(self, request, *args, **kwargs):
-        return super().dispatch(request, *args, **kwargs)
+    """Applies the general API limit to a viewset."""
+    throttle_classes = [ApiCallsThrottle]
 
 
 RATE_LIMIT_BODY = {
