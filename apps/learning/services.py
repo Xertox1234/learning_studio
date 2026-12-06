@@ -4,10 +4,12 @@ This module integrates with Wagtail AI to provide programming education assistan
 """
 
 import logging
-from typing import Optional, Dict, Any
+from typing import Any, Callable, Dict, Optional, TypeVar
 from django.conf import settings
 
 logger = logging.getLogger(__name__)
+
+T = TypeVar('T')
 
 # What every AI call returns when no backend is configured or the call fails.
 AI_UNAVAILABLE = 'The AI assistant is not available right now.'
@@ -45,7 +47,7 @@ class LearningContentAI:
             print(f"Error getting AI backend: {e}")
             return None
     
-    def _safe_ai_call(self, func, *args, **kwargs):
+    def _safe_ai_call(self, func: Callable[..., T], *args: Any, **kwargs: Any) -> T | str:
         """Safely call AI function with error handling."""
         if not self.ai_available:
             return AI_UNAVAILABLE
@@ -173,8 +175,11 @@ class LearningContentAI:
         
         return self._safe_ai_call(_call)
     
-    def create_exercise_from_concept(self, concept: str, difficulty: str = "beginner") -> Dict[str, str]:
-        """Create a complete coding exercise from a programming concept."""
+    def create_exercise_from_concept(self, concept: str, difficulty: str = "beginner") -> Dict[str, str] | str:
+        """Create a complete coding exercise from a programming concept.
+
+        Returns the exercise as a dict, or the AI_UNAVAILABLE text.
+        """
         def _call():
             backend = self._get_backend()
             if not backend:
@@ -310,7 +315,7 @@ class LearningContentAI:
         
         return self._safe_ai_call(_call)
 
-    def contextual_chat_response(self, user_message: str, exercise_context: dict = None, student_code: str = "", conversation_history: list = None) -> str:
+    def contextual_chat_response(self, user_message: str, exercise_context: Optional[dict] = None, student_code: str = "", conversation_history: Optional[list] = None) -> str:
         """Generate contextual AI chat responses for the floating assistant."""
         def _call():
             backend = self._get_backend()
@@ -383,7 +388,7 @@ Make it engaging and show the practical value of learning this concept."""
         
         return self._safe_ai_call(_call)
 
-    def analyze_student_struggle(self, exercise_data: dict, time_spent: int, wrong_attempts: int, code_attempts: list = None) -> str:
+    def analyze_student_struggle(self, exercise_data: dict, time_spent: int, wrong_attempts: int, code_attempts: Optional[list] = None) -> str:
         """Analyze student struggle patterns and provide targeted assistance."""
         def _call():
             backend = self._get_backend()

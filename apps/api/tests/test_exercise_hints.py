@@ -69,7 +69,8 @@ class ExerciseHintTests(TestCase):
         )
 
     def read_hint(self) -> dict[str, Any]:
-        return self.client.get(f'/api/v1/hints/{self.hint.pk}/').json()
+        data: dict[str, Any] = self.client.get(f'/api/v1/hints/{self.hint.pk}/').json()
+        return data
 
     def assert_locked(self) -> None:
         for path in self.hint_paths():

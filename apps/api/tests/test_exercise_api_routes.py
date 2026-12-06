@@ -158,11 +158,12 @@ class WagtailRouteTests(TestCase):
         )
 
         def course(slug: str) -> CoursePage:
-            return root.add_child(instance=CoursePage(
+            page: CoursePage = root.add_child(instance=CoursePage(
                 title=slug, slug=slug, course_code=slug[:8], short_description='s',
                 detailed_description='d', difficulty_level='beginner', estimated_duration=1,
                 is_free=True, instructor=owner, skill_level=skill, live=True,
             ))
+            return page
 
         a_course = course('a-course')
         course('other-course')
@@ -325,7 +326,8 @@ class WagtailRouteTests(TestCase):
                          [(1, 'Think.', 1)])
 
     def test_quiz_with_unusable_question_data_has_no_questions(self) -> None:
-        for number, stored in enumerate((None, 'text', 5, {'questions': 'text'}, [])):
+        unusable: tuple[Any, ...] = (None, 'text', 5, {'questions': 'text'}, [])
+        for number, stored in enumerate(unusable):
             self.add_quiz_page(f'unusable-{number}', stored)
             self.assertEqual(self.quiz_questions(f'unusable-{number}'), [])
 

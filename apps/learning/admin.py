@@ -23,16 +23,16 @@ class CategoryAdmin(admin.ModelAdmin):
     prepopulated_fields = {'slug': ('name',)}
     ordering = ['order', 'name']
     
+    @admin.display(description='Courses')
     def course_count(self, obj):
         return obj.courses.count()
-    course_count.short_description = 'Courses'
     
+    @admin.display(description='Color')
     def color_preview(self, obj):
         return format_html(
             '<div style="width: 20px; height: 20px; background-color: {}; border: 1px solid #ccc;"></div>',
             obj.color
         )
-    color_preview.short_description = 'Color'
 
 
 class LessonInline(admin.TabularInline):
@@ -88,21 +88,21 @@ class CourseAdmin(admin.ModelAdmin):
     
     actions = ['publish_courses', 'unpublish_courses', 'update_statistics']
     
+    @admin.action(description="Publish selected courses")
     def publish_courses(self, request, queryset):
         updated = queryset.update(is_published=True)
         self.message_user(request, f'{updated} courses published.')
-    publish_courses.short_description = "Publish selected courses"
     
+    @admin.action(description="Unpublish selected courses")
     def unpublish_courses(self, request, queryset):
         updated = queryset.update(is_published=False)
         self.message_user(request, f'{updated} courses unpublished.')
-    unpublish_courses.short_description = "Unpublish selected courses"
     
+    @admin.action(description="Update course statistics")
     def update_statistics(self, request, queryset):
         for course in queryset:
             course.update_statistics()
         self.message_user(request, f'Statistics updated for {queryset.count()} courses.')
-    update_statistics.short_description = "Update course statistics"
 
 
 @admin.register(Lesson)
@@ -145,6 +145,7 @@ class LessonAdmin(admin.ModelAdmin):
     def get_queryset(self, request):
         return super().get_queryset(request).select_related('course')
     
+    @admin.action(description="Convert to structured content")
     def convert_to_structured_content(self, request, queryset):
         """Convert selected lessons to use structured content."""
         converted = 0
@@ -155,19 +156,18 @@ class LessonAdmin(admin.ModelAdmin):
                 converted += 1
         
         self.message_user(request, f'{converted} lessons converted to structured content.')
-    convert_to_structured_content.short_description = "Convert to structured content"
     
+    @admin.action(description="Enable structured content")
     def enable_structured_content(self, request, queryset):
         """Enable structured content for selected lessons."""
         updated = queryset.update(enable_structured_content=True, content_format='structured')
         self.message_user(request, f'{updated} lessons enabled for structured content.')
-    enable_structured_content.short_description = "Enable structured content"
     
+    @admin.action(description="Disable structured content")
     def disable_structured_content(self, request, queryset):
         """Disable structured content for selected lessons."""
         updated = queryset.update(enable_structured_content=False, content_format='plain')
         self.message_user(request, f'{updated} lessons disabled for structured content.')
-    disable_structured_content.short_description = "Disable structured content"
 
 
 @admin.register(CourseEnrollment)
@@ -195,11 +195,11 @@ class CourseEnrollmentAdmin(admin.ModelAdmin):
     
     actions = ['update_progress']
     
+    @admin.action(description="Update enrollment progress")
     def update_progress(self, request, queryset):
         for enrollment in queryset:
             enrollment.update_progress()
         self.message_user(request, f'Progress updated for {queryset.count()} enrollments.')
-    update_progress.short_description = "Update enrollment progress"
 
 
 @admin.register(UserProgress)
@@ -264,9 +264,9 @@ class LearningPathAdmin(admin.ModelAdmin):
         }),
     )
     
+    @admin.display(description='Courses')
     def course_count(self, obj):
         return obj.courses.count()
-    course_count.short_description = 'Courses'
 
 
 @admin.register(CourseReview)
@@ -316,13 +316,13 @@ class StudySessionAdmin(admin.ModelAdmin):
         }),
     )
     
+    @admin.display(description='Duration')
     def duration_display(self, obj):
         if obj.duration:
             minutes = obj.duration // 60
             seconds = obj.duration % 60
             return f"{minutes}m {seconds}s"
         return "0m 0s"
-    duration_display.short_description = 'Duration'
 
 
 # Exercise and Submission Admin
@@ -353,10 +353,11 @@ class ExerciseAdmin(admin.ModelAdmin):
         }),
     )
     
+    @admin.display(description='Submissions')
     def submission_count(self, obj):
         return obj.submissions.count()
-    submission_count.short_description = 'Submissions'
     
+    @admin.display(description='Success Rate')
     def success_rate(self, obj):
         total = obj.submissions.count()
         if total == 0:
@@ -364,7 +365,6 @@ class ExerciseAdmin(admin.ModelAdmin):
         passed = obj.submissions.filter(status='passed').count()
         rate = (passed / total) * 100
         return f"{rate:.1f}%"
-    success_rate.short_description = 'Success Rate'
 
 
 class TestCaseResultInline(admin.TabularInline):
@@ -418,6 +418,7 @@ class SubmissionAdmin(admin.ModelAdmin):
         }),
     )
     
+    @admin.display(description='Status')
     def status_display(self, obj):
         status_colors = {
             'passed': 'green',
@@ -434,8 +435,8 @@ class SubmissionAdmin(admin.ModelAdmin):
             color,
             obj.get_status_display()
         )
-    status_display.short_description = 'Status'
     
+    @admin.display(description='Score')
     def score_display(self, obj):
         if obj.score >= 80:
             color = 'green'
@@ -448,14 +449,14 @@ class SubmissionAdmin(admin.ModelAdmin):
             color,
             obj.score
         )
-    score_display.short_description = 'Score'
     
+    @admin.display(description='Tests')
     def test_results(self, obj):
         return f"{obj.passed_tests}/{obj.total_tests}"
-    test_results.short_description = 'Tests'
     
     actions = ['generate_ai_feedback']
     
+    @admin.action(description="Generate AI feedback")
     def generate_ai_feedback(self, request, queryset):
         """Generate AI feedback for selected submissions."""
         count = 0
@@ -464,4 +465,3 @@ class SubmissionAdmin(admin.ModelAdmin):
                 submission.generate_ai_feedback()
                 count += 1
         self.message_user(request, f'Generated AI feedback for {count} submissions.')
-    generate_ai_feedback.short_description = "Generate AI feedback"

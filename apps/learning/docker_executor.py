@@ -213,7 +213,7 @@ class DockerCodeExecutor:
                 
                 # Parse the JSON output from the executor
                 try:
-                    execution_result = json.loads(logs)
+                    execution_result: Dict[str, Any] = json.loads(logs)
                 except json.JSONDecodeError:
                     execution_result = {
                         'success': False,
@@ -398,7 +398,7 @@ class CachedCodeExecutor:
         if use_cache:
             # Create cache key based on code and test cases
             cache_key = self._generate_cache_key(code, test_cases)
-            cached_result = cache.get(cache_key)
+            cached_result: Optional[Dict[str, Any]] = cache.get(cache_key)
             
             if cached_result:
                 logger.info(f"Using cached result for code execution")

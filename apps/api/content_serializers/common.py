@@ -10,7 +10,7 @@ import bleach
 try:
     from wagtail.images.models import Image
 except Exception:  # pragma: no cover - allow imports to resolve in docs/static checks
-    Image = None  # type: ignore
+    Image = None
 
 
 # Editor-safe RichText sanitization (CodeMirror-friendly)
@@ -41,13 +41,14 @@ def sanitize_rich_text(html: Optional[str]) -> str:
     """
     if not html:
         return ''
-    return bleach.clean(
+    cleaned: str = bleach.clean(
         html,
         tags=ALLOWED_TAGS,
         attributes=ALLOWED_ATTRIBUTES,
         protocols=ALLOWED_PROTOCOLS,
         strip=False,
     )
+    return cleaned
 
 
 def absolute_media_url(request: HttpRequest, url: Optional[str]) -> Optional[str]:
@@ -84,10 +85,11 @@ def serialize_image(image: Any, request: HttpRequest) -> Optional[Dict[str, Any]
                 }
             except Exception:
                 continue
+        image_file = getattr(image, 'file', None)
         return {
             'id': getattr(image, 'id', None),
             'title': getattr(image, 'title', ''),
-            'original': absolute_media_url(request, getattr(image, 'file', None).url if getattr(image, 'file', None) else None),
+            'original': absolute_media_url(request, image_file.url if image_file else None),
             'renditions': renditions,
         }
     except Exception:

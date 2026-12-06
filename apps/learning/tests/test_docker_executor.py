@@ -235,7 +235,7 @@ class ContainerSweepTests(TestCase):
             output or {'success': True, 'stdout': 'hi\n'}
         ).encode()
         self.mock_client.containers.run.return_value = container
-        self.executor._sweep_thread = None
+        self.executor._sweep_thread = None  # type: ignore[assignment]
         result = self.executor.execute_code("print('hi')")
         if self.executor._sweep_thread is not None:
             self.executor._sweep_thread.join(timeout=5)

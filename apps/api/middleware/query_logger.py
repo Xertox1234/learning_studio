@@ -103,7 +103,7 @@ class QueryLoggingMiddleware(MiddlewareMixin):
         Detect similar queries that might indicate N+1 problems.
         Groups queries by normalized SQL pattern.
         """
-        patterns = {}
+        patterns: dict[str, int] = {}
 
         for query in queries:
             sql = query['sql']

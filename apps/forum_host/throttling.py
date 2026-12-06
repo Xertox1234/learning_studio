@@ -28,7 +28,7 @@ up leaves the others alone.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Optional, cast
 
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import Resolver404, ResolverMatch, resolve
@@ -137,7 +137,8 @@ class ForumRateThrottle(SimpleRateThrottle):
         if scope is None:
             return True
         # Read at call time so settings overrides (tests) take effect.
-        rate = api_settings.DEFAULT_THROTTLE_RATES.get(scope)
+        # Rates are strings such as "30/min"; the stubs type them as numbers.
+        rate = cast(Optional[str], api_settings.DEFAULT_THROTTLE_RATES.get(scope))
         if rate is None:
             # A missing rate must not mean "unlimited".
             raise ImproperlyConfigured(

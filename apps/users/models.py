@@ -2,6 +2,8 @@
 User models for Python Learning Studio.
 """
 
+from typing import ClassVar
+
 from django.contrib.auth.models import AbstractUser, UserManager as DjangoUserManager
 from django.core.validators import FileExtensionValidator
 from django.db import models
@@ -41,7 +43,7 @@ class UserManager(DjangoUserManager):
         return super().get_queryset().filter(is_deleted=True)
 
 
-class User(AbstractUser):
+class User(AbstractUser):  # type: ignore[django-manager-missing]
     """
     Custom User model extending Django's AbstractUser.
 
@@ -115,7 +117,7 @@ class User(AbstractUser):
     updated_at = models.DateTimeField(auto_now=True)
 
     # Custom manager
-    objects = UserManager()
+    objects: ClassVar[UserManager] = UserManager()
 
     class Meta:
         indexes = [
@@ -319,7 +321,7 @@ class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     
     # Programming skills
-    programming_languages = models.ManyToManyField('ProgrammingLanguage', blank=True)
+    programming_languages = models.ManyToManyField('users.ProgrammingLanguage', blank=True)
     skill_level = models.CharField(
         max_length=20,
         choices=[

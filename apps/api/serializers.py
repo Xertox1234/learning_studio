@@ -3,7 +3,7 @@ Serializers for Python Learning Studio API.
 Handles serialization/deserialization of all model data.
 """
 
-from typing import Any
+from typing import Any, Optional, cast
 
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
@@ -11,7 +11,8 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Count, Q
 from apps.learning.models import *
 from apps.learning.exercise_models import ProgrammingLanguage as ExerciseProgrammingLanguage
-from apps.users.models import UserProfile, Achievement, UserFollow, ProgrammingLanguage
+# This replaces the ProgrammingLanguage that the star import above brought in.
+from apps.users.models import UserProfile, Achievement, UserFollow, ProgrammingLanguage  # type: ignore[assignment]
 from .validators import ImageUploadValidator
 
 User = get_user_model()
@@ -140,7 +141,7 @@ class AchievementSerializer(serializers.ModelSerializer):
 # Learning Management Serializers
 class CategorySerializer(serializers.ModelSerializer):
     """Serializer for Category model."""
-    subcategories = serializers.StringRelatedField(many=True, read_only=True)
+    subcategories: serializers.StringRelatedField = serializers.StringRelatedField(many=True, read_only=True)
     course_count = serializers.SerializerMethodField()
     
     class Meta:
@@ -157,7 +158,7 @@ class CategorySerializer(serializers.ModelSerializer):
         """
         annotated = getattr(obj, 'published_course_count', None)
         if annotated is not None:
-            return annotated
+            return int(annotated)
         return obj.courses.filter(is_published=True).count()
 
 
@@ -542,7 +543,7 @@ class ExerciseSerializer(serializers.ModelSerializer):
         cases = getattr(obj, 'learner_test_cases', None)
         if cases is None:
             cases = obj.test_cases.shown_to_learners()
-        return TestCaseSerializer(cases, many=True).data
+        return cast(list[dict[str, Any]], TestCaseSerializer(cases, many=True).data)
 
     def get_user_progress(self, obj):
         """Legacy method - prefer using annotated fields (user_has_submitted, user_best_score)."""
@@ -653,7 +654,7 @@ class StudentProgressSerializer(serializers.ModelSerializer):
                     {'exercise_id': 'A progress record cannot be moved to another exercise.'}
                 )
             return attrs
-        exercise_id = attrs.get('exercise_id')
+        exercise_id: Any = attrs.get('exercise_id')
         if not Exercise.objects.filter(pk=exercise_id, is_published=True).exists():
             raise serializers.ValidationError({'exercise_id': 'No such exercise.'})
         request = self.context.get('request')
@@ -692,9 +693,11 @@ class ExerciseHintSerializer(serializers.ModelSerializer):
 
     def _attempts(self, exercise_id: int) -> tuple[int, int]:
         """The learner's (failed, passed) submissions to one exercise; one query per request."""
-        counts = self.context.get('_hint_attempts')
+        # DRF types the context as a read-only Mapping; it is a dict.
+        context = cast(dict[str, Any], self.context)
+        counts: Optional[dict[int, tuple[int, int]]] = context.get('_hint_attempts')
         if counts is None:
-            request = self.context.get('request')
+            request = context.get('request')
             counts = {}
             if request and request.user.is_authenticated:
                 rows = (
@@ -709,7 +712,7 @@ class ExerciseHintSerializer(serializers.ModelSerializer):
                     .values_list('exercise_id', 'failed', 'passed')
                 )
                 counts = {exercise: (failed, passed) for exercise, failed, passed in rows}
-            self.context['_hint_attempts'] = counts
+            context['_hint_attempts'] = counts
         return counts.get(exercise_id, (0, 0))
 
     def get_is_unlocked(self, obj: ExerciseHint) -> bool:
@@ -754,7 +757,7 @@ class DiscussionReplySerializer(serializers.ModelSerializer):
     """Serializer for DiscussionReply model."""
     author = UserSerializer(read_only=True)
     discussion = DiscussionSerializer(read_only=True)
-    parent_reply = serializers.PrimaryKeyRelatedField(read_only=True)
+    parent_reply: serializers.PrimaryKeyRelatedField = serializers.PrimaryKeyRelatedField(read_only=True)
     discussion_id = serializers.IntegerField(write_only=True)
     parent_reply_id = serializers.IntegerField(write_only=True, required=False, allow_null=True)
     
@@ -936,7 +939,7 @@ class AIAssistanceRequestSerializer(serializers.Serializer):
         ('struggle_analysis', 'Struggle Analysis'),
     ])
     content = serializers.CharField()
-    context = serializers.CharField(required=False, default='')
+    context = serializers.CharField(required=False, default='')  # type: ignore[assignment]
     difficulty_level = serializers.CharField(required=False, default='beginner')
 
 

@@ -74,7 +74,7 @@ class ContentBlockRenderer:
         Render a list of content blocks to HTML.
         """
         if not isinstance(content_blocks, list):
-            return ""
+            return ""  # type: ignore[unreachable]
         
         rendered_blocks = []
         
@@ -82,7 +82,7 @@ class ContentBlockRenderer:
             if not isinstance(block, dict) or 'type' not in block:
                 continue
                 
-            block_type = block.get('type')
+            block_type = block['type']
             renderer_method = self.BLOCK_TYPES.get(block_type)
             
             if renderer_method and hasattr(self, renderer_method):
@@ -438,7 +438,7 @@ class ContentBlockRenderer:
             style='monokai'  # Dark theme compatible
         )
         
-        highlighted = highlight(code, lexer, formatter)
+        highlighted: str = highlight(code, lexer, formatter)
         return highlighted
 
     def _escape_html(self, text: str) -> str:
