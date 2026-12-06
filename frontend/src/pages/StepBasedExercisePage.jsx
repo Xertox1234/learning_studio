@@ -251,6 +251,7 @@ const StepBasedExercisePage = () => {
       template_code: step.template,
       template: step.template,
       solutions: step.solutions || {},
+      alternativeSolutions: step.alternative_solutions || {},
       progressiveHints: progressiveHints,
       programming_language: 'python'
     }

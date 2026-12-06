@@ -1351,6 +1351,13 @@ class StepBasedExercisePage(Page):
                 required=False,
                 help_text='JSON solutions: {"1": "answer1", "2": "answer2"}'
             )),
+            ('alternative_solutions', blocks.TextBlock(
+                required=False,
+                help_text=(
+                    'Fill in the blanks only. Other answers to accept, as JSON lists keyed by blank: '
+                    '{"1": ["\'Ada\'"]}. Answers must otherwise match exactly.'
+                ),
+            )),
             ('points', blocks.IntegerBlock(
                 default=10,
                 help_text="Points for this step"

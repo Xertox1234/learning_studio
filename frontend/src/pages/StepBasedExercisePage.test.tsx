@@ -7,12 +7,13 @@ vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: t
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }))
 vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
   default: ({ exerciseData, onValidate, onSubmit }: {
-    exerciseData: { title: string }
+    exerciseData: { title: string; alternativeSolutions?: unknown }
     onValidate: (r: Record<string, boolean>, a: Record<string, string>) => void
     onSubmit: (code: string, result: object, a: Record<string, string>) => void
   }) => (
     <div>
       <p>Showing {exerciseData.title}</p>
+      <p>Alternatives {JSON.stringify(exerciseData.alternativeSolutions)}</p>
       <button onClick={() => onValidate({ '1': true }, { '1': 'x' })}>mock check</button>
       <button onClick={() => onSubmit('x', { output: 'ok', success: true }, { '1': 'x' })}>mock run</button>
     </div>
@@ -21,7 +22,7 @@ vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
 
 const step = (n: number) => ({
   title: `Step ${n}`, description: '<p>Do it.</p>', exercise_type: 'fill_blank', points: 5,
-  template: '{{BLANK_1}}', solutions: { '1': 'x' }, hints: [],
+  template: '{{BLANK_1}}', solutions: { '1': 'x' }, alternative_solutions: { '1': ["'x'"] }, hints: [],
 })
 
 const show = async () => {
@@ -54,6 +55,12 @@ describe('StepBasedExercisePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'mock check' }))
     await act(() => new Promise((r) => setTimeout(r, 1700)))
     expect(screen.getByText('Showing Step 1')).toBeTruthy()
+  })
+
+  it("hands the step's alternative solutions to the puzzle", async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    await show()
+    expect(screen.getByText(`Alternatives {"1":["'x'"]}`)).toBeTruthy()
   })
 
   it('counts a step once when the learner checks and then runs it', async () => {
