@@ -257,3 +257,30 @@ describe('a placeholder used twice', () => {
     ])
   })
 })
+
+describe('expected output', () => {
+  it('reads expected output', () => {
+    expect(spec(fromTapBuildBlock({ ...loop, expected_output: '3\n' })).expectedOutput).toBe('3')
+    expect(spec(fromFillBlankBlock({ ...greet, expected_output: '3\n' })).expectedOutput).toBe('3')
+    expect(spec(fromMultipleChoiceBlock({ ...double, expected_output: '3\n' })).expectedOutput).toBe('3')
+  })
+
+  it('keeps the author text as plain text, trimming only trailing newlines', () => {
+    const s = spec(fromTapBuildBlock({ ...loop, expected_output: '  <b>0</b>\n1\n\n' }))
+    expect(s.expectedOutput).toBe('  <b>0</b>\n1')
+  })
+
+  it('blank expected output is absent', () => {
+    for (const v of ['  \n', '', undefined]) {
+      expect(spec(fromTapBuildBlock({ ...loop, expected_output: v })).expectedOutput).toBeUndefined()
+      expect(spec(fromFillBlankBlock({ ...greet, expected_output: v })).expectedOutput).toBeUndefined()
+      expect(spec(fromMultipleChoiceBlock({ ...double, expected_output: v })).expectedOutput).toBeUndefined()
+    }
+    expect(spec(fromTapBuildBlock(loop))).not.toHaveProperty('expectedOutput')
+  })
+
+  it('is never set for an exercise', () => {
+    const s = spec(fromExercise({ template: 'print({{BLANK_1}})', solutions: { '1': '"hi"' } }))
+    expect(s.expectedOutput).toBeUndefined()
+  })
+})
