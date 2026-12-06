@@ -132,4 +132,156 @@ describe('PuzzleStore hint support', () => {
     store.reset()
     expect(store.getSnapshot().hinted).toBeNull()
   })
+
+  describe('returning wrong pieces, arming and snapshots', () => {
+    const twoSlots: PuzzleSpec = {
+      language: 'python',
+      template: 'x = {{SLOT_1}} + {{SLOT_2}}',
+      blanks: [
+        { id: 'SLOT_1', kind: 'slot', size: 1, position: 1 },
+        { id: 'SLOT_2', kind: 'slot', size: 1, position: 2 },
+      ],
+      tokens: [
+        { id: 0, text: 'a' },
+        { id: 1, text: 'b' },
+      ],
+      expected: {
+        SLOT_1: { kind: 'slot', tokens: ['a'] },
+        SLOT_2: { kind: 'slot', tokens: ['b'] },
+      },
+      explanation: '',
+    }
+
+    it('returnIncorrect empties only wrong slots', () => {
+      const store = new PuzzleStore(twoSlots)
+      store.place(0)
+      store.place(1)
+      store.setMarks({ SLOT_1: 'correct', SLOT_2: 'incorrect' })
+      expect(store.returnIncorrect()).toEqual([1])
+      const s = store.getSnapshot()
+      expect(s.slots.SLOT_1).toEqual([0])
+      expect(s.slots.SLOT_2).toEqual([])
+      expect(s.marks).toEqual({ SLOT_1: 'correct', SLOT_2: 'incorrect' })
+      expect(s.tried).toEqual([1])
+      expect(s.history).toEqual([0])
+    })
+
+    it('returnIncorrect returns every token of a multi-token wrong slot', () => {
+      const store = new PuzzleStore(slotSpec(3, ['a', 'b', 'c']))
+      store.place(0)
+      store.place(1)
+      store.place(2)
+      store.setMarks({ SLOT_1: 'incorrect' })
+      expect(store.returnIncorrect()).toEqual([0, 1, 2])
+      expect(store.getSnapshot().slots.SLOT_1).toEqual([])
+      expect(store.getSnapshot().tried).toEqual([0, 1, 2])
+      expect(store.getSnapshot().history).toEqual([])
+    })
+
+    it('tried follows token id not text', () => {
+      const store = new PuzzleStore({
+        ...slotSpec(1, ['x', 'x']),
+        tokens: [
+          { id: 0, text: 'x' },
+          { id: 1, text: 'x' },
+        ],
+      })
+      store.place(0)
+      store.setMarks({ SLOT_1: 'incorrect' })
+      expect(store.returnIncorrect()).toEqual([0])
+      expect(store.getSnapshot().tried).toEqual([0])
+      expect(store.getSnapshot().tried).not.toContain(1)
+    })
+
+    it('typed blanks keep their text', () => {
+      const store = new PuzzleStore({
+        language: 'python',
+        template: '{{BLANK_1}} {{SLOT_1}}',
+        blanks: [
+          { id: 'BLANK_1', kind: 'text', size: 4, position: 1 },
+          { id: 'SLOT_1', kind: 'slot', size: 1, position: 2 },
+        ],
+        tokens: [{ id: 0, text: 'a' }],
+        expected: {
+          BLANK_1: { kind: 'text', accepted: ['n'] },
+          SLOT_1: { kind: 'slot', tokens: ['a'] },
+        },
+        explanation: '',
+      })
+      store.setText('BLANK_1', 'zzz')
+      store.place(0)
+      store.setMarks({ BLANK_1: 'incorrect', SLOT_1: 'incorrect' })
+      expect(store.returnIncorrect()).toEqual([0])
+      expect(store.getSnapshot().text.BLANK_1).toBe('zzz')
+    })
+
+    it('reset clears tried', () => {
+      const store = new PuzzleStore(slotSpec(1, ['a']))
+      store.place(0)
+      store.setMarks({ SLOT_1: 'incorrect' })
+      store.returnIncorrect()
+      store.reset()
+      expect(store.getSnapshot().tried).toEqual([])
+    })
+
+    it('all-correct marks clear tried', () => {
+      const store = new PuzzleStore(twoSlots)
+      store.place(1)
+      store.setMarks({ SLOT_1: 'incorrect' })
+      store.returnIncorrect()
+      expect(store.getSnapshot().tried).toEqual([1])
+      store.place(0)
+      store.place(1)
+      store.setMarks({ SLOT_1: 'correct', SLOT_2: 'correct' })
+      expect(store.getSnapshot().tried).toEqual([])
+    })
+
+    it('arm then place disarms', () => {
+      const store = new PuzzleStore(slotSpec(2, ['a', 'b']))
+      store.place(0)
+      store.arm('SLOT_1', 0)
+      expect(store.getSnapshot().armed).toEqual({ slot: 'SLOT_1', index: 0 })
+      store.place(1)
+      expect(store.getSnapshot().armed).toBeNull()
+    })
+
+    it('arm survives nothing else', () => {
+      const store = new PuzzleStore(textSpec)
+      store.arm('BLANK_1', 0)
+      store.setText('BLANK_1', 'n')
+      expect(store.getSnapshot().armed).toBeNull()
+      store.arm('BLANK_1', 0)
+      store.setMarks({})
+      expect(store.getSnapshot().armed).toBeNull()
+      store.arm('BLANK_1', 0)
+      store.reset()
+      expect(store.getSnapshot().armed).toBeNull()
+      store.arm('BLANK_1', 0)
+      store.disarm()
+      expect(store.getSnapshot().armed).toBeNull()
+    })
+
+    it('restore brings back slots, text, marks and tried', () => {
+      const store = new PuzzleStore(twoSlots)
+      store.place(0)
+      store.place(1)
+      store.setMarks({ SLOT_1: 'correct', SLOT_2: 'incorrect' })
+      const before = store.snapshot()
+      store.returnIncorrect()
+      store.removeAt('SLOT_1', 0)
+      store.restore(before)
+      expect(store.getSnapshot()).toEqual(before)
+      expect(store.getSnapshot().tried).toEqual([])
+    })
+
+    it('restore is ignored when locked', () => {
+      const store = new PuzzleStore(slotSpec(1, ['a']))
+      const empty = store.snapshot()
+      store.place(0)
+      store.setMarks({ SLOT_1: 'correct' })
+      const locked = store.snapshot()
+      store.restore(empty)
+      expect(store.getSnapshot()).toBe(locked)
+    })
+  })
 })
