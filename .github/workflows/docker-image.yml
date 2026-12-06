@@ -119,8 +119,9 @@ jobs:
         # Two separate processes: the second reads what the first wrote.
         run: |
           docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c "
-          from django.core.cache import cache
-          backend = type(cache).__module__ + '.' + type(cache).__name__
+          from django.core.cache import cache, caches
+          # cache is a proxy; caches['default'] is the backend itself.
+          backend = type(caches['default']).__module__ + '.' + type(caches['default']).__name__
           assert backend == 'django_redis.cache.RedisCache', backend
           cache.set('ci-shared-cache-check', 42, 120)
           "
