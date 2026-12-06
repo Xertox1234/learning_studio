@@ -109,6 +109,30 @@ class LessonProgressTests(TestCase):
         assert enrolment is not None
         self.assertEqual(enrolment.progress_percentage, 100)
 
+    def test_publishing_or_unpublishing_a_lesson_recounts_progress(self) -> None:
+        self.as_learner()
+        for lesson in ('first', 'second', 'third'):
+            self.complete(lesson)
+        new = self.course.add_child(instance=LessonPage(
+            title='Lesson fourth', slug='fourth', lesson_number=5,
+            estimated_duration='5 minutes', intro='<p>Intro</p>', live=False,
+        ))
+        new.save_revision().publish()
+        enrolment = self.enrolment()
+        assert enrolment is not None
+        self.assertEqual(enrolment.progress_percentage, 75)
+
+        LessonPage.objects.get(slug='fourth').unpublish()
+        enrolment.refresh_from_db()
+        self.assertEqual(enrolment.progress_percentage, 100)
+
+        LessonPage.objects.get(slug='first').delete()
+        enrolment.refresh_from_db()
+        self.assertEqual(enrolment.progress_percentage, 100)
+        LessonPage.objects.get(slug='draft').save_revision().publish()
+        enrolment.refresh_from_db()
+        self.assertEqual(enrolment.progress_percentage, 66)
+
     def test_progress_belongs_to_one_learner(self) -> None:
         self.as_learner()
         self.complete('first')

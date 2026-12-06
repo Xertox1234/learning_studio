@@ -824,6 +824,11 @@ def complete_lesson(request: Request, course_slug: str, lesson_slug: str) -> Res
 
     The lesson page calls this when the learner reaches the end of its step
     player. Finishing again keeps the first record.
+
+    Completion is reported by the browser: quizzes and puzzles are graded
+    there, so nothing here checks that the final quiz was passed, and a
+    learner could call this for lessons they never opened. Server-side
+    grading of the final quiz would be needed to prevent that.
     """
     from apps.blog.models import WagtailCourseEnrollment, WagtailLessonProgress
 

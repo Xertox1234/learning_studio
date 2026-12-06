@@ -57,6 +57,20 @@ describe('WagtailLessonPage', () => {
     expect(await screen.findByText('Completed')).toBeTruthy()
   })
 
+  it('says when the progress could not be saved, and saves it on retry', async () => {
+    await show()
+    vi.mocked(api.post).mockRejectedValueOnce(new Error('Network Error'))
+    finish()
+
+    const retry = await screen.findByRole('button', { name: 'Try again' })
+    expect(screen.getByText(/couldn't save your progress/i)).toBeTruthy()
+    fireEvent.click(retry)
+
+    expect(await screen.findByText('Completed')).toBeTruthy()
+    expect(api.post).toHaveBeenCalledTimes(2)
+    expect(screen.queryByText(/couldn't save your progress/i)).toBeNull()
+  })
+
   it('shows a lesson the learner finished before as completed', async () => {
     await show({ completed: true })
     expect(await screen.findByText('Completed')).toBeTruthy()
@@ -71,5 +85,8 @@ describe('WagtailLessonPage', () => {
     expect(vi.mocked(api.get).mock.calls.map(([url]) => url)).toEqual([LESSON_URL])
     expect(api.post).not.toHaveBeenCalled()
     expect(screen.queryByText('Completed')).toBeNull()
+    const signIn = screen.getByRole('link', { name: /sign in/i })
+    expect(signIn.getAttribute('href')).toBe('/login')
+    expect(screen.getByText(/to save your progress/i)).toBeTruthy()
   })
 })

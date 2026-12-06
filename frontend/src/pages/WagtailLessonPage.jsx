@@ -273,6 +273,11 @@ export default function WagtailLessonPage() {
   // The slug of the lesson this learner has finished, so the flag resets with the lesson.
   const [completedSlug, setCompletedSlug] = useState(null)
   const completed = lesson !== null && completedSlug === lesson.slug
+  // The lesson the learner reached the end of, and the one whose progress failed to save.
+  const [finishedSlug, setFinishedSlug] = useState(null)
+  const [saveFailedSlug, setSaveFailedSlug] = useState(null)
+  const finished = lesson !== null && finishedSlug === lesson.slug
+  const saveFailed = lesson !== null && saveFailedSlug === lesson.slug
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [showCourseComplete, setShowCourseComplete] = useState(false)
@@ -338,12 +343,21 @@ export default function WagtailLessonPage() {
     const isAssessment = /Final Assessment|Quiz/.test(lesson?.title ?? '')
     const hasQuiz = (lesson?.content ?? []).some((block) => block.type === 'quiz')
     if (isAssessment && hasQuiz) setTimeout(() => setShowCourseComplete(true), 1000)
-    if (isAuthenticated && lesson) {
-      api
-        .post(`/learning/courses/${courseSlug}/lessons/${lesson.slug}/complete/`)
-        .then(() => setCompletedSlug(lesson.slug))
-        .catch((err) => console.error('Error recording lesson progress:', err))
-    }
+    if (!lesson) return
+    setFinishedSlug(lesson.slug)
+    if (isAuthenticated) saveProgress()
+  }
+
+  const saveProgress = () => {
+    const slug = lesson.slug
+    setSaveFailedSlug(null)
+    api
+      .post(`/learning/courses/${courseSlug}/lessons/${slug}/complete/`)
+      .then(() => setCompletedSlug(slug))
+      .catch((err) => {
+        console.error('Error recording lesson progress:', err)
+        setSaveFailedSlug(slug)
+      })
   }
 
   if (loading) {
@@ -409,6 +423,19 @@ export default function WagtailLessonPage() {
                   <CheckCircle className="h-4 w-4" aria-hidden="true" />
                   <span>Completed</span>
                 </div>
+              )}
+              {saveFailed && (
+                <p role="alert" className="text-sm text-red-600 dark:text-red-400 mt-2">
+                  Couldn&apos;t save your progress.{' '}
+                  <button type="button" onClick={saveProgress} className="underline font-medium">
+                    Try again
+                  </button>
+                </p>
+              )}
+              {finished && !isAuthenticated && (
+                <p className="text-sm text-muted-foreground mt-2">
+                  <Link to="/login" className="text-primary underline font-medium">Sign in</Link> to save your progress.
+                </p>
               )}
             </div>
           </div>
