@@ -96,13 +96,13 @@ int main() {
     max-width: 600px;
     margin: 0 auto;
     padding: 2rem;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: var(--t-panel);
     border-radius: 12px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 8px 32px var(--t-shadow);
 }
 
 .fibonacci-calculator h1 {
-    color: white;
+    color: var(--t-text-strong);
     text-align: center;
     margin-bottom: 2rem;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -124,8 +124,8 @@ int main() {
 
 .input-group button {
     padding: 0.75rem 1.5rem;
-    background: #4CAF50;
-    color: white;
+    background: var(--t-go);
+    color: var(--t-on-go);
     border: none;
     border-radius: 6px;
     cursor: pointer;
@@ -133,53 +133,53 @@ int main() {
 }
 
 .input-group button:hover {
-    background: #45a049;
+    background: var(--t-go-hover);
 }`
 
   return (
     <div className="space-y-8 p-6">
-      <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-8">
+      <h1 className="text-3xl font-bold text-strong mb-8">
         CodeMirror 6 Integration Test
       </h1>
       
       <div className="space-y-6">
         <div>
-          <h2 className="text-xl font-semibold mb-3 text-gray-900 dark:text-gray-100">
+          <h2 className="text-xl font-semibold mb-3 text-strong">
             Python Code
           </h2>
           <ReadOnlyCodeBlock code={pythonCode} language="python" />
         </div>
 
         <div>
-          <h2 className="text-xl font-semibold mb-3 text-gray-900 dark:text-gray-100">
+          <h2 className="text-xl font-semibold mb-3 text-strong">
             JavaScript Code
           </h2>
           <ReadOnlyCodeBlock code={javascriptCode} language="javascript" />
         </div>
 
         <div>
-          <h2 className="text-xl font-semibold mb-3 text-gray-900 dark:text-gray-100">
+          <h2 className="text-xl font-semibold mb-3 text-strong">
             Java Code
           </h2>
           <ReadOnlyCodeBlock code={javaCode} language="java" />
         </div>
 
         <div>
-          <h2 className="text-xl font-semibold mb-3 text-gray-900 dark:text-gray-100">
+          <h2 className="text-xl font-semibold mb-3 text-strong">
             C++ Code
           </h2>
           <ReadOnlyCodeBlock code={cppCode} language="cpp" />
         </div>
 
         <div>
-          <h2 className="text-xl font-semibold mb-3 text-gray-900 dark:text-gray-100">
+          <h2 className="text-xl font-semibold mb-3 text-strong">
             HTML Code
           </h2>
           <ReadOnlyCodeBlock code={htmlCode} language="html" />
         </div>
 
         <div>
-          <h2 className="text-xl font-semibold mb-3 text-gray-900 dark:text-gray-100">
+          <h2 className="text-xl font-semibold mb-3 text-strong">
             CSS Code
           </h2>
           <ReadOnlyCodeBlock code={cssCode} language="css" />

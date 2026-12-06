@@ -6,10 +6,10 @@ import { java } from '@codemirror/lang-java'
 import { cpp } from '@codemirror/lang-cpp'
 import { html } from '@codemirror/lang-html'
 import { css } from '@codemirror/lang-css'
-import { oneDark } from '@codemirror/theme-one-dark'
 import { EditorView } from '@codemirror/view'
 import { EditorState } from '@codemirror/state'
 import { useTheme } from '../../contexts/ThemeContext'
+import { tokenEditorTheme } from './tokenTheme'
 import { executeCode as runCode } from '../../utils/api'
 import { Play, Save, Download, Upload, Settings, Terminal, Eye, EyeOff } from 'lucide-react'
 
@@ -30,11 +30,12 @@ const EditableCodePlayground = ({
   enableMultipleLanguages = true
 }) => {
   const { theme } = useTheme()
-  const isDark = theme === 'dark'
+  const isDark = theme !== 'frost'
   
   const [code, setCode] = useState(initialCode)
   const [currentLanguage, setCurrentLanguage] = useState(language)
   const [output, setOutput] = useState('')
+  const [outputFailed, setOutputFailed] = useState(false)
   const [isRunning, setIsRunning] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [settings, setSettings] = useState({
@@ -68,48 +69,21 @@ const EditableCodePlayground = ({
 
   // Create extensions with theme-aware styling
   const extensions = useMemo(() => {
-    const customTheme = EditorView.theme({
+    const layoutTheme = EditorView.theme({
       "&": {
-        backgroundColor: isDark ? "#1e1e1e" : "#ffffff",
-        color: isDark ? "#d4d4d4" : "#24292e",
-        fontSize: `${settings.fontSize}px`
+        fontSize: `${settings.fontSize}px`,
+        height: "100%"
       },
       ".cm-content": {
-        backgroundColor: isDark ? "#1e1e1e" : "#ffffff",
-        color: isDark ? "#d4d4d4" : "#24292e",
         padding: "16px",
         lineHeight: "1.5"
-      },
-      ".cm-editor": {
-        backgroundColor: isDark ? "#1e1e1e" : "#ffffff",
-        borderRadius: "8px",
-        border: isDark ? "1px solid #3c3c3c" : "1px solid #e1e5e9"
-      },
-      ".cm-focused": {
-        outline: isDark ? "2px solid #007acc" : "2px solid #0969da",
-        outlineOffset: "-1px"
-      },
-      ".cm-scroller": {
-        backgroundColor: isDark ? "#1e1e1e" : "#ffffff",
-        color: isDark ? "#d4d4d4" : "#24292e"
-      },
-      ".cm-gutters": {
-        backgroundColor: isDark ? "#252526" : "#f6f8fa",
-        color: isDark ? "#858585" : "#656d76",
-        border: "none"
-      },
-      ".cm-activeLine": {
-        backgroundColor: isDark ? "#2a2d2e" : "#f6f8fa"
-      },
-      ".cm-activeLineGutter": {
-        backgroundColor: isDark ? "#2a2d2e" : "#f6f8fa"
       }
     })
-    
+
     return [
       languageExtension,
-      isDark ? oneDark : [],
-      customTheme,
+      tokenEditorTheme(isDark),
+      layoutTheme,
       settings.wordWrap ? EditorView.lineWrapping : [],
       // Editor is fully editable
       EditorView.editable.of(true)
@@ -120,6 +94,7 @@ const EditableCodePlayground = ({
   const executeCode = useCallback(async () => {
     setIsRunning(true)
     setOutput('Running...')
+    setOutputFailed(false)
     
     try {
       // runCode sends the login cookie and the CSRF token, maps the API's
@@ -132,6 +107,7 @@ const EditableCodePlayground = ({
         .filter(Boolean)
         .join('\n')
       setOutput(shown || (result.success ? '(no output)' : 'The code did not run.'))
+      setOutputFailed(!result.success)
 
       try {
         onExecute(code, result)
@@ -242,12 +218,12 @@ const EditableCodePlayground = ({
   return (
     <div className={`editable-code-playground ${className}`}>
       {/* Toolbar */}
-      <div className="toolbar bg-slate-100 dark:bg-slate-800 p-3 border-b flex justify-between items-center">
+      <div className="toolbar bg-panel p-3 border-b border-edge flex flex-wrap gap-2 justify-between items-center">
         <div className="flex items-center space-x-2">
           <button
             onClick={executeCode}
             disabled={isRunning}
-            className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
+            className="flex items-center space-x-2 px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover active:bg-go-press disabled:opacity-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <Play className="w-4 h-4" />
             <span>{isRunning ? 'Running...' : 'Run'}</span>
@@ -256,7 +232,7 @@ const EditableCodePlayground = ({
           {enableSave && (
             <button
               onClick={saveCode}
-              className="flex items-center space-x-2 px-3 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+              className="flex items-center space-x-2 px-3 py-2 text-default hover:bg-wash-strong hover:text-strong rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <Save className="w-4 h-4" />
               <span>Save</span>
@@ -267,7 +243,7 @@ const EditableCodePlayground = ({
             <div className="flex items-center space-x-1">
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="flex items-center space-x-2 px-3 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+                className="flex items-center space-x-2 px-3 py-2 text-default hover:bg-wash-strong hover:text-strong rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <Upload className="w-4 h-4" />
                 <span>Load</span>
@@ -275,7 +251,7 @@ const EditableCodePlayground = ({
               
               <button
                 onClick={downloadCode}
-                className="flex items-center space-x-2 px-3 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+                className="flex items-center space-x-2 px-3 py-2 text-default hover:bg-wash-strong hover:text-strong rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <Download className="w-4 h-4" />
                 <span>Download</span>
@@ -289,7 +265,7 @@ const EditableCodePlayground = ({
             <select
               value={currentLanguage}
               onChange={(e) => setCurrentLanguage(e.target.value)}
-              className="px-3 py-1 border border-slate-300 dark:border-slate-600 rounded-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100"
+              className="px-3 py-1 border border-chip-edge rounded-sm bg-chip text-strong"
             >
               <option value="python">Python</option>
               <option value="javascript">JavaScript</option>
@@ -302,7 +278,7 @@ const EditableCodePlayground = ({
           
           <button
             onClick={() => setSettings(prev => ({ ...prev, showOutput: !prev.showOutput }))}
-            className="flex items-center space-x-2 px-3 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+            className="flex items-center space-x-2 px-3 py-2 text-default hover:bg-wash-strong hover:text-strong rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {settings.showOutput ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             <span>Output</span>
@@ -310,7 +286,7 @@ const EditableCodePlayground = ({
           
           <button 
             onClick={() => setShowSettings(!showSettings)}
-            className="flex items-center space-x-2 px-3 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+            className="flex items-center space-x-2 px-3 py-2 text-default hover:bg-wash-strong hover:text-strong rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <Settings className="w-4 h-4" />
             <span>Settings</span>
@@ -321,12 +297,12 @@ const EditableCodePlayground = ({
       {/* Main Content */}
       <div className="main-content flex flex-col lg:flex-row" style={{ height: '500px' }}>
         {/* Code Editor */}
-        <div className="editor-section flex-1 min-h-0">
+        <div className="editor-section flex-1 min-h-0 bg-code">
           <CodeMirror
             value={code}
             onChange={setCode}
             extensions={extensions}
-            theme={isDark ? 'dark' : 'light'}
+            theme="none"
             basicSetup={{
               lineNumbers: settings.showLineNumbers,
               foldGutter: true,
@@ -345,12 +321,12 @@ const EditableCodePlayground = ({
         
         {/* Output Panel */}
         {settings.showOutput && (
-          <div className="output-section lg:w-1/3 border-t lg:border-t-0 lg:border-l border-slate-300 dark:border-slate-600">
-            <div className="output-header bg-slate-50 dark:bg-slate-900 p-2 border-b border-slate-300 dark:border-slate-600 flex items-center">
-              <Terminal className="w-4 h-4 mr-2 text-slate-600 dark:text-slate-400" />
-              <span className="text-sm font-medium text-slate-900 dark:text-slate-100">Output</span>
+          <div className="output-section lg:w-1/3 border-t lg:border-t-0 lg:border-l border-edge">
+            <div className="output-header bg-wash p-2 border-b border-edge flex items-center">
+              <Terminal className="w-4 h-4 mr-2 text-default" />
+              <span className="text-sm font-medium text-strong">Output</span>
             </div>
-            <div className="output-content p-4 h-full overflow-auto bg-slate-900 text-green-400 font-mono text-sm">
+            <div className={`output-content p-4 h-full overflow-auto bg-code font-mono text-sm ${outputFailed ? 'text-danger' : 'text-success'}`}>
               <pre className="whitespace-pre-wrap">{output || 'No output yet. Run your code to see results.'}</pre>
             </div>
           </div>
@@ -359,12 +335,12 @@ const EditableCodePlayground = ({
 
       {/* Settings Panel */}
       {showSettings && (
-        <div className="settings-panel bg-slate-50 dark:bg-slate-900 p-4 border-t">
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">Settings</h3>
+        <div className="settings-panel bg-wash p-4 border-t">
+          <h3 className="text-lg font-semibold text-strong mb-4">Settings</h3>
           
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block text-sm font-medium text-default mb-1">
                 Font Size
               </label>
               <input
@@ -375,7 +351,7 @@ const EditableCodePlayground = ({
                 onChange={(e) => setSettings(prev => ({ ...prev, fontSize: parseInt(e.target.value) }))}
                 className="w-full"
               />
-              <span className="text-xs text-slate-500">{settings.fontSize}px</span>
+              <span className="text-xs text-muted">{settings.fontSize}px</span>
             </div>
             
             <div>
@@ -386,7 +362,7 @@ const EditableCodePlayground = ({
                   onChange={(e) => setSettings(prev => ({ ...prev, wordWrap: e.target.checked }))}
                   className="rounded-sm"
                 />
-                <span className="text-sm text-slate-700 dark:text-slate-300">Word Wrap</span>
+                <span className="text-sm text-default">Word Wrap</span>
               </label>
             </div>
             
@@ -398,7 +374,7 @@ const EditableCodePlayground = ({
                   onChange={(e) => setSettings(prev => ({ ...prev, showLineNumbers: e.target.checked }))}
                   className="rounded-sm"
                 />
-                <span className="text-sm text-slate-700 dark:text-slate-300">Line Numbers</span>
+                <span className="text-sm text-default">Line Numbers</span>
               </label>
             </div>
             
@@ -410,7 +386,7 @@ const EditableCodePlayground = ({
                   onChange={(e) => setSettings(prev => ({ ...prev, autoSave: e.target.checked }))}
                   className="rounded-sm"
                 />
-                <span className="text-sm text-slate-700 dark:text-slate-300">Auto Save</span>
+                <span className="text-sm text-default">Auto Save</span>
               </label>
             </div>}
           </div>

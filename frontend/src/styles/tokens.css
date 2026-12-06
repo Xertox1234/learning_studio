@@ -1,0 +1,166 @@
+/*
+ * Theme role tokens: the only place in the app (outside src/forum) where raw
+ * colour values are written. Every role exists in all three themes.
+ *
+ * Source: DESIGN.md `colors:` frontmatter (branch design/lit-instruments-record),
+ * with the override table from docs/superpowers/specs/2026-12-06-theme-tokens-design.md
+ * on top. Roles marked "derived" are not in either source; they are chosen to
+ * pass src/styles/tokens.test.ts (WCAG AA).
+ *
+ * Internal names vs labels: frost = Light, midnight = Dark, graphite = Ultra Dark.
+ * public/theme-init.js sets data-theme on <html> before first paint; frost is
+ * also the fallback when no attribute is set (script blocked). The selectors
+ * are not tied to <html>, so an element with its own data-theme (a swatch or
+ * preview) shows that theme's tokens inside it.
+ *
+ * Utilities are mapped in index.css (`@theme inline`): ok -> success,
+ * warn -> danger, text -> default, text-strong -> strong.
+ */
+
+[data-theme="frost"],
+html:not([data-theme]) {
+  --t-canvas: #f3f6fa;
+  --t-panel: #f9fbfd; /* derived */
+  --t-panel-raised: #ffffff; /* derived */
+  --t-footer: #e7edf6;
+  --t-text-strong: #0b1b33;
+  --t-text: #33445c;
+  --t-muted: #566479;
+  --t-head: #0e2548;
+  --t-glow: rgba(31, 95, 209, 0.16);
+  --t-accent: #1f5fd1;
+  --t-on-accent: #ffffff;
+  --t-focus: #1f5fd1;
+  --t-wash: rgba(31, 95, 209, 0.06);
+  --t-wash-strong: rgba(31, 95, 209, 0.12);
+  --t-ring: rgba(31, 95, 209, 0.3);
+  --t-edge: rgba(16, 42, 84, 0.1);
+  --t-edge-strong: #6f7c8f;
+  --t-chip: #ffffff;
+  --t-chip-edge: rgba(16, 42, 84, 0.52);
+  --t-rim: #ffffff;
+  --t-shadow: rgba(15, 40, 80, 0.16);
+  --t-code: #ffffff;
+  --t-code-plain: #1c2a3f;
+  --t-line-number: #5f6b7d;
+  --t-syntax-keyword: #1b4fb5;
+  --t-syntax-string: #0e7a50;
+  --t-syntax-function: #00708a;
+  --t-syntax-number: #6b6400;
+  --t-ok: #0e7a50;
+  --t-warn: #a8233c;
+  --t-success-wash: #e8f4ee; /* derived: opaque ok tint */
+  --t-danger-wash: #fbeff1; /* derived: opaque (DESIGN.md bans translucent error fills) */
+  --t-info-wash: #e9f0fb; /* derived: opaque accent tint */
+  --t-wrong-line: #dff1ff;
+  --t-band-edge: rgba(31, 95, 209, 0.3);
+  --t-verdict-band: #dff1ff;
+  --t-band-tint: #dff1ff;
+  --t-spot: rgba(31, 95, 209, 0.1);
+  --t-shelf-spot: rgba(31, 95, 209, 0.1);
+  --t-node: rgba(31, 95, 209, 0.35);
+  --t-lattice: rgba(16, 42, 84, 0.05);
+  --t-go: #1f5fbf;
+  --t-go-press: #184d9e;
+  --t-go-hover: #2468cc;
+  --t-on-go: #ffffff;
+  --t-go-rim: rgba(255, 255, 255, 0.6);
+}
+
+[data-theme="graphite"] {
+  --t-canvas: #0a0b0e;
+  --t-panel: #111317; /* derived */
+  --t-panel-raised: #16181d; /* derived */
+  --t-footer: #08090b;
+  --t-text-strong: #eef1f5;
+  --t-text: #b4bcc8;
+  --t-muted: #8a93a0;
+  --t-head: #f2f4f7;
+  --t-glow: rgba(200, 215, 235, 0.22);
+  --t-accent: #7cb8ff;
+  --t-on-accent: #06101f;
+  --t-focus: #a9d0ff;
+  --t-wash: rgba(220, 228, 240, 0.05);
+  --t-wash-strong: rgba(220, 228, 240, 0.1);
+  --t-ring: rgba(220, 228, 240, 0.24);
+  --t-edge: rgba(220, 228, 240, 0.09);
+  --t-edge-strong: rgba(220, 228, 240, 0.42);
+  --t-chip: rgba(220, 228, 240, 0.05);
+  --t-chip-edge: rgba(220, 228, 240, 0.4);
+  --t-rim: rgba(240, 244, 250, 0.14);
+  --t-shadow: rgba(0, 0, 0, 0.6);
+  --t-code: #050608;
+  --t-code-plain: #d5dae2;
+  --t-line-number: #7a828e;
+  --t-syntax-keyword: #7cb8ff;
+  --t-syntax-string: #8fd9b6;
+  --t-syntax-function: #7fd8ec;
+  --t-syntax-number: #e9e59a;
+  --t-ok: #52d6a2;
+  --t-warn: #ff7d93;
+  --t-success-wash: rgba(82, 214, 162, 0.08); /* derived */
+  --t-danger-wash: rgba(220, 228, 240, 0.1); /* derived: = wash-strong, never rose */
+  --t-info-wash: rgba(124, 184, 255, 0.08); /* derived */
+  --t-wrong-line: #071530;
+  --t-band-edge: rgba(220, 228, 240, 0.16);
+  --t-verdict-band: #071530;
+  --t-band-tint: transparent;
+  --t-spot: rgba(180, 200, 230, 0.07);
+  --t-shelf-spot: rgba(190, 210, 240, 0.09);
+  --t-node: rgba(220, 228, 240, 0.35);
+  --t-lattice: rgba(220, 228, 240, 0.035);
+  --t-go: #1f5fbf;
+  --t-go-press: #184d9e;
+  --t-go-hover: #2468cc;
+  --t-on-go: #ffffff;
+  --t-go-rim: rgba(190, 224, 255, 0.6);
+}
+
+[data-theme="midnight"] {
+  --t-canvas: #071530;
+  --t-panel: #0a1a38; /* derived */
+  --t-panel-raised: #0e2042; /* derived */
+  --t-footer: #051025;
+  --t-text-strong: #e6f2ff;
+  --t-text: #a9c1e0;
+  --t-muted: #9cb5d8;
+  --t-head: #dff1ff;
+  --t-glow: rgba(143, 194, 255, 0.38);
+  --t-accent: #a8d6ff;
+  --t-on-accent: #06162f;
+  --t-focus: #cfe8ff;
+  --t-wash: rgba(170, 205, 255, 0.07);
+  --t-wash-strong: rgba(170, 205, 255, 0.14);
+  --t-ring: rgba(170, 205, 255, 0.32);
+  --t-edge: rgba(170, 205, 255, 0.12);
+  --t-edge-strong: rgba(170, 205, 255, 0.5);
+  --t-chip: rgba(170, 205, 255, 0.06);
+  --t-chip-edge: rgba(170, 205, 255, 0.44);
+  --t-rim: rgba(216, 236, 255, 0.2);
+  --t-shadow: rgba(0, 6, 20, 0.6);
+  --t-code: #0c1d3d;
+  --t-code-plain: #dbe9fb;
+  --t-line-number: #7690b8;
+  --t-syntax-keyword: #8fc8ff;
+  --t-syntax-string: #8fe6c4;
+  --t-syntax-function: #8be3f5;
+  --t-syntax-number: #f0ea9e;
+  --t-ok: #62e2b6;
+  --t-warn: #ff9090;
+  --t-success-wash: rgba(98, 226, 182, 0.1); /* derived */
+  --t-danger-wash: rgba(170, 205, 255, 0.14); /* derived: = wash-strong, never rose */
+  --t-info-wash: rgba(168, 214, 255, 0.1); /* derived */
+  --t-wrong-line: #0f2347;
+  --t-band-edge: rgba(170, 205, 255, 0.2);
+  --t-verdict-band: #0a0b0e;
+  --t-band-tint: rgba(170, 205, 255, 0.11);
+  --t-spot: rgba(120, 180, 255, 0.18);
+  --t-shelf-spot: rgba(120, 180, 255, 0.16);
+  --t-node: rgba(170, 205, 255, 0.4);
+  --t-lattice: rgba(170, 205, 255, 0.05);
+  --t-go: #1f5fbf;
+  --t-go-press: #184d9e;
+  --t-go-hover: #2468cc;
+  --t-on-go: #ffffff;
+  --t-go-rim: rgba(190, 224, 255, 0.78);
+}

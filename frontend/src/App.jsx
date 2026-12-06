@@ -25,6 +25,7 @@ import MinimalInteractiveDemo from './pages/MinimalInteractiveDemo'
 import TestPage from './pages/TestPage'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { AuthProvider } from './contexts/AuthContext'
+import ThemeProfileSync from './theme/ThemeProfileSync'
 import { Toaster } from 'react-hot-toast'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
@@ -52,26 +53,28 @@ function App() {
         <BrowserRouter>
           <ThemeProvider>
             <AuthProvider>
+              <ThemeProfileSync />
             <Toaster
               position="top-right"
               toastOptions={{
                 duration: 4000,
                 style: {
-                  background: '#363636',
-                  color: '#fff',
+                  background: 'var(--t-panel-raised)',
+                  color: 'var(--t-text-strong)',
+                  border: '1px solid var(--t-edge-strong)',
                 },
                 success: {
                   duration: 3000,
                   iconTheme: {
-                    primary: '#10b981',
-                    secondary: '#fff',
+                    primary: 'var(--t-ok)',
+                    secondary: 'var(--t-panel-raised)',
                   },
                 },
                 error: {
                   duration: 5000,
                   iconTheme: {
-                    primary: '#ef4444',
-                    secondary: '#fff',
+                    primary: 'var(--t-warn)',
+                    secondary: 'var(--t-panel-raised)',
                   },
                 },
               }}

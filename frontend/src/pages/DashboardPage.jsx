@@ -14,23 +14,23 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="bg-canvas">
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+          <h1 className="text-3xl font-bold text-strong mb-2">
             Welcome back, {getDisplayName(user)}!
           </h1>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="text-muted">
             Here's what's happening in your learning community
           </p>
         </div>
 
         {/* Quick Actions */}
         <div className="max-w-md">
-          <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center space-x-2">
+          <div className="bg-panel rounded-lg border border-edge">
+            <div className="px-6 py-4 border-b border-edge">
+              <h2 className="text-lg font-semibold text-strong flex items-center space-x-2">
                 <Target className="w-5 h-5" />
                 <span>Quick Actions</span>
               </h2>
@@ -38,7 +38,7 @@ export default function DashboardPage() {
             <div className="p-6 space-y-4">
               <Link
                 to="/courses"
-                className="block w-full bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg px-4 py-3 text-center font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+                className="block w-full bg-wash text-strong rounded-lg px-4 py-3 text-center font-medium hover:bg-wash-strong transition-colors"
               >
                 Explore Courses
               </Link>

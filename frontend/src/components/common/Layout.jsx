@@ -19,14 +19,14 @@ export default function Layout() {
   // "Login to Enroll" buttons on every full page load.
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background" role="status" aria-label="Loading">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div className="min-h-dvh flex items-center justify-center bg-canvas" role="status" aria-label="Loading">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent"></div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-dvh flex flex-col bg-canvas">
       {/* Skip to main content link for keyboard users (WCAG 2.4.1) */}
       <a
         href="#main-content"

@@ -4,6 +4,7 @@ Authentication views for the React frontend API.
 
 import json
 import logging
+from typing import Any
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -11,12 +12,21 @@ from django_ratelimit.decorators import ratelimit
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
+
+from apps.api.request_user import signed_in_user
+from apps.users.models import UserProfile
 
 logger = logging.getLogger(__name__)
 
 User = get_user_model()
+
+
+def _profile_theme(user: Any) -> str:
+    """The learner's saved interface theme ("" when never chosen)."""
+    return UserProfile.objects.get_or_create(user=user)[0].theme
 
 
 @api_view(["GET"])
@@ -54,12 +64,31 @@ def current_user(request):
                 }
             )
 
+        user_data["theme"] = _profile_theme(user)
+
         return Response({"user": user_data, "authenticated": True})
     except Exception as e:
         logger.error(f"Current user fetch error: {str(e)}")
         return Response(
             {"error": "Failed to fetch user data"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
+
+
+@api_view(["PATCH"])
+@permission_classes([IsAuthenticated])
+def theme_preference(request: Request) -> Response:
+    """Save the learner's chosen interface theme on their profile."""
+    allowed = [value for value, _label in UserProfile.THEME_CHOICES]
+    theme = request.data.get("theme") if hasattr(request.data, "get") else None
+    if not isinstance(theme, str) or theme not in allowed:
+        return Response(
+            {"theme": f"Must be one of: {', '.join(allowed)}."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    profile, _created = UserProfile.objects.get_or_create(user=signed_in_user(request))
+    profile.theme = theme
+    profile.save(update_fields=["theme", "updated_at"])
+    return Response({"theme": profile.theme})
 
 
 @api_view(["POST"])
@@ -115,6 +144,7 @@ def register(request):
             "email": user.email,
             "first_name": user.first_name,
             "last_name": user.last_name,
+            "theme": _profile_theme(user),
         }
 
         # 🔒 SECURITY: Set httpOnly cookies (CVE-2024-JWT-003)

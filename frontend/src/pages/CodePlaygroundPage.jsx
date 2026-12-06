@@ -17,13 +17,13 @@ export default function CodePlaygroundPage() {
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-foreground mb-2">Code Playground</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-3xl font-bold text-strong mb-2">Code Playground</h1>
+        <p className="text-muted">
           Write, test, and experiment with Python code in our interactive playground.
         </p>
       </div>
 
-      <div className="bg-card rounded-lg shadow-lg overflow-hidden">
+      <div className="bg-panel rounded-lg shadow-lg overflow-hidden">
         <AdvancedCodePlayground
           initialCode={`# Welcome to Python Learning Studio Playground!
 # Write your Python code here and click Run to execute it.
@@ -48,9 +48,9 @@ print(f"The answer to everything times 2 is: {result}")
       </div>
 
       <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-card p-4 rounded-lg">
+        <div className="bg-panel p-4 rounded-lg">
           <h3 className="font-semibold text-lg mb-2">Features</h3>
-          <ul className="space-y-1 text-sm text-muted-foreground">
+          <ul className="space-y-1 text-sm text-muted">
             <li>• Real-time code execution</li>
             <li>• Syntax highlighting</li>
             <li>• Auto-save functionality</li>
@@ -59,13 +59,13 @@ print(f"The answer to everything times 2 is: {result}")
           </ul>
         </div>
 
-        <div className="bg-card p-4 rounded-lg">
+        <div className="bg-panel p-4 rounded-lg">
           <h3 className="font-semibold text-lg mb-2">Keyboard Shortcuts</h3>
-          <ul className="space-y-1 text-sm text-muted-foreground">
-            <li>• <kbd className="bg-muted px-1 rounded-sm">Ctrl+S</kbd> - Save code</li>
-            <li>• <kbd className="bg-muted px-1 rounded-sm">Ctrl+Enter</kbd> - Run code</li>
-            <li>• <kbd className="bg-muted px-1 rounded-sm">Tab</kbd> - Indent</li>
-            <li>• <kbd className="bg-muted px-1 rounded-sm">Shift+Tab</kbd> - Unindent</li>
+          <ul className="space-y-1 text-sm text-muted">
+            <li>• <kbd className="bg-wash px-1 rounded-sm">Ctrl+S</kbd> - Save code</li>
+            <li>• <kbd className="bg-wash px-1 rounded-sm">Ctrl+Enter</kbd> - Run code</li>
+            <li>• <kbd className="bg-wash px-1 rounded-sm">Tab</kbd> - Indent</li>
+            <li>• <kbd className="bg-wash px-1 rounded-sm">Shift+Tab</kbd> - Unindent</li>
           </ul>
         </div>
       </div>

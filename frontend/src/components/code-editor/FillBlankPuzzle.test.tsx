@@ -4,7 +4,7 @@ import FillBlankPuzzle from './FillBlankPuzzle'
 import { executeCode } from '../../utils/api'
 
 vi.mock('../../utils/api', () => ({ executeCode: vi.fn() }))
-vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }))
+vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
 vi.mock('../ai/AIFloatingAssistant', () => ({ default: () => null }))
 
 beforeAll(() => {

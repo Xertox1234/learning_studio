@@ -2,9 +2,9 @@ import React, { useRef, useEffect, useState, useCallback, useMemo } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
 import { python } from '@codemirror/lang-python'
 import { javascript } from '@codemirror/lang-javascript'
-import { oneDark } from '@codemirror/theme-one-dark'
 import { EditorView, Decoration, WidgetType, ViewPlugin, MatchDecorator } from '@codemirror/view'
 import { useTheme } from '../../contexts/ThemeContext'
+import { tokenEditorTheme } from './tokenTheme'
 
 // BlankRegistry for managing keyboard navigation between blanks
 class BlankRegistry {
@@ -109,20 +109,11 @@ class BlankWidget extends WidgetType {
     // Store reference for cleanup
     this.inputElement = input
 
-    // Apply theme-appropriate styling
-    const darkStyles = `
-      background: #1e1e1e;
-      border: 2px solid #3c3c3c;
-      color: #d4d4d4;
-    `
-    const lightStyles = `
-      background: #ffffff;
-      border: 2px solid #d4d4d4;
-      color: #333333;
-    `
-
+    // Colours are role tokens, so one set of styles serves every theme.
     input.style.cssText = `
-      ${this.isDark ? darkStyles : lightStyles}
+      background: var(--t-chip);
+      border: 2px solid var(--t-chip-edge);
+      color: var(--t-text-strong);
       border-radius: 4px;
       font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
       font-size: 14px;
@@ -185,20 +176,16 @@ class BlankWidget extends WidgetType {
     // ✅ Enhanced focus indicators (WCAG 2.4.7 Level AA)
     this.addEventListenerTracked(input, 'focus', (e) => {
       e.stopPropagation()
-      e.target.style.outline = '3px solid #0066cc'
+      e.target.style.outline = '3px solid var(--t-focus)'
       e.target.style.outlineOffset = '2px'
-      e.target.style.borderColor = '#0066cc'
-      e.target.style.boxShadow = '0 0 0 4px rgba(0, 102, 204, 0.2)'
-      e.target.style.background = this.isDark ? '#1a3a52' : '#f0f8ff'
+      e.target.style.borderColor = 'var(--t-focus)'
+      e.target.style.background = 'var(--t-wash-strong)'
     })
     this.addEventListenerTracked(input, 'blur', (e) => {
-      const borderColor = this.isDark ? '#3c3c3c' : '#d4d4d4'
-      const background = this.isDark ? '#1e1e1e' : '#ffffff'
       e.target.style.outline = 'none'
       e.target.style.outlineOffset = '0'
-      e.target.style.borderColor = borderColor
-      e.target.style.boxShadow = 'none'
-      e.target.style.background = background
+      e.target.style.borderColor = 'var(--t-chip-edge)'
+      e.target.style.background = 'var(--t-chip)'
     })
 
     return input
@@ -340,10 +327,10 @@ const createBlankPlugin = (isDark, onFillBlankChange, blankRegistry, totalBlanks
         transition: "all 0.2s",
       },
       ".cm-blank-input.correct": {
-        borderColor: "#10B981 !important", // Green for correct answers
+        borderColor: "var(--t-ok) !important", // correct answers
       },
       ".cm-blank-input.incorrect": {
-        borderColor: "#EF4444 !important", // Red for incorrect answers
+        borderColor: "var(--t-warn) !important", // incorrect answers
       },
       // ✅ High contrast mode support
       "@media (prefers-contrast: high)": {
@@ -375,7 +362,7 @@ const InteractiveCodeEditor = ({
 }) => {
   // Get theme from context
   const { theme: contextTheme } = useTheme()
-  const isDark = contextTheme === 'dark'
+  const isDark = contextTheme !== 'frost'
 
   // Create BlankRegistry instance (persists across renders)
   const blankRegistryRef = useRef(new BlankRegistry())
@@ -407,38 +394,23 @@ const InteractiveCodeEditor = ({
     // Create theme-responsive blank plugin with BlankRegistry
     const blankPlugin = createBlankPlugin(isDark, onFillBlankChange, blankRegistryRef.current, totalBlanks)
     
-    // Additional theme overrides to ensure proper theming
-    const customTheme = EditorView.theme({
-      "&": {
-        backgroundColor: isDark ? "#1e1e1e" : "#ffffff",
-        color: isDark ? "#d4d4d4" : "#24292e"
-      },
+    const layoutTheme = EditorView.theme({
       ".cm-content": {
         cursor: "default", // Show template is not editable
-        backgroundColor: isDark ? "#1e1e1e" : "#ffffff",
-        color: isDark ? "#d4d4d4" : "#24292e",
         padding: "10px"
       },
       ".cm-editor": {
-        backgroundColor: isDark ? "#1e1e1e" : "#ffffff",
         fontSize: "14px"
-      },
-      ".cm-focused": {
-        outline: "none"
-      },
-      ".cm-scroller": {
-        backgroundColor: isDark ? "#1e1e1e" : "#ffffff",
-        color: isDark ? "#d4d4d4" : "#24292e"
       },
       ".cm-blank-input": {
         cursor: "text !important" // But inputs are editable
       }
     })
-    
+
     return [
       languageExtensions[language] || languageExtensions.python,
-      isDark ? oneDark : [], // Use oneDark only in dark mode
-      customTheme, // Our custom theme overrides
+      tokenEditorTheme(isDark),
+      layoutTheme,
       blankPlugin, // Our blank widget plugin
       EditorView.editable.of(false) // Template is READ-ONLY
     ].filter(Boolean)
@@ -450,7 +422,7 @@ const InteractiveCodeEditor = ({
         value={value}
         onChange={onChange}
         extensions={extensions}
-        theme={isDark ? 'dark' : 'light'} // Explicitly set theme prop for @uiw/react-codemirror
+        theme="none" // Colours come from tokenEditorTheme
         basicSetup={true} // Enable basicSetup like working version
         {...props}
       />

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { useTheme } from '../contexts/ThemeContext'
 import { sanitizeHTML } from '../utils/sanitize'
 import FillBlankPuzzle from '../components/code-editor/FillBlankPuzzle'
 import MultipleChoiceQuiz from '../components/code-editor/MultipleChoiceQuiz'
@@ -24,7 +23,6 @@ const WagtailExercisePage = () => {
   const { exerciseSlug } = useParams()
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
-  const { theme } = useTheme()
   
   const [exercise, setExercise] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -143,7 +141,7 @@ const WagtailExercisePage = () => {
             exerciseData={exercise}
             onSubmit={handleExerciseSubmit}
             onValidate={handleValidation}
-            className={fullscreen ? 'h-screen' : 'min-h-[500px]'}
+            className={fullscreen ? 'h-dvh' : 'min-h-[500px]'}
           />
         )
         break
@@ -164,7 +162,7 @@ const WagtailExercisePage = () => {
           </div>
         ) : (
           // The execute endpoint runs Python only.
-          <div className="p-6 text-slate-600 dark:text-slate-300" role="status">
+          <div className="p-6 text-muted" role="status">
             <p>Only Python exercises can be run here.</p>
           </div>
         )
@@ -173,7 +171,7 @@ const WagtailExercisePage = () => {
       case 'project':
         // A project is its description and instructions; there is nothing to run here.
         body = (
-          <div className="p-6 text-slate-600 dark:text-slate-300">
+          <div className="p-6 text-muted">
             <p>Work through this project in your own editor, following the description and instructions on this page.</p>
           </div>
         )
@@ -194,7 +192,7 @@ const WagtailExercisePage = () => {
             className="min-h-[400px]"
           />
         ) : (
-          <div className="p-6 text-slate-600 dark:text-slate-300" role="status">
+          <div className="p-6 text-muted" role="status">
             <p>This quiz has no questions yet.</p>
           </div>
         )
@@ -202,28 +200,28 @@ const WagtailExercisePage = () => {
 
       default:
         body = (
-          <div className="p-6 text-slate-600 dark:text-slate-300" role="status">
+          <div className="p-6 text-muted" role="status">
             <p>This page does not know how to show this kind of exercise.</p>
           </div>
         )
     }
 
     return fullscreen ? (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900">{body}</div>
+      <div className="min-h-dvh bg-canvas">{body}</div>
     ) : (
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg overflow-hidden">{body}</div>
+      <div className="bg-panel rounded-2xl shadow-lg overflow-hidden border border-edge">{body}</div>
     )
   }
 
   // Loading state
   if (loading) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
+      <div className="min-h-dvh bg-canvas">
         <div className="container mx-auto px-4 py-8">
           <div className="flex items-center justify-center h-96">
             <div className="flex flex-col items-center space-y-4">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-              <p className="text-slate-600 dark:text-slate-400">Loading exercise...</p>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent"></div>
+              <p className="text-muted">Loading exercise...</p>
             </div>
           </div>
         </div>
@@ -234,19 +232,19 @@ const WagtailExercisePage = () => {
   // Error state
   if (error || !exercise) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
+      <div className="min-h-dvh bg-canvas">
         <div className="container mx-auto px-4 py-8">
           <div className="max-w-2xl mx-auto text-center">
-            <XCircle className="mx-auto h-16 w-16 text-red-500 mb-4" />
-            <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-4">
+            <XCircle className="mx-auto h-16 w-16 text-danger mb-4" />
+            <h1 className="text-3xl font-bold text-strong mb-4">
               Exercise Not Found
             </h1>
-            <p className="text-slate-600 dark:text-slate-400 mb-8">
+            <p className="text-muted mb-8">
               {error || "The exercise you are looking for does not exist or could not be loaded."}
             </p>
             <Link
               to="/exercises"
-              className="inline-flex items-center px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+              className="inline-flex items-center px-6 py-3 bg-go text-on-go font-medium rounded-lg hover:bg-go-hover transition-colors"
             >
               <ChevronLeft className="w-4 h-4 mr-2" />
               Back to Exercises
@@ -269,14 +267,14 @@ const WagtailExercisePage = () => {
 
   // Standard layout with consistent design
   return (
-    <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
+    <div className="min-h-dvh bg-canvas">
       <div className="container mx-auto px-4 py-8">
         {/* Confetti Celebration */}
         {showCelebration && <ConfettiCelebration />}
         
         {/* Breadcrumb Navigation */}
-        <div className="flex items-center space-x-2 text-sm text-slate-600 dark:text-slate-400 mb-6">
-          <Link to="/exercises" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+        <div className="flex items-center space-x-2 text-sm text-muted mb-6">
+          <Link to="/exercises" className="hover:text-accent transition-colors">
             Exercises
           </Link>
           {exercise.course && (
@@ -284,7 +282,7 @@ const WagtailExercisePage = () => {
               <span>•</span>
               <Link 
                 to={`/courses/${exercise.course.slug}`}
-                className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                className="hover:text-accent transition-colors"
               >
                 {exercise.course.title}
               </Link>
@@ -295,88 +293,88 @@ const WagtailExercisePage = () => {
               <span>•</span>
               <Link 
                 to={`/courses/${exercise.course.slug}/lessons/${exercise.lesson.slug}`}
-                className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                className="hover:text-accent transition-colors"
               >
                 {exercise.lesson.title}
               </Link>
             </>
           )}
           <span>•</span>
-          <span className="text-slate-900 dark:text-white font-medium">{exercise.title}</span>
+          <span className="text-strong font-medium">{exercise.title}</span>
         </div>
 
         {/* Header Section */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg p-8 mb-8">
+        <div className="bg-panel rounded-2xl shadow-lg p-8 mb-8 border border-edge">
           <div className="flex flex-col lg:flex-row lg:justify-between lg:items-start gap-6">
             <div className="flex-1">
               <div className="flex items-center gap-3 mb-4">
                 <div className={`p-2 rounded-lg ${
-                  exercise.difficulty === 'easy' ? 'bg-green-100 dark:bg-green-900/20' :
-                  exercise.difficulty === 'medium' ? 'bg-yellow-100 dark:bg-yellow-900/20' :
-                  'bg-red-100 dark:bg-red-900/20'
+                  exercise.difficulty === 'easy' ? 'bg-success-wash ' :
+                  exercise.difficulty === 'medium' ? 'bg-wash-strong ' :
+                  'bg-danger-wash '
                 }`}>
                   <Target className={`w-5 h-5 ${
-                    exercise.difficulty === 'easy' ? 'text-green-600 dark:text-green-400' :
-                    exercise.difficulty === 'medium' ? 'text-yellow-600 dark:text-yellow-400' :
-                    'text-red-600 dark:text-red-400'
+                    exercise.difficulty === 'easy' ? 'text-success ' :
+                    exercise.difficulty === 'medium' ? 'text-strong ' :
+                    'text-danger '
                   }`} />
                 </div>
                 <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                  exercise.difficulty === 'easy' ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300' :
-                  exercise.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300' :
-                  'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300'
+                  exercise.difficulty === 'easy' ? 'bg-success-wash text-success' :
+                  exercise.difficulty === 'medium' ? 'bg-wash-strong text-strong' :
+                  'bg-danger-wash text-danger'
                 }`}>
                   {(exercise.difficulty || '').charAt(0).toUpperCase() + (exercise.difficulty || '').slice(1)}
                 </span>
-                <span className="px-3 py-1 bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300 rounded-full text-sm font-medium capitalize">
+                <span className="px-3 py-1 bg-info-wash text-accent rounded-full text-sm font-medium capitalize">
                   {exercise.exercise_type.replace('_', ' ')}
                 </span>
               </div>
               
-              <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-4">
+              <h1 className="text-3xl font-bold text-strong mb-4">
                 {exercise.title}
               </h1>
               
               <div
-                className="text-slate-600 dark:text-slate-300 prose dark:prose-invert max-w-none"
+                className="text-muted prose max-w-none"
                 dangerouslySetInnerHTML={{ __html: sanitizeHTML(exercise.description, { mode: 'rich' }) }}
               />
             </div>
             
             {/* Exercise Stats */}
-            <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-6 lg:w-80">
+            <div className="bg-wash rounded-xl p-6 lg:w-80">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <Trophy className="w-5 h-5 text-yellow-500" />
-                    <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Points</span>
+                    <Trophy className="w-5 h-5 text-accent" />
+                    <span className="text-sm font-medium text-default">Points</span>
                   </div>
-                  <span className="text-lg font-bold text-slate-900 dark:text-white">{exercise.points}</span>
+                  <span className="text-lg font-bold text-strong">{exercise.points}</span>
                 </div>
                 
                 {exercise.time_limit && (
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-2">
-                      <Clock className="w-5 h-5 text-blue-500" />
-                      <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Time Limit</span>
+                      <Clock className="w-5 h-5 text-accent" />
+                      <span className="text-sm font-medium text-default">Time Limit</span>
                     </div>
-                    <span className="text-lg font-bold text-slate-900 dark:text-white">{exercise.time_limit}m</span>
+                    <span className="text-lg font-bold text-strong">{exercise.time_limit}m</span>
                   </div>
                 )}
                 
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <Code className="w-5 h-5 text-purple-500" />
-                    <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Language</span>
+                    <Code className="w-5 h-5 text-accent" />
+                    <span className="text-sm font-medium text-default">Language</span>
                   </div>
-                  <span className="text-lg font-bold text-slate-900 dark:text-white capitalize">
+                  <span className="text-lg font-bold text-strong capitalize">
                     {exercise.programming_language}
                   </span>
                 </div>
 
                 {completed && (
-                  <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-600">
-                    <div className="flex items-center space-x-2 text-green-600 dark:text-green-400">
+                  <div className="mt-4 pt-4 border-t border-edge">
+                    <div className="flex items-center space-x-2 text-success">
                       <CheckCircle className="w-5 h-5" />
                       <span className="font-medium">Completed!</span>
                     </div>
@@ -399,9 +397,9 @@ const WagtailExercisePage = () => {
             <div className="space-y-6">
               {/* Instructions */}
               {exercise.exercise_content && exercise.exercise_content.length > 0 && (
-                <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg p-6">
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4 flex items-center">
-                    <BookOpen className="w-5 h-5 mr-2 text-blue-500" />
+                <div className="bg-panel rounded-2xl shadow-lg p-6 border border-edge">
+                  <h3 className="text-lg font-semibold text-strong mb-4 flex items-center">
+                    <BookOpen className="w-5 h-5 mr-2 text-accent" />
                     Instructions
                   </h3>
                   <div className="space-y-4">
@@ -409,21 +407,21 @@ const WagtailExercisePage = () => {
                       <div key={index}>
                         {block.type === 'instruction' && (
                           <div
-                            className="text-slate-600 dark:text-slate-300 prose dark:prose-invert prose-sm max-w-none"
+                            className="text-muted prose prose-sm max-w-none"
                             dangerouslySetInnerHTML={{ __html: sanitizeHTML(block.value, { mode: 'rich' }) }}
                           />
                         )}
                         {block.type === 'code_example' && (
-                          <div className="bg-slate-100 dark:bg-slate-700 rounded-lg p-4">
-                            <h4 className="font-medium text-slate-900 dark:text-white mb-2">
+                          <div className="bg-wash rounded-lg p-4">
+                            <h4 className="font-medium text-strong mb-2">
                               {block.title}
                             </h4>
-                            <pre className="text-sm text-slate-800 dark:text-slate-200 overflow-x-auto">
+                            <pre className="text-sm text-strong overflow-x-auto">
                               <code>{block.code}</code>
                             </pre>
                             {block.explanation && (
                               <div
-                                className="mt-2 text-sm text-slate-600 dark:text-slate-400"
+                                className="mt-2 text-sm text-muted"
                                 dangerouslySetInnerHTML={{ __html: sanitizeHTML(block.explanation, { mode: 'rich' }) }}
                               />
                             )}
@@ -437,15 +435,15 @@ const WagtailExercisePage = () => {
 
               {/* Submission Results */}
               {submissionResults && (
-                <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg p-6">
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+                <div className="bg-panel rounded-2xl shadow-lg p-6 border border-edge">
+                  <h3 className="text-lg font-semibold text-strong mb-4">
                     Results
                   </h3>
                   
                   <div className={`p-4 rounded-lg mb-4 ${
                     submissionResults.success
-                      ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-200'
-                      : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-200'
+                      ? 'bg-success-wash text-success'
+                      : 'bg-danger-wash text-danger'
                   }`}>
                     <div className="flex items-center space-x-2">
                       {submissionResults.success ? (
@@ -458,11 +456,11 @@ const WagtailExercisePage = () => {
                   </div>
 
                   {submissionResults.executionResult?.output && (
-                    <div className="bg-slate-100 dark:bg-slate-700 rounded-lg p-4">
-                      <h4 className="text-sm font-medium text-slate-900 dark:text-white mb-2">
+                    <div className="bg-wash rounded-lg p-4">
+                      <h4 className="text-sm font-medium text-strong mb-2">
                         Output:
                       </h4>
-                      <pre className="text-sm text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
+                      <pre className="text-sm text-strong whitespace-pre-wrap">
                         {submissionResults.executionResult.output}
                       </pre>
                     </div>
@@ -472,14 +470,14 @@ const WagtailExercisePage = () => {
 
               {/* Hints */}
               {exercise.hints && exercise.hints.length > 0 && (
-                <div className="bg-yellow-50 dark:bg-yellow-900/20 rounded-2xl shadow-lg p-6 border border-yellow-200 dark:border-yellow-800">
-                  <h3 className="text-lg font-semibold text-yellow-800 dark:text-yellow-200 mb-4 flex items-center">
+                <div className="bg-wash rounded-2xl shadow-lg p-6 border border-edge">
+                  <h3 className="text-lg font-semibold text-default mb-4 flex items-center">
                     <Lightbulb className="w-5 h-5 mr-2" />
                     Hints
                   </h3>
                   <div className="space-y-3">
                     {exercise.hints.map((hint, index) => (
-                      <div key={index} className="text-sm text-yellow-700 dark:text-yellow-300">
+                      <div key={index} className="text-sm text-default">
                         <span className="font-medium">{index + 1}.</span>{' '}
                         <span dangerouslySetInnerHTML={{ __html: sanitizeHTML(hint.hint_text, { mode: 'rich' }) }} />
                       </div>
@@ -495,7 +493,7 @@ const WagtailExercisePage = () => {
         <div className="mt-8 flex justify-between items-center">
           <Link
             to="/exercises"
-            className="inline-flex items-center px-6 py-3 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 border border-slate-200 dark:border-slate-600"
+            className="inline-flex items-center px-6 py-3 bg-chip border border-chip-edge text-strong hover:bg-wash-strong font-medium rounded-lg transition-colors"
           >
             <ChevronLeft className="w-4 h-4 mr-2" />
             Back to Exercises

@@ -68,14 +68,14 @@ export default function BlogPostPage() {
       case 'paragraph':
         return (
           <div
-            className="prose prose-lg dark:prose-invert max-w-none mb-6 text-gray-700 dark:text-gray-300 leading-relaxed"
+            className="prose prose-lg max-w-none mb-6 text-default leading-relaxed [&_a]:text-accent [&_a]:underline"
             dangerouslySetInnerHTML={{ __html: sanitizeHTML(block.value, { mode: 'rich' }) }}
           />
         )
       
       case 'heading':
         return (
-          <h2 className="text-3xl font-bold mt-12 mb-6 first:mt-0 text-gray-900 dark:text-white border-b border-gray-200 dark:border-gray-700 pb-3">
+          <h2 className="text-3xl font-bold mt-12 mb-6 first:mt-0 text-strong border-b border-edge pb-3">
             {block.value}
           </h2>
         )
@@ -84,20 +84,20 @@ export default function BlogPostPage() {
         return (
           <div className="mb-8">
             {block.value.caption && (
-              <div className="text-sm text-gray-600 dark:text-gray-400 mb-3 font-medium flex items-center">
+              <div className="text-sm text-default mb-3 font-medium flex items-center">
                 <span className="mr-2">📝</span>
                 {block.value.caption}
               </div>
             )}
-            <div className="relative rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 shadow-lg">
-              <div className="bg-gray-50 dark:bg-gray-800 px-4 py-2 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+            <div className="relative rounded-xl overflow-hidden border border-edge shadow-lg">
+              <div className="bg-wash px-4 py-2 border-b border-edge flex items-center justify-between">
+                <span className="text-sm font-medium text-default">
                   {block.value.language || 'code'}
                 </span>
                 <div className="flex space-x-1">
-                  <div className="w-3 h-3 bg-red-400 rounded-full"></div>
-                  <div className="w-3 h-3 bg-yellow-400 rounded-full"></div>
-                  <div className="w-3 h-3 bg-green-400 rounded-full"></div>
+                  <div className="w-3 h-3 bg-chip-edge rounded-full"></div>
+                  <div className="w-3 h-3 bg-chip-edge rounded-full"></div>
+                  <div className="w-3 h-3 bg-chip-edge rounded-full"></div>
                 </div>
               </div>
               <ReadOnlyCodeBlock
@@ -111,10 +111,10 @@ export default function BlogPostPage() {
       
       case 'callout':
         const calloutStyles = {
-          info: 'bg-linear-to-r from-blue-50 to-cyan-50 dark:from-blue-950/20 dark:to-cyan-950/20 border-blue-200 dark:border-blue-800',
-          warning: 'bg-linear-to-r from-amber-50 to-yellow-50 dark:from-amber-950/20 dark:to-yellow-950/20 border-amber-200 dark:border-amber-800',
-          tip: 'bg-linear-to-r from-emerald-50 to-green-50 dark:from-emerald-950/20 dark:to-green-950/20 border-emerald-200 dark:border-emerald-800',
-          danger: 'bg-linear-to-r from-red-50 to-pink-50 dark:from-red-950/20 dark:to-pink-950/20 border-red-200 dark:border-red-800'
+          info: 'bg-info-wash border-edge-strong',
+          warning: 'bg-wash border-edge-strong',
+          tip: 'bg-success-wash border-edge-strong',
+          danger: 'bg-danger-wash border-edge-strong'
         }
         
         const calloutIcons = {
@@ -125,10 +125,10 @@ export default function BlogPostPage() {
         }
         
         const calloutColors = {
-          info: 'text-blue-800 dark:text-blue-200',
-          warning: 'text-amber-800 dark:text-amber-200',
-          tip: 'text-emerald-800 dark:text-emerald-200',
-          danger: 'text-red-800 dark:text-red-200'
+          info: 'text-accent',
+          warning: 'text-default',
+          tip: 'text-success',
+          danger: 'text-danger'
         }
         
         return (
@@ -146,7 +146,7 @@ export default function BlogPostPage() {
               </div>
             )}
             <div
-              className="prose dark:prose-invert max-w-none text-gray-700 dark:text-gray-300"
+              className="prose max-w-none text-default [&_a]:text-accent [&_a]:underline"
               dangerouslySetInnerHTML={{ __html: sanitizeHTML(block.value.text, { mode: 'rich' }) }}
             />
           </div>
@@ -154,13 +154,13 @@ export default function BlogPostPage() {
       
       case 'quote':
         return (
-          <blockquote className="relative border-l-4 border-gradient-to-b from-blue-500 to-purple-500 pl-8 py-6 mb-8 bg-linear-to-r from-gray-50 to-blue-50/30 dark:from-gray-800 dark:to-blue-900/10 rounded-r-lg shadow-xs">
-            <div className="absolute top-4 left-2 text-blue-500 text-4xl font-serif">“</div>
-            <div className="prose prose-lg dark:prose-invert max-w-none text-gray-700 dark:text-gray-300 italic font-medium leading-relaxed">
+          <blockquote className="relative border-l-4 border-edge-strong pl-8 py-6 mb-8 bg-wash rounded-r-lg shadow-xs">
+            <div className="absolute top-4 left-2 text-accent text-4xl font-serif">“</div>
+            <div className="prose prose-lg max-w-none text-default italic font-medium leading-relaxed">
               {block.value.text}
             </div>
             {block.value.attribution && (
-              <cite className="block mt-4 text-sm font-semibold text-blue-600 dark:text-blue-400 not-italic flex items-center">
+              <cite className="block mt-4 text-sm font-semibold text-accent not-italic flex items-center">
                 <span className="mr-2">—</span>
                 {block.value.attribution}
               </cite>
@@ -177,12 +177,12 @@ export default function BlogPostPage() {
     return (
       <div className="container-custom py-8">
         <div className="animate-pulse max-w-4xl mx-auto">
-          <div className="h-4 bg-muted rounded-sm w-32 mb-4"></div>
-          <div className="h-8 bg-muted rounded-sm w-3/4 mb-4"></div>
-          <div className="h-4 bg-muted rounded-sm w-1/2 mb-8"></div>
+          <div className="h-4 bg-wash rounded-sm w-32 mb-4"></div>
+          <div className="h-8 bg-wash rounded-sm w-3/4 mb-4"></div>
+          <div className="h-4 bg-wash rounded-sm w-1/2 mb-8"></div>
           <div className="space-y-4">
             {[...Array(5)].map((_, i) => (
-              <div key={i} className="h-4 bg-muted rounded-sm w-full"></div>
+              <div key={i} className="h-4 bg-wash rounded-sm w-full"></div>
             ))}
           </div>
         </div>
@@ -194,12 +194,12 @@ export default function BlogPostPage() {
     return (
       <div className="container-custom py-8">
         <div className="max-w-4xl mx-auto text-center">
-          <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-8">
-            <h1 className="text-2xl font-semibold text-destructive mb-4">Post Not Found</h1>
-            <p className="text-muted-foreground mb-6">{error}</p>
+          <div className="bg-danger-wash border border-edge-strong rounded-lg p-8">
+            <h1 className="text-2xl font-semibold text-danger mb-4">Post Not Found</h1>
+            <p className="text-muted mb-6">{error}</p>
             <Link
               to="/blog"
-              className="inline-flex items-center space-x-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
+              className="inline-flex items-center space-x-2 px-4 py-2 bg-go text-on-go rounded-md hover:bg-go-hover transition-colors"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Back to Blog</span>
@@ -213,9 +213,9 @@ export default function BlogPostPage() {
   return (
     <>
       {/* Reading Progress Bar */}
-      <div className="fixed top-0 left-0 w-full h-1 bg-gray-200 dark:bg-gray-700 z-50">
+      <div className="fixed top-0 left-0 w-full h-1 bg-wash-strong z-50">
         <div 
-          className="h-full bg-linear-to-r from-blue-500 to-purple-500 transition-all duration-150 ease-out"
+          className="h-full bg-accent transition-all duration-150 ease-out"
           style={{ width: `${readingProgress * 100}%` }}
         />
       </div>
@@ -223,12 +223,12 @@ export default function BlogPostPage() {
       <div className="container-custom py-8">
         <div className="max-w-4xl mx-auto">
         {/* Breadcrumb */}
-        <nav className="flex items-center space-x-2 text-sm text-muted-foreground mb-6">
-          <Link to="/blog" className="hover:text-primary transition-colors">
+        <nav className="flex items-center space-x-2 text-sm text-muted mb-6">
+          <Link to="/blog" className="hover:text-accent transition-colors">
             Blog
           </Link>
           <ChevronRight className="h-4 w-4" />
-          <span className="text-foreground">{post.title}</span>
+          <span className="text-strong">{post.title}</span>
         </nav>
 
         {/* Post Header */}
@@ -240,8 +240,7 @@ export default function BlogPostPage() {
                 <Link
                   key={category.id}
                   to={`/blog?category=${category.slug}`}
-                  className="px-4 py-2 text-sm font-bold text-white rounded-full hover:opacity-90 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-                  style={{ backgroundColor: category.color }}
+                  className="px-4 py-2 text-sm font-bold bg-info-wash text-accent border border-edge-strong rounded-full hover:bg-wash-strong transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   {category.name}
                 </Link>
@@ -250,34 +249,34 @@ export default function BlogPostPage() {
           )}
 
           {/* Title */}
-          <h1 className="text-5xl font-extrabold mb-6 text-gray-900 dark:text-white leading-tight">
+          <h1 className="text-5xl font-extrabold mb-6 text-strong leading-tight">
             {post.title}
           </h1>
 
           {/* Intro */}
           {post.intro && (
-            <p className="text-xl text-gray-600 dark:text-gray-300 mb-8 leading-relaxed font-medium">
+            <p className="text-xl text-default mb-8 leading-relaxed font-medium">
               {post.intro}
             </p>
           )}
 
           {/* Meta Info */}
-          <div className="flex flex-wrap items-center gap-8 pb-8 border-b border-gray-200 dark:border-gray-700">
+          <div className="flex flex-wrap items-center gap-8 pb-8 border-b border-edge">
             {post.author && (
               <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 bg-linear-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                <div className="w-12 h-12 bg-info-wash text-accent border border-edge rounded-full flex items-center justify-center font-bold text-lg">
                   {post.author.display_name.charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <div className="font-bold text-gray-900 dark:text-white">
+                  <div className="font-bold text-strong">
                     {post.author.display_name}
                   </div>
-                  <div className="text-sm text-gray-500 dark:text-gray-400">Author</div>
+                  <div className="text-sm text-muted">Author</div>
                 </div>
               </div>
             )}
             
-            <div className="flex flex-wrap items-center gap-6 text-gray-600 dark:text-gray-400">
+            <div className="flex flex-wrap items-center gap-6 text-default">
               {post.date && (
                 <div className="flex items-center space-x-2">
                   <Calendar className="h-5 w-5" />
@@ -291,7 +290,7 @@ export default function BlogPostPage() {
                   <span className="font-medium">
                     {post.reading_time} min read
                     {readingProgress > 0 && (
-                      <span className="text-blue-600 dark:text-blue-400 ml-2">
+                      <span className="text-accent ml-2">
                         ({Math.max(1, Math.round(post.reading_time * (1 - readingProgress)))} min left)
                       </span>
                     )}
@@ -300,7 +299,7 @@ export default function BlogPostPage() {
               )}
 
               {post.ai_generated && (
-                <div className="flex items-center px-4 py-2 bg-linear-to-r from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 text-blue-800 dark:text-blue-200 rounded-full font-semibold text-sm border border-blue-200 dark:border-blue-700">
+                <div className="flex items-center px-4 py-2 bg-info-wash text-accent rounded-full font-semibold text-sm border border-edge">
                   <span className="mr-2">🤖</span>
                   AI Enhanced
                 </div>
@@ -320,12 +319,12 @@ export default function BlogPostPage() {
 
         {/* AI Summary */}
         {post.ai_summary && (
-          <div className="bg-muted/50 rounded-lg p-6 mb-8">
+          <div className="bg-wash rounded-lg p-6 mb-8">
             <h3 className="flex items-center text-lg font-semibold mb-3">
               <span className="mr-2">🤖</span>
               AI Summary
             </h3>
-            <p className="text-muted-foreground">{post.ai_summary}</p>
+            <p className="text-muted">{post.ai_summary}</p>
           </div>
         )}
 
@@ -337,7 +336,7 @@ export default function BlogPostPage() {
               {post.tags.map((tag, index) => (
                 <span
                   key={index}
-                  className="flex items-center space-x-1 px-3 py-1 text-sm bg-muted rounded-full"
+                  className="flex items-center space-x-1 px-3 py-1 text-sm bg-wash rounded-full"
                 >
                   <Tag className="h-3 w-3" />
                   <span>#{tag}</span>
@@ -348,15 +347,15 @@ export default function BlogPostPage() {
         )}
 
         {/* Share Section */}
-        <div className="border-t border-gray-200 dark:border-gray-700 pt-8 mb-12">
-          <div className="bg-linear-to-br from-blue-50 to-purple-50 dark:from-gray-800 dark:to-gray-700 rounded-2xl p-8">
-            <h3 className="text-2xl font-bold mb-2 text-gray-900 dark:text-white">Share this article</h3>
-            <p className="text-gray-600 dark:text-gray-300 mb-6">Help others discover this content</p>
+        <div className="border-t border-edge pt-8 mb-12">
+          <div className="bg-panel border border-edge rounded-2xl p-8">
+            <h3 className="text-2xl font-bold mb-2 text-strong">Share this article</h3>
+            <p className="text-default mb-6">Help others discover this content</p>
             
             <div className="flex flex-wrap gap-4">
               <button
                 onClick={() => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(window.location.href)}`, '_blank')}
-                className="flex items-center space-x-3 px-6 py-3 bg-linear-to-r from-blue-400 to-blue-600 text-white rounded-full hover:from-blue-500 hover:to-blue-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 font-semibold"
+                className="flex items-center space-x-3 px-6 py-3 bg-chip border border-chip-edge text-strong hover:bg-wash-strong rounded-full transition-colors font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <ExternalLink className="h-5 w-5" />
                 <span>Share on Twitter</span>
@@ -364,7 +363,7 @@ export default function BlogPostPage() {
               
               <button
                 onClick={() => window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(window.location.href)}`, '_blank')}
-                className="flex items-center space-x-3 px-6 py-3 bg-linear-to-r from-blue-600 to-blue-800 text-white rounded-full hover:from-blue-700 hover:to-blue-900 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 font-semibold"
+                className="flex items-center space-x-3 px-6 py-3 bg-chip border border-chip-edge text-strong hover:bg-wash-strong rounded-full transition-colors font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <ExternalLink className="h-5 w-5" />
                 <span>Share on LinkedIn</span>
@@ -372,7 +371,7 @@ export default function BlogPostPage() {
               
               <button
                 onClick={() => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`, '_blank')}
-                className="flex items-center space-x-3 px-6 py-3 bg-linear-to-r from-blue-500 to-blue-700 text-white rounded-full hover:from-blue-600 hover:to-blue-800 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 font-semibold"
+                className="flex items-center space-x-3 px-6 py-3 bg-chip border border-chip-edge text-strong hover:bg-wash-strong rounded-full transition-colors font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <ExternalLink className="h-5 w-5" />
                 <span>Share on Facebook</span>
@@ -381,10 +380,10 @@ export default function BlogPostPage() {
               <button
                 onClick={copyUrl}
                 className={clsx(
-                  "flex items-center space-x-3 px-6 py-3 rounded-full transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 font-semibold",
+                  "flex items-center space-x-3 px-6 py-3 rounded-full transition-colors font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
                   copiedUrl 
-                    ? "bg-linear-to-r from-green-500 to-green-600 text-white" 
-                    : "bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border-2 border-gray-300 dark:border-gray-600 hover:border-blue-400 dark:hover:border-blue-500"
+                    ? "bg-success-wash text-success border-2 border-edge-strong"
+                    : "bg-chip text-strong border-2 border-chip-edge hover:bg-wash-strong"
                 )}
               >
                 {copiedUrl ? (
@@ -405,39 +404,38 @@ export default function BlogPostPage() {
 
         {/* Related Posts */}
         {post.related_posts.length > 0 && (
-          <div className="border-t border-gray-200 dark:border-gray-700 pt-12">
-            <h3 className="text-3xl font-bold mb-2 text-gray-900 dark:text-white">Continue Reading</h3>
-            <p className="text-gray-600 dark:text-gray-300 mb-8">Explore more articles on similar topics</p>
+          <div className="border-t border-edge pt-12">
+            <h3 className="text-3xl font-bold mb-2 text-strong">Continue Reading</h3>
+            <p className="text-default mb-8">Explore more articles on similar topics</p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {post.related_posts.map((relatedPost) => (
-                <article key={relatedPost.id} className="group bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-600 transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 overflow-hidden">
+                <article key={relatedPost.id} className="group bg-panel rounded-2xl border border-edge hover:border-edge-strong transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 overflow-hidden">
                   {/* Image placeholder */}
-                  <div className="h-32 bg-linear-to-br from-blue-100 to-purple-100 dark:from-gray-700 dark:to-gray-600 relative overflow-hidden">
-                    <div className="absolute inset-0 bg-linear-to-br from-blue-400/20 to-purple-400/20"></div>
-                    <div className="absolute top-2 right-2 bg-white/90 dark:bg-gray-800/90 text-gray-700 dark:text-gray-300 px-2 py-1 rounded-full text-xs font-medium">
+                  <div className="h-32 bg-info-wash relative overflow-hidden">
+                    <div className="absolute top-2 right-2 bg-panel-raised text-default px-2 py-1 rounded-full text-xs font-medium">
                       {relatedPost.reading_time ? `${relatedPost.reading_time} min` : 'Quick read'}
                     </div>
                   </div>
                   
                   <div className="p-6">
-                    <h4 className="font-bold mb-3 text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2 leading-snug">
+                    <h4 className="font-bold mb-3 text-strong group-hover:text-accent transition-colors line-clamp-2 leading-snug">
                       <Link to={`/blog/${relatedPost.slug}`}>
                         {relatedPost.title}
                       </Link>
                     </h4>
-                    <p className="text-gray-600 dark:text-gray-300 mb-4 line-clamp-3 text-sm leading-relaxed">
+                    <p className="text-default mb-4 line-clamp-3 text-sm leading-relaxed">
                       {relatedPost.intro}
                     </p>
                     <div className="flex items-center justify-between">
                       {relatedPost.date && (
-                        <div className="flex items-center text-xs text-gray-500 dark:text-gray-400">
+                        <div className="flex items-center text-xs text-muted">
                           <Calendar className="h-3 w-3 mr-1" />
                           <span>{formatDate(relatedPost.date)}</span>
                         </div>
                       )}
                       <Link
                         to={`/blog/${relatedPost.slug}`}
-                        className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 text-sm font-semibold flex items-center space-x-1 group/link"
+                        className="text-accent hover:underline text-sm font-semibold flex items-center space-x-1 group/link"
                       >
                         <span>Read more</span>
                         <ChevronRight className="h-3 w-3 transition-transform group-hover/link:translate-x-1" />
@@ -451,10 +449,10 @@ export default function BlogPostPage() {
         )}
 
         {/* Back to Blog */}
-        <div className="mt-12 pt-8 border-t">
+        <div className="mt-12 pt-8 border-t border-edge">
           <Link
             to="/blog"
-            className="inline-flex items-center space-x-2 text-primary hover:text-primary/80 transition-colors"
+            className="inline-flex items-center space-x-2 text-accent hover:underline transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Back to all posts</span>

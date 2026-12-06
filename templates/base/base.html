@@ -182,21 +182,23 @@
             const darkCSS = document.getElementById('bootstrap-css');
             const lightCSS = document.getElementById('bootstrap-light-css');
             const themeIcon = document.getElementById('theme-icon');
-            const currentTheme = localStorage.getItem('theme') || 'dark';
+            const stored = localStorage.getItem('theme') || 'dark';
+            // React stores frost/midnight/graphite; 'light' is the older Django value.
+            const currentTheme = (stored === 'light' || stored === 'frost') ? 'light' : 'dark';
             
             if (currentTheme === 'dark') {
                 // Switch to light theme
                 darkCSS.disabled = true;
                 lightCSS.disabled = false;
                 themeIcon.className = 'bi bi-sun-fill';
-                localStorage.setItem('theme', 'light');
+                localStorage.setItem('theme', 'frost');
                 document.body.setAttribute('data-bs-theme', 'light');
             } else {
                 // Switch to dark theme
                 darkCSS.disabled = false;
                 lightCSS.disabled = true;
                 themeIcon.className = 'bi bi-moon-fill';
-                localStorage.setItem('theme', 'dark');
+                localStorage.setItem('theme', 'midnight');
                 document.body.setAttribute('data-bs-theme', 'dark');
             }
         }
@@ -208,7 +210,7 @@
             const lightCSS = document.getElementById('bootstrap-light-css');
             const themeIcon = document.getElementById('theme-icon');
             
-            if (savedTheme === 'light') {
+            if (savedTheme === 'light' || savedTheme === 'frost') {
                 darkCSS.disabled = true;
                 lightCSS.disabled = false;
                 themeIcon.className = 'bi bi-sun-fill';

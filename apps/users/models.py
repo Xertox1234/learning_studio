@@ -317,6 +317,15 @@ class UserProfile(models.Model):
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
 
+    THEME_CHOICES = [
+        ("frost", "Frost"),
+        ("graphite", "Graphite"),
+        ("midnight", "Midnight"),
+    ]
+
+    # Interface theme; blank means the learner has not chosen one yet
+    theme = models.CharField(max_length=10, choices=THEME_CHOICES, blank=True, default="")
+
     # Programming skills
     programming_languages = models.ManyToManyField("users.ProgrammingLanguage", blank=True)
     skill_level = models.CharField(
