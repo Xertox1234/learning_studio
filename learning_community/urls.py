@@ -62,19 +62,11 @@ urlpatterns = [
     # path('exercises/<int:exercise_id>/submit/', submit_exercise, name='submit_exercise'),
     # path('my-courses/', my_courses_view, name='my_courses'),
     # path('enroll/<int:course_id>/', enroll_course, name='enroll_course'),
-    # Test/Demo routes (keep for debugging if needed)
     path(
         "playground/",
         lambda request: render(request, "learning/code_playground_modern.html"),
         name="playground",
     ),
-    path(
-        "test-exercise/",
-        lambda request: render(request, "test-editor.html"),
-        name="test_exercise_interface",
-    ),
-    path("test-editor/", lambda request: render(request, "test-editor.html"), name="test_editor"),
-    path("simple-test/", lambda request: render(request, "simple-test.html"), name="simple_test"),
     # Wagtail CMS (now at /admin/)
     path("admin/", include("wagtail.admin.urls")),
     path("documents/", include("wagtail.documents.urls")),
