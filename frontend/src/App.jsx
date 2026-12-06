@@ -23,10 +23,6 @@ import StepBasedExercisePage from './pages/StepBasedExercisePage'
 import CodeMirrorDemoPage from './pages/CodeMirrorDemoPage'
 import MinimalInteractiveDemo from './pages/MinimalInteractiveDemo'
 import TestPage from './pages/TestPage'
-// Loaded lazily so a production build leaves the prototype and its CSS out.
-const PuzzlePrototypePage = import.meta.env.DEV
-  ? React.lazy(() => import('./prototype/puzzle/PuzzlePrototypePage'))
-  : null
 import { ThemeProvider } from './contexts/ThemeContext'
 import { AuthProvider } from './contexts/AuthContext'
 import { Toaster } from 'react-hot-toast'
@@ -85,17 +81,6 @@ function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/test" element={<TestPage />} />
-              {/* Prototype of the rebuilt puzzle cards: dev server only, no login. */}
-              {PuzzlePrototypePage && (
-                <Route
-                  path="/puzzle-prototype"
-                  element={
-                    <React.Suspense fallback={null}>
-                      <PuzzlePrototypePage />
-                    </React.Suspense>
-                  }
-                />
-              )}
               
               {/* Protected routes with Layout */}
               <Route path="/" element={
