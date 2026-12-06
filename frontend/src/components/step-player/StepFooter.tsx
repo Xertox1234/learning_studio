@@ -22,6 +22,22 @@ interface Props {
   note?: ReactNode
   /** The Check / Continue button, for callers that need to move focus to it. */
   primaryButtonRef?: Ref<HTMLButtonElement>
+  /** After "Not quite", e.g. "2 of 3 right". */
+  score?: string
+  /** The line under "Not quite", in place of the default one. */
+  detail?: ReactNode
+  /** A verdict that is not a check result, e.g. "Started over". Wins over everything else. */
+  notice?: Notice
+  /** A short-lived button left of the others, e.g. Undo after Start over. */
+  undo?: { label: string; run: () => void }
+  /** The check is running: the primary button shows "Checking…". */
+  checking?: boolean
+}
+
+export interface Notice {
+  head: ReactNode
+  explain?: ReactNode
+  next?: ReactNode
 }
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
@@ -39,6 +55,11 @@ export default function StepFooter({
   aside,
   note,
   primaryButtonRef,
+  score,
+  detail,
+  notice,
+  undo,
+  checking = false,
 }: Props) {
   const primaryRef = useRef(primary)
   useEffect(() => {
@@ -59,32 +80,58 @@ export default function StepFooter({
     <footer className={`sp-footer sp-footer-${status}`}>
       <div className="sp-footer-inner">
         <div className="sp-verdict" role="status" aria-live="polite">
-          {status === 'correct' && (
+          {notice ? (
             <>
-              <p className="sp-verdict-title">
-                <Check aria-hidden className="sp-verdict-icon" /> Correct
-              </p>
-              {explanation ? <div className="sp-verdict-body">{explanation}</div> : null}
+              <p className="sp-vhead sp-verdict-title">{notice.head}</p>
+              {notice.explain ? <p className="sp-explain sp-verdict-body">{notice.explain}</p> : null}
+              {notice.next ? <p className="sp-next sp-verdict-body">{notice.next}</p> : null}
             </>
-          )}
-          {status !== 'correct' && message ? <p className="sp-verdict-body">{message}</p> : null}
-          {status === 'incorrect' && !message && (
+          ) : (
             <>
-              <p className="sp-verdict-title">Not quite</p>
-              <p className="sp-verdict-body">
-                The marked parts need another look. Change them and check again.
-              </p>
+              {status === 'correct' && (
+                <>
+                  <p className="sp-vhead sp-verdict-title">
+                    <Check aria-hidden className="sp-verdict-icon" /> Correct
+                  </p>
+                  {explanation ? <div className="sp-explain sp-verdict-body">{explanation}</div> : null}
+                </>
+              )}
+              {status !== 'correct' && message ? <p className="sp-explain sp-verdict-body">{message}</p> : null}
+              {status === 'incorrect' && !message && (
+                <>
+                  <p className="sp-vhead sp-verdict-title">
+                    Not quite{score ? <> <span className="sp-score">· {score}</span></> : null}
+                  </p>
+                  <p className="sp-next sp-verdict-body">
+                    {detail ?? 'The marked parts need another look. Change them and check again.'}
+                  </p>
+                </>
+              )}
             </>
           )}
           {note ? <p className="sp-note">{note}</p> : null}
         </div>
-        {aside}
-        <button ref={primaryButtonRef} type="button" className="sp-primary" disabled={!primary.enabled} onClick={primary.run}>
-          {primary.label}
-          <kbd className="sp-kbd" aria-hidden>
-            {modKey}+↵
-          </kbd>
-        </button>
+        <div className="sp-actions">
+          {undo && (
+            <button type="button" className="sp-undo" onClick={undo.run}>
+              {undo.label}
+              <span className="pz-undo-timer" aria-hidden />
+            </button>
+          )}
+          {aside}
+          <button
+            ref={primaryButtonRef}
+            type="button"
+            className={`sp-primary ${checking ? 'is-running' : ''}`}
+            disabled={!primary.enabled}
+            onClick={primary.run}
+          >
+            <span className="chk-label">{checking ? 'Checking…' : primary.label}</span>
+            <kbd className="sp-kbd" aria-hidden>
+              {modKey}+↵
+            </kbd>
+          </button>
+        </div>
       </div>
     </footer>
   )

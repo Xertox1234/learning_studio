@@ -19,6 +19,8 @@ interface Props {
   onStartOver?: (before: PuzzleState) => void
   /** Number keys, Esc and the key legend. Off unless the wrapper turns them on. */
   shortcuts?: boolean
+  /** Just started over: the empty gaps take the quieter outline (class `pz-fresh`). */
+  fresh?: boolean
 }
 
 const FILE_NAME: Record<PuzzleLanguage, string> = {
@@ -43,6 +45,7 @@ export default function PuzzleCard({
   onEnter,
   onStartOver,
   shortcuts = false,
+  fresh = false,
 }: Props) {
   const { store, status } = puzzle
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot)
@@ -82,7 +85,10 @@ export default function PuzzleCard({
 
   return (
     // The handler only catches Backspace bubbling up from the card's own buttons.
-    <div className={`pz-vars pz-puzzle ${showPreview ? 'pz-with-preview' : ''}`} onKeyDown={onKeyDown}>
+    <div
+      className={`pz-vars pz-puzzle ${showPreview ? 'pz-with-preview' : ''} ${fresh ? 'pz-fresh' : ''}`}
+      onKeyDown={onKeyDown}
+    >
       <div className="pz-workspace">
         <div className={`pz-panel ${locked ? 'pz-locked' : ''}`}>
           <div className="pz-panel-bar">

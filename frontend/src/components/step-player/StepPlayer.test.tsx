@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { api } from '../../utils/api'
 import StepPlayer from './StepPlayer'
@@ -12,6 +12,20 @@ beforeAll(() => {
     Object.assign([], { item: () => null }) as unknown as DOMRectList
   Range.prototype.getClientRects ??= emptyList
   Range.prototype.getBoundingClientRect ??= emptyRect
+})
+
+// Puzzle checks run at once under reduced motion; PuzzleStep.test.tsx covers the delay.
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(prefers-reduced-motion: reduce)',
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
 })
 
 const blocks: LessonBlock[] = [

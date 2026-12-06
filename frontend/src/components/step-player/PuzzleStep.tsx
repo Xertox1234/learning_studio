@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react'
 import {
   HINT_NOTE,
   HintButton,
@@ -7,8 +16,52 @@ import {
   type HintTarget,
   type PuzzleSpec,
 } from '../puzzle'
+import type { PuzzleState } from '../puzzle/puzzleStore'
 import CodeText from './CodeText'
-import StepFooter, { type Primary } from './StepFooter'
+import StepFooter, { type Notice, type Primary } from './StepFooter'
+
+/** How long "Checking…" shows before the verdict; none under reduced motion. */
+export const CHECK_DELAY_MS = 600
+/** How long Undo stays after Start over. */
+export const UNDO_MS = 6000
+
+const reducedMotion = (): boolean =>
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+interface StartedOver {
+  before: PuzzleState
+  /** The state right after the reset; any other state ends the notice and Undo. */
+  after: PuzzleState
+  hintsLeft: number
+  pieces: number
+  typing: boolean
+}
+
+/** "`a` is", "`a` and `b` are", "`a`, `b` and `c` are" … back in your pieces. */
+function backInPieces(texts: readonly string[]): ReactNode {
+  const codes = texts.map((t, i) => <code key={i}>{t}</code>)
+  const last = codes.length - 1
+  return (
+    <>
+      {codes.map((c, i) => (
+        <Fragment key={i}>
+          {i > 0 && (i === last ? ' and ' : ', ')}
+          {c}
+        </Fragment>
+      ))}
+      {codes.length === 1 ? ' is' : ' are'} back in your pieces.
+    </>
+  )
+}
+
+function undoLine(pieces: number, typing: boolean): string {
+  const what =
+    pieces > 0
+      ? `your ${pieces} ${pieces === 1 ? 'piece' : 'pieces'}${typing ? ' and your typing' : ''}`
+      : 'your typing'
+  return `Changed your mind? Undo puts ${what} back.`
+}
 
 interface Props {
   spec: PuzzleSpec
@@ -22,7 +75,8 @@ interface Props {
 /** A puzzle block as a card: the puzzle plus a Hint / Check / Continue footer. */
 export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: Props) {
   const puzzle = usePuzzle(spec, hintTarget)
-  const { status, complete, check, hintsLeft, hintMessage } = puzzle
+  const { store, status, complete, check, hintsLeft, hintMessage } = puzzle
+  const snap = useSyncExternalStore(store.subscribe, store.getSnapshot)
   // Hints left when the learner last pressed Check, so a hint asked for after
   // a wrong check is shown in place of "Not quite".
   const [hintsAtCheck, setHintsAtCheck] = useState<number | null>(null)
@@ -38,11 +92,107 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
     checkButton.current?.focus()
   }, [hintsLeft])
 
+  // Timer ids live in one object that never changes, so the unmount cleanup sees the latest.
+  const timerRef = useRef({ check: 0, undo: 0 })
+  useEffect(() => {
+    const timers = timerRef.current
+    return () => {
+      window.clearTimeout(timers.check)
+      window.clearTimeout(timers.undo)
+    }
+  }, [])
+
+  const [checking, setChecking] = useState(false)
+  // Texts of the pieces the last wrong check sent back, for the line under "Not quite".
+  const [returned, setReturned] = useState<string[]>([])
+  const hintsNow = useRef(hintsLeft)
+  useEffect(() => {
+    hintsNow.current = hintsLeft
+  }, [hintsLeft])
+
   const runCheck = useCallback(() => {
-    setHintsAtCheck(hintsLeft)
-    const result = check()
-    if (Object.values(result).some((ok) => !ok)) setWrongOnce(true)
-  }, [check, hintsLeft])
+    if (timerRef.current.check) return
+    const finish = () => {
+      timerRef.current.check = 0
+      setChecking(false)
+      // Start over or an edit during the delay leaves nothing to check.
+      if (!store.isComplete() || store.isLocked()) return
+      setHintsAtCheck(hintsNow.current)
+      const result = check()
+      if (Object.values(result).some((ok) => !ok)) {
+        setWrongOnce(true)
+        setReturned(store.returnIncorrect().map((id) => store.tokenText(id).trim()))
+      } else {
+        setReturned([])
+      }
+    }
+    if (reducedMotion()) return finish()
+    setChecking(true)
+    timerRef.current.check = window.setTimeout(finish, CHECK_DELAY_MS)
+  }, [check, store])
+
+  // Start over: a notice, Undo for UNDO_MS, and the quiet outline on empty gaps.
+  const [startedOver, setStartedOver] = useState<StartedOver | null>(null)
+  const [undoExpired, setUndoExpired] = useState(false)
+  const onStartOver = useCallback(
+    (before: PuzzleState) => {
+      window.clearTimeout(timerRef.current.undo)
+      setStartedOver({
+        before,
+        after: store.getSnapshot(),
+        hintsLeft,
+        pieces: Object.values(before.slots).reduce((n, ids) => n + ids.length, 0),
+        typing: Object.values(before.text).some((t) => t !== ''),
+      })
+      setUndoExpired(false)
+      timerRef.current.undo = window.setTimeout(() => setUndoExpired(true), UNDO_MS)
+    },
+    [store, hintsLeft],
+  )
+  // Any store change after the reset (a piece, typing, a hint, a check) ends the notice.
+  const untouched =
+    startedOver !== null && snap === startedOver.after && hintsLeft === startedOver.hintsLeft
+  const undoOpen = untouched && !undoExpired
+  // The outline stays through a hint ring; a placement, typing or check ends it.
+  const fresh =
+    startedOver !== null &&
+    snap.slots === startedOver.after.slots &&
+    snap.text === startedOver.after.text &&
+    snap.marks === startedOver.after.marks
+  useEffect(() => {
+    if (!undoOpen) window.clearTimeout(timerRef.current.undo)
+  }, [undoOpen])
+
+  // Undo leaves with its button, and Start over is enabled again after the
+  // restore renders: focus goes there.
+  const section = useRef<HTMLElement>(null)
+  const focusStartOver = useRef(false)
+  useEffect(() => {
+    if (!focusStartOver.current) return
+    focusStartOver.current = false
+    section.current?.querySelector<HTMLButtonElement>('.pz-startover')?.focus()
+  })
+  const runUndo = useCallback(() => {
+    if (!startedOver) return
+    window.clearTimeout(timerRef.current.undo)
+    store.restore(startedOver.before)
+    setStartedOver(null)
+    focusStartOver.current = true
+  }, [startedOver, store])
+
+  const notice: Notice | undefined = untouched
+    ? {
+        head: 'Started over',
+        explain: 'Every gap is empty and all pieces are back. Your hints stay used.',
+        next: undoOpen && startedOver ? undoLine(startedOver.pieces, startedOver.typing) : undefined,
+      }
+    : undefined
+  const undo = useMemo(() => (undoOpen ? { label: 'Undo', run: runUndo } : undefined), [undoOpen, runUndo])
+
+  const right = Object.values(snap.marks).filter((m) => m === 'correct').length
+  const score = status === 'incorrect' ? `${right} of ${spec.blanks.length} right` : undefined
+  const detail =
+    returned.length > 0 ? backInPieces(returned) : 'Change the marked parts and check again.'
 
   const primary: Primary = useMemo(
     () =>
@@ -62,9 +212,17 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
 
   return (
     <>
-      <section className="sp-card">
+      <section className="sp-card" ref={section}>
         {title && <h2 className="sp-card-title">{title}</h2>}
-        <PuzzleCard puzzle={puzzle} spec={spec} isDark={isDark} onEnter={onEnter} />
+        <PuzzleCard
+          puzzle={puzzle}
+          spec={spec}
+          isDark={isDark}
+          onEnter={onEnter}
+          onStartOver={onStartOver}
+          shortcuts
+          fresh={fresh}
+        />
       </section>
       <StepFooter
         status={status}
@@ -74,6 +232,11 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
         aside={<HintButton puzzle={puzzle} onAnswerShown={() => (focusCheck.current = true)} />}
         primaryButtonRef={checkButton}
         note={showNote ? HINT_NOTE : null}
+        score={score}
+        detail={detail}
+        notice={notice}
+        undo={undo}
+        checking={checking}
       />
     </>
   )
