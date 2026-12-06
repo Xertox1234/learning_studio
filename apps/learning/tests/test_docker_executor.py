@@ -187,6 +187,132 @@ print(add(2, 3))
         self.assertEqual(self.executor._parse_memory_limit("1073741824"), 1073741824)
 
 
+def listed_container(name: str, age_seconds: float) -> MagicMock:
+    """A container as `containers.list(sparse=True)` returns it."""
+    container = MagicMock()
+    container.attrs = {'Names': [f'/{name}'], 'Created': int(time.time() - age_seconds)}
+    return container
+
+
+class ContainerSweepTests(TestCase):
+    """Leftover executor containers are removed; nothing else is."""
+
+    def setUp(self) -> None:
+        patcher = patch('apps.learning.docker_executor.docker')
+        self.mock_docker = patcher.start()
+        self.addCleanup(patcher.stop)
+
+        class NotFound(Exception):
+            pass
+
+        self.mock_docker.errors.NotFound = NotFound
+        self.mock_client = MagicMock()
+        self.mock_docker.from_env.return_value = self.mock_client
+
+        cache_patcher = patch('apps.learning.docker_executor.cache')
+        self.mock_cache = cache_patcher.start()
+        self.addCleanup(cache_patcher.stop)
+
+        self.executor = DockerCodeExecutor()
+
+    def run_code(self) -> dict:
+        container = MagicMock()
+        container.wait.return_value = {'StatusCode': 0}
+        container.logs.return_value = json.dumps({'success': True, 'stdout': 'hi\n'}).encode()
+        self.mock_client.containers.run.return_value = container
+        return self.executor.execute_code("print('hi')")
+
+    def test_only_old_executor_containers_are_removed(self) -> None:
+        old = listed_container('code-executor-aaa', 3600)
+        fresh = listed_container('code-executor-bbb', 20)
+        compose_service = listed_container('app-code-executor-1', 3600)
+        self.mock_client.containers.list.return_value = [old, fresh, compose_service]
+
+        removed = self.executor.cleanup_old_containers()
+
+        self.assertEqual(removed, 1)
+        old.remove.assert_called_once_with(force=True)
+        fresh.remove.assert_not_called()
+        compose_service.remove.assert_not_called()
+        self.mock_client.containers.list.assert_called_once_with(
+            all=True, filters={'name': 'code-executor-'}, sparse=True,
+        )
+
+    def test_limit_caps_one_pass(self) -> None:
+        containers = [listed_container(f'code-executor-{n}', 3600) for n in range(5)]
+        self.mock_client.containers.list.return_value = containers
+
+        self.assertEqual(self.executor.cleanup_old_containers(limit=2), 2)
+        self.assertEqual(sum(c.remove.called for c in containers), 2)
+
+    def test_one_failed_removal_does_not_stop_the_rest(self) -> None:
+        gone = listed_container('code-executor-gone', 3600)
+        gone.remove.side_effect = self.mock_docker.errors.NotFound('gone')
+        stuck = listed_container('code-executor-stuck', 3600)
+        stuck.remove.side_effect = RuntimeError('daemon error')
+        last = listed_container('code-executor-last', 3600)
+        self.mock_client.containers.list.return_value = [gone, stuck, last]
+
+        self.assertEqual(self.executor.cleanup_old_containers(), 1)
+        last.remove.assert_called_once_with(force=True)
+
+    def test_list_failure_removes_nothing(self) -> None:
+        self.mock_client.containers.list.side_effect = RuntimeError('no daemon')
+        self.assertEqual(self.executor.cleanup_old_containers(), 0)
+
+    def test_a_run_sweeps_when_one_is_due(self) -> None:
+        self.mock_cache.add.return_value = True
+        old = listed_container('code-executor-aaa', 3600)
+        self.mock_client.containers.list.return_value = [old]
+
+        result = self.run_code()
+
+        self.assertTrue(result['success'])
+        old.remove.assert_called_once_with(force=True)
+        self.mock_cache.add.assert_called_once_with('code_execution:container_sweep', 1, 600)
+
+    def test_a_run_does_not_sweep_inside_the_interval(self) -> None:
+        self.mock_cache.add.return_value = False
+
+        self.assertTrue(self.run_code()['success'])
+        self.mock_client.containers.list.assert_not_called()
+
+    def test_a_failing_sweep_does_not_change_the_result(self) -> None:
+        for broken in ('cache', 'list'):
+            with self.subTest(broken=broken):
+                self.mock_cache.add.side_effect = RuntimeError('cache down') if broken == 'cache' else None
+                self.mock_cache.add.return_value = True
+                self.mock_client.containers.list.side_effect = RuntimeError('no daemon')
+
+                result = self.run_code()
+
+                self.assertTrue(result['success'])
+                self.assertEqual(result['stdout'], 'hi\n')
+
+    def test_command_sweeps_and_reports(self) -> None:
+        from io import StringIO
+        from django.core.management import call_command
+
+        old = listed_container('code-executor-aaa', 300)
+        self.mock_client.containers.list.return_value = [old]
+        out = StringIO()
+
+        # 300 seconds old: kept at the default age, removed at --max-age 200.
+        call_command('sweep_executor_containers', stdout=out)
+        old.remove.assert_not_called()
+        call_command('sweep_executor_containers', '--max-age', '200', stdout=out)
+        old.remove.assert_called_once_with(force=True)
+        self.assertIn('Removed 1 executor container(s).', out.getvalue())
+
+    def test_command_refuses_an_age_that_could_hit_a_live_run(self) -> None:
+        from django.core.management import call_command
+
+        live = listed_container('code-executor-live', 30)
+        self.mock_client.containers.list.return_value = [live]
+        call_command('sweep_executor_containers', '--max-age', '0', stdout=MagicMock())
+        live.remove.assert_not_called()
+
+
 class CachedCodeExecutorTests(TestCase):
     """Test the CachedCodeExecutor class."""
     
