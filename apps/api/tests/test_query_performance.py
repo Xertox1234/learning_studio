@@ -6,9 +6,10 @@ appropriately to avoid N+1 query problems.
 """
 
 from datetime import datetime
-from django.test import TestCase, override_settings
-from django.db import connection, reset_queries
+
 from django.contrib.auth import get_user_model
+from django.db import connection, reset_queries
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -25,18 +26,21 @@ class QueryPerformanceTests(TestCase):
 
         # Create test user
         self.user = User.objects.create_user(
-            email='test@example.com',
-            password='testpass123',
-            username='testuser'
+            email="test@example.com", password="testpass123", username="testuser"
         )
 
         # Import models here to avoid import errors during test discovery
         try:
-            from apps.blog.models import (
-                BlogPage, BlogCategory, HomePage,
-                CoursePage, ExercisePage, SkillLevel
-            )
             from wagtail.models import Page, Site
+
+            from apps.blog.models import (
+                BlogCategory,
+                BlogPage,
+                CoursePage,
+                ExercisePage,
+                HomePage,
+                SkillLevel,
+            )
 
             # Create a root page and site if they don't exist
             root_page = Page.objects.filter(depth=1).first()
@@ -47,72 +51,76 @@ class QueryPerformanceTests(TestCase):
             site, created = Site.objects.get_or_create(
                 is_default_site=True,
                 defaults={
-                    'hostname': 'localhost',
-                    'root_page': root_page,
-                    'site_name': 'Test Site'
-                }
+                    "hostname": "localhost",
+                    "root_page": root_page,
+                    "site_name": "Test Site",
+                },
             )
 
             # Create or get HomePage
             # Delete any existing home pages to avoid slug conflicts in tests
             HomePage.objects.all().delete()
-            homepage = root_page.add_child(instance=HomePage(
-                title='Test Home',
-                slug='test-home',
-                hero_title='Test Homepage',
-                hero_subtitle='Testing',
-                features_title='Features',
-                live=True
-            ))
+            homepage = root_page.add_child(
+                instance=HomePage(
+                    title="Test Home",
+                    slug="test-home",
+                    hero_title="Test Homepage",
+                    hero_subtitle="Testing",
+                    features_title="Features",
+                    live=True,
+                )
+            )
 
             # Create blog categories
             self.categories = []
             for i in range(3):
                 category, created = BlogCategory.objects.get_or_create(
-                    name=f'Category {i}',
-                    slug=f'category-{i}',
-                    defaults={'color': '#3B82F6', 'description': f'Test category {i}'}
+                    name=f"Category {i}",
+                    slug=f"category-{i}",
+                    defaults={"color": "#3B82F6", "description": f"Test category {i}"},
                 )
                 self.categories.append(category)
 
             # Create blog posts
             self.blog_posts = []
             for i in range(10):
-                post = homepage.add_child(instance=BlogPage(
-                    title=f'Post {i}',
-                    slug=f'post-{i}',
-                    intro=f'Introduction for post {i}',
-                    author=self.user,
-                    date=timezone.now(),
-                    live=True
-                ))
+                post = homepage.add_child(
+                    instance=BlogPage(
+                        title=f"Post {i}",
+                        slug=f"post-{i}",
+                        intro=f"Introduction for post {i}",
+                        author=self.user,
+                        date=timezone.now(),
+                        live=True,
+                    )
+                )
                 # Add categories
                 post.categories.add(*self.categories[:2])
                 self.blog_posts.append(post)
 
             # Create skill level
             skill_level, created = SkillLevel.objects.get_or_create(
-                name='Beginner',
-                slug='beginner',
-                defaults={'order': 1, 'color': '#10B981'}
+                name="Beginner", slug="beginner", defaults={"order": 1, "color": "#10B981"}
             )
 
             # Create courses
             self.courses = []
             for i in range(10):
-                course = homepage.add_child(instance=CoursePage(
-                    title=f'Course {i}',
-                    slug=f'course-{i}',
-                    course_code=f'CS{i:03d}',
-                    short_description=f'Short description for course {i}',
-                    detailed_description=f'Detailed description for course {i}',
-                    difficulty_level='beginner',
-                    estimated_duration=10,
-                    is_free=True,
-                    instructor=self.user,
-                    skill_level=skill_level,
-                    live=True
-                ))
+                course = homepage.add_child(
+                    instance=CoursePage(
+                        title=f"Course {i}",
+                        slug=f"course-{i}",
+                        course_code=f"CS{i:03d}",
+                        short_description=f"Short description for course {i}",
+                        detailed_description=f"Detailed description for course {i}",
+                        difficulty_level="beginner",
+                        estimated_duration=10,
+                        is_free=True,
+                        instructor=self.user,
+                        skill_level=skill_level,
+                        live=True,
+                    )
+                )
                 # Add categories
                 course.categories.add(self.categories[0])
                 self.courses.append(course)
@@ -120,17 +128,19 @@ class QueryPerformanceTests(TestCase):
             # Create exercises
             self.exercises = []
             for i in range(10):
-                exercise = self.courses[0].add_child(instance=ExercisePage(
-                    title=f'Exercise {i}',
-                    slug=f'exercise-{i}',
-                    description=f'Description for exercise {i}',
-                    exercise_type='coding',
-                    difficulty='easy',
-                    points=10,
-                    programming_language='python',
-                    starter_code='# Write your code here',
-                    live=True
-                ))
+                exercise = self.courses[0].add_child(
+                    instance=ExercisePage(
+                        title=f"Exercise {i}",
+                        slug=f"exercise-{i}",
+                        description=f"Description for exercise {i}",
+                        exercise_type="coding",
+                        difficulty="easy",
+                        points=10,
+                        programming_language="python",
+                        starter_code="# Write your code here",
+                        live=True,
+                    )
+                )
                 self.exercises.append(exercise)
 
             self.models_available = True
@@ -146,7 +156,7 @@ class QueryPerformanceTests(TestCase):
         reset_queries()
 
         # Make request
-        response = self.client.get('/api/v1/blog/')
+        response = self.client.get("/api/v1/blog/")
 
         # Count queries
         query_count = len(connection.queries)
@@ -164,13 +174,13 @@ class QueryPerformanceTests(TestCase):
             query_count,
             10,  # Allow some margin for setup queries
             f"Blog list used {query_count} queries, expected <= 10. "
-            f"This indicates N+1 query problem."
+            f"This indicates N+1 query problem.",
         )
 
         # Verify we got posts in response
         data = response.json()
-        self.assertIn('posts', data)
-        self.assertGreater(len(data['posts']), 0, "Should return blog posts")
+        self.assertIn("posts", data)
+        self.assertGreater(len(data["posts"]), 0, "Should return blog posts")
 
     def test_course_list_query_count(self):
         """Ensure course list endpoint uses optimal number of queries."""
@@ -181,7 +191,7 @@ class QueryPerformanceTests(TestCase):
         reset_queries()
 
         # Make request
-        response = self.client.get('/api/v1/learning/courses/')
+        response = self.client.get("/api/v1/learning/courses/")
 
         # Count queries
         query_count = len(connection.queries)
@@ -199,12 +209,12 @@ class QueryPerformanceTests(TestCase):
             query_count,
             12,  # Allow some margin
             f"Course list used {query_count} queries, expected <= 12. "
-            f"This indicates N+1 query problem."
+            f"This indicates N+1 query problem.",
         )
 
         # Verify we got courses in response
         data = response.json()
-        self.assertIn('courses', data)
+        self.assertIn("courses", data)
 
     def test_exercise_list_query_count(self):
         """Ensure exercise list endpoint uses optimal number of queries."""
@@ -215,7 +225,7 @@ class QueryPerformanceTests(TestCase):
         reset_queries()
 
         # Make request
-        response = self.client.get('/api/v1/wagtail/exercises/')
+        response = self.client.get("/api/v1/wagtail/exercises/")
 
         # Count queries
         query_count = len(connection.queries)
@@ -232,12 +242,12 @@ class QueryPerformanceTests(TestCase):
             query_count,
             10,
             f"Exercise list used {query_count} queries, expected <= 10. "
-            f"This indicates N+1 query problem."
+            f"This indicates N+1 query problem.",
         )
 
         # Verify we got exercises in response
         data = response.json()
-        self.assertIn('exercises', data)
+        self.assertIn("exercises", data)
 
     def test_blog_categories_query_count(self):
         """Ensure blog categories endpoint doesn't have N+1 queries."""
@@ -248,7 +258,7 @@ class QueryPerformanceTests(TestCase):
         reset_queries()
 
         # Make request
-        response = self.client.get('/api/v1/blog/categories/')
+        response = self.client.get("/api/v1/blog/categories/")
 
         # Count queries
         query_count = len(connection.queries)
@@ -260,14 +270,12 @@ class QueryPerformanceTests(TestCase):
 
         self.assertEqual(response.status_code, 200, "Categories should return 200 OK")
         self.assertLessEqual(
-            query_count,
-            5,
-            f"Blog categories used {query_count} queries, expected <= 5"
+            query_count, 5, f"Blog categories used {query_count} queries, expected <= 5"
         )
 
         # Verify we got categories
         data = response.json()
-        self.assertIn('categories', data)
+        self.assertIn("categories", data)
 
     def test_homepage_query_count(self):
         """Ensure homepage endpoint doesn't have N+1 queries."""
@@ -278,7 +286,7 @@ class QueryPerformanceTests(TestCase):
         reset_queries()
 
         # Make request
-        response = self.client.get('/api/v1/wagtail/homepage/')
+        response = self.client.get("/api/v1/wagtail/homepage/")
 
         # Count queries
         query_count = len(connection.queries)
@@ -286,8 +294,5 @@ class QueryPerformanceTests(TestCase):
         # Should include homepage query + recent posts with prefetch
         self.assertEqual(response.status_code, 200, "Homepage should return 200 OK")
         self.assertLessEqual(
-            query_count,
-            12,
-            f"Homepage used {query_count} queries, expected <= 12"
+            query_count, 12, f"Homepage used {query_count} queries, expected <= 12"
         )
-

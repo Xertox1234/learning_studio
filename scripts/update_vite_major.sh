@@ -3,7 +3,7 @@
 # Vite Major Version Update Script
 # Updates Vite from v5 to v7 (BREAKING CHANGES)
 # This fixes the esbuild security vulnerability
-# 
+#
 # Date: October 14, 2025
 # Usage: ./scripts/update_vite_major.sh [--dry-run]
 
@@ -46,17 +46,17 @@ if [[ "$DRY_RUN" == false ]]; then
     # Backup
     cp package.json "package.json.backup.$(date +%Y%m%d_%H%M%S)"
     log_success "Backup created"
-    
+
     # Update Vite
     log_info "Updating Vite and related packages..."
     npm install vite@^7.1.9 @vitejs/plugin-react@^5.0.4 --save-dev
-    
+
     log_success "Vite updated to v7.1.9"
     echo ""
-    
+
     log_info "Running security audit..."
     npm audit
-    
+
     echo ""
     log_success "Update completed!"
     echo ""

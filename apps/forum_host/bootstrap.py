@@ -167,9 +167,7 @@ def connect() -> None:
     """Register the receivers (called from the app config)."""
     from django.conf import settings
 
-    post_migrate.connect(
-        ensure_forum_bootstrap, dispatch_uid="forum_host.ensure_forum_bootstrap"
-    )
+    post_migrate.connect(ensure_forum_bootstrap, dispatch_uid="forum_host.ensure_forum_bootstrap")
     post_save.connect(
         add_new_user_to_forum_members,
         sender=settings.AUTH_USER_MODEL,

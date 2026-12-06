@@ -20,28 +20,30 @@ class ApiCallsThrottle(SimpleRateThrottle):
     counted as that user; and `get_ident` reads the client address through
     NUM_PROXIES, so a made-up X-Forwarded-For does not give a fresh bucket.
     """
-    scope = 'api_calls'
+
+    scope = "api_calls"
 
     def get_rate(self) -> str:
-        rate: str = settings.RATE_LIMIT_SETTINGS['API_CALLS']
+        rate: str = settings.RATE_LIMIT_SETTINGS["API_CALLS"]
         return rate
 
     def get_cache_key(self, request: Request, view: Any) -> str:
         if request.user and request.user.is_authenticated:
-            ident = f'user_{request.user.pk}'
+            ident = f"user_{request.user.pk}"
         else:
-            ident = f'ip_{self.get_ident(request)}'
-        return self.cache_format % {'scope': self.scope, 'ident': ident}
+            ident = f"ip_{self.get_ident(request)}"
+        return self.cache_format % {"scope": self.scope, "ident": ident}
 
 
 class RateLimitMixin:
     """Applies the general API limit to a viewset."""
+
     throttle_classes: Sequence[type[BaseThrottle]] = [ApiCallsThrottle]
 
 
 RATE_LIMIT_BODY = {
-    'error': 'Rate limit exceeded',
-    'message': 'You have made too many requests. Please wait before trying again.',
+    "error": "Rate limit exceeded",
+    "message": "You have made too many requests. Please wait before trying again.",
 }
 # No Retry-After: the limits differ (per minute for most, per hour for AI
 # requests) and django-ratelimit does not say which window was hit.

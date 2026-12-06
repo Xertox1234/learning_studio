@@ -7,16 +7,17 @@ import json
 import logging
 import re
 import subprocess
-import threading
 import tempfile
+import threading
 import time
 import uuid
 from pathlib import Path
-from typing import Dict, List, Optional, Any
+from typing import Any, Dict, List, Optional
 
-import docker
 from django.conf import settings
 from django.core.cache import cache
+
+import docker
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +43,7 @@ SWEEP_CACHE_KEY = "code_execution:container_sweep"
 
 class DockerCodeExecutor:
     """Docker-based code executor for secure Python code execution."""
-    
+
     def __init__(self):
         """Initialize the Docker client and configuration."""
         try:
@@ -55,7 +56,7 @@ class DockerCodeExecutor:
         except docker.errors.DockerException as e:
             logger.error(f"Failed to initialize Docker client: {e}")
             raise
-    
+
     def build_executor_image(self) -> bool:
         """Build the code executor Docker image if it doesn't exist."""
         try:
@@ -66,47 +67,44 @@ class DockerCodeExecutor:
                 return True
             except docker.errors.ImageNotFound:
                 pass
-            
+
             # Build the image
             logger.info(f"Building Docker image {self.image_name}...")
             dockerfile_path = Path(settings.BASE_DIR) / "docker" / "python-executor"
-            
+
             image, build_logs = self.client.images.build(
-                path=str(dockerfile_path),
-                tag=self.image_name,
-                rm=True,
-                pull=True
+                path=str(dockerfile_path), tag=self.image_name, rm=True, pull=True
             )
-            
+
             logger.info(f"Successfully built Docker image {self.image_name}")
             return True
-            
+
         except Exception as e:
             logger.error(f"Failed to build Docker image: {e}")
             return False
-    
+
     def execute_code(
-        self, 
-        code: str, 
+        self,
+        code: str,
         test_cases: Optional[List[Dict]] = None,
         time_limit: int = 30,
-        memory_limit: str = "256m"
+        memory_limit: str = "256m",
     ) -> Dict[str, Any]:
         """
         Execute Python code in a secure Docker container.
-        
+
         Args:
             code: Python code to execute
             test_cases: Optional list of test cases to run
             time_limit: Maximum execution time in seconds
             memory_limit: Maximum memory usage (e.g., "256m")
-            
+
         Returns:
             Dictionary containing execution results
         """
         result = self._execute(code, test_cases, time_limit, memory_limit)
         # A system error means Docker itself is failing; a sweep would too.
-        if result.get('error_type') != 'system':
+        if result.get("error_type") != "system":
             self._sweep_if_due()
         return result
 
@@ -125,46 +123,42 @@ class DockerCodeExecutor:
             # Ensure the executor image exists
             if not self.build_executor_image():
                 return {
-                    'success': False,
-                    'error': 'Failed to prepare execution environment',
-                    'error_type': 'system'
+                    "success": False,
+                    "error": "Failed to prepare execution environment",
+                    "error_type": "system",
                 }
-            
+
             # Prepare environment variables
             env_vars = {
-                'CODE': code,
-                'TEST_CASES': json.dumps(test_cases or []),
-                'TIME_LIMIT': str(time_limit),
-                'MEMORY_LIMIT': str(self._parse_memory_limit(memory_limit))
+                "CODE": code,
+                "TEST_CASES": json.dumps(test_cases or []),
+                "TIME_LIMIT": str(time_limit),
+                "MEMORY_LIMIT": str(self._parse_memory_limit(memory_limit)),
             }
-            
+
             # Run the container
             start_time = time.time()
             result = self._run_container(env_vars, execution_id, memory_limit, time_limit)
             execution_time = time.time() - start_time
-            
+
             # Add execution metadata
-            result['execution_id'] = execution_id
-            result['total_execution_time'] = execution_time
-            
+            result["execution_id"] = execution_id
+            result["total_execution_time"] = execution_time
+
             logger.info(f"Code execution {execution_id} completed in {execution_time:.2f}s")
             return result
-            
+
         except Exception as e:
             logger.error(f"Code execution {execution_id} failed: {e}")
             return {
-                'success': False,
-                'error': f'Execution failed: {str(e)}',
-                'error_type': 'system',
-                'execution_id': execution_id
+                "success": False,
+                "error": f"Execution failed: {str(e)}",
+                "error_type": "system",
+                "execution_id": execution_id,
             }
-    
+
     def _run_container(
-        self, 
-        env_vars: Dict[str, str], 
-        execution_id: str,
-        memory_limit: str,
-        time_limit: int
+        self, env_vars: Dict[str, str], execution_id: str, memory_limit: str, time_limit: int
     ) -> Dict[str, Any]:
         """Run the code in a Docker container."""
         container = None
@@ -176,84 +170,87 @@ class DockerCodeExecutor:
                 mem_limit=memory_limit,
                 nano_cpus=int(float(self.max_cpu) * 1e9),  # Convert to nanocpus
                 network_disabled=True,  # Disable network access
-                security_opt=['no-new-privileges:true'],
+                security_opt=["no-new-privileges:true"],
                 read_only=True,
                 tmpfs={
-                    '/tmp': 'noexec,nosuid,size=100m',
-                    '/app/code': 'noexec,nosuid,size=50m',
-                    '/app/output': 'noexec,nosuid,size=50m'
+                    "/tmp": "noexec,nosuid,size=100m",
+                    "/app/code": "noexec,nosuid,size=50m",
+                    "/app/output": "noexec,nosuid,size=50m",
                 },
-                cap_drop=['ALL'],
-                cap_add=['SETGID', 'SETUID'],
+                cap_drop=["ALL"],
+                cap_add=["SETGID", "SETUID"],
                 pids_limit=50,
                 ulimits=[
-                    docker.types.Ulimit(name='nproc', soft=50, hard=50),
-                    docker.types.Ulimit(name='nofile', soft=1024, hard=1024)
+                    docker.types.Ulimit(name="nproc", soft=50, hard=50),
+                    docker.types.Ulimit(name="nofile", soft=1024, hard=1024),
                 ],
                 detach=True,
                 # Not auto-removed: Docker would delete the container as soon as
                 # it exits, before its output is read below. The finally block
                 # removes it.
                 remove=False,
-                name=f"{CONTAINER_PREFIX}{execution_id}"
+                name=f"{CONTAINER_PREFIX}{execution_id}",
             )
-            
+
             # Wait for container to complete with timeout
             try:
                 result = container.wait(timeout=time_limit + 5)
                 # 137 = killed by SIGKILL, which for a container that was not
                 # stopped by us means the kernel enforced mem_limit.
-                if result.get('StatusCode') == 137:
+                if result.get("StatusCode") == 137:
                     return {
-                        'success': False,
-                        'error': 'Memory limit exceeded',
-                        'error_type': 'memory'
+                        "success": False,
+                        "error": "Memory limit exceeded",
+                        "error_type": "memory",
                     }
-                logs = container.logs(stdout=True, stderr=False).decode('utf-8')
-                
+                logs = container.logs(stdout=True, stderr=False).decode("utf-8")
+
                 # Parse the JSON output from the executor
                 try:
                     execution_result: Dict[str, Any] = json.loads(logs)
                 except json.JSONDecodeError:
                     execution_result = {
-                        'success': False,
-                        'error': 'Invalid output from executor',
-                        'error_type': 'system',
-                        'raw_output': logs
+                        "success": False,
+                        "error": "Invalid output from executor",
+                        "error_type": "system",
+                        "raw_output": logs,
                     }
-                
+
                 return execution_result
-                
+
             except Exception as e:
                 # Container timed out or failed
                 try:
                     container.kill()
                 except:
                     pass
-                
-                timed_out = 'timeout' in str(e).lower() or 'timed out' in str(e).lower()
+
+                timed_out = "timeout" in str(e).lower() or "timed out" in str(e).lower()
                 logger.error(f"Container wait failed: {e}")
                 return {
-                    'success': False,
+                    "success": False,
                     # A timeout is shown to the learner, so no exception text.
-                    'error': 'Time limit exceeded' if timed_out
-                             else f'Container execution failed: {str(e)}',
-                    'error_type': 'timeout' if timed_out else 'system'
+                    "error": (
+                        "Time limit exceeded"
+                        if timed_out
+                        else f"Container execution failed: {str(e)}"
+                    ),
+                    "error_type": "timeout" if timed_out else "system",
                 }
-                
+
         except docker.errors.ContainerError as e:
             logger.error(f"Container error: {e}")
             return {
-                'success': False,
-                'error': f'Container execution error: {str(e)}',
-                'error_type': 'execution'
+                "success": False,
+                "error": f"Container execution error: {str(e)}",
+                "error_type": "execution",
             }
         except Exception as e:
             logger.error(f"Unexpected error running container: {e}")
             return {
-                'success': False,
-                'error': f'Unexpected error: {str(e)}',
-                'error_type': 'system'
+                "success": False,
+                "error": f"Unexpected error: {str(e)}",
+                "error_type": "system",
             }
         finally:
             # Cleanup container if it still exists
@@ -266,31 +263,31 @@ class DockerCodeExecutor:
                     # It stays on the host until a later run's sweep
                     # (cleanup_old_containers) removes it.
                     logger.error(f"Could not remove container {container.name}: {e}")
-    
+
     def _parse_memory_limit(self, memory_limit: str) -> int:
         """Parse memory limit string to bytes."""
-        if memory_limit.endswith('m') or memory_limit.endswith('M'):
+        if memory_limit.endswith("m") or memory_limit.endswith("M"):
             return int(memory_limit[:-1]) * 1024 * 1024
-        elif memory_limit.endswith('g') or memory_limit.endswith('G'):
+        elif memory_limit.endswith("g") or memory_limit.endswith("G"):
             return int(memory_limit[:-1]) * 1024 * 1024 * 1024
         else:
             return int(memory_limit)
-    
+
     def get_system_info(self) -> Dict[str, Any]:
         """Get Docker system information."""
         try:
             info = self.client.info()
             return {
-                'docker_version': info.get('ServerVersion'),
-                'containers_running': info.get('ContainersRunning', 0),
-                'images_count': len(self.client.images.list()),
-                'memory_total': info.get('MemTotal', 0),
-                'cpus': info.get('NCPU', 0)
+                "docker_version": info.get("ServerVersion"),
+                "containers_running": info.get("ContainersRunning", 0),
+                "images_count": len(self.client.images.list()),
+                "memory_total": info.get("MemTotal", 0),
+                "cpus": info.get("NCPU", 0),
             }
         except Exception as e:
             logger.error(f"Failed to get Docker system info: {e}")
-            return {'error': str(e)}
-    
+            return {"error": str(e)}
+
     def cleanup_old_containers(
         self,
         max_age_seconds: int = STALE_AFTER_SECONDS,
@@ -309,7 +306,7 @@ class DockerCodeExecutor:
         # container meanwhile.
         containers = self.client.containers.list(
             all=True,
-            filters={'name': CONTAINER_PREFIX},
+            filters={"name": CONTAINER_PREFIX},
             sparse=True,
         )
 
@@ -323,12 +320,14 @@ class DockerCodeExecutor:
             if failures >= SWEEP_MAX_FAILURES:
                 break
             # Docker's name filter matches anywhere in the name.
-            names = container.attrs.get('Names') or []
+            names = container.attrs.get("Names") or []
             if not any(CONTAINER_NAME.match(name) for name in names):
                 continue
-            running = container.attrs.get('State') == 'running'
-            max_age = max(max_age_seconds, RUNNING_STALE_AFTER_SECONDS) if running else max_age_seconds
-            if now - container.attrs['Created'] < max_age:
+            running = container.attrs.get("State") == "running"
+            max_age = (
+                max(max_age_seconds, RUNNING_STALE_AFTER_SECONDS) if running else max_age_seconds
+            )
+            if now - container.attrs["Created"] < max_age:
                 continue
             attempts += 1
             try:
@@ -358,7 +357,9 @@ class DockerCodeExecutor:
             if not cache.add(SWEEP_CACHE_KEY, 1, SWEEP_EVERY_SECONDS):
                 return
             self._sweep_thread = threading.Thread(
-                target=self._sweep, name='executor-container-sweep', daemon=True,
+                target=self._sweep,
+                name="executor-container-sweep",
+                daemon=True,
             )
             self._sweep_thread.start()
         except Exception as e:
@@ -381,62 +382,59 @@ class DockerCodeExecutor:
 
 class CachedCodeExecutor:
     """Wrapper around DockerCodeExecutor with caching support."""
-    
+
     def __init__(self):
         self.executor = DockerCodeExecutor()
         self.cache_timeout = 300  # 5 minutes
-    
+
     def execute_code(
-        self, 
-        code: str, 
-        test_cases: Optional[List[Dict]] = None,
-        use_cache: bool = True,
-        **kwargs
+        self, code: str, test_cases: Optional[List[Dict]] = None, use_cache: bool = True, **kwargs
     ) -> Dict[str, Any]:
         """Execute code with optional caching."""
-        
+
         if use_cache:
             # Create cache key based on code and test cases
             cache_key = self._generate_cache_key(code, test_cases)
             cached_result: Optional[Dict[str, Any]] = cache.get(cache_key)
-            
+
             if cached_result:
                 logger.info(f"Using cached result for code execution")
-                cached_result['from_cache'] = True
+                cached_result["from_cache"] = True
                 return cached_result
-        
+
         # Execute code
         result = self.executor.execute_code(code, test_cases, **kwargs)
-        
+
         # Cache successful results
-        if use_cache and result.get('success'):
+        if use_cache and result.get("success"):
             cache_key = self._generate_cache_key(code, test_cases)
             cache.set(cache_key, result, self.cache_timeout)
-        
-        result['from_cache'] = False
+
+        result["from_cache"] = False
         return result
-    
+
     def _generate_cache_key(self, code: str, test_cases: Optional[List[Dict]]) -> str:
         """Generate a cache key for the code and test cases."""
         import hashlib
-        
+
         content = code + json.dumps(test_cases or [], sort_keys=True)
-        hash_obj = hashlib.md5(content.encode('utf-8'))
+        hash_obj = hashlib.md5(content.encode("utf-8"))
         return f"code_execution:{hash_obj.hexdigest()}"
 
 
 # Global executor instance
 _executor_instance = None
 
+
 def get_code_executor() -> CachedCodeExecutor:
     """Get the global code executor instance."""
     from decouple import config
-    
+
     # Check if Docker is enabled
-    docker_enabled = config('DOCKER_EXECUTOR_ENABLED', default=True, cast=bool)
+    docker_enabled = config("DOCKER_EXECUTOR_ENABLED", default=True, cast=bool)
     if not docker_enabled:
         raise ImportError("Docker executor disabled via DOCKER_EXECUTOR_ENABLED=False")
-    
+
     global _executor_instance
     if _executor_instance is None:
         _executor_instance = CachedCodeExecutor()

@@ -1,12 +1,13 @@
+import json
+import os
+
+from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
-from django.conf import settings
-import os
-import json
-
 from wagtail.views import serve as wagtail_serve
 
-def react_app_view(request, path=''):
+
+def react_app_view(request, path=""):
     """
     Serve the React SPA for all frontend routes.
     In development, this proxies to the Vite dev server.
@@ -17,10 +18,10 @@ def react_app_view(request, path=''):
     if settings.DEBUG:
         # Development: Proxy to Vite dev server (http://localhost:3000)
         context = {
-            'REACT_DEV_SERVER': 'http://localhost:3000',
-            'path': path,
+            "REACT_DEV_SERVER": "http://localhost:3000",
+            "path": path,
         }
-        return render(request, 'frontend/dev_proxy.html', context)
+        return render(request, "frontend/dev_proxy.html", context)
     return built_react_app()
 
 
@@ -31,16 +32,15 @@ def built_react_app() -> HttpResponse:
     Vite builds with the base /static/react/ (frontend/vite.config.js), so the
     page already names its files by the addresses Django serves them at.
     """
-    react_html_path = os.path.join(settings.REACT_BUILD_DIR, 'index.html')
+    react_html_path = os.path.join(settings.REACT_BUILD_DIR, "index.html")
 
     if os.path.exists(react_html_path):
-        with open(react_html_path, 'r', encoding='utf-8') as f:
+        with open(react_html_path, "r", encoding="utf-8") as f:
             html_content = f.read()
 
-        return HttpResponse(html_content, content_type='text/html')
+        return HttpResponse(html_content, content_type="text/html")
     return HttpResponse(
-        '<h1>React App Not Built</h1><p>Please run: cd frontend && npm run build</p>',
-        status=503
+        "<h1>React App Not Built</h1><p>Please run: cd frontend && npm run build</p>", status=503
     )
 
 
@@ -49,12 +49,14 @@ def api_status_view(request):
     API endpoint to check backend status
     """
     return HttpResponse(
-        json.dumps({
-            'status': 'ok',
-            'version': '1.0.0',
-            'mode': 'development' if settings.DEBUG else 'production'
-        }),
-        content_type='application/json'
+        json.dumps(
+            {
+                "status": "ok",
+                "version": "1.0.0",
+                "mode": "development" if settings.DEBUG else "production",
+            }
+        ),
+        content_type="application/json",
     )
 
 
@@ -90,9 +92,9 @@ def forum_home_view(request: HttpRequest) -> HttpResponse:
     With no build on disk, or for a method other than GET or HEAD, Wagtail
     serves the page as before.
     """
-    if request.method in ('GET', 'HEAD'):
+    if request.method in ("GET", "HEAD"):
         app = built_react_app()
         if app.status_code == 200:
             return app
-    page: HttpResponse = wagtail_serve(request, 'forum/')
+    page: HttpResponse = wagtail_serve(request, "forum/")
     return page
