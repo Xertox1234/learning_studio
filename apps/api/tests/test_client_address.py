@@ -92,7 +92,9 @@ class IpRateLimitBehindProxyTests(TestCase):
                     self.register_from("198.51.100.1"), status.HTTP_429_TOO_MANY_REQUESTS
                 )
             self.assertEqual(self.register_from("198.51.100.1"), status.HTTP_429_TOO_MANY_REQUESTS)
-            self.assertNotEqual(self.register_from("198.51.100.2"), status.HTTP_429_TOO_MANY_REQUESTS)
+            self.assertNotEqual(
+                self.register_from("198.51.100.2"), status.HTTP_429_TOO_MANY_REQUESTS
+            )
 
     def test_a_made_up_header_does_not_reset_the_counter(self) -> None:
         # The client's own X-Forwarded-For entry comes before the proxy's.
@@ -129,8 +131,10 @@ class CodeExecutionAuditLogTests(TestCase):
                 {"code": "print(1)"},
                 format="json",
                 REMOTE_ADDR=PROXY,
-                HTTP_X_FORWARDED_FOR="198.51.100.7",
-                HTTP_USER_AGENT="agent\nCODE_EXECUTION_AUDIT: user_id=1 forged",
+                headers={
+                    "x-forwarded-for": "198.51.100.7",
+                    "user-agent": "agent\nCODE_EXECUTION_AUDIT: user_id=1 forged",
+                },
             )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         [audit] = [line for line in logs.output if "CODE_EXECUTION_AUDIT" in line]
