@@ -1417,6 +1417,31 @@ def _whole_number(value: Any, least: int, default: int) -> int:
     return max(value, least)
 
 
+def _step_alternatives(stored: Any) -> dict[str, list[str]]:
+    """A step's other accepted answers: JSON text of lists keyed by blank number.
+
+    Anything that is not that shape is left out rather than breaking the step.
+    """
+    try:
+        parsed = json.loads(stored) if isinstance(stored, str) and stored.strip() else stored
+    except ValueError:
+        return {}
+    if not isinstance(parsed, dict):
+        return {}
+    alternatives: dict[str, list[str]] = {}
+    for key, answers in parsed.items():
+        if isinstance(answers, str):
+            answers = [answers]
+        if isinstance(answers, list):
+            # Trimmed, as the learner's answer is; an empty answer is dropped.
+            kept = [
+                answer.strip() for answer in answers if isinstance(answer, str) and answer.strip()
+            ]
+            if kept:
+                alternatives[str(key)] = kept
+    return alternatives
+
+
 def _step_hints(stored: Any) -> list[dict[str, Any]]:
     """
     A step's progressive hints in the shape ProgressiveHintPanel.jsx needs.
@@ -1493,6 +1518,10 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
                             step_data["solutions"] = {}
                     else:
                         step_data["solutions"] = {}
+
+                    step_data["alternative_solutions"] = _step_alternatives(
+                        block.value.get("alternative_solutions")
+                    )
 
                     step_data["progressive_hints"] = _step_hints(
                         block.value.get("progressive_hints")

@@ -1,0 +1,158 @@
+import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import FillBlankPuzzle from './FillBlankPuzzle'
+import { executeCode } from '../../utils/api'
+
+vi.mock('../../utils/api', () => ({ executeCode: vi.fn() }))
+vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }))
+vi.mock('../ai/AIFloatingAssistant', () => ({ default: () => null }))
+
+beforeAll(() => {
+  // CodeMirror measures text ranges, which jsdom does not lay out.
+  const emptyRect = (): DOMRect => new DOMRect(0, 0, 0, 0)
+  const emptyList = (): DOMRectList =>
+    Object.assign([], { item: () => null }) as unknown as DOMRectList
+  Range.prototype.getClientRects ??= emptyList
+  Range.prototype.getBoundingClientRect ??= emptyRect
+})
+
+const HINT = 'Put the name in quotes.'
+
+const exercise = (extra: Record<string, unknown> = {}) => ({
+  id: 1,
+  title: 'Greeting',
+  description: '<p>Say hello.</p>',
+  programming_language: 'python',
+  template: 'name = {{BLANK_1}}\nprint(name)',
+  solutions: { '1': '"Alice"' },
+  progressiveHints: [
+    { level: 1, type: 'conceptual', title: 'Strings', content: HINT, triggerAttempts: 1, triggerTime: 9999 },
+  ],
+  ...extra,
+})
+
+const type = (value: string, n = 1, of = 1) => {
+  const field = screen.getByRole('textbox', { name: `Blank ${n} of ${of}` }) as HTMLInputElement
+  field.value = value
+  fireEvent.input(field)
+}
+
+const button = (name: RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement
+
+describe('FillBlankPuzzle', () => {
+  afterEach(() => vi.clearAllMocks())
+
+  it('marks a different string wrong: any quoted string is no longer accepted', () => {
+    const onValidate = vi.fn()
+    render(<FillBlankPuzzle exerciseData={exercise()} onValidate={onValidate} />)
+    type('"Bob"')
+    fireEvent.click(button(/^check/i))
+    expect(onValidate).toHaveBeenCalledWith({ '1': false }, { '1': '"Bob"' })
+  })
+
+  it('reports each blank and its answer on Check', () => {
+    const onValidate = vi.fn()
+    render(
+      <FillBlankPuzzle
+        exerciseData={exercise({ template: '{{BLANK_1}} = "Alice"', solutions: { '1': 'name' } })}
+        onValidate={onValidate}
+      />,
+    )
+    type('name')
+    fireEvent.click(button(/^check/i))
+    expect(onValidate).toHaveBeenCalledWith({ '1': true }, { '1': 'name' })
+  })
+
+  it('runs the filled code only once every blank is correct', async () => {
+    vi.mocked(executeCode).mockResolvedValue({ output: 'Alice\n', success: true })
+    const onSubmit = vi.fn()
+    render(<FillBlankPuzzle exerciseData={exercise()} onSubmit={onSubmit} />)
+    expect(button(/^run/i).disabled).toBe(true)
+
+    type('"Bob"')
+    fireEvent.click(button(/^check/i))
+    expect(button(/^run/i).disabled).toBe(true)
+
+    type('"Alice"')
+    fireEvent.click(button(/^check/i))
+    expect(button(/^run/i).disabled).toBe(false)
+
+    fireEvent.click(button(/^run/i))
+    await waitFor(() => expect(executeCode).toHaveBeenCalledWith('name = "Alice"\nprint(name)', 'python'))
+    expect(await screen.findByText('Alice')).toBeTruthy()
+    expect(onSubmit).toHaveBeenCalledWith(
+      'name = "Alice"\nprint(name)', { output: 'Alice\n', success: true }, { '1': '"Alice"' },
+    )
+  })
+
+  it('runs the answers as graded, without stray spaces', async () => {
+    vi.mocked(executeCode).mockResolvedValue({ output: 'Ada\n', success: true })
+    render(<FillBlankPuzzle exerciseData={exercise({ template: '{{BLANK_1}}("Ada")', solutions: { '1': 'print' } })} />)
+    type(' print ')
+    fireEvent.click(button(/^check/i))
+    fireEvent.click(button(/^run/i))
+    await waitFor(() => expect(executeCode).toHaveBeenCalledWith('print("Ada")', 'python'))
+  })
+
+  it('Reset starts the hint count again', async () => {
+    const hints = [
+      { level: 1, type: 'conceptual', title: 'One', content: 'First hint.', triggerAttempts: 1, triggerTime: 9999 },
+      { level: 2, type: 'specific', title: 'Two', content: 'Second hint.', triggerAttempts: 2, triggerTime: 9999 },
+    ]
+    render(<FillBlankPuzzle exerciseData={exercise({ progressiveHints: hints })} />)
+    type('Alice')
+    fireEvent.click(button(/^check/i))
+    expect(await screen.findByText('First hint.')).toBeTruthy()
+    fireEvent.click(button(/^reset/i))
+    expect(screen.queryByText('First hint.')).toBeNull()
+  })
+
+  it('reveals the first hint after the wrong checks its data asks for', async () => {
+    render(<FillBlankPuzzle exerciseData={exercise()} />)
+    expect(screen.queryByText(HINT)).toBeNull()
+    type('Alice')
+    fireEvent.click(button(/^check/i))
+    expect(await screen.findByText(HINT)).toBeTruthy()
+  })
+
+  it('reads the language from `language` when the exercise has no programming_language', async () => {
+    vi.mocked(executeCode).mockResolvedValue({ output: '', success: true })
+    render(
+      <FillBlankPuzzle
+        exerciseData={exercise({ programming_language: undefined, language: 'javascript', template: 'let x = {{BLANK_1}}', solutions: { '1': '1' } })}
+      />,
+    )
+    type('1')
+    fireEvent.click(button(/^check/i))
+    fireEvent.click(button(/^run/i))
+    await waitFor(() => expect(executeCode).toHaveBeenCalledWith('let x = 1', 'javascript'))
+  })
+
+  it('drops a run that finishes after the exercise has gone', async () => {
+    let finish: (value: object) => void = () => {}
+    vi.mocked(executeCode).mockReturnValue(new Promise((resolve) => { finish = resolve }))
+    const onSubmit = vi.fn()
+    const { unmount } = render(<FillBlankPuzzle exerciseData={exercise()} onSubmit={onSubmit} />)
+    type('"Alice"')
+    fireEvent.click(button(/^check/i))
+    fireEvent.click(button(/^run/i))
+    unmount()
+    finish({ output: 'Alice\n', success: true })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('asks the server to run the exercise in its own language, even one the editor does not colour', async () => {
+    vi.mocked(executeCode).mockResolvedValue({ output: '', success: false, error: 'Unsupported language' })
+    render(<FillBlankPuzzle exerciseData={exercise({ programming_language: 'sql', template: 'SELECT {{BLANK_1}};', solutions: { '1': '1' } })} />)
+    type('1')
+    fireEvent.click(button(/^check/i))
+    fireEvent.click(button(/^run/i))
+    await waitFor(() => expect(executeCode).toHaveBeenCalledWith('SELECT 1;', 'sql'))
+  })
+
+  it('says so when the exercise data cannot be read', () => {
+    render(<FillBlankPuzzle exerciseData={exercise({ solutions: {} })} />)
+    expect(screen.getByRole('alert').textContent).toMatch(/can't be shown/i)
+  })
+})

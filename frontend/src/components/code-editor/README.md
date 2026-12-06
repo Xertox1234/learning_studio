@@ -77,9 +77,9 @@ The component automatically adapts to the current theme using the `useTheme()` h
 
 Interactive CodeMirror 6 component for fill-in-the-blank exercises with widget support.
 
-### FillInBlankExercise
+### FillBlankPuzzle
 
-Complete exercise interface combining the interactive editor with validation and hint systems.
+A fill-in-the-blank exercise built on the puzzle module (`../puzzle`): blanks typed inside the code line, Check with the shared grader (exact match after trimming, or an alternative solution), progressive hints that count wrong checks, and Run once every blank is right.
 
 ### AdvancedCodePlayground
 
