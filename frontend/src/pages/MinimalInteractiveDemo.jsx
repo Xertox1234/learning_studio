@@ -126,7 +126,7 @@ print(f"Area: {circle_area}")`,
                 <h2 className="text-2xl font-bold">2. RunButtonCodeEditor</h2>
               </div>
               <p className="text-muted-foreground">
-                Identical visual appearance with a subtle floating Run button and expandable mock output
+                Identical visual appearance with a subtle floating button: it shows the author's expected output, or really runs Python when there is none
               </p>
             </div>
             
@@ -284,7 +284,7 @@ print(f"Area: {circle_area}")`,
                   <li>• Ultra-minimal visual footprint</li>
                   <li>• Identical styling to ReadOnlyCodeBlock</li>
                   <li>• Progressive disclosure of functionality</li>
-                  <li>• AI assistance integration ready</li>
+                  <li>• Optional author's explanation</li>
                 </ul>
               </div>
             </div>

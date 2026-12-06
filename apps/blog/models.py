@@ -844,10 +844,10 @@ class LessonPage(Page):
                 ('java', 'Java'),
                 ('cpp', 'C++'),
             ], default='python')),
-            ('code', blocks.TextBlock(help_text="Code to display and run")),
-            ('mock_output', blocks.TextBlock(required=False, help_text="Expected output when code is run")),
-            ('ai_explanation', blocks.TextBlock(required=False, help_text="AI explanation of the code")),
-        ], icon='code', help_text="Interactive code example with Run button")),
+            ('code', blocks.TextBlock(help_text="Code to display")),
+            ('mock_output', blocks.TextBlock(required=False, help_text="Expected output. If filled in, learners are shown this text and the code is not run. If empty, Python code is really run; other languages get no button.")),
+            ('ai_explanation', blocks.TextBlock(required=False, help_text="Your explanation of the code, shown to learners on request")),
+        ], icon='code', help_text="Code example with a button that shows its output")),
         ('fill_blank_code', blocks.StructBlock([
             ('title', blocks.CharBlock(required=False, help_text="Optional title for the exercise")),
             ('language', blocks.ChoiceBlock(choices=[

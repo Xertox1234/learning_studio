@@ -40,7 +40,7 @@ const RunButtonCodeEditor = ({
   const { theme } = useTheme()
   const isDark = theme === 'dark'
   const [showOutput, setShowOutput] = useState(false)
-  const [showExplanation, setShowExplanation] = useState(false)
+  const [explanationKey, setExplanationKey] = useState(null)
   // A result or a run in progress belongs to the code it was made for. The
   // lesson page can hand this component different code without remounting it.
   const [result, setResult] = useState(null)
@@ -50,7 +50,9 @@ const RunButtonCodeEditor = ({
   const normalizedLang = (language || '').toLowerCase()
   const authoredOutput = typeof mockOutput === 'string' && mockOutput.trim() ? mockOutput : ''
   const explanation = typeof aiExplanation === 'string' ? aiExplanation.trim() : ''
-  const canRun = !authoredOutput && normalizedLang === 'python' && shownCode.length > 0
+  // The same names the execute API accepts.
+  const isPython = ['python', 'python3', 'py'].includes(normalizedLang)
+  const canRun = !authoredOutput && isPython && shownCode.length > 0
   const contentKey = `${normalizedLang}\u0000${shownCode}\u0000${authoredOutput}`
   const currentKey = useRef(contentKey)
   useEffect(() => {
@@ -58,11 +60,17 @@ const RunButtonCodeEditor = ({
   }, [contentKey])
 
   const isRunning = runningKey === contentKey
+  const showExplanation = explanationKey === contentKey
+  // Set before the request starts: a second click can arrive before React
+  // has re-rendered with isRunning true.
+  const runInFlight = useRef(false)
   const shownResult = result && result.key === contentKey ? result : null
 
   // Language extensions mapping (same as ReadOnlyCodeBlock)
   const languageExtensions = useMemo(() => ({
     python: python(),
+    python3: python(),
+    py: python(),
     javascript: javascript(),
     js: javascript(),
     java: java(),
@@ -142,18 +150,27 @@ const RunButtonCodeEditor = ({
       setShowOutput(true)
       return
     }
-    if (!canRun || isRunning) return
+    if (!canRun || runInFlight.current) return
 
+    runInFlight.current = true
     setRunningKey(key)
-    const reply = await executeCode(shownCode, 'python')
-    setRunningKey(running => (running === key ? null : running))
+    let outcome
+    try {
+      const reply = await executeCode(shownCode, 'python')
+      outcome = {
+        key,
+        text: reply?.error || reply?.output || '',
+        failed: !reply?.success
+      }
+    } catch {
+      outcome = { key, text: 'Your code could not be run. Please try again.', failed: true }
+    } finally {
+      runInFlight.current = false
+      setRunningKey(running => (running === key ? null : running))
+    }
     // The code changed while this ran: the reply is for something else.
     if (currentKey.current !== key) return
-    setResult({
-      key,
-      text: reply.error || reply.output || '',
-      failed: !reply.success
-    })
+    setResult(outcome)
     setShowOutput(true)
   }
 
@@ -189,11 +206,13 @@ const RunButtonCodeEditor = ({
           <button
             type="button"
             onClick={handleRun}
-            disabled={isRunning}
+            // Not `disabled`: that can throw keyboard focus off the button
+            // mid-run. handleRun ignores a click while a run is in progress.
+            aria-disabled={isRunning}
             className={`absolute bottom-2 right-2 flex items-center space-x-1 px-2 py-1 text-xs font-medium rounded transition-all duration-200 ${
               isRunning
-                ? 'bg-gray-400 text-gray-200 cursor-not-allowed'
-                : 'bg-green-600 hover:bg-green-700 text-white shadow-lg hover:shadow-xl'
+                ? 'bg-gray-600 text-white cursor-not-allowed'
+                : 'bg-green-700 hover:bg-green-800 text-white shadow-lg hover:shadow-xl'
             }`}
             title={authoredOutput ? 'Show the expected output' : 'Run code'}
           >
@@ -205,11 +224,19 @@ const RunButtonCodeEditor = ({
 
       {/* Always in the page, so a screen reader announces the result when it arrives */}
       <div aria-live="polite">
-        {shownResult && showOutput && (
+        {/* Says that a run started and ended, even when the output is the same as last time */}
+        <span className="sr-only">
+          {isRunning
+            ? 'Running code'
+            : shownResult && !authoredOutput
+              ? shownResult.failed ? 'Run failed' : 'Run finished'
+              : ''}
+        </span>
+        {shownResult && (
           <SlideOutDrawer
             isOpen={showOutput}
             onToggle={() => setShowOutput(!showOutput)}
-            title={authoredOutput ? 'Expected output' : 'Output'}
+            title={authoredOutput ? 'Expected output' : shownResult.failed ? 'Error' : 'Output'}
             className="mt-4"
           >
             {shownResult.text ? (
@@ -237,7 +264,7 @@ const RunButtonCodeEditor = ({
           <div className="flex justify-end">
             <button
               type="button"
-              onClick={() => setShowExplanation(!showExplanation)}
+              onClick={() => setExplanationKey(showExplanation ? null : contentKey)}
               aria-expanded={showExplanation}
               className={`flex items-center space-x-1 px-2 py-1 text-xs rounded transition-colors ${
                 isDark

@@ -36,6 +36,7 @@ describe('RunButtonCodeEditor', () => {
 
     expect(await screen.findByText('real output')).toBeTruthy()
     expect(screen.getByText('Output')).toBeTruthy()
+    expect(screen.getByText('Run finished')).toBeTruthy()
     expect(run).toHaveBeenCalledWith("print('real output')", 'python')
     expect(document.body.textContent).not.toMatch(CANNED)
   })
@@ -48,6 +49,9 @@ describe('RunButtonCodeEditor', () => {
 
     const message = await screen.findByText('Please log in to run code.')
     expect(message.className).toContain('text-red')
+    // Not by colour alone: the panel is titled as an error and the run is announced as failed.
+    expect(screen.getByText('Error')).toBeTruthy()
+    expect(screen.getByText('Run failed')).toBeTruthy()
   })
 
   it('shows a traceback as a failure', async () => {
@@ -102,6 +106,40 @@ describe('RunButtonCodeEditor', () => {
     rerender(<RunButtonCodeEditor code="print('second')" />)
 
     expect(screen.queryByText('first')).toBeNull()
+  })
+
+  it('runs Python under the other names the server accepts', async () => {
+    run.mockResolvedValue({ output: 'three', success: true })
+    render(<RunButtonCodeEditor code="print('three')" language="python3" />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }))
+
+    expect(await screen.findByText('three')).toBeTruthy()
+  })
+
+  it('recovers when the run itself throws', async () => {
+    run.mockRejectedValue(new Error('boom'))
+    render(<RunButtonCodeEditor code="print(1)" />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }))
+
+    expect(await screen.findByText('Your code could not be run. Please try again.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Run' })).toBeTruthy()
+  })
+
+  it('does not start a second run while one is in progress', async () => {
+    let finish: (reply: { output: string; success: boolean }) => void = () => {}
+    run.mockReturnValue(new Promise(resolve => { finish = resolve }))
+    render(<RunButtonCodeEditor code="print('once')" />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }))
+    const busy = await screen.findByRole('button', { name: 'Running...' })
+    expect(screen.getByText('Running code')).toBeTruthy()
+    fireEvent.click(busy)
+    finish({ output: 'once', success: true })
+
+    expect(await screen.findByText('once')).toBeTruthy()
+    expect(run).toHaveBeenCalledTimes(1)
   })
 
   it('ignores a reply that arrives after the code changed', async () => {
