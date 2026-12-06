@@ -24,7 +24,6 @@ from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from rest_framework import status
 from rest_framework.response import Response
-from rest_framework.views import APIView
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
@@ -263,34 +262,3 @@ class CookieTokenRefreshView(TokenRefreshView):
                 del response.data["refresh"]
 
         return super().finalize_response(request, response, *args, **kwargs)
-
-
-class LogoutView(APIView):
-    """
-    Logout endpoint that clears JWT cookies.
-
-    This view handles logout by:
-    1. Deleting both access and refresh token cookies
-    2. Setting cookie values to empty string
-    3. Setting max_age to 0 (immediate expiration)
-
-    Note: This is a client-side logout. For server-side token revocation,
-    enable token blacklisting in SIMPLE_JWT settings.
-    """
-
-    def post(self, request):
-        response = Response({"detail": "Successfully logged out"}, status=status.HTTP_200_OK)
-
-        # Delete access token cookie
-        response.delete_cookie(
-            key=settings.SIMPLE_JWT["AUTH_COOKIE"],
-            path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"],
-        )
-
-        # Delete refresh token cookie
-        response.delete_cookie(
-            key=settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH"],
-            path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"],
-        )
-
-        return response
