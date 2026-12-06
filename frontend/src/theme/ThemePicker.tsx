@@ -16,7 +16,7 @@ export default function ThemePicker({ signedIn, compact = false }: ThemePickerPr
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className="sr-only">Theme</legend>
-      <div role="radiogroup" aria-label="Theme" className="flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         {THEMES.map(({ id, label }) => (
           <label
             key={id}

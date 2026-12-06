@@ -8,7 +8,7 @@ import type { ThemeName } from './themes'
 
 vi.mock('axios', () => ({ default: { patch: vi.fn() } }))
 
-let mockUser: { id: number; theme: string } | null = null
+let mockUser: { id: number; theme?: string } | null = null
 vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({ user: mockUser, loading: false }),
 }))
@@ -64,6 +64,30 @@ describe('ThemeProfileSync', () => {
     await waitFor(() => expect(patch).toHaveBeenCalledWith('/auth/theme/', { theme: 'midnight' }))
     expect(patch).toHaveBeenCalledTimes(1)
     expect(api.theme).toBe('midnight')
+  })
+
+  it('does nothing when the user object has no theme yet', async () => {
+    mockUser = { id: 1 }
+    mount('midnight')
+    await act(async () => {})
+    expect(patch).not.toHaveBeenCalled()
+    expect(api.theme).toBe('midnight')
+  })
+
+  it('does nothing when the same user is replaced by a fresh object', async () => {
+    mockUser = { id: 1, theme: 'graphite' }
+    const view = mount('frost')
+    await waitFor(() => expect(api.theme).toBe('graphite'))
+    mockUser = { id: 1, theme: 'graphite' }
+    view.rerender(
+      <ThemeProvider>
+        <ThemeProfileSync />
+        <Probe />
+      </ThemeProvider>,
+    )
+    await act(async () => {})
+    expect(api.theme).toBe('graphite')
+    expect(patch).not.toHaveBeenCalled()
   })
 
   it('saves a signed-in change', async () => {

@@ -98,3 +98,31 @@ class ThemePreferenceTests(TestCase):
     def test_only_own_profile_changes(self) -> None:
         self.client.patch(THEME_URL, {"theme": "midnight"}, format="json")
         self.assertEqual(self._profile_theme(self.other), "")
+
+
+class ThemeInAuthResponsesTests(TestCase):
+    """Login and register must carry the saved theme, or the client reads it as blank."""
+
+    def test_login_carries_the_saved_theme(self) -> None:
+        user = User.objects.create_user(
+            username="loginer", email="loginer@example.com", password="testpass123"
+        )
+        profile, _ = UserProfile.objects.get_or_create(user=user)
+        profile.theme = "graphite"
+        profile.save()
+        response = APIClient().post(
+            "/api/v1/auth/login/",
+            {"email": "loginer@example.com", "password": "testpass123"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["user"]["theme"], "graphite")
+
+    def test_register_carries_a_blank_theme(self) -> None:
+        response = APIClient().post(
+            "/api/v1/auth/register/",
+            {"username": "newbie", "email": "newbie@example.com", "password": "Str0ng-pass-123!"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["user"]["theme"], "")

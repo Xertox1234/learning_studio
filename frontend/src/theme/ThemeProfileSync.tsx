@@ -29,7 +29,7 @@ export default function ThemeProfileSync() {
 
     const save = (value: ThemeName) => {
       serverTheme.current = value
-      // A failed save is silent: the local theme stays, and the next pick tries again.
+      // A failed save is silent and is not retried until the next pick; the local theme stays.
       axios.patch('/auth/theme/', { theme: value }).catch(() => {})
     }
 
@@ -38,9 +38,10 @@ export default function ThemeProfileSync() {
       if (isThemeName(profileTheme)) {
         serverTheme.current = profileTheme
         if (profileTheme !== theme) setTheme(profileTheme)
-      } else {
+      } else if (profileTheme === '') {
         save(theme)
       }
+      // Anything else (a user object without a theme) is "not loaded": leave both sides alone.
       return
     }
 

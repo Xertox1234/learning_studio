@@ -25,9 +25,9 @@ describe('ThemePicker', () => {
     document.documentElement.classList.remove('dark')
   })
 
-  it('is a Theme group with Light, Dark, Ultra Dark in order', () => {
+  it('is a Theme group (fieldset) with Light, Dark, Ultra Dark in order', () => {
     mount(false)
-    expect(screen.getByRole('radiogroup', { name: 'Theme' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Theme' })).toBeTruthy()
     const radios = screen.getAllByRole('radio')
     expect(radios.map((r) => r.getAttribute('aria-label') ?? r.closest('label')?.textContent?.trim())).toEqual([
       'Light',

@@ -5,6 +5,7 @@ Authentication views for the React frontend API.
 import json
 import logging
 import time
+from typing import Any
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
@@ -21,6 +22,11 @@ from apps.users.models import UserProfile
 logger = logging.getLogger(__name__)
 
 User = get_user_model()
+
+
+def _profile_theme(user: Any) -> str:
+    """The learner's saved interface theme ("" when never chosen)."""
+    return UserProfile.objects.get_or_create(user=user)[0].theme
 
 
 @api_view(["GET"])
@@ -58,7 +64,7 @@ def current_user(request):
                 }
             )
 
-        user_data["theme"] = UserProfile.objects.get_or_create(user=user)[0].theme
+        user_data["theme"] = _profile_theme(user)
 
         return Response({"user": user_data, "authenticated": True})
     except Exception as e:
@@ -129,6 +135,7 @@ def login(request):
                 "email": user.email,
                 "first_name": user.first_name,
                 "last_name": user.last_name,
+                "theme": _profile_theme(user),
             }
 
             if profile:
@@ -215,6 +222,7 @@ def register(request):
             "email": user.email,
             "first_name": user.first_name,
             "last_name": user.last_name,
+            "theme": _profile_theme(user),
         }
 
         # 🔒 SECURITY: Set httpOnly cookies (CVE-2024-JWT-003)
