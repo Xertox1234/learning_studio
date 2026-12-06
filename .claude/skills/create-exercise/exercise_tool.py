@@ -26,12 +26,9 @@ from typing import Any
 
 BLANK_RE = re.compile(r'\{\{BLANK_(\d+)\}\}')
 SLUG_RE = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
-# FillInBlankExercise.jsx accepts ANY quoted string when the solution looks
-# like one of these: a quoted capitalised word, or a quoted identifier.
-ANY_STRING_RES = (
-    re.compile(r'''^["'][A-Z][a-z]+["']$'''),
-    re.compile(r'''^["'][a-z_][a-z0-9_]*["']$'''),
-)
+# A solution that is one quoted string. Answers must match exactly, so the
+# other quote style is marked wrong unless it is listed as an alternative.
+QUOTED_RE = re.compile(r'''^(["']).*\1$''')
 DIFFICULTIES = ('easy', 'medium', 'hard')
 STEP_TYPES = ('code', 'fill_blank', 'multiple_choice', 'quiz')
 LANGUAGES = ('python', 'javascript', 'html', 'css', 'sql')
@@ -59,6 +56,13 @@ def check_text(report: Report, where: str, spec: dict[str, Any], key: str) -> No
     value = spec.get(key)
     if not isinstance(value, str) or not value.strip():
         report.error(where, f'"{key}" must be a non-empty string')
+
+
+def lists_other_quotes(answer: str, alternatives: Any, key: str) -> bool:
+    """Whether the alternatives already accept the answer in the other quote style."""
+    other = '"' if answer[0] == "'" else "'"
+    listed = alternatives.get(key) if isinstance(alternatives, dict) else None
+    return isinstance(listed, list) and other + answer[1:-1] + other in listed
 
 
 def check_fill_blank(
@@ -98,8 +102,12 @@ def check_fill_blank(
             report.error(where, f'solution {key} must be a non-empty string (write "10", not 10)')
         elif answer != answer.strip():
             report.error(where, f'solution {key} has spaces around it; the learner\'s answer is trimmed')
-        elif any(pattern.match(answer) for pattern in ANY_STRING_RES):
-            report.note(where, f'solution {key} is {answer}: the page accepts any quoted string for it')
+        elif QUOTED_RE.match(answer) and not lists_other_quotes(answer, alternatives, key):
+            report.note(
+                where,
+                f'solution {key} is {answer}: answers must match exactly, so add the other '
+                'quote style to alternative_solutions if it should pass too',
+            )
 
     if alternatives is not None:
         if not isinstance(alternatives, dict):
@@ -237,15 +245,15 @@ def check_step_exercise(report: Report, spec: dict[str, Any]) -> None:
             continue
         if not is_int(step.get('points', 10)) or step.get('points', 10) < 0:
             report.error(here, '"points" must be a whole number, 0 or more')
-        if 'alternative_solutions' in step:
-            report.error(
-                here,
-                'the step API does not return alternative_solutions, so they would never reach the page',
-            )
+        if 'alternative_solutions' in step and step_type != 'fill_blank':
+            report.error(here, 'only a fill_blank step takes "alternative_solutions"')
         if step.get('progressive_hints'):
             check_hints(report, here, step['progressive_hints'])
         if step_type == 'fill_blank':
-            check_fill_blank(report, here, step.get('template'), step.get('solutions'), None, 'python')
+            check_fill_blank(
+                report, here, step.get('template'), step.get('solutions'),
+                step.get('alternative_solutions'), 'python',
+            )
         elif step_type in ('multiple_choice', 'quiz'):
             check_quiz(report, here, step.get('quiz'))
         elif 'solutions' in step or 'quiz' in step:
@@ -285,6 +293,9 @@ def step_blocks(spec: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
             'template': step.get('template', ''),
             # The step API parses this text as JSON; a quiz is stored here too.
             'solutions': json.dumps(stored) if stored else '',
+            'alternative_solutions': (
+                json.dumps(step['alternative_solutions']) if step.get('alternative_solutions') else ''
+            ),
             'points': step.get('points', 10),
             'success_message': step.get('success_message', "Great job! You've completed this step."),
             'hint': step.get('hint', ''),

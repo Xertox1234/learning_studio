@@ -26,6 +26,6 @@ class ApiCsrfCookieMiddleware:
     def __call__(self, request: HttpRequest) -> HttpResponse:
         # Only when the cookie is missing: get_token() re-sends it and adds
         # Vary: Cookie, which would make every API response uncacheable.
-        if request.path.startswith('/api/') and settings.CSRF_COOKIE_NAME not in request.COOKIES:
+        if request.path.startswith("/api/") and settings.CSRF_COOKIE_NAME not in request.COOKIES:
             get_token(request)
         return self.get_response(request)

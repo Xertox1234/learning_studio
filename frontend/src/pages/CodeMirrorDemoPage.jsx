@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { useTheme } from '../contexts/ThemeContext'
 import {
   InteractiveCodeEditor,
-  FillInBlankExercise,
+  FillBlankPuzzle,
   ReadOnlyCodeBlock,
   AdvancedCodePlayground
 } from '../components/code-editor'
@@ -92,10 +92,9 @@ print(f"The sum is: {sum_result}")`,
         </p>
         <div className="bg-card rounded-lg shadow-lg">
           <CodeEditorErrorBoundary>
-            <FillInBlankExercise
+            <FillBlankPuzzle
               exerciseData={fillInBlankExerciseData}
               onSubmit={handleFillBlankSubmit}
-              showHints={true}
             />
           </CodeEditorErrorBoundary>
         </div>
@@ -238,7 +237,7 @@ def hello_dark():
             </ul>
           </div>
           <div className="bg-card p-6 rounded-lg shadow-sm">
-            <h3 className="text-lg font-semibold text-foreground mb-2">FillInBlankExercise</h3>
+            <h3 className="text-lg font-semibold text-foreground mb-2">FillBlankPuzzle</h3>
             <ul className="text-sm text-muted-foreground space-y-1">
               <li>✓ Interactive widgets</li>
               <li>✓ Validation system</li>

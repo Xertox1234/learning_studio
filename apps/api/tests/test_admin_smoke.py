@@ -14,18 +14,18 @@ class WagtailAdminSmokeTests(TestCase):
 
     def setUp(self) -> None:
         self.admin = get_user_model().objects.create_superuser(
-            username='smoke_admin',
-            email='smoke_admin@example.com',
-            password='smoke-test-pass-123',
+            username="smoke_admin",
+            email="smoke_admin@example.com",
+            password="smoke-test-pass-123",
         )
         self.client.force_login(self.admin)
 
     def test_admin_home_renders(self) -> None:
         """GET /admin/ returns 200 (sidebar menu reverses all its URLs)."""
-        response = self.client.get('/admin/')
+        response = self.client.get("/admin/")
         self.assertEqual(response.status_code, 200)
 
     def test_page_explorer_renders(self) -> None:
         """GET /admin/pages/ returns 200."""
-        response = self.client.get('/admin/pages/', follow=True)
+        response = self.client.get("/admin/pages/", follow=True)
         self.assertEqual(response.status_code, 200)

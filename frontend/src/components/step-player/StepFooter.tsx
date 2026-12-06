@@ -1,0 +1,72 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Check } from 'lucide-react'
+
+export type StepStatus = 'answering' | 'correct' | 'incorrect' | 'reading'
+
+export interface Primary {
+  label: string
+  enabled: boolean
+  run: () => void
+}
+
+interface Props {
+  status: StepStatus
+  /** Shown under "Correct". */
+  explanation: ReactNode
+  primary: Primary
+}
+
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+const modKey = isMac ? '⌘' : 'Ctrl'
+
+/**
+ * The bar under every card: the verdict on the left, Check or Continue on the
+ * right. Mod+Enter runs the primary action from anywhere on the page.
+ */
+export default function StepFooter({ status, explanation, primary }: Props) {
+  const primaryRef = useRef(primary)
+  useEffect(() => {
+    primaryRef.current = primary
+  }, [primary])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key !== 'Enter' || e.defaultPrevented) return
+      e.preventDefault()
+      if (primaryRef.current.enabled) primaryRef.current.run()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  return (
+    <footer className={`sp-footer sp-footer-${status}`}>
+      <div className="sp-footer-inner">
+        <div className="sp-verdict" role="status" aria-live="polite">
+          {status === 'correct' && (
+            <>
+              <p className="sp-verdict-title">
+                <Check aria-hidden className="sp-verdict-icon" /> Correct
+              </p>
+              {explanation ? <div className="sp-verdict-body">{explanation}</div> : null}
+            </>
+          )}
+          {status === 'incorrect' && (
+            <>
+              <p className="sp-verdict-title">Not quite</p>
+              <p className="sp-verdict-body">
+                The marked parts need another look. Change them and check again.
+              </p>
+            </>
+          )}
+        </div>
+        <button type="button" className="sp-primary" disabled={!primary.enabled} onClick={primary.run}>
+          {primary.label}
+          <kbd className="sp-kbd" aria-hidden>
+            {modKey}+↵
+          </kbd>
+        </button>
+      </div>
+    </footer>
+  )
+}

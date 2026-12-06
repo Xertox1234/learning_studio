@@ -3,11 +3,12 @@ Query logging middleware for development.
 Logs database queries and helps identify N+1 query problems and slow queries.
 """
 
+import logging
 import re
 import time
-import logging
-from django.db import connection, reset_queries
+
 from django.conf import settings
+from django.db import connection, reset_queries
 from django.utils.deprecation import MiddlewareMixin
 
 logger = logging.getLogger(__name__)
@@ -30,16 +31,16 @@ class QueryLoggingMiddleware(MiddlewareMixin):
 
     def process_request(self, request):
         """Reset queries at start of request."""
-        if settings.DEBUG and getattr(settings, 'QUERY_LOGGING_ENABLED', False):
+        if settings.DEBUG and getattr(settings, "QUERY_LOGGING_ENABLED", False):
             reset_queries()
             request._query_start_time = time.time()
 
     def process_response(self, request, response):
         """Log queries at end of request."""
-        if not settings.DEBUG or not getattr(settings, 'QUERY_LOGGING_ENABLED', False):
+        if not settings.DEBUG or not getattr(settings, "QUERY_LOGGING_ENABLED", False):
             return response
 
-        if not hasattr(request, '_query_start_time'):
+        if not hasattr(request, "_query_start_time"):
             return response
 
         # Calculate total time
@@ -53,7 +54,7 @@ class QueryLoggingMiddleware(MiddlewareMixin):
             return response
 
         # Calculate query time
-        query_time = sum(float(q['time']) for q in queries)
+        query_time = sum(float(q["time"]) for q in queries)
 
         # Log summary
         log_message = (
@@ -67,9 +68,11 @@ class QueryLoggingMiddleware(MiddlewareMixin):
         )
 
         # Detect slow queries
-        slow_queries = [q for q in queries if float(q['time']) > self.SLOW_QUERY_THRESHOLD]
+        slow_queries = [q for q in queries if float(q["time"]) > self.SLOW_QUERY_THRESHOLD]
         if slow_queries:
-            log_message += f"\n⚠️  {len(slow_queries)} SLOW QUERIES (>{self.SLOW_QUERY_THRESHOLD*1000}ms):\n"
+            log_message += (
+                f"\n⚠️  {len(slow_queries)} SLOW QUERIES (>{self.SLOW_QUERY_THRESHOLD*1000}ms):\n"
+            )
             for i, query in enumerate(slow_queries, 1):
                 log_message += f"\n{i}. Time: {float(query['time'])*1000:.1f}ms\n"
                 log_message += f"   SQL: {query['sql'][:200]}...\n"
@@ -77,7 +80,7 @@ class QueryLoggingMiddleware(MiddlewareMixin):
         # Detect potential N+1 queries
         similar_queries = self._detect_similar_queries(queries)
         if similar_queries:
-            log_message += f"\n⚠️  POTENTIAL N+1 QUERIES DETECTED:\n"
+            log_message += "\n⚠️  POTENTIAL N+1 QUERIES DETECTED:\n"
             for pattern, count in similar_queries.items():
                 if count > self.N_PLUS_1_THRESHOLD:
                     log_message += f"   {count}x: {pattern[:150]}...\n"
@@ -106,14 +109,14 @@ class QueryLoggingMiddleware(MiddlewareMixin):
         patterns: dict[str, int] = {}
 
         for query in queries:
-            sql = query['sql']
+            sql = query["sql"]
 
             # Normalize SQL by removing specific values
             # This is a simple approach - could be more sophisticated
             normalized = sql
 
             # Remove specific IDs, strings, numbers
-            normalized = re.sub(r'\b\d+\b', 'N', normalized)
+            normalized = re.sub(r"\b\d+\b", "N", normalized)
             normalized = re.sub(r"'[^']*'", "'X'", normalized)
             normalized = re.sub(r'"[^"]*"', '"X"', normalized)
 

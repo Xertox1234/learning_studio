@@ -6,8 +6,9 @@ security checks across all endpoints.
 """
 
 from pathlib import Path
-from rest_framework import serializers
+
 from PIL import Image
+from rest_framework import serializers
 
 
 class ImageUploadValidator:
@@ -35,7 +36,7 @@ class ImageUploadValidator:
     - Graceful degradation if python-magic not installed
     """
 
-    def __init__(self, max_size_mb=5, allow_gif=True, field_name='Image'):
+    def __init__(self, max_size_mb=5, allow_gif=True, field_name="Image"):
         """
         Initialize validator with configuration.
 
@@ -49,19 +50,19 @@ class ImageUploadValidator:
         self.field_name = field_name
 
         # Extension whitelist
-        self.allowed_extensions = {'.jpg', '.jpeg', '.png', '.webp'}
+        self.allowed_extensions = {".jpg", ".jpeg", ".png", ".webp"}
         if allow_gif:
-            self.allowed_extensions.add('.gif')
+            self.allowed_extensions.add(".gif")
 
         # Format whitelist (for Pillow validation)
-        self.allowed_formats = {'JPEG', 'PNG', 'WEBP'}
+        self.allowed_formats = {"JPEG", "PNG", "WEBP"}
         if allow_gif:
-            self.allowed_formats.add('GIF')
+            self.allowed_formats.add("GIF")
 
         # MIME type whitelist
-        self.allowed_mimes = {'image/jpeg', 'image/png', 'image/webp'}
+        self.allowed_mimes = {"image/jpeg", "image/png", "image/webp"}
         if allow_gif:
-            self.allowed_mimes.add('image/gif')
+            self.allowed_mimes.add("image/gif")
 
     def __call__(self, value):
         """
@@ -132,7 +133,7 @@ class ImageUploadValidator:
             if mime not in self.allowed_mimes:
                 raise serializers.ValidationError(
                     f'{self.field_name}: File content type "{mime}" not allowed. '
-                    f'Detected file is not a valid image.'
+                    f"Detected file is not a valid image."
                 )
         except ImportError:
             # python-magic not installed, skip MIME validation
@@ -151,8 +152,8 @@ class ImageUploadValidator:
         """
         if value.size > self.max_size:
             raise serializers.ValidationError(
-                f'{self.field_name}: File too large ({value.size / (1024 * 1024):.2f} MB). '
-                f'Maximum size: {self.max_size / (1024 * 1024)} MB'
+                f"{self.field_name}: File too large ({value.size / (1024 * 1024):.2f} MB). "
+                f"Maximum size: {self.max_size / (1024 * 1024)} MB"
             )
 
     def _validate_image_content(self, value):
@@ -192,14 +193,14 @@ class ImageUploadValidator:
 
             if width > 2048 or height > 2048:
                 raise serializers.ValidationError(
-                    f'{self.field_name}: Image dimensions too large ({width}x{height}). '
-                    f'Maximum: 2048x2048 pixels'
+                    f"{self.field_name}: Image dimensions too large ({width}x{height}). "
+                    f"Maximum: 2048x2048 pixels"
                 )
 
             if width < 50 or height < 50:
                 raise serializers.ValidationError(
-                    f'{self.field_name}: Image dimensions too small ({width}x{height}). '
-                    f'Minimum: 50x50 pixels'
+                    f"{self.field_name}: Image dimensions too small ({width}x{height}). "
+                    f"Minimum: 50x50 pixels"
                 )
 
             value.seek(0)  # Reset file pointer for subsequent processing
@@ -207,4 +208,4 @@ class ImageUploadValidator:
         except Exception as e:
             if isinstance(e, serializers.ValidationError):
                 raise
-            raise serializers.ValidationError(f'{self.field_name}: Invalid image file: {str(e)}')
+            raise serializers.ValidationError(f"{self.field_name}: Invalid image file: {str(e)}")

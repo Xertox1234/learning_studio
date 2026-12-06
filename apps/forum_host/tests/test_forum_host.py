@@ -230,12 +230,9 @@ class ForumThrottleTests(TestCase):
 
     def test_buckets_are_separate(self) -> None:
         """Using up the search bucket leaves plain reads alone."""
-        with override_settings(
-            REST_FRAMEWORK=_rest_framework_with_rates(forum_search="1/minute")
-        ):
+        with override_settings(REST_FRAMEWORK=_rest_framework_with_rates(forum_search="1/minute")):
             search = [
-                self.client.get("/api/v1/forum/search/?q=python").status_code
-                for _ in range(2)
+                self.client.get("/api/v1/forum/search/?q=python").status_code for _ in range(2)
             ]
             read = self.client.get(BOARDS_URL).status_code
         self.assertEqual(search, [200, 429])
@@ -243,9 +240,7 @@ class ForumThrottleTests(TestCase):
 
     def test_guests_are_limited_by_address(self) -> None:
         guest = APIClient()
-        with override_settings(
-            REST_FRAMEWORK=_rest_framework_with_rates(forum_read="1/minute")
-        ):
+        with override_settings(REST_FRAMEWORK=_rest_framework_with_rates(forum_read="1/minute")):
             statuses = [guest.get(BOARDS_URL).status_code for _ in range(2)]
             other_address = guest.get(BOARDS_URL, REMOTE_ADDR="203.0.113.9")
         self.assertEqual(statuses, [200, 429])
@@ -263,19 +258,13 @@ class ForumThrottleTests(TestCase):
         self.assertEqual(statuses, [200, 429])
 
     def test_forum_reads_are_limited(self) -> None:
-        with override_settings(
-            REST_FRAMEWORK=_rest_framework_with_rates(forum_read="2/minute")
-        ):
+        with override_settings(REST_FRAMEWORK=_rest_framework_with_rates(forum_read="2/minute")):
             statuses = [self.client.get(BOARDS_URL).status_code for _ in range(3)]
         self.assertEqual(statuses, [200, 200, 429])
 
     def test_other_api_requests_are_not_limited(self) -> None:
-        with override_settings(
-            REST_FRAMEWORK=_rest_framework_with_rates(forum_read="1/minute")
-        ):
-            statuses = {
-                self.client.get("/api/v1/auth/user/").status_code for _ in range(4)
-            }
+        with override_settings(REST_FRAMEWORK=_rest_framework_with_rates(forum_read="1/minute")):
+            statuses = {self.client.get("/api/v1/auth/user/").status_code for _ in range(4)}
         # 200 every time: a real API view outside the forum, never throttled.
         self.assertEqual(statuses, {200})
 
@@ -336,9 +325,7 @@ class ForumPackageFilesTests(TestCase):
         from unittest import mock
 
         self.client.force_login(self.admin)
-        with mock.patch(
-            "wagtail_forum.wagtail_hooks._pending_moderation_count", return_value=3
-        ):
+        with mock.patch("wagtail_forum.wagtail_hooks._pending_moderation_count", return_value=3):
             response = self.client.get("/admin/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "/admin/forum/pending/")

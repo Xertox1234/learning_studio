@@ -4,3 +4,7 @@ django_settings_module = "learning_community.settings.development"
 [tool.mypy]
 python_version = "3.13"
 plugins = ["mypy_django_plugin.main"]
+
+# The bandit hook in .pre-commit-config.yaml reads this section. It is empty:
+# no check is skipped project-wide.
+[tool.bandit]

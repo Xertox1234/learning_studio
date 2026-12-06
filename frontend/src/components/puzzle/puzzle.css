@@ -1,0 +1,251 @@
+/* Puzzle module. Colours come from the site's tokens in styles/index.css.
+   The variables live on .pz-vars, which the puzzle card and the step player
+   both carry, so the module works on its own or inside a page. */
+
+.pz-vars {
+  --pz-bg: hsl(var(--background));
+  --pz-fg: hsl(var(--foreground));
+  --pz-muted: hsl(var(--muted));
+  --pz-muted-fg: hsl(var(--muted-foreground));
+  --pz-border: hsl(var(--border));
+  --pz-primary: hsl(var(--primary));
+  --pz-ring: hsl(var(--ring));
+  --pz-ok: #15803d;
+  --pz-ok-bg: #dcfce7;
+  --pz-bad: #b91c1c;
+  --pz-bad-bg: #fee2e2;
+  --pz-code-bg: #f8fafc;
+  --pz-field-bg: hsl(198 93% 60% / 0.14);
+  --pz-faint: #94a3b8;
+  --pz-line: 1.7;
+  --pz-code-size: 15px;
+  --pz-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+}
+
+.dark .pz-vars {
+  --pz-ok: #4ade80;
+  --pz-ok-bg: #052e16;
+  --pz-bad: #f87171;
+  --pz-bad-bg: #450a0a;
+  --pz-code-bg: #0b1220;
+  --pz-field-bg: hsl(198 93% 60% / 0.18);
+  --pz-faint: #475569;
+}
+
+/* iOS zooms into inputs whose font is below 16px. */
+@media (max-width: 640px) {
+  .pz-vars {
+    --pz-code-size: 16px;
+  }
+}
+
+.pz-inline-code {
+  font-family: var(--pz-mono);
+  font-size: 0.92em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--pz-muted);
+}
+
+/* Code panel -------------------------------------------------------------- */
+
+.pz-workspace {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 900px) {
+  .pz-with-preview .pz-workspace {
+    grid-template-columns: 3fr 2fr;
+  }
+}
+
+.pz-panel {
+  border: 1px solid var(--pz-border);
+  border-radius: 12px;
+  background: var(--pz-code-bg);
+  overflow: hidden;
+  min-width: 0;
+}
+.pz-panel-bar {
+  display: flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--pz-border);
+}
+.pz-file {
+  font-family: var(--pz-mono);
+  font-size: 0.8rem;
+  color: var(--pz-muted-fg);
+}
+.pz-panel-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--pz-border);
+}
+.pz-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--pz-muted-fg);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.pz-tool:hover:not(:disabled) {
+  background: var(--pz-muted);
+  color: var(--pz-fg);
+}
+.pz-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.pz-tool svg {
+  width: 16px;
+  height: 16px;
+}
+
+.pz-code {
+  font-family: var(--pz-mono);
+  font-size: var(--pz-code-size);
+}
+
+/* Fields inside the code. They share the code's font and line height and add
+   no vertical padding, so a line with a field is as tall as one without. */
+
+.pz-field,
+.pz-slot {
+  font: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
+}
+
+.pz-field {
+  box-sizing: content-box;
+  padding: 0 2px;
+  margin: 0 1px;
+  border: 0;
+  border-radius: 3px 3px 0 0;
+  /* The underline is a shadow, not a border, so it adds no height to the line. */
+  box-shadow: inset 0 -2px 0 var(--pz-underline, var(--pz-primary));
+  background: var(--pz-field-bg);
+  color: inherit;
+  caret-color: var(--pz-primary);
+  outline: none;
+}
+.pz-field:focus-visible {
+  outline: 2px solid var(--pz-ring);
+  outline-offset: 1px;
+}
+
+.pz-slot {
+  display: inline;
+  margin: 0 1px;
+}
+.pz-hole {
+  display: inline-block;
+  width: 3ch;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  margin: 0 1px;
+  border: 1.5px dashed var(--pz-faint);
+  border-radius: 4px;
+}
+.pz-chip {
+  font: inherit;
+  line-height: inherit;
+  white-space: pre;
+  padding: 0 2px;
+  margin: 0;
+  border: 0;
+  border-radius: 3px 3px 0 0;
+  box-shadow: inset 0 -2px 0 var(--pz-underline, var(--pz-primary));
+  background: var(--pz-field-bg);
+  color: inherit;
+  cursor: pointer;
+}
+.pz-chip:hover {
+  text-decoration: line-through;
+  text-decoration-color: var(--pz-muted-fg);
+}
+.pz-chip:focus-visible {
+  outline: 2px solid var(--pz-ring);
+  outline-offset: 1px;
+}
+
+.pz-field.pz-correct,
+.pz-slot.pz-correct .pz-chip {
+  --pz-underline: var(--pz-ok);
+  background: var(--pz-ok-bg);
+}
+.pz-field.pz-incorrect,
+.pz-slot.pz-incorrect .pz-chip {
+  --pz-underline: var(--pz-bad);
+  background: var(--pz-bad-bg);
+}
+
+.pz-locked .pz-field,
+.pz-locked .pz-chip {
+  pointer-events: none;
+}
+
+/* Token bank -------------------------------------------------------------- */
+
+.pz-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+.pz-token {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  font-family: var(--pz-mono);
+  font-size: var(--pz-code-size);
+  white-space: pre;
+  border: 1.5px solid var(--pz-border);
+  border-bottom-width: 3px;
+  border-radius: 10px;
+  background: var(--pz-bg);
+  color: inherit;
+  cursor: pointer;
+  transition: transform 80ms ease, opacity 120ms ease;
+}
+.pz-token:hover:not(.pz-token-used) {
+  border-color: var(--pz-faint);
+}
+.pz-token:active:not(.pz-token-used) {
+  transform: translateY(2px);
+  border-bottom-width: 1.5px;
+}
+.pz-token:focus-visible {
+  outline: 2px solid var(--pz-ring);
+  outline-offset: 2px;
+}
+.pz-token-used {
+  opacity: 0.3;
+  border-style: dashed;
+  cursor: default;
+}
+
+/* Preview */
+
+.pz-preview iframe {
+  display: block;
+  width: 100%;
+  min-height: 140px;
+  border: 0;
+  background: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pz-token:active:not(.pz-token-used) {
+    transform: none;
+  }
+}

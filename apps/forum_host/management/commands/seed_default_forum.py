@@ -35,11 +35,7 @@ STARTER_BOARDS: tuple[tuple[str, str, str], ...] = (
 
 def ensure_default_category() -> Forum:
     """Return the first category, creating "General" when there is none."""
-    category = (
-        Forum.objects.filter(forum_type=Forum.CATEGORY)
-        .order_by("position", "id")
-        .first()
-    )
+    category = Forum.objects.filter(forum_type=Forum.CATEGORY).order_by("position", "id").first()
     if category is None:
         category = Forum.objects.create(
             forum_type=Forum.CATEGORY, name="General", slug=DEFAULT_CATEGORY_SLUG
@@ -60,13 +56,11 @@ class Command(BaseCommand):
             site_root = Site.objects.get(is_default_site=True).root_page
         except Site.DoesNotExist as exc:
             raise CommandError(
-                "No default Wagtail site found. Run `migrate` and "
-                "`create_wagtail_site` first."
+                "No default Wagtail site found. Run `migrate` and " "`create_wagtail_site` first."
             ) from exc
         except Site.MultipleObjectsReturned as exc:
             raise CommandError(
-                "More than one default Wagtail site found; fix the "
-                "is_default_site flags first."
+                "More than one default Wagtail site found; fix the " "is_default_site flags first."
             ) from exc
 
         # While a ForumIndex exists, the package shows forums only if one
@@ -82,9 +76,7 @@ class Command(BaseCommand):
                     )
                 )
         else:
-            index = site_root.add_child(
-                instance=ForumIndex(title="Forum", slug="forum")
-            )
+            index = site_root.add_child(instance=ForumIndex(title="Forum", slug="forum"))
             index.save_revision().publish()
             self.stdout.write(self.style.SUCCESS("Created forum index page."))
 
@@ -101,9 +93,7 @@ class Command(BaseCommand):
                     description=description,
                     position=position,
                 )
-            self.stdout.write(
-                self.style.SUCCESS(f"Created {len(STARTER_BOARDS)} starter boards.")
-            )
+            self.stdout.write(self.style.SUCCESS(f"Created {len(STARTER_BOARDS)} starter boards."))
 
         # Created here, single-threaded, so two first-ever uploads cannot race
         # each other into creating the collection twice.
