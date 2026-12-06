@@ -732,6 +732,35 @@ class StudySession(models.Model):
             self.save(update_fields=["ended_at", "duration"])
 
 
+class PuzzleHintUse(models.Model):
+    """One hint a learner asked for on a puzzle.
+
+    Recorded quietly: hints are free and nothing the learner sees changes.
+    The rows are a signal for later practice aimed at weak spots.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="puzzle_hint_uses")
+    page = models.ForeignKey("wagtailcore.Page", on_delete=models.CASCADE, related_name="+")
+    # The lesson block's StreamField id, "step-<n>" for a step exercise,
+    # or empty for a single-exercise page.
+    puzzle_key = models.CharField(max_length=64, blank=True)
+    level = models.PositiveSmallIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "page"])]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(level__gte=1, level__lte=3),
+                name="puzzle_hint_level_1_3",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id} hint {self.level} on page {self.page_id} {self.puzzle_key}".rstrip()
+
+
 # Other code imports the models in the two modules below as
 # apps.learning.models.<Name>.
 from .community_models import (  # noqa: E402,F401
