@@ -455,13 +455,47 @@ class CachedCodeExecutorTests(TestCase):
         code = "print('test')"
         test_cases = [{"name": "test", "expected": "test"}]
 
-        key1 = self.executor._generate_cache_key(code, test_cases)
-        key2 = self.executor._generate_cache_key(code, test_cases)
-        key3 = self.executor._generate_cache_key(code + " ", test_cases)
+        key1 = self.executor._generate_cache_key(code, test_cases, 30, "256m")
+        key2 = self.executor._generate_cache_key(code, test_cases, 30, "256m")
+        key3 = self.executor._generate_cache_key(code + " ", test_cases, 30, "256m")
 
         self.assertEqual(key1, key2)  # Same code should generate same key
         self.assertNotEqual(key1, key3)  # Different code should generate different key
         self.assertTrue(key1.startswith("code_execution:"))
+
+    def test_cache_key_depends_on_the_limits(self) -> None:
+        code = "print('test')"
+        base = self.executor._generate_cache_key(code, [], 30, "256m")
+
+        self.assertNotEqual(base, self.executor._generate_cache_key(code, [], 5, "256m"))
+        self.assertNotEqual(base, self.executor._generate_cache_key(code, [], 30, "64m"))
+
+    def test_limits_reach_the_executor_and_the_key(self) -> None:
+        self.mock_cache.get.return_value = None
+        with (
+            patch.object(self.executor.executor, "execute_code") as run,
+            patch.object(self.executor, "_generate_cache_key", return_value="k") as key,
+        ):
+            run.return_value = {"success": True, "stdout": ""}
+            self.executor.execute_code("x = 1", [], time_limit=5, memory_limit="64m")
+
+        run.assert_called_once_with("x = 1", [], time_limit=5, memory_limit="64m")
+        key.assert_called_once_with("x = 1", [], 5, "64m")
+        self.mock_cache.get.assert_called_once_with("k")
+        self.mock_cache.set.assert_called_once()
+        self.assertEqual(self.mock_cache.set.call_args.args[0], "k")
+
+    def test_an_uncached_run_builds_no_key(self) -> None:
+        with (
+            patch.object(self.executor.executor, "execute_code") as run,
+            patch.object(self.executor, "_generate_cache_key") as key,
+        ):
+            run.return_value = {"success": True, "stdout": ""}
+            self.executor.execute_code("x = 1", [], use_cache=False)
+
+        key.assert_not_called()
+        self.mock_cache.get.assert_not_called()
+        self.mock_cache.set.assert_not_called()
 
 
 class APIEndpointTests(APITestCase):

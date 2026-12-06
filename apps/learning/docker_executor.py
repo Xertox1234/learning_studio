@@ -389,13 +389,17 @@ class CachedCodeExecutor:
         self.cache_timeout = 300  # 5 minutes
 
     def execute_code(
-        self, code: str, test_cases: Optional[List[Dict]] = None, use_cache: bool = True, **kwargs
+        self,
+        code: str,
+        test_cases: Optional[List[Dict]] = None,
+        use_cache: bool = True,
+        time_limit: int = 30,
+        memory_limit: str = "256m",
     ) -> Dict[str, Any]:
         """Execute code with optional caching."""
-
+        cache_key = ""
         if use_cache:
-            # Create cache key based on code and test cases
-            cache_key = self._generate_cache_key(code, test_cases)
+            cache_key = self._generate_cache_key(code, test_cases, time_limit, memory_limit)
             cached_result: Optional[Dict[str, Any]] = cache.get(cache_key)
 
             if cached_result:
@@ -403,22 +407,40 @@ class CachedCodeExecutor:
                 cached_result["from_cache"] = True
                 return cached_result
 
-        # Execute code
-        result = self.executor.execute_code(code, test_cases, **kwargs)
+        result = self.executor.execute_code(
+            code, test_cases, time_limit=time_limit, memory_limit=memory_limit
+        )
 
         # Cache successful results
         if use_cache and result.get("success"):
-            cache_key = self._generate_cache_key(code, test_cases)
             cache.set(cache_key, result, self.cache_timeout)
 
         result["from_cache"] = False
         return result
 
-    def _generate_cache_key(self, code: str, test_cases: Optional[List[Dict]]) -> str:
-        """Generate a cache key for the code and test cases."""
+    def _generate_cache_key(
+        self,
+        code: str,
+        test_cases: Optional[List[Dict]],
+        time_limit: int,
+        memory_limit: str,
+    ) -> str:
+        """Key a result by everything that decides it, limits included.
+
+        A run that passed with a generous limit must not answer for one with a
+        tighter limit, where the same code may time out or run out of memory.
+        """
         import hashlib
 
-        content = code + json.dumps(test_cases or [], sort_keys=True)
+        content = json.dumps(
+            {
+                "code": code,
+                "test_cases": test_cases or [],
+                "time_limit": time_limit,
+                "memory_limit": memory_limit,
+            },
+            sort_keys=True,
+        )
         hash_obj = hashlib.sha256(content.encode("utf-8"))
         return f"code_execution:{hash_obj.hexdigest()}"
 
