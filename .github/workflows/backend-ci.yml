@@ -90,9 +90,36 @@ jobs:
         # Baseline when this was added: 286 tests, 1 skipped.
         run: python manage.py test --noinput
 
-      # Not run here yet:
-      # - Python lint: black, isort, flake8 and bandit are configured in
-      #   .pre-commit-config.yaml but have never been run over the tree.
-      # - A check that the requirements locks match their .in files:
-      #   scripts/compile-requirements.sh constrains to a plant_id_community
-      #   checkout next to this one, which CI does not have.
+      # Not run here yet: a check that the requirements locks match their .in
+      # files. scripts/compile-requirements.sh constrains to a
+      # plant_id_community checkout next to this one, which CI does not have.
+
+  lint:
+    name: Python lint (pre-commit hooks)
+    # The hooks in .pre-commit-config.yaml: django-upgrade, isort, black, the
+    # file checks, flake8 and bandit. Each hook installs its own environment,
+    # so this job needs neither the project's packages nor PostgreSQL.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # black's hook asks for python3.13 by name.
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Install pre-commit
+        run: python -m pip install pre-commit==4.6.0
+
+      - name: Cache the hook environments
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-py3.13-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      # A hook that rewrites a file fails the run; the diff shows what it changed.
+      - name: Run every hook over every file
+        run: pre-commit run --all-files --show-diff-on-failure --color=always
