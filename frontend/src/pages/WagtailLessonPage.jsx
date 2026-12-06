@@ -267,7 +267,7 @@ function LessonContent({ content }) {
 
 export default function WagtailLessonPage() {
   const { courseSlug, lessonSlug } = useParams()
-  const { user, isAuthenticated } = useAuth()
+  const { isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const [lesson, setLesson] = useState(null)
   const [loading, setLoading] = useState(true)
