@@ -11,14 +11,14 @@ class CodePlaygroundPageTemplateTests(TestCase):
         # Not at the slug "playground": /playground/ is a Django URL that
         # answers before Wagtail and renders a different template.
         home = Site.objects.get(is_default_site=True).root_page
-        home.add_child(instance=CodePlaygroundPage(title='Code lab', slug='code-lab'))
+        home.add_child(instance=CodePlaygroundPage(title="Code lab", slug="code-lab"))
 
-        response = self.client.get('/code-lab/')
+        response = self.client.get("/code-lab/")
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, 'blog/code_playground_page.html')
+        self.assertTemplateUsed(response, "blog/code_playground_page.html")
         html = response.content.decode()
         self.assertIn('href="/playground/"', html)
         # The page once loaded a React bundle by a file name that changes
         # with every build.
-        self.assertNotIn('react/assets/', html)
+        self.assertNotIn("react/assets/", html)

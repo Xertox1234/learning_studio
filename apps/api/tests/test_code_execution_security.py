@@ -6,17 +6,15 @@ code execution properly fails when Docker is unavailable (CVE-2024-EXEC-001).
 """
 
 import logging
-from unittest.mock import patch, Mock
-from django.test import TestCase, override_settings
-from django.contrib.auth import get_user_model
-from django.core.checks import run_checks, Error
-from rest_framework.test import APIClient
-from rest_framework import status
+from unittest.mock import Mock, patch
 
-from apps.api.services.code_execution_service import (
-    CodeExecutionService,
-    check_docker_availability
-)
+from django.contrib.auth import get_user_model
+from django.core.checks import Error, run_checks
+from django.test import TestCase, override_settings
+from rest_framework import status
+from rest_framework.test import APIClient
+
+from apps.api.services.code_execution_service import CodeExecutionService, check_docker_availability
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
@@ -28,9 +26,7 @@ class CodeExecutionSecurityTests(TestCase):
     def setUp(self):
         """Set up test user and API client."""
         self.user = User.objects.create_user(
-            username='testuser',
-            email='test@example.com',
-            password='testpass123'
+            username="testuser", email="test@example.com", password="testpass123"
         )
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
@@ -48,7 +44,7 @@ class CodeExecutionSecurityTests(TestCase):
         # Mock Docker to fail
         # Patch the name the service imported, not the defining module, so the
         # real executor is never reached when a Docker daemon is running.
-        with patch('apps.api.services.code_execution_service.get_code_executor') as mock_docker:
+        with patch("apps.api.services.code_execution_service.get_code_executor") as mock_docker:
             mock_docker.side_effect = Exception("Docker unavailable")
 
             # Should raise exception, not fall back to exec()
@@ -67,26 +63,28 @@ class CodeExecutionSecurityTests(TestCase):
         Verifies that the API properly returns Service Unavailable status
         instead of using exec() fallback.
         """
-        code_payload = {'code': 'print("test")'}
+        code_payload = {"code": 'print("test")'}
 
         # Mock both the service and the executor to ensure Docker fails
-        with patch('apps.api.services.code_execution_service.get_code_executor') as mock_docker:
-            with patch('apps.api.views.code_execution.CodeExecutionService.execute_code') as mock_service:
+        with patch("apps.api.services.code_execution_service.get_code_executor") as mock_docker:
+            with patch(
+                "apps.api.views.code_execution.CodeExecutionService.execute_code"
+            ) as mock_service:
                 mock_docker.side_effect = Exception("Docker unavailable")
                 mock_service.side_effect = Exception("Docker unavailable")
 
-                response = self.client.post('/api/v1/code-execution/', code_payload)
+                response = self.client.post("/api/v1/code-execution/", code_payload)
 
                 # Should return 503 Service Unavailable
                 self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
 
                 # Should have helpful error message
-                self.assertIn('error', response.data)
-                self.assertIn('unavailable', response.data['error'].lower())
+                self.assertIn("error", response.data)
+                self.assertIn("unavailable", response.data["error"].lower())
 
                 # Should NOT contain any exec() execution results
                 # If exec() was used, we'd see actual output
-                self.assertNotIn('hello', str(response.data).lower())
+                self.assertNotIn("hello", str(response.data).lower())
 
     def test_no_code_execution_without_docker(self):
         """
@@ -102,23 +100,22 @@ result = "DANGER: Code executed via exec()"
 print(result)
         """
 
-        with patch('apps.api.services.code_execution_service.get_code_executor') as mock_docker:
-            with patch('apps.api.views.code_execution.CodeExecutionService.execute_code') as mock_service:
+        with patch("apps.api.services.code_execution_service.get_code_executor") as mock_docker:
+            with patch(
+                "apps.api.views.code_execution.CodeExecutionService.execute_code"
+            ) as mock_service:
                 mock_docker.side_effect = Exception("Docker unavailable")
                 mock_service.side_effect = Exception("Docker unavailable")
 
-                response = self.client.post(
-                    '/api/v1/code-execution/',
-                    {'code': dangerous_code}
-                )
+                response = self.client.post("/api/v1/code-execution/", {"code": dangerous_code})
 
                 # Should return error, not execute the code
                 self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
 
                 # Verify the dangerous code was NOT executed
                 response_str = str(response.data).lower()
-                self.assertNotIn('danger', response_str)
-                self.assertNotIn('code executed', response_str)
+                self.assertNotIn("danger", response_str)
+                self.assertNotIn("code executed", response_str)
 
     def test_docker_health_check_fails_when_unavailable(self):
         """
@@ -127,7 +124,7 @@ print(result)
         Security Test: CVE-2024-EXEC-001
         Verifies that the health check properly fails on startup if Docker is down.
         """
-        with patch('docker.from_env') as mock_docker:
+        with patch("docker.from_env") as mock_docker:
             mock_docker.side_effect = Exception("Cannot connect to Docker")
 
             errors = check_docker_availability(app_configs=None)
@@ -136,12 +133,12 @@ print(result)
             self.assertGreater(len(errors), 0)
             self.assertTrue(
                 any(isinstance(err, Error) for err in errors),
-                "Should return Error when Docker unavailable"
+                "Should return Error when Docker unavailable",
             )
 
             # Error should mention Docker
-            error_messages = ' '.join(str(err) for err in errors)
-            self.assertIn('Docker', error_messages)
+            error_messages = " ".join(str(err) for err in errors)
+            self.assertIn("Docker", error_messages)
 
     @override_settings(CODE_EXECUTION_REQUIRE_DOCKER=False)
     def test_docker_optional_mode_shows_warning(self):
@@ -158,8 +155,8 @@ print(result)
 
         # Should return a Warning about Docker being optional
         self.assertTrue(
-            any('disabled' in str(w).lower() for w in warnings),
-            "Should warn when CODE_EXECUTION_REQUIRE_DOCKER is disabled"
+            any("disabled" in str(w).lower() for w in warnings),
+            "Should warn when CODE_EXECUTION_REQUIRE_DOCKER is disabled",
         )
 
     def test_code_execution_service_no_fallback_chain(self):
@@ -170,6 +167,7 @@ print(result)
         Verifies there's no chain of fallbacks that could lead to exec().
         """
         import inspect
+
         from apps.api.services import code_execution_service
 
         # Get source code of the module
@@ -177,18 +175,18 @@ print(result)
 
         # Verify exec() is not present in the service
         # (It should only be in comments/docs if at all)
-        lines = source.split('\n')
+        lines = source.split("\n")
         code_lines = [
-            line for line in lines
-            if not line.strip().startswith('#')  # Exclude comments
+            line
+            for line in lines
+            if not line.strip().startswith("#")  # Exclude comments
             and not line.strip().startswith('"""')  # Exclude docstrings
             and not line.strip().startswith("'''")
         ]
-        code_only = '\n'.join(code_lines)
+        code_only = "\n".join(code_lines)
 
         # Should NOT contain exec() calls
-        self.assertNotIn('exec(', code_only,
-                        "CodeExecutionService should not contain exec() calls")
+        self.assertNotIn("exec(", code_only, "CodeExecutionService should not contain exec() calls")
 
     def test_exercise_submission_docker_unavailable(self):
         """
@@ -207,7 +205,7 @@ class DockerHealthCheckTests(TestCase):
 
     def test_docker_available_check_passes(self):
         """Test that health check passes when Docker is available."""
-        with patch('docker.from_env') as mock_docker:
+        with patch("docker.from_env") as mock_docker:
             # Mock successful Docker connection
             mock_client = Mock()
             mock_client.ping.return_value = True
@@ -220,20 +218,20 @@ class DockerHealthCheckTests(TestCase):
 
     def test_docker_library_not_installed(self):
         """Test that health check fails when docker library is missing."""
-        with patch('docker.from_env') as mock_docker:
+        with patch("docker.from_env") as mock_docker:
             mock_docker.side_effect = ImportError("No module named 'docker'")
 
             errors = check_docker_availability(app_configs=None)
 
             # Should return error about missing library
             self.assertGreater(len(errors), 0)
-            error_messages = ' '.join(str(err) for err in errors)
-            self.assertIn('install', error_messages.lower())
+            error_messages = " ".join(str(err) for err in errors)
+            self.assertIn("install", error_messages.lower())
 
     @override_settings(CODE_EXECUTION_REQUIRE_DOCKER=True)
     def test_docker_required_setting_enforced(self):
         """Test that CODE_EXECUTION_REQUIRE_DOCKER=True is enforced."""
-        with patch('docker.from_env') as mock_docker:
+        with patch("docker.from_env") as mock_docker:
             mock_docker.side_effect = Exception("Docker daemon not running")
 
             errors = check_docker_availability(app_configs=None)
@@ -241,7 +239,7 @@ class DockerHealthCheckTests(TestCase):
             # Should return Error (not Warning) when Docker required
             self.assertTrue(
                 any(isinstance(err, Error) for err in errors),
-                "Should return Error when CODE_EXECUTION_REQUIRE_DOCKER=True"
+                "Should return Error when CODE_EXECUTION_REQUIRE_DOCKER=True",
             )
 
 
@@ -260,6 +258,7 @@ class SecurityRegressionTests(TestCase):
         """
         import ast
         import inspect
+
         from apps.api.views import code_execution
 
         tree = ast.parse(inspect.getsource(code_execution))
@@ -273,8 +272,8 @@ class SecurityRegressionTests(TestCase):
                 # builtins.exec(...) / __builtins__.eval(...)
                 called.add(node.func.attr)
 
-        self.assertNotIn('exec', called, "Views should not call exec()")
-        self.assertNotIn('eval', called, "Views should not call eval()")
+        self.assertNotIn("exec", called, "Views should not call exec()")
+        self.assertNotIn("eval", called, "Views should not call eval()")
 
     def test_cve_2024_exec_001_documented(self):
         """
@@ -283,8 +282,9 @@ class SecurityRegressionTests(TestCase):
         This ensures future developers understand why exec() was removed.
         """
         import inspect
-        from apps.api.views import code_execution
+
         from apps.api.services import code_execution_service
+        from apps.api.views import code_execution
 
         view_source = inspect.getsource(code_execution)
         service_source = inspect.getsource(code_execution_service)
@@ -292,5 +292,8 @@ class SecurityRegressionTests(TestCase):
         combined_source = view_source + service_source
 
         # Should reference the CVE in comments/docs
-        self.assertIn('CVE-2024-EXEC-001', combined_source,
-                     "CVE-2024-EXEC-001 should be documented in the code")
+        self.assertIn(
+            "CVE-2024-EXEC-001",
+            combined_source,
+            "CVE-2024-EXEC-001 should be documented in the code",
+        )

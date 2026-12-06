@@ -1,4 +1,5 @@
 """`request.user` for the type checker."""
+
 from typing import cast
 
 from django.http import HttpRequest
