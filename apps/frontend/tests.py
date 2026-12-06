@@ -1,9 +1,13 @@
 """Tests for the views that serve the React app."""
 
+import json
+import re
 import tempfile
 from pathlib import Path
 
-from django.test import TestCase, override_settings
+from django.conf import settings
+from django.contrib.staticfiles import finders
+from django.test import SimpleTestCase, TestCase, override_settings
 
 # What a Vite build's index.html looks like, as far as these tests care.
 BUILT_INDEX_HTML = (
@@ -141,3 +145,35 @@ class NoBuildTests(TestCase):
     def test_react_route_stays_a_404(self) -> None:
         response = self.client.get('/dashboard/', headers={'Accept': 'text/html'})
         self.assertEqual(response.status_code, 404)
+
+
+class StaticReferenceTests(SimpleTestCase):
+    """
+    Files that templates/base/base.html and static/manifest.json name must exist.
+
+    Production serves static files through a manifest (see STORAGES in the
+    production settings), and there {% static %} raises for a file that was
+    never collected, so one missing icon fails every page built on base.html.
+    """
+
+    def test_static_files_named_in_the_base_template_exist(self) -> None:
+        template = (settings.BASE_DIR / 'templates' / 'base' / 'base.html').read_text(encoding='utf-8')
+        names = re.findall(r"""\{%\s*static\s+['"]([^'"]+)['"]\s*%\}""", template)
+        self.assertTrue(names)
+        for name in names:
+            with self.subTest(name=name):
+                self.assertIsNotNone(finders.find(name), f'{name} is not in any static folder')
+
+    def test_icons_named_in_the_web_manifest_exist(self) -> None:
+        manifest = json.loads((settings.BASE_DIR / 'static' / 'manifest.json').read_text(encoding='utf-8'))
+        icons = manifest['icons'] + [icon for shortcut in manifest['shortcuts'] for icon in shortcut.get('icons', [])]
+        self.assertTrue(icons)
+        for icon in icons:
+            with self.subTest(src=icon['src']):
+                self.assertTrue(icon['src'].startswith(settings.STATIC_URL))
+                self.assertIsNotNone(finders.find(icon['src'].removeprefix(settings.STATIC_URL)))
+
+    def test_django_and_react_pages_share_one_icon(self) -> None:
+        django_icon = settings.BASE_DIR / 'static' / 'images' / 'favicon.svg'
+        react_icon = settings.BASE_DIR / 'frontend' / 'public' / 'favicon.svg'
+        self.assertEqual(django_icon.read_bytes(), react_icon.read_bytes())

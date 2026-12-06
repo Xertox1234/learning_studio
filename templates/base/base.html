@@ -18,13 +18,10 @@
     <!-- PWA Manifest -->
     <link rel="manifest" href="{% static 'manifest.json' %}">
     
-    <!-- Apple Touch Icons -->
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/icon-180x180.png' %}">
+    <!-- Icons: the same mark as frontend/public/favicon.svg -->
+    <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/icon-32x32.png' %}">
-    <link rel="icon" type="image/png" sizes="16x16" href="{% static 'images/icon-16x16.png' %}">
-    <link rel="mask-icon" href="{% static 'images/safari-pinned-tab.svg' %}" color="#0d6efd">
-    <meta name="msapplication-TileColor" content="#0d6efd">
-    <meta name="msapplication-config" content="{% static 'browserconfig.xml' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/icon-180x180.png' %}">
     
     <!-- Bootstrap 5.3 CSS with Bootswatch Darkly theme -->
     <link href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.2/dist/darkly/bootstrap.min.css" rel="stylesheet" id="bootstrap-css">
@@ -96,8 +93,6 @@
     
     {% block extra_css %}{% endblock %}
     
-    <!-- Favicon -->
-    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
 
@@ -232,7 +227,6 @@
     
     <!-- Just-in-Time Loading -->
     <script src="{% static 'js/infinite-scroll.js' %}"></script>
-    <script src="{% static 'js/forum-infinite-scroll.js' %}"></script>
     <script src="{% static 'js/lazy-image-loader.js' %}"></script>
     <script src="{% static 'js/smart-prefetch.js' %}"></script>
     <script src="{% static 'js/real-time-client.js' %}"></script>
