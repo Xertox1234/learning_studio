@@ -6,7 +6,7 @@ with all new interactive CodeMirror components.
 import json
 
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from wagtail.models import Page
 
 from apps.blog.models import (
@@ -26,15 +26,14 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.stdout.write("Creating Interactive Python Fundamentals course...")
 
-        # Get or create instructor
+        # The course is owned by a superuser. One is never created here: it
+        # would have a password that anyone can read in this file.
         instructor = User.objects.filter(is_superuser=True).first()
         if not instructor:
-            instructor = User.objects.create_superuser(
-                username="instructor",
-                email="instructor@pythonlearning.studio",
-                password="instructor123",
+            raise CommandError(
+                "No superuser exists. Create one with 'manage.py createsuperuser', "
+                "then run this command again."
             )
-            self.stdout.write(self.style.SUCCESS("Created instructor user"))
 
         # Ensure skill levels and objectives exist
         self.create_prerequisites()
