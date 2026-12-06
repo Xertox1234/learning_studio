@@ -8,6 +8,7 @@ from typing import Any
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Count
 from apps.learning.models import *
 from apps.learning.exercise_models import ProgrammingLanguage as ExerciseProgrammingLanguage
 from apps.users.models import UserProfile, Achievement, UserFollow, ProgrammingLanguage
@@ -606,36 +607,97 @@ class StudentProgressSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
     exercise = ExerciseSerializer(read_only=True)
     exercise_id = serializers.IntegerField(write_only=True)
-    
+
     class Meta:
         model = StudentProgress
-        fields = '__all__'
-        read_only_fields = ['user', 'started_at', 'completed_at', 'last_attempt_at', 'created_at']
+        fields = [
+            'id', 'user', 'exercise', 'exercise_id',
+            'started', 'completed', 'best_score', 'total_attempts',
+            'started_at', 'completed_at', 'total_time_spent',
+            'hints_used', 'ai_help_requested',
+            'personal_notes', 'bookmarked',
+            'last_attempt_at', 'created_at',
+        ]
+        # What the server records about a learner's work is read only: the
+        # submit endpoint writes it. A learner may write only their notes,
+        # their bookmark and the time they report.
+        read_only_fields = [
+            'user', 'started', 'completed', 'best_score', 'total_attempts',
+            'started_at', 'completed_at', 'hints_used', 'ai_help_requested',
+            'last_attempt_at', 'created_at',
+        ]
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if self.instance is not None:
+            # A row stays with its exercise; moving it would carry the
+            # recorded score and completion to another one.
+            attrs.pop('exercise_id', None)
+            return attrs
+        exercise_id = attrs.get('exercise_id')
+        if not Exercise.objects.filter(pk=exercise_id, is_published=True).exists():
+            raise serializers.ValidationError({'exercise_id': 'No such exercise.'})
+        request = self.context.get('request')
+        if request and StudentProgress.objects.filter(
+            user=request.user, exercise_id=exercise_id
+        ).exists():
+            raise serializers.ValidationError(
+                {'exercise_id': 'You already have a progress record for this exercise.'}
+            )
+        return attrs
+
+
+# Submission statuses that count as a failed attempt.
+FAILED_SUBMISSION_STATUSES = ('failed', 'error', 'timeout', 'memory_exceeded')
 
 
 class ExerciseHintSerializer(serializers.ModelSerializer):
-    """Serializer for ExerciseHint model."""
-    exercise = ExerciseSerializer(read_only=True)
-    exercise_id = serializers.IntegerField(write_only=True)
+    """
+    A hint, with its text only once the learner has unlocked it.
+
+    A hint unlocks after `unlock_after_attempts` failed submissions to its
+    exercise. The count comes from the learner's `Submission` rows, which
+    only the submit endpoint creates.
+    """
+    content = serializers.SerializerMethodField()
     is_unlocked = serializers.SerializerMethodField()
-    
+
     class Meta:
         model = ExerciseHint
-        fields = '__all__'
-        read_only_fields = ['created_at']
-    
-    def get_is_unlocked(self, obj):
-        request = self.context.get('request')
-        if request and request.user.is_authenticated:
-            try:
-                progress = StudentProgress.objects.get(
-                    user=request.user, 
-                    exercise=obj.exercise
+        # Named one by one: `content` is sent only through get_content.
+        fields = [
+            'id', 'exercise', 'title', 'content', 'order',
+            'unlock_after_attempts', 'point_penalty', 'is_unlocked',
+        ]
+        read_only_fields = fields
+
+    def _failed_attempts(self, exercise_id: int) -> int:
+        """The learner's failed submissions to one exercise; one query per request."""
+        counts = self.context.get('_failed_attempts')
+        if counts is None:
+            request = self.context.get('request')
+            counts = {}
+            if request and request.user.is_authenticated:
+                counts = dict(
+                    Submission.objects
+                    .filter(user=request.user, status__in=FAILED_SUBMISSION_STATUSES)
+                    .order_by()
+                    .values('exercise_id')
+                    .annotate(failed=Count('id'))
+                    .values_list('exercise_id', 'failed')
                 )
-                return progress.total_attempts >= obj.unlock_after_attempts
-            except StudentProgress.DoesNotExist:
-                return False
-        return False
+            self.context['_failed_attempts'] = counts
+        return counts.get(exercise_id, 0)
+
+    def get_is_unlocked(self, obj: ExerciseHint) -> bool:
+        request = self.context.get('request')
+        if not request or not request.user.is_authenticated:
+            return False
+        if request.user.is_staff:
+            return True
+        return self._failed_attempts(obj.exercise_id) >= obj.unlock_after_attempts
+
+    def get_content(self, obj: ExerciseHint) -> str | None:
+        return obj.content if self.get_is_unlocked(obj) else None
 
 
 # Community Features Serializers

@@ -120,7 +120,7 @@ class ExerciseViewSet(viewsets.ReadOnlyModelViewSet):
     def hints(self, request: Request, pk: Optional[int] = None) -> Response:
         """Get available hints for exercise."""
         exercise: Exercise = self.get_object()
-        hints: QuerySet[ExerciseHint] = exercise.hints.all().order_by('order')
+        hints: QuerySet[ExerciseHint] = exercise.hints.all().order_by('order', 'id')
         serializer: ExerciseHintSerializer = ExerciseHintSerializer(hints, many=True, context={'request': request})
         return Response(serializer.data)
 
@@ -161,7 +161,9 @@ class StudentProgressViewSet(viewsets.ModelViewSet):
 
 
 class ExerciseHintViewSet(viewsets.ReadOnlyModelViewSet):
-    """ViewSet for ExerciseHint model."""
-    queryset = ExerciseHint.objects.all()
+    """Hints of published exercises; the serializer holds back locked text."""
+    queryset = ExerciseHint.objects.filter(
+        exercise__is_published=True
+    ).order_by('exercise_id', 'order', 'id')
     serializer_class = ExerciseHintSerializer
     permission_classes = [permissions.IsAuthenticated]
