@@ -16,6 +16,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.api.request_user import signed_in_user
 from apps.users.models import UserProfile
 
 logger = logging.getLogger(__name__)
@@ -84,7 +85,7 @@ def theme_preference(request: Request) -> Response:
             {"theme": f"Must be one of: {', '.join(allowed)}."},
             status=status.HTTP_400_BAD_REQUEST,
         )
-    profile, _created = UserProfile.objects.get_or_create(user=request.user)
+    profile, _created = UserProfile.objects.get_or_create(user=signed_in_user(request))
     profile.theme = theme
     profile.save(update_fields=["theme", "updated_at"])
     return Response({"theme": profile.theme})
