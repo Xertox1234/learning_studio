@@ -8,46 +8,52 @@ apps/api/tests/test_code_execution_endpoints.py.
 import json
 import time
 import unittest
-from unittest.mock import patch, MagicMock
-from django.test import TestCase, TransactionTestCase
-from django.contrib.auth import get_user_model
-from django.urls import reverse
-from rest_framework.test import APITestCase
-from rest_framework import status
+import uuid
+from io import StringIO
+from unittest.mock import MagicMock, patch
 
-from apps.learning.docker_executor import DockerCodeExecutor, CachedCodeExecutor, get_code_executor
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import TestCase
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APITestCase
+
+from apps.learning.docker_executor import CachedCodeExecutor, DockerCodeExecutor, get_code_executor
 
 User = get_user_model()
 
 
 class DockerCodeExecutorTests(TestCase):
     """Test the DockerCodeExecutor class."""
-    
+
     def setUp(self):
         """Set up test environment."""
         # Mock Docker to avoid requiring actual Docker in tests
-        self.mock_docker_patcher = patch('apps.learning.docker_executor.docker')
+        self.mock_docker_patcher = patch("apps.learning.docker_executor.docker")
         self.mock_docker = self.mock_docker_patcher.start()
-        
+
         # Create mock Docker client
         self.mock_client = MagicMock()
         self.mock_docker.from_env.return_value = self.mock_client
-        
+
         self.executor = DockerCodeExecutor()
-    
+
     def tearDown(self):
         """Clean up test environment."""
         self.mock_docker_patcher.stop()
-    
+
     def test_executor_initialization(self):
         """Test executor initializes correctly."""
         self.assertIsInstance(self.executor, DockerCodeExecutor)
         self.assertEqual(self.executor.image_name, "python-learning-studio-executor")
         self.assertEqual(self.executor.max_execution_time, 30)
         self.assertEqual(self.executor.max_memory, "256m")
-    
+
     def test_build_executor_image_success(self):
         """Test successful Docker image building."""
+
         # Mock image doesn't exist. The docker module is mocked, so give it
         # a real exception class for the executor's `except` clause to match.
         class ImageNotFound(Exception):
@@ -55,50 +61,47 @@ class DockerCodeExecutorTests(TestCase):
 
         self.mock_docker.errors.ImageNotFound = ImageNotFound
         self.mock_client.images.get.side_effect = ImageNotFound("Image not found")
-        
+
         # Mock successful build
         mock_image = MagicMock()
         self.mock_client.images.build.return_value = (mock_image, [])
-        
+
         result = self.executor.build_executor_image()
-        
+
         self.assertTrue(result)
         self.mock_client.images.build.assert_called_once()
-    
+
     def test_build_executor_image_already_exists(self):
         """Test when Docker image already exists."""
         # Mock image exists
         mock_image = MagicMock()
         self.mock_client.images.get.return_value = mock_image
-        
+
         result = self.executor.build_executor_image()
-        
+
         self.assertTrue(result)
         self.mock_client.images.build.assert_not_called()
-    
+
     def test_execute_code_simple(self):
         """Test simple code execution."""
         code = "print('Hello, World!')"
-        
+
         # Mock successful container execution
         mock_container = MagicMock()
-        mock_container.wait.return_value = {'StatusCode': 0}
-        mock_container.logs.return_value = json.dumps({
-            'success': True,
-            'stdout': 'Hello, World!\n',
-            'stderr': '',
-            'execution_time': 0.1
-        }).encode('utf-8')
-        
+        mock_container.wait.return_value = {"StatusCode": 0}
+        mock_container.logs.return_value = json.dumps(
+            {"success": True, "stdout": "Hello, World!\n", "stderr": "", "execution_time": 0.1}
+        ).encode("utf-8")
+
         self.mock_client.containers.run.return_value = mock_container
         self.mock_client.images.get.return_value = MagicMock()  # Image exists
-        
+
         result = self.executor.execute_code(code)
-        
-        self.assertTrue(result['success'])
-        self.assertEqual(result['stdout'], 'Hello, World!\n')
-        self.assertEqual(result['stderr'], '')
-    
+
+        self.assertTrue(result["success"])
+        self.assertEqual(result["stdout"], "Hello, World!\n")
+        self.assertEqual(result["stderr"], "")
+
     def test_execute_code_with_test_cases(self):
         """Test code execution with test cases."""
         code = """
@@ -108,78 +111,84 @@ def add(a, b):
 print(add(2, 3))
 """
         test_cases = [
-            {
-                'name': 'Test 1',
-                'test_code': 'print(add(2, 3))',
-                'expected_output': '5'
-            },
-            {
-                'name': 'Test 2', 
-                'test_code': 'print(add(10, 20))',
-                'expected_output': '30'
-            }
+            {"name": "Test 1", "test_code": "print(add(2, 3))", "expected_output": "5"},
+            {"name": "Test 2", "test_code": "print(add(10, 20))", "expected_output": "30"},
         ]
-        
+
         # Mock successful execution with test results
         mock_container = MagicMock()
-        mock_container.wait.return_value = {'StatusCode': 0}
-        mock_container.logs.return_value = json.dumps({
-            'success': True,
-            'stdout': '5\n',
-            'stderr': '',
-            'execution_time': 0.2,
-            'test_results': [
-                {'test_number': 1, 'passed': True, 'expected_output': '5', 'actual_output': '5'},
-                {'test_number': 2, 'passed': True, 'expected_output': '30', 'actual_output': '30'}
-            ]
-        }).encode('utf-8')
-        
+        mock_container.wait.return_value = {"StatusCode": 0}
+        mock_container.logs.return_value = json.dumps(
+            {
+                "success": True,
+                "stdout": "5\n",
+                "stderr": "",
+                "execution_time": 0.2,
+                "test_results": [
+                    {
+                        "test_number": 1,
+                        "passed": True,
+                        "expected_output": "5",
+                        "actual_output": "5",
+                    },
+                    {
+                        "test_number": 2,
+                        "passed": True,
+                        "expected_output": "30",
+                        "actual_output": "30",
+                    },
+                ],
+            }
+        ).encode("utf-8")
+
         self.mock_client.containers.run.return_value = mock_container
         self.mock_client.images.get.return_value = MagicMock()
-        
+
         result = self.executor.execute_code(code, test_cases)
-        
-        self.assertTrue(result['success'])
-        self.assertEqual(len(result['test_results']), 2)
-        self.assertTrue(all(test['passed'] for test in result['test_results']))
-    
+
+        self.assertTrue(result["success"])
+        self.assertEqual(len(result["test_results"]), 2)
+        self.assertTrue(all(test["passed"] for test in result["test_results"]))
+
     def test_execute_code_timeout(self):
         """Test code execution timeout handling."""
         code = "while True: pass"  # Infinite loop
-        
+
         # Mock container timeout
         mock_container = MagicMock()
         mock_container.wait.side_effect = Exception("timeout")
-        
+
         self.mock_client.containers.run.return_value = mock_container
         self.mock_client.images.get.return_value = MagicMock()
-        
+
         result = self.executor.execute_code(code, time_limit=1)
-        
-        self.assertFalse(result['success'])
-        self.assertIn('timeout', result.get('error_type', '').lower())
-    
+
+        self.assertFalse(result["success"])
+        self.assertIn("timeout", result.get("error_type", "").lower())
+
     def test_execute_code_security_error(self):
         """Test security error handling."""
         code = "import os; os.system('rm -rf /')"
-        
+
         # Mock security error response
         mock_container = MagicMock()
-        mock_container.wait.return_value = {'StatusCode': 1}
-        mock_container.logs.return_value = json.dumps({
-            'success': False,
-            'error': 'Security Error: Restricted pattern detected: import os',
-            'error_type': 'security'
-        }).encode('utf-8')
-        
+        mock_container.wait.return_value = {"StatusCode": 1}
+        mock_container.logs.return_value = json.dumps(
+            {
+                "success": False,
+                "error": "Security Error: Restricted pattern detected: import os",
+                "error_type": "security",
+            }
+        ).encode("utf-8")
+
         self.mock_client.containers.run.return_value = mock_container
         self.mock_client.images.get.return_value = MagicMock()
-        
+
         result = self.executor.execute_code(code)
-        
-        self.assertFalse(result['success'])
-        self.assertEqual(result['error_type'], 'security')
-    
+
+        self.assertFalse(result["success"])
+        self.assertEqual(result["error_type"], "security")
+
     def test_parse_memory_limit(self):
         """Test memory limit parsing."""
         self.assertEqual(self.executor._parse_memory_limit("128m"), 128 * 1024 * 1024)
@@ -187,163 +196,349 @@ print(add(2, 3))
         self.assertEqual(self.executor._parse_memory_limit("1073741824"), 1073741824)
 
 
+def executor_name() -> str:
+    return f"code-executor-{uuid.uuid4()}"
+
+
+def listed_container(name: str, age_seconds: float, state: str = "exited") -> MagicMock:
+    """A container as `containers.list(sparse=True)` returns it."""
+    container = MagicMock()
+    container.attrs = {
+        "Names": [f"/{name}"],
+        "Created": int(time.time() - age_seconds),
+        "State": state,
+    }
+    return container
+
+
+class ContainerSweepTests(TestCase):
+    """Leftover executor containers are removed; nothing else is."""
+
+    def setUp(self) -> None:
+        patcher = patch("apps.learning.docker_executor.docker")
+        self.mock_docker = patcher.start()
+        self.addCleanup(patcher.stop)
+
+        class NotFound(Exception):
+            pass
+
+        self.mock_docker.errors.NotFound = NotFound
+        self.mock_client = MagicMock()
+        self.mock_docker.from_env.return_value = self.mock_client
+
+        cache_patcher = patch("apps.learning.docker_executor.cache")
+        self.mock_cache = cache_patcher.start()
+        self.addCleanup(cache_patcher.stop)
+
+        self.executor = DockerCodeExecutor()
+
+    def run_code(self, output: dict | None = None) -> dict:
+        """Run code through the executor and wait for any sweep it started."""
+        container = MagicMock()
+        container.wait.return_value = {"StatusCode": 0}
+        container.logs.return_value = json.dumps(
+            output or {"success": True, "stdout": "hi\n"}
+        ).encode()
+        self.mock_client.containers.run.return_value = container
+        self.executor._sweep_thread = None  # type: ignore[assignment]
+        result = self.executor.execute_code("print('hi')")
+        if self.executor._sweep_thread is not None:
+            self.executor._sweep_thread.join(timeout=5)
+        return result
+
+    def test_only_old_executor_containers_are_removed(self) -> None:
+        old = listed_container(executor_name(), 3600)
+        fresh = listed_container(executor_name(), 20)
+        compose_service = listed_container("app-code-executor-1", 3600)
+        other_project = listed_container("code-executor-web-1", 3600)
+        self.mock_client.containers.list.return_value = [
+            old,
+            fresh,
+            compose_service,
+            other_project,
+        ]
+
+        removed = self.executor.cleanup_old_containers()
+
+        self.assertEqual(removed, 1)
+        old.remove.assert_called_once_with(force=True)
+        fresh.remove.assert_not_called()
+        compose_service.remove.assert_not_called()
+        other_project.remove.assert_not_called()
+        self.mock_client.containers.list.assert_called_once_with(
+            all=True,
+            filters={"name": "code-executor-"},
+            sparse=True,
+        )
+
+    def test_a_running_container_is_given_an_hour(self) -> None:
+        # Its age is read against this host's clock, not the daemon's.
+        running = listed_container(executor_name(), 1800, state="running")
+        long_running = listed_container(executor_name(), 4000, state="running")
+        self.mock_client.containers.list.return_value = [running, long_running]
+
+        self.assertEqual(self.executor.cleanup_old_containers(), 1)
+        running.remove.assert_not_called()
+        long_running.remove.assert_called_once_with(force=True)
+
+    def test_limit_caps_the_attempts_of_one_pass(self) -> None:
+        containers = [listed_container(executor_name(), 3600) for _ in range(5)]
+        self.mock_client.containers.list.return_value = containers
+
+        self.assertEqual(self.executor.cleanup_old_containers(limit=2), 2)
+        self.assertEqual(sum(c.remove.called for c in containers), 2)
+
+    def test_a_pass_stops_after_a_few_failures(self) -> None:
+        containers = [listed_container(executor_name(), 3600) for _ in range(10)]
+        for container in containers:
+            container.remove.side_effect = RuntimeError("daemon error")
+        self.mock_client.containers.list.return_value = containers
+
+        self.assertEqual(self.executor.cleanup_old_containers(), 0)
+        self.assertEqual(sum(c.remove.called for c in containers), 3)
+
+    def test_one_failed_removal_does_not_stop_the_rest(self) -> None:
+        gone = listed_container(executor_name(), 3600)
+        gone.remove.side_effect = self.mock_docker.errors.NotFound("gone")
+        stuck = listed_container(executor_name(), 3600)
+        stuck.remove.side_effect = RuntimeError("daemon error")
+        last = listed_container(executor_name(), 3600)
+        self.mock_client.containers.list.return_value = [gone, stuck, last]
+
+        self.assertEqual(self.executor.cleanup_old_containers(), 1)
+        last.remove.assert_called_once_with(force=True)
+
+    def test_a_run_sweeps_when_one_is_due(self) -> None:
+        self.mock_cache.add.return_value = True
+        old = listed_container(executor_name(), 3600)
+        self.mock_client.containers.list.return_value = [old]
+
+        result = self.run_code()
+
+        self.assertTrue(result["success"])
+        old.remove.assert_called_once_with(force=True)
+        self.mock_cache.add.assert_called_once_with("code_execution:container_sweep", 1, 600)
+        self.mock_cache.delete.assert_not_called()
+
+    def test_a_run_does_not_sweep_inside_the_interval(self) -> None:
+        self.mock_cache.add.return_value = False
+
+        self.assertTrue(self.run_code()["success"])
+        self.mock_client.containers.list.assert_not_called()
+
+    def test_a_run_that_hit_a_docker_fault_does_not_sweep(self) -> None:
+        self.mock_cache.add.return_value = True
+
+        result = self.run_code({"success": False, "error": "x", "error_type": "system"})
+
+        self.assertEqual(result["error_type"], "system")
+        self.mock_cache.add.assert_not_called()
+        self.mock_client.containers.list.assert_not_called()
+
+    def test_a_failing_sweep_does_not_change_the_result(self) -> None:
+        for broken in ("cache", "list"):
+            with self.subTest(broken=broken):
+                self.mock_cache.add.side_effect = (
+                    RuntimeError("cache down") if broken == "cache" else None
+                )
+                self.mock_cache.add.return_value = True
+                self.mock_client.containers.list.side_effect = RuntimeError("no daemon")
+
+                result = self.run_code()
+
+                self.assertTrue(result["success"])
+                self.assertEqual(result["stdout"], "hi\n")
+
+    def test_a_failed_or_full_sweep_is_retried_by_the_next_run(self) -> None:
+        self.mock_cache.add.return_value = True
+
+        self.mock_client.containers.list.side_effect = RuntimeError("no daemon")
+        self.run_code()
+        self.mock_cache.delete.assert_called_once_with("code_execution:container_sweep")
+
+        self.mock_cache.delete.reset_mock()
+        self.mock_client.containers.list.side_effect = None
+        self.mock_client.containers.list.return_value = [
+            listed_container(executor_name(), 3600) for _ in range(25)
+        ]
+        self.run_code()
+        self.mock_cache.delete.assert_called_once_with("code_execution:container_sweep")
+
+    def test_command_sweeps_and_reports(self) -> None:
+        old = listed_container(executor_name(), 300)
+        self.mock_client.containers.list.return_value = [old]
+        out = StringIO()
+
+        # 300 seconds old: kept at the default age, removed at --max-age 200.
+        call_command("sweep_executor_containers", stdout=out)
+        old.remove.assert_not_called()
+        call_command("sweep_executor_containers", "--max-age", "200", stdout=out)
+        old.remove.assert_called_once_with(force=True)
+        self.assertIn("Removed 1 executor container(s).", out.getvalue())
+
+    def test_command_refuses_an_age_that_could_hit_a_live_run(self) -> None:
+        with self.assertRaises(CommandError):
+            call_command("sweep_executor_containers", "--max-age", "60")
+        self.mock_client.containers.list.assert_not_called()
+
+    def test_command_fails_when_docker_cannot_list(self) -> None:
+        self.mock_client.containers.list.side_effect = RuntimeError("no daemon")
+        with self.assertRaises(CommandError):
+            call_command("sweep_executor_containers")
+
+
 class CachedCodeExecutorTests(TestCase):
     """Test the CachedCodeExecutor class."""
-    
+
     def setUp(self):
         """Set up test environment."""
         # Mock Docker
-        self.mock_docker_patcher = patch('apps.learning.docker_executor.docker')
+        self.mock_docker_patcher = patch("apps.learning.docker_executor.docker")
         self.mock_docker = self.mock_docker_patcher.start()
         self.mock_client = MagicMock()
         self.mock_docker.from_env.return_value = self.mock_client
-        
+
         # Mock cache
-        self.mock_cache_patcher = patch('apps.learning.docker_executor.cache')
+        self.mock_cache_patcher = patch("apps.learning.docker_executor.cache")
         self.mock_cache = self.mock_cache_patcher.start()
-        
+
         self.executor = CachedCodeExecutor()
-    
+
     def tearDown(self):
         """Clean up test environment."""
         self.mock_docker_patcher.stop()
         self.mock_cache_patcher.stop()
-    
+
     def test_cache_hit(self):
         """Test cache hit scenario."""
         code = "print('Hello, World!')"
         cached_result = {
-            'success': True,
-            'stdout': 'Hello, World!\n',
-            'stderr': '',
-            'execution_time': 0.1
+            "success": True,
+            "stdout": "Hello, World!\n",
+            "stderr": "",
+            "execution_time": 0.1,
         }
-        
+
         # Mock cache hit
         self.mock_cache.get.return_value = cached_result
-        
+
         result = self.executor.execute_code(code, use_cache=True)
-        
-        self.assertTrue(result['from_cache'])
-        self.assertEqual(result['stdout'], 'Hello, World!\n')
+
+        self.assertTrue(result["from_cache"])
+        self.assertEqual(result["stdout"], "Hello, World!\n")
         self.mock_cache.get.assert_called_once()
-    
+
     def test_cache_miss(self):
         """Test cache miss scenario."""
         code = "print('Hello, World!')"
-        
+
         # Mock cache miss
         self.mock_cache.get.return_value = None
-        
+
         # Mock successful execution
         mock_container = MagicMock()
-        mock_container.wait.return_value = {'StatusCode': 0}
-        mock_container.logs.return_value = json.dumps({
-            'success': True,
-            'stdout': 'Hello, World!\n',
-            'stderr': '',
-            'execution_time': 0.1
-        }).encode('utf-8')
-        
+        mock_container.wait.return_value = {"StatusCode": 0}
+        mock_container.logs.return_value = json.dumps(
+            {"success": True, "stdout": "Hello, World!\n", "stderr": "", "execution_time": 0.1}
+        ).encode("utf-8")
+
         self.mock_client.containers.run.return_value = mock_container
         self.mock_client.images.get.return_value = MagicMock()
-        
+
         result = self.executor.execute_code(code, use_cache=True)
-        
-        self.assertFalse(result['from_cache'])
+
+        self.assertFalse(result["from_cache"])
         self.mock_cache.set.assert_called_once()
-    
+
     def test_generate_cache_key(self):
         """Test cache key generation."""
         code = "print('test')"
-        test_cases = [{'name': 'test', 'expected': 'test'}]
-        
+        test_cases = [{"name": "test", "expected": "test"}]
+
         key1 = self.executor._generate_cache_key(code, test_cases)
         key2 = self.executor._generate_cache_key(code, test_cases)
         key3 = self.executor._generate_cache_key(code + " ", test_cases)
-        
+
         self.assertEqual(key1, key2)  # Same code should generate same key
         self.assertNotEqual(key1, key3)  # Different code should generate different key
-        self.assertTrue(key1.startswith('code_execution:'))
+        self.assertTrue(key1.startswith("code_execution:"))
 
 
 class APIEndpointTests(APITestCase):
     """Test the API endpoints for code execution."""
-    
+
     def setUp(self):
         """Set up test environment."""
         self.user = User.objects.create_user(
-            username='testuser',
-            email='test@example.com',
-            password='testpass123'
+            username="testuser", email="test@example.com", password="testpass123"
         )
         self.client.force_authenticate(user=self.user)
-        
+
         # Mock Docker
-        self.mock_docker_patcher = patch('apps.learning.docker_executor.docker')
+        self.mock_docker_patcher = patch("apps.learning.docker_executor.docker")
         self.mock_docker = self.mock_docker_patcher.start()
         self.mock_client = MagicMock()
         self.mock_docker.from_env.return_value = self.mock_client
-    
+
     def tearDown(self):
         """Clean up test environment."""
         self.mock_docker_patcher.stop()
-    
+
     def test_docker_status_endpoint(self):
         """Test the Docker status API endpoint."""
-        url = reverse('api:docker-status')
-        
+        url = reverse("api:docker-status")
+
         # Mock system info
         self.mock_client.info.return_value = {
-            'ServerVersion': '20.10.0',
-            'ContainersRunning': 2,
-            'MemTotal': 8589934592,
-            'NCPU': 4
+            "ServerVersion": "20.10.0",
+            "ContainersRunning": 2,
+            "MemTotal": 8589934592,
+            "NCPU": 4,
         }
-        
+
         response = self.client.get(url)
-        
+
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertTrue(response.data['docker_available'])
-        self.assertEqual(response.data['executor_type'], 'docker')
+        self.assertTrue(response.data["docker_available"])
+        self.assertEqual(response.data["executor_type"], "docker")
 
 
 class PerformanceTests(TestCase):
     """Test performance aspects of the code execution system."""
-    
+
     def setUp(self):
         """Set up test environment."""
         # Mock Docker for performance tests
-        self.mock_docker_patcher = patch('apps.learning.docker_executor.docker')
+        self.mock_docker_patcher = patch("apps.learning.docker_executor.docker")
         self.mock_docker = self.mock_docker_patcher.start()
         self.mock_client = MagicMock()
         self.mock_docker.from_env.return_value = self.mock_client
-        
+
         self.executor = get_code_executor()
-    
+
     def tearDown(self):
         """Clean up test environment."""
         self.mock_docker_patcher.stop()
-    
+
     def test_execution_time_limits(self):
         """Test that execution time limits are enforced."""
         code = "import time\ntime.sleep(10)"  # Sleep for 10 seconds
-        
+
         # Mock timeout response
         mock_container = MagicMock()
         mock_container.wait.side_effect = Exception("timeout")
-        
+
         self.mock_client.containers.run.return_value = mock_container
         self.mock_client.images.get.return_value = MagicMock()
-        
+
         start_time = time.time()
         result = self.executor.execute_code(code, time_limit=2)
         execution_time = time.time() - start_time
-        
+
         # Should timeout quickly, not wait for the full sleep
         self.assertLess(execution_time, 5)
-        self.assertFalse(result['success'])
-    
+        self.assertFalse(result["success"])
+
     def test_memory_limits(self):
         """Test that memory limits are enforced."""
         code = """
@@ -352,23 +547,21 @@ data = []
 for i in range(1000000):
     data.append([0] * 1000)
 """
-        
+
         # Mock memory limit exceeded response
         mock_container = MagicMock()
-        mock_container.wait.return_value = {'StatusCode': 137}  # SIGKILL (out of memory)
-        mock_container.logs.return_value = json.dumps({
-            'success': False,
-            'error': 'Memory limit exceeded',
-            'error_type': 'memory'
-        }).encode('utf-8')
-        
+        mock_container.wait.return_value = {"StatusCode": 137}  # SIGKILL (out of memory)
+        mock_container.logs.return_value = json.dumps(
+            {"success": False, "error": "Memory limit exceeded", "error_type": "memory"}
+        ).encode("utf-8")
+
         self.mock_client.containers.run.return_value = mock_container
         self.mock_client.images.get.return_value = MagicMock()
-        
+
         result = self.executor.execute_code(code, memory_limit="64m")
-        
-        self.assertFalse(result['success'])
+
+        self.assertFalse(result["success"])
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

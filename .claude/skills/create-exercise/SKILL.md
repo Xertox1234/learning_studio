@@ -7,7 +7,7 @@ description: Write a new exercise, puzzle or quiz for a course and create it as 
 
 An exercise is a Wagtail page. You write it as a small JSON spec, check the spec, then create the page with the script next to this file. The script only ever adds one page; it never edits or deletes.
 
-Do not create exercises with the management commands in `apps/blog/management/commands/`. They are old seed scripts, and two of them delete content: `create_multistep_exercises` deletes every `ExercisePage`, and `create_sample_exercises --delete` deletes every exercise whose title starts with "Sample".
+Do not create exercises with the management commands in `apps/blog/management/commands/`. They are old seed scripts, and one of them deletes content: `create_sample_exercises --delete` deletes every exercise whose title starts with "Sample".
 
 ## Which page type
 

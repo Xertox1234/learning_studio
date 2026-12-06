@@ -1,0 +1,86 @@
+import { render, screen, cleanup } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+
+// Which routes need login is decided in App.jsx. These tests pin it down:
+// guests may read Home, the course catalogue and the blog; everything else
+// sends them to /login.
+
+const auth = { isAuthenticated: false, loading: false, user: null }
+
+vi.mock('./contexts/AuthContext', () => ({
+  AuthProvider: ({ children }) => children,
+  useAuth: () => auth,
+}))
+vi.mock('./contexts/ThemeContext', () => ({
+  ThemeProvider: ({ children }) => children,
+  useTheme: () => ({ theme: 'light', toggleTheme: () => {} }),
+}))
+vi.mock('./components/common/Layout', async () => {
+  const { Outlet } = await import('react-router-dom')
+  return { default: () => <Outlet /> }
+})
+vi.mock('./forum/routes', () => ({ forumRoutes: () => null, messageRoutes: () => null }))
+vi.mock('@tanstack/react-query-devtools', () => ({ ReactQueryDevtools: () => null }))
+
+const stub = (name) => ({ default: () => <p>page:{name}</p> })
+vi.mock('./pages/HomePage', () => stub('home'))
+vi.mock('./pages/LoginPage', () => stub('login'))
+vi.mock('./pages/RegisterPage', () => stub('register'))
+vi.mock('./pages/TestPage', () => stub('test'))
+vi.mock('./pages/WagtailCoursesPage', () => stub('courses'))
+vi.mock('./pages/WagtailCourseDetailPage', () => stub('course'))
+vi.mock('./pages/WagtailLessonPage', () => stub('lesson'))
+vi.mock('./pages/BlogPage', () => stub('blog'))
+vi.mock('./pages/BlogPostPage', () => stub('post'))
+vi.mock('./pages/WagtailExerciseListPage', () => stub('exercises'))
+vi.mock('./pages/WagtailExercisePage', () => stub('exercise'))
+vi.mock('./pages/StepBasedExercisePage', () => stub('step'))
+vi.mock('./pages/ExercisePage', () => stub('demo'))
+vi.mock('./pages/WagtailPlaygroundPage', () => stub('playground'))
+vi.mock('./pages/CodePlaygroundPage', () => stub('playground-legacy'))
+vi.mock('./pages/CodeMirrorDemoPage', () => stub('cm'))
+vi.mock('./pages/MinimalInteractiveDemo', () => stub('minimal'))
+vi.mock('./pages/DashboardPage', () => stub('dashboard'))
+
+const { default: App } = await import('./App')
+
+function visit(path) {
+  window.history.pushState({}, '', path)
+  render(<App />)
+}
+
+describe('route access', () => {
+  beforeEach(() => {
+    auth.isAuthenticated = false
+  })
+  afterEach(cleanup)
+
+  it.each([
+    ['/', 'home'],
+    ['/courses', 'courses'],
+    ['/courses/python-basics', 'course'],
+    ['/blog', 'blog'],
+    ['/blog/some-post', 'post'],
+  ])('lets a guest read %s', (path, page) => {
+    visit(path)
+    expect(screen.getByText(`page:${page}`)).toBeTruthy()
+  })
+
+  it.each([
+    '/courses/python-basics/lessons/lists',
+    '/exercises',
+    '/exercises/some-exercise',
+    '/step-exercises/some-exercise',
+    '/playground',
+    '/dashboard',
+  ])('sends a guest from %s to log in', (path) => {
+    visit(path)
+    expect(screen.getByText('page:login')).toBeTruthy()
+  })
+
+  it('lets a member open member-only pages', () => {
+    auth.isAuthenticated = true
+    visit('/dashboard')
+    expect(screen.getByText('page:dashboard')).toBeTruthy()
+  })
+})

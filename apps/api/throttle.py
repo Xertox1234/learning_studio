@@ -41,7 +41,8 @@ class FileUploadThrottle(UserRateThrottle):
     - CWE-400: Uncontrolled Resource Consumption
     - OWASP: https://owasp.org/www-community/attacks/Denial_of_Service
     """
-    scope = 'file_upload'
+
+    scope = "file_upload"
 
     def get_cache_key(self, request, view):
         """
@@ -55,7 +56,4 @@ class FileUploadThrottle(UserRateThrottle):
         else:
             ident = self.get_ident(request)
 
-        return self.cache_format % {
-            'scope': self.scope,
-            'ident': ident
-        }
+        return self.cache_format % {"scope": self.scope, "ident": ident}

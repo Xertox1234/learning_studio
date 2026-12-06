@@ -11,6 +11,7 @@ installed model, so read the list before confirming. A copy named, say,
 `forum_conversation_post_backup` matches too. The drop uses CASCADE, so views
 and foreign keys that depend on a listed table go with it.
 """
+
 from typing import Any
 
 from django.core.management.base import BaseCommand, CommandParser
@@ -19,15 +20,15 @@ from django.db.migrations.recorder import MigrationRecorder
 
 # App labels of the removed apps: machina's own, and this project's three.
 LEGACY_APP_LABELS: tuple[str, ...] = (
-    'forum',
-    'forum_conversation',
-    'forum_attachments',
-    'forum_polls',
-    'forum_member',
-    'forum_permission',
-    'forum_tracking',
-    'forum_integration',
-    'community',
+    "forum",
+    "forum_conversation",
+    "forum_attachments",
+    "forum_polls",
+    "forum_member",
+    "forum_permission",
+    "forum_tracking",
+    "forum_integration",
+    "community",
 )
 
 
@@ -36,24 +37,21 @@ def find_legacy_tables() -> list[str]:
     in_use = set(connection.introspection.django_table_names())
     with connection.cursor() as cursor:
         existing = connection.introspection.table_names(cursor)
-    prefixes = tuple(f'{label}_' for label in LEGACY_APP_LABELS)
-    return sorted(
-        name for name in existing
-        if name.startswith(prefixes) and name not in in_use
-    )
+    prefixes = tuple(f"{label}_" for label in LEGACY_APP_LABELS)
+    return sorted(name for name in existing if name.startswith(prefixes) and name not in in_use)
 
 
 class Command(BaseCommand):
     help = (
-        'List the tables left by the removed django-machina forum; '
-        'drop them, permanently, with --confirm.'
+        "List the tables left by the removed django-machina forum; "
+        "drop them, permanently, with --confirm."
     )
 
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument(
-            '--confirm',
-            action='store_true',
-            help='Drop the tables. The old forum data cannot be recovered afterwards.',
+            "--confirm",
+            action="store_true",
+            help="Drop the tables. The old forum data cannot be recovered afterwards.",
         )
 
     def handle(self, *args: Any, **options: Any) -> None:
@@ -63,19 +61,19 @@ class Command(BaseCommand):
         has_records_table = MigrationRecorder(connection).has_table()
         record_count = records.count() if has_records_table else 0
         if not tables and not record_count:
-            self.stdout.write('No legacy forum tables found.')
+            self.stdout.write("No legacy forum tables found.")
             return
 
         for name in tables:
             self.stdout.write(name)
 
-        if not options['confirm']:
+        if not options["confirm"]:
             self.stdout.write(
-                f'{len(tables)} legacy table(s) and {record_count} migration '
-                'record(s) found. Nothing was dropped. Every table above goes, '
-                'with any view or foreign key that depends on it: check the '
-                'list, back up the database outside these names, then rerun '
-                'with --confirm.'
+                f"{len(tables)} legacy table(s) and {record_count} migration "
+                "record(s) found. Nothing was dropped. Every table above goes, "
+                "with any view or foreign key that depends on it: check the "
+                "list, back up the database outside these names, then rerun "
+                "with --confirm."
             )
             return
 
@@ -83,12 +81,14 @@ class Command(BaseCommand):
             with connection.cursor() as cursor:
                 for name in tables:
                     cursor.execute(
-                        f'DROP TABLE IF EXISTS {connection.ops.quote_name(name)} CASCADE'
+                        f"DROP TABLE IF EXISTS {connection.ops.quote_name(name)} CASCADE"
                     )
             if has_records_table:
                 records.delete()
 
-        self.stdout.write(self.style.SUCCESS(
-            f'Dropped {len(tables)} legacy table(s) and removed '
-            f'{record_count} migration record(s).'
-        ))
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"Dropped {len(tables)} legacy table(s) and removed "
+                f"{record_count} migration record(s)."
+            )
+        )

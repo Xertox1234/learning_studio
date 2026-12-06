@@ -1,5 +1,5 @@
 import React from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import Layout from './components/common/Layout'
 import ProtectedRoute from './components/auth/ProtectedRoute'
@@ -97,28 +97,29 @@ function App() {
                 />
               )}
               
-              {/* Protected routes with Layout */}
-              <Route path="/" element={
-                <ProtectedRoute>
-                  <Layout />
-                </ProtectedRoute>
-              }>
+              <Route path="/" element={<Layout />}>
+                {/* Anyone may read these: the home page, the course catalogue and the blog.
+                    Their API views are AllowAny; enrolling still needs login. */}
                 <Route index element={<HomePage />} />
                 <Route path="courses" element={<WagtailCoursesPage />} />
                 <Route path="courses/:courseSlug" element={<WagtailCourseDetailPage />} />
-                <Route path="courses/:courseSlug/lessons/:lessonSlug" element={<WagtailLessonPage />} />
                 <Route path="blog" element={<BlogPage />} />
                 <Route path="blog/:slug" element={<BlogPostPage />} />
-                <Route path="exercises" element={<WagtailExerciseListPage />} />
-                <Route path="exercises/:exerciseSlug" element={<WagtailExercisePage />} />
-                <Route path="step-exercises/:exerciseSlug" element={<StepBasedExercisePage />} />
-                <Route path="exercise-demo/:exerciseId" element={<ExercisePage />} />
-                <Route path="playground" element={<WagtailPlaygroundPage />} />
-                <Route path="playground-legacy" element={<CodePlaygroundPage />} />
-                <Route path="exercise-demo" element={<ExercisePage />} />
-                <Route path="codemirror-demo" element={<CodeMirrorDemoPage />} />
-                <Route path="minimal-code-demo" element={<MinimalInteractiveDemo />} />
-                <Route path="dashboard" element={<DashboardPage />} />
+
+                {/* Signed-in members only: lessons, exercises, the playground and the dashboard */}
+                <Route element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
+                  <Route path="courses/:courseSlug/lessons/:lessonSlug" element={<WagtailLessonPage />} />
+                  <Route path="exercises" element={<WagtailExerciseListPage />} />
+                  <Route path="exercises/:exerciseSlug" element={<WagtailExercisePage />} />
+                  <Route path="step-exercises/:exerciseSlug" element={<StepBasedExercisePage />} />
+                  <Route path="exercise-demo/:exerciseId" element={<ExercisePage />} />
+                  <Route path="playground" element={<WagtailPlaygroundPage />} />
+                  <Route path="playground-legacy" element={<CodePlaygroundPage />} />
+                  <Route path="exercise-demo" element={<ExercisePage />} />
+                  <Route path="codemirror-demo" element={<CodeMirrorDemoPage />} />
+                  <Route path="minimal-code-demo" element={<MinimalInteractiveDemo />} />
+                  <Route path="dashboard" element={<DashboardPage />} />
+                </Route>
               </Route>
 
               {/* Forum: anyone may read. Not inside the ProtectedRoute above. */}

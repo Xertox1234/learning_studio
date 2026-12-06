@@ -41,9 +41,7 @@ def make_topic(board: Forum, title: str, author: Any) -> Topic:
     """A live topic with a published opening post."""
     slug = title.lower().replace(" ", "-")
     topic = Topic.objects.create(board=board, title=title, slug=slug, author=author)
-    Post.objects.create(
-        topic=topic, author=author, is_opening_post=True
-    ).save_revision().publish()
+    Post.objects.create(topic=topic, author=author, is_opening_post=True).save_revision().publish()
     return topic
 
 
@@ -76,9 +74,7 @@ class PublicReadingTestCase(TestCase):
         # "No access" for guests and members alike.
         hidden = board("Staff Room", HIDDEN)
         hide_for_everyone(hidden)
-        password = board(
-            "Secret Garden", PASSWORD, password_hash=make_password("open-sesame")
-        )
+        password = board("Secret Garden", PASSWORD, password_hash=make_password("open-sesame"))
 
         boards = {
             PUBLIC: Forum.objects.get(slug=PUBLIC),
@@ -223,18 +219,14 @@ class PrivateForumsStayPrivateTests(PublicReadingTestCase):
                 for slug in PRIVATE_BOARDS:
                     self.assertNotIn(f"Zebrawood notes {slug}", body)
         # Not vacuous: the author's profile does list the public topic.
-        self.assertContains(
-            self.get(self.guest, "users/author/"), f"Zebrawood notes {PUBLIC}"
-        )
+        self.assertContains(self.get(self.guest, "users/author/"), f"Zebrawood notes {PUBLIC}")
 
     def test_closed_forum_index_hides_everything_from_guests(self) -> None:
         """An unpublished index page takes the whole forum offline."""
         ForumIndex.objects.get().unpublish()
         cache.clear()
         self.assertEqual(self.get(self.guest, "boards/").json()["results"], [])
-        self.assertEqual(
-            self.get(self.guest, f"topics/{self.topics[PUBLIC].pk}/").status_code, 404
-        )
+        self.assertEqual(self.get(self.guest, f"topics/{self.topics[PUBLIC].pk}/").status_code, 404)
 
 
 class GuestCannotWriteTests(PublicReadingTestCase):
@@ -253,9 +245,7 @@ class GuestCannotWriteTests(PublicReadingTestCase):
         before = (Topic.objects.count(), Post.objects.count())
         for method, path, data in attempts:
             with self.subTest(method=method, path=path):
-                response = getattr(self.guest, method)(
-                    f"{API}{path}", data, format="json"
-                )
+                response = getattr(self.guest, method)(f"{API}{path}", data, format="json")
                 self.assertIn(response.status_code, (401, 403))
         self.assertEqual((Topic.objects.count(), Post.objects.count()), before)
 
@@ -292,9 +282,7 @@ class GuestReadingWiringTests(TestCase):
                 with self.subTest(view=view_class.__name__):
                     names = [
                         klass.__name__
-                        for klass in pattern.callback.view_initkwargs[
-                            "permission_classes"
-                        ]
+                        for klass in pattern.callback.view_initkwargs["permission_classes"]
                     ]
                     self.assertEqual(names, ["IsAuthenticatedOrReadOnly"])
                     for method in ("post", "put", "patch", "delete"):
@@ -309,9 +297,7 @@ class GuestReadingWiringTests(TestCase):
 
     def test_every_route_keeps_its_name_and_namespace(self) -> None:
         self.assertEqual(len(api_urls.urlpatterns), len(package_urls.urlpatterns))
-        self.assertEqual(
-            reverse("wagtail_forum_api:board-list"), f"{API}boards/"
-        )
+        self.assertEqual(reverse("wagtail_forum_api:board-list"), f"{API}boards/")
 
 
 class SeedDefaultForumTests(TestCase):
@@ -322,10 +308,6 @@ class SeedDefaultForumTests(TestCase):
         self.assertTrue(index.live)
         self.assertIsNotNone(index.url)
         self.assertEqual(
-            list(
-                Forum.objects.filter(forum_type=Forum.FORUM).values_list(
-                    "slug", flat=True
-                )
-            ),
+            list(Forum.objects.filter(forum_type=Forum.FORUM).values_list("slug", flat=True)),
             [slug for _name, slug, _description in STARTER_BOARDS],
         )
