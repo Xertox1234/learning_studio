@@ -1,6 +1,6 @@
 # Lesson card restyle — design
 
-Date: 2026-12-06. Project 3 of 3 (hints → theme system → card restyle). Status: draft for the owner's approval.
+Date: 2026-12-06. Project 3 of 3 (hints → theme system → card restyle). Status: awaiting the owner's approval.
 
 ## Intent
 
@@ -143,7 +143,7 @@ No key fires while focus is in a text field, except Enter and Esc as listed. Pie
 
 - Tokens only. New roles go in `tokens.css` for all three themes, with the `@theme inline` mapping where a utility is needed.
 - WCAG 2.1 AA in all three themes. Touch targets are at least 44px; the board extends small targets with `::after` hit areas. Every state change has a live-region announcement. Focus is visible (`--t-focus`).
-- Fonts: the boards use Manrope (headings), Instrument Sans (UI) and JetBrains Mono (code). Check what the app loads today. If these aren't loaded, the builder raises it rather than adding web fonts silently (see Builder notes).
+- Fonts: Manrope, Instrument Sans and JetBrains Mono, app-wide (see Builder notes).
 - No change to grading, hint generation or recording, the slot/blank data formats, or `PuzzleStore`'s public API beyond additions.
 - The tests in `frontend/src/components/puzzle/*.test.*` and `step-player/*.test.*` keep passing. New behaviour gets tests first.
 
@@ -171,4 +171,14 @@ Answered from the boards or the code, and settled as calls:
 - **Crumbs:** `lesson_detail` already returns `course: {id, slug, title}` (`apps/api/views/wagtail.py:997`) and the lesson title. No backend change.
 - **Expected output:** multi-line is allowed. Shown in a `<pre>`, it scrolls sideways like the code and never wraps (the blank-editor phone rule). On phones it is clamped to 4 lines, and the strip scrolls vertically beyond that.
 - **H key:** `HintButton` already listens for H on `window`, ignoring typing, repeats and modifiers. Keep that listener; don't add a second. The new 1–9 keys and the "tried" logic follow the same pattern: a `window` listener while the card is mounted, ignoring typing and modified keys, with `preventDefault`.
-- **Fonts:** the boards use Manrope, Instrument Sans and JetBrains Mono. The app loads Inter and Cascadia Code (`frontend/index.html`). → Owner's decision, below.
+- **Fonts — the owner's decision (2026-12-06): "I want the fonts I see on the canvas, the page is named Blog."**
+  - The Blog boards (and the card boards) use **Manrope** 500/600 for headings, **Instrument Sans** 400/500/600 for body and UI text, and **JetBrains Mono** 400/500 for code. This applies to the **whole React app**, not only the card.
+  - Today `frontend/index.html` loads Inter and Cascadia Code, but no style uses them, so the app renders in system fonts.
+  - The change:
+    - Replace that Google Fonts link with the Blog board's link (same families and weights, `display=swap`).
+    - Define the families once as Tailwind theme fonts in the stylesheet: `--font-sans` for Instrument Sans, a heading font for Manrope applied to `h1`–`h3` and the card and verdict titles, and `--font-mono` for JetBrains Mono. Each keeps a system fallback.
+    - Point `--pz-mono` and the CodeMirror themes (`tokenTheme.ts`) at the mono font.
+    - Remove the stray hard-coded families in `InteractiveCodeEditor.jsx` and `CodeBlockTest.jsx`.
+  - The CSP already allows `fonts.gstatic.com` (`content_security_policy.py`), so no settings change.
+  - **My calls:** the forum keeps its own fonts (it is scoped to `.forum-root` and copied from upstream), and the Django templates are untouched (they are being redesigned separately).
+  - Check code-line height with the new mono, so blanks still don't change the line height.
