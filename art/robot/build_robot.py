@@ -22,7 +22,7 @@ from typing import Any
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 PARAMS: dict[str, float] = {
     # Head: an egg tapering to a rounded chin.
@@ -591,6 +591,122 @@ def build_body(
 
 
 # --------------------------------------------------------------------------
+# Skeleton
+
+# Bone name, parent, head and tail, in the same unscaled body coordinates as
+# build_body. Side bones are listed once and mirrored to .L (+x) and .R.
+CENTRE_BONES: list[
+    tuple[str, str | None, tuple[float, float, float], tuple[float, float, float]]
+] = [
+    ("root", None, (0, 0, 0), (0, 0, 0.05)),
+    ("hips", "root", (0, 0, 0.170), (0, 0, 0.205)),
+    ("chest", "hips", (0, 0, 0.207), (0, 0, 0.300)),
+    ("head", "chest", (0, 0, 0.315), (0, 0, 0.500)),
+]
+SIDE_BONES: list[tuple[str, str, tuple[float, float, float], tuple[float, float, float]]] = [
+    ("upper_arm", "chest", (0.074, 0, 0.282), (0.105, 0, 0.238)),
+    ("forearm", "upper_arm", (0.105, 0, 0.238), (0.145, 0, 0.187)),
+    ("hand", "forearm", (0.145, 0, 0.187), (0.167, -0.008, 0.152)),
+    ("thigh", "hips", (0.046, 0, 0.172), (0.054, 0, 0.122)),
+    ("shin", "thigh", (0.054, 0, 0.122), (0.064, 0, 0.052)),
+    ("foot", "shin", (0.064, 0, 0.052), (0.067, -0.060, 0.012)),
+]
+# Which bone carries each rigid part (the part name before its .L/.R tag).
+PART_BONES: dict[str, str] = {
+    "Head": "head",
+    "Neck": "chest",
+    "Chest": "chest",
+    "Pelvis": "hips",
+    "ShoulderPad": "upper_arm",
+    "UpperArm": "upper_arm",
+    "Elbow": "forearm",
+    "Forearm": "forearm",
+    "Hand": "hand",
+    "Thumb": "hand",
+    "Hip": "thigh",
+    "Thigh": "thigh",
+    "Knee": "shin",
+    "KneeCap": "shin",
+    "Shin": "shin",
+    "Boot": "foot",
+}
+
+
+def build_rig(
+    p: dict[str, float],
+    parts: dict[str, bpy.types.Object],
+    root: bpy.types.Object,
+    coll: bpy.types.Collection,
+) -> bpy.types.Object:
+    """Add a 16-bone skeleton and hang every rigid part on one bone.
+
+    No skin weights: each part is parented to a bone, so it moves as one
+    piece and exports to glTF as a child node of that joint.
+    """
+    bs = p["body_scale"]
+    data = bpy.data.armatures.new("RobotRig")
+    rig = bpy.data.objects.new("RobotRig", data)
+    coll.objects.link(rig)
+    rig.parent = root
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    for name, parent, head, tail in CENTRE_BONES:
+        bone = data.edit_bones.new(name)
+        bone.head, bone.tail = Vector(head) * bs, Vector(tail) * bs
+        if parent:
+            bone.parent = data.edit_bones[parent]
+    for side, tag in ((-1, "R"), (1, "L")):
+        flip = Vector((side, 1, 1))
+        for name, parent, head, tail in SIDE_BONES:
+            bone = data.edit_bones.new(f"{name}.{tag}")
+            bone.head, bone.tail = Vector(head) * flip * bs, Vector(tail) * flip * bs
+            parent_name = parent if parent in ("chest", "hips") else f"{parent}.{tag}"
+            bone.parent = data.edit_bones[parent_name]
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    for part_name, obj in parts.items():
+        base, _, tag = part_name.partition(".")
+        bone_name = PART_BONES[base] + (f".{tag}" if tag else "")
+        bone = data.bones[bone_name]
+        # A bone-parented object lives in the space of the bone's tail. Give
+        # it a plain local transform there (no parent-inverse matrix), which
+        # is the form the glTF exporter handles most reliably.
+        world = Matrix.Translation(obj.location)
+        bone_space = bone.matrix_local @ Matrix.Translation((0, bone.length, 0))
+        obj.parent = rig
+        obj.parent_type = "BONE"
+        obj.parent_bone = bone_name
+        obj.matrix_parent_inverse = Matrix.Identity(4)
+        obj.matrix_basis = bone_space.inverted() @ world
+    return rig
+
+
+def export_glb(path: str, subdivision: int = 1) -> str:
+    """Export the robot (not the stage) as one GLB, with its animations."""
+    robot = bpy.data.collections["Robot"]
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in robot.objects:
+        obj.select_set(True)
+        for mod in obj.modifiers:
+            if mod.type == "SUBSURF":
+                mod.levels = subdivision
+    bpy.ops.export_scene.gltf(
+        filepath=path,
+        export_format="GLB",
+        use_selection=True,
+        export_apply=True,
+        export_animations=True,
+        export_cameras=False,
+        export_lights=False,
+    )
+    for obj in robot.objects:
+        for mod in obj.modifiers:
+            if mod.type == "SUBSURF":
+                mod.levels = mod.render_levels
+    return path
+
+
+# --------------------------------------------------------------------------
 # Lights, camera, floor
 
 
@@ -704,6 +820,7 @@ def build(params: dict[str, float] | None = None) -> dict[str, Any]:
         "eye_glow"
     ]
     parts = build_body(p, mats, root, coll)
+    build_rig(p, {"Head": head, **parts}, root, coll)
     build_stage(mats, (0.42, 0.42, 0.44))
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
