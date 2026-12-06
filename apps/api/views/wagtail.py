@@ -901,7 +901,9 @@ def lesson_progress(request: Request, course_slug: str, lesson_slug: str) -> Res
     from apps.blog.models import WagtailLessonProgress
 
     lesson = _live_lesson(course_slug, lesson_slug)
-    record = WagtailLessonProgress.objects.filter(user=request.user, lesson=lesson).first()
+    record = WagtailLessonProgress.objects.filter(
+        user=signed_in_user(request), lesson=lesson
+    ).first()
     return Response(
         {
             "completed": record is not None,
@@ -926,9 +928,10 @@ def complete_lesson(request: Request, course_slug: str, lesson_slug: str) -> Res
     from apps.blog.models import WagtailCourseEnrollment, WagtailLessonProgress
 
     lesson = _live_lesson(course_slug, lesson_slug)
-    record, created = WagtailLessonProgress.objects.get_or_create(user=request.user, lesson=lesson)
+    user = signed_in_user(request)
+    record, created = WagtailLessonProgress.objects.get_or_create(user=user, lesson=lesson)
     enrollment, _ = WagtailCourseEnrollment.objects.get_or_create(
-        user=request.user,
+        user=user,
         course=lesson.get_parent().specific,
     )
     done, total = enrollment.update_progress()

@@ -124,26 +124,10 @@ ACCOUNT_EMAIL_VERIFICATION=mandatory
 - **Secure Session Management** with proper timeouts
 - **Form Validation** both client and server-side
 
-## Admin Credentials
+## Admin Account
 
-### Default Admin Account
-- **Username**: `admin`
-- **Email**: `william.tower@gmail.com`
-- **Password**: `admin123`
-- **Permissions**: Superuser with full access
-
-### Password Reset Command
-```bash
-# Reset admin password if forgotten
-python manage.py shell --settings=learning_community.settings.base -c "
-from django.contrib.auth import get_user_model
-User = get_user_model()
-admin = User.objects.get(username='admin')
-admin.set_password('admin123')
-admin.save()
-print('Password reset to: admin123')
-"
-```
+There is no default admin account. Create one with `manage.py createsuperuser`,
+and change its password with `manage.py changepassword <username>`.
 
 ## URLs and Navigation
 
@@ -165,7 +149,7 @@ print('Password reset to: admin123')
 ### Manual Testing Steps
 1. **Visit Login Page**: http://localhost:8000/accounts/login/
 2. **Test Theme Toggle**: Switch between dark/light modes
-3. **Login with Admin**: Username `admin`, Password `admin123`
+3. **Login with Admin**: the account you made with `createsuperuser`
 4. **Test Registration**: Create a new account
 5. **Verify UI Elements**: Check responsiveness and styling
 6. **Test Password Reset**: Use the forgot password flow

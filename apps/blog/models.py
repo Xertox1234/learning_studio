@@ -860,7 +860,7 @@ class LessonPageForm(WagtailAdminPageForm):
     )
 
     def clean(self) -> dict[str, Any]:
-        cleaned_data = super().clean()
+        cleaned_data: dict[str, Any] = super().clean()
         content = cleaned_data.get("content")
         # Without content the field has already failed its own validation.
         if self.is_deferred_validation or not content:

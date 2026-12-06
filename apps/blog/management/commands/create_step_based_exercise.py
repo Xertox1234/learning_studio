@@ -5,7 +5,7 @@ Management command to create a sample step-based exercise for testing.
 import json
 
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from apps.blog.models import LessonPage, StepBasedExercisePage
 
@@ -18,12 +18,13 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.stdout.write("Creating step-based exercise...")
 
-        # Get or create admin user
+        # The page is owned by a superuser. One is never created here: it
+        # would have a password that anyone can read in this file.
         admin_user = User.objects.filter(is_superuser=True).first()
         if not admin_user:
-            self.stdout.write(self.style.WARNING("No admin user found, creating one..."))
-            admin_user = User.objects.create_superuser(
-                username="admin", email="admin@example.com", password="admin123"
+            raise CommandError(
+                "No superuser exists. Create one with 'manage.py createsuperuser', "
+                "then run this command again."
             )
 
         # Find a lesson to attach the exercise to

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from typing import Any, Dict, Optional
 
 import bleach
@@ -9,6 +10,8 @@ try:
     from wagtail.images.models import Image
 except Exception:  # pragma: no cover - allow imports to resolve in docs/static checks
     Image = None
+
+logger = logging.getLogger(__name__)
 
 
 # Editor-safe RichText sanitization (CodeMirror-friendly)
@@ -98,7 +101,10 @@ def serialize_image(image: Any, request: HttpRequest) -> Optional[Dict[str, Any]
                     "width": getattr(r, "width", None),
                     "height": getattr(r, "height", None),
                 }
-            except Exception:
+            except Exception as e:
+                logger.warning(
+                    f"Could not get the {key} rendition of image {getattr(image, 'id', None)}: {e}"
+                )
                 continue
         image_file = getattr(image, "file", None)
         return {

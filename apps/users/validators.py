@@ -17,13 +17,57 @@ Security Features:
 - Dimension restrictions
 """
 
+import logging
 import os
 import uuid
 from pathlib import Path
+from typing import Any
 
+from django.core.checks import CheckMessage, Error, register
 from django.core.exceptions import ValidationError
 from django.utils.deconstruct import deconstructible
 from PIL import Image
+
+logger = logging.getLogger(__name__)
+
+# The first bytes of a PNG file: enough for libmagic to name the type.
+_PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+
+
+@register()
+def check_image_type_detection(app_configs: Any, **kwargs: Any) -> list[CheckMessage]:
+    """
+    System check: python-magic and libmagic can name a file's type.
+
+    The image validators refuse an upload whose type cannot be detected, so
+    without libmagic every image upload fails. This reports the cause at
+    startup instead.
+    """
+    try:
+        import magic
+
+        detected = magic.from_buffer(_PNG_SIGNATURE, mime=True)
+    except Exception as e:
+        return [
+            Error(
+                f"Image type detection is not available: {e}",
+                hint="Install python-magic and the libmagic system library "
+                "(apt-get install libmagic1, or brew install libmagic). "
+                "Image uploads are refused without it.",
+                obj="image_uploads",
+                id="security.E003",
+            )
+        ]
+    if detected != "image/png":
+        return [
+            Error(
+                f'Image type detection named a PNG file "{detected}"',
+                hint="Check the libmagic installation and its magic database.",
+                obj="image_uploads",
+                id="security.E003",
+            )
+        ]
+    return []
 
 
 @deconstructible
@@ -297,11 +341,9 @@ def validate_mime_type(image):
         image: UploadedFile instance
 
     Raises:
-        ValidationError: If MIME type is not allowed
-
-    Note:
-        If python-magic is not installed, this validator is skipped
-        (other validators still provide security)
+        ValidationError: If the MIME type is not allowed, or if it could not
+            be detected (python-magic or libmagic missing, or detection
+            failed). An upload whose type cannot be checked is refused.
     """
     try:
         import magic
@@ -313,30 +355,24 @@ def validate_mime_type(image):
 
         # Detect MIME type from content (not extension)
         mime = magic.from_buffer(file_start, mime=True)
-
-        # Whitelist allowed MIME types
-        ALLOWED_MIMES = {
-            "image/jpeg",
-            "image/png",
-            "image/gif",
-            "image/webp",
-        }
-
-        if mime not in ALLOWED_MIMES:
-            raise ValidationError(
-                f'File content type "{mime}" not allowed. '
-                f"Detected file is not a valid image. "
-                f'Allowed types: {", ".join(ALLOWED_MIMES)}'
-            )
-
-    except ImportError:
-        # python-magic not installed, skip MIME validation
-        # Other validators (Pillow) will still check content
-        pass
-    except ValidationError:
-        # Re-raise our ValidationError
-        raise
     except Exception:
-        # Any other exception in MIME detection
-        # Don't fail the upload, but log it
-        pass  # Fail gracefully, other validators will catch issues
+        # ImportError lands here too: python-magic raises it when libmagic is missing.
+        logger.exception("Could not detect the type of an uploaded image; upload refused")
+        raise ValidationError(
+            "The file type could not be checked, so the upload was refused."
+        ) from None
+
+    # Whitelist allowed MIME types
+    ALLOWED_MIMES = {
+        "image/jpeg",
+        "image/png",
+        "image/gif",
+        "image/webp",
+    }
+
+    if mime not in ALLOWED_MIMES:
+        raise ValidationError(
+            f'File content type "{mime}" not allowed. '
+            f"Detected file is not a valid image. "
+            f'Allowed types: {", ".join(ALLOWED_MIMES)}'
+        )

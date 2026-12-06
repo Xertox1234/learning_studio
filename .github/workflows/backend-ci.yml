@@ -64,6 +64,10 @@ jobs:
             requirements.txt
             requirements-dev.txt
 
+      # python-magic needs it; the image validators refuse uploads without it.
+      - name: Install libmagic
+        run: sudo apt-get update && sudo apt-get install -y libmagic1
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip

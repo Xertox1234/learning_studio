@@ -94,4 +94,4 @@ repos:
         args: [-c, pyproject.toml]
         additional_dependencies: ["bandit[toml]"]
         # Skip test files
-        exclude: ^tests/|^apps/.*/tests/
+        exclude: ^tests/|^apps/.*/tests/|^apps/.*/tests\.py$

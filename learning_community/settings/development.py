@@ -11,7 +11,8 @@ from .base import *
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0"]
+# A Host header the development server answers to, not an address it binds.
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0"]  # nosec B104
 
 # Check if we're running tests
 TESTING = "test" in sys.argv
