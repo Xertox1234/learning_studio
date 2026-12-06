@@ -246,7 +246,8 @@ describe('PuzzleStep check flow', () => {
     renderStep(slots)
     place('nums')
     fireEvent.click(button(/Start over/))
-    act(() => button('Undo').blur())
+    // Only the focus placed there after Start over: the clock still runs.
+    expect(document.activeElement).toBe(button('Undo'))
     act(() => {
       vi.advanceTimersByTime(UNDO_MS - 1)
     })
@@ -255,6 +256,7 @@ describe('PuzzleStep check flow', () => {
       vi.advanceTimersByTime(1)
     })
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+    expect((document.activeElement as HTMLElement).classList.contains('pz-token')).toBe(true)
     expect(verdict().querySelector('.sp-vhead')?.textContent).toBe('Started over')
     expect(verdict().querySelector('.sp-next')).toBeNull()
   })
@@ -264,10 +266,11 @@ describe('PuzzleStep check flow', () => {
     place('nums')
     fireEvent.click(button(/Start over/))
     expect(document.activeElement).toBe(button('Undo'))
-    expect(button('Undo').classList.contains('is-paused')).toBe(true)
+    // The focus we placed doesn't pause the clock.
+    expect(button('Undo').classList.contains('is-paused')).toBe(false)
   })
 
-  it('the Undo window waits while Undo has focus, then runs out the rest', () => {
+  it('the Undo window waits after the learner re-focuses Undo, then runs out the rest', () => {
     renderStep(slots)
     place('nums')
     fireEvent.click(button(/Start over/))
@@ -296,8 +299,8 @@ describe('PuzzleStep check flow', () => {
     renderStep(slots)
     place('nums')
     fireEvent.click(button(/Start over/))
-    act(() => button('Undo').blur())
     fireEvent.mouseEnter(button('Undo'))
+    expect(button('Undo').classList.contains('is-paused')).toBe(true)
     act(() => {
       vi.advanceTimersByTime(UNDO_MS * 2)
     })

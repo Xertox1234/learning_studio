@@ -29,6 +29,19 @@ const reducedMotion = (): boolean =>
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/** Undo's clock: time left, when it last resumed, and what is holding it. */
+const IDLE_CLOCK = {
+  left: 0,
+  since: 0,
+  /** The learner moved focus onto Undo: pauses. */
+  focus: false,
+  hover: false,
+  /** Undo has focus, whoever put it there. */
+  hasFocus: false,
+  /** The focus on Undo is the one we placed after Start over. */
+  placed: false,
+}
+
 interface StartedOver {
   before: PuzzleState
   /** The state right after the reset; any other state ends the notice and Undo. */
@@ -136,9 +149,10 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
   const [undoExpired, setUndoExpired] = useState(false)
   // The state Undo put back: "Your answer is back." until the next change.
   const [restored, setRestored] = useState<PuzzleState | null>(null)
-  // Undo's clock pauses while it has focus or the pointer (WCAG 2.2.1).
+  // Undo's clock pauses while the pointer is on it, or while the learner put focus
+  // there (WCAG 2.2.1). The focus we place there after Start over does not pause it.
   const [undoPaused, setUndoPaused] = useState(false)
-  const undoClock = useRef({ left: 0, since: 0, focus: false, hover: false })
+  const undoClock = useRef({ ...IDLE_CLOCK })
   // Where focus goes after the next render: Undo once it appears, or a stable spot once it leaves.
   const pendingFocus = useRef<'undo' | 'stable' | null>(null)
   const undoButton = useRef<HTMLButtonElement>(null)
@@ -157,7 +171,7 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
       setRestored(null)
       setUndoExpired(false)
       setUndoPaused(false)
-      undoClock.current = { left: UNDO_MS, since: Date.now(), focus: false, hover: false }
+      undoClock.current = { ...IDLE_CLOCK, left: UNDO_MS, since: Date.now() }
       timerRef.current.undo = window.setTimeout(() => setUndoExpired(true), UNDO_MS)
       // Start over is disabled now that the puzzle is empty; Undo takes the focus.
       pendingFocus.current = 'undo'
@@ -167,7 +181,13 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
   const holdUndo = useCallback((reason: 'focus' | 'hover', on: boolean) => {
     const c = undoClock.current
     const was = c.focus || c.hover
-    c[reason] = on
+    if (reason === 'hover') c.hover = on
+    else {
+      c.hasFocus = on
+      // Our own focus after Start over doesn't count; a later focus by the learner does.
+      c.focus = on && !c.placed
+      if (!on) c.placed = false
+    }
     const now = c.focus || c.hover
     if (!was && now) {
       window.clearTimeout(timerRef.current.undo)
@@ -195,9 +215,8 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
     window.clearTimeout(timerRef.current.undo)
     // Undo left while it had focus: don't drop focus to the page.
     const c = undoClock.current
-    if (c.focus) pendingFocus.current = 'stable'
-    c.focus = false
-    c.hover = false
+    if (c.hasFocus) pendingFocus.current = 'stable'
+    undoClock.current = { ...IDLE_CLOCK }
   }, [undoOpen])
 
   useEffect(() => {
@@ -205,6 +224,7 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
     if (!target) return
     pendingFocus.current = null
     if (target === 'undo') {
+      undoClock.current.placed = true
       undoButton.current?.focus()
       return
     }
@@ -220,7 +240,7 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
     store.restore(startedOver.before)
     setRestored(store.getSnapshot())
     setStartedOver(null)
-    undoClock.current.focus = false
+    undoClock.current = { ...IDLE_CLOCK }
     pendingFocus.current = 'stable'
   }, [startedOver, store])
 
