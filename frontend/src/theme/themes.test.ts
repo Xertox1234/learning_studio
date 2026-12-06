@@ -44,11 +44,18 @@ describe('applyTheme', () => {
     expect(localStorage.theme).toBe('frost')
   })
 
-  it('applies to a given root element', () => {
+  it('applies to a given root element without writing storage', () => {
     const el = document.createElement('div')
     applyTheme('midnight', el)
     expect(el.getAttribute('data-theme')).toBe('midnight')
     expect(el.classList.contains('dark')).toBe(true)
+    expect(localStorage.getItem('theme')).toBeNull()
+  })
+
+  it('does not write storage when persist is false', () => {
+    applyTheme('graphite', document.documentElement, false)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('graphite')
+    expect(localStorage.getItem('theme')).toBeNull()
   })
 })
 

@@ -134,7 +134,7 @@
   }
 
   .btn-secondary {
-    @apply bg-wash-strong text-strong hover:bg-wash px-4 py-2 rounded-md font-medium transition-colors;
+    @apply bg-wash text-strong hover:bg-wash-strong px-4 py-2 rounded-md font-medium transition-colors;
   }
 
   /* Code editor styles */

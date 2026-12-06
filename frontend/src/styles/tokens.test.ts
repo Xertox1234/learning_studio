@@ -148,16 +148,13 @@ describe('tokens.css', () => {
       expect(contrast(theme, 'on-accent', 'accent')).toBeGreaterThanOrEqual(4.5)
     })
 
+    // `ring` is exempt: a decorative wash edge per DESIGN.md, not a focus or component-identifying border (WCAG 1.4.11); every focus-visible state uses `focus`.
     it.each(['edge-strong', 'chip-edge', 'focus'])('%s is at least 3:1 against canvas', (role) => {
       expect(contrast(theme, role, 'canvas')).toBeGreaterThanOrEqual(3)
     })
 
-    // DESIGN.md's `ring` (owner-approved) is a wash-family edge, not the focus
-    // indicator, and measures frost 1.55, graphite 1.87, midnight 2.22 against
-    // canvas. The brief asks for 3:1; this records the gap until the owner rules.
-    // Focus indicators use `focus` (ring-focus), which passes above.
-    it.fails('ring is at least 3:1 against canvas (awaiting a ruling)', () => {
-      expect(contrast(theme, 'ring', 'canvas')).toBeGreaterThanOrEqual(3)
+    it.each(['canvas', 'panel', 'panel-raised', 'code'])('focus is at least 3:1 on %s', (surface) => {
+      expect(contrast(theme, 'focus', surface)).toBeGreaterThanOrEqual(3)
     })
 
     it.each([

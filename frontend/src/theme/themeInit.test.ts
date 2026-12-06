@@ -51,6 +51,7 @@ describe('public/theme-init.js', () => {
     })
     expect(runInit).not.toThrow()
     expect(document.documentElement.getAttribute('data-theme')).toBe('midnight')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
   })
 
   it('uses frost when matchMedia is missing and nothing is saved', () => {

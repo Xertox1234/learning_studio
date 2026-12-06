@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   applyTheme,
   readSavedTheme,
@@ -25,15 +25,23 @@ export function useTheme(): ThemeContextValue {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   // public/theme-init.js has already set data-theme from the same inputs.
-  const [theme, setTheme] = useState<ThemeName>(() =>
+  const [theme, setThemeState] = useState<ThemeName>(() =>
     resolveInitialTheme(readSavedTheme(), systemPrefersDark()),
   )
 
+  // Keep <html> in step, but never save a theme the learner did not pick
+  // (a device-derived one must keep following the device).
   useEffect(() => {
-    applyTheme(theme)
+    applyTheme(theme, document.documentElement, false)
   }, [theme])
 
-  const value = useMemo(() => ({ theme, setTheme }), [theme])
+  // An explicit choice is saved, even when it equals the current theme.
+  const setTheme = useCallback((t: ThemeName) => {
+    applyTheme(t)
+    setThemeState(t)
+  }, [])
+
+  const value = useMemo(() => ({ theme, setTheme }), [theme, setTheme])
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

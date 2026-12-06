@@ -47,11 +47,18 @@ export function systemPrefersDark(): boolean {
 
 /**
  * Sets data-theme, and the `dark` class the forum still reads (graphite and
- * midnight), then saves the choice.
+ * midnight). Saves the choice only when `persist` is true and `root` is the
+ * document element, so a preview on another element, or the provider's
+ * initial apply of a device-derived theme, never writes storage.
  */
-export function applyTheme(t: ThemeName, root: HTMLElement = document.documentElement): void {
+export function applyTheme(
+  t: ThemeName,
+  root: HTMLElement = document.documentElement,
+  persist = true,
+): void {
   root.setAttribute('data-theme', t)
   root.classList.toggle('dark', t !== 'frost')
+  if (!persist || root !== document.documentElement) return
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, t)
   } catch {

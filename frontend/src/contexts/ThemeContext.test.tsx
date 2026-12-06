@@ -25,7 +25,14 @@ describe('ThemeProvider', () => {
     expect(screen.getByTestId('theme').textContent).toBe('midnight')
     expect(document.documentElement.getAttribute('data-theme')).toBe('midnight')
     expect(document.documentElement.classList.contains('dark')).toBe(true)
-    expect(localStorage.getItem('theme')).toBe('midnight')
+    // Not rewritten on mount: only an explicit choice is saved.
+    expect(localStorage.getItem('theme')).toBe('dark')
+  })
+
+  it('mounting with nothing saved leaves storage unset', () => {
+    render(<ThemeProvider><Probe /></ThemeProvider>)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('frost')
+    expect(localStorage.getItem('theme')).toBeNull()
   })
 
   it('works without matchMedia (jsdom) and defaults to frost', () => {
