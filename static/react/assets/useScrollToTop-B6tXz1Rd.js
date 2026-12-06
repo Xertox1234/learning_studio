@@ -1,0 +1,1 @@
+import{_n as e,bn as t,fn as n}from"./main-DUdt7or8.js";var r=t(e(),1);function i(){let{pathname:e,hash:t}=n();(0,r.useEffect)(()=>{t||window.scrollTo({top:0,behavior:`auto`})},[e,t])}export{i as t};

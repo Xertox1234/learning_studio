@@ -1,0 +1,1 @@
+import{dn as e,un as t}from"./main-DUdt7or8.js";import{t as n}from"./buttonStyles-Dvemojsr.js";var r=t();function i({children:t,variant:i=`primary`,size:a=`md`,className:o=``,...s}){return(0,r.jsx)(e,{className:n(i,a,o),...s,children:t})}export{i as t};
