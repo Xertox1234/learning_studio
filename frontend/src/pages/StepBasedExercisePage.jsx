@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { sanitizeHTML } from '../utils/sanitize'
-import FillInBlankExercise from '../components/code-editor/FillInBlankExercise'
+import FillBlankPuzzle from '../components/code-editor/FillBlankPuzzle'
 import RunButtonCodeEditor from '../components/code-editor/RunButtonCodeEditor'
 import MultipleChoiceQuiz from '../components/code-editor/MultipleChoiceQuiz'
 import ProgressiveHintPanel from '../components/code-editor/ProgressiveHintPanel'
@@ -262,7 +262,7 @@ const StepBasedExercisePage = () => {
     switch (step.exercise_type) {
       case 'fill_blank':
         return (
-          <FillInBlankExercise
+          <FillBlankPuzzle
             // A new step starts with fresh answers, timer and hints.
             key={stepIndex}
             exerciseData={stepData}

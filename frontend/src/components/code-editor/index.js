@@ -1,6 +1,6 @@
 // CodeMirror 6 React Components Export
 export { default as InteractiveCodeEditor } from './InteractiveCodeEditor.jsx'
-export { default as FillInBlankExercise } from './FillInBlankExercise.jsx'
+export { default as FillBlankPuzzle } from './FillBlankPuzzle'
 export { default as AdvancedCodePlayground } from './AdvancedCodePlayground.jsx'
 export { default as EditableCodePlayground } from './EditableCodePlayground.jsx'
 export { default as ProgressiveHintPanel } from './ProgressiveHintPanel.jsx'

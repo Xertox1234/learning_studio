@@ -5,7 +5,7 @@ import WagtailExercisePage from './WagtailExercisePage'
 
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: false }) }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }))
-vi.mock('../components/code-editor/FillInBlankExercise', () => ({
+vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
   default: () => <div data-testid="fill-blank" />,
 }))
 vi.mock('../components/code-editor/EditableCodePlayground', () => ({

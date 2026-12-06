@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
-import { FillInBlankExercise, InteractiveCodeEditor } from '../components/code-editor'
+import { FillBlankPuzzle, InteractiveCodeEditor } from '../components/code-editor'
 import { submitExercise } from '../utils/api'
 import { CheckCircle, XCircle, Play } from 'lucide-react'
 
@@ -179,7 +179,7 @@ print(f"The area is: {result}")`,
         {/* Main Exercise */}
         <div className="lg:col-span-2">
           {exercise.type === 'fill-in-blank' ? (
-            <FillInBlankExercise
+            <FillBlankPuzzle
               exerciseData={exercise}
               onSubmit={handleSubmit}
               onValidate={handleValidate}
