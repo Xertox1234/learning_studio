@@ -773,7 +773,11 @@ class CoursePage(Page):
 
 
 class LessonPageForm(WagtailAdminPageForm):
-    """Every published lesson ends with a quiz; a draft may leave it for later."""
+    """Every published lesson ends with a quiz a learner can pass; a draft may wait.
+
+    The step player lets a learner past a quiz it can't show, so a quiz whose
+    correct answer is not one of its options would not be a gate.
+    """
 
     FINAL_QUIZ_ERROR = 'A lesson must end with a quiz. Add a Quiz block as the last block before publishing.'
 
@@ -781,11 +785,25 @@ class LessonPageForm(WagtailAdminPageForm):
         cleaned_data = super().clean()
         content = cleaned_data.get('content')
         # Without content the field has already failed its own validation.
-        if not self.is_deferred_validation and content:
-            if content[-1].block_type != 'quiz':
-                self.add_error('content', StreamBlockValidationError(
-                    non_block_errors=ErrorList([ValidationError(self.FINAL_QUIZ_ERROR)])
-                ))
+        if self.is_deferred_validation or not content:
+            return cleaned_data
+
+        problems: list[str] = []
+        quizzes = [block.value for block in content if block.block_type == 'quiz']
+        for number, quiz in enumerate(quizzes, start=1):
+            options = list(quiz.get('options') or [])
+            answer = quiz.get('correct_answer')
+            if not isinstance(answer, int) or not 0 <= answer < len(options):
+                problems.append(
+                    f"Quiz {number}: the correct answer ({answer}) isn't one of its options. "
+                    f"Options count from 0, so it must be between 0 and {max(len(options) - 1, 0)}."
+                )
+        if content[-1].block_type != 'quiz':
+            problems.append(self.FINAL_QUIZ_ERROR)
+        if problems:
+            self.add_error('content', StreamBlockValidationError(
+                non_block_errors=ErrorList([ValidationError(problem) for problem in problems])
+            ))
         return cleaned_data
 
 

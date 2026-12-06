@@ -21,6 +21,11 @@ QUIZ = ('quiz', {
 })
 TEXT = ('text', rich_text('<p>Read this.</p>'))
 FINAL_QUIZ_ERROR = 'A lesson must end with a quiz.'
+BAD_ANSWER_ERROR = "isn't one of its options"
+
+
+def quiz(correct_answer: str) -> tuple[str, Any]:
+    return ('quiz', {**QUIZ[1], 'correct_answer': correct_answer})
 
 
 class FinalQuizRuleTests(TestCase):
@@ -67,6 +72,15 @@ class FinalQuizRuleTests(TestCase):
                 self.assertIn(FINAL_QUIZ_ERROR, self.content_errors(form))
         # Wagtail already refuses to publish a lesson with no content at all.
         self.assertFalse(self.form([], draft=False).is_valid())
+
+    # The step player lets a learner past a quiz it can't show, so a quiz no
+    # option answers would not be a gate.
+    def test_publishing_a_quiz_whose_answer_is_not_an_option(self) -> None:
+        for content in ([TEXT, quiz('2')], [quiz('-1'), TEXT, QUIZ]):
+            with self.subTest(answers=[value.get('correct_answer') for _, value in content if isinstance(value, dict)]):
+                form = self.form(content, draft=False)
+                self.assertFalse(form.is_valid())
+                self.assertIn(BAD_ANSWER_ERROR, self.content_errors(form))
 
     def test_a_draft_may_leave_the_quiz_for_later(self) -> None:
         form = self.form([TEXT], draft=True)

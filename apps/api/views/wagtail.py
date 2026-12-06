@@ -795,7 +795,6 @@ def _lesson_link(lesson: Optional[Any]) -> Optional[dict[str, str]]:
     return {'slug': lesson.slug, 'title': lesson.title} if lesson else None
 
 
-
 def _live_lesson(course_slug: str, lesson_slug: str) -> Any:
     """A live, public lesson of a live, public course, or a 404."""
     from apps.blog.models import CoursePage, LessonPage
@@ -843,6 +842,7 @@ def complete_lesson(request: Request, course_slug: str, lesson_slug: str) -> Res
             'progress_percentage': enrollment.progress_percentage,
         },
     }, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
 
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
