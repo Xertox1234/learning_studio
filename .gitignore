@@ -54,3 +54,6 @@ playwright/.cache/
 
 # Playwright MCP session output
 .playwright-mcp/
+
+# TLS certificate and key for the production nginx (docker-compose.prod.yml)
+ssl/

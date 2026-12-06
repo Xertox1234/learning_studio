@@ -53,3 +53,91 @@ jobs:
             test ! -e /app/.env
             test ! -e /app/.git
           '
+
+  stack:
+    name: Start the production stack and load a page
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Write throwaway settings and a self-signed certificate
+        # Values for this run only; nothing here is a real secret.
+        run: |
+          cat > .env <<'ENV'
+          SECRET_KEY=ci-only-placeholder-key-not-used-anywhere-else-0123456789abcdef
+          ALLOWED_HOSTS=localhost
+          DB_NAME=learning_studio
+          DB_USER=learning_studio
+          DB_PASSWORD=ci-only-database-password
+          REDIS_PASSWORD=ci-only-redis-password
+          ENV
+          mkdir ssl
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" \
+            -keyout ssl/privkey.pem -out ssl/fullchain.pem
+          # nginx runs as its own user and has to read the key.
+          chmod 644 ssl/privkey.pem
+
+      - name: Build the image that runs learners' code
+        run: docker compose -f docker-compose.prod.yml --profile build-only build
+
+      - name: Start the stack
+        run: |
+          docker compose -f docker-compose.prod.yml up -d --build
+          # web starts once the migrate step has finished; wait for a page.
+          for attempt in $(seq 1 60); do
+            if curl -ks --fail -o /dev/null https://localhost/login/; then
+              echo "The site answered after ${attempt} tries."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "The site did not answer within five minutes."
+          exit 1
+
+      - name: Plain HTTP redirects to HTTPS
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)
+          test "$status" = 301
+
+      - name: A page and a static file load over HTTPS
+        run: |
+          # /login/ is the React app's page; it names its script under /static/.
+          curl -ksS --fail -o login.html https://localhost/login/
+          script=$(grep -o '/static/react/assets/[^"]*\.js' login.html | head -n 1)
+          test -n "$script"
+          curl -ksS --fail -o /dev/null "https://localhost${script}"
+          echo "Loaded /login/ and ${script}."
+
+      - name: The API answers through nginx
+        run: curl -ksS --fail -o /dev/null https://localhost/api/v1/lessons/
+
+      - name: The app can run code through the Docker proxy
+        run: |
+          docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c "
+          from apps.learning.docker_executor import DockerCodeExecutor
+          result = DockerCodeExecutor().execute_code('print(6 * 7)')
+          print(result)
+          assert result.get('success'), result
+          assert '42' in str(result), result
+          "
+
+      - name: The Docker proxy refuses what the app does not need
+        # Running a command inside another container is not on its list.
+        run: |
+          docker compose -f docker-compose.prod.yml exec -T web python -c "
+          import docker
+          client = docker.from_env()
+          target = client.containers.list()[0]
+          try:
+              target.exec_run('true')
+          except docker.errors.APIError as error:
+              print('Refused as expected:', error)
+          else:
+              raise SystemExit('exec was allowed through the proxy')
+          "
+
+      - name: Show the logs if something failed
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml logs --tail 80

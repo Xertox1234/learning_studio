@@ -5,6 +5,7 @@
 .env
 .env.*
 !.env.example
+ssl
 
 # Version control and tooling
 .git
