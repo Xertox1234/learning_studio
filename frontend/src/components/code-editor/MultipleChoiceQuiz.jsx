@@ -123,9 +123,9 @@ const MultipleChoiceQuiz = ({
               className={`question-card p-4 rounded-lg border-2 transition-all ${
                 isValidated
                   ? isCorrect
-                    ? 'border-success bg-success-wash '
-                    : 'border-danger bg-danger-wash '
-                  : 'border-edge bg-wash '
+                    ? 'border-success bg-success-wash'
+                    : 'border-danger bg-danger-wash'
+                  : 'border-edge bg-wash'
               }`}
             >
               {/* Question Text */}
@@ -183,9 +183,9 @@ const MultipleChoiceQuiz = ({
                       />
                       <span className={`flex-1 text-sm ${
                         isValidated && showCorrect
-                          ? 'font-semibold text-success '
+                          ? 'font-semibold text-success'
                           : isValidated && showIncorrect
-                          ? 'font-semibold text-danger '
+                          ? 'font-semibold text-danger'
                           : 'text-default '
                       }`}>
                         {option}

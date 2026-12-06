@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { useTheme } from '../contexts/ThemeContext'
 import { sanitizeHTML } from '../utils/sanitize'
 import FillBlankPuzzle from '../components/code-editor/FillBlankPuzzle'
 import MultipleChoiceQuiz from '../components/code-editor/MultipleChoiceQuiz'
@@ -24,7 +23,6 @@ const WagtailExercisePage = () => {
   const { exerciseSlug } = useParams()
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
-  const { theme } = useTheme()
   
   const [exercise, setExercise] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -322,9 +320,9 @@ const WagtailExercisePage = () => {
                   }`} />
                 </div>
                 <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                  exercise.difficulty === 'easy' ? 'bg-success-wash text-success ' :
-                  exercise.difficulty === 'medium' ? 'bg-wash-strong text-strong ' :
-                  'bg-danger-wash text-danger '
+                  exercise.difficulty === 'easy' ? 'bg-success-wash text-success' :
+                  exercise.difficulty === 'medium' ? 'bg-wash-strong text-strong' :
+                  'bg-danger-wash text-danger'
                 }`}>
                   {(exercise.difficulty || '').charAt(0).toUpperCase() + (exercise.difficulty || '').slice(1)}
                 </span>
@@ -444,8 +442,8 @@ const WagtailExercisePage = () => {
                   
                   <div className={`p-4 rounded-lg mb-4 ${
                     submissionResults.success
-                      ? 'bg-success-wash text-success '
-                      : 'bg-danger-wash text-danger '
+                      ? 'bg-success-wash text-success'
+                      : 'bg-danger-wash text-danger'
                   }`}>
                     <div className="flex items-center space-x-2">
                       {submissionResults.success ? (
@@ -495,7 +493,7 @@ const WagtailExercisePage = () => {
         <div className="mt-8 flex justify-between items-center">
           <Link
             to="/exercises"
-            className="inline-flex items-center px-6 py-3 bg-panel text-default font-medium rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 border border-edge"
+            className="inline-flex items-center px-6 py-3 bg-chip border border-chip-edge text-strong hover:bg-wash-strong font-medium rounded-lg transition-colors"
           >
             <ChevronLeft className="w-4 h-4 mr-2" />
             Back to Exercises

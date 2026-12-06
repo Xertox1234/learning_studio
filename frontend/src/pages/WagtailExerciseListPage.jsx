@@ -141,9 +141,9 @@ const WagtailExerciseListPage = () => {
               {exercise.exercise_type.replace('_', ' ')}
             </span>
             <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-              exercise.difficulty === 'easy' ? 'bg-success-wash text-success ' :
-              exercise.difficulty === 'medium' ? 'bg-wash-strong text-strong ' :
-              'bg-danger-wash text-danger '
+              exercise.difficulty === 'easy' ? 'bg-success-wash text-success' :
+              exercise.difficulty === 'medium' ? 'bg-wash-strong text-strong' :
+              'bg-danger-wash text-danger'
             }`}>
               {exercise.difficulty.charAt(0).toUpperCase() + exercise.difficulty.slice(1)}
             </span>
@@ -262,9 +262,9 @@ const WagtailExerciseListPage = () => {
               {exercise.step_count} steps
             </span>
             <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-              exercise.difficulty === 'easy' ? 'bg-success-wash text-success ' :
-              exercise.difficulty === 'medium' ? 'bg-wash-strong text-strong ' :
-              'bg-danger-wash text-danger '
+              exercise.difficulty === 'easy' ? 'bg-success-wash text-success' :
+              exercise.difficulty === 'medium' ? 'bg-wash-strong text-strong' :
+              'bg-danger-wash text-danger'
             }`}>
               {exercise.difficulty.charAt(0).toUpperCase() + exercise.difficulty.slice(1)}
             </span>
@@ -365,7 +365,7 @@ const WagtailExerciseListPage = () => {
             {/* Filter Toggle */}
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className="inline-flex items-center px-4 py-3 bg-wash text-default rounded-lg hover:bg-wash-strong transition-colors"
+              className="inline-flex items-center px-4 py-3 bg-chip border border-chip-edge text-strong rounded-lg hover:bg-wash-strong transition-colors"
             >
               <Filter className="w-5 h-5 mr-2" />
               Filters
@@ -431,7 +431,7 @@ const WagtailExerciseListPage = () => {
                 <div className="flex items-end">
                   <button
                     onClick={clearFilters}
-                    className="w-full px-4 py-2 bg-wash text-default rounded-lg hover:bg-wash-strong transition-colors"
+                    className="w-full px-4 py-2 bg-chip border border-chip-edge text-strong rounded-lg hover:bg-wash-strong transition-colors"
                   >
                     Clear Filters
                   </button>
@@ -517,7 +517,7 @@ const WagtailExerciseListPage = () => {
                       className={`px-4 py-2 rounded-lg ${
                         pagination.current_page === i + 1
                           ? 'bg-go text-on-go'
-                          : 'text-muted hover:bg-wash '
+                          : 'text-muted hover:bg-wash'
                       }`}
                     >
                       {i + 1}

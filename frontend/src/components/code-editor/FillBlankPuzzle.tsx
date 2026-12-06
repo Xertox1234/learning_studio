@@ -201,8 +201,8 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
           <div
             className={`p-3 rounded font-mono text-sm whitespace-pre-wrap ${
               output.success
-                ? 'bg-success-wash text-success border border-success '
-                : 'bg-danger-wash text-danger border border-danger '
+                ? 'bg-success-wash text-success border border-success'
+                : 'bg-danger-wash text-danger border border-danger'
             }`}
           >
             {output.error ? `Error: ${output.error}` : output.output || '(no output)'}
@@ -225,7 +225,7 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
             type="button"
             onClick={run}
             disabled={!solved || running}
-            className="flex items-center gap-2 px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-chip border border-chip-edge text-strong rounded-lg hover:bg-wash-strong disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <Play className="w-4 h-4" aria-hidden />
             {running ? 'Running…' : 'Run Code'}

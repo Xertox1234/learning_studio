@@ -209,6 +209,7 @@
   transition: transform 80ms ease, opacity 120ms ease;
 }
 .pz-token:hover:not(.pz-token-used) {
+  background: var(--t-wash-strong);
   border-color: var(--pz-faint);
 }
 .pz-token:active:not(.pz-token-used) {

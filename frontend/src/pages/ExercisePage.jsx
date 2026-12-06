@@ -255,8 +255,8 @@ print(f"The area is: {result}")`,
               {results.message && (
                 <div className={`p-3 rounded-lg ${
                   results.success 
-                    ? 'bg-success-wash text-success '
-                    : 'bg-danger-wash text-danger '
+                    ? 'bg-success-wash text-success'
+                    : 'bg-danger-wash text-danger'
                 }`}>
                   <div className="flex items-center space-x-2">
                     {results.success ? (

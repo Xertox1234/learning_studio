@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { useTheme } from '../contexts/ThemeContext'
 import { sanitizeHTML } from '../utils/sanitize'
 import FillBlankPuzzle from '../components/code-editor/FillBlankPuzzle'
 import RunButtonCodeEditor from '../components/code-editor/RunButtonCodeEditor'
@@ -29,7 +28,6 @@ const StepBasedExercisePage = () => {
   const { exerciseSlug } = useParams()
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
-  const { theme } = useTheme()
   
   const [exercise, setExercise] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -454,9 +452,9 @@ const StepBasedExercisePage = () => {
                   Multi-Step Exercise
                 </span>
                 <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                  exercise.difficulty === 'easy' ? 'bg-success-wash text-success ' :
-                  exercise.difficulty === 'medium' ? 'bg-wash-strong text-strong ' :
-                  'bg-danger-wash text-danger '
+                  exercise.difficulty === 'easy' ? 'bg-success-wash text-success' :
+                  exercise.difficulty === 'medium' ? 'bg-wash-strong text-strong' :
+                  'bg-danger-wash text-danger'
                 }`}>
                   {exercise.difficulty.charAt(0).toUpperCase() + exercise.difficulty.slice(1)}
                 </span>
@@ -545,10 +543,10 @@ const StepBasedExercisePage = () => {
                     ${isCurrent 
                       ? 'bg-go text-on-go shadow-lg' 
                       : isCompleted
-                        ? 'bg-success-wash text-success hover:bg-success-wash '
+                        ? 'bg-success-wash text-success'
                         : isLocked
-                          ? 'bg-wash text-muted cursor-not-allowed'
-                          : 'bg-wash text-default hover:bg-wash-strong '
+                          ? 'bg-wash-strong text-muted cursor-not-allowed'
+                          : 'bg-chip border border-chip-edge text-strong hover:bg-wash-strong'
                     }
                   `}
                 >
@@ -615,7 +613,7 @@ const StepBasedExercisePage = () => {
                   inline-flex items-center px-6 py-3 font-medium rounded-lg transition-all
                   ${isFirstStep
                     ? 'bg-wash-strong text-muted cursor-not-allowed'
-                    : 'bg-panel text-default shadow-lg hover:shadow-xl border border-edge '
+                    : 'bg-chip border border-chip-edge text-strong hover:bg-wash-strong'
                   }
                 `}
               >

@@ -105,6 +105,7 @@
   transition: border-color 120ms ease, background-color 120ms ease;
 }
 .sp-option:hover:not(:disabled) {
+  background: var(--t-wash-strong);
   border-color: var(--pz-faint);
 }
 .sp-option:active:not(:disabled) {
@@ -146,11 +147,11 @@
   transition: background-color 160ms ease;
 }
 .sp-footer-correct {
-  background: var(--pz-ok-bg);
+  background: linear-gradient(var(--pz-ok-bg), var(--pz-ok-bg)), var(--pz-bg);
   border-top-color: var(--pz-ok);
 }
 .sp-footer-incorrect {
-  background: var(--pz-bad-bg);
+  background: linear-gradient(var(--pz-bad-bg), var(--pz-bad-bg)), var(--pz-bg);
   border-top-color: var(--pz-bad);
 }
 .sp-footer-inner {
@@ -204,16 +205,16 @@
   padding: 0 22px;
   border: 0;
   border-radius: 10px;
-  background: var(--pz-primary);
-  color: var(--t-on-accent);
+  background: var(--t-go);
+  color: var(--t-on-go);
   font-weight: 700;
   cursor: pointer;
 }
 .sp-primary:hover:not(:disabled) {
-  filter: brightness(1.05);
+  background: var(--t-go-hover);
 }
 .sp-primary:active:not(:disabled) {
-  filter: brightness(0.93);
+  background: var(--t-go-press);
 }
 .sp-primary:disabled {
   background: var(--pz-muted);
