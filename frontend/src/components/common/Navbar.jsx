@@ -101,10 +101,12 @@ export default function Navbar() {
 
           {/* Right side */}
           <div className="flex items-center space-x-4">
-            {/* Theme picker (desktop; the phone gets it in the menu below) */}
-            <div className="hidden shrink-0 xl:block">
-              <ThemePicker signedIn={Boolean(user)} compact />
-            </div>
+            {/* Signed-out theme picker (desktop). Signed in, it lives in the user menu; the phone has it in the menu below. */}
+            {!user && (
+              <div data-testid="topbar-theme" className="hidden shrink-0 xl:block">
+                <ThemePicker signedIn={false} compact />
+              </div>
+            )}
 
             {/* User menu */}
             {user ? (
@@ -120,7 +122,7 @@ export default function Navbar() {
                   </button>
                   
                   {userDropdownOpen && (
-                    <div className="absolute right-0 mt-2 w-48 bg-panel-raised border border-edge-strong rounded-md shadow-lg z-50 animate-slide-down">
+                    <div data-testid="user-menu" className="absolute right-0 mt-2 w-64 bg-panel-raised border border-edge-strong rounded-md shadow-lg z-50 animate-slide-down">
                       <div className="py-1">
                         {userMenuItems.map((item) => {
                           const Icon = item.icon
@@ -139,6 +141,11 @@ export default function Navbar() {
                             </Link>
                           )
                         })}
+                        <hr className="my-1 border-edge" />
+                        <div className="px-4 py-2">
+                          <p aria-hidden="true" className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Theme</p>
+                          <ThemePicker signedIn />
+                        </div>
                         <hr className="my-1 border-edge" />
                         <button
                           onClick={handleLogout}
