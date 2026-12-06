@@ -29,6 +29,11 @@ CDN_SCRIPTS = (
     # checks only the host, so the redirect still loads.
     "https://unpkg.com/htmx.org@1.9.8",
 )
+FRAME_SOURCES = (
+    "https://www.youtube.com",
+    "https://www.youtube-nocookie.com",
+    "https://player.vimeo.com",
+)
 
 
 def production_policy(connect_origins: Iterable[str]) -> dict[str, Any]:
@@ -56,8 +61,11 @@ def production_policy(connect_origins: Iterable[str]) -> dict[str, Any]:
             "img-src": ("'self'", "data:", "blob:", "https://www.gravatar.com"),
             "font-src": ("'self'", "data:", "https://fonts.gstatic.com") + CDN_FONTS,
             "connect-src": ("'self'",) + tuple(connect_origins),
-            # Forum video embeds: the only two player hosts the forum renders.
-            "frame-src": ("'self'", "https://www.youtube-nocookie.com", "https://player.vimeo.com"),
+            # Video players: the forum's two player hosts, plus www.youtube.com,
+            # which Wagtail's oEmbed finder returns for YouTube embeds in rich
+            # text. Matches ALLOWED_IFRAME_HOSTS in
+            # apps/api/content_serializers/common.py.
+            "frame-src": ("'self'",) + FRAME_SOURCES,
             "frame-ancestors": ("'none'",),
             "object-src": ("'none'",),
             "base-uri": ("'self'",),
