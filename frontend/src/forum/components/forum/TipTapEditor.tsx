@@ -969,7 +969,7 @@ export default function TipTapEditor({
                   cancelAltPrompt();
                 }
               }}
-              placeholder="e.g. A monstera leaf with brown edges"
+              placeholder="e.g. A traceback ending in IndexError"
               aria-describedby="tiptap-image-alt-hint"
               className="min-h-11 w-full rounded-sm border border-line-2 bg-surface px-3 text-sm text-ink"
             />
