@@ -55,7 +55,9 @@ class CacheKeyBuilder:
         # Add sorted parameters for consistency
         if params:
             param_str = json.dumps(params, sort_keys=True, default=str)
-            param_hash = hashlib.md5(param_str.encode(), usedforsecurity=False).hexdigest()[:8]
+            # The whole digest: a short prefix lets two parameter sets share a key,
+            # and one caller would then be served the other's cached result.
+            param_hash = hashlib.sha256(param_str.encode()).hexdigest()
             key_parts.append(param_hash)
 
         return ":".join(key_parts)
