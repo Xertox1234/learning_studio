@@ -172,12 +172,12 @@ const AIFloatingAssistant = ({
       {!isOpen && (
         <button
           onClick={toggleAssistant}
-          className={`fixed bottom-6 right-6 w-16 h-16 bg-go text-on-go hover:bg-go-hover active:bg-go-press rounded-full shadow-2xl hover:shadow-3xl transform hover:scale-110 transition-all duration-300 z-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus flex items-center justify-center ${className}`}
+          className={`fixed bottom-6 right-6 w-16 h-16 bg-panel-raised border border-chip-edge text-accent hover:bg-wash-strong rounded-full shadow-2xl hover:shadow-3xl transform hover:scale-110 transition-all duration-300 z-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus flex items-center justify-center ${className}`}
         >
           <div className="relative">
             <Bot className="w-7 h-7" />
             {/* Pulse animation */}
-            <div className="absolute inset-0 rounded-full bg-go opacity-30 animate-ping motion-reduce:animate-none"></div>
+            <div className="absolute inset-0 rounded-full bg-accent opacity-30 animate-ping motion-reduce:hidden"></div>
           </div>
         </button>
       )}
@@ -245,14 +245,14 @@ const AIFloatingAssistant = ({
                   >
                     <div className={`max-w-[80%] ${message.type === 'user' ? 'order-2' : 'order-1'}`}>
                       <div className={`flex items-start space-x-2 ${message.type === 'user' ? 'flex-row-reverse space-x-reverse' : ''}`}>
-                        <div className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${message.type === 'user' ? 'bg-go' : 'bg-info-wash'}`}>
+                        <div className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${'bg-info-wash'}`}>
                           {message.type === 'user' ? (
-                            <User className="w-4 h-4 text-on-go" />
+                            <User className="w-4 h-4 text-accent" />
                           ) : (
                             <Bot className="w-4 h-4 text-accent" />
                           )}
                         </div>
-                        <div className={`rounded-2xl px-4 py-2 ${message.type === 'user' ? 'bg-go text-on-go' : 'bg-wash-strong text-strong'}`}>
+                        <div className={`rounded-2xl px-4 py-2 ${message.type === 'user' ? 'bg-info-wash text-strong' : 'bg-wash-strong text-strong'}`}>
                           <p
                             className="text-sm whitespace-pre-wrap"
                             dangerouslySetInnerHTML={{

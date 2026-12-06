@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
-import { tokenEditorTheme, tokenThemeSpec, tokenHighlightSpec } from './tokenTheme'
+import { tokenEditorTheme, tokenThemeSpec, tokenHighlightSpec, tokenHighlighting } from './tokenTheme'
 
 describe('tokenEditorTheme', () => {
   it('paints the editor from the code surface role and writes no hex literal', () => {
@@ -27,5 +27,20 @@ describe('tokenEditorTheme', () => {
       const state = EditorState.create({ doc: 'x = 1', extensions: tokenEditorTheme(isDark) })
       expect(state.facet(EditorView.darkTheme)).toBe(isDark)
     }
+  })
+
+  it('themes the popups and match highlights too, with no hex literal', () => {
+    for (const sel of ['.cm-tooltip', '.cm-panels', '.cm-searchMatch', '.cm-selectionMatch', '.cm-foldPlaceholder', '.cm-nonmatchingBracket, &.cm-focused .cm-nonmatchingBracket', '.cm-tooltip-autocomplete ul li[aria-selected]', '.cm-searchMatch.cm-searchMatch-selected']) {
+      const rule = (tokenThemeSpec as Record<string, unknown>)[sel]
+      expect(rule, sel).toBeTruthy()
+      expect(JSON.stringify(rule)).not.toContain('#')
+    }
+  })
+
+  it('offers a highlighting-only extension built from the same syntax spec', () => {
+    expect(tokenHighlighting).toBeTruthy()
+    const state = EditorState.create({ doc: 'x', extensions: tokenHighlighting })
+    expect(state.doc.toString()).toBe('x')
+    expect(JSON.stringify(tokenHighlightSpec.map(r => r.color))).toContain('var(--t-syntax-keyword)')
   })
 })

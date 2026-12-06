@@ -219,7 +219,7 @@ export default function WagtailPlaygroundPage() {
                   </div>
                   <p className="text-muted text-xs mb-3">{example.description}</p>
                   <div className="relative">
-                    <pre className="bg-wash p-3 rounded-sm text-xs overflow-auto max-h-48">
+                    <pre className="bg-code text-code-plain p-3 rounded-sm text-xs overflow-auto max-h-48">
                       <code>{example.code}</code>
                     </pre>
                     <span className="absolute top-2 right-2 bg-chip text-strong px-2 py-1 rounded-sm text-xs">

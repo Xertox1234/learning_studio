@@ -66,10 +66,10 @@ const AIErrorBoundary = ({ children }) => {
           <div className="mt-4 pt-4 border-t border-edge">
             <p className="text-xs text-danger">
               Need help right now? Check our 
-              <a href="/docs" className="ml-1 underline hover:text-danger">
+              <a href="/docs" className="ml-1 underline">
                 documentation
               </a> or visit the 
-              <a href="/community" className="ml-1 underline hover:text-danger">
+              <a href="/community" className="ml-1 underline">
                 community forum
               </a>.
             </p>

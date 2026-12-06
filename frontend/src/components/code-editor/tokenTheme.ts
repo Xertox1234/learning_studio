@@ -45,6 +45,39 @@ export const tokenThemeSpec = {
     backgroundColor: 'var(--t-wash-strong)',
     outline: '1px solid var(--t-line-number)',
   },
+  '.cm-nonmatchingBracket, &.cm-focused .cm-nonmatchingBracket': {
+    backgroundColor: 'var(--t-danger-wash)',
+  },
+  '.cm-tooltip': {
+    backgroundColor: 'var(--t-panel-raised)',
+    color: 'var(--t-text-strong)',
+    border: '1px solid var(--t-edge-strong)',
+  },
+  '.cm-panels': {
+    backgroundColor: 'var(--t-panel-raised)',
+    color: 'var(--t-text-strong)',
+    borderColor: 'var(--t-edge-strong)',
+  },
+  '.cm-tooltip-autocomplete ul li[aria-selected]': {
+    backgroundColor: 'var(--t-wash-strong)',
+    color: 'var(--t-text-strong)',
+  },
+  '.cm-searchMatch': {
+    backgroundColor: 'var(--t-wash-strong)',
+    outline: '1px solid var(--t-chip-edge)',
+  },
+  '.cm-searchMatch.cm-searchMatch-selected': {
+    backgroundColor: 'var(--t-info-wash)',
+    outline: '2px solid var(--t-focus)',
+  },
+  '.cm-selectionMatch': {
+    backgroundColor: 'var(--t-wash-strong)',
+  },
+  '.cm-foldPlaceholder': {
+    backgroundColor: 'var(--t-chip)',
+    border: '1px solid var(--t-chip-edge)',
+    color: 'var(--t-muted)',
+  },
 } as const
 
 export const tokenHighlightSpec: { tag: Tag | Tag[]; color: string }[] = [
@@ -56,9 +89,9 @@ export const tokenHighlightSpec: { tag: Tag | Tag[]; color: string }[] = [
   { tag: [t.variableName, t.propertyName, t.operator, t.punctuation, t.bracket, t.attributeName, t.name], color: 'var(--t-code-plain)' },
 ]
 
+/** Syntax colours only, for editors that lay out the rest themselves. */
+export const tokenHighlighting: Extension = syntaxHighlighting(HighlightStyle.define(tokenHighlightSpec))
+
 export function tokenEditorTheme(isDark: boolean): Extension[] {
-  return [
-    EditorView.theme(tokenThemeSpec, { dark: isDark }),
-    syntaxHighlighting(HighlightStyle.define(tokenHighlightSpec)),
-  ]
+  return [EditorView.theme(tokenThemeSpec, { dark: isDark }), tokenHighlighting]
 }

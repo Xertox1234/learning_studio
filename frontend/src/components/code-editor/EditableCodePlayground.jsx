@@ -227,7 +227,7 @@ const EditableCodePlayground = ({
           <button
             onClick={executeCode}
             disabled={isRunning}
-            className="flex items-center space-x-2 px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover disabled:opacity-50 transition-colors"
+            className="flex items-center space-x-2 px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover active:bg-go-press disabled:opacity-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <Play className="w-4 h-4" />
             <span>{isRunning ? 'Running...' : 'Run'}</span>
@@ -236,7 +236,7 @@ const EditableCodePlayground = ({
           {enableSave && (
             <button
               onClick={saveCode}
-              className="flex items-center space-x-2 px-3 py-2 text-default hover:text-strong transition-colors"
+              className="flex items-center space-x-2 px-3 py-2 text-default hover:bg-wash-strong hover:text-strong rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <Save className="w-4 h-4" />
               <span>Save</span>
@@ -247,7 +247,7 @@ const EditableCodePlayground = ({
             <div className="flex items-center space-x-1">
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="flex items-center space-x-2 px-3 py-2 text-default hover:text-strong transition-colors"
+                className="flex items-center space-x-2 px-3 py-2 text-default hover:bg-wash-strong hover:text-strong rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <Upload className="w-4 h-4" />
                 <span>Load</span>
@@ -255,7 +255,7 @@ const EditableCodePlayground = ({
               
               <button
                 onClick={downloadCode}
-                className="flex items-center space-x-2 px-3 py-2 text-default hover:text-strong transition-colors"
+                className="flex items-center space-x-2 px-3 py-2 text-default hover:bg-wash-strong hover:text-strong rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <Download className="w-4 h-4" />
                 <span>Download</span>
@@ -269,7 +269,7 @@ const EditableCodePlayground = ({
             <select
               value={currentLanguage}
               onChange={(e) => setCurrentLanguage(e.target.value)}
-              className="px-3 py-1 border border-edge rounded-sm bg-panel text-strong"
+              className="px-3 py-1 border border-chip-edge rounded-sm bg-chip text-strong"
             >
               <option value="python">Python</option>
               <option value="javascript">JavaScript</option>
@@ -282,7 +282,7 @@ const EditableCodePlayground = ({
           
           <button
             onClick={() => setSettings(prev => ({ ...prev, showOutput: !prev.showOutput }))}
-            className="flex items-center space-x-2 px-3 py-2 text-default hover:text-strong transition-colors"
+            className="flex items-center space-x-2 px-3 py-2 text-default hover:bg-wash-strong hover:text-strong rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {settings.showOutput ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             <span>Output</span>
@@ -290,7 +290,7 @@ const EditableCodePlayground = ({
           
           <button 
             onClick={() => setShowSettings(!showSettings)}
-            className="flex items-center space-x-2 px-3 py-2 text-default hover:text-strong transition-colors"
+            className="flex items-center space-x-2 px-3 py-2 text-default hover:bg-wash-strong hover:text-strong rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <Settings className="w-4 h-4" />
             <span>Settings</span>
