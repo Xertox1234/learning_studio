@@ -127,6 +127,16 @@ def serialize_streamfield(stream_value: Any, request: HttpRequest) -> List[Dict[
                 'choices': _parse_json_maybe(val.get('choices', {}), {}),
                 'ai_explanations': _parse_json_maybe(val.get('ai_explanations', {}), {}),
             }
+        elif btype == 'tap_build_code':
+            val = val or {}
+            entry['value'] = {
+                'title': val.get('title', ''),
+                'language': val.get('language') or 'python',
+                'template': val.get('template', ''),
+                'solutions': _parse_json_maybe(val.get('solutions', {}), {}),
+                'distractors': _parse_json_maybe(val.get('distractors') or '[]', []),
+                'explanation': val.get('explanation') or '',
+            }
         else:
             # Fallback: stringify
             entry['value'] = str(val) if val is not None else ''
