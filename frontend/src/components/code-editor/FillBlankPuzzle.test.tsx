@@ -1,9 +1,9 @@
 import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import FillBlankPuzzle from './FillBlankPuzzle'
-import { executeCode } from '../../utils/api'
+import { api, executeCode } from '../../utils/api'
 
-vi.mock('../../utils/api', () => ({ executeCode: vi.fn() }))
+vi.mock('../../utils/api', () => ({ executeCode: vi.fn(), api: { post: vi.fn(() => Promise.resolve()) } }))
 vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }))
 vi.mock('../ai/AIFloatingAssistant', () => ({ default: () => null }))
 
@@ -94,25 +94,42 @@ describe('FillBlankPuzzle', () => {
     await waitFor(() => expect(executeCode).toHaveBeenCalledWith('print("Ada")', 'python'))
   })
 
-  it('Reset starts the hint count again', async () => {
-    const hints = [
-      { level: 1, type: 'conceptual', title: 'One', content: 'First hint.', triggerAttempts: 1, triggerTime: 9999 },
-      { level: 2, type: 'specific', title: 'Two', content: 'Second hint.', triggerAttempts: 2, triggerTime: 9999 },
-    ]
-    render(<FillBlankPuzzle exerciseData={exercise({ progressiveHints: hints })} />)
-    type('Alice')
+  it('offers three generated hints, records them, and Check passes after the third', () => {
+    render(<FillBlankPuzzle exerciseData={exercise()} hintTarget={{ pageId: 12, puzzleKey: '' }} />)
+    fireEvent.click(button(/^Hint · 3 left/))
+    expect(screen.getByRole('status').textContent).toContain('Line 1: a 7-character answer.')
+    expect(screen.getByText('Hints are free. The third shows the answer.')).toBeTruthy()
+    fireEvent.click(button(/^Hint · 2 left/))
+    const show = button(/^Show answer/)
+    show.focus()
+    fireEvent.click(show)
+    expect(screen.queryByRole('button', { name: /^(Hint|Show answer)/ })).toBeNull()
+    expect(document.activeElement).toBe(button(/^check/i))
     fireEvent.click(button(/^check/i))
-    expect(await screen.findByText('First hint.')).toBeTruthy()
-    fireEvent.click(button(/^reset/i))
-    expect(screen.queryByText('First hint.')).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain('All answers are correct!')
+    expect(vi.mocked(api.post).mock.calls.map((c) => c[1])).toEqual(
+      [1, 2, 3].map((level) => ({ page_id: 12, puzzle_key: '', level })),
+    )
   })
 
-  it('reveals the first hint after the wrong checks its data asks for', async () => {
+  it('keeps its live region displayed while empty, so the first hint is announced', () => {
     render(<FillBlankPuzzle exerciseData={exercise()} />)
-    expect(screen.queryByText(HINT)).toBeNull()
+    expect(screen.getByRole('status').className).not.toMatch(/hidden/)
+  })
+
+  it('Reset does not give hints back', () => {
+    render(<FillBlankPuzzle exerciseData={exercise()} />)
+    fireEvent.click(button(/^Hint · 3 left/))
+    fireEvent.click(button(/^reset/i))
+    expect(button(/^Hint · 2 left/)).toBeTruthy()
+  })
+
+  it("no longer shows the author's levelled hint panel", () => {
+    render(<FillBlankPuzzle exerciseData={exercise()} />)
     type('Alice')
     fireEvent.click(button(/^check/i))
-    expect(await screen.findByText(HINT)).toBeTruthy()
+    expect(screen.queryByText(HINT)).toBeNull()
+    expect(screen.queryByRole('button', { name: /Get Next Hint/ })).toBeNull()
   })
 
   it('reads the language from `language` when the exercise has no programming_language', async () => {

@@ -5,6 +5,7 @@ import ResultPreview from './ResultPreview'
 import TokenBank from './TokenBank'
 import type { Puzzle } from './usePuzzle'
 import type { PuzzleLanguage, PuzzleSpec } from './types'
+import { isTyping } from './isTyping'
 
 interface Props {
   puzzle: Puzzle
@@ -21,11 +22,6 @@ const FILE_NAME: Record<PuzzleLanguage, string> = {
   css: 'style.css',
   java: 'Main.java',
   cpp: 'main.cpp',
-}
-
-function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false
-  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
 }
 
 /**

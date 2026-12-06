@@ -152,6 +152,13 @@ class LessonDetailTests(TestCase):
         self.assertEqual(body["content"][1]["value"]["options"], ["function", "def"])
         self.assertEqual(body["content"][2]["value"]["solutions"], {"1": ["i", " in ", "range(3)"]})
 
+    def test_blocks_carry_their_ids(self) -> None:
+        # The lesson player sends a block's id with each hint it records.
+        content = self.get("python-basics", "second").json()["content"]
+        ids = [block["id"] for block in content]
+        self.assertTrue(all(isinstance(i, str) and i for i in ids), ids)
+        self.assertEqual(len(set(ids)), len(ids))
+
     def test_intro_is_sanitised(self) -> None:
         intro = self.get("python-basics", "second").json()["intro"]
         self.assertIn("Loops", intro)

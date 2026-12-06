@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from 'react'
 import { CheckCircle, Play, RotateCcw, XCircle } from 'lucide-react'
-import { PuzzleCard, fromExercise, usePuzzle, type PuzzleSpec } from '../puzzle'
-import ProgressiveHintPanel from './ProgressiveHintPanel'
+import {
+  HINT_NOTE,
+  HintButton,
+  PuzzleCard,
+  fromExercise,
+  usePuzzle,
+  type HintTarget,
+  type PuzzleSpec,
+} from '../puzzle'
 import ExerciseTimerJs from './ExerciseTimer'
 import AIFloatingAssistantJs from '../ai/AIFloatingAssistant'
 import AIErrorBoundary from '../ai/AIErrorBoundary'
@@ -40,6 +47,8 @@ interface Props {
   /** After Check: whether each blank is right, and what it held, keyed by blank number. */
   onValidate?: (results: Record<string, boolean>, answers: Record<string, string>) => void
   className?: string
+  /** Where hint use is recorded; omitted, hints still work but are not recorded. */
+  hintTarget?: HintTarget
 }
 
 const noop = () => {}
@@ -55,7 +64,13 @@ const AIFloatingAssistant = AIFloatingAssistantJs as unknown as ComponentType<{
  * A fill-in-the-blank exercise on the puzzle module: type into the blanks in the
  * code, Check them, and once every blank is right, Run the finished code.
  */
-export default function FillBlankPuzzle({ exerciseData, onSubmit = noop, onValidate = noop, className = '' }: Props) {
+export default function FillBlankPuzzle({
+  exerciseData,
+  onSubmit = noop,
+  onValidate = noop,
+  className = '',
+  hintTarget,
+}: Props) {
   const parsed = useMemo(
     () =>
       fromExercise({
@@ -64,7 +79,7 @@ export default function FillBlankPuzzle({ exerciseData, onSubmit = noop, onValid
       }),
     [exerciseData],
   )
-  // One clock for the timer and the hints; Reset starts it again.
+  // The timer's clock; Reset starts it again.
   const [startTime, setStartTime] = useState(Date.now)
 
   return (
@@ -74,7 +89,7 @@ export default function FillBlankPuzzle({ exerciseData, onSubmit = noop, onValid
         <Exercise
           spec={parsed.spec}
           exerciseData={exerciseData}
-          startTime={startTime}
+          hintTarget={hintTarget}
           onRestart={() => setStartTime(Date.now())}
           onSubmit={onSubmit}
           onValidate={onValidate}
@@ -110,19 +125,30 @@ function Header({ exerciseData, startTime }: { exerciseData: ExerciseData; start
 interface ExerciseProps {
   spec: PuzzleSpec
   exerciseData: ExerciseData
-  startTime: number
+  hintTarget: HintTarget | undefined
   onRestart: () => void
   onSubmit: NonNullable<Props['onSubmit']>
   onValidate: NonNullable<Props['onValidate']>
 }
 
-function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValidate }: ExerciseProps) {
+function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValidate }: ExerciseProps) {
   const { theme } = useTheme()
-  const puzzle = usePuzzle(spec)
-  const { store, status, complete, check } = puzzle
+  const puzzle = usePuzzle(spec, hintTarget)
+  const { store, status, complete, check, hintsLeft, hintMessage } = puzzle
   useSyncExternalStore(store.subscribe, store.getSnapshot)
 
-  const [wrongAttempts, setWrongAttempts] = useState(0)
+  // Hints left at the last Check, so a hint asked for after a wrong check
+  // replaces the "Not quite" line instead of hiding behind it.
+  const [hintsAtCheck, setHintsAtCheck] = useState<number | null>(null)
+  const [wrongOnce, setWrongOnce] = useState(false)
+  // "Show answer" disappears once used; focus moves to Check after that render.
+  const checkButton = useRef<HTMLButtonElement>(null)
+  const focusCheck = useRef(false)
+  useEffect(() => {
+    if (!focusCheck.current) return
+    focusCheck.current = false
+    checkButton.current?.focus()
+  }, [hintsLeft])
   const [running, setRunning] = useState(false)
   const [output, setOutput] = useState<ExecutionResult | null>(null)
   // A run that finishes after the learner has left (the next step, another
@@ -148,12 +174,16 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
 
   const canCheck = complete && status === 'answering'
   const solved = status === 'correct'
+  const hintIsNewer = hintsAtCheck === null || hintsLeft < hintsAtCheck
+  const showHint = Boolean(hintMessage) && (status === 'answering' || (status === 'incorrect' && hintIsNewer))
+  const showNote = !solved && (hintsLeft < 3 || wrongOnce)
 
   // Also what Enter in a blank does; Enter never runs code.
   const runCheck = () => {
     if (!canCheck) return
+    setHintsAtCheck(hintsLeft)
     const results = check()
-    if (Object.values(results).some((ok) => !ok)) setWrongAttempts((n) => n + 1)
+    if (Object.values(results).some((ok) => !ok)) setWrongOnce(true)
     onValidate(results, answers())
   }
 
@@ -181,8 +211,9 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
         <PuzzleCard puzzle={puzzle} spec={spec} isDark={theme === 'dark'} onEnter={runCheck} />
       </div>
 
-      <div role="status" aria-live="polite" className="empty:hidden px-4 pb-2 text-sm">
-        {status === 'incorrect' && (
+      <div role="status" aria-live="polite" className="px-4 pb-2 empty:pb-0 text-sm">
+        {showHint && <p className="text-slate-700 dark:text-slate-300">{hintMessage}</p>}
+        {status === 'incorrect' && !showHint && (
           <p className="flex items-center gap-2 text-red-700 dark:text-red-300">
             <XCircle className="w-4 h-4" aria-hidden /> Not quite: change the marked blanks and check again.
           </p>
@@ -193,6 +224,7 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
             {exerciseData?.success_message || 'All answers are correct!'} Run the code to see what it does.
           </p>
         )}
+        {showNote && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{HINT_NOTE}</p>}
       </div>
 
       {output && (
@@ -213,6 +245,7 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
       <div className="bg-slate-100 dark:bg-slate-800 p-4 rounded-b-lg border-t flex justify-between items-center">
         <div className="flex gap-2">
           <button
+            ref={checkButton}
             type="button"
             onClick={runCheck}
             disabled={!canCheck}
@@ -230,13 +263,13 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
             <Play className="w-4 h-4" aria-hidden />
             {running ? 'Running…' : 'Run Code'}
           </button>
+          <HintButton puzzle={puzzle} onAnswerShown={() => (focusCheck.current = true)} />
         </div>
         <button
           type="button"
           onClick={() => {
             store.reset()
             setOutput(null)
-            setWrongAttempts(0)
             onRestart()
           }}
           disabled={solved}
@@ -246,15 +279,6 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
           Reset
         </button>
       </div>
-
-      <ProgressiveHintPanel
-        // A fresh panel after Reset, so revealed hints go too.
-        key={startTime}
-        exerciseData={exerciseData}
-        currentAnswers={answers()}
-        startTime={startTime}
-        wrongAttempts={wrongAttempts}
-      />
 
       <AIErrorBoundary>
         <AIFloatingAssistant exerciseContext={exerciseData} studentCode={filledCode()} />

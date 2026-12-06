@@ -6,7 +6,9 @@ import WagtailExercisePage from './WagtailExercisePage'
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: false }) }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }))
 vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
-  default: () => <div data-testid="fill-blank" />,
+  default: ({ hintTarget }: { hintTarget?: unknown }) => (
+    <div data-testid="fill-blank">{JSON.stringify(hintTarget)}</div>
+  ),
 }))
 vi.mock('../components/code-editor/EditableCodePlayground', () => ({
   default: ({ initialCode }: { initialCode: string }) => <div data-testid="playground">{initialCode}</div>,
@@ -41,7 +43,7 @@ describe('WagtailExercisePage', () => {
 
   it('shows a fill-in-the-blank exercise in the blank editor', async () => {
     await show({ exercise_type: 'fill_blank' })
-    expect(screen.getByTestId('fill-blank')).toBeTruthy()
+    expect(screen.getByTestId('fill-blank').textContent).toBe('{"pageId":1,"puzzleKey":""}')
     expect(screen.queryByTestId('playground')).toBeNull()
   })
 

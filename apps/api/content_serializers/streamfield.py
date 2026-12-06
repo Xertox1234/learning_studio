@@ -30,7 +30,7 @@ def serialize_streamfield(stream_value: Any, request: HttpRequest) -> List[Dict[
     for block in stream_value:
         btype = getattr(block, "block_type", None)
         val = getattr(block, "value", None)
-        entry: Dict[str, Any] = {"type": btype, "value": None}
+        entry: Dict[str, Any] = {"type": btype, "value": None, "id": getattr(block, "id", None)}
 
         if btype in {"paragraph", "text"}:
             entry["value"] = sanitize_rich_text(str(val))

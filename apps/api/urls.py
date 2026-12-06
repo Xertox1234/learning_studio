@@ -9,7 +9,7 @@ from rest_framework import permissions
 from rest_framework.routers import DefaultRouter
 
 from . import auth_views
-from .views import code_execution, progress, wagtail
+from .views import code_execution, progress, puzzle_hints, wagtail
 
 # 🔒 SECURITY: Cookie-based JWT authentication (CVE-2024-JWT-003)
 from .views.auth import CookieTokenObtainPairView, CookieTokenRefreshView
@@ -112,6 +112,7 @@ urlpatterns = [
         wagtail.complete_lesson,
         name="complete-lesson",
     ),
+    path("v1/puzzle-hints/", puzzle_hints.record_puzzle_hint, name="puzzle-hints"),
     path(
         "v1/learning/courses/<slug:course_slug>/lessons/<slug:lesson_slug>/exercises/<slug:exercise_slug>/",
         wagtail.exercise_detail,
