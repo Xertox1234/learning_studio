@@ -55,6 +55,16 @@ describe('PuzzleCode', () => {
     expect(field.readOnly).toBe(true)
   })
 
+  it('rings the gap a hint points at until the next edit', () => {
+    const store = new PuzzleStore(greet)
+    render(<PuzzleCode spec={greet} store={store} isDark={false} onEnter={() => {}} />)
+    const field = screen.getByRole('textbox', { name: 'Blank 1 of 1' })
+    act(() => store.setHinted('BLANK_1'))
+    expect(field.classList.contains('pz-hinted')).toBe(true)
+    fireEvent.input(field, { target: { value: 'n' } })
+    expect(field.classList.contains('pz-hinted')).toBe(false)
+  })
+
   it('calls onEnter when Enter is pressed in a field', () => {
     const store = new PuzzleStore(greet)
     let entered = 0

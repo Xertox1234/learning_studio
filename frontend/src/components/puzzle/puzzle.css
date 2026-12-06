@@ -178,6 +178,13 @@
   outline-offset: 1px;
 }
 
+/* The gap a hint points at; cleared by the next change. */
+.pz-field.pz-hinted,
+.pz-slot.pz-hinted {
+  outline: 2px solid var(--pz-ring);
+  outline-offset: 2px;
+}
+
 .pz-field.pz-correct,
 .pz-slot.pz-correct .pz-chip {
   --pz-underline: var(--pz-ok);
