@@ -6,12 +6,13 @@ code execution properly fails when Docker is unavailable (CVE-2024-EXEC-001).
 """
 
 import logging
-from unittest.mock import patch, Mock
-from django.test import TestCase, override_settings
+from unittest.mock import Mock, patch
+
 from django.contrib.auth import get_user_model
-from django.core.checks import run_checks, Error
-from rest_framework.test import APIClient
+from django.core.checks import Error
+from django.test import TestCase, override_settings
 from rest_framework import status
+from rest_framework.test import APIClient
 
 from apps.api.services.code_execution_service import CodeExecutionService, check_docker_availability
 
@@ -148,7 +149,6 @@ print(result)
         When CODE_EXECUTION_REQUIRE_DOCKER=False, should warn administrators.
         """
         # Even if Docker is available, should warn about the setting
-        from django.core.checks import Warning as CheckWarning
 
         warnings = check_docker_availability(app_configs=None)
 
@@ -166,6 +166,7 @@ print(result)
         Verifies there's no chain of fallbacks that could lead to exec().
         """
         import inspect
+
         from apps.api.services import code_execution_service
 
         # Get source code of the module
@@ -256,6 +257,7 @@ class SecurityRegressionTests(TestCase):
         """
         import ast
         import inspect
+
         from apps.api.views import code_execution
 
         tree = ast.parse(inspect.getsource(code_execution))
@@ -279,8 +281,9 @@ class SecurityRegressionTests(TestCase):
         This ensures future developers understand why exec() was removed.
         """
         import inspect
-        from apps.api.views import code_execution
+
         from apps.api.services import code_execution_service
+        from apps.api.views import code_execution
 
         view_source = inspect.getsource(code_execution)
         service_source = inspect.getsource(code_execution_service)

@@ -4,11 +4,12 @@ Performance tracking middleware.
 Tracks response times, cache hits/misses, and database query counts.
 """
 
-import time
 import logging
-from django.db import connection
-from django.core.cache import cache
+import time
+
 from django.conf import settings
+from django.core.cache import cache
+from django.db import connection
 from django.utils.deprecation import MiddlewareMixin
 
 logger = logging.getLogger(__name__)

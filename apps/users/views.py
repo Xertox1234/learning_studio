@@ -1,10 +1,11 @@
-from django.shortcuts import render
-from django.contrib.auth.decorators import login_required
-from django.utils import timezone
-from django.db import models
-from datetime import datetime, timedelta
 import json
+from datetime import timedelta
 from typing import Any
+
+from django.contrib.auth.decorators import login_required
+from django.db import models
+from django.shortcuts import render
+from django.utils import timezone
 
 
 @login_required

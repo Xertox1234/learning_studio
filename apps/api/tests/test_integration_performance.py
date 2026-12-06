@@ -6,10 +6,10 @@ Validates performance fixes including:
 - Wagtail API N+1 prevention
 """
 
+from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
-from django.db import connection
-from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 User = get_user_model()
@@ -33,8 +33,9 @@ class PerformanceIntegrationTest(TestCase):
         Validates fix for #025 - N+1 Query Storm.
         """
         try:
-            from apps.blog.models import BlogPage, HomePage, BlogCategory
             from wagtail.models import Page, Site
+
+            from apps.blog.models import BlogCategory, BlogPage, HomePage
 
             # Create root and home page
             root_page = Page.objects.filter(depth=1).first()
@@ -98,8 +99,9 @@ class PerformanceIntegrationTest(TestCase):
         Validates fix for #025 - N+1 Query Storm.
         """
         try:
-            from apps.blog.models import CoursePage, HomePage
             from wagtail.models import Page, Site
+
+            from apps.blog.models import CoursePage, HomePage
 
             # Create root and home page
             root_page = Page.objects.filter(depth=1).first()

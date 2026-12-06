@@ -2,27 +2,25 @@
 Wagtail page models for Python Learning Studio blog and learning content.
 """
 
-from django.contrib.auth import get_user_model
-from django.core.paginator import Paginator
-from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator
-from django.db import models
-from django.urls import reverse
-from django.utils import timezone
-from django import forms
-import json
 import logging
 
-from wagtail.admin.panels import FieldPanel, MultiFieldPanel, InlinePanel
+from django import forms
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
+from django.core.validators import MaxValueValidator
+from django.db import models
+from django.utils import timezone
+from modelcluster.contrib.taggit import ClusterTaggableManager
+from modelcluster.fields import ParentalKey, ParentalManyToManyField
+from taggit.models import TaggedItemBase
+from wagtail import blocks
+from wagtail.admin.panels import FieldPanel, MultiFieldPanel
 from wagtail.fields import RichTextField, StreamField
-from wagtail.models import Page, Orderable
+from wagtail.images.blocks import ImageChooserBlock
+from wagtail.models import Page
 from wagtail.search import index
 from wagtail.snippets.models import register_snippet
-from wagtail import blocks
-from wagtail.images.blocks import ImageChooserBlock
-from modelcluster.fields import ParentalKey, ParentalManyToManyField
-from modelcluster.contrib.taggit import ClusterTaggableManager
-from taggit.models import TaggedItemBase
 
 User = get_user_model()
 

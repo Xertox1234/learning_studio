@@ -3,8 +3,8 @@ Management command to create the Wagtail CodePlaygroundPage.
 """
 
 from django.core.management.base import BaseCommand
-from wagtail.models import Site
-from apps.blog.models import HomePage, CodePlaygroundPage
+
+from apps.blog.models import CodePlaygroundPage, HomePage
 
 
 class Command(BaseCommand):
@@ -205,10 +205,10 @@ print(message)''',
         self.name = name
         self.grade = grade
         self.courses = []
-    
+
     def add_course(self, course):
         self.courses.append(course)
-    
+
     def get_info(self):
         return f"{self.name} (Grade: {self.grade})"
 
@@ -233,7 +233,7 @@ import io
 
 # Simulate file content
 file_content = """Line 1
-Line 2  
+Line 2
 Line 3"""
 
 # Read lines

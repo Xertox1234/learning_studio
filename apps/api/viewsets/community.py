@@ -3,39 +3,41 @@ Community features ViewSets for discussions, study groups, and collaboration.
 """
 
 from typing import Any, Optional
+
 from django.db.models import Q, QuerySet
-from rest_framework import viewsets, status, permissions
+from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
 
 from apps.learning.models import (
+    CodeReview,
     Discussion,
     DiscussionReply,
-    StudyGroup,
-    StudyGroupPost,
-    PeerReview,
-    CodeReview,
     LearningBuddy,
     LearningSession,
     Notification,
+    PeerReview,
+    StudyGroup,
     StudyGroupMembership,
+    StudyGroupPost,
 )
+
+from ..mixins import RateLimitMixin
+from ..permissions import IsOwnerOrAdmin, IsOwnerOrReadOnly
 from ..serializers import (
-    DiscussionSerializer,
-    DiscussionReplySerializer,
-    StudyGroupSerializer,
-    StudyGroupPostSerializer,
-    PeerReviewSerializer,
     CodeReviewSerializer,
+    DiscussionReplySerializer,
+    DiscussionSerializer,
     LearningBuddySerializer,
     LearningSessionSerializer,
     NotificationSerializer,
+    PeerReviewSerializer,
+    StudyGroupPostSerializer,
+    StudyGroupSerializer,
 )
-from ..permissions import IsOwnerOrReadOnly, IsOwnerOrAdmin
 from ..utils.users import signed_in_user
-from ..mixins import RateLimitMixin
 
 
 class DiscussionViewSet(RateLimitMixin, viewsets.ModelViewSet):

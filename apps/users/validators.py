@@ -20,6 +20,7 @@ Security Features:
 import os
 import uuid
 from pathlib import Path
+
 from django.core.exceptions import ValidationError
 from django.utils.deconstruct import deconstructible
 from PIL import Image
@@ -218,7 +219,7 @@ def validate_image_dimensions(image):
     except Exception as e:
         # If we can't open as image, let validate_image_content handle it
         image.seek(0)
-        raise ValidationError(f"Could not read image dimensions: {str(e)}")
+        raise ValidationError(f"Could not read image dimensions: {str(e)}") from e
 
 
 def validate_image_content(image):
@@ -278,7 +279,7 @@ def validate_image_content(image):
         raise
     except Exception as e:
         # Any other exception means invalid image
-        raise ValidationError(f"Invalid image file: {str(e)}")
+        raise ValidationError(f"Invalid image file: {str(e)}") from e
 
 
 def validate_mime_type(image):
@@ -335,7 +336,7 @@ def validate_mime_type(image):
     except ValidationError:
         # Re-raise our ValidationError
         raise
-    except Exception as e:
+    except Exception:
         # Any other exception in MIME detection
         # Don't fail the upload, but log it
         pass  # Fail gracefully, other validators will catch issues

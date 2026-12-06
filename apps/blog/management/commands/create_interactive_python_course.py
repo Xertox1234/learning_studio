@@ -3,19 +3,19 @@ Management command to create the Interactive Python Fundamentals course
 with all new interactive CodeMirror components.
 """
 
-from django.core.management.base import BaseCommand
+import json
+
 from django.contrib.auth import get_user_model
-from django.utils.text import slugify
+from django.core.management.base import BaseCommand
 from wagtail.models import Page
+
 from apps.blog.models import (
-    LearningIndexPage,
     CoursePage,
+    LearningIndexPage,
+    LearningObjective,
     LessonPage,
     SkillLevel,
-    LearningObjective,
-    BlogCategory,
 )
-import json
 
 User = get_user_model()
 
@@ -34,7 +34,7 @@ class Command(BaseCommand):
                 email="instructor@pythonlearning.studio",
                 password="instructor123",
             )
-            self.stdout.write(self.style.SUCCESS(f"Created instructor user"))
+            self.stdout.write(self.style.SUCCESS("Created instructor user"))
 
         # Ensure skill levels and objectives exist
         self.create_prerequisites()
@@ -65,7 +65,7 @@ class Command(BaseCommand):
         self.create_final_quiz(course)
 
         self.stdout.write(
-            self.style.SUCCESS(f"Interactive Python Fundamentals course created successfully!")
+            self.style.SUCCESS("Interactive Python Fundamentals course created successfully!")
         )
         self.stdout.write(self.style.SUCCESS(f"Course URL: /learning/courses/{course.slug}/"))
 
@@ -124,7 +124,7 @@ class Command(BaseCommand):
             detailed_description="""
             <h2>Welcome to Interactive Python Fundamentals!</h2>
             <p>This comprehensive course introduces you to Python programming through engaging, interactive exercises. You'll learn by doing, with immediate feedback and guidance every step of the way.</p>
-            
+
             <h3>What Makes This Course Special?</h3>
             <ul>
                 <li><strong>Interactive Code Examples:</strong> Run Python code directly in your browser</li>
@@ -133,7 +133,7 @@ class Command(BaseCommand):
                 <li><strong>Progressive Learning:</strong> Each lesson builds on the previous one</li>
                 <li><strong>Immediate Feedback:</strong> Get instant results and AI-powered hints</li>
             </ul>
-            
+
             <h3>Perfect For:</h3>
             <ul>
                 <li>Complete beginners with no programming experience</li>

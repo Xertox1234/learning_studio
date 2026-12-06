@@ -3,23 +3,22 @@ Management command to create sample course data for Python Learning Studio.
 This creates a complete learning environment with courses, lessons, and exercises.
 """
 
+import random
 from typing import Any
 
-from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
-from django.utils.text import slugify
+from django.core.management.base import BaseCommand
+
 from apps.learning.models import (
     Category,
     Course,
-    Lesson,
-    Exercise,
     CourseEnrollment,
-    ProgrammingLanguage,
+    Exercise,
     ExerciseType,
+    Lesson,
+    ProgrammingLanguage,
     TestCase,
 )
-from apps.learning.exercise_models import Submission
-import random
 
 User = get_user_model()
 
@@ -638,11 +637,11 @@ class FileManager:
         self.filename = filename
         self.mode = mode
         self.file = None
-    
+
     def __enter__(self):
         self.file = open(self.filename, self.mode)
         return self.file
-    
+
     def __exit__(self, exc_type, exc_value, traceback):
         if self.file:
             self.file.close()
@@ -869,7 +868,7 @@ def bubble_sort(arr):
 ```python
 def binary_search(arr, target):
     left, right = 0, len(arr) - 1
-    
+
     while left <= right:
         mid = (left + right) // 2
         if arr[mid] == target:
@@ -906,7 +905,7 @@ Consider memory usage as well as time.
         try:
             python_lang = ProgrammingLanguage.objects.get(name="Python")
             coding_type = ExerciseType.objects.get(name="function")
-        except:
+        except Exception:
             self.stdout.write(
                 self.style.WARNING("Python language or Coding Challenge type not found")
             )
@@ -921,7 +920,7 @@ Consider memory usage as well as time.
 Write a function called `fizzbuzz()` that:
 1. Prints numbers from 1 to 100
 2. For multiples of 3, print "Fizz" instead
-3. For multiples of 5, print "Buzz" instead  
+3. For multiples of 5, print "Buzz" instead
 4. For multiples of both 3 and 5, print "FizzBuzz" instead
 
 Example output:
@@ -1097,16 +1096,16 @@ def get_student_average(students, name):
 def get_top_student(students):
     if not students:
         return None
-    
+
     top_student = None
     highest_average = -1
-    
+
     for name in students:
         avg = get_student_average(students, name)
         if avg > highest_average:
             highest_average = avg
             top_student = name
-    
+
     return top_student
 
 # Test your functions
@@ -1197,7 +1196,7 @@ print(f"Top student: {get_top_student(students)}")""",
                 username=f"student{i}",
                 defaults={
                     "email": f"student{i}@example.com",
-                    "first_name": f"Student",
+                    "first_name": "Student",
                     "last_name": f"{i}",
                 },
             )

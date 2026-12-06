@@ -5,14 +5,15 @@ Tests query logging and performance tracking middleware.
 
 import time
 from typing import Any
-from unittest.mock import Mock, patch, MagicMock
-from django.test import TestCase, RequestFactory, override_settings
-from django.http import HttpResponse
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.http import HttpResponse
+from django.test import RequestFactory, TestCase, override_settings
 
-from apps.api.middleware.query_logger import QueryLoggingMiddleware
 from apps.api.middleware.performance import PerformanceTrackingMiddleware
+from apps.api.middleware.query_logger import QueryLoggingMiddleware
 
 User = get_user_model()
 
@@ -73,7 +74,7 @@ class QueryLoggingMiddlewareTests(TestCase):
             {"time": "0.023", "sql": "SELECT * FROM courses WHERE published = true"},
         ]
 
-        result = self.middleware.process_response(request, response)
+        self.middleware.process_response(request, response)
 
         # Should log query information
         self.assertTrue(mock_logger.info.called)

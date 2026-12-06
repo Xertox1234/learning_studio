@@ -8,12 +8,13 @@ Ensures security fixes remain in place across the codebase:
 - CSRF protection
 """
 
-from typing import Any
 import os
 import re
-from django.test import TestCase
+from typing import Any
+
 from django.apps import apps
 from django.db import models
+from django.test import TestCase
 
 
 class SecurityRegressionTest(TestCase):
@@ -29,7 +30,7 @@ class SecurityRegressionTest(TestCase):
         violations = []
         apps_dir = os.path.join(os.path.dirname(__file__), "..", "..")
 
-        for root, dirs, files in os.walk(apps_dir):
+        for root, _dirs, files in os.walk(apps_dir):
             # Skip migrations, __pycache__, tests, and venv
             if "__pycache__" in root or "migrations" in root or "venv" in root or "tests" in root:
                 continue
@@ -64,7 +65,7 @@ class SecurityRegressionTest(TestCase):
         self.assertEqual(
             violations,
             [],
-            f"Found .extra() usage (SQL injection risk) in:\n" + "\n".join(violations),
+            "Found .extra() usage (SQL injection risk) in:\n" + "\n".join(violations),
         )
 
     def test_no_mutable_defaults_in_models(self):
@@ -89,7 +90,7 @@ class SecurityRegressionTest(TestCase):
         self.assertEqual(
             violations,
             [],
-            f"Found mutable defaults (should be callables):\n" + "\n".join(violations),
+            "Found mutable defaults (should be callables):\n" + "\n".join(violations),
         )
 
     def test_jsonfield_uses_callable_defaults(self):
@@ -115,7 +116,7 @@ class SecurityRegressionTest(TestCase):
                                 )
 
         self.assertEqual(
-            violations, [], f"Found JSONField mutable defaults:\n" + "\n".join(violations)
+            violations, [], "Found JSONField mutable defaults:\n" + "\n".join(violations)
         )
 
     def test_no_csrf_exempt_on_authenticated_views(self):
@@ -128,7 +129,7 @@ class SecurityRegressionTest(TestCase):
         violations = []
         apps_dir = os.path.join(os.path.dirname(__file__), "..", "..")
 
-        for root, dirs, files in os.walk(apps_dir):
+        for root, _dirs, files in os.walk(apps_dir):
             if "__pycache__" in root or "migrations" in root or "venv" in root:
                 continue
 
@@ -165,7 +166,7 @@ class SecurityRegressionTest(TestCase):
         # This test catches the common mistake of using it with authentication
         if violations:
             self.fail(
-                f"Found @csrf_exempt on authenticated views:\n"
+                "Found @csrf_exempt on authenticated views:\n"
                 + "\n".join(violations)
                 + "\n\nAuthenticated views should use CSRF protection!"
             )
@@ -177,8 +178,9 @@ class SecurityRegressionTest(TestCase):
         Code execution is high-risk and must be authenticated.
         Fixed in security audit #016.
         """
-        from apps.api.views import code_execution
         import inspect
+
+        from apps.api.views import code_execution
 
         # Get all code execution view functions and classes
         code_exec_items: list[Any] = [
@@ -253,8 +255,9 @@ class SecurityRegressionTest(TestCase):
         Enrollment should use atomic get_or_create to prevent duplicates.
         Fixed in #022.
         """
-        from apps.learning import views
         import inspect
+
+        from apps.learning import views
 
         # Get source code of enroll_course view
         source = inspect.getsource(views.enroll_course)
@@ -285,7 +288,7 @@ class SecurityRegressionTest(TestCase):
 
         violations = []
 
-        for root, dirs, files in os.walk(settings_dir):
+        for root, _dirs, files in os.walk(settings_dir):
             for file in files:
                 if file.endswith(".py") and not file.startswith("__"):
                     filepath = os.path.join(root, file)
@@ -326,7 +329,7 @@ class SecurityRegressionTest(TestCase):
         # This test may have false positives, so we just warn
         if violations:
             # Don't fail test, but log warning
-            print(f"\nWarning: Potential hardcoded secrets:\n" + "\n".join(violations))
+            print("\nWarning: Potential hardcoded secrets:\n" + "\n".join(violations))
 
     def test_sensitive_model_fields_use_set_null(self):
         """

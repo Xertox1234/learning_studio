@@ -10,8 +10,9 @@ Tests complete user lifecycle including:
 
 from typing import Any
 
-from django.test import TransactionTestCase
 from django.contrib.auth import get_user_model
+from django.test import TransactionTestCase
+
 from apps.blog.models import WagtailCourseEnrollment as CourseEnrollment
 
 User = get_user_model()
@@ -24,8 +25,9 @@ class UserLifecycleIntegrationTest(TransactionTestCase):
         """Set up test data."""
         # Import Course model here to avoid circular import issues
         try:
-            from apps.blog.models import CoursePage
             from wagtail.models import Locale, Page, Site
+
+            from apps.blog.models import CoursePage
 
             # A TransactionTestCase flushes every table after each test, and
             # that drops the rows Wagtail's migrations create. Pages need the

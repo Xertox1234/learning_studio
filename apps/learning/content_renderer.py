@@ -3,16 +3,14 @@ Enhanced content rendering system for Python Learning Studio.
 Handles structured content blocks with syntax highlighting and interactive elements.
 """
 
-import re
 import json
-from typing import List, Dict, Any, Optional
+import re
+from typing import Any, Dict, List
+
 from django.utils.safestring import mark_safe
-from django.template.loader import render_to_string
 
 try:
     import markdown
-    from markdown.extensions.codehilite import CodeHiliteExtension
-    from markdown.extensions.fenced_code import FencedCodeExtension
 
     MARKDOWN_AVAILABLE = True
 except ImportError:
@@ -20,8 +18,8 @@ except ImportError:
 
 try:
     from pygments import highlight
-    from pygments.lexers import get_lexer_by_name, guess_lexer
     from pygments.formatters import HtmlFormatter
+    from pygments.lexers import get_lexer_by_name, guess_lexer
     from pygments.util import ClassNotFound
 
     PYGMENTS_AVAILABLE = True
@@ -96,7 +94,8 @@ class ContentBlockRenderer:
                         f'<div class="content-block unknown-type">{content}</div>'
                     )
 
-        return mark_safe("\n".join(rendered_blocks))
+        # Not sanitised: block content is written by staff in the admin.
+        return mark_safe("\n".join(rendered_blocks))  # noqa: S308
 
     def render_text_block(self, block: Dict[str, Any]) -> str:
         """Render a text content block."""
@@ -148,10 +147,10 @@ class ContentBlockRenderer:
         return f'''
         <div class="content-block code-example-block">
             <div class="code-wrapper">
-                <textarea 
-                    id="{block_id}" 
-                    class="code-editor" 
-                    data-language="{language}" 
+                <textarea
+                    id="{block_id}"
+                    class="code-editor"
+                    data-language="{language}"
                     data-readonly="{str(readonly).lower()}"
                     data-line-numbers="{str(show_line_numbers).lower()}"
                     spellcheck="false"
@@ -168,13 +167,11 @@ class ContentBlockRenderer:
         code = block.get("content", "")
         language = block.get("language", "python")
         exercise_type = block.get("exercise_type", "fill_blank")
-        expected_output = block.get("expected_output", "")
         blanks = block.get("blanks", [])
         instructions = block.get("instructions", {})
 
         # Create unique ID for this interactive code block
         import uuid
-        import json
 
         block_id = f"interactive-code-{uuid.uuid4().hex[:8]}"
 
@@ -210,10 +207,10 @@ class ContentBlockRenderer:
             </div>
             {instructions_html}
             <div class="interactive-code-content">
-                <textarea 
-                    id="{block_id}" 
-                    class="interactive-code-editor" 
-                    data-language="{language}" 
+                <textarea
+                    id="{block_id}"
+                    class="interactive-code-editor"
+                    data-language="{language}"
                     data-exercise-type="{exercise_type}"
                     data-readonly="false"
                     data-line-numbers="true"
@@ -429,7 +426,7 @@ class ContentBlockRenderer:
         except ClassNotFound:
             try:
                 lexer = guess_lexer(code)
-            except:
+            except Exception:
                 # Fallback to plain text
                 return f'<pre class="code-block"><code>{code}</code></pre>'
 

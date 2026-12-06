@@ -3,10 +3,11 @@ Tests for cache warming service.
 Tests cache pre-population functionality.
 """
 
-from unittest.mock import Mock, patch, MagicMock
-from django.test import TestCase
+from unittest.mock import Mock, patch
+
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.test import TestCase
 
 from apps.api.cache.warming import CacheWarmer, warmer
 
@@ -251,7 +252,7 @@ class CacheWarmingIntegrationTests(TestCase):
 
     def test_cache_expiration(self):
         """Test that cached data expires after timeout."""
-        from apps.api.cache import CacheKeyBuilder, CacheTimeout
+        from apps.api.cache import CacheKeyBuilder
 
         # Set cache with very short timeout
         key = CacheKeyBuilder.build("test", "expiration")

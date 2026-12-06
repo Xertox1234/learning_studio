@@ -4,22 +4,20 @@ Admin configuration for Learning Management models.
 
 from django.contrib import admin
 from django.utils.html import format_html
-from django.urls import reverse
-from django.utils.safestring import mark_safe
 
+from .exercise_models import Submission, TestCaseResult
 from .models import (
     Category,
     Course,
-    Lesson,
     CourseEnrollment,
-    UserProgress,
+    CourseReview,
+    Exercise,
     LearningPath,
     LearningPathCourse,
-    CourseReview,
+    Lesson,
     StudySession,
-    Exercise,
+    UserProgress,
 )
-from .exercise_models import Submission, TestCaseResult
 
 
 @admin.register(Category)

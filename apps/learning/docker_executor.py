@@ -6,17 +6,16 @@ Provides secure, isolated code execution using Docker containers.
 import json
 import logging
 import re
-import subprocess
 import threading
-import tempfile
 import time
 import uuid
 from pathlib import Path
-from typing import Dict, List, Optional, Any
+from typing import Any, Dict, List, Optional
 
-import docker
 from django.conf import settings
 from django.core.cache import cache
+
+import docker
 
 logger = logging.getLogger(__name__)
 
@@ -172,7 +171,7 @@ class DockerCodeExecutor:
                 security_opt=["no-new-privileges:true"],
                 read_only=True,
                 tmpfs={
-                    "/tmp": "noexec,nosuid,size=100m",
+                    "/tmp": "noexec,nosuid,size=100m",  # noqa: S108  (a mount inside the container)
                     "/app/code": "noexec,nosuid,size=50m",
                     "/app/output": "noexec,nosuid,size=50m",
                 },
@@ -222,7 +221,7 @@ class DockerCodeExecutor:
                 # Container timed out or failed
                 try:
                     container.kill()
-                except:
+                except Exception:
                     pass
 
                 timed_out = "timeout" in str(e).lower() or "timed out" in str(e).lower()
@@ -396,7 +395,7 @@ class CachedCodeExecutor:
             cached_result: Optional[Dict[str, Any]] = cache.get(cache_key)
 
             if cached_result:
-                logger.info(f"Using cached result for code execution")
+                logger.info("Using cached result for code execution")
                 cached_result["from_cache"] = True
                 return cached_result
 
@@ -416,7 +415,7 @@ class CachedCodeExecutor:
         import hashlib
 
         content = code + json.dumps(test_cases or [], sort_keys=True)
-        hash_obj = hashlib.md5(content.encode("utf-8"))
+        hash_obj = hashlib.md5(content.encode("utf-8"), usedforsecurity=False)
         return f"code_execution:{hash_obj.hexdigest()}"
 
 

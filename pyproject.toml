@@ -16,12 +16,26 @@ extend-exclude = ["migrations", "venv", "frontend", "static", "staticfiles", "do
 # pyflakes, import order, bugbear, comprehensions and bandit.
 select = ["E", "W", "F", "I", "B", "C4", "S"]
 # Line length is the formatter's job; what it leaves long is a string or a comment.
-ignore = ["E501"]
+ignore = [
+    "E501",
+    # Best-effort blocks that swallow an error on purpose (cleanup, optional data).
+    "S110",
+    "S112",
+]
 
 [tool.ruff.lint.per-file-ignores]
 # Tests assert, and create users with fixed passwords.
 "**/tests/**" = ["S"]
 "**/tests.py" = ["S"]
 "e2e-tests/**" = ["S"]
-# Settings modules build on each other with star imports.
-"learning_community/settings/*.py" = ["F403", "F405"]
+# Sample data: fixed passwords for demo users, random picks.
+"**/management/commands/*.py" = ["S106", "S311"]
+# Settings modules build on each other with star imports, so a name one
+# imports may be used by the next, and imports sit beside what they configure.
+"learning_community/settings/*.py" = ["F401", "F403", "F405", "E402"]
+# Re-exports the exercise and community models at the bottom of the file.
+"apps/learning/models.py" = ["F401", "E402"]
+# One help_text ends a line with a space, and that text is in a migration.
+"apps/blog/models.py" = ["W291"]
+# Signal imports follow the models they listen to.
+"apps/users/models.py" = ["E402"]

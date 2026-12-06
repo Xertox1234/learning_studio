@@ -6,14 +6,14 @@ on CoursePage, ExercisePage, and StepBasedExercisePage models.
 """
 
 from typing import Any
+
 from django.test import TestCase
-from django.db import connection
+
 from apps.blog.models import (
     CoursePage,
     ExercisePage,
-    StepBasedExercisePage,
-    LearningIndexPage,
     SkillLevel,
+    StepBasedExercisePage,
 )
 from apps.users.models import User
 

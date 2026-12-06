@@ -13,20 +13,21 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django_ratelimit.decorators import ratelimit
-from rest_framework import status, permissions
+from rest_framework import permissions, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.learning.models import Exercise
 from apps.learning.exercise_models import StudentProgress, Submission
+from apps.learning.models import Exercise
 from apps.learning.services import AI_UNAVAILABLE, learning_ai
+
 from ..serializers import (
-    CodeExecutionRequestSerializer,
-    CodeExecutionResponseSerializer,
     AIAssistanceRequestSerializer,
     AIAssistanceResponseSerializer,
+    CodeExecutionRequestSerializer,
+    CodeExecutionResponseSerializer,
 )
 from ..services import CodeExecutionService
 from ..services.code_execution_service import CodeExecutionUnavailable

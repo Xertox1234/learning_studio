@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
-
-from django.conf import settings
-from django.http import HttpRequest
+from typing import Any, Dict, Optional
 
 import bleach
+from django.http import HttpRequest
 
 try:
     from wagtail.images.models import Image

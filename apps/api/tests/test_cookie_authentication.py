@@ -18,12 +18,11 @@ References:
 - OWASP Session Management Cheat Sheet
 """
 
-from django.test import TestCase, Client
-from django.contrib.auth import get_user_model
 from django.conf import settings
-from rest_framework.test import APIClient
+from django.contrib.auth import get_user_model
+from django.test import TestCase
 from rest_framework import status
-import json
+from rest_framework.test import APIClient
 
 User = get_user_model()
 

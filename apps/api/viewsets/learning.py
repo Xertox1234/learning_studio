@@ -3,8 +3,9 @@ Learning management ViewSets for courses, lessons, and progress tracking.
 """
 
 from typing import Any, Optional
-from django.db.models import BooleanField, Q, Count, Exists, OuterRef, Prefetch, QuerySet, Value
-from rest_framework import viewsets, status, permissions
+
+from django.db.models import BooleanField, Count, Exists, OuterRef, Prefetch, Q, QuerySet, Value
+from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -13,23 +14,24 @@ from rest_framework.serializers import BaseSerializer
 from apps.learning.models import (
     Category,
     Course,
-    Lesson,
     CourseEnrollment,
-    UserProgress,
-    LearningPath,
     CourseReview,
+    LearningPath,
+    Lesson,
+    UserProgress,
 )
+
+from ..permissions import IsInstructorOrReadOnly, IsOwnerOrAdmin, IsOwnerOrReadOnly
 from ..serializers import (
     CategorySerializer,
-    CourseSerializer,
-    LessonSerializer,
     CourseEnrollmentSerializer,
-    UserProgressSerializer,
-    LearningPathSerializer,
     CourseReviewSerializer,
+    CourseSerializer,
     ExerciseSerializer,
+    LearningPathSerializer,
+    LessonSerializer,
+    UserProgressSerializer,
 )
-from ..permissions import IsOwnerOrReadOnly, IsInstructorOrReadOnly, IsOwnerOrAdmin
 from ..utils.users import signed_in_user
 
 

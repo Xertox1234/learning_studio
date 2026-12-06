@@ -6,9 +6,10 @@ initial request performance.
 """
 
 import logging
-from typing import Any, List, Callable
-from django.core.cache import cache
+from typing import Any, Callable, List
+
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 
 logger = logging.getLogger(__name__)
 
@@ -80,8 +81,8 @@ class CacheWarmer:
 
     def warm_courses(self):
         """Warm course list caches."""
-        from apps.learning.models import Course
         from apps.api.cache import CacheKeyBuilder, CacheTimeout
+        from apps.learning.models import Course
 
         # Published courses
         courses = Course.objects.filter(is_published=True).select_related("instructor", "category")
@@ -103,8 +104,8 @@ class CacheWarmer:
 
     def warm_categories(self):
         """Warm category caches."""
-        from apps.learning.models import Category
         from apps.api.cache import CacheKeyBuilder, CacheTimeout
+        from apps.learning.models import Category
 
         categories = Category.objects.all().prefetch_related("subcategories")
 
@@ -115,8 +116,8 @@ class CacheWarmer:
 
     def warm_programming_languages(self):
         """Warm programming language caches."""
-        from apps.learning.models import ProgrammingLanguage
         from apps.api.cache import CacheKeyBuilder, CacheTimeout
+        from apps.learning.models import ProgrammingLanguage
 
         languages = ProgrammingLanguage.objects.filter(is_active=True)
 
@@ -171,8 +172,8 @@ class CacheWarmer:
 
     def _warm_user_enrollments(self, user):
         """Warm user enrollments cache."""
-        from apps.learning.models import CourseEnrollment
         from apps.api.cache import CacheKeyBuilder, CacheTimeout
+        from apps.learning.models import CourseEnrollment
 
         enrollments = CourseEnrollment.objects.filter(user=user).select_related(
             "course", "course__instructor"
@@ -183,8 +184,8 @@ class CacheWarmer:
 
     def _warm_user_progress(self, user):
         """Warm user progress cache."""
-        from apps.learning.models import UserProgress
         from apps.api.cache import CacheKeyBuilder, CacheTimeout
+        from apps.learning.models import UserProgress
 
         progress = UserProgress.objects.filter(user=user).select_related("lesson", "lesson__course")
 
@@ -193,8 +194,8 @@ class CacheWarmer:
 
     def _warm_user_submissions(self, user):
         """Warm user submissions cache."""
-        from apps.learning.models import Submission
         from apps.api.cache import CacheKeyBuilder, CacheTimeout
+        from apps.learning.models import Submission
 
         submissions = Submission.objects.filter(user=user).select_related("exercise")[
             :20

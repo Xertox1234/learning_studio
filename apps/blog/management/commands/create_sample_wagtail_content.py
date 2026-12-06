@@ -2,26 +2,26 @@
 Management command to create sample Wagtail content for blog and learning.
 """
 
-from typing import Any
-
-from django.core.management.base import BaseCommand
-from django.contrib.auth import get_user_model
-from django.utils.text import slugify
-from wagtail.models import Page, Site
-from apps.blog.models import (
-    HomePage,
-    BlogIndexPage,
-    BlogPage,
-    BlogCategory,
-    LearningIndexPage,
-    CoursePage,
-    LessonPage,
-    ExercisePage,
-    SkillLevel,
-    LearningObjective,
-)
 import datetime
 import json
+from typing import Any
+
+from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand
+from wagtail.models import Page, Site
+
+from apps.blog.models import (
+    BlogCategory,
+    BlogIndexPage,
+    BlogPage,
+    CoursePage,
+    ExercisePage,
+    HomePage,
+    LearningIndexPage,
+    LearningObjective,
+    LessonPage,
+    SkillLevel,
+)
 
 User = get_user_model()
 
@@ -38,7 +38,7 @@ class Command(BaseCommand):
             user = User.objects.create_superuser(
                 username="admin", email="admin@pythonlearning.studio", password="admin123"
             )
-            self.stdout.write(self.style.SUCCESS(f"Created superuser: admin@pythonlearning.studio"))
+            self.stdout.write(self.style.SUCCESS("Created superuser: admin@pythonlearning.studio"))
 
         # Create blog categories
         self.create_blog_categories()
@@ -239,7 +239,6 @@ class Command(BaseCommand):
 
     def create_blog_posts(self, parent, author):
         """Create sample blog posts."""
-        categories = BlogCategory.objects.all()
 
         blog_posts: list[dict[str, Any]] = [
             {

@@ -3,10 +3,11 @@ Django management command to migrate LessonPage objects to ExercisePage objects.
 This creates simple code-to-run exercises (like the demo) from lesson content.
 """
 
-from django.core.management.base import BaseCommand
-from django.db import transaction
-from apps.blog.models import CoursePage, LessonPage, ExercisePage
 import json
+
+from django.core.management.base import BaseCommand
+
+from apps.blog.models import CoursePage, ExercisePage, LessonPage
 
 
 class Command(BaseCommand):

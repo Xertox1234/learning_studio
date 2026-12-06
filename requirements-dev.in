@@ -8,3 +8,4 @@ mypy
 django-stubs
 djangorestframework-stubs
 pip-tools
+ruff

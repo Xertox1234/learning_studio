@@ -3,18 +3,19 @@ API URL configuration for Python Learning Studio.
 Provides REST API endpoints for all core functionality.
 """
 
-from django.urls import path, include
-from rest_framework.routers import DefaultRouter
-from . import auth_views
+from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 from rest_framework import permissions
+from rest_framework.routers import DefaultRouter
 
-# Import from new modular structure
-from .viewsets import user, learning, exercises, community
-from .views import code_execution, wagtail, progress
+from . import auth_views
+from .views import code_execution, progress, wagtail
 
 # 🔒 SECURITY: Cookie-based JWT authentication (CVE-2024-JWT-003)
-from .views.auth import CookieTokenObtainPairView, CookieTokenRefreshView, LogoutView
+from .views.auth import CookieTokenObtainPairView, CookieTokenRefreshView
+
+# Import from new modular structure
+from .viewsets import community, exercises, learning, user
 
 # API Router for ViewSets
 router = DefaultRouter()

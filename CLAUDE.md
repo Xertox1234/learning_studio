@@ -14,7 +14,7 @@ Size the process to the task. A typo, a doc edit or a config change needs no pla
 
 Review: before calling a change to application code done, run one review pass on the diff with the built-in `/code-review`, fix the findings that are real, and re-run the tests they touch. That is one pass, not a loop; review the fixes again only if they were large. Docs, comments, config and this file need no review. A change to authentication, permissions, code execution or HTML sanitising gets the pass however small it is.
 
-CI runs on pull requests to `main` and on pushes to it (`.github/workflows/backend-ci.yml` and `frontend-ci.yml`): Django system checks, the missing-migration check, `mypy` and the backend tests on PostgreSQL; for `frontend/`, the type-check, ESLint, Vitest and a production build; and a build of both Docker images (`docker-image.yml`), which checks that the React app ends up inside. Run the same checks locally for the code you touch, and report what you ran. One thing CI does not cover: Python lint (`.pre-commit-config.yaml` exists but its hooks are not installed and have never been run over the tree).
+CI runs on pull requests to `main` and on pushes to it (`.github/workflows/backend-ci.yml` and `frontend-ci.yml`): Django system checks, the missing-migration check, `ruff` (lint and formatting), `mypy` and the backend tests on PostgreSQL; for `frontend/`, the type-check, ESLint, Vitest and a production build; and a build of both Docker images (`docker-image.yml`), which checks that the React app ends up inside. Run the same checks locally for the code you touch, and report what you ran.
 
 `manage.py check` and `manage.py test` fail with `security.E002` unless the Docker daemon is running. The tests mock the code executor, so start Docker rather than setting `CODE_EXECUTION_REQUIRE_DOCKER=False`, which makes two tests fail.
 
@@ -29,6 +29,7 @@ DJANGO_SETTINGS_MODULE=learning_community.settings.development .venv/bin/python 
 .venv/bin/python manage.py makemigrations <app>      # always name the app
 .venv/bin/python manage.py migrate
 .venv/bin/mypy apps/ --config-file=mypy.ini
+.venv/bin/ruff check . && .venv/bin/ruff format --check .   # config in pyproject.toml; `ruff format .` rewrites
 scripts/compile-requirements.sh    # after editing requirements.in or requirements-dev.in; never edit the .txt files
 
 # First-time setup

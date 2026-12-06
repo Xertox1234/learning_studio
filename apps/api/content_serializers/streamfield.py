@@ -1,11 +1,11 @@
 from __future__ import annotations
 
+import json
 from typing import Any, Dict, List
 
 from django.http import HttpRequest
 
 from .common import sanitize_rich_text, serialize_image
-import json
 
 
 def _parse_json_maybe(value: Any, default: Any):

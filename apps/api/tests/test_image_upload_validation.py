@@ -18,17 +18,18 @@ Security Focus:
 """
 
 import io
-from django.test import TestCase
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.db import models
 from django.core.files.uploadedfile import SimpleUploadedFile
-from rest_framework.test import APIClient
-from rest_framework import status
+from django.db import models
+from django.test import TestCase
 from PIL import Image
+from rest_framework import status
+from rest_framework.test import APIClient
 
+from apps.learning.models import Category, Course
 from apps.users.models import Achievement, ProgrammingLanguage
-from apps.learning.models import Course, Category
 
 User = get_user_model()
 
@@ -232,7 +233,6 @@ class AvatarUploadTests(ImageUploadTestCase):
 
         # Get user and store old avatar path
         self.user.refresh_from_db()
-        old_avatar_path = self.user.avatar.path if self.user.avatar else None
 
         # Upload second avatar
         avatar2 = self.create_test_image(format="PNG")

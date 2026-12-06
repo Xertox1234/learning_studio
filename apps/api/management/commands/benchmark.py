@@ -5,11 +5,13 @@ Runs performance benchmarks against key API endpoints and database queries.
 """
 
 import time
-from django.core.management.base import BaseCommand
-from django.test.client import Client
+
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.core.management.base import BaseCommand
 from django.db import connection, reset_queries
+from django.test.client import Client
+
 from apps.api.cache.warming import warmer
 
 User = get_user_model()

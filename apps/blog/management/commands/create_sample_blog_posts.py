@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
-from wagtail.models import Page, Site
-from apps.blog.models import BlogPage, BlogIndexPage
-from wagtail.rich_text import RichText
+from wagtail.models import Page
+
+from apps.blog.models import BlogIndexPage, BlogPage
 
 
 class Command(BaseCommand):

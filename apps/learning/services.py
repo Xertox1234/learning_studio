@@ -4,7 +4,8 @@ This module integrates with Wagtail AI to provide programming education assistan
 """
 
 import logging
-from typing import Optional, Dict, Any
+from typing import Dict, Optional
+
 from django.conf import settings
 
 logger = logging.getLogger(__name__)
@@ -139,7 +140,7 @@ class LearningContentAI:
             if not backend:
                 return f"Learning objectives for {course_title}:\n1. Understand core concepts\n2. Apply knowledge practically\n3. Build real-world projects"
 
-            prompt = f"Generate specific, measurable learning objectives for this programming course. Format as a numbered list."
+            prompt = "Generate specific, measurable learning objectives for this programming course. Format as a numbered list."
             context = f"Course: {course_title}\nDescription: {description}"
             response = backend.prompt_with_context(pre_prompt=prompt, context=context)
             return response.text()
@@ -183,7 +184,7 @@ class LearningContentAI:
 
             prompt = f"""Create a complete coding exercise for the concept: {concept}
             Difficulty level: {difficulty}
-            
+
             Please provide:
             1. Exercise title
             2. Clear description
@@ -191,7 +192,7 @@ class LearningContentAI:
             4. Starter code template
             5. Complete solution
             6. Test cases
-            
+
             Format the response as sections with clear headers."""
 
             response = backend.prompt_with_context(
@@ -209,7 +210,7 @@ class LearningContentAI:
                 "instructions": response_text,
                 "starter_code": f"# TODO: Implement {concept}",
                 "solution": response_text,
-                "test_cases": f"# Test cases will be generated separately",
+                "test_cases": "# Test cases will be generated separately",
             }
 
         return self._safe_ai_call(_call)
@@ -245,7 +246,7 @@ class LearningContentAI:
             2. Potential improvements
             3. Learning opportunities
             4. Positive aspects
-            
+
             Be encouraging and educational."""
 
             context = f"Exercise: {exercise_description}\nStudent Code: {code}"
@@ -263,7 +264,7 @@ class LearningContentAI:
                 return f"Learning path for {topic}:\n1. Basic concepts\n2. Practical exercises\n3. Advanced topics\n4. Real-world projects"
 
             prompt = f"""Create a structured learning path for {topic} suitable for a {student_level} level student.
-            
+
             Include:
             1. Prerequisites
             2. Learning objectives
@@ -271,7 +272,7 @@ class LearningContentAI:
             4. Practice exercises
             5. Projects to build
             6. Resources for further learning
-            
+
             Format as a clear, actionable roadmap."""
 
             response = backend.prompt_with_context(
@@ -406,14 +407,14 @@ Difficulty indicators: {", ".join(struggle_indicators) if struggle_indicators el
 Exercise description: {exercise_data.get("description", "N/A")}"""
 
             if code_attempts:
-                context += f"\nRecent code attempts:\n" + "\n---\n".join(code_attempts[-3:])
+                context += "\nRecent code attempts:\n" + "\n---\n".join(code_attempts[-3:])
 
             prompt = """Analyze this student's learning situation and provide supportive, targeted guidance.
 
 Consider:
 1. What specific challenges they might be facing
 2. What concepts they might need to review
-3. Motivational support to keep them engaged  
+3. Motivational support to keep them engaged
 4. Specific next steps or strategies
 5. Whether they should take a different approach
 

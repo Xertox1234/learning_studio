@@ -4,6 +4,7 @@ Template tags for enhanced content rendering in Python Learning Studio.
 
 from django import template
 from django.utils.safestring import mark_safe
+
 from ..content_renderer import content_renderer
 
 register = template.Library()
@@ -40,13 +41,14 @@ def render_lesson_content(lesson):
             import markdown
 
             md = markdown.Markdown(extensions=["fenced_code", "codehilite", "tables"])
-            return mark_safe(md.convert(lesson.content))
+            # Not sanitised here or below: lesson content is written by staff in the admin.
+            return mark_safe(md.convert(lesson.content))  # noqa: S308
         except ImportError:
             # Fallback to plain text with line breaks
-            return mark_safe(lesson.content.replace("\n", "<br>"))
+            return mark_safe(lesson.content.replace("\n", "<br>"))  # noqa: S308
     else:
         # Plain text with line breaks
-        return mark_safe(lesson.content.replace("\n", "<br>"))
+        return mark_safe(lesson.content.replace("\n", "<br>"))  # noqa: S308
 
 
 @register.inclusion_tag("learning/content_blocks/code_example.html", takes_context=True)
@@ -99,14 +101,14 @@ def content_block_css():
     .content-block {
         margin-bottom: 1.5rem;
     }
-    
+
     .lesson-heading {
         position: relative;
         margin-top: 2rem;
         margin-bottom: 1rem;
         color: #e2e8f0;
     }
-    
+
     .heading-anchor {
         position: absolute;
         left: -1.5rem;
@@ -115,29 +117,29 @@ def content_block_css():
         text-decoration: none;
         transition: opacity 0.2s;
     }
-    
+
     .lesson-heading:hover .heading-anchor {
         opacity: 1;
     }
-    
+
     /* Code Example Blocks - Bare Minimum Style with CodeMirror */
     .code-example-block {
         position: relative;
         margin: 1.5rem 0;
     }
-    
+
     .code-wrapper {
         position: relative;
         background: #1e1e1e;
         border-radius: 6px;
         overflow: hidden;
     }
-    
+
     .code-wrapper .cm-editor {
         border: none;
         background: transparent;
     }
-    
+
     .code-wrapper textarea.code-editor {
         width: 100%;
         min-height: 100px;
@@ -151,7 +153,7 @@ def content_block_css():
         resize: none;
         outline: none;
     }
-    
+
     /* Small Copy Button */
     .copy-code-btn {
         position: absolute;
@@ -171,17 +173,17 @@ def content_block_css():
         transition: all 0.2s ease;
         z-index: 10;
     }
-    
+
     .copy-code-btn:hover {
         background: #68d391;
         color: #1a202c;
         border-color: #68d391;
     }
-    
+
     .copy-code-btn i {
         font-size: 12px;
     }
-    
+
     /* Interactive Code Blocks */
     .interactive-code-block {
         background: #1e1e1e;
@@ -191,7 +193,7 @@ def content_block_css():
         margin: 1.5rem 0;
         box-shadow: 0 4px 12px rgba(104, 211, 145, 0.1);
     }
-    
+
     .interactive-code-header {
         background: #2d3748;
         padding: 12px 16px;
@@ -202,17 +204,17 @@ def content_block_css():
         color: #e2e8f0;
         font-size: 0.875rem;
     }
-    
+
     .interactive-code-content {
         position: relative;
         background: #1e1e1e;
     }
-    
+
     .interactive-code-content .cm-editor {
         border: none;
         background: transparent;
     }
-    
+
     .interactive-code-content textarea.interactive-code-editor {
         width: 100%;
         min-height: 120px;
@@ -226,7 +228,7 @@ def content_block_css():
         resize: none;
         outline: none;
     }
-    
+
     .run-code-btn {
         background: #68d391;
         color: #1a202c;
@@ -237,22 +239,22 @@ def content_block_css():
         cursor: pointer;
         transition: all 0.2s ease;
     }
-    
+
     .run-code-btn:hover {
         background: #48bb78;
     }
-    
+
     .run-code-btn i {
         margin-right: 4px;
     }
-    
+
     .expected-output, .code-output {
         background: #2d3748;
         border-top: 1px solid #4a5568;
         padding: 12px 16px;
         color: #cbd5e0;
     }
-    
+
     .expected-output pre, .code-output pre {
         background: #1a202c;
         padding: 8px 12px;
@@ -262,7 +264,7 @@ def content_block_css():
         font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace;
         font-size: 13px;
     }
-    
+
     .fill-blank-input {
         background: #2d3748 !important;
         border: 1px solid #68d391 !important;
@@ -273,7 +275,7 @@ def content_block_css():
         font-size: inherit !important;
         min-width: 60px !important;
     }
-    
+
     .exercise-type {
         background: #68d391;
         color: #1a202c;
@@ -282,14 +284,14 @@ def content_block_css():
         font-size: 0.75rem;
         margin-left: auto;
     }
-    
+
     .expected-output {
         background: #2d3748;
         padding: 16px;
         border-top: 1px solid #4a5568;
         color: #cbd5e0;
     }
-    
+
     .expected-output pre {
         background: #1a202c;
         padding: 12px;
@@ -298,7 +300,7 @@ def content_block_css():
         font-family: monospace;
         margin: 8px 0 0 0;
     }
-    
+
     /* Note Blocks */
     .note-block {
         background: #2d3748;
@@ -308,7 +310,7 @@ def content_block_css():
         padding: 16px;
         margin: 1.5rem 0;
     }
-    
+
     .note-header {
         display: flex;
         align-items: center;
@@ -317,12 +319,12 @@ def content_block_css():
         color: #68d391;
         font-weight: 600;
     }
-    
+
     .note-content {
         color: #cbd5e0;
         line-height: 1.6;
     }
-    
+
     /* Warning Blocks */
     .warning-block {
         background: #2d3748;
@@ -332,7 +334,7 @@ def content_block_css():
         padding: 16px;
         margin: 1.5rem 0;
     }
-    
+
     .warning-header {
         display: flex;
         align-items: center;
@@ -341,12 +343,12 @@ def content_block_css():
         color: #ed8936;
         font-weight: 600;
     }
-    
+
     .warning-content {
         color: #cbd5e0;
         line-height: 1.6;
     }
-    
+
     /* Alert Blocks */
     .alert-block {
         border-radius: 8px;
@@ -354,31 +356,31 @@ def content_block_css():
         margin: 1.5rem 0;
         border: 1px solid;
     }
-    
+
     .alert-info {
         background: #2d3748;
         border-color: #63b3ed;
         border-left: 4px solid #63b3ed;
     }
-    
+
     .alert-success {
         background: #2d3748;
         border-color: #68d391;
         border-left: 4px solid #68d391;
     }
-    
+
     .alert-warning {
         background: #2d3748;
         border-color: #ed8936;
         border-left: 4px solid #ed8936;
     }
-    
+
     .alert-danger {
         background: #2d3748;
         border-color: #fc8181;
         border-left: 4px solid #fc8181;
     }
-    
+
     .alert-header {
         display: flex;
         align-items: center;
@@ -386,17 +388,17 @@ def content_block_css():
         margin-bottom: 8px;
         font-weight: 600;
     }
-    
+
     .alert-info .alert-header { color: #63b3ed; }
     .alert-success .alert-header { color: #68d391; }
     .alert-warning .alert-header { color: #ed8936; }
     .alert-danger .alert-header { color: #fc8181; }
-    
+
     .alert-content {
         color: #cbd5e0;
         line-height: 1.6;
     }
-    
+
     /* Tip Blocks */
     .tip-block {
         background: #2d3748;
@@ -406,7 +408,7 @@ def content_block_css():
         padding: 16px;
         margin: 1.5rem 0;
     }
-    
+
     .tip-header {
         display: flex;
         align-items: center;
@@ -415,12 +417,12 @@ def content_block_css():
         color: #f6e05e;
         font-weight: 600;
     }
-    
+
     .tip-content {
         color: #cbd5e0;
         line-height: 1.6;
     }
-    
+
     /* Quiz Blocks */
     .quiz-block {
         background: #2d3748;
@@ -429,7 +431,7 @@ def content_block_css():
         padding: 16px;
         margin: 1.5rem 0;
     }
-    
+
     .quiz-header {
         display: flex;
         align-items: center;
@@ -438,17 +440,17 @@ def content_block_css():
         color: #9f7aea;
         font-weight: 600;
     }
-    
+
     .quiz-question {
         color: #e2e8f0;
         font-weight: 500;
         margin-bottom: 16px;
     }
-    
+
     .quiz-option {
         margin-bottom: 8px;
     }
-    
+
     .quiz-option label {
         color: #cbd5e0;
         cursor: pointer;
@@ -456,11 +458,11 @@ def content_block_css():
         align-items: center;
         gap: 8px;
     }
-    
+
     .quiz-option input[type="radio"] {
         accent-color: #68d391;
     }
-    
+
     .quiz-explanation {
         background: #1a202c;
         padding: 12px;
@@ -469,88 +471,88 @@ def content_block_css():
         color: #cbd5e0;
         border-left: 4px solid #68d391;
     }
-    
+
     /* Image Blocks */
     .image-block {
         text-align: center;
         margin: 1.5rem 0;
     }
-    
+
     .lesson-image {
         max-width: 100%;
         height: auto;
         border-radius: 8px;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     }
-    
+
     .image-caption {
         margin-top: 8px;
         color: #a0aec0;
         font-style: italic;
         font-size: 0.875rem;
     }
-    
+
     /* Video Blocks */
     .video-block {
         margin: 1.5rem 0;
     }
-    
+
     .video-title {
         color: #e2e8f0;
         margin-bottom: 1rem;
     }
-    
+
     .video-container {
         border-radius: 8px;
         overflow: hidden;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     }
-    
+
     /* List Blocks */
     .list-block {
         margin: 1.5rem 0;
     }
-    
+
     .list-title {
         color: #e2e8f0;
         margin-bottom: 1rem;
     }
-    
+
     .lesson-list {
         color: #cbd5e0;
         line-height: 1.6;
     }
-    
+
     .lesson-list li {
         margin-bottom: 0.5rem;
     }
-    
+
     /* Table Blocks */
     .table-block {
         margin: 1.5rem 0;
     }
-    
+
     .table-title {
         color: #e2e8f0;
         margin-bottom: 1rem;
     }
-    
+
     .lesson-table {
         background: #2d3748;
         color: #cbd5e0;
         border: 1px solid #4a5568;
     }
-    
+
     .lesson-table th {
         background: #4a5568;
         color: #e2e8f0;
         border-color: #718096;
     }
-    
+
     .lesson-table td {
         border-color: #4a5568;
     }
-    
+
     /* Copy Code Button */
     .copy-code-btn {
         background: #4a5568;
@@ -560,13 +562,13 @@ def content_block_css():
         border-radius: 4px;
         transition: all 0.2s ease;
     }
-    
+
     .copy-code-btn:hover {
         background: #68d391;
         border-color: #68d391;
         color: #1a202c;
     }
-    
+
     /* Responsive Design */
     @media (max-width: 768px) {
         .code-block-header {
@@ -574,13 +576,13 @@ def content_block_css():
             align-items: flex-start;
             gap: 8px;
         }
-        
+
         .interactive-code-header {
             flex-direction: column;
             align-items: flex-start;
             gap: 8px;
         }
-        
+
         .exercise-type {
             margin-left: 0;
         }

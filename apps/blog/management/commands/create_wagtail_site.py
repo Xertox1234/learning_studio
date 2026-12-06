@@ -3,13 +3,13 @@ Management command to create initial Wagtail site structure.
 Creates HomePage, BlogIndexPage, and sample content.
 """
 
-from django.core.management.base import BaseCommand
-from django.contrib.auth import get_user_model
-from wagtail.models import Site, Page
-from apps.blog.models import HomePage, BlogIndexPage, BlogCategory, BlogPage
-from wagtail.blocks import StreamValue
-import json
 from datetime import date
+
+from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand
+from wagtail.models import Page, Site
+
+from apps.blog.models import BlogCategory, BlogIndexPage, BlogPage, HomePage
 
 User = get_user_model()
 
@@ -303,6 +303,6 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS(f"Created sample blog post: {sample_post.title}"))
 
         self.stdout.write(self.style.SUCCESS("Wagtail site structure created successfully!"))
-        self.stdout.write(self.style.SUCCESS(f"Homepage URL: http://localhost:8000/"))
-        self.stdout.write(self.style.SUCCESS(f"Blog URL: http://localhost:8000/blog/"))
-        self.stdout.write(self.style.SUCCESS(f"Admin URL: http://localhost:8000/admin/"))
+        self.stdout.write(self.style.SUCCESS("Homepage URL: http://localhost:8000/"))
+        self.stdout.write(self.style.SUCCESS("Blog URL: http://localhost:8000/blog/"))
+        self.stdout.write(self.style.SUCCESS("Admin URL: http://localhost:8000/admin/"))

@@ -7,7 +7,7 @@ from .base import *
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0"]
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0"]  # noqa: S104  (development only)
 
 # Check if we're running tests
 import sys
@@ -43,8 +43,8 @@ else:
 # `learning_studio` on the local server).
 
 # Cache for development (Redis with fallback to local memory)
-import os
 import logging
+import os
 
 logger = logging.getLogger(__name__)
 REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/1")

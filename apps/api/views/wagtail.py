@@ -8,13 +8,12 @@ from typing import Any, Optional
 
 from django.http import Http404
 from django.shortcuts import get_object_or_404
-from rest_framework import status, permissions
+from rest_framework import permissions, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.api.content_serializers.streamfield import serialize_streamfield
-from apps.api.utils import serialize_tags, get_featured_image_url
 from apps.api.utils.users import signed_in_user
 
 logger = logging.getLogger(__name__)
@@ -25,7 +24,7 @@ logger = logging.getLogger(__name__)
 def blog_index(request: Request) -> Response:
     """Get blog posts for React frontend."""
     try:
-        from apps.blog.models import BlogPage, BlogCategory
+        from apps.blog.models import BlogPage
 
         # Get query parameters
         category_slug = request.GET.get("category")
@@ -239,8 +238,9 @@ def blog_post_detail(request: Request, post_slug: str) -> Response:
 def blog_categories(request: Request) -> Response:
     """Get blog categories for React frontend."""
     try:
-        from apps.blog.models import BlogCategory
         from django.db.models import Count, Q
+
+        from apps.blog.models import BlogCategory
 
         # Use annotation to count related blog posts (prevents N+1)
         # Note: Filter matches .live().public() criteria used in blog_index
@@ -279,7 +279,7 @@ def blog_categories(request: Request) -> Response:
 def wagtail_homepage(request: Request) -> Response:
     """Get Wagtail homepage data for React frontend."""
     try:
-        from apps.blog.models import HomePage, BlogPage
+        from apps.blog.models import BlogPage, HomePage
 
         # Get the homepage
         homepage = HomePage.objects.live().first()
@@ -423,7 +423,7 @@ def wagtail_homepage(request: Request) -> Response:
 def learning_index(request: Request) -> Response:
     """Get learning index page with featured courses."""
     try:
-        from apps.blog.models import LearningIndexPage, CoursePage, SkillLevel
+        from apps.blog.models import CoursePage, LearningIndexPage, SkillLevel
 
         # Get the learning index page
         learning_page = LearningIndexPage.objects.live().first()
@@ -523,7 +523,7 @@ def learning_index(request: Request) -> Response:
 def courses_list(request: Request) -> Response:
     """Get list of Wagtail courses with filtering and pagination."""
     try:
-        from apps.blog.models import CoursePage, SkillLevel, BlogCategory
+        from apps.blog.models import CoursePage
 
         # Get query parameters
         skill_level_slug = request.GET.get("skill_level")
@@ -535,7 +535,7 @@ def courses_list(request: Request) -> Response:
         page_size = int(request.GET.get("page_size", 12))
 
         # Start with base queryset with optimized prefetch
-        from django.db.models import Count, IntegerField, Q, OuterRef, Subquery
+        from django.db.models import Count, IntegerField, OuterRef, Subquery
         from django.db.models.functions import Coalesce
         from wagtail.models import Page
 
@@ -778,7 +778,7 @@ def course_detail(request: Request, course_slug: str) -> Response:
 def course_exercises(request: Request, course_slug: str) -> Response:
     """Get exercises for a specific course, including direct children and exercises within lessons."""
     try:
-        from apps.blog.models import CoursePage, ExercisePage, StepBasedExercisePage, LessonPage
+        from apps.blog.models import CoursePage, ExercisePage, LessonPage, StepBasedExercisePage
 
         # Get course (no prefetch needed since we only use basic attributes)
         course = get_object_or_404(CoursePage.objects.live().public(), slug=course_slug)

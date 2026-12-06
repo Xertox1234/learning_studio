@@ -3,7 +3,8 @@ Django management command to create a fill-in-the-blank example lesson matching 
 """
 
 from django.core.management.base import BaseCommand
-from apps.learning.models import Lesson, Course
+
+from apps.learning.models import Course, Lesson
 
 
 class Command(BaseCommand):

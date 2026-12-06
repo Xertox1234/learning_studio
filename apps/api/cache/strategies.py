@@ -12,15 +12,13 @@ Provides decorators and utilities for:
 import functools
 import hashlib
 import json
-from typing import Any, Callable, Optional, Union
-
-from django.core.cache import cache
-from django.conf import settings
-from django.db.models import QuerySet
-from django.http import JsonResponse
-from rest_framework.response import Response
-
 import logging
+from typing import Any, Callable, Optional
+
+from django.conf import settings
+from django.core.cache import cache
+from django.db.models import QuerySet
+from rest_framework.response import Response
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +55,7 @@ class CacheKeyBuilder:
         # Add sorted parameters for consistency
         if params:
             param_str = json.dumps(params, sort_keys=True, default=str)
-            param_hash = hashlib.md5(param_str.encode()).hexdigest()[:8]
+            param_hash = hashlib.md5(param_str.encode(), usedforsecurity=False).hexdigest()[:8]
             key_parts.append(param_hash)
 
         return ":".join(key_parts)
@@ -303,7 +301,7 @@ def invalidate_cache(*patterns: str):
                 logger.info(f"Invalidated {deleted} cache keys matching: {pattern}")
         else:
             # For other backends, clear all (less efficient)
-            logger.warning(f"Cache backend doesn't support pattern deletion, clearing all")
+            logger.warning("Cache backend doesn't support pattern deletion, clearing all")
             cache.clear()
     except Exception as e:
         logger.error(f"Error invalidating cache: {e}")

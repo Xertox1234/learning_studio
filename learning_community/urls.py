@@ -15,15 +15,11 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 
-from django.contrib import admin
-from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from django.contrib import admin
 from django.shortcuts import render
-
-# Legacy Django views - DEPRECATED: Migrating to React SPA
-# Most views disabled, but execute_code_view kept for deprecation message
-from apps.learning.views import execute_code_view
+from django.urls import include, path
 
 # from apps.learning.views import (
 #     home_view, course_list_view, course_detail_view,
@@ -32,6 +28,10 @@ from apps.learning.views import execute_code_view
 # )
 # from apps.users.views import dashboard_view
 from apps.frontend.views import forum_home_view, react_login_view, react_register_view
+
+# Legacy Django views - DEPRECATED: Migrating to React SPA
+# Most views disabled, but execute_code_view kept for deprecation message
+from apps.learning.views import execute_code_view
 
 urlpatterns = [
     # Django Admin (moved to different URL)
@@ -98,7 +98,7 @@ if settings.DEBUG:
 
     # Django Debug Toolbar
     try:
-        import debug_toolbar
+        import debug_toolbar  # noqa: F401  (only to learn whether it is installed)
 
         urlpatterns = [
             path("__debug__/", include("debug_toolbar.urls")),

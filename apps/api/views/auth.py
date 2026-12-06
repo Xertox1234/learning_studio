@@ -17,16 +17,16 @@ References:
 - todos/003-move-jwt-to-httponly-cookies.md
 """
 
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from typing import cast
 
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.api.authentication import JWTCookieAuthentication
 
@@ -159,7 +159,7 @@ class CookieTokenObtainPairView(TokenObtainPairView):
                     }
                     response.data["user"] = user_data
                     response.data["success"] = True
-                except (Exception,):
+                except Exception:
                     pass  # If we can't get user, just return without user data
 
         return super().finalize_response(request, response, *args, **kwargs)

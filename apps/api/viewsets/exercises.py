@@ -3,6 +3,8 @@ Exercise system ViewSets for programming exercises, submissions, and progress tr
 """
 
 from typing import Any, Optional
+
+from django.db import IntegrityError, transaction
 from django.db.models import (
     BooleanField,
     Count,
@@ -15,8 +17,7 @@ from django.db.models import (
     QuerySet,
     Value,
 )
-from django.db import IntegrityError, transaction
-from rest_framework import viewsets, permissions
+from rest_framework import permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
@@ -24,26 +25,27 @@ from rest_framework.response import Response
 from rest_framework.serializers import BaseSerializer
 
 from apps.learning.models import (
-    ProgrammingLanguage,
-    ExerciseType,
     Exercise,
+    ExerciseHint,
+    ExerciseType,
+    ProgrammingLanguage,
+    StudentProgress,
     Submission,
     TestCase,
-    StudentProgress,
-    ExerciseHint,
 )
+
+from ..mixins import RateLimitMixin
+from ..permissions import IsOwnerOrReadOnly
 from ..serializers import (
+    ExerciseHintSerializer,
     ExerciseLanguageSerializer,
-    ExerciseTypeSerializer,
     ExerciseSerializer,
+    ExerciseTypeSerializer,
+    StudentProgressSerializer,
     SubmissionSerializer,
     TestCaseSerializer,
-    StudentProgressSerializer,
-    ExerciseHintSerializer,
 )
-from ..permissions import IsOwnerOrReadOnly
 from ..utils.users import signed_in_user
-from ..mixins import RateLimitMixin
 
 
 class ProgrammingLanguageViewSet(viewsets.ReadOnlyModelViewSet):
@@ -198,7 +200,7 @@ class StudentProgressViewSet(viewsets.ModelViewSet):
         except IntegrityError:
             raise ValidationError(
                 {"exercise_id": "You already have a progress record for this exercise."}
-            )
+            ) from None
 
 
 class ExerciseHintViewSet(viewsets.ReadOnlyModelViewSet):

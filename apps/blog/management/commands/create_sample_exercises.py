@@ -2,19 +2,18 @@
 Management command to create sample exercises for testing the Wagtail exercise system.
 """
 
-from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand
+
 from apps.blog.models import (
+    CoursePage,
+    ExercisePage,
     HomePage,
     LearningIndexPage,
-    CoursePage,
     LessonPage,
-    ExercisePage,
-    StepBasedExercisePage,
     SkillLevel,
-    BlogCategory,
+    StepBasedExercisePage,
 )
-import json
 
 User = get_user_model()
 
@@ -190,10 +189,10 @@ class Command(BaseCommand):
 def calculate_circle_area(radius):
     """
     Calculate the area of a circle given its radius.
-    
+
     Args:
         radius (float): The radius of the circle
-    
+
     Returns:
         float: The area of the circle
     """
@@ -209,10 +208,10 @@ print(f"The area of a circle with radius {radius} is {area}")''',
 def calculate_circle_area(radius):
     """
     Calculate the area of a circle given its radius.
-    
+
     Args:
         radius (float): The radius of the circle
-    
+
     Returns:
         float: The area of the circle
     """

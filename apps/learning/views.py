@@ -2,15 +2,13 @@
 Views for the learning app.
 """
 
-from django.shortcuts import render, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
-from django.utils.decorators import method_decorator
-from django.views import View
 from django.core.paginator import Paginator
-from .models import Course, Category, Exercise, ProgrammingLanguage, Lesson, CourseEnrollment
-import json
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, render
+from django.views.decorators.csrf import csrf_exempt
+
+from .models import Category, Course, CourseEnrollment, Exercise, Lesson, ProgrammingLanguage
 
 
 def course_list_view(request):
@@ -299,7 +297,7 @@ def enroll_course(request, course_id):
                 {"success": False, "error": "Course not found or not published"}, status=404
             )
 
-        except Exception as e:
+        except Exception:
             # Log the error but don't expose internal details
             import logging
 

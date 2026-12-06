@@ -1,8 +1,10 @@
 from typing import Any
+
+from django.db import connection
 from django.test import TestCase
 from django.test.utils import override_settings
-from django.db import connection
 from rest_framework.test import APIRequestFactory, force_authenticate
+
 from apps.api.viewsets.learning import CourseViewSet, LessonViewSet
 from apps.learning.models import Category, Course, CourseEnrollment, Lesson
 from apps.users.models import User

@@ -4,12 +4,13 @@ Template filters for blog content rendering.
 SECURITY NOTE: These filters implement XSS prevention for CVE-2024-XSS-002.
 """
 
-from django import template
+import logging
 from typing import Optional
 
+from django import template
 from django.utils.safestring import SafeString, mark_safe
+
 from apps.blog.sanitization import sanitize_embed_code
-import logging
 
 register = template.Library()
 logger = logging.getLogger(__name__)
@@ -61,7 +62,7 @@ def safe_embed(value: Optional[str]) -> SafeString:
     # sanitize_embed_code() has already removed all XSS vectors via bleach + domain validation.
     # NEVER use mark_safe() on unsanitized user input!
     # This is the critical security fix for CVE-2024-XSS-002
-    return mark_safe(sanitized)
+    return mark_safe(sanitized)  # noqa: S308  (sanitized just above)
 
 
 @register.filter(name="truncate_html")

@@ -5,13 +5,13 @@ SECURITY NOTE: This module implements XSS prevention for CVE-2024-XSS-002.
 User-supplied embed code is sanitized to prevent arbitrary JavaScript execution.
 """
 
+import logging
 from typing import Optional, Tuple
+from urllib.parse import urlparse
 
 import bleach
 from bleach.css_sanitizer import CSSSanitizer
-from urllib.parse import urlparse
 from bs4 import BeautifulSoup
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -192,7 +192,7 @@ def sanitize_embed_code(html: Optional[str]) -> str:
             # Check for obviously dangerous patterns
             dangerous_patterns = ["javascript:", "data:", "file:", "vbscript:"]
             if any(pattern in src.lower() for pattern in dangerous_patterns):
-                logger.error(f"EMBED_BLOCKED: Dangerous protocol detected in URL")
+                logger.error("EMBED_BLOCKED: Dangerous protocol detected in URL")
                 iframe.decompose()
                 iframes_removed += 1
             # If URL seems safe, preserve it but log the error for investigation

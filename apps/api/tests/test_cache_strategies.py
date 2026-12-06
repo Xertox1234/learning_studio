@@ -3,11 +3,11 @@ Tests for cache strategies module.
 Tests cache decorators, key building, and invalidation functions.
 """
 
-import time
-from unittest.mock import Mock, patch, MagicMock
-from django.test import TestCase, RequestFactory
-from django.core.cache import cache
+from unittest.mock import Mock, patch
+
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.test import RequestFactory, TestCase
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -15,12 +15,12 @@ from rest_framework.response import Response
 from apps.api.cache.strategies import (
     CacheKeyBuilder,
     CacheTimeout,
-    cache_response,
-    cache_queryset,
     cache_method,
+    cache_queryset,
+    cache_response,
     invalidate_cache,
-    invalidate_user_cache,
     invalidate_model_cache,
+    invalidate_user_cache,
 )
 
 User = get_user_model()

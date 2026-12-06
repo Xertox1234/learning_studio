@@ -3,20 +3,20 @@ Tests for cache invalidation signals.
 Tests automatic cache invalidation when models change.
 """
 
-from unittest.mock import Mock, patch, MagicMock
-from django.test import TestCase
+from unittest.mock import Mock, patch
+
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.db.models.signals import post_save, post_delete
+from django.test import TestCase
 
 from apps.api.cache.invalidation import (
-    invalidate_course_cache,
-    invalidate_lesson_cache,
-    invalidate_exercise_cache,
-    invalidate_submission_cache,
-    invalidate_enrollment_cache,
-    invalidate_progress_cache,
     invalidate_category_cache,
+    invalidate_course_cache,
+    invalidate_enrollment_cache,
+    invalidate_exercise_cache,
+    invalidate_lesson_cache,
+    invalidate_progress_cache,
+    invalidate_submission_cache,
     invalidate_user_profile_cache,
     setup_cache_invalidation,
 )
@@ -189,7 +189,7 @@ class CacheInvalidationIntegrationTests(TestCase):
     def test_cache_invalidation_does_not_raise_exceptions(self):
         """Test that cache invalidation handles errors gracefully."""
         # Even if cache backend fails, signals should not raise exceptions
-        with patch("apps.api.cache.invalidation.logger") as mock_logger:
+        with patch("apps.api.cache.invalidation.logger"):
             # Create instance that will trigger signals
             user = User.objects.create_user(
                 username="signaltest", email="signal@test.com", password="test123"

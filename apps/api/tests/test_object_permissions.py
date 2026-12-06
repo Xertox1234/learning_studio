@@ -9,8 +9,8 @@ OWASP: API1:2023 - Broken Object Level Authorization (BOLA)
 """
 
 from django.contrib.auth import get_user_model
-from rest_framework.test import APITestCase, APIClient
 from rest_framework import status
+from rest_framework.test import APIClient, APITestCase
 
 from apps.users.models import UserProfile
 

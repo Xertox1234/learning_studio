@@ -4,18 +4,20 @@ User models for Python Learning Studio.
 
 from typing import ClassVar
 
-from django.contrib.auth.models import AbstractUser, UserManager as DjangoUserManager
+from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import UserManager as DjangoUserManager
 from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
+
 from .validators import (
+    SecureAchievementIconUpload,
     SecureAvatarUpload,
     SecureIconUpload,
-    SecureAchievementIconUpload,
-    validate_image_file_size,
-    validate_image_dimensions,
     validate_image_content,
+    validate_image_dimensions,
+    validate_image_file_size,
     validate_mime_type,
 )
 
@@ -203,7 +205,6 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         - Avatar: deleted
         - Learning preferences: cleared
         """
-        import uuid
 
         # Generate unique anonymous email (prevents unique constraint violations)
         self.email = f"deleted_user_{self.pk}@deleted.local"

@@ -6,8 +6,10 @@ to prevent XSS attacks while allowing legitimate embeds.
 """
 
 import logging
+
 from django.test import TestCase
-from apps.blog.sanitization import sanitize_embed_code, is_embed_safe, ALLOWED_IFRAME_DOMAINS
+
+from apps.blog.sanitization import ALLOWED_IFRAME_DOMAINS, is_embed_safe, sanitize_embed_code
 
 logger = logging.getLogger(__name__)
 

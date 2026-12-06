@@ -10,16 +10,17 @@ import time
 import unittest
 import uuid
 from io import StringIO
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import TestCase, TransactionTestCase
-from django.contrib.auth import get_user_model
+from django.test import TestCase
 from django.urls import reverse
-from rest_framework.test import APITestCase
 from rest_framework import status
+from rest_framework.test import APITestCase
 
-from apps.learning.docker_executor import DockerCodeExecutor, CachedCodeExecutor, get_code_executor
+from apps.learning.docker_executor import CachedCodeExecutor, DockerCodeExecutor, get_code_executor
 
 User = get_user_model()
 

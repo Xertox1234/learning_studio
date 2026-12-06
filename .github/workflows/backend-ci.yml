@@ -78,6 +78,11 @@ jobs:
       - name: Check for missing migrations
         run: python manage.py makemigrations --check --dry-run
 
+      - name: Lint and check formatting with ruff
+        run: |
+          python -m ruff check .
+          python -m ruff format --check .
+
       - name: Type-check with mypy
         run: python -m mypy apps/ --config-file=mypy.ini
 
@@ -86,8 +91,6 @@ jobs:
         run: python manage.py test --noinput
 
       # Not run here yet:
-      # - Python lint: black, isort, flake8 and bandit are configured in
-      #   .pre-commit-config.yaml but have never been run over the tree.
       # - A check that the requirements locks match their .in files:
       #   scripts/compile-requirements.sh constrains to a plant_id_community
       #   checkout next to this one, which CI does not have.

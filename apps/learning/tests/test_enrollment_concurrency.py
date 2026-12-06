@@ -6,10 +6,12 @@ Related: Todo #022 - Fix Enrollment Race Condition
 """
 
 import threading
-from django.test import TransactionTestCase, override_settings
+
 from django.contrib.auth import get_user_model
+from django.test import TransactionTestCase, override_settings
+
+from apps.learning.models import Category, Course, CourseEnrollment
 from apps.learning.tests.concurrency_utils import db_thread
-from apps.learning.models import Course, CourseEnrollment, Category
 
 User = get_user_model()
 

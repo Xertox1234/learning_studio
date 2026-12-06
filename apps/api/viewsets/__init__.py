@@ -2,36 +2,36 @@
 ViewSet modules for REST API.
 """
 
-from .user import UserViewSet, UserProfileViewSet
-from .learning import (
-    CategoryViewSet,
-    CourseViewSet,
-    LessonViewSet,
-    CourseEnrollmentViewSet,
-    UserProgressViewSet,
-    LearningPathViewSet,
-    CourseReviewViewSet,
-)
-from .exercises import (
-    ProgrammingLanguageViewSet,
-    ExerciseTypeViewSet,
-    ExerciseViewSet,
-    SubmissionViewSet,
-    TestCaseViewSet,
-    StudentProgressViewSet,
-    ExerciseHintViewSet,
-)
 from .community import (
-    DiscussionViewSet,
-    DiscussionReplyViewSet,
-    StudyGroupViewSet,
-    StudyGroupPostViewSet,
-    PeerReviewViewSet,
     CodeReviewViewSet,
+    DiscussionReplyViewSet,
+    DiscussionViewSet,
     LearningBuddyViewSet,
     LearningSessionViewSet,
     NotificationViewSet,
+    PeerReviewViewSet,
+    StudyGroupPostViewSet,
+    StudyGroupViewSet,
 )
+from .exercises import (
+    ExerciseHintViewSet,
+    ExerciseTypeViewSet,
+    ExerciseViewSet,
+    ProgrammingLanguageViewSet,
+    StudentProgressViewSet,
+    SubmissionViewSet,
+    TestCaseViewSet,
+)
+from .learning import (
+    CategoryViewSet,
+    CourseEnrollmentViewSet,
+    CourseReviewViewSet,
+    CourseViewSet,
+    LearningPathViewSet,
+    LessonViewSet,
+    UserProgressViewSet,
+)
+from .user import UserProfileViewSet, UserViewSet
 
 __all__ = [
     # User ViewSets

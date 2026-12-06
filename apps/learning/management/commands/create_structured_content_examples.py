@@ -3,7 +3,8 @@ Django management command to create example structured content for lessons.
 """
 
 from django.core.management.base import BaseCommand
-from apps.learning.models import Lesson, Course, Category
+
+from apps.learning.models import Category, Course, Lesson
 
 
 class Command(BaseCommand):

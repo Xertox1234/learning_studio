@@ -5,10 +5,9 @@ These tests verify that our API endpoints use prefetch_related and select_relate
 appropriately to avoid N+1 query problems.
 """
 
-from datetime import datetime
-from django.test import TestCase, override_settings
-from django.db import connection, reset_queries
 from django.contrib.auth import get_user_model
+from django.db import connection, reset_queries
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -30,15 +29,16 @@ class QueryPerformanceTests(TestCase):
 
         # Import models here to avoid import errors during test discovery
         try:
+            from wagtail.models import Page, Site
+
             from apps.blog.models import (
-                BlogPage,
                 BlogCategory,
-                HomePage,
+                BlogPage,
                 CoursePage,
                 ExercisePage,
+                HomePage,
                 SkillLevel,
             )
-            from wagtail.models import Page, Site
 
             # Create a root page and site if they don't exist
             root_page = Page.objects.filter(depth=1).first()

@@ -17,7 +17,6 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
-from rest_framework.response import Response
 from rest_framework.settings import api_settings
 from rest_framework.test import APIClient
 from wagtail_forum.api import urls as package_urls
@@ -277,14 +276,12 @@ class GuestReadingWiringTests(TestCase):
         """They are opened with a read-only permission; a write handler on one
         of them would need its own look."""
         for pattern in api_urls.urlpatterns:
-            view_class = getattr(pattern.callback, "view_class")
+            view_class = pattern.callback.view_class  # type: ignore[attr-defined]
             if view_class.__name__ in api_urls.GUEST_READABLE_VIEWS:
                 with self.subTest(view=view_class.__name__):
                     names = [
                         klass.__name__
-                        for klass in getattr(pattern.callback, "view_initkwargs")[
-                            "permission_classes"
-                        ]
+                        for klass in pattern.callback.view_initkwargs["permission_classes"]  # type: ignore[attr-defined]
                     ]
                     self.assertEqual(names, ["IsAuthenticatedOrReadOnly"])
                     for method in ("post", "put", "patch", "delete"):
@@ -294,7 +291,7 @@ class GuestReadingWiringTests(TestCase):
                         )
 
     def test_project_default_permission_is_unchanged(self) -> None:
-        names = [getattr(klass, "__name__") for klass in api_settings.DEFAULT_PERMISSION_CLASSES]
+        names = [klass.__name__ for klass in api_settings.DEFAULT_PERMISSION_CLASSES]  # type: ignore[union-attr]
         self.assertEqual(names, ["IsAuthenticated"])
 
     def test_every_route_keeps_its_name_and_namespace(self) -> None:

@@ -5,11 +5,10 @@ This test suite ensures that mutable default anti-patterns are not present
 in the codebase, preventing data corruption bugs.
 """
 
-from django.test import TestCase
 from django.apps import apps
+from django.test import TestCase
 
 from apps.learning.models import Lesson
-from apps.users.models import User
 
 
 class MutableDefaultTests(TestCase):
@@ -132,7 +131,6 @@ class DataIntegrityDocumentationTests(TestCase):
         #                                          literal (shared object)
 
         # Verify our models use the correct pattern
-        from apps.learning.models import Lesson
 
         field = Lesson._meta.get_field("structured_content")
 

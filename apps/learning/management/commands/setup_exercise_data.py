@@ -3,7 +3,8 @@ Management command to populate the database with initial exercise data.
 """
 
 from django.core.management.base import BaseCommand
-from apps.learning.models import ProgrammingLanguage, ExerciseType
+
+from apps.learning.models import ExerciseType, ProgrammingLanguage
 
 
 class Command(BaseCommand):

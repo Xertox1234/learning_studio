@@ -3,10 +3,12 @@ Django management command to migrate lesson-based courses to exercise-based cour
 Converts LessonPage instances to StepBasedExercisePage instances while preserving content.
 """
 
+import json
+
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from apps.blog.models import CoursePage, LessonPage, StepBasedExercisePage, ExercisePage
-import json
+
+from apps.blog.models import CoursePage, ExercisePage, LessonPage, StepBasedExercisePage
 
 
 class Command(BaseCommand):
@@ -131,7 +133,7 @@ class Command(BaseCommand):
                 # Unpublish the old lesson (keep for reference)
                 lesson.unpublish()
                 self.stdout.write(
-                    self.style.WARNING(f"    ⚠️  Unpublished old lesson (kept for reference)")
+                    self.style.WARNING("    ⚠️  Unpublished old lesson (kept for reference)")
                 )
             else:
                 self.stdout.write(

@@ -3,9 +3,10 @@ Unified code execution service for handling all code execution logic.
 """
 
 import logging
-from typing import Dict, List, Any, Optional
+from typing import Any, Dict, List, Optional
+
 from django.conf import settings
-from django.core.checks import CheckMessage, register, Warning, Error
+from django.core.checks import CheckMessage, Error, Warning, register
 
 from apps.learning.docker_executor import get_code_executor
 from apps.learning.exercise_models import PASSING_SCORE

@@ -4,11 +4,12 @@ Tests benchmark and warm_cache commands.
 """
 
 import io
-from unittest.mock import Mock, patch, MagicMock, call
-from django.test import TestCase
-from django.core.management import call_command
-from django.core.cache import cache
+from unittest.mock import Mock, patch
+
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.core.management import call_command
+from django.test import TestCase
 
 User = get_user_model()
 
@@ -446,8 +447,8 @@ class CommandIntegrationTests(TestCase):
 
     def test_commands_help_text(self):
         """Test that commands have help text."""
-        from apps.api.management.commands.warm_cache import Command as WarmCacheCommand
         from apps.api.management.commands.benchmark import Command as BenchmarkCommand
+        from apps.api.management.commands.warm_cache import Command as WarmCacheCommand
 
         self.assertIn("warm", WarmCacheCommand.help.lower())
         self.assertIn("benchmark", BenchmarkCommand.help.lower())

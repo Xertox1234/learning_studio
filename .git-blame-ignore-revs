@@ -1,0 +1,3 @@
+# Commits that only reformat code; `git blame --ignore-revs-file .git-blame-ignore-revs` skips them.
+# Format the Python tree with ruff format
+4f902e1f421c677af527cc4752804bb1dc7cea79

@@ -12,10 +12,12 @@ This integration test verifies the fix works end-to-end with:
 """
 
 import threading
-from django.test import TransactionTestCase, override_settings, Client
+
 from django.contrib.auth import get_user_model
+from django.test import Client, TransactionTestCase, override_settings
+
+from apps.learning.models import Category, Course, CourseEnrollment
 from apps.learning.tests.concurrency_utils import db_thread
-from apps.learning.models import Course, CourseEnrollment, Category
 
 User = get_user_model()
 
@@ -304,7 +306,7 @@ class ConcurrentEnrollmentIntegrationTest(TransactionTestCase):
 
         client = Client()
         client.force_login(user)
-        response = client.post(f"/learning/courses/999999/enroll/")
+        response = client.post("/learning/courses/999999/enroll/")
 
         # Verify: Request failed
         self.assertEqual(response.status_code, 404)

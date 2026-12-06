@@ -3,20 +3,22 @@ User-related ViewSets for managing user profiles and authentication.
 """
 
 from typing import Any, Dict
+
 from django.contrib.auth import get_user_model
 from django.db.models import QuerySet
-from rest_framework import viewsets, status, permissions
+from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.serializers import BaseSerializer
 
 from apps.users.models import UserProfile
-from ..serializers import UserSerializer, UserProfileSerializer
-from ..permissions import IsOwnerOrReadOnly, IsOwnerOrAdmin
-from ..utils.users import signed_in_user
+
+from ..permissions import IsOwnerOrAdmin
+from ..serializers import UserProfileSerializer, UserSerializer
 from ..throttle import FileUploadThrottle
+from ..utils.users import signed_in_user
 
 User = get_user_model()
 

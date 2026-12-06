@@ -3,17 +3,19 @@ Learning management models for Python Learning Studio.
 These models handle courses, lessons, progress tracking, and AI-enhanced content.
 """
 
+import json
+
 from django.contrib.auth import get_user_model
-from django.core.validators import MinValueValidator, MaxValueValidator, FileExtensionValidator
+from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
-import json
+
 from apps.users.validators import (
     SecureCourseImageUpload,
     validate_course_image_file_size,
-    validate_image_dimensions,
     validate_image_content,
+    validate_image_dimensions,
     validate_mime_type,
 )
 
@@ -257,7 +259,7 @@ class Course(models.Model):
         try:
             enrollment = self.enrollments.get(user=user)
             return enrollment.progress_percentage
-        except:
+        except Exception:
             return None
 
     def is_user_enrolled(self, user):
@@ -733,31 +735,30 @@ class StudySession(models.Model):
 
 
 # Import exercise models
-from .exercise_models import (
-    ProgrammingLanguage,
-    ExerciseType,
-    Exercise,
-    TestCase,
-    Submission,
-    TestCaseResult,
-    CodeExecutionSession,
-    StudentProgress,
-    ExerciseHint,
-    HintUsage,
-)
-
 # Import community models
 from .community_models import (
+    CodeReview,
     Discussion,
     DiscussionReply,
+    LearningBuddy,
+    LearningSession,
+    Notification,
+    PeerReview,
+    ReviewAssignment,
     StudyGroup,
     StudyGroupMembership,
     StudyGroupPost,
-    PeerReview,
-    ReviewAssignment,
-    CodeReview,
-    LearningBuddy,
-    LearningSession,
     UserInteraction,
-    Notification,
+)
+from .exercise_models import (
+    CodeExecutionSession,
+    Exercise,
+    ExerciseHint,
+    ExerciseType,
+    HintUsage,
+    ProgrammingLanguage,
+    StudentProgress,
+    Submission,
+    TestCase,
+    TestCaseResult,
 )

@@ -5,11 +5,13 @@ Tests soft delete, anonymization, restoration, and manager filtering.
 Related: Todo #024 - Implement Soft Delete Infrastructure
 """
 
-from django.test import TestCase, TransactionTestCase
-from django.contrib.auth import get_user_model
-from apps.learning.tests.concurrency_utils import db_thread
-from django.utils import timezone
 from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase, TransactionTestCase
+from django.utils import timezone
+
+from apps.learning.tests.concurrency_utils import db_thread
 
 User = get_user_model()
 
@@ -82,9 +84,10 @@ class SoftDeleteBasicTests(TestCase):
 
     def test_soft_delete_deletes_avatar(self):
         """Soft delete should delete avatar file."""
+        import io
+
         from django.core.files.uploadedfile import SimpleUploadedFile
         from PIL import Image
-        import io
 
         # Create test image
         image = Image.new("RGB", (100, 100), color="red")
@@ -97,7 +100,6 @@ class SoftDeleteBasicTests(TestCase):
         )
         self.user.save()
 
-        avatar_path = self.user.avatar.path
         self.assertTrue(self.user.avatar)
 
         # Soft delete
@@ -163,7 +165,6 @@ class UserManagerFilteringTests(TestCase):
 
     def test_get_raises_does_not_exist_for_deleted_users(self):
         """User.objects.get() should raise DoesNotExist for deleted users."""
-        from django.contrib.auth.models import User as DjangoUser
 
         with self.assertRaises(User.DoesNotExist):
             User.objects.get(username="deleted")
@@ -257,9 +258,10 @@ class HardDeleteTests(TestCase):
 
     def test_hard_delete_removes_avatar_file(self):
         """hard_delete() should delete avatar file from filesystem."""
+        import io
+
         from django.core.files.uploadedfile import SimpleUploadedFile
         from PIL import Image
-        import io
 
         # Create test image
         image = Image.new("RGB", (100, 100), color="red")
@@ -339,8 +341,8 @@ class SoftDeleteIndexPerformanceTests(TestCase):
 
     def test_is_deleted_index_used(self):
         """Verify is_deleted index is used in queries."""
-        from django.test.utils import CaptureQueriesContext
         from django.db import connection
+        from django.test.utils import CaptureQueriesContext
 
         # Create active and deleted users
         for i in range(10):
@@ -368,8 +370,8 @@ class SoftDeleteIndexPerformanceTests(TestCase):
 
     def test_deleted_at_composite_index_used(self):
         """Verify composite (is_deleted, deleted_at) index is used."""
-        from django.test.utils import CaptureQueriesContext
         from django.db import connection
+        from django.test.utils import CaptureQueriesContext
 
         # Create deleted users with different deletion times
         base_time = timezone.now()
@@ -483,7 +485,6 @@ class SoftDeleteGDPRComplianceTests(TestCase):
         )
 
         original_email = user.email
-        original_name = f"{user.first_name} {user.last_name}"
 
         user.soft_delete()
         user.refresh_from_db()

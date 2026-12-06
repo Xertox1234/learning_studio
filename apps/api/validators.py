@@ -6,8 +6,9 @@ security checks across all endpoints.
 """
 
 from pathlib import Path
-from rest_framework import serializers
+
 from PIL import Image
+from rest_framework import serializers
 
 
 class ImageUploadValidator:
@@ -207,4 +208,6 @@ class ImageUploadValidator:
         except Exception as e:
             if isinstance(e, serializers.ValidationError):
                 raise
-            raise serializers.ValidationError(f"{self.field_name}: Invalid image file: {str(e)}")
+            raise serializers.ValidationError(
+                f"{self.field_name}: Invalid image file: {str(e)}"
+            ) from e

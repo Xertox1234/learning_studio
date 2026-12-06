@@ -2,20 +2,18 @@
 Authentication views for the React frontend API.
 """
 
+import json
+import logging
+import time
+
+from django.conf import settings
+from django.contrib.auth import authenticate, get_user_model
+from django_ratelimit.decorators import ratelimit
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
-from django.contrib.auth import authenticate, get_user_model
-from django.conf import settings
-from django_ratelimit.decorators import ratelimit
-from django_ratelimit.exceptions import Ratelimited
-from apps.users.models import UserProfile
-from apps.users.serializers import UserSerializer, UserProfileSerializer
-import json
-import time
-import logging
 
 logger = logging.getLogger(__name__)
 
