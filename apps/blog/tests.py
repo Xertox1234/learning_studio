@@ -6,8 +6,9 @@ from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.urls import reverse
 from wagtail.models import Page
-from wagtail.test.utils.form_data import nested_form_data, rich_text, streamfield
+from wagtail.test.utils.form_data import inline_formset, nested_form_data, rich_text, streamfield
 
 from apps.blog.models import CoursePage, LessonPage, SkillLevel
 
@@ -85,3 +86,46 @@ class FinalQuizRuleTests(TestCase):
     def test_a_draft_may_leave_the_quiz_for_later(self) -> None:
         form = self.form([TEXT], draft=True)
         self.assertTrue(form.is_valid(), form.errors)
+
+
+class FinalQuizRuleInAdminTests(TestCase):
+    """The rule as an author meets it: the admin's Publish and Save draft buttons."""
+
+    def setUp(self) -> None:
+        root = Page.objects.filter(depth=1).first() or Page.add_root(title='Root', slug='root')
+        editor = User.objects.create_superuser(username='editor', email='editor@example.com', password='testpass123')
+        skill = SkillLevel.objects.create(name='Beginner', slug='beginner-admin-quiz', order=1)
+        self.course = root.add_child(instance=CoursePage(
+            title='Course', slug='course', course_code='C1', short_description='s',
+            detailed_description='d', difficulty_level='beginner', estimated_duration=1,
+            is_free=True, instructor=editor, skill_level=skill, live=True,
+        ))
+        self.client.force_login(editor)
+
+    def add(self, content: list[tuple[str, Any]], action: str) -> Any:
+        data = nested_form_data({
+            'title': 'Loops', 'slug': 'loops', 'lesson_number': '1',
+            'estimated_duration': '5 minutes', 'intro': rich_text('<p>Intro</p>'),
+            'lesson_objectives': streamfield([]), 'lesson_prerequisites': rich_text(''),
+            'content': streamfield(content), 'resources': streamfield([]),
+            'comments': inline_formset([]),
+        })
+        data[action] = action
+        url = reverse('wagtailadmin_pages:add', args=('blog', 'lessonpage', self.course.id))
+        return self.client.post(url, data)
+
+    def test_publish_is_refused_with_the_message(self) -> None:
+        response = self.add([TEXT], 'action-publish')
+        self.assertEqual(response.status_code, 200)   # the form again, not a redirect
+        self.assertContains(response, FINAL_QUIZ_ERROR)
+        self.assertFalse(LessonPage.objects.filter(slug='loops').exists())
+
+    def test_saving_a_draft_without_the_quiz_works(self) -> None:
+        response = self.add([TEXT], 'action-save-draft')
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(LessonPage.objects.get(slug='loops').live)
+
+    def test_publishing_with_a_final_quiz_works(self) -> None:
+        response = self.add([TEXT, QUIZ], 'action-publish')
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(LessonPage.objects.get(slug='loops').live)
