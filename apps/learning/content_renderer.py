@@ -94,7 +94,9 @@ class ContentBlockRenderer:
                         f'<div class="content-block unknown-type">{content}</div>'
                     )
 
-        # Not sanitised: block content is written by staff in the admin.
+        # Not sanitised. Instructors write this content (admin, or the lessons
+        # API), and only templates/learning/lesson_detail.html renders it, whose
+        # route is switched off. Sanitise before that page comes back.
         return mark_safe("\n".join(rendered_blocks))  # noqa: S308
 
     def render_text_block(self, block: Dict[str, Any]) -> str:

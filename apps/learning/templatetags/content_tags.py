@@ -41,7 +41,8 @@ def render_lesson_content(lesson):
             import markdown
 
             md = markdown.Markdown(extensions=["fenced_code", "codehilite", "tables"])
-            # Not sanitised here or below: lesson content is written by staff in the admin.
+            # Not sanitised here or below; see render_content_blocks in
+            # content_renderer.py for who writes this and where it is shown.
             return mark_safe(md.convert(lesson.content))  # noqa: S308
         except ImportError:
             # Fallback to plain text with line breaks
