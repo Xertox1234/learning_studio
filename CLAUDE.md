@@ -16,7 +16,7 @@ Review: before calling a change to application code done, run one review pass on
 
 CI runs on pull requests to `main` and on pushes to it (`.github/workflows/backend-ci.yml` and `frontend-ci.yml`): Django system checks, the missing-migration check, `mypy`, the backend tests on PostgreSQL and the hooks in `.pre-commit-config.yaml` (isort, black, flake8, bandit and file checks) over every file; for `frontend/`, the type-check, ESLint, Vitest and a production build; and a build of both Docker images (`docker-image.yml`), which checks that the React app ends up inside. Run the same checks locally for the code you touch, and report what you ran; for lint that is `pre-commit run --all-files`, twice, because isort and black fix files on the first run.
 
-`manage.py check` and `manage.py test` fail with `security.E002` unless the Docker daemon is running. The tests mock the code executor, so start Docker rather than setting `CODE_EXECUTION_REQUIRE_DOCKER=False`, which makes two tests fail.
+`manage.py check` and `manage.py test` fail with `security.E002` unless the Docker daemon is running. The tests mock the code executor, so start Docker rather than setting `CODE_EXECUTION_REQUIRE_DOCKER=False`, which makes two tests fail. In a Claude Code session the sandbox must also be allowed to reach Docker: add the Docker socket (`~/.docker/run/docker.sock` for Docker Desktop, written as a full path) to `sandbox.network.allowUnixSockets` in your own `~/.claude/settings.json`. Without it the same check fails and "Run" answers 503.
 
 ## Commands
 
