@@ -538,17 +538,29 @@ WAGTAIL_AI = {
 # Django Channels Configuration for Real-time Updates
 ASGI_APPLICATION = "learning_community.asgi.application"
 
-# Channel Layers (Redis backend for production, in-memory for development)
+
+def channel_layer_hosts(redis_url: str, host: str, port: int) -> list[str | tuple[str, int]]:
+    """The Redis server for the channel layer.
+
+    REDIS_URL wins when set: production sets only that one, with the password
+    in it, for the cache. REDIS_HOST and REDIS_PORT are the older fallback.
+    """
+    if redis_url:
+        return [redis_url]
+    return [(host, port)]
+
+
+# Channel Layers (Redis). Nothing sends on it yet: there are no websocket
+# consumers, and production serves WSGI.
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {
-            "hosts": [
-                (
-                    config("REDIS_HOST", default="127.0.0.1"),
-                    config("REDIS_PORT", default=6379, cast=int),
-                )
-            ],
+            "hosts": channel_layer_hosts(
+                config("REDIS_URL", default=""),
+                config("REDIS_HOST", default="127.0.0.1"),
+                config("REDIS_PORT", default=6379, cast=int),
+            ),
             "capacity": 1500,  # Maximum messages to store
             "expiry": 60,  # Message expiry in seconds
         },
