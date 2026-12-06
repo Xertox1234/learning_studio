@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TutorAvatar from './TutorAvatar'
+import { resetWebGLProbe } from './webglProbe'
 
 // jsdom has no WebGL, so the live robot is replaced by a stand-in that
 // records what it was given.
@@ -12,10 +13,17 @@ vi.mock('./TutorAvatarCanvas', () => ({
   },
 }))
 
+const motionQuery = { matches: false, onChange: () => {} }
+
 function setEnvironment({ reducedMotion, webgl }: { reducedMotion: boolean; webgl: boolean }) {
+  motionQuery.matches = reducedMotion
   window.matchMedia = vi.fn().mockReturnValue({
-    matches: reducedMotion,
-    addEventListener: vi.fn(),
+    get matches() {
+      return motionQuery.matches
+    },
+    addEventListener: (_type: string, listener: () => void) => {
+      motionQuery.onChange = listener
+    },
     removeEventListener: vi.fn(),
   })
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
@@ -28,6 +36,7 @@ const lastProps = () => canvasProps.mock.calls.at(-1)?.[0]
 describe('TutorAvatar', () => {
   beforeEach(() => {
     canvasProps.mockClear()
+    resetWebGLProbe()
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -83,6 +92,23 @@ describe('TutorAvatar', () => {
     act(() => lastProps().onError())
     await waitFor(() => expect(screen.queryByTestId('live-robot')).toBeNull())
     expect(screen.getByRole('img', { name: 'Tutor robot' }).getAttribute('data-mode')).toBe('portrait')
+  })
+
+  it('shows the portrait again while a second live robot loads', async () => {
+    setEnvironment({ reducedMotion: false, webgl: true })
+    const { container } = render(<TutorAvatar />)
+    await screen.findByTestId('live-robot')
+    act(() => lastProps().onReady())
+    const setReducedMotion = (on: boolean) =>
+      act(() => {
+        motionQuery.matches = on
+        motionQuery.onChange()
+      })
+    setReducedMotion(true)
+    expect(screen.queryByTestId('live-robot')).toBeNull()
+    setReducedMotion(false)
+    await screen.findByTestId('live-robot')
+    expect(container.querySelector('.tutor-avatar__portrait')?.getAttribute('data-hidden')).toBeNull()
   })
 
   it('pauses the live robot while the tab is hidden', async () => {

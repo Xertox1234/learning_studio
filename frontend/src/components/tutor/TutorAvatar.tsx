@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import portraitUrl from '@/assets/tutor/robot-portrait.webp'
 import { chooseMode } from './avatarMachine'
+import { hasWebGL } from './webglProbe'
 import type { GestureRequest } from './TutorAvatarCanvas'
 import type { Expression } from './visorPresets'
 import './tutor-avatar.css'
@@ -11,14 +12,6 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
 function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia(REDUCED_MOTION).matches
-}
-
-function hasWebGL(): boolean {
-  try {
-    return document.createElement('canvas').getContext('webgl2') !== null
-  } catch {
-    return false
-  }
 }
 
 interface Props {
@@ -75,6 +68,12 @@ export default function TutorAvatar({
 
   const mode = chooseMode({ reducedMotion, webgl })
   const live = mode === 'live'
+  // A robot that was ready before live mode ended is gone; the next one loads afresh.
+  const [readyFor, setReadyFor] = useState(live)
+  if (readyFor !== live) {
+    setReadyFor(live)
+    if (!live) setReady(false)
+  }
   const showPortrait = !live || !ready
 
   return (

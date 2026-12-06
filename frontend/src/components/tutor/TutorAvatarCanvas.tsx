@@ -20,18 +20,24 @@ interface Props {
 
 /** The live 3D robot. Loaded on demand: this file pulls in three.js. */
 export default function TutorAvatarCanvas({ expression, gesture, speaking, paused, onReady, onError }: Props) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const hostRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<AvatarScene | null>(null)
   // The scene is created once. It reads the newest props when it is ready,
   // and the effects below pass on every later change.
-  const latest = useRef({ expression, speaking, paused, onReady, onError })
+  const latest = useRef({ expression, gesture, speaking, paused, onReady, onError })
   useEffect(() => {
-    latest.current = { expression, speaking, paused, onReady, onError }
+    latest.current = { expression, gesture, speaking, paused, onReady, onError }
   })
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
+    const host = hostRef.current
+    if (!host) return
+    // Each scene gets a canvas of its own. Releasing a scene gives up its
+    // graphics context, which must not be one a newer scene is drawing on.
+    const canvas = document.createElement('canvas')
+    canvas.className = 'tutor-avatar__canvas'
+    canvas.setAttribute('aria-hidden', 'true')
+    host.appendChild(canvas)
     let cancelled = false
     createAvatarScene(canvas)
       .then((scene) => {
@@ -43,6 +49,8 @@ export default function TutorAvatarCanvas({ expression, gesture, speaking, pause
         scene.setExpression(latest.current.expression)
         scene.setSpeaking(latest.current.speaking)
         scene.setPaused(latest.current.paused)
+        // A gesture asked for while the model was loading plays now.
+        if (latest.current.gesture) scene.playGesture(latest.current.gesture.name)
         latest.current.onReady()
       })
       .catch(() => {
@@ -52,6 +60,7 @@ export default function TutorAvatarCanvas({ expression, gesture, speaking, pause
       cancelled = true
       sceneRef.current?.dispose()
       sceneRef.current = null
+      canvas.remove()
     }
   }, [])
 
@@ -73,5 +82,5 @@ export default function TutorAvatarCanvas({ expression, gesture, speaking, pause
     if (gestureName !== undefined) sceneRef.current?.playGesture(gestureName)
   }, [gestureName, gestureId])
 
-  return <canvas ref={canvasRef} className="tutor-avatar__canvas" aria-hidden="true" />
+  return <div ref={hostRef} className="tutor-avatar__host" />
 }

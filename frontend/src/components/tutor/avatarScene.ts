@@ -104,7 +104,13 @@ export async function createAvatarScene(canvas: HTMLCanvasElement): Promise<Avat
   const play = (name: Clip): void => {
     const next = actions.get(name)
     if (!next) return
-    if (current && current !== next) current.fadeOut(CROSSFADE_SECONDS)
+    if (next === current) {
+      // Restarting the clip that is playing: fading it in from nothing would
+      // drop the robot to its rest pose for a moment.
+      next.reset().play()
+      return
+    }
+    current?.fadeOut(CROSSFADE_SECONDS)
     next.reset().fadeIn(CROSSFADE_SECONDS).play()
     current = next
   }
@@ -190,6 +196,8 @@ export async function createAvatarScene(canvas: HTMLCanvasElement): Promise<Avat
       })
       environment.dispose()
       renderer.dispose()
+      // dispose() keeps the graphics context alive; browsers allow only a few.
+      renderer.forceContextLoss()
     },
   }
 }

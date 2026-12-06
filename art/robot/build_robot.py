@@ -883,21 +883,25 @@ def export_glb(path: str, subdivision: int = 1, runtime: bool = False) -> str:
         for mod in obj.modifiers:
             if mod.type == "SUBSURF":
                 mod.levels = subdivision
-    bpy.ops.export_scene.gltf(
-        filepath=path,
-        export_format="GLB",
-        use_selection=True,
-        export_apply=True,
-        export_animations=True,
-        export_cameras=False,
-        export_lights=False,
-    )
-    for obj in robot.objects:
-        for mod in obj.modifiers:
-            if mod.type == "SUBSURF":
-                mod.levels = mod.render_levels
-    if runtime and eye_image is not None:
-        nt.links.new(eye_image, emission)
+    try:
+        bpy.ops.export_scene.gltf(
+            filepath=path,
+            export_format="GLB",
+            use_selection=True,
+            export_apply=True,
+            export_animations=True,
+            export_cameras=False,
+            export_lights=False,
+        )
+    finally:
+        # Put the scene back even when the export fails, so later renders
+        # keep their eyes and their smooth surfaces.
+        for obj in robot.objects:
+            for mod in obj.modifiers:
+                if mod.type == "SUBSURF":
+                    mod.levels = mod.render_levels
+        if runtime and eye_image is not None:
+            nt.links.new(eye_image, emission)
     if runtime:
         layout_path = path.rsplit(".", 1)[0] + ".layout.json"
         with open(layout_path, "w", encoding="utf-8") as fh:

@@ -11,6 +11,7 @@
 
 .tutor-avatar__portrait,
 .tutor-avatar__live,
+.tutor-avatar__host,
 .tutor-avatar__canvas {
   position: absolute;
   inset: 0;
