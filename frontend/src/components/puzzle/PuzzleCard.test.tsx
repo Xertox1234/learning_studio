@@ -252,6 +252,20 @@ describe('ResultPreview', () => {
       expect(document.activeElement).toBe(second)
     })
 
+    it('the legend only switches for the card whose gap has focus', () => {
+      render(
+        <>
+          <ShortcutCard s={mixed} />
+          <ShortcutCard s={mixed} />
+        </>,
+      )
+      const fields = document.querySelectorAll<HTMLInputElement>('.pz-field')
+      act(() => fields[1].focus())
+      const legends = Array.from(document.querySelectorAll('.pz-keys')).map((n) => n.textContent)
+      expect(legends[0]).toMatch(/^Press 1 to/)
+      expect(legends[1]).toBe('Typing · Esc to go back to pieces')
+    })
+
     it('Esc does nothing without shortcuts', () => {
       const { unmount } = render(<Card s={mixed} />)
       const field = document.querySelector<HTMLInputElement>('.pz-field')!

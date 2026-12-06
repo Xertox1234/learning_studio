@@ -23,9 +23,16 @@ export default function TokenBank({ store, locked, shortcuts = false }: Props) {
 
   // Whether a typed gap has focus, which switches the legend.
   const [typing, setTyping] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!shortcuts) return
-    const onIn = (e: FocusEvent) => setTyping(e.target instanceof Element && e.target.matches('.pz-field'))
+    // Only this card's gaps count: another card on the page has its own legend.
+    const onIn = (e: FocusEvent) =>
+      setTyping(
+        e.target instanceof Element &&
+          e.target.matches('.pz-field') &&
+          e.target.closest('.pz-puzzle') === (root.current?.closest('.pz-puzzle') ?? null),
+      )
     const onOut = () => setTyping(false)
     document.addEventListener('focusin', onIn)
     document.addEventListener('focusout', onOut)
@@ -67,7 +74,7 @@ export default function TokenBank({ store, locked, shortcuts = false }: Props) {
   }
 
   return (
-    <div className="pz-bank-wrap">
+    <div className="pz-bank-wrap" ref={root}>
       <span id={labelId} className="pz-bank-label">
         Pieces
       </span>
