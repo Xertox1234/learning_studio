@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode, type Ref } from 'react'
 import { Check } from 'lucide-react'
 
 export type StepStatus = 'answering' | 'correct' | 'incorrect' | 'reading'
@@ -20,6 +20,8 @@ interface Props {
   aside?: ReactNode
   /** A quiet line under the verdict. */
   note?: ReactNode
+  /** The Check / Continue button, for callers that need to move focus to it. */
+  primaryButtonRef?: Ref<HTMLButtonElement>
 }
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
@@ -29,7 +31,15 @@ const modKey = isMac ? '⌘' : 'Ctrl'
  * The bar under every card: the verdict on the left, Check or Continue on the
  * right. Mod+Enter runs the primary action from anywhere on the page.
  */
-export default function StepFooter({ status, explanation, primary, message, aside, note }: Props) {
+export default function StepFooter({
+  status,
+  explanation,
+  primary,
+  message,
+  aside,
+  note,
+  primaryButtonRef,
+}: Props) {
   const primaryRef = useRef(primary)
   useEffect(() => {
     primaryRef.current = primary
@@ -69,7 +79,7 @@ export default function StepFooter({ status, explanation, primary, message, asid
           {note ? <p className="sp-note">{note}</p> : null}
         </div>
         {aside}
-        <button type="button" className="sp-primary" disabled={!primary.enabled} onClick={primary.run}>
+        <button ref={primaryButtonRef} type="button" className="sp-primary" disabled={!primary.enabled} onClick={primary.run}>
           {primary.label}
           <kbd className="sp-kbd" aria-hidden>
             {modKey}+↵

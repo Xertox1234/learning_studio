@@ -9,7 +9,7 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from rest_framework import status
 from rest_framework.test import APIClient
-from wagtail.models import Page
+from wagtail.models import Page, PageViewRestriction
 
 from apps.api.tests.test_code_execution_endpoints import frozen_ratelimit_clock
 from apps.blog.models import CoursePage, ExercisePage, LessonPage, SkillLevel
@@ -120,6 +120,31 @@ class PuzzleHintTests(TestCase):
                 response = self.post({"page_id": page_id, "puzzle_key": "", "level": 1})
                 self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
         self.assertFalse(PuzzleHintUse.objects.exists())
+
+    def test_page_behind_a_view_restriction_is_404(self) -> None:
+        # A password on the course hides its lessons too.
+        PageViewRestriction.objects.create(
+            page=self.course, restriction_type=PageViewRestriction.PASSWORD, password="secret"
+        )
+        response = self.post({"page_id": self.lesson.id, "puzzle_key": "abc", "level": 1})
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertFalse(PuzzleHintUse.objects.exists())
+
+    def test_cookie_login_without_csrf_token_is_refused(self) -> None:
+        client = APIClient(enforce_csrf_checks=True)
+        login = client.post(
+            "/api/v1/auth/login/",
+            {"email": "learner@example.com", "password": "testpass123"},
+            format="json",
+        )
+        self.assertEqual(login.status_code, status.HTTP_200_OK, login.content)
+        body = {"page_id": self.lesson.id, "puzzle_key": "abc", "level": 1}
+        refused = client.post(URL, body, format="json")
+        self.assertEqual(refused.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertFalse(PuzzleHintUse.objects.exists())
+        token = client.cookies["csrftoken"].value
+        accepted = client.post(URL, body, format="json", headers={"x-csrftoken": token})
+        self.assertEqual(accepted.status_code, status.HTTP_201_CREATED)
 
     def test_exercise_page_is_accepted(self) -> None:
         response = self.post({"page_id": self.exercise.id, "puzzle_key": "", "level": 3})

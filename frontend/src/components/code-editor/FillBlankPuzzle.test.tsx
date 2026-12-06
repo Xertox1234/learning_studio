@@ -100,13 +100,21 @@ describe('FillBlankPuzzle', () => {
     expect(screen.getByRole('status').textContent).toContain('Line 1: a 7-character answer.')
     expect(screen.getByText('Hints are free. The third shows the answer.')).toBeTruthy()
     fireEvent.click(button(/^Hint · 2 left/))
-    fireEvent.click(button(/^Show answer/))
+    const show = button(/^Show answer/)
+    show.focus()
+    fireEvent.click(show)
     expect(screen.queryByRole('button', { name: /^(Hint|Show answer)/ })).toBeNull()
+    expect(document.activeElement).toBe(button(/^check/i))
     fireEvent.click(button(/^check/i))
     expect(screen.getByRole('status').textContent).toContain('All answers are correct!')
     expect(vi.mocked(api.post).mock.calls.map((c) => c[1])).toEqual(
       [1, 2, 3].map((level) => ({ page_id: 12, puzzle_key: '', level })),
     )
+  })
+
+  it('keeps its live region displayed while empty, so the first hint is announced', () => {
+    render(<FillBlankPuzzle exerciseData={exercise()} />)
+    expect(screen.getByRole('status').className).not.toMatch(/hidden/)
   })
 
   it('Reset does not give hints back', () => {

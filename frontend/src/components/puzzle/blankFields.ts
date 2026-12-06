@@ -63,8 +63,14 @@ class TextFieldWidget extends WidgetType {
       input.style.width = `${Math.max(input.value.length, def.size) + 1}ch`
     }
 
+    // A hint that starts pointing at this gap brings focus here, so a keyboard
+    // or screen-reader user lands where the hint said.
+    let wasHinted = false
     const sync = (): void => {
       const s = store.getSnapshot()
+      const hinted = s.hinted === def.id
+      if (hinted && !wasHinted) input.focus()
+      wasHinted = hinted
       const value = s.text[def.id] ?? ''
       if (input.value !== value) input.value = value
       input.readOnly = store.isLocked()

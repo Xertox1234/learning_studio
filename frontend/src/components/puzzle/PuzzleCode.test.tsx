@@ -61,6 +61,7 @@ describe('PuzzleCode', () => {
     const field = screen.getByRole('textbox', { name: 'Blank 1 of 1' })
     act(() => store.setHinted('BLANK_1'))
     expect(field.classList.contains('pz-hinted')).toBe(true)
+    expect(document.activeElement).toBe(field)
     fireEvent.input(field, { target: { value: 'n' } })
     expect(field.classList.contains('pz-hinted')).toBe(false)
   })

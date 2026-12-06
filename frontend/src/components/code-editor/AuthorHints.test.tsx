@@ -31,6 +31,15 @@ describe('AuthorHints', () => {
     expect(screen.queryByRole('button', { name: 'Show a hint' })).toBeNull()
   })
 
+  it('keeps the live list in place before the first hint and focuses the last one', () => {
+    render(<AuthorHints hints={[{ content: 'Only.' }]} />)
+    expect(screen.getByRole('list')).toBeTruthy()
+    const btn = screen.getByRole('button', { name: 'Show a hint' })
+    btn.focus()
+    fireEvent.click(btn)
+    expect(document.activeElement).toBe(screen.getByRole('listitem'))
+  })
+
   it('draws nothing without hints, and no warm colours with them', () => {
     const { container, rerender } = render(<AuthorHints hints={[]} />)
     expect(container.innerHTML).toBe('')

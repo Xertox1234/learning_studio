@@ -14,8 +14,16 @@ function label(left: number): string {
  * except while typing in a field. Hidden once the puzzle is correct or the
  * answer has been shown.
  */
-export default function HintButton({ puzzle }: { puzzle: Puzzle }) {
+export default function HintButton({
+  puzzle,
+  onAnswerShown,
+}: {
+  puzzle: Puzzle
+  /** Called after the last hint when the button had focus, so the caller can move it (it disappears). */
+  onAnswerShown?: () => void
+}) {
   const { hint, hintsLeft, status } = puzzle
+  const button = useRef<HTMLButtonElement>(null)
   const hidden = status === 'correct' || hintsLeft === 0
 
   const hintRef = useRef(hint)
@@ -27,7 +35,10 @@ export default function HintButton({ puzzle }: { puzzle: Puzzle }) {
     if (hidden) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'h' && e.key !== 'H') return
-      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || isTyping(e.target)) return
+      // A held key repeats; it must not run through every hint to the answer.
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || isTyping(e.target)) {
+        return
+      }
       e.preventDefault()
       hintRef.current()
     }
@@ -37,7 +48,17 @@ export default function HintButton({ puzzle }: { puzzle: Puzzle }) {
 
   if (hidden) return null
   return (
-    <button type="button" className="pz-hint" onClick={hint}>
+    <button
+      ref={button}
+      type="button"
+      className="pz-hint"
+      onClick={() => {
+        const last = hintsLeft === 1
+        const focused = document.activeElement === button.current
+        hint()
+        if (last && focused) onAnswerShown?.()
+      }}
+    >
       {label(hintsLeft)}
       <kbd className="pz-hint-kbd" aria-hidden>
         H

@@ -141,6 +141,14 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
   // replaces the "Not quite" line instead of hiding behind it.
   const [hintsAtCheck, setHintsAtCheck] = useState<number | null>(null)
   const [wrongOnce, setWrongOnce] = useState(false)
+  // "Show answer" disappears once used; focus moves to Check after that render.
+  const checkButton = useRef<HTMLButtonElement>(null)
+  const focusCheck = useRef(false)
+  useEffect(() => {
+    if (!focusCheck.current) return
+    focusCheck.current = false
+    checkButton.current?.focus()
+  }, [hintsLeft])
   const [running, setRunning] = useState(false)
   const [output, setOutput] = useState<ExecutionResult | null>(null)
   // A run that finishes after the learner has left (the next step, another
@@ -203,7 +211,7 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
         <PuzzleCard puzzle={puzzle} spec={spec} isDark={theme === 'dark'} onEnter={runCheck} />
       </div>
 
-      <div role="status" aria-live="polite" className="empty:hidden px-4 pb-2 text-sm">
+      <div role="status" aria-live="polite" className="px-4 pb-2 empty:pb-0 text-sm">
         {showHint && <p className="text-slate-700 dark:text-slate-300">{hintMessage}</p>}
         {status === 'incorrect' && !showHint && (
           <p className="flex items-center gap-2 text-red-700 dark:text-red-300">
@@ -237,6 +245,7 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
       <div className="bg-slate-100 dark:bg-slate-800 p-4 rounded-b-lg border-t flex justify-between items-center">
         <div className="flex gap-2">
           <button
+            ref={checkButton}
             type="button"
             onClick={runCheck}
             disabled={!canCheck}
@@ -254,7 +263,7 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
             <Play className="w-4 h-4" aria-hidden />
             {running ? 'Running…' : 'Run Code'}
           </button>
-          <HintButton puzzle={puzzle} />
+          <HintButton puzzle={puzzle} onAnswerShown={() => (focusCheck.current = true)} />
         </div>
         <button
           type="button"

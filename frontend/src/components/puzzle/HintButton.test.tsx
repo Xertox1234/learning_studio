@@ -64,6 +64,14 @@ describe('HintButton', () => {
     expect(hintButton()?.textContent).toContain('Hint · 3 left')
   })
 
+  it('holding H down uses one hint, not all of them', () => {
+    render(<Harness />)
+    fireEvent.keyDown(document.body, { key: 'h' })
+    fireEvent.keyDown(document.body, { key: 'h', repeat: true })
+    fireEvent.keyDown(document.body, { key: 'h', repeat: true })
+    expect(hintButton()?.textContent).toContain('Hint · 2 left')
+  })
+
   it('Ctrl+H does nothing', () => {
     render(<Harness />)
     fireEvent.keyDown(document.body, { key: 'h', ctrlKey: true })

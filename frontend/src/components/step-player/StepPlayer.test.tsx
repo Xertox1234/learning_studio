@@ -123,9 +123,12 @@ describe('StepPlayer', () => {
     expect(status.textContent).toContain('Line 2: a 4-character answer.')
     expect(screen.getByText('Hints are free. The third shows the answer.')).toBeTruthy()
     fireEvent.click(button(/^Hint · 2 left/))
-    fireEvent.click(button(/^Show answer/))
+    const show = button(/^Show answer/)
+    show.focus()
+    fireEvent.click(show)
     expect(screen.queryByRole('button', { name: /^(Hint|Show answer)/ })).toBeNull()
     const check = button(/^Check/) as HTMLButtonElement
+    expect(document.activeElement).toBe(check)
     expect(check.disabled).toBe(false)
     fireEvent.click(check)
     expect(status.textContent).toContain('Correct')

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   HINT_NOTE,
   HintButton,
@@ -27,6 +27,16 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
   // a wrong check is shown in place of "Not quite".
   const [hintsAtCheck, setHintsAtCheck] = useState<number | null>(null)
   const [wrongOnce, setWrongOnce] = useState(false)
+
+  // "Show answer" disappears once used; focus moves to Check, which is
+  // enabled only after that render.
+  const checkButton = useRef<HTMLButtonElement>(null)
+  const focusCheck = useRef(false)
+  useEffect(() => {
+    if (!focusCheck.current) return
+    focusCheck.current = false
+    checkButton.current?.focus()
+  }, [hintsLeft])
 
   const runCheck = useCallback(() => {
     setHintsAtCheck(hintsLeft)
@@ -61,7 +71,8 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
         explanation={spec.explanation ? <CodeText text={spec.explanation} /> : null}
         primary={primary}
         message={message}
-        aside={<HintButton puzzle={puzzle} />}
+        aside={<HintButton puzzle={puzzle} onAnswerShown={() => (focusCheck.current = true)} />}
+        primaryButtonRef={checkButton}
         note={showNote ? HINT_NOTE : null}
       />
     </>
