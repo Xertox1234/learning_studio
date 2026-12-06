@@ -100,3 +100,36 @@ describe('PuzzleStore', () => {
     expect(calls).toBe(1)
   })
 })
+
+describe('PuzzleStore hint support', () => {
+  it('fillSlot swaps a slot for the given tokens and returns the old ones to the bank', () => {
+    const store = new PuzzleStore(slotSpec(2, ['a', 'b', 'c']))
+    store.place(0)
+    store.place(1)
+    store.fillSlot('SLOT_1', [2])
+    const { slots, history } = store.getSnapshot()
+    expect(slots.SLOT_1).toEqual([2])
+    expect(store.usedTokenIds()).toEqual(new Set([2]))
+    expect(history).toEqual([2])
+  })
+
+  it('fillText replaces the text and clears the marks', () => {
+    const store = new PuzzleStore(textSpec)
+    store.setText('BLANK_1', 'zz')
+    store.setMarks({ BLANK_1: 'incorrect' })
+    store.fillText('BLANK_1', 'n')
+    expect(store.getSnapshot().text.BLANK_1).toBe('n')
+    expect(store.getSnapshot().marks).toEqual({})
+  })
+
+  it('setHinted is cleared by the next edit and by reset', () => {
+    const store = new PuzzleStore(textSpec)
+    store.setHinted('BLANK_1')
+    expect(store.getSnapshot().hinted).toBe('BLANK_1')
+    store.setText('BLANK_1', 'n')
+    expect(store.getSnapshot().hinted).toBeNull()
+    store.setHinted('BLANK_1')
+    store.reset()
+    expect(store.getSnapshot().hinted).toBeNull()
+  })
+})
