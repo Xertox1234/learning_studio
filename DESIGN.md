@@ -1,131 +1,383 @@
-# Design record
+---
+name: Python Learning Studio
+description: Lit instruments — learn Python by writing it, on a lit bench of code panels, chips and circuit traces
+colors:
+  midnight-canvas: "#071530"
+  midnight-text-strong: "#e6f2ff"
+  midnight-text: "#a9c1e0"
+  midnight-muted: "#86a1c6"
+  midnight-head: "#dff1ff"
+  midnight-glow: "rgba(143,194,255,.38)"
+  midnight-accent: "#a8d6ff"
+  midnight-on-accent: "#06162f"
+  midnight-focus: "#cfe8ff"
+  midnight-wash: "rgba(170,205,255,.07)"
+  midnight-wash-strong: "rgba(170,205,255,.14)"
+  midnight-ring: "rgba(170,205,255,.32)"
+  midnight-edge: "rgba(170,205,255,.12)"
+  midnight-edge-strong: "rgba(170,205,255,.5)"
+  midnight-chip: "rgba(170,205,255,.06)"
+  midnight-chip-edge: "rgba(170,205,255,.44)"
+  midnight-rim: "rgba(216,236,255,.2)"
+  midnight-shadow: "rgba(0,6,20,.6)"
+  midnight-code: "#040d20"
+  midnight-code-plain: "#dbe9fb"
+  midnight-line-number: "#7690b8"
+  midnight-syntax-keyword: "#8fc8ff"
+  midnight-syntax-string: "#8fe6c4"
+  midnight-syntax-function: "#8be3f5"
+  midnight-syntax-number: "#f0ea9e"
+  midnight-ok: "#62e2b6"
+  midnight-warn: "#ff9090"
+  midnight-wrong-line: "#0f2347"
+  midnight-band-edge: "rgba(170,205,255,.2)"
+  midnight-verdict-band: "#0a0b0e"
+  frost-canvas: "#f3f6fa"
+  frost-text-strong: "#0b1b33"
+  frost-text: "#33445c"
+  frost-muted: "#566479"
+  frost-head: "#0e2548"
+  frost-glow: "rgba(31,95,209,.16)"
+  frost-accent: "#1f5fd1"
+  frost-on-accent: "#ffffff"
+  frost-focus: "#1f5fd1"
+  frost-wash: "rgba(31,95,209,.06)"
+  frost-wash-strong: "rgba(31,95,209,.12)"
+  frost-ring: "rgba(31,95,209,.30)"
+  frost-edge: "rgba(16,42,84,.10)"
+  frost-edge-strong: "#6f7c8f"
+  frost-chip: "#ffffff"
+  frost-chip-edge: "rgba(16,42,84,.52)"
+  frost-rim: "#ffffff"
+  frost-shadow: "rgba(15,40,80,.16)"
+  frost-code: "#ffffff"
+  frost-code-plain: "#1c2a3f"
+  frost-line-number: "#5f6b7d"
+  frost-syntax-keyword: "#1b4fb5"
+  frost-syntax-string: "#0e7a50"
+  frost-syntax-function: "#00708a"
+  frost-syntax-number: "#6b6400"
+  frost-ok: "#0e7a50"
+  frost-warn: "#a8233c"
+  frost-wrong-line: "#dff1ff"
+  frost-band-edge: "rgba(31,95,209,.30)"
+  frost-verdict-band: "#dff1ff"
+  graphite-canvas: "#0a0b0e"
+  graphite-text-strong: "#eef1f5"
+  graphite-text: "#b4bcc8"
+  graphite-muted: "#8a93a0"
+  graphite-head: "#f2f4f7"
+  graphite-glow: "rgba(200,215,235,.22)"
+  graphite-accent: "#7cb8ff"
+  graphite-on-accent: "#06101f"
+  graphite-focus: "#a9d0ff"
+  graphite-wash: "rgba(220,228,240,.05)"
+  graphite-wash-strong: "rgba(220,228,240,.10)"
+  graphite-ring: "rgba(220,228,240,.24)"
+  graphite-edge: "rgba(220,228,240,.09)"
+  graphite-edge-strong: "rgba(220,228,240,.42)"
+  graphite-chip: "rgba(220,228,240,.05)"
+  graphite-chip-edge: "rgba(220,228,240,.40)"
+  graphite-rim: "rgba(240,244,250,.14)"
+  graphite-shadow: "rgba(0,0,0,.6)"
+  graphite-code: "#050608"
+  graphite-code-plain: "#d5dae2"
+  graphite-line-number: "#7a828e"
+  graphite-syntax-keyword: "#7cb8ff"
+  graphite-syntax-string: "#8fd9b6"
+  graphite-syntax-function: "#7fd8ec"
+  graphite-syntax-number: "#e9e59a"
+  graphite-ok: "#52d6a2"
+  graphite-warn: "#ff7d93"
+  graphite-wrong-line: "#071530"
+  graphite-band-edge: "rgba(220,228,240,.16)"
+  graphite-verdict-band: "#071530"
+typography:
+  display:
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "40px"
+    fontWeight: 500
+    lineHeight: "48px"
+  headline:
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "34px"
+    fontWeight: 500
+    lineHeight: "42px"
+  title:
+    fontFamily: "Manrope, system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 600
+    lineHeight: "26px"
+  body:
+    fontFamily: "Instrument Sans, system-ui, sans-serif"
+    fontSize: "17px"
+    fontWeight: 400
+    lineHeight: "28px"
+  body-ui:
+    fontFamily: "Instrument Sans, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 500
+    lineHeight: "22px"
+  label:
+    fontFamily: "Instrument Sans, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 500
+    lineHeight: "20px"
+  code:
+    fontFamily: "JetBrains Mono, ui-monospace, monospace"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: "32px"
+  code-block:
+    fontFamily: "JetBrains Mono, ui-monospace, monospace"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: "24px"
+rounded:
+  slot: "7px"
+  input: "10px"
+  chip: "12px"
+  callout: "14px"
+  card: "16px"
+  panel: "20px"
+  pill: "9999px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  xl: "24px"
+  gutter: "32px"
+  gutter-phone: "16px"
+  column: "1120px"
+components:
+  button-primary:
+    backgroundColor: "{colors.midnight-accent}"
+    textColor: "{colors.midnight-on-accent}"
+    rounded: "{rounded.pill}"
+    height: "44px"
+    padding: "0 20px"
+  button-secondary:
+    backgroundColor: "{colors.midnight-wash}"
+    textColor: "{colors.midnight-text-strong}"
+    rounded: "{rounded.pill}"
+    height: "44px"
+    padding: "0 20px"
+  button-quiet:
+    textColor: "{colors.midnight-text-strong}"
+    rounded: "{rounded.pill}"
+    height: "40px"
+    padding: "0 14px"
+  input:
+    backgroundColor: "{colors.midnight-code}"
+    textColor: "{colors.midnight-text-strong}"
+    rounded: "{rounded.input}"
+    height: "44px"
+    padding: "0 14px"
+  puzzle-piece:
+    backgroundColor: "{colors.midnight-chip}"
+    textColor: "{colors.midnight-text-strong}"
+    typography: "{typography.code}"
+    rounded: "{rounded.chip}"
+    height: "44px"
+  segmented-option-selected:
+    backgroundColor: "{colors.midnight-wash-strong}"
+    textColor: "{colors.midnight-text-strong}"
+    rounded: "{rounded.pill}"
+    height: "34px"
+    padding: "0 14px"
+  tag:
+    backgroundColor: "{colors.midnight-wash}"
+    textColor: "{colors.midnight-muted}"
+    rounded: "{rounded.pill}"
+    height: "24px"
+    padding: "0 10px"
+  code-panel:
+    backgroundColor: "{colors.midnight-code}"
+    textColor: "{colors.midnight-code-plain}"
+    typography: "{typography.code}"
+    rounded: "{rounded.card}"
+  verdict-band:
+    backgroundColor: "{colors.midnight-verdict-band}"
+    textColor: "{colors.midnight-text}"
+---
 
-The single design record for the frontend. crafting-ui, Impeccable and cook all read and update this file; do not start a second one.
+# Design System: Python Learning Studio
 
-Status (2026-12-06): **phase 1 mockups drawn for the whole site except the forum**, in all three themes. Colours approved on the lesson puzzle card (2026-12-05); Blue leads. The forum gets these colours and a full redesign as phase 2. Nothing is wired into the React app yet. Mockups: [lesson mockups canvas](https://claude.ai/artifact/Fa84uPzFHg8928oNc1ZWsS).
+The single design record for the frontend. crafting-ui, Impeccable and cook all read and update this file; do not start a second one. The frontmatter above holds the tokens and is normative; the prose says where and why they apply. Token names are `<theme>-<role>`: `midnight-*` is Blue, `frost-*` is Light, `graphite-*` is Dark. The component tokens use Blue, the lead theme.
 
-## Direction
+Status (2026-12-06): **phase 1 mockups drawn for the whole site except the forum**, in all three themes. Colours approved on the lesson puzzle card (2026-12-05); Blue leads. The forum gets these colours and a full redesign as phase 2. Nothing is wired into the React app yet, so these tokens were extracted from the mockups. Mockups: [lesson mockups canvas](https://claude.ai/artifact/Fa84uPzFHg8928oNc1ZWsS).
 
-**Lit instruments.** Code is shown as a precise, lit instrument on a dark or frosted bench: panels catch light along their top edge, progress is a circuit trace that lights up node by node, and puzzle pieces are chips. Emulated, not cloned, from the Refero style *AuthKit — luminous circuit theater* (`43118536-96b4-42d4-9311-04d098fbf7be`).
+## Overview
 
-Borrowed: the near-black canvas with cool light, inset top-rim lighting instead of drop shadows, glowing capsule buttons, circuit nodes and traces, quiet copy.
+**Creative North Star: "Lit Instruments"**
 
-Not borrowed: AuthKit's purple (the owner prefers blue), its wordmark monument and product fan, its commercial fonts (aeonikPro, Untitled Sans), gradient-clipped heading text (Impeccable bans it; headings glow with a text-shadow instead), uppercase or ruled eyebrows, ambient looping animation inside lessons. Corner registration dots on panels were tried and removed in the audit pass.
+Code is shown as a precise, lit instrument on a dark or frosted bench: panels catch light along their top edge, progress is a circuit trace that lights up node by node, and puzzle pieces are chips. The light comes from above and inside the instrument, never from a drop shadow thrown across the page. Copy stays quiet and plain so the code is the brightest thing on screen.
 
-Colour rules from the owner: no purple, no orange or amber, no burgundy or mauve anywhere. In the dark themes the error colour never tints a surface (a rose wash over near-black reads burgundy, over navy it reads mauve); it goes only on text, icons and rings.
+Emulated, not cloned, from the Refero style *AuthKit — luminous circuit theater* (`43118536-96b4-42d4-9311-04d098fbf7be`). Borrowed: the near-black canvas with cool light, inset top-rim lighting, glowing capsule buttons, circuit nodes and traces, quiet copy. Not borrowed: AuthKit's purple (the owner prefers blue), its wordmark monument and product fan, its commercial fonts (aeonikPro, Untitled Sans), gradient-clipped heading text, uppercase or ruled eyebrows, ambient looping animation inside lessons. Corner registration dots on panels were tried and removed in the audit pass.
 
-## Themes
+Density is calm: one task per screen in lessons, a 1120px column elsewhere, generous line height in code. Expression lives in light (rims, glows, the lit trace), not in ornament.
 
-All three are required. **Blue is the lead direction** (owner, 2026-12-05): design new screens in Blue first, then map Light and Dark. The learner picks a theme in two places, both saved to their profile: the theme row in the avatar menu and Settings → Appearance. Never in the lesson header.
+**Key Characteristics:**
+- Three themes, Blue ("midnight") leading; a theme changes colour tokens, never layout.
+- Depth from an inset top rim and a hairline ring; exterior shadows only for glow and for things that float.
+- Progress drawn as a circuit trace of nodes and lines.
+- Pills for actions, chips for puzzle pieces, rounded rectangles for panels.
+- Error shown by shape and icon as well as colour, and never as a tinted surface in the dark themes.
 
-| Theme | Canvas | Character |
+## Colors
+
+A cool, blue-led palette with one signal colour per theme, mint for correct and rose or red for not quite. No purple, orange, amber, burgundy or mauve anywhere (owner).
+
+**Themes.** All three are required. **Blue is the lead direction** (owner, 2026-12-05): design new screens in Blue first, then map Light and Dark. The learner picks a theme in two places, both saved to their profile: the theme row in the avatar menu and Settings → Appearance. Never in the lesson header. Every desktop page has a Light and a Dark board on the canvas; phone boards are drawn in Blue only.
+
+| Theme | Canvas token | Character |
 |---|---|---|
-| Light, "frost" | `#f3f6fa` | White glass panels, ink-blue headings, cobalt actions |
-| Dark, "graphite" | `#0a0b0e` | Neutral near-black, silver light, blue only on actions and progress |
-| Blue, "midnight" | `#071530` | Deep navy canvas, icy-blue glowing headings, the closest to the reference |
+| Blue, "midnight" | `midnight-canvas` | Deep navy canvas, icy-blue glowing headings, the closest to the reference |
+| Light, "frost" | `frost-canvas` | White glass panels, ink-blue headings, cobalt actions |
+| Dark, "graphite" | `graphite-canvas` | Neutral near-black, silver light, blue only on actions and progress |
 
-Every desktop page has a Light and a Dark board on the canvas. Phone boards are drawn in Blue only, because a theme changes colour tokens and never layout.
+### Primary
+- **Ice Signal / Cobalt Signal / Silver-Blue Signal** (`*-accent`, with `*-on-accent` for text on it): the primary action, done progress nodes and lines, the active-section dot, accent icons in callouts.
+- **Focus** (`*-focus`): the 2px focus outline, offset 3px, shown on `:focus-visible` only.
 
-## Tokens
+### Secondary
+- **Syntax** (`*-syntax-keyword`, `-string`, `-function`, `-number`): keywords blue, strings green, function names teal or cyan, numbers olive (Light) or lemon (Dark, Blue).
 
-Role names, one value per theme. These become Tailwind 4 `@theme` variables; the code is the source of truth once wired.
+### Tertiary (status)
+- **Lit Mint** (`*-ok`): correct, saved, solved.
+- **Signal Red / Deep Rose / Soft Rose** (`*-warn`): not quite, form errors, delete. Blue uses a true red (hue 0) so it cannot drift toward purple. Darker than `ok` in every theme.
+- **Wrong line** (`*-wrong-line`): the highlight behind a wrong code line. Light and Dark match their verdict band (Blue's ice, Blue's navy). Blue uses a lighter navy instead of its graphite band, because graphite was invisible on the navy code panel (1.02:1); the lighter navy lifts it to 1.25:1 and keeps line numbers at 4.8.
+- **Verdict band** (`*-verdict-band`): each theme borrows another theme's solid colour — Light takes Blue's ice, Dark takes Blue's navy, Blue takes Dark's graphite.
+- **Band edge** (`*-band-edge`): the band's top border, neutral; the error is carried by text, icon, line number, ring and wavy underline.
 
-| Role | Light | Dark | Blue | Intent |
-|---|---|---|---|---|
-| `canvas` | `#f3f6fa` | `#0a0b0e` | `#071530` | The bench everything sits on |
-| `text-strong` | `#0b1b33` | `#eef1f5` | `#e6f2ff` | Titles, chip labels |
-| `text` | `#33445c` | `#b4bcc8` | `#a9c1e0` | Body copy |
-| `muted` | `#566479` | `#8a93a0` | `#86a1c6` | Labels, meta (≥ 6:1) |
-| `head` + `glow` | `#0e2548` | `#f2f4f7` | `#dff1ff` | Headings, lit by a soft text-shadow in the accent |
-| `accent` / `on-accent` | `#1f5fd1` / `#fff` | `#7cb8ff` / `#06101f` | `#a8d6ff` / `#06162f` | Primary action, done progress, the active-section dot |
-| `focus` | `#1f5fd1` | `#a9d0ff` | `#cfe8ff` | 2px focus outline, offset 3px, on `:focus-visible` only |
-| `edge` | 10% ink | 9% white | 12% ice | Hairlines between regions; never the only boundary of a control |
-| `edge-s` | `#6f7c8f` | 42% white | 50% ice | Input and slot boundaries (≥ 3:1) |
-| `chip-edge` | 52% ink | 40% white | 44% ice | Puzzle-piece outline (≥ 3:1 on the code panel) |
-| `rim` | white | 14% white | 20% ice | Inset top highlight that replaces drop shadows |
-| `code` | `#ffffff` | `#050608` | `#040d20` | Code panel, form inputs, raised panels |
-| `ln` | `#5f6b7d` | `#7a828e` | `#7690b8` | Line numbers |
-| `warn-bg` (wrong-line highlight) | `#dff1ff` | `#071530` | `#0f2347` | Light and Dark match their verdict band (Blue's ice, Blue's navy). Blue uses a lighter navy instead of its graphite band, because graphite was invisible on the navy code panel (1.02:1); `#0f2347` lifts it to 1.25:1 and keeps line numbers at 4.8. Never a translucent error colour |
-| `warn-edge` (band top border) | 30% cobalt | 16% white | 20% ice | Neutral; the error is carried by `warn` text, the icon, the line number, the slot ring and the wavy underline |
-| syntax `kw` | `#1b4fb5` | `#7cb8ff` | `#8fc8ff` | Keywords |
-| syntax `str` | `#0e7a50` | `#8fd9b6` | `#8fe6c4` | Strings |
-| syntax `fn` | `#00708a` | `#7fd8ec` | `#8be3f5` | Function names (teal/cyan) |
-| syntax `num` | `#6b6400` | `#e9e59a` | `#f0ea9e` | Numbers (olive/lemon). No purple and no orange in any theme |
-| `ok` | `#0e7a50` | `#52d6a2` | `#62e2b6` | Correct, saved, solved |
-| `warn` | `#a8233c` | `#ff7d93` | `#ff9090` | Not quite, form errors, delete. Rose (Blue: a true red, hue 0, so it cannot drift toward purple). Darker than `ok` in every theme, and always paired with an icon or a shape, so it never relies on hue alone |
+### Neutral
+- **Canvas** (`*-canvas`): the bench everything sits on, with a faint lattice and a spot of light at the top of the page.
+- **Text** (`*-text-strong` for titles and chip labels, `*-text` for body, `*-muted` for labels and meta at ≥ 6:1, `*-head` for headings lit by `*-glow`).
+- **Code surface** (`*-code`): code panels, form inputs and raised panels; `*-code-plain` for unhighlighted code, `*-line-number` for line numbers.
+- **Washes** (`*-wash`, `*-wash-strong`, `*-ring`): tinted fills and edges for secondary buttons, selected options, callouts and tags.
+- **Edges** (`*-edge` hairlines between regions, `*-edge-strong` for input and slot boundaries at ≥ 3:1, `*-chip-edge` for puzzle pieces at ≥ 3:1 on the code panel).
+- **Light and shade** (`*-rim` inset top highlight, `*-shadow` for the few exterior shadows).
 
-Contrast measured (WCAG ratio, alpha layers composited over the canvas or code panel), lowest theme first:
-body 9.1, muted 6.0, line numbers 5.1, input and slot edges 3.5, piece outlines 3.1, focus ring 5.4, primary button label 5.8, `ok` on canvas 5.4, `warn` on the footer tint 5.8 (light; dark 7.4, blue 7.5), `warn` line number on the tinted code line 6.3 (light; dark 7.7, blue 8.1), body on the footer tint 8.2, syntax colours 5.1 (light `str`) and up; light `num` 6.1.
-A scan of every text element on all 30 Light and Dark page boards found nothing under 4.5:1; the lowest was 4.87 (a playground line number). The scan does not measure text over gradients.
-Lightness gap between `ok` and `warn` is small in light (relative luminance 0.15 vs 0.10); the icon and underline carry the difference there.
+### Named Rules
+**The No Bruise Rule.** In the dark themes the error colour never tints a surface: a rose wash over near-black reads burgundy, over navy it reads mauve. It goes only on text, icons and rings. Translucent error fills are banned in every theme.
 
-## Type
+**The Two Signals Rule.** Correct and not-quite never rely on hue alone: the wrong piece also carries an icon, a ring and a wavy underline, and `warn` is darker than `ok` in every theme. In Light the luminance gap is small (0.15 vs 0.10), so the icon and underline carry the difference there.
 
-- Headings: **Manrope** 500/600, a rounded grotesk.
-- Body and UI: **Instrument Sans** 400/500/600. Not Inter.
-- Code: **JetBrains Mono** 400/500.
+**Contrast, measured** (WCAG ratio, alpha layers composited over the canvas or code panel, lowest theme first): body 9.1, muted 6.0, line numbers 5.1, input and slot edges 3.5, piece outlines 3.1, focus ring 5.4, primary button label 5.8, `ok` on canvas 5.4, `warn` on the footer tint 5.8 (light; dark 7.4, blue 7.5), `warn` line number on the tinted code line 6.3 (light; dark 7.7, blue 8.1), body on the footer tint 8.2, syntax colours 5.1 (light string) and up; light number 6.1. A scan of every text element on all 30 Light and Dark page boards found nothing under 4.5:1; the lowest was 4.87 (a playground line number). The scan does not measure text over gradients.
 
-| Use | Desktop | Phone (≤ 600px) |
-|---|---|---|
-| Page heading | 40/48 Manrope 500 | 26/32 |
-| Lesson card title | 34/42 Manrope 500 | 20/26 Manrope 600 |
-| Lesson prompt, reading body | 17/28 | 15/21–23 |
-| Code in the puzzle card | 15/32 | 13/24 |
-| Code blocks (blog) | 14/24 | 13/24 |
-| Verdict heading | 18/26 Manrope 600 | 16/22 |
-| Feedback and meta text | 14/20 | 13–14/18–20 |
-| Blog title / lede / prose | 40/48 / 19/29 / 17/28 | scaled down in the same steps |
+## Typography
 
-The phone scale was matched to lesson screens in Mimo, Duolingo, Coursera and Revolut after the owner found the first phone pass too big.
+**Display Font:** Manrope (with system-ui)
+**Body Font:** Instrument Sans (with system-ui). Not Inter.
+**Mono Font:** JetBrains Mono (with ui-monospace)
 
-## Layout and responsiveness
+**Character:** a rounded grotesk for headings, lit by a soft glow, over a crisp, slightly narrow sans for reading and UI; the mono carries the code that the whole product is about.
+
+### Hierarchy
+- **Display** (Manrope 500, 40/48; phone 26/32): page headings, blog titles.
+- **Headline** (Manrope 500, 34/42; phone 20/26 at 600): lesson card titles.
+- **Title** (Manrope 600, 18/26; phone 16/22): the verdict heading, panel titles.
+- **Body** (Instrument Sans 400, 17/28; phone 15/21–23): lesson prompts, reading cards, blog prose. Blog lede 19/29.
+- **Body UI** (Instrument Sans 500, 15/22): navigation, buttons.
+- **Label** (Instrument Sans 500, 14/20; phone 13–14/18–20): field labels, meta, feedback text.
+- **Code** (JetBrains Mono 400, 15/32 in the puzzle card, 14/24 in blocks; phone 13/24).
+
+### Named Rules
+**The Lesson-Phone Scale Rule.** Phone type follows lesson apps people already use (matched to Mimo, Duolingo, Coursera and Revolut after the owner found the first phone pass too big): title 20/26, prompt 15/21, code 13/24, pieces 14 at 44px tall.
+
+**The Glow, Not Gradient Rule.** Headings glow with a soft text-shadow in the accent; gradient-clipped text is banned.
+
+## Layout
 
 - Pages use a 1120px content column with 32px gutters (16px on phones); reading pages (blog post, lesson cards) are narrower, 720–760px.
 - Responsive rules are container queries on the page shell (`@container site (max-width: 600px)`), so a component behaves the same wherever it is placed.
 - Touch targets are 44px tall. Filters and segmented controls scroll sideways on phones instead of wrapping.
-- Lesson pages have no site header or footer: a focused header with a close button, the course and lesson name, and the progress trace.
+- Lesson pages have no site header or footer: a focused header with a close button, the course and lesson name, and the progress trace. The verdict band is sticky at the bottom.
+- Spacing steps of 4, 8, 12, 16 and 24px inside components; 32px gutters and section gaps between them.
+
+## Elevation & Depth
+
+Depth is lit from inside: a raised surface gets a 1px inset highlight along its top edge (`rim`) and a 1px inset ring (`edge`), and that is usually all. Exterior shadows exist only for light (glows) and for things that genuinely float.
+
+### Shadow Vocabulary
+- **Rim and ring** (`inset 0 1px 0 rim, inset 0 0 0 1px edge`): every panel, card, code panel and input.
+- **Node glow** (`0 0 8–10px glow`): lit progress nodes and the brand mark.
+- **Halo** (`inset 0 0 0 2px accent, 0 0 0 4px wash-strong, 0 0 16px glow`): the current node, the success badge on the finished card.
+- **Button glow** (`0 8px 24px -10px glow`, plus a 35% white inset top line): the primary button only.
+- **Float** (`0 30px 60px -40px shadow`, up to `0 40px 80px -40px`): panels that float over the canvas — the avatar menu, the log-in panel, the home hero puzzle, the blog's featured panel.
+- **Shelf lift** (`0 -18px 40px -24px shadow`): the sticky verdict band, lifting upward off the content.
+
+### Named Rules
+**The Lit-From-Within Rule.** If a surface sits in the page flow, it gets rim and ring only. A float shadow is for something that floats.
+
+## Shapes
+
+Pills for everything you press, rounded rectangles for everything that holds content, smaller radii as things get smaller: pill (9999px) for buttons, tags, segmented controls and the avatar; 20px for floating panels; 16px for cards, code panels and callouts in reading; 14px for lesson callouts; 12px for puzzle pieces; 10px for inputs; 7px for inline slots; 6px for inline code.
 
 ## Components
 
-**Frame**
+### Frame
 - **Header:** brand mark (a lit ring), sections Home, Courses, Exercises, Playground, Blog, Forum. The current section is marked by a small glowing node dot under its label, not a pill or an underline. Signed out: Log in (quiet) and Sign up (capsule). Signed in: an avatar button.
 - **Avatar menu:** name and handle, Dashboard, Profile, Settings, the theme row (Light / Dark / Blue radio with mini swatches, "Saved to your profile"), Log out.
 - **Phone header:** brand plus a 44px menu button that opens a full sheet with the same items.
 - **Footer:** Learn, Community and Account columns, real pages only.
 
-**Actions**
-- **Primary button:** filled pill in `accent`, 44px tall, inset top highlight, soft accent glow (the only exterior shadow in the system).
-- **Secondary button:** glowing capsule, a `wash` fill with a `ring` edge.
-- **Quiet button:** text only, 40px, for Copy, Start over and similar.
+### Buttons
+Glowing and confident, never loud.
+- **Primary:** filled pill in the accent, 44px tall, inset top highlight, the button glow.
+- **Secondary:** glowing capsule, a wash fill with a ring edge.
+- **Quiet:** text only, 40px, for Copy, Start over and similar.
 - **Destructive:** rose outline and rose text, never a rose fill.
+- **Focus:** the 2px focus outline on `:focus-visible`.
 
-**Forms**
-- **Input:** 44px, `code` surface, 10px radius. Focus: 1.5px accent ring plus a 4px wash halo. Error: 1.5px rose ring and a message with an icon under the field; the field keeps its value.
-- **Segmented control:** pill track in `wash`; the chosen option gets `wash-s` and a `ring` edge.
+### Inputs / Fields
+- **Style:** 44px, code surface, 10px radius, rim and ring.
+- **Focus:** 1.5px accent ring plus a 4px wash halo.
+- **Error:** 1.5px rose ring and a message with an icon under the field; the field keeps its value.
+- **Segmented control:** pill track in wash; the chosen option gets the strong wash and a ring edge.
 - **Switches, radio lists, theme preview cards** (Settings): the chosen card has an accent ring and a filled radio.
 
-**Progress and status**
-- **Progress trace:** done nodes lit and joined by an accent line, the current node a ring with a halo, future nodes hollow. A mini version (8px nodes) shows course progress in lists.
-- **Tags:** 24px pills on `wash`; a solved tag uses `ok` text with a tick.
+### Chips and tags
+- **Tags:** 24px pills on wash; a solved tag uses `ok` text with a tick.
+
+### Progress
+- **Progress trace:** done nodes lit and joined by an accent line, the current node a halo, future nodes hollow. A mini version (8px nodes) shows course progress in lists.
 - **Week trace** (Dashboard): seven nodes, one per day, lit on days with practice.
 
-**Code**
-- **Code panel:** `code` surface, filename strip, 32px lines; inline slots and type-in blanks never change the line height. Depth is the inset `rim` plus the `edge` ring.
-- **Code block** (blog, reading cards): language label and a quiet Copy button in a header strip, line numbers in `ln`.
+### Code
+- **Code panel:** code surface, filename strip, 32px lines; inline slots and type-in blanks never change the line height.
+- **Code block** (blog, reading cards): language label and a quiet Copy button in a header strip, line numbers.
 - **Output readout:** under the code, what the program printed; on phones one compact row.
 
-**Lesson puzzle card**
-- **Pieces:** chips, 44px tall, inset rim, `chip-edge` outline, no exterior shadow. A placed piece leaves a dashed outline in the bank and drops out of the tab order. Number keys place pieces; the key hints show only for a fine pointer.
+### Lesson puzzle card (signature)
+- **Pieces:** chips, 44px tall, rim and `chip-edge` outline, no exterior shadow. A placed piece leaves a dashed outline in the bank and drops out of the tab order. Number keys place pieces; the key hints show only for a fine pointer.
 - **Check:** disabled (`aria-disabled`) until a piece changes after the last check.
-- **Wrong answer:** the wrong piece returns to the bank, leaving a rose-ringed empty gap in the line; correct pieces stay with an `ok` tick (× on hover or focus to remove); the line gets the `warn-bg` highlight and a rose line number; the feedback names the gap by line and says how many are right ("2 of 3 right"). No one-sided stripe (Impeccable bans it).
-- **Verdict band, the "lit shelf":** a sticky, full-width band with an inset top rim and a soft spot of light from above. Each theme borrows another theme's solid colour: Light `#dff1ff` (Blue's ice), Dark `#071530` (Blue's navy), Blue `#0a0b0e` (Dark's graphite).
+- **Wrong answer:** the wrong piece returns to the bank, leaving a rose-ringed empty gap in the line; correct pieces stay with an `ok` tick (× on hover or focus to remove); the line gets the wrong-line highlight and a rose line number; the feedback names the gap by line and says how many are right ("2 of 3 right").
+- **Verdict band, the "lit shelf":** sticky, full width, the verdict band colour, an inset top rim, a soft spot of light from above and the shelf lift. Rises in over 0.32s (`cubic-bezier(.16,1,.3,1)`); under reduced motion it only fades, over 0.2s.
 - **Hints:** two steps, and neither gives the answer away. After the second the button reads "No more hints".
 - **Leaving:** the close button says progress is saved; Start over sits in the file strip.
 
-**Reading**
-- **Callout:** `wash` with an accent `ring` and an accent icon, for tips and notes. Warning and danger callouts get a rose ring and icon, never a rose fill.
+### Reading
+- **Callout:** wash with an accent ring and an accent icon, for tips and notes. Warning and danger callouts get a rose ring and icon, never a rose fill.
 - **Quote:** accent left border.
 - **Byline:** initials avatar, author, date, reading time.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** design new screens in Blue first, then check them in Light and Dark.
+- **Do** give raised surfaces the inset rim and hairline ring, and keep float shadows for things that float.
+- **Do** pair every error colour with an icon, a ring or an underline.
+- **Do** keep touch targets at 44px and use the phone scale under 600px.
+- **Do** show only fields and settings the data model actually has.
+
+### Don't:
+- **Don't** use purple, orange, amber, burgundy or mauve, in any theme.
+- **Don't** tint a surface with the error colour in the dark themes, or use a translucent error fill anywhere.
+- **Don't** use gradient-clipped text, uppercase or ruled eyebrows, or a one-sided coloured stripe on cards or code lines.
+- **Don't** put the theme switch in the lesson header.
+- **Don't** loop ambient animation inside lessons.
 
 ## Pages drawn (phase 1)
 
@@ -145,5 +397,5 @@ Home, the course list, course detail and the blog are public (owner, 2026-12-06;
 - **Not drawn yet:** the quiz card, empty states beyond Profile's, 404 and error pages, featured images and the AI summary on blog posts. The forum is phase 2.
 - **Gaps in the app that the mockups assume away:** there are no `/profile` or `/settings` routes; the Dashboard page is a stub; the footer links to pages that do not exist; the nav still shows "Exercise Demo".
 - **Mockup copy is invented** (lesson text, blog posts, the user "Sam Rivera"); the database only holds test pages.
-- **Motion plan** (crafting-ui parts 3–4): not written yet. Drawn so far: the verdict band rises in (0.32s, ease-out) and only fades (0.2s) under reduced motion.
-- **Next:** Impeccable `document` merges its canonical sections into this file; then a final critique; then the tokens move into Tailwind 4 `@theme`.
+- **Motion plan** (crafting-ui parts 3–4): not written yet beyond the verdict band.
+- **Next:** a final critique; then the tokens move into Tailwind 4 `@theme`, and this file's frontmatter is re-extracted from the code with `/impeccable document`.

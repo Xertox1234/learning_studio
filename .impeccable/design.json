@@ -1,0 +1,1566 @@
+{
+ "schemaVersion": 2,
+ "generatedAt": "2026-12-06T06:11:41+00:00",
+ "title": "Design System: Python Learning Studio",
+ "extensions": {
+  "colorMeta": {
+   "frost-canvas": {
+    "role": "neutral",
+    "displayName": "Frost Glass",
+    "canonical": "#f3f6fa",
+    "tonalRamp": [
+     "#0a0b0c",
+     "#242527",
+     "#404245",
+     "#5f6164",
+     "#808286",
+     "#a3a5a8",
+     "#c7c9cc",
+     "#edeef0"
+    ]
+   },
+   "frost-text-strong": {
+    "role": "neutral",
+    "displayName": "Frost text strong",
+    "canonical": "#0b1b33",
+    "tonalRamp": [
+     "#050b16",
+     "#1b2535",
+     "#354358",
+     "#50627d",
+     "#7184a0",
+     "#96a6bf",
+     "#bccadf",
+     "#e4efff"
+    ]
+   },
+   "frost-text": {
+    "role": "neutral",
+    "displayName": "Frost text",
+    "canonical": "#33445c",
+    "tonalRamp": [
+     "#060b15",
+     "#1c2634",
+     "#364356",
+     "#52627a",
+     "#72849d",
+     "#97a6bc",
+     "#bdcadd",
+     "#e5effe"
+    ]
+   },
+   "frost-muted": {
+    "role": "neutral",
+    "displayName": "Frost muted",
+    "canonical": "#566479",
+    "tonalRamp": [
+     "#070b13",
+     "#1e2531",
+     "#384352",
+     "#556275",
+     "#768398",
+     "#9aa6b8",
+     "#c0cad9",
+     "#e7effb"
+    ]
+   },
+   "frost-head": {
+    "role": "neutral",
+    "displayName": "Frost head",
+    "canonical": "#0e2548",
+    "tonalRamp": [
+     "#030b1a",
+     "#17253b",
+     "#2f4360",
+     "#4a6287",
+     "#6a84aa",
+     "#90a6c9",
+     "#b8cbe7",
+     "#e1f0ff"
+    ]
+   },
+   "frost-glow": {
+    "role": "neutral",
+    "displayName": "Frost glow",
+    "canonical": "rgba(31,95,209,.16) (alpha 0.16)",
+    "tonalRamp": [
+     "#00042f",
+     "#001f5b",
+     "#0f3c8b",
+     "#235bbe",
+     "#457ee5",
+     "#72a4fd",
+     "#9fcaff",
+     "#cdf0ff"
+    ]
+   },
+   "frost-accent": {
+    "role": "primary",
+    "displayName": "Cobalt Signal",
+    "canonical": "#1f5fd1",
+    "tonalRamp": [
+     "#00042f",
+     "#001f5b",
+     "#0f3c8b",
+     "#235bbe",
+     "#457ee5",
+     "#72a4fd",
+     "#9fcaff",
+     "#cdf0ff"
+    ]
+   },
+   "frost-on-accent": {
+    "role": "primary",
+    "displayName": "Frost on accent",
+    "canonical": "#ffffff",
+    "tonalRamp": [
+     "#0b0b0b",
+     "#252525",
+     "#424242",
+     "#616161",
+     "#828282",
+     "#a5a5a5",
+     "#c9c9c9",
+     "#eeeeee"
+    ]
+   },
+   "frost-focus": {
+    "role": "primary",
+    "displayName": "Frost focus",
+    "canonical": "#1f5fd1",
+    "tonalRamp": [
+     "#00042f",
+     "#001f5b",
+     "#0f3c8b",
+     "#235bbe",
+     "#457ee5",
+     "#72a4fd",
+     "#9fcaff",
+     "#cdf0ff"
+    ]
+   },
+   "frost-wash": {
+    "role": "neutral",
+    "displayName": "Frost wash",
+    "canonical": "rgba(31,95,209,.06) (alpha 0.06)",
+    "tonalRamp": [
+     "#00042f",
+     "#001f5b",
+     "#0f3c8b",
+     "#235bbe",
+     "#457ee5",
+     "#72a4fd",
+     "#9fcaff",
+     "#cdf0ff"
+    ]
+   },
+   "frost-wash-strong": {
+    "role": "neutral",
+    "displayName": "Frost wash strong",
+    "canonical": "rgba(31,95,209,.12) (alpha 0.12)",
+    "tonalRamp": [
+     "#00042f",
+     "#001f5b",
+     "#0f3c8b",
+     "#235bbe",
+     "#457ee5",
+     "#72a4fd",
+     "#9fcaff",
+     "#cdf0ff"
+    ]
+   },
+   "frost-ring": {
+    "role": "neutral",
+    "displayName": "Frost ring",
+    "canonical": "rgba(31,95,209,.30) (alpha 0.3)",
+    "tonalRamp": [
+     "#00042f",
+     "#001f5b",
+     "#0f3c8b",
+     "#235bbe",
+     "#457ee5",
+     "#72a4fd",
+     "#9fcaff",
+     "#cdf0ff"
+    ]
+   },
+   "frost-edge": {
+    "role": "neutral",
+    "displayName": "Frost edge",
+    "canonical": "rgba(16,42,84,.10) (alpha 0.1)",
+    "tonalRamp": [
+     "#030b1c",
+     "#15253e",
+     "#2d4264",
+     "#47628d",
+     "#6783b1",
+     "#8da6ce",
+     "#b5caec",
+     "#dff0ff"
+    ]
+   },
+   "frost-edge-strong": {
+    "role": "neutral",
+    "displayName": "Frost edge strong",
+    "canonical": "#6f7c8f",
+    "tonalRamp": [
+     "#070b12",
+     "#1f252f",
+     "#3a4350",
+     "#576273",
+     "#778395",
+     "#9ba6b6",
+     "#c1cad7",
+     "#e8effa"
+    ]
+   },
+   "frost-chip": {
+    "role": "neutral",
+    "displayName": "Frost chip",
+    "canonical": "#ffffff",
+    "tonalRamp": [
+     "#0b0b0b",
+     "#252525",
+     "#424242",
+     "#616161",
+     "#828282",
+     "#a5a5a5",
+     "#c9c9c9",
+     "#eeeeee"
+    ]
+   },
+   "frost-chip-edge": {
+    "role": "neutral",
+    "displayName": "Frost chip edge",
+    "canonical": "rgba(16,42,84,.52) (alpha 0.52)",
+    "tonalRamp": [
+     "#030b1c",
+     "#15253e",
+     "#2d4264",
+     "#47628d",
+     "#6783b1",
+     "#8da6ce",
+     "#b5caec",
+     "#dff0ff"
+    ]
+   },
+   "frost-rim": {
+    "role": "neutral",
+    "displayName": "Frost rim",
+    "canonical": "#ffffff",
+    "tonalRamp": [
+     "#0b0b0b",
+     "#252525",
+     "#424242",
+     "#616161",
+     "#828282",
+     "#a5a5a5",
+     "#c9c9c9",
+     "#eeeeee"
+    ]
+   },
+   "frost-shadow": {
+    "role": "neutral",
+    "displayName": "Frost shadow",
+    "canonical": "rgba(15,40,80,.16) (alpha 0.16)",
+    "tonalRamp": [
+     "#030b1b",
+     "#16253e",
+     "#2e4263",
+     "#48628b",
+     "#6883af",
+     "#8ea6cd",
+     "#b6caeb",
+     "#dff0ff"
+    ]
+   },
+   "frost-code": {
+    "role": "neutral",
+    "displayName": "Frost code",
+    "canonical": "#ffffff",
+    "tonalRamp": [
+     "#0b0b0b",
+     "#252525",
+     "#424242",
+     "#616161",
+     "#828282",
+     "#a5a5a5",
+     "#c9c9c9",
+     "#eeeeee"
+    ]
+   },
+   "frost-code-plain": {
+    "role": "neutral",
+    "displayName": "Frost code plain",
+    "canonical": "#1c2a3f",
+    "tonalRamp": [
+     "#060b14",
+     "#1d2533",
+     "#374354",
+     "#536278",
+     "#74839b",
+     "#98a6bb",
+     "#becadc",
+     "#e6effd"
+    ]
+   },
+   "frost-line-number": {
+    "role": "neutral",
+    "displayName": "Frost line number",
+    "canonical": "#5f6b7d",
+    "tonalRamp": [
+     "#070b12",
+     "#1f252f",
+     "#3a4350",
+     "#576272",
+     "#788395",
+     "#9ca6b5",
+     "#c1cad7",
+     "#e8eff9"
+    ]
+   },
+   "frost-syntax-keyword": {
+    "role": "secondary",
+    "displayName": "Frost syntax keyword",
+    "canonical": "#1b4fb5",
+    "tonalRamp": [
+     "#00052e",
+     "#041f59",
+     "#163c88",
+     "#2b5bba",
+     "#4b7ee0",
+     "#76a4f9",
+     "#a2caff",
+     "#d0f0ff"
+    ]
+   },
+   "frost-syntax-string": {
+    "role": "secondary",
+    "displayName": "Frost syntax string",
+    "canonical": "#0e7a50",
+    "tonalRamp": [
+     "#001104",
+     "#002f18",
+     "#005031",
+     "#15734c",
+     "#41956d",
+     "#72b692",
+     "#a1d8b9",
+     "#d0fbe2"
+    ]
+   },
+   "frost-syntax-function": {
+    "role": "secondary",
+    "displayName": "Frost syntax function",
+    "canonical": "#00708a",
+    "tonalRamp": [
+     "#000f18",
+     "#002b39",
+     "#004a5d",
+     "#116c84",
+     "#3e8ea7",
+     "#70b0c5",
+     "#9fd3e5",
+     "#cef6ff"
+    ]
+   },
+   "frost-syntax-number": {
+    "role": "secondary",
+    "displayName": "Frost syntax number",
+    "canonical": "#6b6400",
+    "tonalRamp": [
+     "#0f0b00",
+     "#2a2600",
+     "#494400",
+     "#6a6412",
+     "#8b853a",
+     "#ada86b",
+     "#cfcc9a",
+     "#f3f1ca"
+    ]
+   },
+   "frost-ok": {
+    "role": "tertiary",
+    "displayName": "Frost ok",
+    "canonical": "#0e7a50",
+    "tonalRamp": [
+     "#001104",
+     "#002f18",
+     "#005031",
+     "#15734c",
+     "#41956d",
+     "#72b692",
+     "#a1d8b9",
+     "#d0fbe2"
+    ]
+   },
+   "frost-warn": {
+    "role": "tertiary",
+    "displayName": "Deep Rose",
+    "canonical": "#a8233c",
+    "tonalRamp": [
+     "#240002",
+     "#4c0012",
+     "#781629",
+     "#a72f41",
+     "#ce5461",
+     "#eb8188",
+     "#ffadb1",
+     "#ffd9db"
+    ]
+   },
+   "frost-wrong-line": {
+    "role": "tertiary",
+    "displayName": "Frost wrong line",
+    "canonical": "#dff1ff",
+    "tonalRamp": [
+     "#070c10",
+     "#1e262d",
+     "#38444c",
+     "#55636e",
+     "#768590",
+     "#9aa7b1",
+     "#c0cbd3",
+     "#e7f0f7"
+    ]
+   },
+   "frost-band-edge": {
+    "role": "tertiary",
+    "displayName": "Frost band edge",
+    "canonical": "rgba(31,95,209,.30) (alpha 0.3)",
+    "tonalRamp": [
+     "#00042f",
+     "#001f5b",
+     "#0f3c8b",
+     "#235bbe",
+     "#457ee5",
+     "#72a4fd",
+     "#9fcaff",
+     "#cdf0ff"
+    ]
+   },
+   "frost-verdict-band": {
+    "role": "tertiary",
+    "displayName": "Frost verdict band",
+    "canonical": "#dff1ff",
+    "tonalRamp": [
+     "#070c10",
+     "#1e262d",
+     "#38444c",
+     "#55636e",
+     "#768590",
+     "#9aa7b1",
+     "#c0cbd3",
+     "#e7f0f7"
+    ]
+   },
+   "graphite-canvas": {
+    "role": "neutral",
+    "displayName": "Graphite Bench",
+    "canonical": "#0a0b0e",
+    "tonalRamp": [
+     "#0b0b0d",
+     "#242527",
+     "#414245",
+     "#606165",
+     "#818286",
+     "#a4a5a8",
+     "#c8c9cc",
+     "#edeef1"
+    ]
+   },
+   "graphite-text-strong": {
+    "role": "neutral",
+    "displayName": "Graphite text strong",
+    "canonical": "#eef1f5",
+    "tonalRamp": [
+     "#0a0b0c",
+     "#242527",
+     "#404245",
+     "#5f6165",
+     "#808286",
+     "#a3a5a8",
+     "#c7c9cc",
+     "#edeef0"
+    ]
+   },
+   "graphite-text": {
+    "role": "neutral",
+    "displayName": "Graphite text",
+    "canonical": "#b4bcc8",
+    "tonalRamp": [
+     "#090b0f",
+     "#21252b",
+     "#3d424a",
+     "#5b626c",
+     "#7c838d",
+     "#9fa5af",
+     "#c4c9d1",
+     "#ebeff5"
+    ]
+   },
+   "graphite-muted": {
+    "role": "neutral",
+    "displayName": "Graphite muted",
+    "canonical": "#8a93a0",
+    "tonalRamp": [
+     "#080b10",
+     "#21252c",
+     "#3c424b",
+     "#5a626d",
+     "#7b838f",
+     "#9ea6b0",
+     "#c4cad2",
+     "#eaeff6"
+    ]
+   },
+   "graphite-head": {
+    "role": "neutral",
+    "displayName": "Graphite head",
+    "canonical": "#f2f4f7",
+    "tonalRamp": [
+     "#0b0b0c",
+     "#242526",
+     "#414244",
+     "#606164",
+     "#818285",
+     "#a4a5a7",
+     "#c8c9cb",
+     "#edeef0"
+    ]
+   },
+   "graphite-glow": {
+    "role": "neutral",
+    "displayName": "Graphite glow",
+    "canonical": "rgba(200,215,235,.22) (alpha 0.22)",
+    "tonalRamp": [
+     "#070b12",
+     "#1f262f",
+     "#39434f",
+     "#566272",
+     "#778394",
+     "#9ba6b5",
+     "#c1cad7",
+     "#e8eff9"
+    ]
+   },
+   "graphite-accent": {
+    "role": "primary",
+    "displayName": "Silver-Blue Signal",
+    "canonical": "#7cb8ff",
+    "tonalRamp": [
+     "#000a23",
+     "#032549",
+     "#184372",
+     "#2e639e",
+     "#5085c3",
+     "#7ba8df",
+     "#a7cdfa",
+     "#d4f2ff"
+    ]
+   },
+   "graphite-on-accent": {
+    "role": "primary",
+    "displayName": "Graphite on accent",
+    "canonical": "#06101f",
+    "tonalRamp": [
+     "#070b12",
+     "#1e2630",
+     "#394351",
+     "#566274",
+     "#768396",
+     "#9aa6b7",
+     "#c0cad8",
+     "#e7effa"
+    ]
+   },
+   "graphite-focus": {
+    "role": "primary",
+    "displayName": "Graphite focus",
+    "canonical": "#a9d0ff",
+    "tonalRamp": [
+     "#020b1b",
+     "#13263d",
+     "#2a4362",
+     "#43638a",
+     "#6385ad",
+     "#8ba8cb",
+     "#b3ccea",
+     "#ddf1ff"
+    ]
+   },
+   "graphite-wash": {
+    "role": "neutral",
+    "displayName": "Graphite wash",
+    "canonical": "rgba(220,228,240,.05) (alpha 0.05)",
+    "tonalRamp": [
+     "#090b0f",
+     "#22252b",
+     "#3d424a",
+     "#5b626b",
+     "#7c838d",
+     "#a0a5ae",
+     "#c4c9d1",
+     "#ebeff5"
+    ]
+   },
+   "graphite-wash-strong": {
+    "role": "neutral",
+    "displayName": "Graphite wash strong",
+    "canonical": "rgba(220,228,240,.10) (alpha 0.1)",
+    "tonalRamp": [
+     "#090b0f",
+     "#22252b",
+     "#3d424a",
+     "#5b626b",
+     "#7c838d",
+     "#a0a5ae",
+     "#c4c9d1",
+     "#ebeff5"
+    ]
+   },
+   "graphite-ring": {
+    "role": "neutral",
+    "displayName": "Graphite ring",
+    "canonical": "rgba(220,228,240,.24) (alpha 0.24)",
+    "tonalRamp": [
+     "#090b0f",
+     "#22252b",
+     "#3d424a",
+     "#5b626b",
+     "#7c838d",
+     "#a0a5ae",
+     "#c4c9d1",
+     "#ebeff5"
+    ]
+   },
+   "graphite-edge": {
+    "role": "neutral",
+    "displayName": "Graphite edge",
+    "canonical": "rgba(220,228,240,.09) (alpha 0.09)",
+    "tonalRamp": [
+     "#090b0f",
+     "#22252b",
+     "#3d424a",
+     "#5b626b",
+     "#7c838d",
+     "#a0a5ae",
+     "#c4c9d1",
+     "#ebeff5"
+    ]
+   },
+   "graphite-edge-strong": {
+    "role": "neutral",
+    "displayName": "Graphite edge strong",
+    "canonical": "rgba(220,228,240,.42) (alpha 0.42)",
+    "tonalRamp": [
+     "#090b0f",
+     "#22252b",
+     "#3d424a",
+     "#5b626b",
+     "#7c838d",
+     "#a0a5ae",
+     "#c4c9d1",
+     "#ebeff5"
+    ]
+   },
+   "graphite-chip": {
+    "role": "neutral",
+    "displayName": "Graphite chip",
+    "canonical": "rgba(220,228,240,.05) (alpha 0.05)",
+    "tonalRamp": [
+     "#090b0f",
+     "#22252b",
+     "#3d424a",
+     "#5b626b",
+     "#7c838d",
+     "#a0a5ae",
+     "#c4c9d1",
+     "#ebeff5"
+    ]
+   },
+   "graphite-chip-edge": {
+    "role": "neutral",
+    "displayName": "Graphite chip edge",
+    "canonical": "rgba(220,228,240,.40) (alpha 0.4)",
+    "tonalRamp": [
+     "#090b0f",
+     "#22252b",
+     "#3d424a",
+     "#5b626b",
+     "#7c838d",
+     "#a0a5ae",
+     "#c4c9d1",
+     "#ebeff5"
+    ]
+   },
+   "graphite-rim": {
+    "role": "neutral",
+    "displayName": "Graphite rim",
+    "canonical": "rgba(240,244,250,.14) (alpha 0.14)",
+    "tonalRamp": [
+     "#0a0b0d",
+     "#232528",
+     "#404246",
+     "#5e6166",
+     "#7f8387",
+     "#a2a5aa",
+     "#c7c9cd",
+     "#edeff1"
+    ]
+   },
+   "graphite-shadow": {
+    "role": "neutral",
+    "displayName": "Graphite shadow",
+    "canonical": "rgba(0,0,0,.6) (alpha 0.6)",
+    "tonalRamp": [
+     "#0b0b0b",
+     "#252525",
+     "#424242",
+     "#616161",
+     "#828282",
+     "#a5a5a5",
+     "#c9c9c9",
+     "#eeeeee"
+    ]
+   },
+   "graphite-code": {
+    "role": "neutral",
+    "displayName": "Graphite code",
+    "canonical": "#050608",
+    "tonalRamp": [
+     "#0a0b0c",
+     "#242527",
+     "#404245",
+     "#5f6165",
+     "#808286",
+     "#a3a5a8",
+     "#c8c9cc",
+     "#edeef0"
+    ]
+   },
+   "graphite-code-plain": {
+    "role": "neutral",
+    "displayName": "Graphite code plain",
+    "canonical": "#d5dae2",
+    "tonalRamp": [
+     "#0a0b0e",
+     "#232529",
+     "#3f4247",
+     "#5d6168",
+     "#7e8389",
+     "#a1a5ab",
+     "#c6c9ce",
+     "#eceff3"
+    ]
+   },
+   "graphite-line-number": {
+    "role": "neutral",
+    "displayName": "Graphite line number",
+    "canonical": "#7a828e",
+    "tonalRamp": [
+     "#090b0f",
+     "#21252c",
+     "#3d424b",
+     "#5b626c",
+     "#7b838e",
+     "#9fa6af",
+     "#c4cad2",
+     "#eaeff5"
+    ]
+   },
+   "graphite-syntax-keyword": {
+    "role": "secondary",
+    "displayName": "Graphite syntax keyword",
+    "canonical": "#7cb8ff",
+    "tonalRamp": [
+     "#000a23",
+     "#032549",
+     "#184372",
+     "#2e639e",
+     "#5085c3",
+     "#7ba8df",
+     "#a7cdfa",
+     "#d4f2ff"
+    ]
+   },
+   "graphite-syntax-string": {
+    "role": "secondary",
+    "displayName": "Graphite syntax string",
+    "canonical": "#8fd9b6",
+    "tonalRamp": [
+     "#001006",
+     "#002d1d",
+     "#154d37",
+     "#2c7054",
+     "#509274",
+     "#7cb399",
+     "#a8d5bf",
+     "#d5f8e6"
+    ]
+   },
+   "graphite-syntax-function": {
+    "role": "secondary",
+    "displayName": "Graphite syntax function",
+    "canonical": "#7fd8ec",
+    "tonalRamp": [
+     "#000f16",
+     "#002c36",
+     "#004b59",
+     "#0d6d7e",
+     "#3c8fa1",
+     "#6fb1c0",
+     "#9fd3e0",
+     "#cef7ff"
+    ]
+   },
+   "graphite-syntax-number": {
+    "role": "secondary",
+    "displayName": "Graphite syntax number",
+    "canonical": "#e9e59a",
+    "tonalRamp": [
+     "#0e0c00",
+     "#292600",
+     "#48440a",
+     "#686420",
+     "#8a8643",
+     "#aba871",
+     "#cecc9f",
+     "#f2f1cd"
+    ]
+   },
+   "graphite-ok": {
+    "role": "tertiary",
+    "displayName": "Graphite ok",
+    "canonical": "#52d6a2",
+    "tonalRamp": [
+     "#001304",
+     "#003119",
+     "#005332",
+     "#00774d",
+     "#079a6d",
+     "#5cba92",
+     "#92dcba",
+     "#c5fee2"
+    ]
+   },
+   "graphite-warn": {
+    "role": "tertiary",
+    "displayName": "Soft Rose",
+    "canonical": "#ff7d93",
+    "tonalRamp": [
+     "#220004",
+     "#4a0318",
+     "#751b31",
+     "#a3334c",
+     "#ca576c",
+     "#e78292",
+     "#ffaeb9",
+     "#ffdae1"
+    ]
+   },
+   "graphite-wrong-line": {
+    "role": "tertiary",
+    "displayName": "Graphite wrong line",
+    "canonical": "#071530",
+    "tonalRamp": [
+     "#050b17",
+     "#1b2537",
+     "#35425a",
+     "#506280",
+     "#7183a3",
+     "#96a6c2",
+     "#bccae2",
+     "#e4efff"
+    ]
+   },
+   "graphite-band-edge": {
+    "role": "tertiary",
+    "displayName": "Graphite band edge",
+    "canonical": "rgba(220,228,240,.16) (alpha 0.16)",
+    "tonalRamp": [
+     "#090b0f",
+     "#22252b",
+     "#3d424a",
+     "#5b626b",
+     "#7c838d",
+     "#a0a5ae",
+     "#c4c9d1",
+     "#ebeff5"
+    ]
+   },
+   "graphite-verdict-band": {
+    "role": "tertiary",
+    "displayName": "Graphite verdict band",
+    "canonical": "#071530",
+    "tonalRamp": [
+     "#050b17",
+     "#1b2537",
+     "#35425a",
+     "#506280",
+     "#7183a3",
+     "#96a6c2",
+     "#bccae2",
+     "#e4efff"
+    ]
+   },
+   "midnight-canvas": {
+    "role": "neutral",
+    "displayName": "Midnight Navy",
+    "canonical": "#071530",
+    "tonalRamp": [
+     "#050b17",
+     "#1b2537",
+     "#35425a",
+     "#506280",
+     "#7183a3",
+     "#96a6c2",
+     "#bccae2",
+     "#e4efff"
+    ]
+   },
+   "midnight-text-strong": {
+    "role": "neutral",
+    "displayName": "Midnight text strong",
+    "canonical": "#e6f2ff",
+    "tonalRamp": [
+     "#080c10",
+     "#20262c",
+     "#3b434b",
+     "#59626d",
+     "#7a848e",
+     "#9da6b0",
+     "#c3cad2",
+     "#e9eff6"
+    ]
+   },
+   "midnight-text": {
+    "role": "neutral",
+    "displayName": "Midnight text",
+    "canonical": "#a9c1e0",
+    "tonalRamp": [
+     "#050b16",
+     "#1a2635",
+     "#334357",
+     "#4f637c",
+     "#6f849f",
+     "#95a7be",
+     "#bbcbdf",
+     "#e4f0ff"
+    ]
+   },
+   "midnight-muted": {
+    "role": "neutral",
+    "displayName": "Midnight muted",
+    "canonical": "#86a1c6",
+    "tonalRamp": [
+     "#040b18",
+     "#182638",
+     "#31435c",
+     "#4c6382",
+     "#6c84a5",
+     "#92a7c4",
+     "#b9cbe3",
+     "#e2f0ff"
+    ]
+   },
+   "midnight-head": {
+    "role": "neutral",
+    "displayName": "Frosted Ice",
+    "canonical": "#dff1ff",
+    "tonalRamp": [
+     "#070c10",
+     "#1e262d",
+     "#38444c",
+     "#55636e",
+     "#768590",
+     "#9aa7b1",
+     "#c0cbd3",
+     "#e7f0f7"
+    ]
+   },
+   "midnight-glow": {
+    "role": "neutral",
+    "displayName": "Midnight glow",
+    "canonical": "rgba(143,194,255,.38) (alpha 0.38)",
+    "tonalRamp": [
+     "#000b1f",
+     "#0a2644",
+     "#20436b",
+     "#386396",
+     "#5885ba",
+     "#82a8d7",
+     "#acccf3",
+     "#d8f1ff"
+    ]
+   },
+   "midnight-accent": {
+    "role": "primary",
+    "displayName": "Ice Signal",
+    "canonical": "#a8d6ff",
+    "tonalRamp": [
+     "#000c1a",
+     "#0f273b",
+     "#26455f",
+     "#3e6586",
+     "#5f87aa",
+     "#87a9c8",
+     "#b0cde7",
+     "#dbf2ff"
+    ]
+   },
+   "midnight-on-accent": {
+    "role": "primary",
+    "displayName": "Midnight on accent",
+    "canonical": "#06162f",
+    "tonalRamp": [
+     "#050b16",
+     "#1b2536",
+     "#344359",
+     "#50627e",
+     "#7084a1",
+     "#95a6c0",
+     "#bccae0",
+     "#e4efff"
+    ]
+   },
+   "midnight-focus": {
+    "role": "primary",
+    "displayName": "Midnight focus",
+    "canonical": "#cfe8ff",
+    "tonalRamp": [
+     "#050c13",
+     "#1a2631",
+     "#344452",
+     "#506476",
+     "#708598",
+     "#95a8b8",
+     "#bccbda",
+     "#e4f0fc"
+    ]
+   },
+   "midnight-wash": {
+    "role": "neutral",
+    "displayName": "Midnight wash",
+    "canonical": "rgba(170,205,255,.07) (alpha 0.07)",
+    "tonalRamp": [
+     "#020b1b",
+     "#14253d",
+     "#2c4363",
+     "#46628b",
+     "#6684af",
+     "#8da7cc",
+     "#b5cbeb",
+     "#def0ff"
+    ]
+   },
+   "midnight-wash-strong": {
+    "role": "neutral",
+    "displayName": "Midnight wash strong",
+    "canonical": "rgba(170,205,255,.14) (alpha 0.14)",
+    "tonalRamp": [
+     "#020b1b",
+     "#14253d",
+     "#2c4363",
+     "#46628b",
+     "#6684af",
+     "#8da7cc",
+     "#b5cbeb",
+     "#def0ff"
+    ]
+   },
+   "midnight-ring": {
+    "role": "neutral",
+    "displayName": "Midnight ring",
+    "canonical": "rgba(170,205,255,.32) (alpha 0.32)",
+    "tonalRamp": [
+     "#020b1b",
+     "#14253d",
+     "#2c4363",
+     "#46628b",
+     "#6684af",
+     "#8da7cc",
+     "#b5cbeb",
+     "#def0ff"
+    ]
+   },
+   "midnight-edge": {
+    "role": "neutral",
+    "displayName": "Midnight edge",
+    "canonical": "rgba(170,205,255,.12) (alpha 0.12)",
+    "tonalRamp": [
+     "#020b1b",
+     "#14253d",
+     "#2c4363",
+     "#46628b",
+     "#6684af",
+     "#8da7cc",
+     "#b5cbeb",
+     "#def0ff"
+    ]
+   },
+   "midnight-edge-strong": {
+    "role": "neutral",
+    "displayName": "Midnight edge strong",
+    "canonical": "rgba(170,205,255,.5) (alpha 0.5)",
+    "tonalRamp": [
+     "#020b1b",
+     "#14253d",
+     "#2c4363",
+     "#46628b",
+     "#6684af",
+     "#8da7cc",
+     "#b5cbeb",
+     "#def0ff"
+    ]
+   },
+   "midnight-chip": {
+    "role": "neutral",
+    "displayName": "Midnight chip",
+    "canonical": "rgba(170,205,255,.06) (alpha 0.06)",
+    "tonalRamp": [
+     "#020b1b",
+     "#14253d",
+     "#2c4363",
+     "#46628b",
+     "#6684af",
+     "#8da7cc",
+     "#b5cbeb",
+     "#def0ff"
+    ]
+   },
+   "midnight-chip-edge": {
+    "role": "neutral",
+    "displayName": "Midnight chip edge",
+    "canonical": "rgba(170,205,255,.44) (alpha 0.44)",
+    "tonalRamp": [
+     "#020b1b",
+     "#14253d",
+     "#2c4363",
+     "#46628b",
+     "#6684af",
+     "#8da7cc",
+     "#b5cbeb",
+     "#def0ff"
+    ]
+   },
+   "midnight-rim": {
+    "role": "neutral",
+    "displayName": "Midnight rim",
+    "canonical": "rgba(216,236,255,.2) (alpha 0.2)",
+    "tonalRamp": [
+     "#060c12",
+     "#1d262f",
+     "#37444f",
+     "#536372",
+     "#748594",
+     "#98a7b5",
+     "#becbd7",
+     "#e6f0f9"
+    ]
+   },
+   "midnight-shadow": {
+    "role": "neutral",
+    "displayName": "Midnight shadow",
+    "canonical": "rgba(0,6,20,.6) (alpha 0.6)",
+    "tonalRamp": [
+     "#060c13",
+     "#1d2631",
+     "#374352",
+     "#536375",
+     "#748497",
+     "#98a7b8",
+     "#bfcad9",
+     "#e6f0fb"
+    ]
+   },
+   "midnight-code": {
+    "role": "neutral",
+    "displayName": "Deep Bench",
+    "canonical": "#040d20",
+    "tonalRamp": [
+     "#060b14",
+     "#1d2533",
+     "#384254",
+     "#546278",
+     "#75839b",
+     "#99a6bb",
+     "#bfcadc",
+     "#e7effd"
+    ]
+   },
+   "midnight-code-plain": {
+    "role": "neutral",
+    "displayName": "Midnight code plain",
+    "canonical": "#dbe9fb",
+    "tonalRamp": [
+     "#070b11",
+     "#1f262e",
+     "#3a434e",
+     "#576270",
+     "#788392",
+     "#9ca6b3",
+     "#c1cad5",
+     "#e8eff8"
+    ]
+   },
+   "midnight-line-number": {
+    "role": "neutral",
+    "displayName": "Midnight line number",
+    "canonical": "#7690b8",
+    "tonalRamp": [
+     "#040b19",
+     "#18253a",
+     "#31435e",
+     "#4c6285",
+     "#6c84a8",
+     "#91a6c6",
+     "#b9cae6",
+     "#e1f0ff"
+    ]
+   },
+   "midnight-syntax-keyword": {
+    "role": "secondary",
+    "displayName": "Midnight syntax keyword",
+    "canonical": "#8fc8ff",
+    "tonalRamp": [
+     "#000c1e",
+     "#072742",
+     "#1c4569",
+     "#336592",
+     "#5487b6",
+     "#7faad3",
+     "#aacdf1",
+     "#d6f2ff"
+    ]
+   },
+   "midnight-syntax-string": {
+    "role": "secondary",
+    "displayName": "Midnight syntax string",
+    "canonical": "#8fe6c4",
+    "tonalRamp": [
+     "#001107",
+     "#002e1f",
+     "#024f39",
+     "#1c7157",
+     "#449477",
+     "#74b59b",
+     "#a3d7c1",
+     "#d1f9e8"
+    ]
+   },
+   "midnight-syntax-function": {
+    "role": "secondary",
+    "displayName": "Midnight syntax function",
+    "canonical": "#8be3f5",
+    "tonalRamp": [
+     "#000f16",
+     "#002c35",
+     "#004b57",
+     "#106d7c",
+     "#3e8f9f",
+     "#70b1be",
+     "#9fd3df",
+     "#cef7ff"
+    ]
+   },
+   "midnight-syntax-number": {
+    "role": "secondary",
+    "displayName": "Lemon",
+    "canonical": "#f0ea9e",
+    "tonalRamp": [
+     "#0f0b00",
+     "#2a2600",
+     "#494408",
+     "#6a631e",
+     "#8b8542",
+     "#aca870",
+     "#cfcc9e",
+     "#f3f1cd"
+    ]
+   },
+   "midnight-ok": {
+    "role": "tertiary",
+    "displayName": "Lit Mint",
+    "canonical": "#62e2b6",
+    "tonalRamp": [
+     "#001306",
+     "#00311d",
+     "#005237",
+     "#007653",
+     "#0c9974",
+     "#5dba98",
+     "#93dbbe",
+     "#c6fde6"
+    ]
+   },
+   "midnight-warn": {
+    "role": "tertiary",
+    "displayName": "Signal Red",
+    "canonical": "#ff9090",
+    "tonalRamp": [
+     "#200002",
+     "#460d12",
+     "#6f2529",
+     "#9b3e42",
+     "#c26162",
+     "#df8a89",
+     "#fcb3b2",
+     "#ffdedc"
+    ]
+   },
+   "midnight-wrong-line": {
+    "role": "tertiary",
+    "displayName": "Midnight wrong line",
+    "canonical": "#0f2347",
+    "tonalRamp": [
+     "#040b1a",
+     "#18253b",
+     "#314260",
+     "#4c6288",
+     "#6c83ab",
+     "#91a6c9",
+     "#b9cae8",
+     "#e1efff"
+    ]
+   },
+   "midnight-band-edge": {
+    "role": "tertiary",
+    "displayName": "Midnight band edge",
+    "canonical": "rgba(170,205,255,.2) (alpha 0.2)",
+    "tonalRamp": [
+     "#020b1b",
+     "#14253d",
+     "#2c4363",
+     "#46628b",
+     "#6684af",
+     "#8da7cc",
+     "#b5cbeb",
+     "#def0ff"
+    ]
+   },
+   "midnight-verdict-band": {
+    "role": "tertiary",
+    "displayName": "Midnight verdict band",
+    "canonical": "#0a0b0e",
+    "tonalRamp": [
+     "#0b0b0d",
+     "#242527",
+     "#414245",
+     "#606165",
+     "#818286",
+     "#a4a5a8",
+     "#c8c9cc",
+     "#edeef1"
+    ]
+   }
+  },
+  "typographyMeta": {
+   "display": {
+    "displayName": "Display",
+    "purpose": "Page headings, blog titles. Phone 26/32."
+   },
+   "headline": {
+    "displayName": "Headline",
+    "purpose": "Lesson card titles. Phone 20/26 at 600."
+   },
+   "title": {
+    "displayName": "Title",
+    "purpose": "Verdict heading, panel titles. Phone 16/22."
+   },
+   "body": {
+    "displayName": "Body",
+    "purpose": "Lesson prompts, reading cards, blog prose. Phone 15/21–23."
+   },
+   "body-ui": {
+    "displayName": "Body UI",
+    "purpose": "Navigation, buttons."
+   },
+   "label": {
+    "displayName": "Label",
+    "purpose": "Field labels, meta, feedback."
+   },
+   "code": {
+    "displayName": "Code",
+    "purpose": "The puzzle card's code panel. Phone 13/24."
+   },
+   "code-block": {
+    "displayName": "Code block",
+    "purpose": "Code blocks in reading and the blog."
+   }
+  },
+  "shadows": [
+   {
+    "name": "rim-ring",
+    "value": "inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--edge)",
+    "purpose": "Every panel, card, code panel and input."
+   },
+   {
+    "name": "node-glow",
+    "value": "0 0 10px var(--glow)",
+    "purpose": "Lit progress nodes, the brand mark."
+   },
+   {
+    "name": "halo",
+    "value": "inset 0 0 0 2px var(--accent), 0 0 0 4px var(--wash-s), 0 0 16px var(--glow)",
+    "purpose": "The current node, the finished card's badge."
+   },
+   {
+    "name": "button-glow",
+    "value": "inset 0 1px 0 rgba(255,255,255,.35), 0 8px 24px -10px var(--glow)",
+    "purpose": "Primary button only."
+   },
+   {
+    "name": "float",
+    "value": "0 30px 60px -40px var(--shadow)",
+    "purpose": "Panels that float: avatar menu, log-in panel, hero puzzle, featured blog panel."
+   },
+   {
+    "name": "shelf-lift",
+    "value": "inset 0 1px 0 var(--rim), 0 -18px 40px -24px var(--shadow)",
+    "purpose": "The sticky verdict band."
+   },
+   {
+    "name": "focus",
+    "value": "outline: 2px solid var(--focus); outline-offset: 3px",
+    "purpose": "Keyboard focus, :focus-visible only."
+   }
+  ],
+  "motion": [
+   {
+    "name": "ease-out-expo",
+    "value": "cubic-bezier(.16,1,.3,1)",
+    "purpose": "Things arriving: the verdict band rising in (0.32s)."
+   },
+   {
+    "name": "shelf-fade",
+    "value": "opacity 0.2s",
+    "purpose": "Reduced-motion replacement for the band's rise."
+   }
+  ],
+  "breakpoints": [
+   {
+    "name": "phone",
+    "value": "600px (container query on the page shell)"
+   }
+  ]
+ },
+ "components": [
+  {
+   "name": "Primary Button",
+   "kind": "button",
+   "refersTo": "button-primary",
+   "description": "The one main action on a screen: Check, Continue, Sign up.",
+   "html": "<button class=\"ds-btn-p\">Check</button>",
+   "css": ".ds-btn-p{display:inline-flex;align-items:center;height:44px;padding:0 20px;border:0;border-radius:9999px;background:#a8d6ff;color:#06162f;font-family:'Instrument Sans',system-ui,sans-serif;font-weight:600;font-size:15px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 24px -10px rgba(143,194,255,.38);cursor:pointer;transition:filter .15s,transform .15s}.ds-btn-p:hover{filter:brightness(1.06)}.ds-btn-p:active{transform:scale(.98)}.ds-btn-p:focus-visible{outline:2px solid #cfe8ff;outline-offset:3px}"
+  },
+  {
+   "name": "Secondary Button",
+   "kind": "button",
+   "refersTo": "button-secondary",
+   "description": "Glowing capsule for the second action: Show a hint, Back to the course.",
+   "html": "<button class=\"ds-btn-g\">Show a hint</button>",
+   "css": ".ds-btn-g{display:inline-flex;align-items:center;height:44px;padding:0 20px;border:0;border-radius:9999px;background:rgba(170,205,255,.07);color:#e6f2ff;font-family:'Instrument Sans',system-ui,sans-serif;font-weight:600;font-size:15px;box-shadow:inset 0 0 0 1px rgba(170,205,255,.32);cursor:pointer;transition:background .15s}.ds-btn-g:hover{background:rgba(170,205,255,.14)}.ds-btn-g:focus-visible{outline:2px solid #cfe8ff;outline-offset:3px}"
+  },
+  {
+   "name": "Text Field",
+   "kind": "input",
+   "refersTo": "input",
+   "description": "44px field on the code surface; accent ring and wash halo on focus.",
+   "html": "<label class=\"ds-field\"><span>Email</span><input class=\"ds-inp\" value=\"sam@example.com\"></label>",
+   "css": ".ds-field{display:flex;flex-direction:column;gap:6px;font-family:'Instrument Sans',system-ui,sans-serif;font-size:14px;font-weight:500;color:#e6f2ff}.ds-inp{height:44px;padding:0 14px;border:0;border-radius:10px;background:#040d20;color:#e6f2ff;font-family:'Instrument Sans',system-ui,sans-serif;font-size:16px;box-shadow:inset 0 1px 0 rgba(216,236,255,.2),inset 0 0 0 1px rgba(170,205,255,.5);outline:none}.ds-inp:focus{box-shadow:inset 0 0 0 1.5px #a8d6ff,0 0 0 4px rgba(170,205,255,.14)}"
+  },
+  {
+   "name": "Header Navigation",
+   "kind": "nav",
+   "refersTo": null,
+   "description": "Site sections; the current one is marked by a glowing node dot.",
+   "html": "<nav class=\"ds-nav\"><a href=\"#\">Home</a><a href=\"#\" aria-current=\"page\">Courses</a><a href=\"#\">Exercises</a><a href=\"#\">Playground</a></nav>",
+   "css": ".ds-nav{display:flex;gap:4px;padding:12px 0 18px}.ds-nav a{position:relative;padding:8px 12px;border-radius:9999px;font-family:'Instrument Sans',system-ui,sans-serif;font-size:15px;font-weight:500;color:#86a1c6;text-decoration:none}.ds-nav a:hover{color:#e6f2ff;background:rgba(170,205,255,.07)}.ds-nav a:focus-visible{outline:2px solid #cfe8ff;outline-offset:3px}.ds-nav a[aria-current=page]{color:#e6f2ff}.ds-nav a[aria-current=page]::after{content:'';position:absolute;left:50%;bottom:-8px;width:6px;height:6px;margin-left:-3px;border-radius:9999px;background:#a8d6ff;box-shadow:0 0 10px rgba(143,194,255,.38)}"
+  },
+  {
+   "name": "Tag",
+   "kind": "chip",
+   "refersTo": "tag",
+   "description": "24px pill for type, level and solved status.",
+   "html": "<span class=\"ds-tag\">Fill in the blanks</span> <span class=\"ds-tag ds-ok\">✓ Solved</span>",
+   "css": ".ds-tag{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:9999px;background:rgba(170,205,255,.07);box-shadow:inset 0 0 0 1px rgba(170,205,255,.12);font-family:'Instrument Sans',system-ui,sans-serif;font-size:13px;font-weight:500;color:#86a1c6}.ds-ok{color:#62e2b6}"
+  },
+  {
+   "name": "Progress Trace",
+   "kind": "custom",
+   "refersTo": null,
+   "description": "Lesson progress as a circuit: lit done nodes, a haloed current node, hollow future nodes.",
+   "html": "<div class=\"ds-trace\"><i class=\"on\"></i><b class=\"on\"></b><i class=\"on\"></i><b class=\"on\"></b><i class=\"now\"></i><b></b><i></i><b></b><i></i></div>",
+   "css": ".ds-trace{display:flex;align-items:center;width:280px}.ds-trace i{width:10px;height:10px;flex:none;border-radius:9999px;box-shadow:inset 0 0 0 1.5px rgba(170,205,255,.5)}.ds-trace i.on{background:#a8d6ff;box-shadow:0 0 10px rgba(143,194,255,.38)}.ds-trace i.now{width:14px;height:14px;background:#071530;box-shadow:inset 0 0 0 2px #a8d6ff,0 0 0 4px rgba(170,205,255,.14),0 0 16px rgba(143,194,255,.38)}.ds-trace b{flex:1;height:1px;background:rgba(170,205,255,.5);opacity:.6}.ds-trace b.on{height:2px;background:#a8d6ff;opacity:1}"
+  },
+  {
+   "name": "Puzzle Piece",
+   "kind": "custom",
+   "refersTo": "puzzle-piece",
+   "description": "A code chip in the bank; a placed piece leaves a dashed outline.",
+   "html": "<div class=\"ds-bank\"><button class=\"ds-pc\">len</button><button class=\"ds-pc\">count</button><button class=\"ds-pc ds-placed\" tabindex=\"-1\" aria-disabled=\"true\">append</button></div>",
+   "css": ".ds-bank{display:flex;gap:10px;padding:16px;border-radius:16px;background:#040d20}.ds-pc{height:44px;padding:0 16px;border:0;border-radius:12px;background:rgba(170,205,255,.06);color:#e6f2ff;font:500 15px/44px 'JetBrains Mono',ui-monospace,monospace;box-shadow:inset 0 1px 0 rgba(216,236,255,.2),inset 0 0 0 1px rgba(170,205,255,.44);cursor:pointer;transition:background .15s}.ds-pc:hover{background:rgba(170,205,255,.12)}.ds-pc:focus-visible{outline:2px solid #cfe8ff;outline-offset:3px}.ds-placed{background:transparent;color:#86a1c6;box-shadow:none;outline:1px dashed rgba(170,205,255,.5);outline-offset:-1px;cursor:default}"
+  },
+  {
+   "name": "Verdict Band",
+   "kind": "custom",
+   "refersTo": "verdict-band",
+   "description": "The lit shelf: sticky feedback band after Check, in another theme's solid colour.",
+   "html": "<div class=\"ds-band\"><div><p class=\"ds-vh\">Not quite — line 2</p><p class=\"ds-vb\">2 of 3 right. The gap on line 2 needs how many items the list holds.</p></div><button class=\"ds-btn-p2\">Check</button></div>",
+   "css": ".ds-band{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px 24px;background:#0a0b0e radial-gradient(55% 140% at 50% 0%,rgba(120,180,255,.16),transparent 70%);box-shadow:inset 0 1px 0 rgba(216,236,255,.2),0 -18px 40px -24px rgba(0,6,20,.6)}.ds-vh{margin:0;font:600 18px/26px Manrope,system-ui,sans-serif;color:#ff9090}.ds-vb{margin:4px 0 0;font-family:'Instrument Sans',system-ui,sans-serif;font-size:15px;line-height:22px;color:#a9c1e0}.ds-btn-p2{height:44px;padding:0 20px;border:0;border-radius:9999px;background:#a8d6ff;color:#06162f;font-family:'Instrument Sans',system-ui,sans-serif;font-weight:600;font-size:15px}"
+  }
+ ],
+ "narrative": {
+  "northStar": "Lit Instruments",
+  "overview": "**Creative North Star: \"Lit Instruments\"**\n\nCode is shown as a precise, lit instrument on a dark or frosted bench: panels catch light along their top edge, progress is a circuit trace that lights up node by node, and puzzle pieces are chips. The light comes from above and inside the instrument, never from a drop shadow thrown across the page. Copy stays quiet and plain so the code is the brightest thing on screen.\n\nEmulated, not cloned, from the Refero style *AuthKit — luminous circuit theater* (`43118536-96b4-42d4-9311-04d098fbf7be`). Borrowed: the near-black canvas with cool light, inset top-rim lighting, glowing capsule buttons, circuit nodes and traces, quiet copy. Not borrowed: AuthKit's purple (the owner prefers blue), its wordmark monument and product fan, its commercial fonts (aeonikPro, Untitled Sans), gradient-clipped heading text, uppercase or ruled eyebrows, ambient looping animation inside lessons. Corner registration dots on panels were tried and removed in the audit pass.\n\nDensity is calm: one task per screen in lessons, a 1120px column elsewhere, generous line height in code. Expression lives in light (rims, glows, the lit trace), not in ornament.",
+  "keyCharacteristics": [
+   "Three themes, Blue (\"midnight\") leading; a theme changes colour tokens, never layout.",
+   "Depth from an inset top rim and a hairline ring; exterior shadows only for glow and for things that float.",
+   "Progress drawn as a circuit trace of nodes and lines.",
+   "Pills for actions, chips for puzzle pieces, rounded rectangles for panels.",
+   "Error shown by shape and icon as well as colour, and never as a tinted surface in the dark themes."
+  ],
+  "rules": [
+   {
+    "name": "The No Bruise Rule",
+    "body": "In the dark themes the error colour never tints a surface: a rose wash over near-black reads burgundy, over navy it reads mauve. It goes only on text, icons and rings. Translucent error fills are banned in every theme.",
+    "section": "colors"
+   },
+   {
+    "name": "The Two Signals Rule",
+    "body": "Correct and not-quite never rely on hue alone: the wrong piece also carries an icon, a ring and a wavy underline, and `warn` is darker than `ok` in every theme. In Light the luminance gap is small (0.15 vs 0.10), so the icon and underline carry the difference there.",
+    "section": "colors"
+   },
+   {
+    "name": "The Lesson-Phone Scale Rule",
+    "body": "Phone type follows lesson apps people already use (matched to Mimo, Duolingo, Coursera and Revolut after the owner found the first phone pass too big): title 20/26, prompt 15/21, code 13/24, pieces 14 at 44px tall.",
+    "section": "typography"
+   },
+   {
+    "name": "The Glow, Not Gradient Rule",
+    "body": "Headings glow with a soft text-shadow in the accent; gradient-clipped text is banned.",
+    "section": "typography"
+   },
+   {
+    "name": "The Lit-From-Within Rule",
+    "body": "If a surface sits in the page flow, it gets rim and ring only. A float shadow is for something that floats.",
+    "section": "elevation"
+   }
+  ],
+  "dos": [
+   "**Do** design new screens in Blue first, then check them in Light and Dark.",
+   "**Do** give raised surfaces the inset rim and hairline ring, and keep float shadows for things that float.",
+   "**Do** pair every error colour with an icon, a ring or an underline.",
+   "**Do** keep touch targets at 44px and use the phone scale under 600px.",
+   "**Do** show only fields and settings the data model actually has."
+  ],
+  "donts": [
+   "**Don't** use purple, orange, amber, burgundy or mauve, in any theme.",
+   "**Don't** tint a surface with the error colour in the dark themes, or use a translucent error fill anywhere.",
+   "**Don't** use gradient-clipped text, uppercase or ruled eyebrows, or a one-sided coloured stripe on cards or code lines.",
+   "**Don't** put the theme switch in the lesson header.",
+   "**Don't** loop ambient animation inside lessons."
+  ]
+ }
+}
