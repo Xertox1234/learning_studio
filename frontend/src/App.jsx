@@ -23,6 +23,9 @@ import StepBasedExercisePage from './pages/StepBasedExercisePage'
 import CodeMirrorDemoPage from './pages/CodeMirrorDemoPage'
 import MinimalInteractiveDemo from './pages/MinimalInteractiveDemo'
 import TestPage from './pages/TestPage'
+
+// The robot's test bench loads on demand, so three.js stays out of the main bundle.
+const TutorAvatarDemoPage = React.lazy(() => import('./pages/TutorAvatarDemoPage'))
 import { ThemeProvider } from './contexts/ThemeContext'
 import { AuthProvider } from './contexts/AuthContext'
 import ThemeProfileSync from './theme/ThemeProfileSync'
@@ -93,6 +96,14 @@ function App() {
                 <Route path="courses/:courseSlug" element={<WagtailCourseDetailPage />} />
                 <Route path="blog" element={<BlogPage />} />
                 <Route path="blog/:slug" element={<BlogPostPage />} />
+                <Route
+                  path="tutor-demo"
+                  element={
+                    <React.Suspense fallback={null}>
+                      <TutorAvatarDemoPage />
+                    </React.Suspense>
+                  }
+                />
 
                 {/* Signed-in members only: lessons, exercises, the playground and the dashboard */}
                 <Route element={<ProtectedRoute><Outlet /></ProtectedRoute>}>

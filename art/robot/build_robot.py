@@ -16,6 +16,7 @@ bundle (docs/cowork/animated-ai-tutor-character in the OCRecipes repo).
 
 from __future__ import annotations
 
+import json
 import math
 from typing import Any
 
@@ -432,6 +433,23 @@ def eye_texture(p: dict[str, float], b: dict[str, float], size: int = 1024) -> b
     return img
 
 
+def screen_layout(p: dict[str, float], b: dict[str, float]) -> dict[str, float]:
+    """Where the resting eyes sit in the screen's 0-1 UV square.
+
+    The browser draws the eyes itself, so it needs the same numbers the
+    placeholder texture uses: the eye centres and radii as UV fractions.
+    """
+    width, height = b["x1"] - b["x0"], b["z1"] - b["z0"]
+    eye_z = p["neck_top"] + p["eye_height"] * p["head_height"]
+    return {
+        "uvAspect": round(width / height, 5),
+        "eyeU": round(p["eye_spacing"] / width, 5),  # offset from the centre line, u = 0.5
+        "eyeV": round((eye_z - b["z0"]) / height, 5),
+        "eyeRadiusU": round(p["eye_rx"] / width, 5),
+        "eyeRadiusV": round(p["eye_rz"] / height, 5),
+    }
+
+
 def wire_screen(mat: bpy.types.Material, img: bpy.types.Image) -> None:
     nt = mat.node_tree
     tex = nt.nodes.new("ShaderNodeTexImage")
@@ -844,9 +862,21 @@ def show_clip(name: str | None, frame: int = 1) -> None:
     bpy.context.scene.frame_set(frame)
 
 
-def export_glb(path: str, subdivision: int = 1) -> str:
-    """Export the robot (not the stage) as one GLB, with its animations."""
+def export_glb(path: str, subdivision: int = 1, runtime: bool = False) -> str:
+    """Export the robot (not the stage) as one GLB, with its animations.
+
+    With ``runtime`` the placeholder eye texture is left out, because the web
+    app draws the eyes with a shader, and the eye layout is written beside the
+    file as ``<name>.layout.json``. A GLB with no embedded image also loads
+    under the site's Content Security Policy, which blocks ``blob:`` fetches.
+    """
     robot = bpy.data.collections["Robot"]
+    nt = bpy.data.materials["FaceScreen"].node_tree
+    emission = nt.nodes["Principled BSDF"].inputs["Emission Color"]
+    eye_image = emission.links[0].from_socket if emission.links else None
+    if runtime and eye_image is not None:
+        nt.links.remove(emission.links[0])
+        emission.default_value = (0.0, 0.0, 0.0, 1.0)
     bpy.ops.object.select_all(action="DESELECT")
     for obj in robot.objects:
         obj.select_set(True)
@@ -866,6 +896,12 @@ def export_glb(path: str, subdivision: int = 1) -> str:
         for mod in obj.modifiers:
             if mod.type == "SUBSURF":
                 mod.levels = mod.render_levels
+    if runtime and eye_image is not None:
+        nt.links.new(eye_image, emission)
+    if runtime:
+        layout_path = path.rsplit(".", 1)[0] + ".layout.json"
+        with open(layout_path, "w", encoding="utf-8") as fh:
+            fh.write(bpy.context.scene["robot_screen_layout"] + "\n")
     return path
 
 
@@ -979,6 +1015,8 @@ def build(params: dict[str, float] | None = None) -> dict[str, Any]:
     coll.objects.link(root)
     head, screen, bounds = build_head(p, mats, root, coll)
     wire_screen(mats["screen"], eye_texture(p, bounds))
+    layout = screen_layout(p, bounds)
+    bpy.context.scene["robot_screen_layout"] = json.dumps(layout)
     mats["screen"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = p[
         "eye_glow"
     ]
@@ -1007,6 +1045,7 @@ def build(params: dict[str, float] | None = None) -> dict[str, Any]:
         "triangles": tris,
         "clips": clips,
         "screen_uv_aspect": screen["uv_aspect"],
+        "screen_layout": layout,
     }
 
 

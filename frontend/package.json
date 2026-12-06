@@ -47,7 +47,8 @@
     "react-confetti-explosion": "^3.0.3",
     "react-dom": "^19.3.1",
     "react-hot-toast": "^2.6.0",
-    "react-router-dom": "^7.18.5"
+    "react-router-dom": "^7.18.5",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -60,6 +61,7 @@
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/ui": "^5.0.5",
     "eslint": "^10.15.0",
