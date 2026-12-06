@@ -231,10 +231,6 @@ class AvatarUploadTests(ImageUploadTestCase):
         avatar1 = self.create_test_image(format="JPEG")
         self.client.post("/api/v1/users/upload_avatar/", {"avatar": avatar1}, format="multipart")
 
-        # Get user and store old avatar path
-        self.user.refresh_from_db()
-        old_avatar_path = self.user.avatar.path if self.user.avatar else None
-
         # Upload second avatar
         avatar2 = self.create_test_image(format="PNG")
         response = self.client.post(

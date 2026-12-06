@@ -3,8 +3,7 @@ Tests for cache strategies module.
 Tests cache decorators, key building, and invalidation functions.
 """
 
-import time
-from unittest.mock import MagicMock, Mock, patch
+from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache

@@ -4,7 +4,6 @@ Admin configuration for User models.
 
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from django.utils.html import format_html
 
 from .models import Achievement, ProgrammingLanguage, User, UserAchievement, UserFollow, UserProfile
 

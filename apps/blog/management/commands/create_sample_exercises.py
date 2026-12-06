@@ -2,13 +2,10 @@
 Management command to create sample exercises for testing the Wagtail exercise system.
 """
 
-import json
-
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 
 from apps.blog.models import (
-    BlogCategory,
     CoursePage,
     ExercisePage,
     HomePage,

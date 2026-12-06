@@ -6,11 +6,10 @@ Automatically invalidates related caches when models are updated.
 
 import logging
 
-from django.core.cache import cache
-from django.db.models.signals import m2m_changed, post_delete, post_save
+from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
-from .strategies import CacheKeyBuilder, invalidate_model_cache, invalidate_user_cache
+from .strategies import invalidate_model_cache, invalidate_user_cache
 
 logger = logging.getLogger(__name__)
 

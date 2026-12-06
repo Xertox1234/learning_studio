@@ -133,7 +133,7 @@ class Command(BaseCommand):
                 # Unpublish the old lesson (keep for reference)
                 lesson.unpublish()
                 self.stdout.write(
-                    self.style.WARNING(f"    ⚠️  Unpublished old lesson (kept for reference)")
+                    self.style.WARNING("    ⚠️  Unpublished old lesson (kept for reference)")
                 )
             else:
                 self.stdout.write(

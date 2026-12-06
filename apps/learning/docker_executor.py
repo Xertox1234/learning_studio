@@ -6,8 +6,6 @@ Provides secure, isolated code execution using Docker containers.
 import json
 import logging
 import re
-import subprocess
-import tempfile
 import threading
 import time
 import uuid
@@ -222,7 +220,7 @@ class DockerCodeExecutor:
                 # Container timed out or failed
                 try:
                     container.kill()
-                except:
+                except Exception:
                     pass
 
                 timed_out = "timeout" in str(e).lower() or "timed out" in str(e).lower()
@@ -398,7 +396,7 @@ class CachedCodeExecutor:
             cached_result: Optional[Dict[str, Any]] = cache.get(cache_key)
 
             if cached_result:
-                logger.info(f"Using cached result for code execution")
+                logger.info("Using cached result for code execution")
                 cached_result["from_cache"] = True
                 return cached_result
 

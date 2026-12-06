@@ -4,7 +4,7 @@ This file contains settings common to all environments.
 """
 
 import logging
-import os
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -323,8 +323,6 @@ REST_FRAMEWORK = {
 }
 
 # JWT Configuration
-from datetime import timedelta
-
 SIMPLE_JWT = {
     # Token lifetimes
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),  # Short-lived access tokens

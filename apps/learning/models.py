@@ -3,8 +3,6 @@ Learning management models for Python Learning Studio.
 These models handle courses, lessons, progress tracking, and AI-enhanced content.
 """
 
-import json
-
 from django.contrib.auth import get_user_model
 from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models
@@ -259,7 +257,7 @@ class Course(models.Model):
         try:
             enrollment = self.enrollments.get(user=user)
             return enrollment.progress_percentage
-        except:
+        except Exception:
             return None
 
     def is_user_enrolled(self, user):
@@ -734,8 +732,9 @@ class StudySession(models.Model):
             self.save(update_fields=["ended_at", "duration"])
 
 
-# Import community models
-from .community_models import (
+# Other code imports the models in the two modules below as
+# apps.learning.models.<Name>.
+from .community_models import (  # noqa: E402,F401
     CodeReview,
     Discussion,
     DiscussionReply,
@@ -749,9 +748,7 @@ from .community_models import (
     StudyGroupPost,
     UserInteraction,
 )
-
-# Import exercise models
-from .exercise_models import (
+from .exercise_models import (  # noqa: E402,F401
     CodeExecutionSession,
     Exercise,
     ExerciseHint,

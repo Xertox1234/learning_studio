@@ -3,8 +3,6 @@ Community and social learning models for Python Learning Studio.
 These models support discussions, user interactions, and collaborative learning features.
 """
 
-import uuid
-
 from django.contrib.auth import get_user_model
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models

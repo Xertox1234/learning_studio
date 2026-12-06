@@ -28,7 +28,7 @@ class SQLInjectionPreventionTests(TestCase):
         # Scan apps/ directory for Python files
         apps_dir = os.path.join(os.path.dirname(__file__), "..", "..")
 
-        for root, dirs, files in os.walk(apps_dir):
+        for root, _dirs, files in os.walk(apps_dir):
             # Skip test files and migrations
             if "tests" in root or "migrations" in root:
                 continue

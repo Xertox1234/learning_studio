@@ -8,6 +8,8 @@ from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as DjangoUserManager
 from django.core.validators import FileExtensionValidator
 from django.db import models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
 
@@ -203,8 +205,6 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         - Avatar: deleted
         - Learning preferences: cleared
         """
-        import uuid
-
         # Generate unique anonymous email (prevents unique constraint violations)
         self.email = f"deleted_user_{self.pk}@deleted.local"
 
@@ -574,10 +574,6 @@ class UserFollow(models.Model):
 
 
 # Signal handlers for profile creation
-from django.db.models.signals import post_save
-from django.dispatch import receiver
-
-
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
     """Create UserProfile when User is created."""

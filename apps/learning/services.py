@@ -142,7 +142,7 @@ class LearningContentAI:
             if not backend:
                 return f"Learning objectives for {course_title}:\n1. Understand core concepts\n2. Apply knowledge practically\n3. Build real-world projects"
 
-            prompt = f"Generate specific, measurable learning objectives for this programming course. Format as a numbered list."
+            prompt = "Generate specific, measurable learning objectives for this programming course. Format as a numbered list."
             context = f"Course: {course_title}\nDescription: {description}"
             response = backend.prompt_with_context(pre_prompt=prompt, context=context)
             return response.text()
@@ -215,7 +215,7 @@ class LearningContentAI:
                 "instructions": response_text,
                 "starter_code": f"# TODO: Implement {concept}",
                 "solution": response_text,
-                "test_cases": f"# Test cases will be generated separately",
+                "test_cases": "# Test cases will be generated separately",
             }
 
         return self._safe_ai_call(_call)
@@ -412,7 +412,7 @@ Difficulty indicators: {', '.join(struggle_indicators) if struggle_indicators el
 Exercise description: {exercise_data.get('description', 'N/A')}"""
 
             if code_attempts:
-                context += f"\nRecent code attempts:\n" + "\n---\n".join(code_attempts[-3:])
+                context += "\nRecent code attempts:\n" + "\n---\n".join(code_attempts[-3:])
 
             prompt = """Analyze this student's learning situation and provide supportive, targeted guidance.
 

@@ -15,7 +15,7 @@ from rest_framework.serializers import BaseSerializer
 
 from apps.users.models import UserProfile
 
-from ..permissions import IsOwnerOrAdmin, IsOwnerOrReadOnly
+from ..permissions import IsOwnerOrAdmin
 from ..request_user import signed_in_user
 from ..serializers import UserProfileSerializer, UserSerializer
 from ..throttle import FileUploadThrottle

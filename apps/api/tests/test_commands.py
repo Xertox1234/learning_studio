@@ -4,7 +4,7 @@ Tests benchmark and warm_cache commands.
 """
 
 import io
-from unittest.mock import MagicMock, Mock, call, patch
+from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache

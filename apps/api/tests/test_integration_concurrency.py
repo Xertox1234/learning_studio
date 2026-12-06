@@ -306,7 +306,7 @@ class ConcurrentEnrollmentIntegrationTest(TransactionTestCase):
 
         client = Client()
         client.force_login(user)
-        response = client.post(f"/learning/courses/999999/enroll/")
+        response = client.post("/learning/courses/999999/enroll/")
 
         # Verify: Request failed
         self.assertEqual(response.status_code, 404)

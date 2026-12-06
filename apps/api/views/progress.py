@@ -5,7 +5,6 @@ Progress tracking API endpoints for courses and lessons.
 import logging
 
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -231,7 +230,7 @@ def get_course_progress(request, course_id):
                 }
             )
 
-        completed_count = sum(1 for l in lessons if l["completed"])
+        completed_count = sum(1 for lesson in lessons if lesson["completed"])
         total_lessons = len(lessons)
 
         return Response(

@@ -8,9 +8,7 @@ from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
-from django.utils.text import slugify
 
-from apps.learning.exercise_models import Submission
 from apps.learning.models import (
     Category,
     Course,
@@ -907,7 +905,7 @@ Consider memory usage as well as time.
         try:
             python_lang = ProgrammingLanguage.objects.get(name="Python")
             coding_type = ExerciseType.objects.get(name="function")
-        except:
+        except Exception:
             self.stdout.write(
                 self.style.WARNING("Python language or Coding Challenge type not found")
             )
@@ -1198,7 +1196,7 @@ print(f"Top student: {get_top_student(students)}")""",
                 username=f"student{i}",
                 defaults={
                     "email": f"student{i}@example.com",
-                    "first_name": f"Student",
+                    "first_name": "Student",
                     "last_name": f"{i}",
                 },
             )

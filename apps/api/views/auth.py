@@ -159,7 +159,7 @@ class CookieTokenObtainPairView(TokenObtainPairView):
                     }
                     response.data["user"] = user_data
                     response.data["success"] = True
-                except (Exception,):
+                except Exception:
                     pass  # If we can't get user, just return without user data
 
         return super().finalize_response(request, response, *args, **kwargs)

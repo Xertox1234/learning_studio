@@ -76,7 +76,12 @@ repos:
         # a comment it will not split.
         # W291, W293: trailing whitespace. black removes it from code, so what
         # is left is inside a multi-line string, where it is part of the value.
-        args: [--max-line-length=100, "--extend-ignore=E203,E501,W291,W293"]
+        # F403, F405 in the two settings files: each starts with
+        # "from .base import *", which is how Django settings are layered.
+        args:
+          - --max-line-length=100
+          - --extend-ignore=E203,E501,W291,W293
+          - --per-file-ignores=learning_community/settings/development.py:F403,F405 learning_community/settings/production.py:F403,F405
         additional_dependencies:
           - flake8-bugbear
           - flake8-comprehensions

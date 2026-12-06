@@ -3,7 +3,6 @@ Management command to create the Wagtail CodePlaygroundPage.
 """
 
 from django.core.management.base import BaseCommand
-from wagtail.models import Site
 
 from apps.blog.models import CodePlaygroundPage, HomePage
 
