@@ -271,7 +271,6 @@ def enroll_course(request, course_id):
                         "success": True,
                         "message": f"Successfully enrolled in {course.title}",
                         "enrollment_id": enrollment.id,
-                        "redirect_url": course.get_absolute_url(),
                     }
                 )
 
