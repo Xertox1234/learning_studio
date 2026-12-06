@@ -25,16 +25,17 @@ def react_app_view(request, path=''):
 
 
 def built_react_app() -> HttpResponse:
-    """The built React app from settings.REACT_BUILD_DIR, with asset paths made static URLs."""
+    """
+    The built React app's page from settings.REACT_BUILD_DIR, as Vite wrote it.
+
+    Vite builds with the base /static/react/ (frontend/vite.config.js), so the
+    page already names its files by the addresses Django serves them at.
+    """
     react_html_path = os.path.join(settings.REACT_BUILD_DIR, 'index.html')
 
     if os.path.exists(react_html_path):
         with open(react_html_path, 'r', encoding='utf-8') as f:
             html_content = f.read()
-
-        # Update asset paths to work with Django static files
-        html_content = html_content.replace('="/assets/', f'="{settings.STATIC_URL}react/assets/')
-        html_content = html_content.replace("='/assets/", f"='{settings.STATIC_URL}react/assets/")
 
         return HttpResponse(html_content, content_type='text/html')
     return HttpResponse(
