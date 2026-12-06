@@ -6,12 +6,26 @@ Date: 2026-12-06. Project 2 of the lesson-card redesign (1 hints, 2 theme tokens
 
 The app moves from two themes (light, dark) to three: **frost** (light), **graphite** (neutral dark) and **midnight** (navy, the lead theme). The owner's rule: "done properly, there should be no hard coded values". Every colour in the React app comes from one set of tokens, so a theme is one switch of variables. The redesigned pages (project 3 onwards) build on these tokens instead of adding new colours.
 
+## What the learner sees (decided by the owner)
+
+The three themes keep their internal names in code, tokens and DESIGN.md, but the learner sees different labels. Get this mapping right everywhere:
+
+| Label in the UI | Design | Internal name (`data-theme`, profile value, tokens) |
+|---|---|---|
+| **Light** | the white design | `frost` |
+| **Dark** | the Blue design (navy) | `midnight` |
+| **Ultra Dark** | the near-black design | `graphite` |
+
+The UI shows only Light, Dark and Ultra Dark, in that order. "Blue", "frost", "midnight" and "graphite" never appear as labels. Note that the canvas boards named `…Dark` show graphite, which is Ultra Dark in the UI; the Blue boards are what "Dark" looks like.
+
+First visit, nothing saved: follow the device (owner's decision). A device in light mode gets Light (`frost`); one in dark mode gets Dark (`midnight`).
+
 ## Goals
 
 - One token file defines every colour role for all three themes.
 - Every component and page in `frontend/src` (outside `src/forum`) uses role tokens only: no Tailwind palette classes (`bg-gray-*`, `text-blue-*`, `bg-white` and so on), no `dark:` variants, no hex, `rgb()` or `hsl()` literals in JSX, TSX or CSS.
 - A check in CI fails if a raw colour comes back.
-- The learner picks frost, graphite or midnight. Signed-in learners have the choice saved to their profile, so it follows them to other devices.
+- The learner picks Light, Dark or Ultra Dark. Signed-in learners have the choice saved to their profile, so it follows them to other devices.
 - Each theme has its own footer colour (no fixed mix with black, which turned the old light footer grey).
 
 ## Non-goals
@@ -93,7 +107,7 @@ Build the token file first and render a swatch sheet: every role in all three th
 
 - `<html data-theme="…">` is the single source of the current theme. While the forum still reads `.dark`, graphite and midnight also set `class="dark"`. That shim goes in forum phase 2.
 - **No flash.** A small blocking script, `frontend/public/theme-init.js`, loaded with a plain `<script src>` in the `<head>` of `frontend/index.html` before the app. It must be an external file, not inline: production's CSP (`learning_community/settings/production.py`) has `script-src 'self'` with no `unsafe-inline`. It reads `localStorage.theme` and sets the attribute. Old saved values map over: `light` → frost, `dark` → midnight. With nothing saved, use `prefers-color-scheme`: dark → midnight, light → frost.
-- **ThemeContext** exposes `theme` (`'frost' | 'graphite' | 'midnight'`) and `setTheme`. `toggleTheme` goes; the Navbar toggle becomes a three-way choice. It shows a small swatch per theme and a "Saved to your profile" note when signed in, following the avatar-menu design in the Claude Design canvas artifact `75ffd74d-9d62-47e7-b3b1-7bc1916071a1`, board `project/Frame.dc.html` (and `FramePhone.dc.html` for the phone sheet): a "Theme" radio group with a mini swatch per theme and the note "Saved to your profile". This project changes only the control, not the Navbar's look. Convert the context to TypeScript (`ThemeContext.tsx`).
+- **ThemeContext** exposes `theme` (`'frost' | 'graphite' | 'midnight'`) and `setTheme`. `toggleTheme` goes; the Navbar toggle becomes a three-way choice. It shows a small swatch per theme and a "Saved to your profile" note when signed in, following the avatar-menu design in the Claude Design canvas artifact `75ffd74d-9d62-47e7-b3b1-7bc1916071a1`, board `project/Frame.dc.html` (and `FramePhone.dc.html` for the phone sheet): a "Theme" radio group with a mini swatch per theme and the note "Saved to your profile". The board's labels read Light/Dark/Blue; the built control uses Light / Dark / Ultra Dark as in the mapping table, each with its own design's swatch. This project changes only the control, not the Navbar's look. Convert the context to TypeScript (`ThemeContext.tsx`).
 - **Backend.**
   - Add `UserProfile.theme`: a `CharField` with choices frost, graphite and midnight plus a blank "not chosen" value, default blank, plus its migration. Profiles are created by a `post_save` signal on `User` (`apps/users/models.py`), but users created before the signal existed may lack one, so the read and write paths use `get_or_create` (my call after the builder check: a midnight default would override a learner who chose frost while signed out).
   - Return it in the current-user response (`/api/v1/auth/user/`), and let the learner change it with an authenticated `PATCH`. Use the existing `UserProfileViewSet` if its permissions already limit learners to their own profile (`IsOwnerOrAdmin`); otherwise add a small endpoint that reads and writes only `theme` for the signed-in user.
