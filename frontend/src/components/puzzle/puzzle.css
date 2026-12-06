@@ -3,13 +3,13 @@
    both carry, so the module works on its own or inside a page. */
 
 .pz-vars {
-  --pz-bg: hsl(var(--background));
-  --pz-fg: hsl(var(--foreground));
-  --pz-muted: hsl(var(--muted));
-  --pz-muted-fg: hsl(var(--muted-foreground));
-  --pz-border: hsl(var(--border));
-  --pz-primary: hsl(var(--primary));
-  --pz-ring: hsl(var(--ring));
+  --pz-bg: var(--t-canvas);
+  --pz-fg: var(--t-text-strong);
+  --pz-muted: var(--t-wash);
+  --pz-muted-fg: var(--t-muted);
+  --pz-border: var(--t-edge);
+  --pz-primary: var(--t-accent);
+  --pz-ring: var(--t-focus);
   --pz-ok: #15803d;
   --pz-ok-bg: #dcfce7;
   --pz-bad: #b91c1c;

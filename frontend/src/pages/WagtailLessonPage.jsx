@@ -473,7 +473,7 @@ export default function WagtailLessonPage() {
             renderReading={(blocks) => <LessonContent content={blocks} />}
             onExit={() => navigate(`/courses/${courseSlug}`)}
             onComplete={handleLessonFinished}
-            isDark={theme === 'dark'}
+            isDark={theme !== 'frost'}
           />
         </div>
 

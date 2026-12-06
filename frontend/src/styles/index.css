@@ -1,67 +1,78 @@
 @import "tailwindcss";
+/* Theme role tokens (--t-*), one block per theme. */
+@import "./tokens.css";
 /* Forum design tokens and component styles (see that file's header). */
 @import "../forum/forum.css";
 
-/* Theme (colors, fonts, animations) still lives in the JS config. */
+/* Fonts and animations still live in the JS config; colours are the roles below. */
 @config "../../tailwind.config.js";
 
-/* Dark mode follows the `.dark` class on <html>, as it did with darkMode: 'class'. */
+/* The forum's dark: classes follow the `.dark` class on <html>, which
+   theme-init.js and applyTheme set for graphite and midnight. App code uses
+   role utilities instead (the colour guard rejects dark: outside src/forum). */
 @custom-variant dark (&:where(.dark, .dark *));
 
-@layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 198 93% 60%;
-    --primary-foreground: 210 20% 98%;
-    --secondary: 215 20.2% 65.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 198 93% 60%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 20% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 198 93% 60%;
-    --radius: 0.5rem;
-  }
+/*
+ * Role utilities: bg-canvas, text-default, border-edge, ring-focus and so on.
+ * Names avoid everything src/forum/forum.css registers (surface, ok, warn,
+ * primary, line, ink, ... and its --text-* font sizes), so the forum keeps
+ * working untouched. `inline` makes each utility read the live --t-* value,
+ * which is what lets one data-theme switch restyle the page.
+ */
+@theme inline {
+  /* Surfaces */
+  --color-canvas: var(--t-canvas);
+  --color-panel: var(--t-panel);
+  --color-panel-raised: var(--t-panel-raised);
+  --color-code: var(--t-code);
+  --color-footer: var(--t-footer);
+  --color-wash: var(--t-wash);
+  --color-wash-strong: var(--t-wash-strong);
+  --color-chip: var(--t-chip);
+  --color-success-wash: var(--t-success-wash);
+  --color-danger-wash: var(--t-danger-wash);
+  --color-info-wash: var(--t-info-wash);
+  --color-go: var(--t-go);
+  --color-go-hover: var(--t-go-hover);
+  --color-go-press: var(--t-go-press);
 
-  .dark {
-    --background: 224 71.4% 4.1%;
-    --foreground: 210 20% 98%;
-    --card: 224 71.4% 4.1%;
-    --card-foreground: 210 20% 98%;
-    --popover: 224 71.4% 4.1%;
-    --popover-foreground: 210 20% 98%;
-    --primary: 198 93% 60%;
-    --primary-foreground: 210 20% 98%;
-    --secondary: 215 27.9% 16.9%;
-    --secondary-foreground: 210 20% 98%;
-    --muted: 215 27.9% 16.9%;
-    --muted-foreground: 217.9 10.6% 64.9%;
-    --accent: 215 27.9% 16.9%;
-    --accent-foreground: 210 20% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 20% 98%;
-    --border: 215 27.9% 16.9%;
-    --input: 215 27.9% 16.9%;
-    --ring: 198 93% 60%;
-  }
+  /* Status and accent: text, icons, rings and borders. */
+  --color-accent: var(--t-accent);
+  --color-success: var(--t-ok);
+  --color-danger: var(--t-warn);
+
+  /* Text-only roles live in Tailwind's --text-color namespace, so they make
+     text-* utilities and nothing else: the old shadcn classes bg-muted and
+     border-muted, still on many pages, stay no-ops until the sweep instead of
+     painting a text grey as a background. */
+  --text-color-strong: var(--t-text-strong);
+  --text-color-default: var(--t-text);
+  --text-color-muted: var(--t-muted);
+  --text-color-head: var(--t-head);
+  --text-color-on-accent: var(--t-on-accent);
+  --text-color-on-go: var(--t-on-go);
+  --text-color-code-plain: var(--t-code-plain);
+  --text-color-line-number: var(--t-line-number);
+  --text-color-syntax-keyword: var(--t-syntax-keyword);
+  --text-color-syntax-string: var(--t-syntax-string);
+  --text-color-syntax-function: var(--t-syntax-function);
+  --text-color-syntax-number: var(--t-syntax-number);
+
+  /* Edges and focus */
+  --color-edge: var(--t-edge);
+  --color-edge-strong: var(--t-edge-strong);
+  --color-chip-edge: var(--t-chip-edge);
+  --color-ring: var(--t-ring);
+  --color-focus: var(--t-focus);
 }
 
 @layer base {
   * {
-    @apply border-gray-200 dark:border-gray-700;
+    @apply border-edge;
   }
-  
+
   body {
-    @apply bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100;
+    @apply bg-canvas text-default;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 
@@ -71,31 +82,16 @@
     height: 12px;
   }
 
-  /* Dark variants are written as explicit `.dark` rules: Tailwind 4 puts the
-     dark selector after the pseudo-element when `dark:` is used in @apply,
-     which never matches. */
   ::-webkit-scrollbar-track {
-    @apply bg-gray-100;
-  }
-
-  .dark ::-webkit-scrollbar-track {
-    @apply bg-gray-800;
+    @apply bg-canvas;
   }
 
   ::-webkit-scrollbar-thumb {
-    @apply bg-gray-300 rounded-md;
-  }
-
-  .dark ::-webkit-scrollbar-thumb {
-    @apply bg-gray-600;
+    @apply bg-wash-strong rounded-md;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-gray-400;
-  }
-
-  .dark ::-webkit-scrollbar-thumb:hover {
-    @apply bg-gray-500;
+    @apply bg-edge-strong;
   }
 
   /* Tailwind 4's preflight no longer sets this (v3 did). */
@@ -111,21 +107,17 @@
 
   /* Selection */
   ::selection {
-    @apply bg-blue-200 text-blue-900;
-  }
-
-  .dark ::selection {
-    @apply bg-blue-800 text-blue-100;
+    @apply bg-wash-strong text-strong;
   }
 }
 
 @layer components {
   /* Skip to main content link (WCAG 2.4.1 - Bypass Blocks) */
   .skip-link {
-    @apply absolute left-[-9999px] z-[999] px-6 py-4 bg-black text-white no-underline font-semibold rounded-br-md;
+    @apply absolute left-[-9999px] z-[999] px-6 py-4 bg-go text-on-go no-underline font-semibold rounded-br-md;
     @apply focus:left-0 focus:top-0;
     /* High contrast mode support */
-    @apply focus:outline-4 focus:outline-offset-2 focus:outline-blue-500;
+    @apply focus:outline-4 focus:outline-offset-2 focus:outline-focus;
   }
 
   /* Utility classes for common patterns */
@@ -134,15 +126,15 @@
   }
 
   .card-modern {
-    @apply bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs hover:shadow-md transition-shadow;
+    @apply bg-panel rounded-lg border border-edge shadow-xs hover:shadow-md transition-shadow;
   }
 
   .btn-primary {
-    @apply bg-blue-600 text-white hover:bg-blue-700 px-4 py-2 rounded-md font-medium transition-colors;
+    @apply bg-go text-on-go hover:bg-go-hover active:bg-go-press px-4 py-2 rounded-md font-medium transition-colors;
   }
 
   .btn-secondary {
-    @apply bg-gray-200 text-gray-900 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600 px-4 py-2 rounded-md font-medium transition-colors;
+    @apply bg-wash-strong text-strong hover:bg-wash px-4 py-2 rounded-md font-medium transition-colors;
   }
 
   /* Code editor styles */
@@ -152,7 +144,7 @@
 
   /* Loading states */
   .skeleton {
-    @apply animate-pulse bg-gray-200 dark:bg-gray-700 rounded-sm;
+    @apply animate-pulse bg-wash-strong rounded-sm;
   }
 }
 
@@ -173,11 +165,11 @@
 
   /* Gradient utilities */
   .gradient-primary {
-    @apply bg-linear-to-r from-blue-500 to-blue-600;
+    @apply bg-linear-to-r from-go to-go-press;
   }
 
   .gradient-dark {
-    @apply bg-linear-to-br from-gray-800 via-gray-900 to-black;
+    @apply bg-linear-to-br from-panel-raised via-panel to-canvas;
   }
 
   /* Line clamp utilities */

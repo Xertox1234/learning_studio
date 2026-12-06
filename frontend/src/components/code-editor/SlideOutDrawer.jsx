@@ -17,7 +17,7 @@ const SlideOutDrawer = ({
   animationDuration = 300
 }) => {
   const { theme } = useTheme()
-  const isDark = theme === 'dark'
+  const isDark = theme !== 'frost'
   const contentRef = useRef(null)
   // A page can show several drawers; each needs its own id.
   const contentId = useId()

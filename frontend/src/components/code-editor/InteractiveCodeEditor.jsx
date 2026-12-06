@@ -375,7 +375,7 @@ const InteractiveCodeEditor = ({
 }) => {
   // Get theme from context
   const { theme: contextTheme } = useTheme()
-  const isDark = contextTheme === 'dark'
+  const isDark = contextTheme !== 'frost'
 
   // Create BlankRegistry instance (persists across renders)
   const blankRegistryRef = useRef(new BlankRegistry())

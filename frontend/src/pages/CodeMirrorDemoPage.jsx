@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useTheme } from '../contexts/ThemeContext'
+import { THEMES } from '../theme/themes'
 import {
   InteractiveCodeEditor,
   FillBlankPuzzle,
@@ -188,7 +189,7 @@ for i in range(5):
       <section className="mb-12">
         <h2 className="text-2xl font-semibold text-foreground mb-4">Theme Comparison</h2>
         <p className="text-muted-foreground mb-4">
-          See how code looks in different themes. Current theme: <span className="font-semibold">{theme}</span>
+          See how code looks in different themes. Current theme: <span className="font-semibold">{THEMES.find((t) => t.id === theme)?.label}</span>
         </p>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div>

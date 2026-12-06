@@ -22,7 +22,7 @@ const ReadOnlyCodeBlock = ({
   ...props 
 }) => {
   const { theme } = useTheme()
-  const isDark = theme === 'dark'
+  const isDark = theme !== 'frost'
   
   // Language extensions mapping
   const languageExtensions = useMemo(() => ({

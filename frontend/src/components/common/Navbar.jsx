@@ -22,7 +22,7 @@ import {
 import clsx from 'clsx'
 
 export default function Navbar() {
-  const { theme, toggleTheme } = useTheme()
+  const { theme, setTheme } = useTheme()
   const { user, logout } = useAuth()
   const location = useLocation()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -106,11 +106,11 @@ export default function Navbar() {
           <div className="flex items-center space-x-4">
             {/* Theme toggle */}
             <button
-              onClick={toggleTheme}
+              onClick={() => setTheme(theme === 'frost' ? 'midnight' : 'frost')}
               className="p-2 rounded-md hover:bg-muted transition-colors"
               aria-label="Toggle theme"
             >
-              {theme === 'light' ? (
+              {theme === 'frost' ? (
                 <Moon className="h-5 w-5" />
               ) : (
                 <Sun className="h-5 w-5" />

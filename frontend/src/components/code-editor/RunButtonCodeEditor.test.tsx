@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import RunButtonCodeEditor from './RunButtonCodeEditor'
 import { executeCode } from '../../utils/api'
 
-vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }))
+vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
 vi.mock('@uiw/react-codemirror', () => ({
   default: ({ value }: { value: string }) => <pre data-testid="code">{value}</pre>,
 }))

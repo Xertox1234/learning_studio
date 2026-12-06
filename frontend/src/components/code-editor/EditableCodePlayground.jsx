@@ -30,7 +30,7 @@ const EditableCodePlayground = ({
   enableMultipleLanguages = true
 }) => {
   const { theme } = useTheme()
-  const isDark = theme === 'dark'
+  const isDark = theme !== 'frost'
   
   const [code, setCode] = useState(initialCode)
   const [currentLanguage, setCurrentLanguage] = useState(language)

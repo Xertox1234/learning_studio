@@ -178,7 +178,7 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
   return (
     <>
       <div className="p-4 bg-white dark:bg-slate-900">
-        <PuzzleCard puzzle={puzzle} spec={spec} isDark={theme === 'dark'} onEnter={runCheck} />
+        <PuzzleCard puzzle={puzzle} spec={spec} isDark={theme !== 'frost'} onEnter={runCheck} />
       </div>
 
       <div role="status" aria-live="polite" className="empty:hidden px-4 pb-2 text-sm">

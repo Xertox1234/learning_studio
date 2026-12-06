@@ -38,7 +38,7 @@ const RunButtonCodeEditor = ({
   ...props
 }) => {
   const { theme } = useTheme()
-  const isDark = theme === 'dark'
+  const isDark = theme !== 'frost'
   const [showOutput, setShowOutput] = useState(false)
   const [explanationKey, setExplanationKey] = useState(null)
   // A result or a run in progress belongs to the code it was made for. The
