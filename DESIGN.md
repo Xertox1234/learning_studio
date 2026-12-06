@@ -229,13 +229,17 @@ Density is calm: one task per screen in lessons, a 1120px column elsewhere, gene
 
 A cool, blue-led palette with one signal colour per theme, mint for correct and rose or red for not quite. No purple, orange, amber, burgundy or mauve anywhere (owner).
 
-**Themes.** All three are required. **Blue is the lead direction** (owner, 2026-12-05): design new screens in Blue first, then map Light and Dark. The learner picks a theme in two places, both saved to their profile: the theme row in the avatar menu and Settings → Appearance. Never in the lesson header. Every desktop page has a Light and a Dark board on the canvas; phone boards are drawn in Blue only.
+**Themes.** All three are required. **The Blue design ("midnight") is the lead direction** (owner, 2026-12-05): design new screens in it first, then map the other two. The learner picks a theme in the avatar menu (signed in, saved to their profile) or the top bar (signed out); never in the lesson header. A first visit follows the device: a dark device gets Dark (midnight), a light one Light (frost). Every desktop page has a Light and an Ultra Dark board on the canvas; phone boards are drawn in midnight only.
 
-| Theme | Canvas token | Character |
-|---|---|---|
-| Blue, "midnight" | `midnight-canvas` | Deep navy canvas, icy-blue glowing headings, the closest to the reference |
-| Light, "frost" | `frost-canvas` | White glass panels, ink-blue headings, cobalt actions |
-| Dark, "graphite" | `graphite-canvas` | Neutral near-black, silver light, blue only on actions and progress |
+The labels the learner sees are not the internal names (owner, 2026-12-06):
+
+| Label in the app | Internal name | Canvas token | Character |
+|---|---|---|---|
+| Light | `frost` | `frost-canvas` | White glass panels, ink-blue headings, cobalt actions |
+| Dark | `midnight` (the Blue design) | `midnight-canvas` | Deep navy canvas, icy-blue glowing headings, the closest to the reference |
+| Ultra Dark | `graphite` | `graphite-canvas` | Neutral near-black, silver light, blue only on actions and progress |
+
+"Blue", "frost", "midnight" and "graphite" never appear as visible labels. Elsewhere in this file the canvas board names are used: "Blue" means midnight and "Dark" means graphite (the app's Ultra Dark).
 
 ### Primary
 - **Ice Signal / Cobalt Signal / Silver-Blue Signal** (`*-accent`, with `*-on-accent` for text on it): the primary action, done progress nodes and lines, the active-section dot, accent icons in callouts.
@@ -265,6 +269,16 @@ A cool, blue-led palette with one signal colour per theme, mint for correct and 
 **The Two Signals Rule.** Correct and not-quite never rely on hue alone: the wrong piece also carries an icon, a ring and a wavy underline, and `warn` is darker than `ok` in every theme. In Light the luminance gap is small (0.15 vs 0.10), so the icon and underline carry the difference there.
 
 **Contrast, measured** (WCAG ratio, alpha layers composited over the canvas or code panel, lowest theme first): body 9.1, muted 6.0, line numbers 5.1, input and slot edges 3.5, piece outlines 3.1, focus ring 5.4, primary button label 5.8, `ok` on canvas 5.4, `warn` on the footer tint 5.8 (light; dark 7.4, blue 7.5), `warn` line number on the tinted code line 6.3 (light; dark 7.7, blue 8.1), body on the footer tint 8.2, syntax colours 5.1 (light string) and up; light number 6.1. A scan of every text element on all 30 Light and Dark page boards found nothing under 4.5:1; the lowest was 4.87 (a playground line number). The scan does not measure text over gradients.
+
+### As built (role tokens)
+The colours above ship as role tokens (branch `feat/theme-tokens`):
+- **Variables.** `frontend/src/styles/tokens.css` holds `--t-<role>` per `html[data-theme="frost|midnight|graphite"]`. Midnight and graphite also set `class="dark"` while the forum still keys on it. `frontend/public/theme-init.js` sets the attribute before first paint; the profile field `UserProfile.theme` (blank = never chosen) wins once the learner signs in.
+- **Utilities.** An `@theme inline` block in `frontend/src/styles/index.css` maps them to Tailwind: surfaces `bg-canvas`, `bg-panel`, `bg-panel-raised`, `bg-code`, `bg-footer`, `bg-chip`, `bg-wash`, `bg-wash-strong`; the primary action `bg-go` / `text-on-go` (`go-hover`, `go-press`); status `text-success` + `bg-success-wash`, `text-danger` + `bg-danger-wash`, `bg-info-wash`; text `text-strong`, `text-default`, `text-muted`, `text-head`, `text-accent`, `text-code-plain`, `text-line-number`, `text-syntax-*`; edges `border-edge`, `border-edge-strong`, `border-chip-edge`; focus `outline-focus`.
+- **Renames.** This file's `ok` is the utility `success` and `warn` is `danger`; raised surfaces are `panel` and `panel-raised`; body text is `text-default`. The forum registers `surface`, `ok`, `warn`, `primary`, `line`, `ink` and others, and `@theme` names are global, so app utilities avoid them. Text-only roles live under `--text-color-*`, so `bg-muted` does not exist.
+- **Edges.** `ring` and `edge` are decorative and sit below 3:1 (owner, 2026-12-06); anything that identifies a control uses `edge-strong` or `chip-edge`, and focus always uses `focus`.
+- **One primary.** Each view has one `go` button; other actions are chips (`bg-chip border-chip-edge`).
+- **Editors.** CodeMirror colours come from `tokenEditorTheme(isDark)` / `tokenHighlighting` in `frontend/src/components/code-editor/tokenTheme.ts`; the single `theme !== 'frost'` check only sets CodeMirror's dark flag.
+- **Guard.** `npm run lint` runs `frontend/scripts/check-colours.mjs`, which fails on palette classes, `dark:` variants, arbitrary colour values and colour literals anywhere in `frontend/src` outside the forum and `tokens.css`.
 
 ## Typography
 
@@ -398,4 +412,4 @@ Home, the course list, course detail and the blog are public (owner, 2026-12-06;
 - **Gaps in the app that the mockups assume away:** there are no `/profile` or `/settings` routes; the Dashboard page is a stub; the footer links to pages that do not exist; the nav still shows "Exercise Demo".
 - **Mockup copy is invented** (lesson text, blog posts, the user "Sam Rivera"); the database only holds test pages.
 - **Motion plan** (crafting-ui parts 3–4): not written yet beyond the verdict band.
-- **Next:** a final critique; then the tokens move into Tailwind 4 `@theme`, and this file's frontmatter is re-extracted from the code with `/impeccable document`.
+- **Next:** the lesson-card restyle (project 3) builds on the role tokens; re-extract this file's frontmatter from `tokens.css` with `/impeccable document` once it lands.
