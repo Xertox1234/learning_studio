@@ -63,7 +63,8 @@ const RunButtonCodeEditor = ({
   const showExplanation = explanationKey === contentKey
   // Set before the request starts: a second click can arrive before React
   // has re-rendered with isRunning true.
-  const runInFlight = useRef(false)
+  // It holds the key of the code being run, so different code is not blocked.
+  const runInFlight = useRef(null)
   const shownResult = result && result.key === contentKey ? result : null
 
   // Language extensions mapping (same as ReadOnlyCodeBlock)
@@ -150,9 +151,9 @@ const RunButtonCodeEditor = ({
       setShowOutput(true)
       return
     }
-    if (!canRun || runInFlight.current) return
+    if (!canRun || runInFlight.current === key) return
 
-    runInFlight.current = true
+    runInFlight.current = key
     setRunningKey(key)
     let outcome
     try {
@@ -165,7 +166,7 @@ const RunButtonCodeEditor = ({
     } catch {
       outcome = { key, text: 'Your code could not be run. Please try again.', failed: true }
     } finally {
-      runInFlight.current = false
+      if (runInFlight.current === key) runInFlight.current = null
       setRunningKey(running => (running === key ? null : running))
     }
     // The code changed while this ran: the reply is for something else.

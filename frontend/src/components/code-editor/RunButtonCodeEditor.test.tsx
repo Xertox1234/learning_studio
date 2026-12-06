@@ -149,9 +149,14 @@ describe('RunButtonCodeEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Run' }))
 
     rerender(<RunButtonCodeEditor code="print('other')" />)
-    finish({ output: 'slow', success: true })
 
-    await waitFor(() => expect(run).toHaveBeenCalledTimes(1))
+    // The new code can be run while the old request is still out.
+    run.mockResolvedValue({ output: 'other', success: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }))
+    expect(await screen.findByText('other')).toBeTruthy()
+
+    finish({ output: 'slow', success: true })
+    await waitFor(() => expect(run).toHaveBeenCalledTimes(2))
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(screen.getByRole('button', { name: 'Run' })).toBeTruthy()
     expect(screen.queryByText('slow')).toBeNull()
