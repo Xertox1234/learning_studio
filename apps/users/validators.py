@@ -21,12 +21,53 @@ import logging
 import os
 import uuid
 from pathlib import Path
+from typing import Any
 
+from django.core.checks import CheckMessage, Error, register
 from django.core.exceptions import ValidationError
 from django.utils.deconstruct import deconstructible
 from PIL import Image
 
 logger = logging.getLogger(__name__)
+
+# The first bytes of a PNG file: enough for libmagic to name the type.
+_PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+
+
+@register()
+def check_image_type_detection(app_configs: Any, **kwargs: Any) -> list[CheckMessage]:
+    """
+    System check: python-magic and libmagic can name a file's type.
+
+    The image validators refuse an upload whose type cannot be detected, so
+    without libmagic every image upload fails. This reports the cause at
+    startup instead.
+    """
+    try:
+        import magic
+
+        detected = magic.from_buffer(_PNG_SIGNATURE, mime=True)
+    except Exception as e:
+        return [
+            Error(
+                f"Image type detection is not available: {e}",
+                hint="Install python-magic and the libmagic system library "
+                "(apt-get install libmagic1, or brew install libmagic). "
+                "Image uploads are refused without it.",
+                obj="image_uploads",
+                id="security.E003",
+            )
+        ]
+    if detected != "image/png":
+        return [
+            Error(
+                f'Image type detection named a PNG file "{detected}"',
+                hint="Check the libmagic installation and its magic database.",
+                obj="image_uploads",
+                id="security.E003",
+            )
+        ]
+    return []
 
 
 @deconstructible

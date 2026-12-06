@@ -33,7 +33,7 @@ from rest_framework.test import APIClient
 from apps.api.validators import ImageUploadValidator
 from apps.learning.models import Category, Course
 from apps.users.models import Achievement, ProgrammingLanguage
-from apps.users.validators import validate_mime_type
+from apps.users.validators import check_image_type_detection, validate_mime_type
 
 User = get_user_model()
 
@@ -423,7 +423,10 @@ class MIMETypeValidationTests(ImageUploadTestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-    def test_upload_refused_when_detection_raises(self):
+    # On the upload route the model field's validator runs before the
+    # serializer's ImageUploadValidator, so it is the one that refuses here.
+    # The test_api_validator_* tests below cover ImageUploadValidator directly.
+    def test_upload_refused_when_detection_raises(self) -> None:
         """A failure inside type detection refuses the upload: it is not skipped."""
         with patch("magic.from_buffer", side_effect=RuntimeError("libmagic failed")):
             with self.assertLogs("apps.users.validators", level="ERROR"):
@@ -434,7 +437,7 @@ class MIMETypeValidationTests(ImageUploadTestCase):
                 )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_upload_refused_when_magic_cannot_be_imported(self):
+    def test_upload_refused_when_magic_cannot_be_imported(self) -> None:
         """Without python-magic or libmagic the upload is refused: it is not skipped."""
         with patch.dict(sys.modules, {"magic": None}):
             with self.assertLogs("apps.users.validators", level="ERROR"):
@@ -445,39 +448,61 @@ class MIMETypeValidationTests(ImageUploadTestCase):
                 )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_model_validator_refuses_when_detection_raises(self):
+    def test_model_validator_refuses_when_detection_raises(self) -> None:
         with patch("magic.from_buffer", side_effect=RuntimeError("libmagic failed")):
             with self.assertLogs("apps.users.validators", level="ERROR"):
                 with self.assertRaises(ValidationError):
                     validate_mime_type(self.create_test_image(format="JPEG"))
 
-    def test_model_validator_refuses_when_magic_cannot_be_imported(self):
+    def test_model_validator_refuses_when_magic_cannot_be_imported(self) -> None:
         with patch.dict(sys.modules, {"magic": None}):
             with self.assertLogs("apps.users.validators", level="ERROR"):
                 with self.assertRaises(ValidationError):
                     validate_mime_type(self.create_test_image(format="JPEG"))
 
-    def test_api_validator_refuses_when_detection_raises(self):
+    def test_api_validator_refuses_when_detection_raises(self) -> None:
         with patch("magic.from_buffer", side_effect=RuntimeError("libmagic failed")):
             with self.assertLogs("apps.api.validators", level="ERROR"):
                 with self.assertRaises(serializers.ValidationError):
                     ImageUploadValidator()(self.create_test_image(format="JPEG"))
 
-    def test_api_validator_refuses_when_magic_cannot_be_imported(self):
+    def test_api_validator_refuses_when_magic_cannot_be_imported(self) -> None:
         with patch.dict(sys.modules, {"magic": None}):
             with self.assertLogs("apps.api.validators", level="ERROR"):
                 with self.assertRaises(serializers.ValidationError):
                     ImageUploadValidator()(self.create_test_image(format="JPEG"))
 
-    def test_api_validator_accepts_a_real_image(self):
+    def test_api_validator_accepts_a_real_image(self) -> None:
         ImageUploadValidator()(self.create_test_image(format="PNG"))
 
-    def test_model_validator_accepts_a_real_image(self):
+    def test_model_validator_accepts_a_real_image(self) -> None:
         validate_mime_type(self.create_test_image(format="PNG"))
 
-    def test_model_validator_refuses_a_non_image(self):
-        with self.assertRaises(ValidationError):
+    def test_model_validator_refuses_a_non_image(self) -> None:
+        # The message names the detected type, so this is the whitelist refusing
+        # it, not detection failing.
+        with self.assertRaisesMessage(
+            ValidationError, 'File content type "text/plain" not allowed'
+        ):
             validate_mime_type(SimpleUploadedFile("note.jpg", b"just some text, not an image"))
+
+    def test_startup_check_passes_when_detection_works(self) -> None:
+        self.assertEqual(check_image_type_detection(app_configs=None), [])
+
+    def test_startup_check_reports_missing_libmagic(self) -> None:
+        with patch.dict(sys.modules, {"magic": None}):
+            errors = check_image_type_detection(app_configs=None)
+        self.assertEqual([e.id for e in errors], ["security.E003"])
+
+    def test_startup_check_reports_failing_detection(self) -> None:
+        with patch("magic.from_buffer", side_effect=RuntimeError("libmagic failed")):
+            errors = check_image_type_detection(app_configs=None)
+        self.assertEqual([e.id for e in errors], ["security.E003"])
+
+    def test_startup_check_reports_wrong_answer(self) -> None:
+        with patch("magic.from_buffer", return_value="application/octet-stream"):
+            errors = check_image_type_detection(app_configs=None)
+        self.assertEqual([e.id for e in errors], ["security.E003"])
 
 
 class DimensionValidationTests(ImageUploadTestCase):
