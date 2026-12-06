@@ -4,6 +4,7 @@ This creates a complete learning environment with courses, lessons, and exercise
 """
 
 import random
+from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
@@ -1137,6 +1138,7 @@ print(f"Top student: {get_top_student(students)}")""",
 
     def create_test_cases_for_exercise(self, exercise):
         """Create test cases for an exercise."""
+        test_cases: list[dict[str, Any]]
         if exercise.slug == "fizzbuzz-challenge":
             test_cases = [
                 {
@@ -1178,11 +1180,14 @@ print(f"Top student: {get_top_student(students)}")""",
             return
 
         for test_data in test_cases:
+            # TestCase has no description or points fields: they are its name and weight.
+            name = test_data.pop("description")
+            weight = test_data.pop("points")
             test_case, created = TestCase.objects.get_or_create(
-                exercise=exercise, description=test_data["description"], defaults=test_data
+                exercise=exercise, name=name, defaults={**test_data, "weight": weight}
             )
             if created:
-                self.stdout.write(f"      Created test case: {test_case.description}")
+                self.stdout.write(f"      Created test case: {test_case.name}")
 
     def create_sample_enrollments(self, courses):
         """Create sample enrollments with some demo users."""
