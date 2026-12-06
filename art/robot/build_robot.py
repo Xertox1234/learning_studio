@@ -713,9 +713,10 @@ _POINT: Pose = {
 # Facing away, one arm up and out at an angle, looking up at what it shows.
 _POINT_UP: Pose = {
     "root": [("Z", 180)],
-    "upper_arm.R": [("Y", 82)],
-    "forearm.R": [("Y", 26)],
-    "head": [("X", -12), ("Y", -5)],
+    "upper_arm.R": [("Y", 114)],
+    "forearm.R": [("Y", 12)],
+    # He looks up at the target and leans his head away from the raised arm.
+    "head": [("X", -16), ("Y", 26)],
 }
 _ARMS_OUT: Pose = {"upper_arm.L": [("Y", -55)], "upper_arm.R": [("Y", 55)], "head": [("X", -6)]}
 
@@ -766,9 +767,9 @@ CLIPS: dict[str, list[tuple[int, Pose, float]]] = {
     ],
     "turn_point_up": [
         (1, {}, 0.0),
-        (13, {"root": [("Z", 90)], "upper_arm.R": [("Y", 30)]}, 0.0),
+        (13, {"root": [("Z", 90)], "upper_arm.R": [("Y", 30)], "head": [("Y", 8)]}, 0.0),
         (25, _POINT_UP, 0.0),
-        (37, {**_POINT_UP, "forearm.R": [("Y", 36)]}, 0.0),
+        (37, {**_POINT_UP, "forearm.R": [("Y", 22)]}, 0.0),
         (49, _POINT_UP, 0.0),
         (61, {"root": [("Z", 90)], "upper_arm.R": [("Y", 30)]}, 0.0),
         (73, {}, 0.0),
