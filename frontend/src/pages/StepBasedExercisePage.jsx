@@ -6,7 +6,7 @@ import { sanitizeHTML } from '../utils/sanitize'
 import FillBlankPuzzle from '../components/code-editor/FillBlankPuzzle'
 import RunButtonCodeEditor from '../components/code-editor/RunButtonCodeEditor'
 import MultipleChoiceQuiz from '../components/code-editor/MultipleChoiceQuiz'
-import ProgressiveHintPanel from '../components/code-editor/ProgressiveHintPanel'
+import AuthorHints from '../components/code-editor/AuthorHints'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
 import {
   BookOpen,
@@ -263,6 +263,7 @@ const StepBasedExercisePage = () => {
             // A new step starts with fresh answers, timer and hints.
             key={stepIndex}
             exerciseData={stepData}
+            hintTarget={{ pageId: exercise.id, puzzleKey: `step-${stepIndex}` }}
             onSubmit={(code, executionResult, answers) =>
               handleStepSubmit(stepIndex, code, executionResult, answers)
             }
@@ -345,7 +346,7 @@ const StepBasedExercisePage = () => {
             {/* Hints (below code or description): the levelled ones if the step has them */}
             {progressiveHints.length > 0 && (
               <div className="mt-4">
-                <ProgressiveHintPanel key={stepIndex} exerciseData={{ progressiveHints }} />
+                <AuthorHints key={stepIndex} hints={progressiveHints} />
               </div>
             )}
             {progressiveHints.length === 0 && step.hint && (
