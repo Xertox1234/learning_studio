@@ -6,6 +6,7 @@ import {
   User, Calendar, Target, PlayCircle
 } from 'lucide-react'
 import { api } from '../utils/api'
+import { useAuth } from '../contexts/AuthContext'
 import { ReadOnlyCodeBlock, RunButtonCodeEditor } from '../components/code-editor'
 import StepPlayer from '../components/step-player/StepPlayer'
 import { lessonCards } from '../components/step-player/lessonCards'
@@ -267,7 +268,11 @@ function LessonContent({ content }) {
 export default function WagtailLessonPage() {
   const { courseSlug, lessonSlug } = useParams()
   const navigate = useNavigate()
+  const { isAuthenticated } = useAuth()
   const [lesson, setLesson] = useState(null)
+  // The slug of the lesson this learner has finished, so the flag resets with the lesson.
+  const [completedSlug, setCompletedSlug] = useState(null)
+  const completed = lesson !== null && completedSlug === lesson.slug
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [showCourseComplete, setShowCourseComplete] = useState(false)
@@ -277,6 +282,21 @@ export default function WagtailLessonPage() {
   useEffect(() => {
     fetchLesson()
   }, [courseSlug, lessonSlug])
+
+  // Whether this learner finished the lesson before. Visitors have no progress.
+  useEffect(() => {
+    if (!lesson || !isAuthenticated) return
+    let current = true
+    api
+      .get(`/learning/courses/${courseSlug}/lessons/${lesson.slug}/progress/`)
+      .then((response) => {
+        if (current && response.data.completed) setCompletedSlug(lesson.slug)
+      })
+      .catch((err) => console.error('Error fetching lesson progress:', err))
+    return () => {
+      current = false
+    }
+  }, [lesson, isAuthenticated, courseSlug])
 
   const fetchLesson = async () => {
     try {
@@ -311,14 +331,19 @@ export default function WagtailLessonPage() {
   }
 
   // The learner reached the end of the step player. Every quiz and puzzle had to be
-  // answered correctly to get there, so this is also when a final assessment is passed.
-  // It does not mark the lesson complete, and the page has no Mark Complete button:
-  // the progress routes look lessons up in apps.learning, whose ids are not these
-  // Wagtail pages' ids, so either would read or write another lesson's record.
+  // answered correctly to get there, the lesson's final quiz included, so this is
+  // when the lesson counts as finished; recording it also enrols the learner in
+  // the course. It is also when a final assessment is passed.
   const handleLessonFinished = () => {
     const isAssessment = /Final Assessment|Quiz/.test(lesson?.title ?? '')
     const hasQuiz = (lesson?.content ?? []).some((block) => block.type === 'quiz')
     if (isAssessment && hasQuiz) setTimeout(() => setShowCourseComplete(true), 1000)
+    if (isAuthenticated && lesson) {
+      api
+        .post(`/learning/courses/${courseSlug}/lessons/${lesson.slug}/complete/`)
+        .then(() => setCompletedSlug(lesson.slug))
+        .catch((err) => console.error('Error recording lesson progress:', err))
+    }
   }
 
   if (loading) {
@@ -377,6 +402,12 @@ export default function WagtailLessonPage() {
                 <div className="flex items-center space-x-2 text-muted-foreground mt-2">
                   <Clock className="h-4 w-4" />
                   <span>{lesson.estimated_duration}</span>
+                </div>
+              )}
+              {completed && (
+                <div className="flex items-center space-x-2 text-green-600 dark:text-green-400 mt-2 font-medium">
+                  <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                  <span>Completed</span>
                 </div>
               )}
             </div>
