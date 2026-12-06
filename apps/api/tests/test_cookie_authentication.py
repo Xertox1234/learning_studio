@@ -20,6 +20,7 @@ References:
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -34,6 +35,9 @@ class CookieAuthenticationTests(TestCase):
 
     def setUp(self):
         """Set up test client and test user."""
+        # The login limit counts in the shared cache, by address.
+        cache.clear()
+        self.addCleanup(cache.clear)
         self.client = APIClient()
         self.email = "test@example.com"
         self.password = "testpass123"
@@ -355,6 +359,9 @@ class CookieAuthenticationIntegrationTests(TestCase):
 
     def setUp(self):
         """Set up test client and test user."""
+        # The login limit counts in the shared cache, by address.
+        cache.clear()
+        self.addCleanup(cache.clear)
         self.client = APIClient()
         self.email = "test@example.com"
         self.password = "testpass123"

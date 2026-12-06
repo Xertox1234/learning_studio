@@ -22,6 +22,8 @@ from typing import cast
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
+from django.utils.decorators import method_decorator
+from django_ratelimit.decorators import ratelimit
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
@@ -84,6 +86,18 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         return super().validate(attrs)
 
 
+# Limited by client address (read through NUM_PROXIES, see
+# RATELIMIT_IP_META_KEY), before the password is checked, so every
+# attempt counts and a limited answer is the same for any email.
+@method_decorator(
+    ratelimit(
+        key="ip",
+        rate=settings.RATE_LIMIT_SETTINGS["LOGIN_ATTEMPTS"],
+        method="POST",
+        block=True,
+    ),
+    name="post",
+)
 class CookieTokenObtainPairView(TokenObtainPairView):
     """
     JWT token obtain view that sets httpOnly cookies.

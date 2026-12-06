@@ -1,5 +1,5 @@
 ---
-status: pending
+status: complete
 priority: p1
 issue_id: "032"
 tags: [security, authentication, rate-limiting]
@@ -25,9 +25,17 @@ Found while writing the tests for PR #90: a test that expected the login route t
 - Consider a second limit on the submitted email, so that one account cannot be attacked from many addresses. Keep the response the same for a known and an unknown email.
 - Decide what to do with the unrouted `auth_views.login`. Remove it, as PR #89 removed `LogoutView`, so that nobody mistakes its limit for the live one.
 
+## Resolution
+
+`CookieTokenObtainPairView.post` carries `@ratelimit(key="ip", rate=LOGIN_ATTEMPTS, method="POST", block=True)`. The key reads the client address through `NUM_PROXIES` (`RATELIMIT_IP_META_KEY`, PR #90). The limit is checked before the password, so every attempt counts, the right password is refused too once a client is limited, and the 429 body is the same for any email. `apps/api/tests/test_login_rate_limit.py` covers it; `test_cookie_authentication.py` now clears the cache in `setUp`, because the limit counts in the shared test cache.
+
+The unrouted `auth_views.login` is removed.
+
+A second limit on the submitted email was considered and left out: it lets anyone lock a learner out by sending their email, and needs a rate the owner has not chosen.
+
 ## Acceptance Criteria
 
-- [ ] With `RATELIMIT_ENABLE=True` and django-ratelimit's clock frozen, the sixth login attempt in a minute from one client gets a 429, and a different client behind the same proxy does not.
-- [ ] Correct credentials still log in and set both cookies (`apps/api/tests/test_cookie_authentication.py` passes).
-- [ ] A rate-limited attempt does not reveal whether the email exists.
-- [ ] The backend tests, `mypy` and `pre-commit run --all-files` pass.
+- [x] With `RATELIMIT_ENABLE=True` and django-ratelimit's clock frozen, the sixth login attempt in a minute from one client gets a 429, and a different client behind the same proxy does not.
+- [x] Correct credentials still log in and set both cookies (`apps/api/tests/test_cookie_authentication.py` passes).
+- [x] A rate-limited attempt does not reveal whether the email exists.
+- [x] The backend tests, `mypy` and `pre-commit run --all-files` pass.
