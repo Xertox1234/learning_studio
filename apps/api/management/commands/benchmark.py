@@ -68,8 +68,11 @@ class Command(BaseCommand):
         user, created = User.objects.get_or_create(
             username="benchmark_user", defaults={"email": "benchmark@test.com"}
         )
-        if created:
-            user.set_password("test123")
+        # The benchmark signs in with force_login, so its user needs no
+        # password. One left by an older run may still have the password this
+        # file once gave it, which anyone could read, so it is taken away too.
+        if user.has_usable_password():
+            user.set_unusable_password()
             user.save()
 
         # Run benchmarks
