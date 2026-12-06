@@ -63,6 +63,7 @@ class TextFieldWidget extends WidgetType {
       const s = store.getSnapshot()
       const value = s.text[def.id] ?? ''
       if (input.value !== value) input.value = value
+      input.readOnly = store.isLocked()
       markClass(input, s.marks[def.id])
       input.setAttribute('aria-invalid', s.marks[def.id] === 'incorrect' ? 'true' : 'false')
       fit()
@@ -108,6 +109,11 @@ class SlotWidget extends WidgetType {
     slot.className = 'pz-slot'
     slot.dataset.blank = def.id
     slot.setAttribute('role', 'group')
+    // Focus lands on the slot itself when its last chip is removed by keyboard.
+    slot.tabIndex = -1
+
+    // Set when a chip is removed while focused, so focus can follow the rebuild.
+    let refocus: number | null = null
 
     const render = (): void => {
       const s = store.getSnapshot()
@@ -123,14 +129,21 @@ class SlotWidget extends WidgetType {
 
       // Rebuild the chips inside the slot. This is the slot's own DOM; CodeMirror's
       // widget element (the span) stays the same.
+      const locked = store.isLocked()
+      const chips: HTMLButtonElement[] = []
       slot.replaceChildren()
       placed.forEach((tokenId, index) => {
         const chip = document.createElement('button')
         chip.type = 'button'
         chip.className = 'pz-chip'
+        chip.disabled = locked
         chip.textContent = store.tokenText(tokenId)
         chip.setAttribute('aria-label', `Remove ${store.tokenText(tokenId).trim()}`)
-        chip.addEventListener('click', () => store.removeAt(def.id, index))
+        chip.addEventListener('click', () => {
+          if (document.activeElement === chip) refocus = index
+          store.removeAt(def.id, index)
+        })
+        chips.push(chip)
         slot.append(chip)
       })
       for (let i = 0; i < empty; i++) {
@@ -138,6 +151,10 @@ class SlotWidget extends WidgetType {
         hole.className = 'pz-hole'
         hole.setAttribute('aria-hidden', 'true')
         slot.append(hole)
+      }
+      if (refocus !== null) {
+        ;(chips[Math.min(refocus, chips.length - 1)] ?? slot).focus()
+        refocus = null
       }
     }
 

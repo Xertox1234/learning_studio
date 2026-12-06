@@ -76,7 +76,7 @@ function grade(card: CodeCard, store: PuzzleStore): Record<string, Mark> {
 
 function fillTemplate(card: CodeCard, store: PuzzleStore): string {
   let out = card.template
-  for (const b of store.blanks) out = out.replace(`{{${b.id}}}`, store.answerText(b))
+  for (const b of store.blanks) out = out.replace(`{{${b.id}}}`, () => store.answerText(b))
   return out
 }
 
@@ -185,6 +185,7 @@ function ChoiceStep({ card, onNext }: { card: ChoiceCard; onNext: () => void }) 
         if (primary.enabled) primary.run()
         return
       }
+      if (e.metaKey || e.ctrlKey || e.altKey) return
       const n = Number(e.key)
       if (status !== 'correct' && n >= 1 && n <= card.options.length) choose(n - 1)
     }
@@ -207,7 +208,7 @@ function ChoiceStep({ card, onNext }: { card: ChoiceCard; onNext: () => void }) 
             const mark = checked && isSel ? (i === card.correct ? 'correct' : 'incorrect') : ''
             return (
               <button
-                key={opt}
+                key={`${i}-${opt}`}
                 type="button"
                 role="radio"
                 aria-checked={isSel}
@@ -325,9 +326,12 @@ function CodeStep({ card, seed, onNext }: { card: CodeCard; seed: number; onNext
                   key={t.id}
                   type="button"
                   className={`pz-token ${isUsed ? 'pz-token-used' : ''}`}
-                  disabled={isUsed || status === 'correct'}
+                  // aria-disabled, not disabled: a disabled button drops keyboard focus.
+                  aria-disabled={isUsed || status === 'correct'}
                   aria-label={isUsed ? `${t.text.trim()} (placed)` : `Place ${t.text.trim()}`}
-                  onClick={() => store.place(t.id)}
+                  onClick={() => {
+                    if (!isUsed) store.place(t.id)
+                  }}
                 >
                   {t.text.trim()}
                 </button>

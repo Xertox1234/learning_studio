@@ -28,6 +28,8 @@ export interface PuzzleState {
   /** Token ids placed in each slot, in order. */
   slots: Readonly<Record<string, readonly number[]>>
   marks: Readonly<Record<string, Mark>>
+  /** Token ids in the order they were placed, so Remove takes back the latest. */
+  history: readonly number[]
 }
 
 type Listener = () => void
@@ -51,7 +53,13 @@ export class PuzzleStore {
       if (b.kind === 'text') text[b.id] = ''
       else slots[b.id] = []
     }
-    return { text, slots, marks: {} }
+    return { text, slots, marks: {}, history: [] }
+  }
+
+  /** Every blank was checked and is correct: the answer is final. */
+  isLocked(): boolean {
+    const marks = Object.values(this.state.marks)
+    return marks.length > 0 && marks.every((m) => m === 'correct')
   }
 
   getSnapshot = (): PuzzleState => this.state
@@ -70,6 +78,7 @@ export class PuzzleStore {
 
   /** Editing an answer clears the marks: the old verdict no longer applies. */
   setText(id: string, value: string): void {
+    if (this.isLocked()) return
     this.set({ ...this.state, text: { ...this.state.text, [id]: value }, marks: {} })
   }
 
@@ -85,7 +94,7 @@ export class PuzzleStore {
 
   /** Put a token into the first slot that still has room. Returns false when every slot is full. */
   place(tokenId: number): boolean {
-    if (this.usedTokenIds().has(tokenId)) return false
+    if (this.isLocked() || this.usedTokenIds().has(tokenId)) return false
     const target = this.blanks.find(
       (b) => b.kind === 'slot' && (this.state.slots[b.id]?.length ?? 0) < b.size,
     )
@@ -95,26 +104,32 @@ export class PuzzleStore {
       ...this.state,
       slots: { ...this.state.slots, [target.id]: [...current, tokenId] },
       marks: {},
+      history: [...this.state.history, tokenId],
     })
     return true
   }
 
   removeAt(slotId: string, index: number): void {
+    if (this.isLocked()) return
     const current = this.state.slots[slotId] ?? []
+    const tokenId = current[index]
+    if (tokenId === undefined) return
     this.set({
       ...this.state,
       slots: { ...this.state.slots, [slotId]: current.filter((_, i) => i !== index) },
       marks: {},
+      history: this.state.history.filter((id) => id !== tokenId),
     })
   }
 
-  /** Take back the most recently filled position: the last token of the last non-empty slot. */
+  /** Take back the token placed most recently. */
   removeLast(): void {
-    const filled = [...this.blanks].reverse().find(
-      (b) => b.kind === 'slot' && (this.state.slots[b.id]?.length ?? 0) > 0,
-    )
-    if (!filled) return
-    this.removeAt(filled.id, (this.state.slots[filled.id]?.length ?? 1) - 1)
+    const tokenId = this.state.history.at(-1)
+    if (tokenId === undefined) return
+    for (const [slotId, ids] of Object.entries(this.state.slots)) {
+      const index = ids.indexOf(tokenId)
+      if (index !== -1) return this.removeAt(slotId, index)
+    }
   }
 
   setMarks(marks: Record<string, Mark>): void {
@@ -122,6 +137,7 @@ export class PuzzleStore {
   }
 
   reset(): void {
+    if (this.isLocked()) return
     this.set(PuzzleStore.empty(this.blanks))
   }
 
