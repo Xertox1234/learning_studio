@@ -228,6 +228,12 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
+# Where `npm run build` in frontend/ writes the React app (build.outDir in
+# frontend/vite.config.js). Not in git: the Docker images build it, and a
+# fresh checkout has none until that command is run. It must stay inside
+# STATICFILES_DIRS, because the page it holds loads its files from
+# STATIC_URL + 'react/'.
+REACT_BUILD_DIR = BASE_DIR / 'static' / 'react'
 
 # Media files
 MEDIA_URL = '/media/'
