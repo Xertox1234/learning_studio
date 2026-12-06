@@ -3,6 +3,8 @@ Learning management models for Python Learning Studio.
 These models handle courses, lessons, progress tracking, and AI-enhanced content.
 """
 
+from typing import Any
+
 from django.contrib.auth import get_user_model
 from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models
@@ -242,16 +244,18 @@ class Course(models.Model):
         """Template compatibility property for total_enrollments."""
         return self.total_enrollments
 
-    def get_user_progress(self, user):
-        """Get user's progress in this course."""
+    def get_user_progress(self, user: Any) -> int | None:
+        """The user's progress in this course, or None when not enrolled."""
         if not user.is_authenticated:
             return None
 
+        # Only "not enrolled" means no progress. Any other error (the database
+        # being down, say) is raised rather than shown as an empty course.
         try:
             enrollment = self.enrollments.get(user=user)
-            return enrollment.progress_percentage
-        except Exception:
+        except CourseEnrollment.DoesNotExist:
             return None
+        return enrollment.progress_percentage
 
     def is_user_enrolled(self, user):
         """Check if user is enrolled in this course."""
