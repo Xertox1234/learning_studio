@@ -1,13 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { useTheme } from '../../contexts/ThemeContext'
+import ThemePicker from '../../theme/ThemePicker'
 import { useAuth } from '../../contexts/AuthContext'
 import {
   Code2,
   BookOpen,
   User,
-  Sun,
-  Moon,
   Menu,
   X,
   LogOut,
@@ -22,7 +20,6 @@ import {
 import clsx from 'clsx'
 
 export default function Navbar() {
-  const { theme, setTheme } = useTheme()
   const { user, logout } = useAuth()
   const location = useLocation()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -104,18 +101,10 @@ export default function Navbar() {
 
           {/* Right side */}
           <div className="flex items-center space-x-4">
-            {/* Theme toggle */}
-            <button
-              onClick={() => setTheme(theme === 'frost' ? 'midnight' : 'frost')}
-              className="p-2 rounded-md hover:bg-muted transition-colors"
-              aria-label="Toggle theme"
-            >
-              {theme === 'frost' ? (
-                <Moon className="h-5 w-5" />
-              ) : (
-                <Sun className="h-5 w-5" />
-              )}
-            </button>
+            {/* Theme picker (desktop; the phone gets it in the menu below) */}
+            <div className="hidden xl:block">
+              <ThemePicker signedIn={Boolean(user)} compact />
+            </div>
 
             {/* User menu */}
             {user ? (
@@ -197,6 +186,9 @@ export default function Navbar() {
         {/* Mobile menu */}
         {mobileMenuOpen && (
           <div className="xl:hidden py-4 space-y-2 animate-slide-down">
+            <div className="px-4 pb-2">
+              <ThemePicker signedIn={Boolean(user)} />
+            </div>
             {navigation.map((item) => {
               const Icon = item.icon
               return (
