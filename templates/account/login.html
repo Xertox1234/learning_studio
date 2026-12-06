@@ -1,5 +1,5 @@
 {% extends "account/base_entrance.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% load account socialaccount %}
 
 {% block head_title %}{% trans "Sign In" %}{% endblock %}
@@ -19,6 +19,7 @@
                id="{{ form.login.id_for_label }}"
                class="form-control {% if form.login.errors %}is-invalid{% endif %}"
                placeholder="Enter your username or email"
+               autofocus
                value="{{ form.login.value|default:'' }}"
                required>
         {% if form.login.errors %}
@@ -39,7 +40,8 @@
                    class="form-control {% if form.password.errors %}is-invalid{% endif %}"
                    placeholder="Enter your password"
                    required>
-            <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+            <button class="btn btn-outline-secondary" type="button" id="togglePassword"
+                    data-password-toggle="{{ form.password.id_for_label }}" aria-label="{% trans "Show password" %}">
                 <i class="bi bi-eye" id="togglePasswordIcon"></i>
             </button>
         </div>
@@ -111,31 +113,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Password visibility toggle
-    const togglePassword = document.getElementById('togglePassword');
-    const passwordInput = document.getElementById('{{ form.password.id_for_label }}');
-    const toggleIcon = document.getElementById('togglePasswordIcon');
-
-    if (togglePassword && passwordInput && toggleIcon) {
-        togglePassword.addEventListener('click', function() {
-            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
-            passwordInput.setAttribute('type', type);
-            
-            if (type === 'password') {
-                toggleIcon.className = 'bi bi-eye';
-            } else {
-                toggleIcon.className = 'bi bi-eye-slash';
-            }
-        });
-    }
-
-    // Focus first input
-    const firstInput = document.querySelector('input[type="text"], input[type="email"]');
-    if (firstInput) {
-        firstInput.focus();
-    }
-});
-</script>
+<script src="{% static 'js/account-forms.js' %}"></script>
 {% endblock %}

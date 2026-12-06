@@ -49,7 +49,9 @@ class BadgeCelebrations {
     }
     
     connectWebSocket() {
-        if (typeof userId === 'undefined') {
+        // base.html puts the signed-in user's id on <body>.
+        const userId = document.body.dataset.userId;
+        if (!userId) {
             console.log('User not authenticated, skipping WebSocket connection');
             return;
         }

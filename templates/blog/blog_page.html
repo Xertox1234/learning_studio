@@ -260,40 +260,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Copy code functionality
-    const copyCodeBtns = document.querySelectorAll('.copy-code-btn');
-    copyCodeBtns.forEach(btn => {
-        btn.addEventListener('click', function() {
-            const codeBlock = this.closest('.code-block-container').querySelector('code');
-            navigator.clipboard.writeText(codeBlock.textContent).then(() => {
-                this.innerHTML = '<i class="bi bi-check"></i>';
-                setTimeout(() => {
-                    this.innerHTML = '<i class="bi bi-clipboard"></i>';
-                }, 2000);
-            });
-        });
-    });
-    
-    // Copy URL functionality
-    const copyUrlBtn = document.querySelector('.copy-url-btn');
-    if (copyUrlBtn) {
-        copyUrlBtn.addEventListener('click', function() {
-            navigator.clipboard.writeText(window.location.href).then(() => {
-                this.innerHTML = '<i class="bi bi-check me-1"></i>Copied!';
-                setTimeout(() => {
-                    this.innerHTML = '<i class="bi bi-link me-1"></i>Copy Link';
-                }, 2000);
-            });
-        });
-    }
-    
-    // Initialize tooltips
-    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-    tooltipTriggerList.map(function(tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl);
-    });
-});
-</script>
+<script src="{% static 'js/blog-page.js' %}"></script>
 {% endblock %}
