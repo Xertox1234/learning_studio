@@ -1,7 +1,182 @@
-from django.test import TestCase
-from wagtail.models import Site
+"""Blog page tests: the lesson editor's publish rule (every lesson ends with a
+quiz) and the code playground page's template."""
 
-from apps.blog.models import CodePlaygroundPage
+from __future__ import annotations
+
+from typing import Any
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from wagtail.models import Page, Site
+from wagtail.test.utils.form_data import inline_formset, nested_form_data, rich_text, streamfield
+
+from apps.blog.models import CodePlaygroundPage, CoursePage, LessonPage, SkillLevel
+
+User = get_user_model()
+
+QUIZ = (
+    "quiz",
+    {
+        "question": "Which keyword defines a function?",
+        "options": streamfield([("item", "function"), ("item", "def")]),
+        "correct_answer": "1",
+        "explanation": rich_text(""),
+    },
+)
+TEXT = ("text", rich_text("<p>Read this.</p>"))
+FINAL_QUIZ_ERROR = "A lesson must end with a quiz."
+BAD_ANSWER_ERROR = "isn't one of its options"
+
+
+def quiz(correct_answer: str) -> tuple[str, Any]:
+    return ("quiz", {**QUIZ[1], "correct_answer": correct_answer})
+
+
+class FinalQuizRuleTests(TestCase):
+
+    def setUp(self) -> None:
+        root = Page.objects.filter(depth=1).first() or Page.add_root(title="Root", slug="root")
+        self.editor = User.objects.create_superuser(
+            username="editor", email="editor@example.com", password="testpass123"
+        )
+        skill = SkillLevel.objects.create(name="Beginner", slug="beginner-final-quiz", order=1)
+        self.course = root.add_child(
+            instance=CoursePage(
+                title="Course",
+                slug="course",
+                course_code="C1",
+                short_description="s",
+                detailed_description="d",
+                difficulty_level="beginner",
+                estimated_duration=1,
+                is_free=True,
+                instructor=self.editor,
+                skill_level=skill,
+                live=True,
+            )
+        )
+
+    def form(self, content: list[tuple[str, Any]], *, draft: bool) -> Any:
+        form_class = LessonPage.get_edit_handler().get_form_class()
+        data = nested_form_data(
+            {
+                "title": "Loops",
+                "slug": "loops",
+                "lesson_number": "1",
+                "estimated_duration": "5 minutes",
+                "intro": rich_text("<p>Intro</p>"),
+                "lesson_objectives": streamfield([]),
+                "lesson_prerequisites": rich_text(""),
+                "content": streamfield(content),
+                "resources": streamfield([]),
+            }
+        )
+        form = form_class(
+            data, instance=LessonPage(), parent_page=self.course, for_user=self.editor
+        )
+        if draft:
+            form.defer_required_fields()
+        return form
+
+    def content_errors(self, form: Any) -> str:
+        # A StreamField reports its own errors as a StreamBlockValidationError.
+        messages: list[str] = []
+        for error in form.errors.as_data().get("content", []):
+            messages.extend(str(message) for message in getattr(error, "non_block_errors", []))
+        return " ".join(messages)
+
+    def test_publishing_a_lesson_that_ends_with_a_quiz(self) -> None:
+        form = self.form([TEXT, QUIZ], draft=False)
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_publishing_a_lesson_that_does_not_end_with_a_quiz(self) -> None:
+        for content in ([TEXT], [QUIZ, TEXT]):
+            with self.subTest(blocks=[name for name, _ in content]):
+                form = self.form(content, draft=False)
+                self.assertFalse(form.is_valid())
+                self.assertIn(FINAL_QUIZ_ERROR, self.content_errors(form))
+        # Wagtail already refuses to publish a lesson with no content at all.
+        self.assertFalse(self.form([], draft=False).is_valid())
+
+    # The step player lets a learner past a quiz it can't show, so a quiz no
+    # option answers would not be a gate.
+    def test_publishing_a_quiz_whose_answer_is_not_an_option(self) -> None:
+        for content in ([TEXT, quiz("2")], [quiz("-1"), TEXT, QUIZ]):
+            with self.subTest(
+                answers=[
+                    value.get("correct_answer") for _, value in content if isinstance(value, dict)
+                ]
+            ):
+                form = self.form(content, draft=False)
+                self.assertFalse(form.is_valid())
+                self.assertIn(BAD_ANSWER_ERROR, self.content_errors(form))
+
+    def test_a_draft_may_leave_the_quiz_for_later(self) -> None:
+        form = self.form([TEXT], draft=True)
+        self.assertTrue(form.is_valid(), form.errors)
+
+
+class FinalQuizRuleInAdminTests(TestCase):
+    """The rule as an author meets it: the admin's Publish and Save draft buttons."""
+
+    def setUp(self) -> None:
+        root = Page.objects.filter(depth=1).first() or Page.add_root(title="Root", slug="root")
+        editor = User.objects.create_superuser(
+            username="editor", email="editor@example.com", password="testpass123"
+        )
+        skill = SkillLevel.objects.create(name="Beginner", slug="beginner-admin-quiz", order=1)
+        self.course = root.add_child(
+            instance=CoursePage(
+                title="Course",
+                slug="course",
+                course_code="C1",
+                short_description="s",
+                detailed_description="d",
+                difficulty_level="beginner",
+                estimated_duration=1,
+                is_free=True,
+                instructor=editor,
+                skill_level=skill,
+                live=True,
+            )
+        )
+        self.client.force_login(editor)
+
+    def add(self, content: list[tuple[str, Any]], action: str) -> Any:
+        data = nested_form_data(
+            {
+                "title": "Loops",
+                "slug": "loops",
+                "lesson_number": "1",
+                "estimated_duration": "5 minutes",
+                "intro": rich_text("<p>Intro</p>"),
+                "lesson_objectives": streamfield([]),
+                "lesson_prerequisites": rich_text(""),
+                "content": streamfield(content),
+                "resources": streamfield([]),
+                "comments": inline_formset([]),
+            }
+        )
+        data[action] = action
+        url = reverse("wagtailadmin_pages:add", args=("blog", "lessonpage", self.course.id))
+        return self.client.post(url, data)
+
+    def test_publish_is_refused_with_the_message(self) -> None:
+        response = self.add([TEXT], "action-publish")
+        self.assertEqual(response.status_code, 200)  # the form again, not a redirect
+        self.assertContains(response, FINAL_QUIZ_ERROR)
+        self.assertFalse(LessonPage.objects.filter(slug="loops").exists())
+
+    def test_saving_a_draft_without_the_quiz_works(self) -> None:
+        response = self.add([TEXT], "action-save-draft")
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(LessonPage.objects.get(slug="loops").live)
+
+    def test_publishing_with_a_final_quiz_works(self) -> None:
+        response = self.add([TEXT, QUIZ], "action-publish")
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(LessonPage.objects.get(slug="loops").live)
 
 
 class CodePlaygroundPageTemplateTests(TestCase):
