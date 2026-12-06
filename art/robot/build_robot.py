@@ -33,19 +33,22 @@ PARAMS: dict[str, float] = {
     "head_taper_power": 1.5,  # higher keeps the cheeks full longer
     "head_top_flatten": 0.94,  # < 1 flattens the crown slightly
     "neck_top": 0.325,  # z of the bottom of the head, at body_scale 1
-    # Face screen region on the unit sphere before deformation.
-    "screen_half_angle": 68.0,  # degrees either side of straight ahead
-    "screen_top": 0.48,  # brow line height on the unit sphere
-    "screen_bottom": -0.80,  # chin end of the screen on the unit sphere
-    "screen_offset": 0.0025,  # how far the screen sits proud of the shell
-    "screen_lip": 0.006,  # thickness of the screen's raised edge
+    # Face screen outline, drawn on the front of the unit sphere before the
+    # head is shaped: a rounded panel with a dip in the middle of the brow.
+    "screen_half_width": 0.84,
+    "screen_top": 0.58,
+    "screen_bottom": -0.86,
+    "screen_brow_dip": 0.13,  # how far the brow line drops at the centre
+    "screen_squareness": 2.8,  # 2 is an ellipse, higher is boxier
+    "screen_offset": 0.002,  # how far the screen sits proud of the shell
+    "screen_lip": 0.004,  # thickness of the screen's raised edge
     # Eyes (resting expression, used only for still renders and the
     # placeholder texture; the browser draws the real expressions).
-    "eye_spacing": 0.095,  # centre to centre / 2
-    "eye_height": 0.50,  # fraction of head height above the chin
-    "eye_rx": 0.036,
-    "eye_rz": 0.052,
-    "eye_glow": 3.0,  # emission strength in Blender
+    "eye_spacing": 0.085,  # centre to centre / 2
+    "eye_height": 0.58,  # fraction of head height above the chin
+    "eye_rx": 0.030,
+    "eye_rz": 0.045,
+    "eye_glow": 1.4,  # emission strength in Blender
     # Body. The proportions follow the user's reference screenshots: a tiny,
     # chunky body about 0.7 of the head's height, with short thick legs,
     # big boots and small arms held out from the sides. body_scale shrinks
@@ -260,13 +263,16 @@ def make_materials() -> dict[str, bpy.types.Material]:
             "Specular IOR Level": 0.3,
         },
     )
+    # The screen is dark glass with only a faint clear-coat reflection, so
+    # the studio lights never wash out the eyes.
     screen = principled(
         "FaceScreen",
         **{
             "Base Color": (0.0, 0.0, 0.0, 1.0),
-            "Roughness": 0.05,
-            "Coat Weight": 1.0,
-            "Coat Roughness": 0.0,
+            "Roughness": 0.25,
+            "Specular IOR Level": 0.0,
+            "Coat Weight": 0.25,
+            "Coat Roughness": 0.03,
             "Emission Strength": 3.0,
         },
     )
@@ -292,6 +298,61 @@ def egg_point(co: Vector, p: dict[str, float]) -> Vector:
     return Vector((x * p["head_width"] / 2, y * p["head_depth"] / 2, z))
 
 
+def screen_field(c: Vector, p: dict[str, float]) -> float:
+    """Negative inside the face screen, positive outside, zero on its edge.
+
+    ``c`` is a point on the unit sphere; the robot faces -y.
+    """
+    if c.y > -0.05:
+        return 1.0
+    n = p["screen_squareness"]
+    top = p["screen_top"] - p["screen_brow_dip"] * math.exp(-((c.x / 0.3) ** 2))
+    mid, half = (top + p["screen_bottom"]) / 2, (top - p["screen_bottom"]) / 2
+    return (abs(c.x) / p["screen_half_width"]) ** n + (abs(c.z - mid) / half) ** n - 1.0
+
+
+def screen_disc(p: dict[str, float], rings: int = 14, spokes: int = 96) -> bmesh.types.BMesh:
+    """The face screen as a disc on the unit sphere's front.
+
+    Its rim follows the screen outline exactly, whatever the head's own
+    grid looks like, so the edge is one smooth curve.
+    """
+    top = p["screen_top"] - p["screen_brow_dip"]
+    centre_z = (top + p["screen_bottom"]) / 2
+
+    def on_sphere(x: float, z: float) -> Vector:
+        return Vector((x, -math.sqrt(max(1e-6, 1.0 - x * x - z * z)), z))
+
+    def reach(angle: float) -> float:
+        """Distance from the centre to the outline in this direction."""
+        lo, hi = 0.0, 0.99
+        for _ in range(30):
+            mid = (lo + hi) / 2
+            x, z = mid * math.cos(angle), centre_z + mid * math.sin(angle)
+            inside = x * x + z * z < 0.98 and screen_field(on_sphere(x, z), p) < 0
+            lo, hi = (mid, hi) if inside else (lo, mid)
+        return lo
+
+    bm = bmesh.new()
+    centre = bm.verts.new(on_sphere(0.0, centre_z))
+    loops = []
+    for i in range(1, rings + 1):
+        loop = []
+        for j in range(spokes):
+            angle = 2 * math.pi * j / spokes
+            r = reach(angle) * i / rings
+            loop.append(
+                bm.verts.new(on_sphere(r * math.cos(angle), centre_z + r * math.sin(angle)))
+            )
+        loops.append(loop)
+    for j in range(spokes):
+        k = (j + 1) % spokes
+        bm.faces.new((centre, loops[0][j], loops[0][k]))
+        for inner, outer in zip(loops, loops[1:]):
+            bm.faces.new((inner[j], outer[j], outer[k], inner[k]))
+    return bm
+
+
 def build_head(
     p: dict[str, float],
     mats: dict[str, bpy.types.Material],
@@ -300,32 +361,24 @@ def build_head(
 ) -> tuple[bpy.types.Object, bpy.types.Object, dict[str, float]]:
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=32, radius=1.0)
-    bm.faces.index_update()
-
-    def is_screen(c: Vector) -> bool:
-        # Bounded by grid lines (longitude and latitude) so the edge is clean.
-        azimuth = math.degrees(math.atan2(c.x, -c.y))
-        return abs(azimuth) < p["screen_half_angle"] and p["screen_bottom"] < c.z < p["screen_top"]
-
-    in_screen = {f.index: is_screen(f.calc_center_median()) for f in bm.faces}
-    for v in bm.verts:
-        v.co = egg_point(v.co, p)
+    sbm = screen_disc(p)
+    for mesh in (bm, sbm):
+        for v in mesh.verts:
+            v.co = egg_point(v.co, p)
     # Scale z so the whole head is head_height tall and sits on the neck.
     zs = [v.co.z for v in bm.verts]
     zmin, zmax = min(zs), max(zs)
     scale_z = p["head_height"] / (zmax - zmin)
-    for v in bm.verts:
-        v.co.z = (v.co.z - zmin) * scale_z + p["neck_top"]
+    for mesh in (bm, sbm):
+        for v in mesh.verts:
+            v.co.z = (v.co.z - zmin) * scale_z + p["neck_top"]
 
-    # Screen: a copy of the front faces, pushed out along the normals.
-    sbm = bm.copy()
-    sbm.faces.index_update()
-    bmesh.ops.delete(
-        sbm,
-        geom=[f for f in sbm.faces if not in_screen[f.index]],
-        context="FACES",
-    )
+    # The screen sits just proud of the shell.
+    bmesh.ops.recalc_face_normals(sbm, faces=sbm.faces)
     sbm.normal_update()
+    if sum(v.normal.y for v in sbm.verts) > 0:
+        bmesh.ops.reverse_faces(sbm, faces=sbm.faces)
+        sbm.normal_update()
     for v in sbm.verts:
         v.co += v.normal * p["screen_offset"]
     # Planar front UVs filling 0-1, upright, left eye on the left.
@@ -364,12 +417,12 @@ def eye_texture(p: dict[str, float], b: dict[str, float], size: int = 1024) -> b
         dz = (Z - eye_z) / p["eye_rz"]
         d = (np.abs(dx) ** 2.4 + np.abs(dz) ** 2.4) ** (1 / 2.4)
         core = np.clip((1.0 - d) / 0.06, 0.0, 1.0)
-        halo = 0.18 * np.exp(-np.clip(d - 1.0, 0.0, None) * 9.0) * (d > 1.0)
+        halo = 0.28 * np.exp(-np.clip(d - 1.0, 0.0, None) * 6.0) * (d > 1.0)
         glow = np.maximum(glow, core + halo)
     rows = np.arange(size)[:, None]
     scan = np.where((rows // 6) % 2 == 0, 1.0, 0.55)
     glow = glow * np.broadcast_to(scan, glow.shape)
-    cyan = np.array([0.02, 0.55, 0.85])
+    cyan = np.array([0.0, 0.75, 0.85])
     rgb = np.clip(glow[..., None] * cyan, 0.0, 1.0)
     rgba = np.concatenate([rgb, np.ones((size, size, 1))], axis=2)
     img.pixels.foreach_set(rgba.astype(np.float32).ravel())
