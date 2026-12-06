@@ -245,7 +245,10 @@ class WagtailRouteTests(TestCase):
         )
 
     def step(self, slug: str) -> dict[str, Any]:
-        return self.client.get(f"/api/v1/wagtail/step-exercises/{slug}/").json()["steps"][0]
+        step: dict[str, Any] = self.client.get(f"/api/v1/wagtail/step-exercises/{slug}/").json()[
+            "steps"
+        ][0]
+        return step
 
     def test_step_reply_carries_the_steps_alternative_solutions(self) -> None:
         # Spaces are trimmed, as the learner's answer is; an empty answer is dropped.

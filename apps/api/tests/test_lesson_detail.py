@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -27,11 +27,11 @@ class LessonDetailTests(TestCase):
         owner = User.objects.create_user(username='author', email='author@example.com', password='testpass123')
 
         def course(slug: str) -> CoursePage:
-            return root.add_child(instance=CoursePage(
+            return cast(CoursePage, root.add_child(instance=CoursePage(
                 title=f'Course {slug}', slug=slug, course_code=slug[:8], short_description='s',
                 detailed_description='d', difficulty_level='beginner', estimated_duration=1,
                 is_free=True, instructor=owner, skill_level=skill, live=True,
-            ))
+            )))
 
         def lesson(parent: CoursePage, slug: str, number: int, **extra: Any) -> LessonPage:
             fields: dict[str, Any] = {
@@ -39,7 +39,7 @@ class LessonDetailTests(TestCase):
                 'estimated_duration': '5 minutes', 'intro': '<p>Intro</p>', 'live': True,
             }
             fields.update(extra)
-            return parent.add_child(instance=LessonPage(**fields))
+            return cast(LessonPage, parent.add_child(instance=LessonPage(**fields)))
 
         self.course = course('python-basics')
         other = course('other-course')
