@@ -14,6 +14,12 @@ describe('tokenEditorTheme', () => {
     expect(spec).not.toContain('#')
   })
 
+  it('keeps a visible focus outline on the focused editor', () => {
+    const rule = tokenThemeSpec['&.cm-focused'] as { outline: string; outlineOffset?: string }
+    expect(rule.outline).not.toBe('none')
+    expect(rule.outline).toContain('var(--t-focus)')
+  })
+
   it('colours syntax only from the syntax roles and the plain-code role', () => {
     const colours = tokenHighlightSpec.map(rule => rule.color)
     expect(colours.length).toBeGreaterThan(0)

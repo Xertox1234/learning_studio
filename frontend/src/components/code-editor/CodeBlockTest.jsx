@@ -96,13 +96,13 @@ int main() {
     max-width: 600px;
     margin: 0 auto;
     padding: 2rem;
-    background: var(--surface);
+    background: var(--t-panel);
     border-radius: 12px;
-    box-shadow: 0 8px 32px var(--shadow);
+    box-shadow: 0 8px 32px var(--t-shadow);
 }
 
 .fibonacci-calculator h1 {
-    color: var(--ink);
+    color: var(--t-text-strong);
     text-align: center;
     margin-bottom: 2rem;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -124,8 +124,8 @@ int main() {
 
 .input-group button {
     padding: 0.75rem 1.5rem;
-    background: var(--brand);
-    color: var(--on-brand);
+    background: var(--t-go);
+    color: var(--t-on-go);
     border: none;
     border-radius: 6px;
     cursor: pointer;
@@ -133,7 +133,7 @@ int main() {
 }
 
 .input-group button:hover {
-    background: var(--brand-dark);
+    background: var(--t-go-hover);
 }`
 
   return (

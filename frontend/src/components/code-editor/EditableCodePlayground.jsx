@@ -77,10 +77,6 @@ const EditableCodePlayground = ({
       ".cm-content": {
         padding: "16px",
         lineHeight: "1.5"
-      },
-      "&.cm-focused": {
-        outline: "2px solid var(--t-focus)",
-        outlineOffset: "-1px"
       }
     })
 

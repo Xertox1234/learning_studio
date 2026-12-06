@@ -29,7 +29,8 @@ export const tokenThemeSpec = {
     borderLeftColor: 'var(--t-focus)',
   },
   '&.cm-focused': {
-    outline: 'none',
+    outline: '2px solid var(--t-focus)',
+    outlineOffset: '-2px',
   },
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
     backgroundColor: 'var(--t-wash-strong)',
