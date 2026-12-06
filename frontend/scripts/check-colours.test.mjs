@@ -129,4 +129,11 @@ describe('CLI', () => {
     expect(out.stdout).not.toMatch(/src\/forum\//)
     expect(out.stdout).toMatch(/colour violation/)
   })
+  it('skips tokens.test.ts and exits 0 over all of src', () => {
+    const root = join(dirname(script), '..', '..')
+    const out = run([], root)
+    expect(out.stdout).not.toMatch(/tokens\.test\.ts/)
+    expect(out.stdout).toMatch(/^0 colour violation/m)
+    expect(out.status).toBe(0)
+  })
 })

@@ -245,7 +245,7 @@ const AIFloatingAssistant = ({
                   >
                     <div className={`max-w-[80%] ${message.type === 'user' ? 'order-2' : 'order-1'}`}>
                       <div className={`flex items-start space-x-2 ${message.type === 'user' ? 'flex-row-reverse space-x-reverse' : ''}`}>
-                        <div className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${'bg-info-wash'}`}>
+                        <div className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-info-wash">
                           {message.type === 'user' ? (
                             <User className="w-4 h-4 text-accent" />
                           ) : (

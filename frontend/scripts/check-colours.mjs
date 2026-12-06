@@ -68,7 +68,12 @@ const EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx', '.css', '.html'])
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SKIP = (abs) => {
   const rel = relative(ROOT, abs)
-  return rel.startsWith(`src${sep}forum${sep}`) || rel === `src${sep}styles${sep}tokens.css`
+  return (
+    rel.startsWith(`src${sep}forum${sep}`) ||
+    rel === `src${sep}styles${sep}tokens.css` ||
+    // holds exact hex values on purpose (contrast and value tests)
+    rel === `src${sep}styles${sep}tokens.test.ts`
+  )
 }
 
 function* walk(path) {

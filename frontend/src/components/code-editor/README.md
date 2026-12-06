@@ -45,7 +45,7 @@ import { ReadOnlyCodeBlock } from '../components/code-editor'
 
 **Integration with LessonContent:**
 
-The component is automatically used by the `LessonContent` component in `LessonPage.jsx` to render markdown-style code blocks:
+The component is automatically used by the `LessonContent` component in `WagtailLessonPage.jsx` to render markdown-style code blocks:
 
 ```markdown
 ## Python Example
@@ -68,10 +68,10 @@ This will be rendered with proper Python syntax highlighting.
 
 **Theme Integration:**
 
-The component automatically adapts to the current theme using the `useTheme()` hook:
-- **Light mode**: Clean white background with subtle borders
-- **Dark mode**: Dark background using CodeMirror's oneDark theme
-- **Colors**: Consistent with the application's design system
+Every editor uses one theme, `tokenEditorTheme(isDark)` from `tokenTheme.ts`, with its syntax colours in `tokenHighlighting`. The theme holds no colour of its own: each value is a role token (`var(--t-…)`, defined in `src/styles/tokens.css`), so the editor follows the page theme without being rebuilt.
+- **Light (frost)**, **Dark (midnight)** and **Ultra Dark (graphite)** all come from the same tokens.
+- The only theme-dependent input is a single dark flag, `theme !== 'frost'` (from `useTheme()`), passed to `tokenEditorTheme` so CodeMirror knows whether to treat the editor as dark.
+- Do not add hard-coded colours or `dark:` variants here; `npm run lint` runs `scripts/check-colours.mjs`, which rejects them. Per-editor layout (padding, border, font size) stays in each component.
 
 ### InteractiveCodeEditor
 
@@ -89,6 +89,5 @@ Full-featured code editor with execution capabilities.
 
 - `@uiw/react-codemirror` - React wrapper for CodeMirror 6
 - `@codemirror/lang-*` - Language support packages
-- `@codemirror/theme-one-dark` - Dark theme
 - `@codemirror/view` - Editor view components
 - `@codemirror/state` - Editor state management
