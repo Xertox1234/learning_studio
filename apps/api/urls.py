@@ -60,6 +60,7 @@ urlpatterns = [
     path("v1/", include(router.urls)),
     # Authentication endpoints for React frontend
     path("v1/auth/user/", auth_views.current_user, name="current-user"),
+    path("v1/auth/theme/", auth_views.theme_preference, name="auth-theme"),
     # 🔒 SECURITY: Cookie-based JWT authentication (CVE-2024-JWT-003)
     # Login sets httpOnly cookies for access and refresh tokens
     path("v1/auth/login/", CookieTokenObtainPairView.as_view(), name="auth-login"),
