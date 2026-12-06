@@ -167,7 +167,7 @@ class CookieAuthenticationTests(TestCase):
         # Make authenticated request (cookies sent automatically by test client)
         user_response = self.client.get(
             '/api/v1/auth/user/',
-            HTTP_COOKIE=f'access_token={access_token}'
+            headers={"cookie": f'access_token={access_token}'}
         )
 
         self.assertEqual(user_response.status_code, status.HTTP_200_OK)
@@ -232,7 +232,7 @@ class CookieAuthenticationTests(TestCase):
         # Logout
         logout_response = self.client.post(
             '/api/v1/auth/logout/',
-            HTTP_COOKIE=f'access_token={access_token}'
+            headers={"cookie": f'access_token={access_token}'}
         )
 
         self.assertEqual(logout_response.status_code, status.HTTP_200_OK)
@@ -262,7 +262,7 @@ class CookieAuthenticationTests(TestCase):
         # Refresh token (send refresh token in cookie)
         refresh_response = self.client.post(
             '/api/v1/auth/refresh/',
-            HTTP_COOKIE=f'refresh_token={refresh_token}'
+            headers={"cookie": f'refresh_token={refresh_token}'}
         )
 
         self.assertEqual(refresh_response.status_code, status.HTTP_200_OK)
@@ -359,7 +359,7 @@ class CookieAuthenticationIntegrationTests(TestCase):
         # Step 2: Make authenticated request
         user_response = self.client.get(
             '/api/v1/auth/user/',
-            HTTP_COOKIE=f'access_token={access_token}'
+            headers={"cookie": f'access_token={access_token}'}
         )
 
         self.assertEqual(user_response.status_code, status.HTTP_200_OK)
@@ -367,7 +367,7 @@ class CookieAuthenticationIntegrationTests(TestCase):
         # Step 3: Logout
         logout_response = self.client.post(
             '/api/v1/auth/logout/',
-            HTTP_COOKIE=f'access_token={access_token}'
+            headers={"cookie": f'access_token={access_token}'}
         )
 
         self.assertEqual(logout_response.status_code, status.HTTP_200_OK)
@@ -398,7 +398,7 @@ class CookieAuthenticationIntegrationTests(TestCase):
         # Immediately access protected endpoint
         user_response = self.client.get(
             '/api/v1/auth/user/',
-            HTTP_COOKIE=f'access_token={access_token}'
+            headers={"cookie": f'access_token={access_token}'}
         )
 
         self.assertEqual(user_response.status_code, status.HTTP_200_OK)

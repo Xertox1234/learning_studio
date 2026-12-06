@@ -341,7 +341,7 @@ class CodeExecutionCsrfTests(TestCase):
             with self.subTest(url_name=url_name):
                 response = self.client.post(
                     reverse(url_name), {'code': 'print(1)'}, format='json',
-                    HTTP_X_CSRFTOKEN=token,
+                    headers={"x-csrftoken": token}
                 )
                 self.assertEqual(response.status_code, status.HTTP_200_OK)
 
@@ -369,7 +369,7 @@ class CodeExecutionCsrfTests(TestCase):
     def test_refresh_with_csrf_token_issues_a_new_access_cookie(self) -> None:
         token = self.log_in_by_jwt_cookie()
         response = self.client.post(
-            reverse('api:auth-refresh'), {}, format='json', HTTP_X_CSRFTOKEN=token
+            reverse('api:auth-refresh'), {}, format='json', headers={"x-csrftoken": token}
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn('access_token', response.cookies)
@@ -378,7 +378,7 @@ class CodeExecutionCsrfTests(TestCase):
         token = self.log_in_by_jwt_cookie()
         self.user.delete()
         response = self.client.post(
-            reverse('api:auth-refresh'), {}, format='json', HTTP_X_CSRFTOKEN=token
+            reverse('api:auth-refresh'), {}, format='json', headers={"x-csrftoken": token}
         )
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
         for name in ('access_token', 'refresh_token'):

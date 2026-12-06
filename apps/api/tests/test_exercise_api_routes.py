@@ -137,7 +137,7 @@ class ExerciseRouteTests(TestCase):
         self.client.force_authenticate(self.learner)
         with patch.object(ApiCallsThrottle, 'get_rate', return_value='2/min'):
             codes = [
-                self.client.get('/api/v1/submissions/', HTTP_X_FORWARDED_FOR=f'10.0.0.{n}').status_code
+                self.client.get('/api/v1/submissions/', headers={"x-forwarded-for": f'10.0.0.{n}'}).status_code
                 for n in range(3)
             ]
         self.assertEqual(codes, [200, 200, 429])

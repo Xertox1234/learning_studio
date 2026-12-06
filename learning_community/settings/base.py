@@ -251,9 +251,6 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024  # 10 MB
 # Maximum number of form fields (prevents memory exhaustion attacks)
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 1000
 
-# Default primary key field type
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
 # Site ID for Django Sites framework
 SITE_ID = 1
 

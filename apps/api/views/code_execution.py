@@ -135,7 +135,7 @@ def execute_code(request):
 
         # 🔒 SECURITY AUDIT LOG: Track all code execution attempts
         client_ip = request.META.get('REMOTE_ADDR', 'unknown')
-        user_agent = request.META.get('HTTP_USER_AGENT', 'unknown')
+        user_agent = request.headers.get('user-agent', 'unknown')
         code_length = len(code)
 
         logger.info(
