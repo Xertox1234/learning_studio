@@ -14,6 +14,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.api.content_serializers.streamfield import serialize_streamfield
+from apps.api.request_user import signed_in_user
 from apps.api.utils import serialize_tags, get_featured_image_url
 
 logger = logging.getLogger(__name__)
@@ -958,10 +959,11 @@ def _page_quiz(stored: Any, slug: str = '') -> list[dict[str, Any]]:
     questions: list[dict[str, Any]] = []
     for position, entry in enumerate(stored, start=1):
         text = entry.get('question') if isinstance(entry, dict) else None
-        options = entry.get('options') if isinstance(entry, dict) else None
+        stored_options = entry.get('options') if isinstance(entry, dict) else None
+        options: list[Any] = stored_options if isinstance(stored_options, list) else []
         usable = (
             isinstance(text, str) and bool(text.strip())
-            and isinstance(options, list) and len(options) >= 2
+            and len(options) >= 2
             and all(
                 isinstance(option, (str, int, float)) and not isinstance(option, bool)
                 for option in options
@@ -1344,7 +1346,7 @@ def wagtail_course_enroll(request: Request, course_slug: str) -> Response:
 
         # Check if already enrolled
         enrollment, created = WagtailCourseEnrollment.objects.get_or_create(
-            user=request.user,
+            user=signed_in_user(request),
             course=course
         )
 
@@ -1387,7 +1389,7 @@ def wagtail_course_unenroll(request: Request, course_slug: str) -> Response:
         course = get_object_or_404(CoursePage.objects.live().public(), slug=course_slug)
 
         enrollment = WagtailCourseEnrollment.objects.filter(
-            user=request.user,
+            user=signed_in_user(request),
             course=course
         ).first()
 
@@ -1421,7 +1423,7 @@ def wagtail_course_enrollment_status(request: Request, course_slug: str) -> Resp
         course = get_object_or_404(CoursePage.objects.live().public(), slug=course_slug)
 
         enrollment = WagtailCourseEnrollment.objects.filter(
-            user=request.user,
+            user=signed_in_user(request),
             course=course
         ).first()
 

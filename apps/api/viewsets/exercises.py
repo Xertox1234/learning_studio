@@ -2,7 +2,7 @@
 Exercise system ViewSets for programming exercises, submissions, and progress tracking.
 """
 
-from typing import Optional
+from typing import Any, Optional
 from django.db.models import (
     BooleanField, Count, Exists, IntegerField, Max, OuterRef, Prefetch, Q, QuerySet, Value,
 )
@@ -12,12 +12,13 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.serializers import Serializer
+from rest_framework.serializers import BaseSerializer
 
 from apps.learning.models import (
     ProgrammingLanguage, ExerciseType, Exercise,
     Submission, TestCase, StudentProgress, ExerciseHint
 )
+from ..request_user import signed_in_user
 from ..serializers import (
     ExerciseLanguageSerializer, ExerciseTypeSerializer,
     ExerciseSerializer, SubmissionSerializer, TestCaseSerializer,
@@ -50,7 +51,7 @@ class ExerciseViewSet(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self) -> QuerySet[Exercise]:
         """Optimized queryset with annotations to reduce database queries."""
         user = self.request.user
-        queryset = super().get_queryset()
+        queryset: QuerySet[Exercise] = super().get_queryset()
 
         # Filter by lesson
         lesson: Optional[str] = self.request.query_params.get('lesson')
@@ -140,7 +141,7 @@ class SubmissionViewSet(RateLimitMixin, viewsets.ReadOnlyModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self) -> QuerySet[Submission]:
-        return Submission.objects.filter(user=self.request.user).select_related('exercise')
+        return Submission.objects.filter(user=signed_in_user(self.request)).select_related('exercise')
 
 
 class TestCaseViewSet(viewsets.ReadOnlyModelViewSet):
@@ -162,9 +163,9 @@ class StudentProgressViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'put', 'patch', 'head', 'options']
 
     def get_queryset(self) -> QuerySet[StudentProgress]:
-        return StudentProgress.objects.filter(user=self.request.user).select_related('exercise')
+        return StudentProgress.objects.filter(user=signed_in_user(self.request)).select_related('exercise')
 
-    def perform_create(self, serializer: Serializer) -> None:
+    def perform_create(self, serializer: BaseSerializer[Any]) -> None:
         # The serializer checks for an existing row, but a submission can
         # create it between that check and this insert.
         try:

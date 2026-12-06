@@ -94,4 +94,5 @@ def forum_home_view(request: HttpRequest) -> HttpResponse:
         app = built_react_app()
         if app.status_code == 200:
             return app
-    return wagtail_serve(request, 'forum/')
+    page: HttpResponse = wagtail_serve(request, 'forum/')
+    return page

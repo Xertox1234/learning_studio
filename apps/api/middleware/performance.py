@@ -47,7 +47,7 @@ class PerformanceTrackingMiddleware(MiddlewareMixin):
         query_count = len(connection.queries) - query_start
 
         # Calculate query time
-        query_time = 0
+        query_time: float = 0
         if settings.DEBUG:
             query_time = sum(
                 float(q['time'])

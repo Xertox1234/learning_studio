@@ -17,8 +17,11 @@ References:
 - todos/003-move-jwt-to-httponly-cookies.md
 """
 
+from typing import cast
+
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -66,7 +69,7 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
 
             if user:
                 # Create tokens for authenticated user
-                refresh = self.get_token(user)
+                refresh = cast(RefreshToken, self.get_token(user))
 
                 data = {
                     'refresh': str(refresh),

@@ -5,7 +5,7 @@ SECURITY NOTE: This module implements XSS prevention for CVE-2024-XSS-002.
 User-supplied embed code is sanitized to prevent arbitrary JavaScript execution.
 """
 
-from typing import Optional, Tuple
+from typing import Optional, Tuple, cast
 
 import bleach
 from bleach.css_sanitizer import CSSSanitizer
@@ -144,7 +144,8 @@ def sanitize_embed_code(html: Optional[str]) -> str:
 
     iframes_removed = 0
     for iframe in soup.find_all('iframe'):
-        src = iframe.get('src', '')
+        # `src` is a single-valued attribute, so BeautifulSoup gives a string.
+        src = cast(str, iframe.get('src', ''))
         if not src:
             # No src attribute - remove iframe
             iframe.decompose()

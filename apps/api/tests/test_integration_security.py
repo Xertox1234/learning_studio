@@ -185,7 +185,7 @@ class SecurityRegressionTest(TestCase):
                 has_auth = True
 
             # Check source code for permission requirements
-            source = inspect.getsource(item)
+            source = inspect.getsource(item)  # type: ignore[arg-type]
             if 'permission_classes' in source or '@login_required' in source or 'IsAuthenticated' in source:
                 has_auth = True
 

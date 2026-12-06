@@ -190,8 +190,8 @@ class ForumThrottleTests(TestCase):
             with self.subTest(method=method, path=path):
                 request = getattr(factory, method)(f"{forum}{path}")
                 self.assertEqual(forum_scope_for(request), expected)
-        self.assertIsNone(forum_scope_for(factory.get("/api/v1/auth/user/")))
-        self.assertIsNone(forum_scope_for(factory.get("/no/such/route/")))
+        self.assertIsNone(forum_scope_for(factory.get("/api/v1/auth/user/")))  # type: ignore[arg-type]
+        self.assertIsNone(forum_scope_for(factory.get("/no/such/route/")))  # type: ignore[arg-type]
 
     def test_every_scope_has_a_rate(self) -> None:
         from django.conf import settings

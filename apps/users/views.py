@@ -1,3 +1,4 @@
+from typing import Any
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
@@ -59,7 +60,7 @@ def dashboard_view(request):
     ]
     
     # Recommended courses (mock data)
-    recommended_courses = []
+    recommended_courses: list[dict[str, Any]] = []
     
     # Streak calendar (mock data)
     streak_calendar = []
