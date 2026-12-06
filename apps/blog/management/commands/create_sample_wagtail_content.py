@@ -7,7 +7,7 @@ import json
 from typing import Any
 
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from wagtail.models import Page, Site
 
 from apps.blog.models import (
@@ -32,13 +32,14 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.stdout.write("Creating sample Wagtail content...")
 
-        # Get or create superuser
+        # The pages are owned by a superuser. One is never created here: it
+        # would have a password that anyone can read in this file.
         user = User.objects.filter(is_superuser=True).first()
         if not user:
-            user = User.objects.create_superuser(
-                username="admin", email="admin@pythonlearning.studio", password="admin123"
+            raise CommandError(
+                "No superuser exists. Create one with 'manage.py createsuperuser', "
+                "then run this command again."
             )
-            self.stdout.write(self.style.SUCCESS("Created superuser: admin@pythonlearning.studio"))
 
         # Create blog categories
         self.create_blog_categories()

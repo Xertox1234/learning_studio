@@ -8,7 +8,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.csrf import csrf_exempt
 
-from .models import Category, Course, CourseEnrollment, Exercise, Lesson, ProgrammingLanguage
+from .models import Category, Course, CourseEnrollment, Exercise, ProgrammingLanguage
 
 
 def course_list_view(request):
@@ -82,18 +82,6 @@ def course_detail_view(request, slug):
         "course": course,
     }
     return render(request, "learning/course_detail.html", context)
-
-
-def lesson_detail_view(request, course_slug, lesson_slug):
-    """Lesson detail view."""
-    course = get_object_or_404(Course, slug=course_slug, is_published=True)
-    lesson = get_object_or_404(Lesson, slug=lesson_slug, course=course, is_published=True)
-
-    context = {
-        "course": course,
-        "lesson": lesson,
-    }
-    return render(request, "learning/lesson_detail.html", context)
 
 
 def exercise_detail_view(request, exercise_id):

@@ -5,10 +5,13 @@ Provides comprehensive validation for file uploads with consistent
 security checks across all endpoints.
 """
 
+import logging
 from pathlib import Path
 
 from PIL import Image
 from rest_framework import serializers
+
+logger = logging.getLogger(__name__)
 
 
 class ImageUploadValidator:
@@ -17,7 +20,7 @@ class ImageUploadValidator:
 
     Provides comprehensive validation:
     - Extension whitelist (JPEG, PNG, GIF, WEBP)
-    - MIME type validation via python-magic (optional)
+    - MIME type validation via python-magic
     - File size limits (configurable)
     - Image content validation via Pillow
     - Dimension validation (50x50 to 2048x2048)
@@ -33,7 +36,7 @@ class ImageUploadValidator:
     - Whitelist approach (safer than blacklist)
     - Content-based MIME detection (not just extension)
     - Pillow verification (prevents polyglot attacks)
-    - Graceful degradation if python-magic not installed
+    - An upload whose type cannot be detected is refused
     """
 
     def __init__(self, max_size_mb=5, allow_gif=True, field_name="Image"):
@@ -106,7 +109,7 @@ class ImageUploadValidator:
 
     def _validate_mime_type(self, value):
         """
-        Validate MIME type using python-magic (optional, graceful degradation).
+        Validate MIME type using python-magic.
 
         This inspects file content (magic bytes), not just the extension.
         Prevents attacks where malicious files are renamed to .jpg
@@ -115,11 +118,9 @@ class ImageUploadValidator:
             value: UploadedFile instance
 
         Raises:
-            serializers.ValidationError: If MIME type not allowed
-
-        Note:
-            Gracefully skips validation if python-magic not installed.
-            Other validators (Pillow) will still provide content validation.
+            serializers.ValidationError: If the MIME type is not allowed, or
+                if it could not be detected (python-magic or libmagic missing,
+                or detection failed).
         """
         try:
             import magic
@@ -129,16 +130,18 @@ class ImageUploadValidator:
             value.seek(0)
 
             mime = magic.from_buffer(file_start, mime=True)
+        except Exception:
+            # ImportError lands here too: python-magic raises it when libmagic is missing.
+            logger.exception("Could not detect the type of an uploaded image; upload refused")
+            raise serializers.ValidationError(
+                f"{self.field_name}: The file type could not be checked, so the upload was refused."
+            ) from None
 
-            if mime not in self.allowed_mimes:
-                raise serializers.ValidationError(
-                    f'{self.field_name}: File content type "{mime}" not allowed. '
-                    f"Detected file is not a valid image."
-                )
-        except ImportError:
-            # python-magic not installed, skip MIME validation
-            # Pillow validation will still catch most issues
-            pass
+        if mime not in self.allowed_mimes:
+            raise serializers.ValidationError(
+                f'{self.field_name}: File content type "{mime}" not allowed. '
+                f"Detected file is not a valid image."
+            )
 
     def _validate_file_size(self, value):
         """

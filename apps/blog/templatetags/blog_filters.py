@@ -53,16 +53,15 @@ def safe_embed(value: Optional[str]) -> SafeString:
         # Returns: "<iframe src='https://youtube.com/embed/abc'></iframe>" (allowed)
     """
     if not value:
-        return mark_safe("")
+        return SafeString("")
 
     # 🔒 SECURITY: Sanitize the embed code before rendering
     sanitized = sanitize_embed_code(value)
 
-    # 🔒 CRITICAL SECURITY: mark_safe() is ONLY safe here because
-    # sanitize_embed_code() has already removed all XSS vectors via bleach + domain validation.
-    # NEVER use mark_safe() on unsanitized user input!
-    # This is the critical security fix for CVE-2024-XSS-002
-    return mark_safe(sanitized)
+    # mark_safe() is acceptable here only because sanitize_embed_code() has just
+    # cleaned the value: bleach with a tag, attribute and protocol whitelist,
+    # then a domain whitelist for iframes. Never call it on unsanitised input.
+    return mark_safe(sanitized)  # nosec B308 B703
 
 
 @register.filter(name="truncate_html")

@@ -171,7 +171,8 @@ class DockerCodeExecutor:
                 security_opt=["no-new-privileges:true"],
                 read_only=True,
                 tmpfs={
-                    "/tmp": "noexec,nosuid,size=100m",
+                    # A mount point inside the container, not a file on this host.
+                    "/tmp": "noexec,nosuid,size=100m",  # nosec B108
                     "/app/code": "noexec,nosuid,size=50m",
                     "/app/output": "noexec,nosuid,size=50m",
                 },
@@ -220,8 +221,9 @@ class DockerCodeExecutor:
                 # Container timed out or failed
                 try:
                     container.kill()
-                except Exception:
-                    pass
+                except Exception as kill_error:
+                    # Usually the container has already exited.
+                    logger.debug(f"Could not kill the executor container: {kill_error}")
 
                 timed_out = "timeout" in str(e).lower() or "timed out" in str(e).lower()
                 logger.error(f"Container wait failed: {e}")
@@ -374,8 +376,9 @@ class DockerCodeExecutor:
         if retry_soon:
             try:
                 cache.delete(SWEEP_CACHE_KEY)
-            except Exception:
-                pass
+            except Exception as e:
+                # The marker then expires by itself and the next sweep is only later.
+                logger.warning(f"Could not clear the executor sweep marker: {e}")
 
 
 class CachedCodeExecutor:
@@ -416,7 +419,7 @@ class CachedCodeExecutor:
         import hashlib
 
         content = code + json.dumps(test_cases or [], sort_keys=True)
-        hash_obj = hashlib.md5(content.encode("utf-8"))
+        hash_obj = hashlib.sha256(content.encode("utf-8"))
         return f"code_execution:{hash_obj.hexdigest()}"
 
 
