@@ -43,8 +43,8 @@ COPY . /app/
 # The React app, where settings.REACT_BUILD_DIR and collectstatic look for it
 COPY --from=frontend /build/static/react /app/static/react
 
-# Create directories for media and static files
-RUN mkdir -p /app/media /app/staticfiles
+# Create directories for media, static files and the log file the settings open
+RUN mkdir -p /app/media /app/staticfiles /app/logs
 
 # Collect static files. The settings will not load without a SECRET_KEY, and
 # .env is not in the image (.dockerignore), so this one step gets a placeholder.
