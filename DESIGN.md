@@ -252,7 +252,7 @@ A cool, blue-led palette with one signal colour per theme, mint for correct and 
 - **Band edge** (`*-band-edge`): the band's top border, neutral; the error is carried by text, icon, line number, ring and wavy underline.
 
 ### Neutral
-- **Canvas** (`*-canvas`): the bench everything sits on. Most pages add a faint lattice and a spot of light at the top; lesson pages leave both out so nothing competes with the puzzle.
+- **Canvas** (`*-canvas`): the bench everything sits on, with a faint lattice and a spot of light at the top of the page.
 - **Text** (`*-text-strong` for titles and chip labels, `*-text` for body, `*-muted` for labels and meta at ≥ 6:1, `*-head` for headings lit by `*-glow`).
 - **Code surface** (`*-code`): code panels, form inputs and raised panels; `*-code-plain` for unhighlighted code, `*-line-number` for line numbers.
 - **Washes** (`*-wash`, `*-wash-strong`, `*-ring`): tinted fills and edges for secondary buttons, selected options, callouts and tags.
@@ -351,11 +351,11 @@ Glowing and confident, never loud.
 - **Output readout:** under the code, what the program printed; on phones one compact row.
 
 ### Lesson puzzle card (signature)
-- **Pieces:** chips, 44px tall, rim and `chip-edge` outline, no exterior shadow. A placed piece leaves a dashed outline in the bank and drops out of the tab order. Number keys fill the gap that carries the focus ring, Backspace removes the piece placed last and H asks for a hint; the key hints show only for a fine pointer. On phones the bank is a three-column grid.
+- **Pieces:** chips, 44px tall, rim and `chip-edge` outline, no exterior shadow. A placed piece leaves a dashed outline in the bank and drops out of the tab order. Number keys place pieces; the key hints show only for a fine pointer.
 - **Check:** disabled (`aria-disabled`) until a piece changes after the last check.
-- **Wrong answer:** the wrong piece returns to the bank, leaving a rose-ringed empty gap in the line; correct pieces stay with an `ok` tick and a muted × beside it, always visible and brighter on hover or focus; the line gets the wrong-line highlight and a rose line number; the feedback names the gap by line and says how many are right ("2 of 3 right"), explains the mistake in plain words and links back to the reading card it builds on. The band takes the page's red rather than its own theme's, so a screen shows one red.
-- **Verdict band, the "lit shelf":** sticky, full width, the verdict band colour, an inset top rim, a soft spot of light from above and the shelf lift. Rises in over 0.32s (`cubic-bezier(.16,1,.3,1)`); under reduced motion it only fades, over 0.2s.
-- **Hints:** three, and free. The first two point the way; the third shows the answer. Hints never lower anything the learner sees; their use is recorded quietly so later practice can target weak spots. The button counts down ("Hint · 3 left"), and a line under the feedback says hints are free and that the third shows the answer.
+- **Wrong answer:** the wrong piece returns to the bank, leaving a rose-ringed empty gap in the line; correct pieces stay with an `ok` tick (× on hover or focus to remove); the line gets the wrong-line highlight and a rose line number; the feedback names the gap by line and says how many are right ("2 of 3 right").
+- **Verdict band, the "lit shelf":** sticky, full width, the verdict band colour, an inset top rim, a soft spot of light from above and the shelf lift. Rises in over 0.32s (`cubic-bezier(.16,1,.3,1)`); under reduced motion it only fades, over 0.2s. On phones the icon floats beside the heading so the explanation runs the full width, and the band leaves the pieces in view down to 375×812; since browser toolbars take more height than that, the built card also scrolls the pieces clear of the band when it appears.
+- **Hints:** two steps, and neither gives the answer away. After the second the button reads "No more hints".
 - **Leaving:** the close button says progress is saved; Start over sits in the file strip.
 
 ### Reading
