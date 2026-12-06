@@ -229,9 +229,10 @@ const StepBasedExercisePage = () => {
       }
     }
 
-    // Fill-in-the-blank and quiz steps show hints only through the hint
-    // panel, so a step with just the plain hint gets it as the panel's one
-    // level. A code step shows its plain hint under the code.
+    // A quiz step shows hints only through AuthorHints, so a step with just
+    // the plain hint gets it as the one hint there. Fill-in-the-blank steps
+    // use the generated puzzle hints instead. A code step shows its plain hint
+    // under the code.
     const isCodeStep = !['fill_blank', 'quiz', 'multiple_choice'].includes(step.exercise_type)
     if (progressiveHints.length === 0 && !isCodeStep && step.hint) {
       progressiveHints = [{

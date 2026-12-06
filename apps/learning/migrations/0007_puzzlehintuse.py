@@ -5,12 +5,17 @@ from django.conf import settings
 from django.db import migrations, models
 
 
+# Wagtail's Page model is swappable; the setting is optional, so read it with
+# Wagtail's own default (mypy cannot see an undeclared setting).
+PAGE_MODEL = getattr(settings, "WAGTAIL_PAGE_MODEL", "wagtailcore.Page")
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
         ('learning', '0006_rebuild_student_progress'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        migrations.swappable_dependency(settings.WAGTAIL_PAGE_MODEL),
+        migrations.swappable_dependency(PAGE_MODEL),
     ]
 
     operations = [
@@ -21,7 +26,7 @@ class Migration(migrations.Migration):
                 ('puzzle_key', models.CharField(blank=True, max_length=64)),
                 ('level', models.PositiveSmallIntegerField()),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('page', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='+', to=settings.WAGTAIL_PAGE_MODEL)),
+                ('page', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='+', to=PAGE_MODEL)),
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='puzzle_hint_uses', to=settings.AUTH_USER_MODEL)),
             ],
             options={
