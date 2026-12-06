@@ -1,15 +1,27 @@
 # Pre-commit hooks for code quality
 # Install: pip install pre-commit && pre-commit install
 # Run manually: pre-commit run --all-files
+#
+# mypy is not a hook here. It needs the project's own packages and the Django
+# plugin, which a hook's separate environment does not have. Run it from the
+# project environment: .venv/bin/mypy apps/ --config-file=mypy.ini
+
+# No hook touches these:
+# - migrations: Django writes them, and applied ones are not edited
+# - static/js/dist/: bundles built by the root webpack config
+# - frontend/src/forum/: a copy of the upstream forum UI, kept as upstream has it
+# - .claude/: tooling for Claude Code, not application code
+exclude: ^(.*/migrations/|static/js/dist/|frontend/src/forum/|\.claude/)
 
 repos:
-  # Python code formatting with black
-  - repo: https://github.com/psf/black
-    rev: 25.1.0
+  # Order matters: django-upgrade and isort rewrite code, so they run before
+  # black, which formats what they leave.
+  # Django-specific rewrites
+  - repo: https://github.com/adamchainz/django-upgrade
+    rev: 1.33.0
     hooks:
-      - id: black
-        language_version: python3.13
-        args: [--line-length=100]
+      - id: django-upgrade
+        args: [--target-version=6.1]
 
   # Python import sorting with isort
   - repo: https://github.com/PyCQA/isort
@@ -18,34 +30,37 @@ repos:
       - id: isort
         args: [--profile=black, --line-length=100]
 
-  # Python type checking with mypy
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v1.18.2
+  # Python code formatting with black
+  - repo: https://github.com/psf/black
+    rev: 25.1.0
     hooks:
-      - id: mypy
-        additional_dependencies:
-          - django-stubs==6.1.2
-          - djangorestframework-stubs==3.18.2
-          - types-requests==2.32.4.20250913
-          - types-bleach==6.2.0.20250809
-          - types-markdown==3.9.0.20250906
-        args: [--config-file=mypy.ini]
-        # Only check apps/ directory to avoid errors in third-party code
-        files: ^apps/
+      - id: black
+        language_version: python3.13
+        args: [--line-length=100]
 
   # General file checks
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
+      # The two whitespace fixers stay off static/, templates/, docs/ and
+      # frontend/. frontend/ has its own ESLint; the rest is old or generated
+      # content that these hooks would rewrite wholesale.
       - id: trailing-whitespace
+        # Two trailing spaces are a line break in Markdown.
+        args: [--markdown-linebreak-ext=md]
+        exclude: ^(static|templates|docs|frontend)/
       - id: end-of-file-fixer
+        exclude: ^(static|templates|docs|frontend)/
       - id: check-yaml
       - id: check-added-large-files
         args: [--maxkb=1000]
       - id: check-merge-conflict
+      # The tsconfig files allow comments, so they are not strict JSON.
       - id: check-json
+        exclude: ^frontend/tsconfig.*\.json$
       - id: pretty-format-json
         args: [--autofix, --no-sort-keys]
+        exclude: ^(static|frontend)/
       - id: detect-private-key
 
   # Python linting with flake8
@@ -53,12 +68,15 @@ repos:
     rev: 7.1.1
     hooks:
       - id: flake8
-        args: [--max-line-length=100, --extend-ignore=E203]
+        # E203: black puts spaces around slice colons.
+        # E501: black sets the line length; what it leaves long is a string or
+        # a comment it will not split.
+        args: [--max-line-length=100, "--extend-ignore=E203,E501"]
         additional_dependencies:
           - flake8-bugbear
           - flake8-comprehensions
 
-  # Security checks with bandit
+  # Security checks with bandit, configured under [tool.bandit] in pyproject.toml
   - repo: https://github.com/PyCQA/bandit
     rev: 1.8.0
     hooks:
@@ -67,10 +85,3 @@ repos:
         additional_dependencies: ["bandit[toml]"]
         # Skip test files
         exclude: ^tests/|^apps/.*/tests/
-
-  # Django-specific checks
-  - repo: https://github.com/adamchainz/django-upgrade
-    rev: 1.33.0
-    hooks:
-      - id: django-upgrade
-        args: [--target-version=6.1]
