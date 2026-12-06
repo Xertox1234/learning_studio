@@ -30,7 +30,7 @@
 - Code execution stays exactly as it is on exercise pages (`executeCode`, Docker, login required). No new execution path.
 - `manage.py` commands need `DJANGO_SETTINGS_MODULE=learning_community.settings.development`; backend tests need PostgreSQL and a running Docker daemon.
 - Each milestone below is one PR to `main` and must pass the frontend CI (`npm run type-check`, `npm run lint`, `npm test`, `npm run build`) and, where Python changes, the backend CI (`manage.py check`, `makemigrations --check`, `manage.py test`).
-- Do not rebuild `static/react` until Milestone 4.
+- `static/react` is not tracked (it is built inside the Docker image), so a local `npm run build` leaves the tree clean and nothing is rebuilt or committed.
 
 ## Review Focus
 
@@ -281,7 +281,7 @@ Behaviour, from the prototype: a reading card's primary is Continue, always enab
   - A failed parse shows the error text and an enabled Continue.
 - [ ] **Step 2: Run them to see them fail.** → FAIL.
 - [ ] **Step 3: Implement `StepPlayer`** from `PuzzlePrototypePage.tsx`, using `useMemo` for the primary action as the prototype does. **Wire it into `WagtailLessonPage.jsx`:** keep the page's header and course navigation, pass `lessonCards(lesson.content)` and a `renderReading` that maps blocks through the existing `switch`. Delete the two Minimal editors and their exports.
-- [ ] **Step 4: Run the full frontend checks.** `npm run type-check && npm run lint && npm test && npm run build` → all pass. Then restore `static/react` (`git checkout -- static/react && git clean -fq -- static/react`).
+- [ ] **Step 4: Run the full frontend checks.** `npm run type-check && npm run lint && npm test && npm run build` → all pass.
 - [ ] **Step 5: Check it in the browser.** Use a lesson containing each block type (fill-blank, multiple-choice, tap-build, quiz, text): go through it on desktop and at 375px, in light and dark, and with the keyboard only. Confirm focus stays in a field while typing and lines don't grow. Record what was checked in the PR.
 - [ ] **Step 6: Commit, review, open PR 2.** Run one `/code-review` pass, fix the real findings, then `git commit -m "Show lessons one card at a time"`.
 
@@ -321,12 +321,10 @@ Behaviour: Check grades with the shared grader, so the any-quoted-string rule go
 **Files:**
 - Delete: `frontend/src/prototype/` and the `/puzzle-prototype` route and lazy import in `frontend/src/App.jsx`
 - Modify: `.claude/rules/wagtail-pages.md`. "Exercises" names `FillBlankPuzzle` and the puzzle module instead of `BlankWidget`, documents `{{SLOT_N}}` and `tap_build_code`, and states the grading rule.
-- Rebuild: `static/react` (`npm run build` in `frontend/`), committed on its own.
 
 - [ ] **Step 1: Delete the prototype and route; run the full frontend checks.** → all pass.
 - [ ] **Step 2: Update the rules file.**
-- [ ] **Step 3: Rebuild `static/react` and commit it separately.** `git commit -m "Rebuild static/react with the puzzle module"`
-- [ ] **Step 4: Open PR 4.**
+- [ ] **Step 3: Commit and open PR 4.** `git commit -m "Remove the puzzle prototype"`
 
 ---
 
