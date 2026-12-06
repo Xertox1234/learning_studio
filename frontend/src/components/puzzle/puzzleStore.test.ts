@@ -152,6 +152,21 @@ describe('PuzzleStore hint support', () => {
       explanation: '',
     }
 
+    const mixed: PuzzleSpec = {
+      language: 'python',
+      template: '{{BLANK_1}} {{SLOT_1}}',
+      blanks: [
+        { id: 'BLANK_1', kind: 'text', size: 4, position: 1 },
+        { id: 'SLOT_1', kind: 'slot', size: 1, position: 2 },
+      ],
+      tokens: [{ id: 0, text: 'a' }],
+      expected: {
+        BLANK_1: { kind: 'text', accepted: ['n'] },
+        SLOT_1: { kind: 'slot', tokens: ['a'] },
+      },
+      explanation: '',
+    }
+
     it('returnIncorrect empties only wrong slots', () => {
       const store = new PuzzleStore(twoSlots)
       store.place(0)
@@ -262,16 +277,46 @@ describe('PuzzleStore hint support', () => {
     })
 
     it('restore brings back slots, text, marks and tried', () => {
-      const store = new PuzzleStore(twoSlots)
+      const store = new PuzzleStore(mixed)
+      store.setText('BLANK_1', 'zzz')
       store.place(0)
-      store.place(1)
-      store.setMarks({ SLOT_1: 'correct', SLOT_2: 'incorrect' })
+      store.setMarks({ BLANK_1: 'incorrect', SLOT_1: 'incorrect' })
       const before = store.snapshot()
       store.returnIncorrect()
-      store.removeAt('SLOT_1', 0)
+      store.setText('BLANK_1', 'q')
       store.restore(before)
       expect(store.getSnapshot()).toEqual(before)
+      expect(store.getSnapshot().text.BLANK_1).toBe('zzz')
+      expect(store.getSnapshot().slots.SLOT_1).toEqual([0])
       expect(store.getSnapshot().tried).toEqual([])
+    })
+
+    it('restore clears armed and hinted', () => {
+      const store = new PuzzleStore(mixed)
+      store.setText('BLANK_1', 'zzz')
+      store.place(0)
+      store.setHinted('SLOT_1')
+      store.arm('SLOT_1', 0)
+      const before = store.snapshot()
+      expect(before.hinted).toBe('SLOT_1')
+      expect(before.armed).toEqual({ slot: 'SLOT_1', index: 0 })
+      store.reset()
+      store.restore(before)
+      const s = store.getSnapshot()
+      expect(s.text.BLANK_1).toBe('zzz')
+      expect(s.slots.SLOT_1).toEqual([0])
+      expect(s.armed).toBeNull()
+      expect(s.hinted).toBeNull()
+    })
+
+    it('arm does nothing when locked', () => {
+      const store = new PuzzleStore(slotSpec(1, ['a']))
+      store.place(0)
+      store.setMarks({ SLOT_1: 'correct' })
+      const locked = store.snapshot()
+      store.arm('SLOT_1', 0)
+      expect(store.getSnapshot()).toBe(locked)
+      expect(store.getSnapshot().armed).toBeNull()
     })
 
     it('restore is ignored when locked', () => {

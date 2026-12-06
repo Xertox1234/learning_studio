@@ -184,7 +184,9 @@ export class PuzzleStore {
     return returned
   }
 
+  /** Pick up a placed token. Does nothing once the answer is locked. */
   arm(slot: string, index: number): void {
+    if (this.isLocked()) return
     this.set(this.state, this.state.hinted, { slot, index })
   }
 
@@ -198,10 +200,14 @@ export class PuzzleStore {
     return this.state
   }
 
-  /** Put back a state taken with snapshot(). Ignored once the answer is locked. */
+  /**
+   * Put back the answer from a state taken with snapshot(): pieces, typing, marks
+   * and tried tags. The armed token and the hint ring are transient and are cleared.
+   * Ignored once the answer is locked.
+   */
   restore(state: PuzzleState): void {
     if (this.isLocked()) return
-    this.set(state, state.hinted, state.armed)
+    this.set(state)
   }
 
   reset(): void {
