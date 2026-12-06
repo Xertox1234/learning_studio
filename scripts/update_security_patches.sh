@@ -3,7 +3,7 @@
 # Security Patch Update Script
 # This script updates packages with known security vulnerabilities
 # while avoiding breaking changes (major version updates)
-# 
+#
 # Date: October 14, 2025
 # Usage: ./scripts/update_security_patches.sh [--dry-run]
 
@@ -48,7 +48,7 @@ log_error() {
 create_backup() {
     local file=$1
     local backup_file="${file}.backup.$(date +%Y%m%d_%H%M%S)"
-    
+
     if [[ "$DRY_RUN" == false ]]; then
         cp "$file" "$backup_file"
         log_success "Backup created: $backup_file"
@@ -114,17 +114,17 @@ if [[ "$DRY_RUN" == false ]]; then
     # Update pip first
     log_info "Updating pip..."
     pip install --upgrade pip
-    
+
     # Update each package
     for update in "${PYTHON_UPDATES[@]}"; do
         IFS='::' read -r package version reason <<< "$update"
         package_name=$(echo "$package" | cut -d'=' -f1)
-        
+
         log_info "Updating $package_name to $version..."
-        
+
         if pip install "$package_name==$version"; then
             log_success "$package_name updated successfully"
-            
+
             # Update requirements.txt
             if grep -q "^$package_name==" requirements.txt; then
                 sed -i.bak "s/^$package_name==.*/$package_name==$version/" requirements.txt
@@ -135,7 +135,7 @@ if [[ "$DRY_RUN" == false ]]; then
         fi
         echo ""
     done
-    
+
     log_success "Python security updates completed"
 else
     log_info "Would update ${#PYTHON_UPDATES[@]} Python packages"
@@ -172,9 +172,9 @@ echo ""
 if [[ "$DRY_RUN" == false ]]; then
     for update in "${FRONTEND_UPDATES[@]}"; do
         IFS='::' read -r package version reason <<< "$update"
-        
+
         log_info "Updating $package to $version..."
-        
+
         if npm install "$package@$version"; then
             log_success "$package updated successfully"
         else
@@ -182,7 +182,7 @@ if [[ "$DRY_RUN" == false ]]; then
         fi
         echo ""
     done
-    
+
     log_success "Frontend security updates completed"
 else
     log_info "Would update ${#FRONTEND_UPDATES[@]} frontend packages"
@@ -217,9 +217,9 @@ echo ""
 if [[ "$DRY_RUN" == false ]]; then
     for update in "${ROOT_UPDATES[@]}"; do
         IFS='::' read -r package version reason <<< "$update"
-        
+
         log_info "Updating $package to $version..."
-        
+
         if npm install "$package@$version"; then
             log_success "$package updated successfully"
         else
@@ -227,7 +227,7 @@ if [[ "$DRY_RUN" == false ]]; then
         fi
         echo ""
     done
-    
+
     log_success "Root package security updates completed"
 else
     log_info "Would update ${#ROOT_UPDATES[@]} root packages"
@@ -254,9 +254,9 @@ echo "========================================"
 if [[ "$DRY_RUN" == false ]]; then
     log_info "Running security audits..."
     echo ""
-    
+
     cd "$PROJECT_ROOT"
-    
+
     # Python security audit
     log_info "Python security audit:"
     source venv/bin/activate
@@ -266,13 +266,13 @@ if [[ "$DRY_RUN" == false ]]; then
         log_warning "pip-audit not installed - skipping Python security scan"
     fi
     echo ""
-    
+
     # Frontend security audit
     log_info "Frontend security audit:"
     cd "$PROJECT_ROOT/frontend"
     npm audit || log_warning "Some vulnerabilities may still exist (check output above)"
     echo ""
-    
+
     # Root security audit
     log_info "Root package security audit:"
     cd "$PROJECT_ROOT"

@@ -39,11 +39,12 @@ def _with_guest_reading(pattern: URLPattern) -> URLPattern:
         return pattern
     initkwargs = dict(getattr(pattern.callback, "view_initkwargs", {}))
     initkwargs["permission_classes"] = [IsAuthenticatedOrReadOnly]
-    return path(
+    remounted: URLPattern = path(
         str(pattern.pattern),
         view_class.as_view(**initkwargs),
         name=pattern.name,
     )
+    return remounted
 
 
 urlpatterns: list[URLPattern] = [

@@ -3,10 +3,11 @@ Tests for cache warming service.
 Tests cache pre-population functionality.
 """
 
-from unittest.mock import Mock, patch, MagicMock
-from django.test import TestCase
+from unittest.mock import Mock, patch
+
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.test import TestCase
 
 from apps.api.cache.warming import CacheWarmer, warmer
 
@@ -20,9 +21,7 @@ class CacheWarmerTests(TestCase):
         cache.clear()
         self.warmer = CacheWarmer()
         self.user = User.objects.create_user(
-            username='testuser',
-            email='test@example.com',
-            password='testpass123'
+            username="testuser", email="test@example.com", password="testpass123"
         )
 
     def tearDown(self):
@@ -38,9 +37,9 @@ class CacheWarmerTests(TestCase):
         """Test that global warmer instance is available."""
         self.assertIsInstance(warmer, CacheWarmer)
 
-    @patch('apps.api.cache.warming.CacheWarmer.warm_courses')
-    @patch('apps.api.cache.warming.CacheWarmer.warm_categories')
-    @patch('apps.api.cache.warming.CacheWarmer.warm_programming_languages')
+    @patch("apps.api.cache.warming.CacheWarmer.warm_courses")
+    @patch("apps.api.cache.warming.CacheWarmer.warm_categories")
+    @patch("apps.api.cache.warming.CacheWarmer.warm_programming_languages")
     def test_warm_all_success(self, mock_langs, mock_cats, mock_courses):
         """Test warming all caches successfully."""
         # Mock all tasks to succeed
@@ -50,13 +49,13 @@ class CacheWarmerTests(TestCase):
 
         stats = self.warmer.warm_all(verbose=False)
 
-        self.assertEqual(stats['total'], 3)
-        self.assertEqual(stats['succeeded'], 3)
-        self.assertEqual(stats['failed'], 0)
-        self.assertEqual(len(stats['errors']), 0)
+        self.assertEqual(stats["total"], 3)
+        self.assertEqual(stats["succeeded"], 3)
+        self.assertEqual(stats["failed"], 0)
+        self.assertEqual(len(stats["errors"]), 0)
 
-    @patch('apps.api.cache.warming.CacheWarmer.warm_courses')
-    @patch('apps.api.cache.warming.CacheWarmer.warm_categories')
+    @patch("apps.api.cache.warming.CacheWarmer.warm_courses")
+    @patch("apps.api.cache.warming.CacheWarmer.warm_categories")
     def test_warm_all_with_failures(self, mock_cats, mock_courses):
         """Test warming with some failures."""
         # Mock one task to fail
@@ -64,17 +63,19 @@ class CacheWarmerTests(TestCase):
         mock_cats.return_value = None
 
         # Patch the tasks list to only include these two
-        with patch.object(self.warmer, 'tasks', [self.warmer.warm_courses, self.warmer.warm_categories]):
+        with patch.object(
+            self.warmer, "tasks", [self.warmer.warm_courses, self.warmer.warm_categories]
+        ):
             stats = self.warmer.warm_all(verbose=False)
 
-        self.assertEqual(stats['total'], 2)
-        self.assertEqual(stats['succeeded'], 1)
-        self.assertEqual(stats['failed'], 1)
-        self.assertEqual(len(stats['errors']), 1)
-        self.assertIn('warm_courses', stats['errors'][0]['task'])
+        self.assertEqual(stats["total"], 2)
+        self.assertEqual(stats["succeeded"], 1)
+        self.assertEqual(stats["failed"], 1)
+        self.assertEqual(len(stats["errors"]), 1)
+        self.assertIn("warm_courses", stats["errors"][0]["task"])
 
-    @patch('apps.api.cache.warming.cache')
-    @patch('apps.learning.models.Course')
+    @patch("apps.api.cache.warming.cache")
+    @patch("apps.learning.models.Course")
     def test_warm_courses(self, mock_course_model, mock_cache):
         """Test warming course caches."""
         # Mock Course QuerySet
@@ -94,8 +95,8 @@ class CacheWarmerTests(TestCase):
         except Exception as e:
             self.fail(f"warm_courses raised exception: {e}")
 
-    @patch('apps.api.cache.warming.cache')
-    @patch('apps.learning.models.Category')
+    @patch("apps.api.cache.warming.cache")
+    @patch("apps.learning.models.Category")
     def test_warm_categories(self, mock_category_model, mock_cache):
         """Test warming category caches."""
         # Mock Category QuerySet
@@ -112,8 +113,8 @@ class CacheWarmerTests(TestCase):
         except Exception as e:
             self.fail(f"warm_categories raised exception: {e}")
 
-    @patch('apps.api.cache.warming.cache')
-    @patch('apps.learning.models.ProgrammingLanguage')
+    @patch("apps.api.cache.warming.cache")
+    @patch("apps.learning.models.ProgrammingLanguage")
     def test_warm_programming_languages(self, mock_lang_model, mock_cache):
         """Test warming programming language caches."""
         # Mock ProgrammingLanguage QuerySet
@@ -130,7 +131,7 @@ class CacheWarmerTests(TestCase):
         except Exception as e:
             self.fail(f"warm_programming_languages raised exception: {e}")
 
-    @patch('apps.learning.models.CourseEnrollment')
+    @patch("apps.learning.models.CourseEnrollment")
     def test_warm_user_specific(self, mock_enrollment_model):
         """Test warming user-specific caches."""
         # Mock enrollments
@@ -141,8 +142,9 @@ class CacheWarmerTests(TestCase):
         mock_enrollment_model.objects.filter.return_value = mock_qs
 
         # Mock other models
-        with patch('apps.learning.models.UserProgress') as mock_progress, \
-             patch('apps.learning.models.Submission') as mock_submission:
+        with patch("apps.learning.models.UserProgress") as mock_progress, patch(
+            "apps.learning.models.Submission"
+        ) as mock_submission:
 
             mock_progress_qs = Mock()
             mock_progress_qs.select_related.return_value = mock_progress_qs
@@ -159,20 +161,20 @@ class CacheWarmerTests(TestCase):
 
             stats = self.warmer.warm_user_specific(self.user.id, verbose=False)
 
-        self.assertIn('user_id', stats)
-        self.assertEqual(stats['user_id'], self.user.id)
-        self.assertIn('tasks', stats)
-        self.assertIsInstance(stats['tasks'], list)
+        self.assertIn("user_id", stats)
+        self.assertEqual(stats["user_id"], self.user.id)
+        self.assertIn("tasks", stats)
+        self.assertIsInstance(stats["tasks"], list)
 
     def test_warm_user_specific_nonexistent_user(self):
         """Test warming caches for non-existent user."""
         stats = self.warmer.warm_user_specific(99999, verbose=False)
 
-        self.assertIn('error', stats)
-        self.assertEqual(stats['error'], 'User not found')
+        self.assertIn("error", stats)
+        self.assertEqual(stats["error"], "User not found")
 
-    @patch('apps.api.cache.warming.cache')
-    @patch('apps.learning.models.CourseEnrollment')
+    @patch("apps.api.cache.warming.cache")
+    @patch("apps.learning.models.CourseEnrollment")
     def test_warm_user_enrollments(self, mock_enrollment_model, mock_cache):
         """Test warming user enrollments cache."""
         mock_qs = Mock()
@@ -189,8 +191,8 @@ class CacheWarmerTests(TestCase):
         except Exception as e:
             self.fail(f"_warm_user_enrollments raised exception: {e}")
 
-    @patch('apps.api.cache.warming.cache')
-    @patch('apps.learning.models.UserProgress')
+    @patch("apps.api.cache.warming.cache")
+    @patch("apps.learning.models.UserProgress")
     def test_warm_user_progress(self, mock_progress_model, mock_cache):
         """Test warming user progress cache."""
         mock_qs = Mock()
@@ -207,8 +209,8 @@ class CacheWarmerTests(TestCase):
         except Exception as e:
             self.fail(f"_warm_user_progress raised exception: {e}")
 
-    @patch('apps.api.cache.warming.cache')
-    @patch('apps.learning.models.Submission')
+    @patch("apps.api.cache.warming.cache")
+    @patch("apps.learning.models.Submission")
     def test_warm_user_submissions(self, mock_submission_model, mock_cache):
         """Test warming user submissions cache."""
         mock_qs = Mock()
@@ -241,26 +243,27 @@ class CacheWarmingIntegrationTests(TestCase):
         from apps.api.cache import CacheKeyBuilder
 
         # Warm a specific cache
-        key = CacheKeyBuilder.build('test', 'data')
-        cache.set(key, 'test_value', 300)
+        key = CacheKeyBuilder.build("test", "data")
+        cache.set(key, "test_value", 300)
 
         # Verify it's cached
         cached_value = cache.get(key)
-        self.assertEqual(cached_value, 'test_value')
+        self.assertEqual(cached_value, "test_value")
 
     def test_cache_expiration(self):
         """Test that cached data expires after timeout."""
-        from apps.api.cache import CacheKeyBuilder, CacheTimeout
+        from apps.api.cache import CacheKeyBuilder
 
         # Set cache with very short timeout
-        key = CacheKeyBuilder.build('test', 'expiration')
-        cache.set(key, 'test_value', 1)  # 1 second
+        key = CacheKeyBuilder.build("test", "expiration")
+        cache.set(key, "test_value", 1)  # 1 second
 
         # Should be cached immediately
         self.assertIsNotNone(cache.get(key))
 
         # Wait for expiration
         import time
+
         time.sleep(2)
 
         # Should be expired

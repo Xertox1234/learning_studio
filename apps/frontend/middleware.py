@@ -11,11 +11,22 @@ from .views import built_react_app
 
 # First path segments that the React router owns (frontend/src/App.jsx).
 # Keep in step with the routes there.
-REACT_ROUTES = frozenset({
-    'courses', 'blog', 'exercises', 'step-exercises', 'exercise-demo',
-    'playground-legacy', 'codemirror-demo', 'minimal-code-demo', 'dashboard',
-    'forum', 'messages', 'test',
-})
+REACT_ROUTES = frozenset(
+    {
+        "courses",
+        "blog",
+        "exercises",
+        "step-exercises",
+        "exercise-demo",
+        "playground-legacy",
+        "codemirror-demo",
+        "minimal-code-demo",
+        "dashboard",
+        "forum",
+        "messages",
+        "test",
+    }
+)
 
 
 class ReactAppFallbackMiddleware:
@@ -39,16 +50,16 @@ class ReactAppFallbackMiddleware:
         response = self.get_response(request)
         if (
             response.status_code != 404
-            or request.method not in ('GET', 'HEAD')
-            or request.path.strip('/').split('/', 1)[0] not in REACT_ROUTES
+            or request.method not in ("GET", "HEAD")
+            or request.path.strip("/").split("/", 1)[0] not in REACT_ROUTES
         ):
             return response
 
         # The answer at this address depends on Accept; tell caches so.
-        if 'text/html' in request.headers.get('Accept', ''):
+        if "text/html" in request.headers.get("Accept", ""):
             app = built_react_app()
             # No build on disk: the 404 is more honest than a 503.
             if app.status_code == 200:
                 response = app
-        patch_vary_headers(response, ('Accept',))
+        patch_vary_headers(response, ("Accept",))
         return response

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   BookOpen, Clock, Users, Award, Star, CheckCircle, PlayCircle,
   User, Calendar, ArrowRight, ChevronRight, Target, AlertCircle, Lock
@@ -13,6 +13,8 @@ import clsx from 'clsx'
 export default function WagtailCourseDetailPage() {
   const { courseSlug } = useParams()
   const { user, isAuthenticated } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
   const [course, setCourse] = useState(null)
   const [exercises, setExercises] = useState([])
   const [loading, setLoading] = useState(true)
@@ -103,8 +105,8 @@ export default function WagtailCourseDetailPage() {
 
   const handleEnrollment = async () => {
     if (!isAuthenticated) {
-      // Redirect to login or show login modal
-      window.location.href = '/login'
+      // Come back to this course after logging in
+      navigate('/login', { state: { from: location } })
       return
     }
 
@@ -550,7 +552,8 @@ export default function WagtailCourseDetailPage() {
               {/* Enrollment Button */}
               {!isAuthenticated ? (
                 <Link 
-                  to="/login" 
+                  to="/login"
+                  state={{ from: location }} 
                   className="w-full btn-primary mb-4 text-center inline-block"
                 >
                   {course.is_free ? 'Login to Enroll for Free' : 'Login to Enroll Now'}
