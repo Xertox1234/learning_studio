@@ -29,9 +29,63 @@ interface Props {
   /** A verdict that is not a check result, e.g. "Started over". Wins over everything else. */
   notice?: Notice
   /** A short-lived button left of the others, e.g. Undo after Start over. */
-  undo?: { label: string; run: () => void }
+  undo?: Undo
+  /** The Undo button, for the caller that moves focus to it. */
+  undoButtonRef?: Ref<HTMLButtonElement>
   /** The check is running: the primary button shows "Checking…". */
   checking?: boolean
+}
+
+export interface Undo {
+  label: string
+  run: () => void
+  /** Focus or pointer arrived on (true) or left (false) the button, so its time can pause. */
+  hold?: (reason: 'focus' | 'hover', on: boolean) => void
+  /** Its time is paused: the button carries `is-paused`. */
+  paused?: boolean
+}
+
+/** The board's wavy "Not quite" mark. */
+function WavyIcon() {
+  return (
+    <svg
+      className="sp-vicon sp-vicon-wavy"
+      aria-hidden="true"
+      focusable="false"
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    >
+      <circle cx="12" cy="12" r="9" opacity=".55" />
+      <path d="M7.5 10.6c1.5-1.4 3-1.4 4.5 0s3 1.4 4.5 0M7.5 14.4c1.5-1.4 3-1.4 4.5 0s3 1.4 4.5 0" />
+    </svg>
+  )
+}
+
+/** The PhoneUndo board's turn-back mark, for notices such as "Started over". */
+function RestartIcon() {
+  return (
+    <svg
+      className="sp-vicon sp-vicon-restart"
+      aria-hidden="true"
+      focusable="false"
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+      <path d="M4 4.5v4h4" />
+    </svg>
+  )
 }
 
 export interface Notice {
@@ -59,6 +113,7 @@ export default function StepFooter({
   detail,
   notice,
   undo,
+  undoButtonRef,
   checking = false,
 }: Props) {
   const primaryRef = useRef(primary)
@@ -81,39 +136,57 @@ export default function StepFooter({
       <div className="sp-footer-inner">
         <div className="sp-verdict" role="status" aria-live="polite">
           {notice ? (
-            <>
-              <p className="sp-vhead sp-verdict-title">{notice.head}</p>
-              {notice.explain ? <p className="sp-explain sp-verdict-body">{notice.explain}</p> : null}
-              {notice.next ? <p className="sp-next sp-verdict-body">{notice.next}</p> : null}
-            </>
-          ) : (
-            <>
-              {status === 'correct' && (
-                <>
-                  <p className="sp-vhead sp-verdict-title">
-                    <Check aria-hidden className="sp-verdict-icon" /> Correct
-                  </p>
-                  {explanation ? <div className="sp-explain sp-verdict-body">{explanation}</div> : null}
-                </>
-              )}
-              {status !== 'correct' && message ? <p className="sp-explain sp-verdict-body">{message}</p> : null}
-              {status === 'incorrect' && !message && (
-                <>
-                  <p className="sp-vhead sp-verdict-title">
-                    Not quite{score ? <> <span className="sp-score">· {score}</span></> : null}
-                  </p>
-                  <p className="sp-next sp-verdict-body">
-                    {detail ?? 'The marked parts need another look. Change them and check again.'}
-                  </p>
-                </>
-              )}
-            </>
-          )}
-          {note ? <p className="sp-note">{note}</p> : null}
+            <RestartIcon />
+          ) : status === 'correct' ? (
+            <Check aria-hidden focusable="false" className="sp-vicon sp-verdict-icon" />
+          ) : status === 'incorrect' && !message ? (
+            <WavyIcon />
+          ) : null}
+          <div className="sp-vbody">
+            {notice ? (
+              <>
+                <p className="sp-vhead sp-verdict-title">{notice.head}</p>
+                {notice.explain ? <p className="sp-explain sp-verdict-body">{notice.explain}</p> : null}
+                {notice.next ? <p className="sp-next sp-verdict-body">{notice.next}</p> : null}
+              </>
+            ) : (
+              <>
+                {status === 'correct' && (
+                  <>
+                    <p className="sp-vhead sp-verdict-title">Correct</p>
+                    {explanation ? <div className="sp-explain sp-verdict-body">{explanation}</div> : null}
+                  </>
+                )}
+                {status !== 'correct' && message ? (
+                  <p className="sp-explain sp-verdict-body">{message}</p>
+                ) : null}
+                {status === 'incorrect' && !message && (
+                  <>
+                    <p className="sp-vhead sp-verdict-title">
+                      Not quite{score ? <> <span className="sp-score">· {score}</span></> : null}
+                    </p>
+                    <p className="sp-next sp-verdict-body">
+                      {detail ?? 'The marked parts need another look. Change them and check again.'}
+                    </p>
+                  </>
+                )}
+              </>
+            )}
+            {note ? <p className="sp-note">{note}</p> : null}
+          </div>
         </div>
         <div className="sp-actions">
           {undo && (
-            <button type="button" className="sp-undo" onClick={undo.run}>
+            <button
+              ref={undoButtonRef}
+              type="button"
+              className={`sp-undo ${undo.paused ? 'is-paused' : ''}`}
+              onClick={undo.run}
+              onFocus={() => undo.hold?.('focus', true)}
+              onBlur={() => undo.hold?.('focus', false)}
+              onMouseEnter={() => undo.hold?.('hover', true)}
+              onMouseLeave={() => undo.hold?.('hover', false)}
+            >
               {undo.label}
               <span className="pz-undo-timer" aria-hidden />
             </button>

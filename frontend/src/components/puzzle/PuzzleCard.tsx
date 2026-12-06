@@ -88,6 +88,8 @@ export default function PuzzleCard({
     <div
       className={`pz-vars pz-puzzle ${showPreview ? 'pz-with-preview' : ''} ${fresh ? 'pz-fresh' : ''}`}
       onKeyDown={onKeyDown}
+      // Focusable from script only: where focus lands when a control it was on goes away.
+      tabIndex={-1}
     >
       <div className="pz-workspace">
         <div className={`pz-panel ${locked ? 'pz-locked' : ''}`}>

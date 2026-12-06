@@ -64,7 +64,7 @@ function reducedMotion(on: boolean) {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
 })
 
 afterEach(() => {
@@ -112,6 +112,9 @@ describe('PuzzleStep check flow', () => {
     const line = verdict().querySelector('.sp-next') as HTMLElement
     expect(line.textContent).toBe('count is back in your pieces.')
     expect(line.querySelector('code')?.textContent).toBe('count')
+    const icon = verdict().querySelector('svg.sp-vicon-wavy')
+    expect(icon?.getAttribute('aria-hidden')).toBe('true')
+    expect(icon?.nextElementSibling?.classList.contains('sp-vbody')).toBe(true)
   })
 
   it('names two returned pieces', () => {
@@ -176,11 +179,18 @@ describe('PuzzleStep check flow', () => {
     )
     expect(v.querySelector('.sp-next')?.textContent).toBe('Changed your mind? Undo puts your 2 pieces back.')
     expect(button('Undo').querySelector('.pz-undo-timer')).toBeTruthy()
+    expect(v.querySelector('svg.sp-vicon-restart')?.getAttribute('aria-hidden')).toBe('true')
     fireEvent.click(button('Undo'))
     expect(button('Remove nums')).toBeTruthy()
     expect(button('Remove count')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
-    expect(document.activeElement).toBe(button(/Start over/))
+    // Focus leaves the vanished Undo for the first piece still in the bank.
+    const active = document.activeElement as HTMLElement
+    expect(active.classList.contains('pz-token')).toBe(true)
+    expect(active.getAttribute('aria-disabled')).toBe('false')
+    expect(verdict().querySelector('.sp-vhead')?.textContent).toBe('Your answer is back.')
+    place('x')
+    expect(verdict().textContent).not.toContain('Your answer is back.')
   })
 
   it('says 1 piece in the Undo line', () => {
@@ -236,6 +246,7 @@ describe('PuzzleStep check flow', () => {
     renderStep(slots)
     place('nums')
     fireEvent.click(button(/Start over/))
+    act(() => button('Undo').blur())
     act(() => {
       vi.advanceTimersByTime(UNDO_MS - 1)
     })
@@ -246,6 +257,68 @@ describe('PuzzleStep check flow', () => {
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
     expect(verdict().querySelector('.sp-vhead')?.textContent).toBe('Started over')
     expect(verdict().querySelector('.sp-next')).toBeNull()
+  })
+
+  it('focus is on Undo after Start over', () => {
+    renderStep(slots)
+    place('nums')
+    fireEvent.click(button(/Start over/))
+    expect(document.activeElement).toBe(button('Undo'))
+    expect(button('Undo').classList.contains('is-paused')).toBe(true)
+  })
+
+  it('the Undo window waits while Undo has focus, then runs out the rest', () => {
+    renderStep(slots)
+    place('nums')
+    fireEvent.click(button(/Start over/))
+    act(() => button('Undo').blur())
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    act(() => button('Undo').focus())
+    act(() => {
+      vi.advanceTimersByTime(UNDO_MS * 3)
+    })
+    expect(button('Undo')).toBeTruthy()
+    act(() => button('Undo').blur())
+    expect(button('Undo').classList.contains('is-paused')).toBe(false)
+    act(() => {
+      vi.advanceTimersByTime(UNDO_MS - 2000 - 1)
+    })
+    expect(button('Undo')).toBeTruthy()
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+  })
+
+  it('the Undo window waits while the pointer is on Undo', () => {
+    renderStep(slots)
+    place('nums')
+    fireEvent.click(button(/Start over/))
+    act(() => button('Undo').blur())
+    fireEvent.mouseEnter(button('Undo'))
+    act(() => {
+      vi.advanceTimersByTime(UNDO_MS * 2)
+    })
+    expect(button('Undo')).toBeTruthy()
+    fireEvent.mouseLeave(button('Undo'))
+    act(() => {
+      vi.advanceTimersByTime(UNDO_MS)
+    })
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+  })
+
+  it('focus moves to a piece when an edit closes Undo while it has focus', () => {
+    renderStep(slots)
+    place('nums')
+    fireEvent.click(button(/Start over/))
+    expect(document.activeElement).toBe(button('Undo'))
+    fireEvent.keyDown(button('Undo'), { key: '1' })
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+    const active = document.activeElement as HTMLElement
+    expect(active.classList.contains('pz-token')).toBe(true)
+    expect(active.getAttribute('aria-disabled')).toBe('false')
   })
 
   it('undo window closes on edit', () => {

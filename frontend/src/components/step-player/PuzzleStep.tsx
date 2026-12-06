@@ -134,6 +134,16 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
   // Start over: a notice, Undo for UNDO_MS, and the quiet outline on empty gaps.
   const [startedOver, setStartedOver] = useState<StartedOver | null>(null)
   const [undoExpired, setUndoExpired] = useState(false)
+  // The state Undo put back: "Your answer is back." until the next change.
+  const [restored, setRestored] = useState<PuzzleState | null>(null)
+  // Undo's clock pauses while it has focus or the pointer (WCAG 2.2.1).
+  const [undoPaused, setUndoPaused] = useState(false)
+  const undoClock = useRef({ left: 0, since: 0, focus: false, hover: false })
+  // Where focus goes after the next render: Undo once it appears, or a stable spot once it leaves.
+  const pendingFocus = useRef<'undo' | 'stable' | null>(null)
+  const undoButton = useRef<HTMLButtonElement>(null)
+  const section = useRef<HTMLElement>(null)
+
   const onStartOver = useCallback(
     (before: PuzzleState) => {
       window.clearTimeout(timerRef.current.undo)
@@ -144,11 +154,32 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
         pieces: Object.values(before.slots).reduce((n, ids) => n + ids.length, 0),
         typing: Object.values(before.text).some((t) => t !== ''),
       })
+      setRestored(null)
       setUndoExpired(false)
+      setUndoPaused(false)
+      undoClock.current = { left: UNDO_MS, since: Date.now(), focus: false, hover: false }
       timerRef.current.undo = window.setTimeout(() => setUndoExpired(true), UNDO_MS)
+      // Start over is disabled now that the puzzle is empty; Undo takes the focus.
+      pendingFocus.current = 'undo'
     },
     [store, hintsLeft],
   )
+  const holdUndo = useCallback((reason: 'focus' | 'hover', on: boolean) => {
+    const c = undoClock.current
+    const was = c.focus || c.hover
+    c[reason] = on
+    const now = c.focus || c.hover
+    if (!was && now) {
+      window.clearTimeout(timerRef.current.undo)
+      c.left -= Date.now() - c.since
+      setUndoPaused(true)
+    } else if (was && !now) {
+      c.since = Date.now()
+      timerRef.current.undo = window.setTimeout(() => setUndoExpired(true), Math.max(0, c.left))
+      setUndoPaused(false)
+    }
+  }, [])
+
   // Any store change after the reset (a piece, typing, a hint, a check) ends the notice.
   const untouched =
     startedOver !== null && snap === startedOver.after && hintsLeft === startedOver.hintsLeft
@@ -160,34 +191,56 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
     snap.text === startedOver.after.text &&
     snap.marks === startedOver.after.marks
   useEffect(() => {
-    if (!undoOpen) window.clearTimeout(timerRef.current.undo)
+    if (undoOpen) return
+    window.clearTimeout(timerRef.current.undo)
+    // Undo left while it had focus: don't drop focus to the page.
+    const c = undoClock.current
+    if (c.focus) pendingFocus.current = 'stable'
+    c.focus = false
+    c.hover = false
   }, [undoOpen])
 
-  // Undo leaves with its button, and Start over is enabled again after the
-  // restore renders: focus goes there.
-  const section = useRef<HTMLElement>(null)
-  const focusStartOver = useRef(false)
   useEffect(() => {
-    if (!focusStartOver.current) return
-    focusStartOver.current = false
-    section.current?.querySelector<HTMLButtonElement>('.pz-startover')?.focus()
+    const target = pendingFocus.current
+    if (!target) return
+    pendingFocus.current = null
+    if (target === 'undo') {
+      undoButton.current?.focus()
+      return
+    }
+    // The first piece still in the bank, else the card itself.
+    const card = section.current?.querySelector<HTMLElement>('.pz-puzzle')
+    const piece = card?.querySelector<HTMLElement>('.pz-token:not([aria-disabled="true"])')
+    ;(piece ?? card)?.focus()
   })
+
   const runUndo = useCallback(() => {
     if (!startedOver) return
     window.clearTimeout(timerRef.current.undo)
     store.restore(startedOver.before)
+    setRestored(store.getSnapshot())
     setStartedOver(null)
-    focusStartOver.current = true
+    undoClock.current.focus = false
+    pendingFocus.current = 'stable'
   }, [startedOver, store])
 
-  const notice: Notice | undefined = untouched
-    ? {
-        head: 'Started over',
-        explain: 'Every gap is empty and all pieces are back. Your hints stay used.',
-        next: undoOpen && startedOver ? undoLine(startedOver.pieces, startedOver.typing) : undefined,
-      }
-    : undefined
-  const undo = useMemo(() => (undoOpen ? { label: 'Undo', run: runUndo } : undefined), [undoOpen, runUndo])
+  let notice: Notice | undefined
+  if (untouched && startedOver) {
+    notice = {
+      head: 'Started over',
+      explain: 'Every gap is empty and all pieces are back. Your hints stay used.',
+      next: undoOpen ? undoLine(startedOver.pieces, startedOver.typing) : undefined,
+    }
+  } else if (restored && snap === restored && Object.keys(snap.marks).length === 0) {
+    notice = { head: 'Your answer is back.' }
+  }
+  const undo = useMemo(
+    () =>
+      undoOpen
+        ? { label: 'Undo', run: runUndo, hold: holdUndo, paused: undoPaused }
+        : undefined,
+    [undoOpen, runUndo, holdUndo, undoPaused],
+  )
 
   const right = Object.values(snap.marks).filter((m) => m === 'correct').length
   const score = status === 'incorrect' ? `${right} of ${spec.blanks.length} right` : undefined
@@ -236,6 +289,7 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
         detail={detail}
         notice={notice}
         undo={undo}
+        undoButtonRef={undoButton}
         checking={checking}
       />
     </>
