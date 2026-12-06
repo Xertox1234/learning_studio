@@ -66,14 +66,14 @@ export default function Navbar() {
   }
 
   return (
-    <nav className="bg-card border-b sticky top-0 z-50 backdrop-blur-lg bg-opacity-90">
+    <nav className="bg-panel border-b border-edge sticky top-0 z-50">
       <div className="container-custom">
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}
           <div className="flex items-center">
             <Link to="/" className="flex items-center space-x-2">
-              <Code2 className="h-8 w-8 text-primary" />
-              <span className="text-xl font-bold whitespace-nowrap">Python Learning Studio</span>
+              <Code2 className="h-8 w-8 text-accent" />
+              <span className="text-xl font-bold whitespace-nowrap text-head">Python Learning Studio</span>
             </Link>
           </div>
 
@@ -88,8 +88,8 @@ export default function Navbar() {
                   className={clsx(
                     'flex items-center space-x-2 px-2.5 py-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors',
                     isActive(item.href)
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-foreground hover:bg-muted'
+                      ? 'bg-go text-on-go'
+                      : 'text-default hover:bg-wash'
                   )}
                 >
                   <Icon className="h-4 w-4" />
@@ -112,7 +112,7 @@ export default function Navbar() {
                 <div className="relative" ref={dropdownRef}>
                   <button
                     onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                    className="flex items-center space-x-2 px-3 py-2 rounded-md text-sm font-medium hover:bg-muted transition-colors"
+                    className="flex items-center space-x-2 px-3 py-2 rounded-md text-sm font-medium hover:bg-wash transition-colors"
                   >
                     <User className="h-4 w-4" />
                     <span>{user.username}</span>
@@ -120,7 +120,7 @@ export default function Navbar() {
                   </button>
                   
                   {userDropdownOpen && (
-                    <div className="absolute right-0 mt-2 w-48 bg-popover border rounded-md shadow-lg z-50 animate-slide-down">
+                    <div className="absolute right-0 mt-2 w-48 bg-panel-raised border border-edge-strong rounded-md shadow-lg z-50 animate-slide-down">
                       <div className="py-1">
                         {userMenuItems.map((item) => {
                           const Icon = item.icon
@@ -130,8 +130,8 @@ export default function Navbar() {
                               to={item.href}
                               onClick={() => setUserDropdownOpen(false)}
                               className={clsx(
-                                "flex items-center space-x-2 px-4 py-2 text-sm hover:bg-muted transition-colors",
-                                isActive(item.href) && "bg-muted"
+                                "flex items-center space-x-2 px-4 py-2 text-sm hover:bg-wash transition-colors",
+                                isActive(item.href) && "bg-wash-strong"
                               )}
                             >
                               <Icon className="h-4 w-4" />
@@ -139,10 +139,10 @@ export default function Navbar() {
                             </Link>
                           )
                         })}
-                        <hr className="my-1 border-border" />
+                        <hr className="my-1 border-edge" />
                         <button
                           onClick={handleLogout}
-                          className="flex items-center space-x-2 w-full px-4 py-2 text-sm hover:bg-muted transition-colors text-left"
+                          className="flex items-center space-x-2 w-full px-4 py-2 text-sm hover:bg-wash transition-colors text-left"
                         >
                           <LogOut className="h-4 w-4" />
                           <span>Logout</span>
@@ -156,13 +156,13 @@ export default function Navbar() {
               <div className="hidden xl:flex items-center space-x-2">
                 <Link
                   to="/login"
-                  className="whitespace-nowrap px-4 py-2 rounded-md text-sm font-medium hover:bg-muted transition-colors"
+                  className="whitespace-nowrap px-4 py-2 rounded-md text-sm font-medium hover:bg-wash transition-colors"
                 >
                   Login
                 </Link>
                 <Link
                   to="/register"
-                  className="whitespace-nowrap px-4 py-2 rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                  className="whitespace-nowrap px-4 py-2 rounded-md text-sm font-medium bg-go text-on-go hover:bg-go-hover transition-colors"
                 >
                   Sign Up
                 </Link>
@@ -172,7 +172,7 @@ export default function Navbar() {
             {/* Mobile menu button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="xl:hidden p-2 rounded-md hover:bg-muted transition-colors"
+              className="xl:hidden p-2 rounded-md hover:bg-wash transition-colors"
             >
               {mobileMenuOpen ? (
                 <X className="h-6 w-6" />
@@ -199,8 +199,8 @@ export default function Navbar() {
                   className={clsx(
                     'flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors',
                     isActive(item.href)
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-foreground hover:bg-muted'
+                      ? 'bg-go text-on-go'
+                      : 'text-default hover:bg-wash'
                   )}
                 >
                   <Icon className="h-4 w-4" />
@@ -221,8 +221,8 @@ export default function Navbar() {
                       className={clsx(
                         "flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors",
                         isActive(item.href)
-                          ? "bg-primary text-primary-foreground"
-                          : "text-foreground hover:bg-muted"
+                          ? "bg-go text-on-go"
+                          : "text-default hover:bg-wash"
                       )}
                     >
                       <Icon className="h-4 w-4" />
@@ -235,7 +235,7 @@ export default function Navbar() {
                     logout()
                     setMobileMenuOpen(false)
                   }}
-                  className="flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium hover:bg-muted transition-colors w-full text-left"
+                  className="flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium hover:bg-wash transition-colors w-full text-left"
                 >
                   <LogOut className="h-4 w-4" />
                   <span>Logout</span>
@@ -246,14 +246,14 @@ export default function Navbar() {
                 <Link
                   to="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block px-4 py-2 rounded-md text-sm font-medium hover:bg-muted transition-colors"
+                  className="block px-4 py-2 rounded-md text-sm font-medium hover:bg-wash transition-colors"
                 >
                   Login
                 </Link>
                 <Link
                   to="/register"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="block px-4 py-2 rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                  className="block px-4 py-2 rounded-md text-sm font-medium bg-go text-on-go hover:bg-go-hover transition-colors"
                 >
                   Sign Up
                 </Link>

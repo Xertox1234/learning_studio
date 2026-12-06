@@ -32,20 +32,20 @@ export default function Footer() {
   }
 
   return (
-    <footer className="bg-card border-t mt-auto">
+    <footer className="bg-footer border-t border-edge mt-auto">
       <div className="container-custom py-12">
         <div className="grid grid-cols-1 md:grid-cols-6 gap-6">
           {/* Brand */}
           <div className="md:col-span-2">
             <Link to="/" className="flex items-center space-x-2 mb-4">
-              <Code2 className="h-8 w-8 text-primary" />
+              <Code2 className="h-8 w-8 text-accent" />
               <span className="text-xl font-bold">Python Learning Studio</span>
             </Link>
-            <p className="text-sm text-muted-foreground mb-4">
+            <p className="text-sm text-muted mb-4">
               Learn Python through AI-powered interactive coding exercises and a supportive community.
             </p>
             <div className="flex space-x-4">
-              <a href="mailto:contact@example.com" className="text-muted-foreground hover:text-primary transition-colors">
+              <a href="mailto:contact@example.com" className="text-muted hover:text-strong transition-colors">
                 <Mail className="h-5 w-5" />
               </a>
             </div>
@@ -54,13 +54,13 @@ export default function Footer() {
           {/* Links */}
           {Object.entries(footerLinks).map(([category, links]) => (
             <div key={category}>
-              <h3 className="font-semibold mb-3">{category}</h3>
+              <h3 className="font-semibold mb-3 text-head">{category}</h3>
               <ul className="space-y-2">
                 {links.map((link) => (
                   <li key={link.name}>
                     <Link
                       to={link.href}
-                      className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                      className="text-sm text-muted hover:text-strong transition-colors"
                     >
                       {link.name}
                     </Link>
@@ -72,19 +72,19 @@ export default function Footer() {
         </div>
 
         {/* Bottom */}
-        <div className="mt-12 pt-8 border-t">
+        <div className="mt-12 pt-8 border-t border-edge">
           <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted">
               © {currentYear} Python Learning Studio. All rights reserved.
             </p>
             <div className="flex space-x-6">
-              <Link to="/privacy" className="text-sm text-muted-foreground hover:text-primary transition-colors">
+              <Link to="/privacy" className="text-sm text-muted hover:text-strong transition-colors">
                 Privacy
               </Link>
-              <Link to="/terms" className="text-sm text-muted-foreground hover:text-primary transition-colors">
+              <Link to="/terms" className="text-sm text-muted hover:text-strong transition-colors">
                 Terms
               </Link>
-              <Link to="/cookies" className="text-sm text-muted-foreground hover:text-primary transition-colors">
+              <Link to="/cookies" className="text-sm text-muted hover:text-strong transition-colors">
                 Cookies
               </Link>
             </div>
