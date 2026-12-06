@@ -4,11 +4,10 @@ Authentication views for the React frontend API.
 
 import json
 import logging
-import time
 from typing import Any
 
 from django.conf import settings
-from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth import get_user_model
 from django_ratelimit.decorators import ratelimit
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -89,84 +88,6 @@ def theme_preference(request: Request) -> Response:
     profile.theme = theme
     profile.save(update_fields=["theme", "updated_at"])
     return Response({"theme": profile.theme})
-
-
-@api_view(["POST"])
-@permission_classes([AllowAny])
-@ratelimit(key="ip", rate=settings.RATE_LIMIT_SETTINGS["LOGIN_ATTEMPTS"], method="POST", block=True)
-def login(request):
-    """
-    Login endpoint for React frontend.
-    Returns JWT tokens on successful authentication.
-    Prevents user enumeration through constant-time responses.
-    """
-    try:
-        data = json.loads(request.body)
-        email = data.get("email", "").lower().strip()
-        password = data.get("password", "")
-
-        if not email or not password:
-            return Response(
-                {"error": "Email and password are required"}, status=status.HTTP_400_BAD_REQUEST
-            )
-
-        # Ensure minimum response time to prevent timing attacks
-        start_time = time.time()
-
-        # Use Django's authenticate which handles user lookup and password checking
-        # This prevents user enumeration by using consistent timing
-        user = authenticate(request, username=email, password=password)
-
-        # Ensure minimum response time (100ms) regardless of success/failure
-        elapsed = time.time() - start_time
-        if elapsed < 0.1:
-            time.sleep(0.1 - elapsed)
-
-        if user and user.is_active:
-            # Generate JWT tokens
-            refresh = RefreshToken.for_user(user)
-            access_token = refresh.access_token
-
-            # Get user profile data
-            profile = user.userprofile if hasattr(user, "userprofile") else None
-            user_data = {
-                "id": user.id,
-                "username": user.username,
-                "email": user.email,
-                "first_name": user.first_name,
-                "last_name": user.last_name,
-                "theme": _profile_theme(user),
-            }
-
-            if profile:
-                user_data.update(
-                    {
-                        "bio": profile.bio,
-                        "skill_level": profile.skill_level,
-                    }
-                )
-
-            logger.info(f"Successful login for user: {email}")
-
-            return Response(
-                {
-                    "token": str(access_token),
-                    "refresh": str(refresh),
-                    "user": user_data,
-                    "success": True,
-                }
-            )
-        else:
-            # Always return the same error message regardless of whether
-            # user exists or password is wrong
-            logger.warning(f"Failed login attempt for email: {email}")
-            return Response({"error": "Invalid credentials"}, status=status.HTTP_401_UNAUTHORIZED)
-
-    except json.JSONDecodeError:
-        return Response({"error": "Invalid JSON data"}, status=status.HTTP_400_BAD_REQUEST)
-    except Exception as e:
-        logger.error(f"Login error: {str(e)}")
-        return Response({"error": "Login failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 @api_view(["POST"])

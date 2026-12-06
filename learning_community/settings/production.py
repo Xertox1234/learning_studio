@@ -5,6 +5,7 @@ Production settings for Python Learning Studio.
 import os
 
 from .base import *
+from .content_security_policy import production_policy
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
@@ -118,29 +119,9 @@ REST_FRAMEWORK = {
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
 
-# Content Security Policy (django-csp)
-# Keep tight, allow SPA and CodeMirror assets. Extend via env if needed.
-# django-csp 4 reads one CONTENT_SECURITY_POLICY dict; the old CSP_* names are ignored.
-CONTENT_SECURITY_POLICY = {
-    "DIRECTIVES": {
-        "default-src": ("'self'",),
-        "script-src": ("'self'",),
-        "style-src": ("'self'", "'unsafe-inline'", "https://fonts.googleapis.com"),
-        # Every image the site serves is its own (static, media, renditions).
-        # The one outside host is Gravatar, which the Wagtail admin uses for a
-        # user with no uploaded avatar. The forum shows no outside image while
-        # WAGTAILFORUM_ALLOW_EMBED_BLOCKS and WAGTAILFORUM_LINK_PREVIEW_FETCHER
-        # are unset; turning embeds on needs the providers' thumbnail hosts here.
-        "img-src": ("'self'", "data:", "blob:", "https://www.gravatar.com"),
-        "font-src": ("'self'", "data:", "https://fonts.gstatic.com"),
-        "connect-src": ("'self'",) + tuple(CORS_ALLOWED_ORIGINS),
-        # Forum video embeds: the only two player hosts the forum renders.
-        "frame-src": ("'self'", "https://www.youtube-nocookie.com", "https://player.vimeo.com"),
-        "frame-ancestors": ("'none'",),
-        "object-src": ("'none'",),
-        "base-uri": ("'self'",),
-    },
-}
+# Content Security Policy (django-csp); the directives live in
+# content_security_policy.py so tests can read them.
+CONTENT_SECURITY_POLICY = production_policy(CORS_ALLOWED_ORIGINS)
 
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = "/static/"

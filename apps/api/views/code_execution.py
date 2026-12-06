@@ -23,6 +23,7 @@ from apps.learning.exercise_models import StudentProgress, Submission
 from apps.learning.models import Exercise
 from apps.learning.services import AI_UNAVAILABLE, learning_ai
 
+from ..client_address import client_ip, loggable
 from ..serializers import (
     AIAssistanceRequestSerializer,
     AIAssistanceResponseSerializer,
@@ -140,17 +141,15 @@ def execute_code(request):
             )
 
         # 🔒 SECURITY AUDIT LOG: Track all code execution attempts
-        client_ip = request.META.get("REMOTE_ADDR", "unknown")
-        user_agent = request.headers.get("user-agent", "unknown")
-        code_length = len(code)
-
+        # The address through NUM_PROXIES, not the proxy's; the User-Agent is
+        # the client's own text, so control characters are dropped from it.
         logger.info(
-            f"CODE_EXECUTION_AUDIT: "
-            f"user_id={request.user.id} "
-            f"username={request.user.username} "
-            f"ip={client_ip} "
-            f"code_length={code_length} "
-            f"user_agent={user_agent[:100]}"
+            "CODE_EXECUTION_AUDIT: user_id=%s username=%s ip=%s code_length=%s user_agent=%s",
+            request.user.id,
+            loggable(request.user.username),
+            client_ip(request) or "unknown",
+            len(code),
+            loggable(request.headers.get("user-agent", "unknown")),
         )
 
         # 🔒 SECURITY: Docker is REQUIRED - no fallback to exec()
@@ -230,14 +229,13 @@ def submit_exercise_code(request, exercise_id):
             )
 
         # 🔒 SECURITY AUDIT LOG: Track exercise submission attempts
-        client_ip = request.META.get("REMOTE_ADDR", "unknown")
         logger.info(
-            f"EXERCISE_SUBMISSION_AUDIT: "
-            f"user_id={request.user.id} "
-            f"exercise_id={exercise_id} "
-            f"exercise_title={exercise.title} "
-            f"ip={client_ip} "
-            f"code_length={len(code)}"
+            "EXERCISE_SUBMISSION_AUDIT: user_id=%s exercise_id=%s exercise_title=%s ip=%s code_length=%s",
+            request.user.id,
+            exercise_id,
+            loggable(exercise.title, limit=255),
+            client_ip(request) or "unknown",
+            len(code),
         )
 
         if not code.strip():
