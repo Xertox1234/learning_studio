@@ -13,6 +13,12 @@ from apps.learning.exercise_models import PASSING_SCORE
 
 logger = logging.getLogger(__name__)
 
+# The range execute_code clamps its limits into.
+MIN_TIME_LIMIT_SECONDS = 1
+MAX_TIME_LIMIT_SECONDS = 60
+MIN_MEMORY_LIMIT_MB = 64
+MAX_MEMORY_LIMIT_MB = 512
+
 
 @register()
 def check_docker_availability(app_configs, **kwargs):
@@ -90,17 +96,20 @@ class CodeExecutionService:
         Args:
             code: The code to execute
             test_cases: Optional list of test cases to run
-            time_limit: Maximum execution time in seconds (max 60)
-            memory_limit: Maximum memory in MB (max 512)
+            time_limit: Maximum execution time in seconds (clamped to 1-60)
+            memory_limit: Maximum memory in MB (clamped to 64-512)
             use_cache: Whether to use cached results
             language: Programming language (currently only 'python' supported)
 
         Returns:
             Dict containing execution results
         """
-        # Validate and sanitize inputs
-        time_limit = min(int(time_limit), 60)  # Max 60 seconds
-        memory_limit = min(int(memory_limit), 512)  # Max 512MB
+        # Clamp both limits into range. Below the floor a run cannot start:
+        # Docker refuses a tiny or negative memory limit, which the caller
+        # would report as an outage, and a time limit of zero or less ends
+        # every run at once.
+        time_limit = min(max(int(time_limit), MIN_TIME_LIMIT_SECONDS), MAX_TIME_LIMIT_SECONDS)
+        memory_limit = min(max(int(memory_limit), MIN_MEMORY_LIMIT_MB), MAX_MEMORY_LIMIT_MB)
 
         if "\x00" in code:
             # Docker cannot pass a NUL to the container, and the failure
