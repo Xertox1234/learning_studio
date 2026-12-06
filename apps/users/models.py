@@ -10,7 +10,6 @@ from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-from django.urls import reverse
 from django.utils import timezone
 
 from .validators import (
@@ -131,9 +130,6 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
 
     def __str__(self):
         return self.username
-
-    def get_absolute_url(self):
-        return reverse("users:profile", kwargs={"username": self.username})
 
     def get_full_display_name(self):
         """Return full name if available, otherwise username."""
