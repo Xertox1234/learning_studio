@@ -34,14 +34,14 @@ PARAMS: dict[str, float] = {
     "head_top_flatten": 0.94,  # < 1 flattens the crown slightly
     "neck_top": 0.325,  # z of the bottom of the head, at body_scale 1
     # Face screen outline, drawn on the front of the unit sphere before the
-    # head is shaped: a rounded panel with a dip in the middle of the brow.
-    "screen_half_width": 0.84,
-    "screen_top": 0.58,
-    "screen_bottom": -0.86,
-    "screen_brow_dip": 0.13,  # how far the brow line drops at the centre
-    "screen_squareness": 2.8,  # 2 is an ellipse, higher is boxier
-    "screen_offset": 0.002,  # how far the screen sits proud of the shell
-    "screen_lip": 0.004,  # thickness of the screen's raised edge
+    # head is shaped: a band bounded by a straight brow ridge, a chin line
+    # and an angle either side of straight ahead.
+    "screen_half_angle": 68.0,  # degrees either side of straight ahead
+    "screen_top": 0.48,  # brow ridge height on the unit sphere
+    "screen_bottom": -0.80,  # chin end of the screen on the unit sphere
+    "screen_corner": 10.0,  # higher makes the corners sharper
+    "screen_offset": 0.0025,  # how far the screen sits proud of the shell
+    "screen_lip": 0.006,  # thickness of the screen's raised edge
     # Eyes (resting expression, used only for still renders and the
     # placeholder texture; the browser draws the real expressions).
     "eye_spacing": 0.085,  # centre to centre / 2
@@ -305,20 +305,20 @@ def screen_field(c: Vector, p: dict[str, float]) -> float:
     """
     if c.y > -0.05:
         return 1.0
-    n = p["screen_squareness"]
-    top = p["screen_top"] - p["screen_brow_dip"] * math.exp(-((c.x / 0.3) ** 2))
-    mid, half = (top + p["screen_bottom"]) / 2, (top - p["screen_bottom"]) / 2
-    return (abs(c.x) / p["screen_half_width"]) ** n + (abs(c.z - mid) / half) ** n - 1.0
+    n = p["screen_corner"]
+    azimuth = math.degrees(math.atan2(c.x, -c.y))
+    mid = (p["screen_top"] + p["screen_bottom"]) / 2
+    half = (p["screen_top"] - p["screen_bottom"]) / 2
+    return (abs(azimuth) / p["screen_half_angle"]) ** n + (abs(c.z - mid) / half) ** n - 1.0
 
 
-def screen_disc(p: dict[str, float], rings: int = 14, spokes: int = 96) -> bmesh.types.BMesh:
+def screen_disc(p: dict[str, float], rings: int = 14, spokes: int = 160) -> bmesh.types.BMesh:
     """The face screen as a disc on the unit sphere's front.
 
     Its rim follows the screen outline exactly, whatever the head's own
     grid looks like, so the edge is one smooth curve.
     """
-    top = p["screen_top"] - p["screen_brow_dip"]
-    centre_z = (top + p["screen_bottom"]) / 2
+    centre_z = (p["screen_top"] + p["screen_bottom"]) / 2
 
     def on_sphere(x: float, z: float) -> Vector:
         return Vector((x, -math.sqrt(max(1e-6, 1.0 - x * x - z * z)), z))
