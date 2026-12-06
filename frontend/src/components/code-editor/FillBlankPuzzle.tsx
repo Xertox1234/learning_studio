@@ -1,6 +1,6 @@
 import { useMemo, useState, useSyncExternalStore, type ComponentType } from 'react'
 import { CheckCircle, Play, RotateCcw, XCircle } from 'lucide-react'
-import { PuzzleCard, fillTemplate, fromExercise, usePuzzle, type PuzzleSpec } from '../puzzle'
+import { PuzzleCard, fromExercise, usePuzzle, type PuzzleSpec } from '../puzzle'
 import ProgressiveHintPanel from './ProgressiveHintPanel'
 import ExerciseTimerJs from './ExerciseTimer'
 import AIFloatingAssistantJs from '../ai/AIFloatingAssistant'
@@ -64,12 +64,21 @@ export default function FillBlankPuzzle({ exerciseData, onSubmit = noop, onValid
       }),
     [exerciseData],
   )
+  // One clock for the timer and the hints; Reset starts it again.
+  const [startTime, setStartTime] = useState(Date.now)
 
   return (
     <div className={`fill-blank-exercise ${className}`}>
-      <Header exerciseData={exerciseData} />
+      <Header exerciseData={exerciseData} startTime={startTime} />
       {parsed.ok ? (
-        <Exercise spec={parsed.spec} exerciseData={exerciseData} onSubmit={onSubmit} onValidate={onValidate} />
+        <Exercise
+          spec={parsed.spec}
+          exerciseData={exerciseData}
+          startTime={startTime}
+          onRestart={() => setStartTime(Date.now())}
+          onSubmit={onSubmit}
+          onValidate={onValidate}
+        />
       ) : (
         <p role="alert" className="p-4 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/20 rounded-b-lg">
           This exercise can&apos;t be shown: {parsed.error}
@@ -79,8 +88,7 @@ export default function FillBlankPuzzle({ exerciseData, onSubmit = noop, onValid
   )
 }
 
-function Header({ exerciseData }: { exerciseData: ExerciseData }) {
-  const [startTime] = useState(Date.now)
+function Header({ exerciseData, startTime }: { exerciseData: ExerciseData; startTime: number }) {
   return (
     <div className="bg-slate-100 dark:bg-slate-800 p-4 rounded-t-lg border-b flex justify-between items-start gap-4">
       <div className="flex-1">
@@ -102,17 +110,18 @@ function Header({ exerciseData }: { exerciseData: ExerciseData }) {
 interface ExerciseProps {
   spec: PuzzleSpec
   exerciseData: ExerciseData
+  startTime: number
+  onRestart: () => void
   onSubmit: NonNullable<Props['onSubmit']>
   onValidate: NonNullable<Props['onValidate']>
 }
 
-function Exercise({ spec, exerciseData, onSubmit, onValidate }: ExerciseProps) {
+function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValidate }: ExerciseProps) {
   const { theme } = useTheme()
   const puzzle = usePuzzle(spec)
   const { store, status, complete, check } = puzzle
   useSyncExternalStore(store.subscribe, store.getSnapshot)
 
-  const [startTime] = useState(Date.now)
   const [wrongAttempts, setWrongAttempts] = useState(0)
   const [running, setRunning] = useState(false)
   const [output, setOutput] = useState<ExecutionResult | null>(null)
@@ -120,6 +129,13 @@ function Exercise({ spec, exerciseData, onSubmit, onValidate }: ExerciseProps) {
   // Keyed by the bare blank number ("1"), as the pages' callbacks expect.
   const answers = (): Record<string, string> =>
     Object.fromEntries(store.blanks.map((b) => [b.id.slice(b.id.indexOf('_') + 1), store.answerText(b).trim()]))
+
+  // The code with each blank filled as the grader read it, without stray spaces.
+  const filledCode = (): string =>
+    store.blanks.reduce(
+      (code, b) => code.replaceAll(`{{${b.id}}}`, () => store.answerText(b).trim()),
+      spec.template,
+    )
 
   const canCheck = complete && status === 'answering'
   const solved = status === 'correct'
@@ -134,7 +150,7 @@ function Exercise({ spec, exerciseData, onSubmit, onValidate }: ExerciseProps) {
 
   const run = async () => {
     if (!solved || running) return
-    const code = fillTemplate(spec, store)
+    const code = filledCode()
     setRunning(true)
     setOutput(null)
     let result: ExecutionResult
@@ -209,6 +225,8 @@ function Exercise({ spec, exerciseData, onSubmit, onValidate }: ExerciseProps) {
           onClick={() => {
             store.reset()
             setOutput(null)
+            setWrongAttempts(0)
+            onRestart()
           }}
           disabled={solved}
           className="flex items-center gap-2 px-4 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 disabled:opacity-50 transition-colors"
@@ -219,6 +237,8 @@ function Exercise({ spec, exerciseData, onSubmit, onValidate }: ExerciseProps) {
       </div>
 
       <ProgressiveHintPanel
+        // A fresh panel after Reset, so revealed hints go too.
+        key={startTime}
         exerciseData={exerciseData}
         currentAnswers={answers()}
         startTime={startTime}
@@ -226,7 +246,7 @@ function Exercise({ spec, exerciseData, onSubmit, onValidate }: ExerciseProps) {
       />
 
       <AIErrorBoundary>
-        <AIFloatingAssistant exerciseContext={exerciseData} studentCode={fillTemplate(spec, store)} />
+        <AIFloatingAssistant exerciseContext={exerciseData} studentCode={filledCode()} />
       </AIErrorBoundary>
     </>
   )

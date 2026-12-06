@@ -85,6 +85,28 @@ describe('FillBlankPuzzle', () => {
     )
   })
 
+  it('runs the answers as graded, without stray spaces', async () => {
+    vi.mocked(executeCode).mockResolvedValue({ output: 'Ada\n', success: true })
+    render(<FillBlankPuzzle exerciseData={exercise({ template: '{{BLANK_1}}("Ada")', solutions: { '1': 'print' } })} />)
+    type(' print ')
+    fireEvent.click(button(/^check/i))
+    fireEvent.click(button(/^run/i))
+    await waitFor(() => expect(executeCode).toHaveBeenCalledWith('print("Ada")', 'python'))
+  })
+
+  it('Reset starts the hint count again', async () => {
+    const hints = [
+      { level: 1, type: 'conceptual', title: 'One', content: 'First hint.', triggerAttempts: 1, triggerTime: 9999 },
+      { level: 2, type: 'specific', title: 'Two', content: 'Second hint.', triggerAttempts: 2, triggerTime: 9999 },
+    ]
+    render(<FillBlankPuzzle exerciseData={exercise({ progressiveHints: hints })} />)
+    type('Alice')
+    fireEvent.click(button(/^check/i))
+    expect(await screen.findByText('First hint.')).toBeTruthy()
+    fireEvent.click(button(/^reset/i))
+    expect(screen.queryByText('First hint.')).toBeNull()
+  })
+
   it('reveals the first hint after the wrong checks its data asks for', async () => {
     render(<FillBlankPuzzle exerciseData={exercise()} />)
     expect(screen.queryByText(HINT)).toBeNull()
