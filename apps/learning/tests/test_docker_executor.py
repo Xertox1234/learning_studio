@@ -450,6 +450,44 @@ class CachedCodeExecutorTests(TestCase):
         self.assertFalse(result["from_cache"])
         self.mock_cache.set.assert_called_once()
 
+    def test_cache_stores_no_run_metadata(self) -> None:
+        # A cached result answers later requests, often from other users, so
+        # it must not carry the first run's id or timing.
+        self.mock_cache.get.return_value = None
+        mock_container = MagicMock()
+        mock_container.wait.return_value = {"StatusCode": 0}
+        mock_container.logs.return_value = json.dumps(
+            {"success": True, "stdout": "hi\n", "stderr": "", "execution_time": 0.1}
+        ).encode("utf-8")
+        self.mock_client.containers.run.return_value = mock_container
+        self.mock_client.images.get.return_value = MagicMock()
+
+        result = self.executor.execute_code("print('hi')", use_cache=True)
+
+        # The run that happened still reports its own metadata.
+        self.assertIn("execution_id", result)
+        self.assertIn("total_execution_time", result)
+        stored = self.mock_cache.set.call_args.args[1]
+        self.assertNotIn("execution_id", stored)
+        self.assertNotIn("total_execution_time", stored)
+        self.assertEqual(stored["stdout"], "hi\n")
+
+    def test_cache_hit_returns_no_run_metadata(self) -> None:
+        # An entry cached before the metadata was left out must not leak it.
+        self.mock_cache.get.return_value = {
+            "success": True,
+            "stdout": "hi\n",
+            "execution_id": "someone-elses-run",
+            "total_execution_time": 1.5,
+        }
+
+        result = self.executor.execute_code("print('hi')", use_cache=True)
+
+        self.assertTrue(result["from_cache"])
+        self.assertEqual(result["stdout"], "hi\n")
+        self.assertNotIn("execution_id", result)
+        self.assertNotIn("total_execution_time", result)
+
     def test_generate_cache_key(self):
         """Test cache key generation."""
         code = "print('test')"
