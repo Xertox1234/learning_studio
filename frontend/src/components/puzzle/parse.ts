@@ -1,0 +1,221 @@
+// Turn each content shape into one PuzzleSpec. The value shapes are what
+// `serialize_streamfield` (lesson blocks) and the exercise detail view send.
+// Parsers never throw: bad data comes back as { ok: false, error } so one
+// broken puzzle cannot take a whole lesson down.
+
+import type { BlankDef, Expected, ParseResult, PuzzleLanguage, Token } from './types'
+
+type Placeholder = 'BLANK' | 'SLOT' | 'CHOICE'
+type Loose = Record<string, unknown> | undefined | null
+
+const LANGUAGES: readonly PuzzleLanguage[] = ['python', 'javascript', 'html', 'css', 'java', 'cpp']
+
+function language(value: unknown): PuzzleLanguage {
+  return LANGUAGES.find((l) => l === value) ?? 'python'
+}
+
+function normalise(template: string | undefined): string {
+  return (template ?? '').replace(/\r\n?/g, '\n')
+}
+
+interface Found {
+  id: string
+  n: string
+}
+
+/**
+ * The distinct placeholders, in order of first use. A placeholder used twice is
+ * one blank shown in two places (both widgets read the same answer).
+ */
+function findPlaceholders(template: string, kind: Placeholder): Found[] {
+  const re = new RegExp(`\\{\\{${kind}_(\\d+)\\}\\}`, 'g')
+  const seen = new Map<string, Found>()
+  for (const m of template.matchAll(re)) {
+    const id = `${kind}_${m[1]}`
+    if (!seen.has(id)) seen.set(id, { id, n: m[1] })
+  }
+  return [...seen.values()]
+}
+
+function isMissing(v: unknown): boolean {
+  return v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0)
+}
+
+function asList(v: unknown): string[] {
+  if (Array.isArray(v)) return v.filter((x) => x !== null && x !== undefined).map(String)
+  return isMissing(v) ? [] : [String(v)]
+}
+
+/** Join the per-blank notes in blank order. */
+function joinNotes(found: Found[], notes: Loose): string {
+  return found
+    .map((f) => notes?.[f.n])
+    .filter((v) => typeof v === 'string' && v.trim() !== '')
+    .join(' ')
+}
+
+/** A string hash (FNV-1a), so a template always gets the same shuffle. */
+function hash(s: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+
+function mulberry32(seed: number): () => number {
+  let a = seed
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function shuffled<T>(items: readonly T[], seed: number): T[] {
+  const out = [...items]
+  const rand = mulberry32(seed)
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+const noAnswer = (id: string): ParseResult => ({
+  ok: false,
+  error: `This puzzle can't be shown: ${id} has no answer.`,
+})
+
+function buildSpec(
+  template: string,
+  lang: PuzzleLanguage,
+  found: Found[],
+  expected: Record<string, Expected>,
+  tokenTexts: string[],
+  explanation: string,
+): ParseResult {
+  if (found.length === 0) return { ok: false, error: 'This puzzle has no blanks.' }
+  if (tokenTexts.some((t) => t.trim() === '')) {
+    return { ok: false, error: "This puzzle can't be shown: one of its tokens is empty." }
+  }
+  const blanks: BlankDef[] = found.map((f, i) => {
+    const e = expected[f.id]
+    return e.kind === 'text'
+      ? { id: f.id, kind: 'text', size: Math.max(4, ...e.accepted.map((a) => a.length)), position: i + 1 }
+      : { id: f.id, kind: 'slot', size: e.tokens.length, position: i + 1 }
+  })
+  const tokens: Token[] = shuffled(tokenTexts, hash(template)).map((text, id) => ({ id, text }))
+  return { ok: true, spec: { language: lang, template, blanks, tokens, expected, explanation } }
+}
+
+/** Typed blanks shared by the fill-blank block and fill-blank exercises. */
+function textPuzzle(
+  rawTemplate: string | undefined,
+  rawLanguage: unknown,
+  solutions: Loose,
+  alternatives: Loose,
+  explanation: (found: Found[]) => string,
+): ParseResult {
+  const template = normalise(rawTemplate)
+  const found = findPlaceholders(template, 'BLANK')
+  const expected: Record<string, Expected> = {}
+  for (const f of found) {
+    const sol = solutions?.[f.n]
+    // Trimmed like the learner's answer, so a stored stray space can't make one unreachable.
+    if (isMissing(sol) || String(sol).trim() === '') return noAnswer(f.id)
+    const accepted = [
+      ...new Set([String(sol), ...asList(alternatives?.[f.n])].map((a) => a.trim()).filter((a) => a !== '')),
+    ]
+    expected[f.id] = { kind: 'text', accepted }
+  }
+  return buildSpec(template, language(rawLanguage), found, expected, [], explanation(found))
+}
+
+export function fromFillBlankBlock(v: {
+  language?: string
+  template: string
+  solutions: Record<string, unknown>
+  alternative_solutions?: Record<string, unknown>
+  ai_hints?: Record<string, unknown>
+}): ParseResult {
+  return textPuzzle(v.template, v.language, v.solutions, v.alternative_solutions, (found) =>
+    joinNotes(found, v.ai_hints),
+  )
+}
+
+export function fromMultipleChoiceBlock(v: {
+  language?: string
+  template: string
+  choices: Record<string, unknown>
+  solutions: Record<string, unknown>
+  ai_explanations?: Record<string, unknown>
+}): ParseResult {
+  const template = normalise(v.template)
+  const found = findPlaceholders(template, 'CHOICE')
+  const expected: Record<string, Expected> = {}
+  // One token per distinct option, plus a copy for each extra blank sharing an answer.
+  const counts = new Map<string, number>()
+  const answers = new Map<string, number>()
+  for (const f of found) {
+    const sol = v.solutions?.[f.n]
+    if (isMissing(sol)) return noAnswer(f.id)
+    const answer = String(sol)
+    const options = asList(v.choices?.[f.n])
+    if (!options.includes(answer)) {
+      return { ok: false, error: `This puzzle can't be shown: ${f.id}'s answer is not one of its choices.` }
+    }
+    for (const o of options) counts.set(o, Math.max(counts.get(o) ?? 0, 1))
+    answers.set(answer, (answers.get(answer) ?? 0) + 1)
+    expected[f.id] = { kind: 'slot', tokens: [answer] }
+  }
+  for (const [text, n] of answers) counts.set(text, Math.max(counts.get(text) ?? 0, n))
+  const tokenTexts = [...counts].flatMap(([text, n]) => Array<string>(n).fill(text))
+  return buildSpec(
+    template,
+    language(v.language),
+    found,
+    expected,
+    tokenTexts,
+    joinNotes(found, v.ai_explanations),
+  )
+}
+
+export function fromTapBuildBlock(v: {
+  language?: string
+  template: string
+  solutions: Record<string, unknown>
+  distractors?: unknown
+  explanation?: string
+}): ParseResult {
+  const template = normalise(v.template)
+  const found = findPlaceholders(template, 'SLOT')
+  const expected: Record<string, Expected> = {}
+  const tokenTexts: string[] = []
+  for (const f of found) {
+    const tokens = asList(v.solutions?.[f.n])
+    if (tokens.length === 0) return noAnswer(f.id)
+    expected[f.id] = { kind: 'slot', tokens }
+    tokenTexts.push(...tokens)
+  }
+  tokenTexts.push(...(Array.isArray(v.distractors) ? asList(v.distractors) : []))
+  return buildSpec(template, language(v.language), found, expected, tokenTexts, v.explanation ?? '')
+}
+
+export function fromExercise(e: {
+  template?: string
+  template_code?: string
+  solutions?: Record<string, unknown>
+  alternativeSolutions?: Record<string, unknown>
+  programming_language?: string
+}): ParseResult {
+  return textPuzzle(
+    e.template || e.template_code,
+    e.programming_language,
+    e.solutions,
+    e.alternativeSolutions,
+    () => '',
+  )
+}

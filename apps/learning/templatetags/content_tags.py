@@ -4,6 +4,7 @@ Template tags for enhanced content rendering in Python Learning Studio.
 
 from django import template
 from django.utils.safestring import mark_safe
+
 from ..content_renderer import content_renderer
 
 register = template.Library()
@@ -13,86 +14,79 @@ register = template.Library()
 def render_structured_content(content_blocks):
     """
     Template filter to render structured content blocks.
-    
+
     Usage: {{ lesson.structured_content|render_structured_content }}
     """
     if not content_blocks:
         return ""
-    
+
     return content_renderer.render_content_blocks(content_blocks)
 
 
-@register.filter  
+@register.filter
 def render_lesson_content(lesson):
     """
     Template filter to render lesson content in the appropriate format.
-    
+
     Usage: {{ lesson|render_lesson_content }}
     """
     if not lesson:
         return ""
-    
+
     if lesson.enable_structured_content and lesson.structured_content:
         return content_renderer.render_content_blocks(lesson.structured_content)
-    elif lesson.content_format == 'markdown':
+    elif lesson.content_format == "markdown":
         # Handle markdown rendering if available
         try:
             import markdown
-            md = markdown.Markdown(extensions=['fenced_code', 'codehilite', 'tables'])
+
+            md = markdown.Markdown(extensions=["fenced_code", "codehilite", "tables"])
             return mark_safe(md.convert(lesson.content))
         except ImportError:
             # Fallback to plain text with line breaks
-            return mark_safe(lesson.content.replace('\n', '<br>'))
+            return mark_safe(lesson.content.replace("\n", "<br>"))
     else:
         # Plain text with line breaks
-        return mark_safe(lesson.content.replace('\n', '<br>'))
+        return mark_safe(lesson.content.replace("\n", "<br>"))
 
 
-@register.inclusion_tag('learning/content_blocks/code_example.html', takes_context=True)
-def render_code_block(context, code, language='python', title='', filename='', show_line_numbers=True):
+@register.inclusion_tag("learning/content_blocks/code_example.html", takes_context=True)
+def render_code_block(
+    context, code, language="python", title="", filename="", show_line_numbers=True
+):
     """
     Inclusion tag for rendering individual code blocks.
-    
+
     Usage: {% render_code_block code="print('hello')" language="python" title="Example" %}
     """
     block = {
-        'content': code,
-        'language': language,
-        'title': title,
-        'filename': filename,
-        'show_line_numbers': show_line_numbers
-    }
-    
-    return {
-        'block': block,
-        'rendered_content': content_renderer.render_code_example_block(block)
+        "content": code,
+        "language": language,
+        "title": title,
+        "filename": filename,
+        "show_line_numbers": show_line_numbers,
     }
 
+    return {"block": block, "rendered_content": content_renderer.render_code_example_block(block)}
 
-@register.inclusion_tag('learning/content_blocks/note.html')
-def render_note(content, title='Note', note_type='info'):
+
+@register.inclusion_tag("learning/content_blocks/note.html")
+def render_note(content, title="Note", note_type="info"):
     """
     Inclusion tag for rendering note blocks.
-    
+
     Usage: {% render_note "This is important information" title="Important" note_type="warning" %}
     """
-    block = {
-        'content': content,
-        'title': title,
-        'type': note_type
-    }
-    
-    if note_type == 'warning':
+    block = {"content": content, "title": title, "type": note_type}
+
+    if note_type == "warning":
         rendered_content = content_renderer.render_warning_block(block)
-    elif note_type == 'tip':
+    elif note_type == "tip":
         rendered_content = content_renderer.render_tip_block(block)
     else:
         rendered_content = content_renderer.render_note_block(block)
-    
-    return {
-        'block': block,
-        'rendered_content': rendered_content
-    }
+
+    return {"block": block, "rendered_content": rendered_content}
 
 
 @register.simple_tag
@@ -100,7 +94,8 @@ def content_block_css():
     """
     Returns CSS classes and styles for content blocks.
     """
-    return mark_safe('''
+    return mark_safe(
+        """
     <style>
     /* Enhanced Content Block Styling */
     .content-block {
@@ -593,4 +588,5 @@ def content_block_css():
         }
     }
     </style>
-    ''')
+    """
+    )

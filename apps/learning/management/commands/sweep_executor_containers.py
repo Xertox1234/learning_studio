@@ -19,17 +19,16 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument(
-            '--max-age',
+            "--max-age",
             type=int,
             default=STALE_AFTER_SECONDS,
             help=(
-                f"Age in seconds (default {STALE_AFTER_SECONDS}, "
-                f"minimum {MIN_AGE_SECONDS})."
+                f"Age in seconds (default {STALE_AFTER_SECONDS}, " f"minimum {MIN_AGE_SECONDS})."
             ),
         )
 
     def handle(self, *args: Any, **options: Any) -> None:
-        max_age: int = options['max_age']
+        max_age: int = options["max_age"]
         if max_age < MIN_AGE_SECONDS:
             raise CommandError(f"--max-age must be at least {MIN_AGE_SECONDS} seconds.")
         try:

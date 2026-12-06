@@ -2,13 +2,13 @@
 Common mixins and utilities for API views.
 """
 
-from typing import Any
+from typing import Any, Sequence
 
 from django.conf import settings
 from django.http import JsonResponse
 from rest_framework import status
 from rest_framework.request import Request
-from rest_framework.throttling import SimpleRateThrottle
+from rest_framework.throttling import BaseThrottle, SimpleRateThrottle
 
 
 class ApiCallsThrottle(SimpleRateThrottle):
@@ -20,27 +20,30 @@ class ApiCallsThrottle(SimpleRateThrottle):
     counted as that user; and `get_ident` reads the client address through
     NUM_PROXIES, so a made-up X-Forwarded-For does not give a fresh bucket.
     """
-    scope = 'api_calls'
+
+    scope = "api_calls"
 
     def get_rate(self) -> str:
-        return settings.RATE_LIMIT_SETTINGS['API_CALLS']
+        rate: str = settings.RATE_LIMIT_SETTINGS["API_CALLS"]
+        return rate
 
     def get_cache_key(self, request: Request, view: Any) -> str:
         if request.user and request.user.is_authenticated:
-            ident = f'user_{request.user.pk}'
+            ident = f"user_{request.user.pk}"
         else:
-            ident = f'ip_{self.get_ident(request)}'
-        return self.cache_format % {'scope': self.scope, 'ident': ident}
+            ident = f"ip_{self.get_ident(request)}"
+        return self.cache_format % {"scope": self.scope, "ident": ident}
 
 
 class RateLimitMixin:
     """Applies the general API limit to a viewset."""
-    throttle_classes = [ApiCallsThrottle]
+
+    throttle_classes: Sequence[type[BaseThrottle]] = [ApiCallsThrottle]
 
 
 RATE_LIMIT_BODY = {
-    'error': 'Rate limit exceeded',
-    'message': 'You have made too many requests. Please wait before trying again.',
+    "error": "Rate limit exceeded",
+    "message": "You have made too many requests. Please wait before trying again.",
 }
 # No Retry-After: the limits differ (per minute for most, per hour for AI
 # requests) and django-ratelimit does not say which window was hit.

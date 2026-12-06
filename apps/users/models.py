@@ -2,18 +2,24 @@
 User models for Python Learning Studio.
 """
 
-from django.contrib.auth.models import AbstractUser, UserManager as DjangoUserManager
+from typing import ClassVar
+
+from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import UserManager as DjangoUserManager
 from django.core.validators import FileExtensionValidator
 from django.db import models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
+
 from .validators import (
+    SecureAchievementIconUpload,
     SecureAvatarUpload,
     SecureIconUpload,
-    SecureAchievementIconUpload,
-    validate_image_file_size,
-    validate_image_dimensions,
     validate_image_content,
+    validate_image_dimensions,
+    validate_image_file_size,
     validate_mime_type,
 )
 
@@ -41,7 +47,7 @@ class UserManager(DjangoUserManager):
         return super().get_queryset().filter(is_deleted=True)
 
 
-class User(AbstractUser):
+class User(AbstractUser):  # type: ignore[django-manager-missing]
     """
     Custom User model extending Django's AbstractUser.
 
@@ -51,6 +57,7 @@ class User(AbstractUser):
 
     Related: Todo #024 - Implement Soft Delete Infrastructure
     """
+
     email = models.EmailField(unique=True)
     bio = models.TextField(max_length=500, blank=True)
     avatar = models.ImageField(
@@ -58,15 +65,13 @@ class User(AbstractUser):
         blank=True,
         null=True,
         validators=[
-            FileExtensionValidator(
-                allowed_extensions=['jpg', 'jpeg', 'png', 'gif', 'webp']
-            ),
+            FileExtensionValidator(allowed_extensions=["jpg", "jpeg", "png", "gif", "webp"]),
             validate_image_file_size,
             validate_image_dimensions,
             validate_image_content,
             validate_mime_type,
         ],
-        help_text='Profile picture (max 5 MB, JPG/PNG/GIF/WEBP, 50x50 to 2048x2048)'
+        help_text="Profile picture (max 5 MB, JPG/PNG/GIF/WEBP, 50x50 to 2048x2048)",
     )
     location = models.CharField(max_length=100, blank=True)
     website = models.URLField(blank=True)
@@ -78,12 +83,12 @@ class User(AbstractUser):
     experience_level = models.CharField(
         max_length=20,
         choices=[
-            ('beginner', 'Beginner'),
-            ('intermediate', 'Intermediate'),
-            ('advanced', 'Advanced'),
-            ('expert', 'Expert'),
+            ("beginner", "Beginner"),
+            ("intermediate", "Intermediate"),
+            ("advanced", "Advanced"),
+            ("expert", "Expert"),
         ],
-        default='beginner'
+        default="beginner",
     )
     learning_goals = models.TextField(max_length=1000, blank=True)
 
@@ -96,18 +101,15 @@ class User(AbstractUser):
     is_deleted = models.BooleanField(
         default=False,
         db_index=True,
-        help_text='Soft delete flag - user is hidden but data preserved'
+        help_text="Soft delete flag - user is hidden but data preserved",
     )
     deleted_at = models.DateTimeField(
-        null=True,
-        blank=True,
-        db_index=True,
-        help_text='Timestamp when user was soft deleted'
+        null=True, blank=True, db_index=True, help_text="Timestamp when user was soft deleted"
     )
     deletion_reason = models.CharField(
         max_length=255,
         blank=True,
-        help_text='Reason for account deletion (e.g., "user_request", "terms_violation")'
+        help_text='Reason for account deletion (e.g., "user_request", "terms_violation")',
     )
 
     # Timestamps
@@ -115,23 +117,23 @@ class User(AbstractUser):
     updated_at = models.DateTimeField(auto_now=True)
 
     # Custom manager
-    objects = UserManager()
+    objects: ClassVar[UserManager] = UserManager()
 
     class Meta:
         indexes = [
             # Soft delete filtering (most frequent query)
-            models.Index(fields=['is_deleted'], name='user_is_deleted_idx'),
+            models.Index(fields=["is_deleted"], name="user_is_deleted_idx"),
             # Recovery queries (admin searching deleted users)
-            models.Index(fields=['is_deleted', 'deleted_at'], name='user_deleted_at_idx'),
+            models.Index(fields=["is_deleted", "deleted_at"], name="user_deleted_at_idx"),
             # Active users lookup
-            models.Index(fields=['is_deleted', 'is_active'], name='user_active_idx'),
+            models.Index(fields=["is_deleted", "is_active"], name="user_active_idx"),
         ]
 
     def __str__(self):
         return self.username
 
     def get_absolute_url(self):
-        return reverse('users:profile', kwargs={'username': self.username})
+        return reverse("users:profile", kwargs={"username": self.username})
 
     def get_full_display_name(self):
         """Return full name if available, otherwise username."""
@@ -151,7 +153,7 @@ class User(AbstractUser):
         completed = enrollments.filter(completed=True).count()
         return int((completed / enrollments.count()) * 100)
 
-    def soft_delete(self, reason='user_request'):
+    def soft_delete(self, reason="user_request"):
         """
         Soft delete user account (GDPR "right to be forgotten").
 
@@ -203,25 +205,23 @@ class User(AbstractUser):
         - Avatar: deleted
         - Learning preferences: cleared
         """
-        import uuid
-
         # Generate unique anonymous email (prevents unique constraint violations)
-        self.email = f'deleted_user_{self.pk}@deleted.local'
+        self.email = f"deleted_user_{self.pk}@deleted.local"
 
         # Anonymize name
-        self.first_name = '[Deleted'
-        self.last_name = 'User]'
+        self.first_name = "[Deleted"
+        self.last_name = "User]"
 
         # Clear personal information
-        self.bio = ''
-        self.location = ''
-        self.website = ''
-        self.github_username = ''
-        self.linkedin_url = ''
+        self.bio = ""
+        self.location = ""
+        self.website = ""
+        self.github_username = ""
+        self.linkedin_url = ""
 
         # Clear learning preferences
-        self.preferred_programming_languages = ''
-        self.learning_goals = ''
+        self.preferred_programming_languages = ""
+        self.learning_goals = ""
 
         # Delete avatar file
         if self.avatar:
@@ -292,7 +292,9 @@ class User(AbstractUser):
             try:
                 # Use all_with_deleted() to handle soft-deleted users
                 with transaction.atomic():
-                    old_instance = User.objects.all_with_deleted().select_for_update().get(pk=self.pk)
+                    old_instance = (
+                        User.objects.all_with_deleted().select_for_update().get(pk=self.pk)
+                    )
                     if old_instance.avatar and self.avatar != old_instance.avatar:
                         old_avatar = old_instance.avatar
             except User.DoesNotExist:
@@ -316,43 +318,44 @@ class UserProfile(models.Model):
     """
     Extended profile information for users.
     """
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
-    
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
+
     # Programming skills
-    programming_languages = models.ManyToManyField('ProgrammingLanguage', blank=True)
+    programming_languages = models.ManyToManyField("users.ProgrammingLanguage", blank=True)
     skill_level = models.CharField(
         max_length=20,
         choices=[
-            ('beginner', 'Beginner'),
-            ('intermediate', 'Intermediate'),
-            ('advanced', 'Advanced'),
-            ('expert', 'Expert'),
+            ("beginner", "Beginner"),
+            ("intermediate", "Intermediate"),
+            ("advanced", "Advanced"),
+            ("expert", "Expert"),
         ],
-        default='beginner'
+        default="beginner",
     )
-    
+
     # Learning statistics
     total_courses_completed = models.PositiveIntegerField(default=0)
     total_exercises_solved = models.PositiveIntegerField(default=0)
     total_study_hours = models.PositiveIntegerField(default=0)
     current_streak = models.PositiveIntegerField(default=0)
     longest_streak = models.PositiveIntegerField(default=0)
-    
+
     # Social features
     followers_count = models.PositiveIntegerField(default=0)
     following_count = models.PositiveIntegerField(default=0)
-    
+
     # Privacy settings
     profile_visibility = models.CharField(
         max_length=20,
         choices=[
-            ('public', 'Public'),
-            ('private', 'Private'),
-            ('friends', 'Friends Only'),
+            ("public", "Public"),
+            ("private", "Private"),
+            ("friends", "Friends Only"),
         ],
-        default='public'
+        default="public",
     )
-    
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -360,21 +363,17 @@ class UserProfile(models.Model):
         indexes = [
             # Composite indexes for common query patterns
             models.Index(
-                fields=['skill_level', 'profile_visibility'],
-                name='profile_skill_vis_idx'
+                fields=["skill_level", "profile_visibility"], name="profile_skill_vis_idx"
             ),
             models.Index(
-                fields=['profile_visibility', '-total_courses_completed'],
-                name='profile_vis_courses_idx'
+                fields=["profile_visibility", "-total_courses_completed"],
+                name="profile_vis_courses_idx",
             ),
             models.Index(
-                fields=['profile_visibility', '-total_exercises_solved'],
-                name='profile_vis_exercises_idx'
+                fields=["profile_visibility", "-total_exercises_solved"],
+                name="profile_vis_exercises_idx",
             ),
-            models.Index(
-                fields=['-created_at'],
-                name='profile_created_idx'
-            ),
+            models.Index(fields=["-created_at"], name="profile_created_idx"),
         ]
 
     def __str__(self):
@@ -385,6 +384,7 @@ class ProgrammingLanguage(models.Model):
     """
     Programming languages that users can be proficient in.
     """
+
     name = models.CharField(max_length=50, unique=True)
     slug = models.SlugField(unique=True)
     description = models.TextField(blank=True)
@@ -393,35 +393,33 @@ class ProgrammingLanguage(models.Model):
         blank=True,
         null=True,
         validators=[
-            FileExtensionValidator(
-                allowed_extensions=['jpg', 'jpeg', 'png', 'gif', 'webp']
-            ),
+            FileExtensionValidator(allowed_extensions=["jpg", "jpeg", "png", "gif", "webp"]),
             validate_image_file_size,
             validate_image_dimensions,
             validate_image_content,
             validate_mime_type,
         ],
-        help_text='Language icon (max 5 MB, JPG/PNG/GIF/WEBP)'
+        help_text="Language icon (max 5 MB, JPG/PNG/GIF/WEBP)",
     )
     official_website = models.URLField(blank=True)
-    
+
     # Popularity and difficulty
     popularity_rank = models.PositiveIntegerField(default=1)
     difficulty_level = models.CharField(
         max_length=20,
         choices=[
-            ('beginner', 'Beginner Friendly'),
-            ('intermediate', 'Intermediate'),
-            ('advanced', 'Advanced'),
+            ("beginner", "Beginner Friendly"),
+            ("intermediate", "Intermediate"),
+            ("advanced", "Advanced"),
         ],
-        default='intermediate'
+        default="intermediate",
     )
-    
+
     created_at = models.DateTimeField(auto_now_add=True)
-    
+
     class Meta:
-        ordering = ['popularity_rank', 'name']
-    
+        ordering = ["popularity_rank", "name"]
+
     def __str__(self):
         return self.name
 
@@ -464,6 +462,7 @@ class Achievement(models.Model):
     """
     Achievements that users can earn.
     """
+
     name = models.CharField(max_length=100)
     slug = models.SlugField(unique=True)
     description = models.TextField()
@@ -472,39 +471,36 @@ class Achievement(models.Model):
         blank=True,
         null=True,
         validators=[
-            FileExtensionValidator(
-                allowed_extensions=['jpg', 'jpeg', 'png', 'gif', 'webp']
-            ),
+            FileExtensionValidator(allowed_extensions=["jpg", "jpeg", "png", "gif", "webp"]),
             validate_image_file_size,
             validate_image_dimensions,
             validate_image_content,
             validate_mime_type,
         ],
-        help_text='Achievement icon (max 5 MB, JPG/PNG/GIF/WEBP)'
+        help_text="Achievement icon (max 5 MB, JPG/PNG/GIF/WEBP)",
     )
 
-    
     # Achievement criteria
     achievement_type = models.CharField(
         max_length=20,
         choices=[
-            ('course', 'Course Completion'),
-            ('exercise', 'Exercise Solving'),
-            ('streak', 'Learning Streak'),
-            ('social', 'Social Interaction'),
-            ('contribution', 'Community Contribution'),
-        ]
+            ("course", "Course Completion"),
+            ("exercise", "Exercise Solving"),
+            ("streak", "Learning Streak"),
+            ("social", "Social Interaction"),
+            ("contribution", "Community Contribution"),
+        ],
     )
-    
+
     # Requirements
     required_count = models.PositiveIntegerField(default=1)
     is_hidden = models.BooleanField(default=False)  # Hidden until earned
-    
+
     created_at = models.DateTimeField(auto_now_add=True)
-    
+
     class Meta:
-        ordering = ['name']
-    
+        ordering = ["name"]
+
     def __str__(self):
         return self.name
 
@@ -547,14 +543,15 @@ class UserAchievement(models.Model):
     """
     Junction table for user achievements with timestamps.
     """
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='achievements')
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="achievements")
     achievement = models.ForeignKey(Achievement, on_delete=models.CASCADE)
     earned_at = models.DateTimeField(auto_now_add=True)
-    
+
     class Meta:
-        unique_together = ['user', 'achievement']
-        ordering = ['-earned_at']
-    
+        unique_together = ["user", "achievement"]
+        ordering = ["-earned_at"]
+
     def __str__(self):
         return f"{self.user.username} - {self.achievement.name}"
 
@@ -563,40 +560,31 @@ class UserFollow(models.Model):
     """
     User following system for social features.
     """
-    follower = models.ForeignKey(
-        User, 
-        on_delete=models.CASCADE, 
-        related_name='following'
-    )
-    following = models.ForeignKey(
-        User, 
-        on_delete=models.CASCADE, 
-        related_name='followers'
-    )
+
+    follower = models.ForeignKey(User, on_delete=models.CASCADE, related_name="following")
+    following = models.ForeignKey(User, on_delete=models.CASCADE, related_name="followers")
     created_at = models.DateTimeField(auto_now_add=True)
-    
+
     class Meta:
-        unique_together = ['follower', 'following']
-        ordering = ['-created_at']
-    
+        unique_together = ["follower", "following"]
+        ordering = ["-created_at"]
+
     def __str__(self):
         return f"{self.follower.username} follows {self.following.username}"
 
 
 # Signal handlers for profile creation
-from django.db.models.signals import post_save
-from django.dispatch import receiver
-
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
     """Create UserProfile when User is created."""
     if created:
         UserProfile.objects.create(user=instance)
 
+
 @receiver(post_save, sender=User)
 def save_user_profile(sender, instance, **kwargs):
     """Save UserProfile when User is saved."""
-    if hasattr(instance, 'profile'):
+    if hasattr(instance, "profile"):
         instance.profile.save()
     else:
         UserProfile.objects.create(user=instance)
