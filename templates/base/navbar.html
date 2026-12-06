@@ -143,8 +143,9 @@
                     <!-- User menu -->
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" data-bs-toggle="dropdown">
-                            <img src="https://via.placeholder.com/32x32.png?text={{ user.username|first|upper }}" 
-                                 class="rounded-circle me-2" width="32" height="32" alt="Profile">
+                            {# The initial is drawn here; a third-party placeholder image is blocked by the production img-src. #}
+                            <span class="rounded-circle me-2 bg-secondary text-white d-inline-flex align-items-center justify-content-center fw-semibold"
+                                  style="width: 32px; height: 32px;" aria-hidden="true">{{ user.username|first|upper }}</span>
                             <span class="d-none d-md-inline">{{ user.username }}</span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
