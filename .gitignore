@@ -40,6 +40,8 @@ Thumbs.db
 build/
 dist/
 staticfiles/
+# The React app: `npm run build` in frontend/ writes it, the Docker images build their own
+static/react/
 
 # Media files (if not needed in repo)
 media/

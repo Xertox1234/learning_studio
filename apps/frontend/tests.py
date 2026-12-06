@@ -1,9 +1,34 @@
 """Tests for the views that serve the React app."""
 
+import tempfile
+from pathlib import Path
+
 from django.test import TestCase, override_settings
 
+# What a Vite build's index.html looks like, as far as these tests care.
+BUILT_INDEX_HTML = (
+    '<!doctype html><html><head>'
+    '<script type="module" src="/static/react/assets/main-test.js"></script>'
+    '</head><body><div id="root"></div></body></html>'
+)
 
-class ReactFallbackTests(TestCase):
+
+class BuiltAppTestCase(TestCase):
+    """A test case with a stand-in React build on disk.
+
+    The real build is not in git and the backend CI job has no Node, so the
+    tests bring their own index.html rather than depend on `npm run build`.
+    """
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        build_dir = cls.enterClassContext(tempfile.TemporaryDirectory())
+        Path(build_dir, 'index.html').write_text(BUILT_INDEX_HTML, encoding='utf-8')
+        cls.enterClassContext(override_settings(REACT_BUILD_DIR=build_dir))
+        super().setUpClass()
+
+
+class ReactFallbackTests(BuiltAppTestCase):
     """An address only React knows is served the app, not a 404."""
 
     def test_browser_request_for_a_react_route_gets_the_app(self) -> None:
@@ -45,7 +70,7 @@ class ReactFallbackTests(TestCase):
         self.assertEqual(self.client.get('/playground/').status_code, 200)
 
 
-class AuthPageTests(TestCase):
+class AuthPageTests(BuiltAppTestCase):
     """/login/ and /register/ serve the current app, not the 2025 webpack bundle."""
 
     def test_auth_pages_serve_the_vite_build(self) -> None:
@@ -64,7 +89,7 @@ class AuthPageTests(TestCase):
         self.assertIn('react/assets/', response.content.decode())
 
 
-class ForumHomeTests(TestCase):
+class ForumHomeTests(BuiltAppTestCase):
     """/forum/ is the React forum, although a Wagtail page holds that address."""
 
     @classmethod
@@ -97,3 +122,22 @@ class ForumHomeTests(TestCase):
         response = self.client.get('/forum', headers={'Accept': 'text/html'}, follow=True)
         self.assertEqual(response.status_code, 200)
         self.assertIn('react/assets/', response.content.decode())
+
+
+class NoBuildTests(TestCase):
+    """A checkout where `npm run build` has not been run."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        empty_dir = cls.enterClassContext(tempfile.TemporaryDirectory())
+        cls.enterClassContext(override_settings(REACT_BUILD_DIR=empty_dir))
+        super().setUpClass()
+
+    def test_auth_pages_say_how_to_build_the_app(self) -> None:
+        response = self.client.get('/login/')
+        self.assertEqual(response.status_code, 503)
+        self.assertIn('npm run build', response.content.decode())
+
+    def test_react_route_stays_a_404(self) -> None:
+        response = self.client.get('/dashboard/', headers={'Accept': 'text/html'})
+        self.assertEqual(response.status_code, 404)

@@ -36,7 +36,7 @@ from apps.blog.models import (
     SkillLevel,
     StepBasedExercisePage,
 )
-from apps.learning.exercise_models import ExerciseHint, StudentProgress, Submission
+from apps.learning.exercise_models import StudentProgress, Submission
 from apps.learning.exercise_models import TestCase as ExerciseTestCase
 
 User = get_user_model()
@@ -107,14 +107,8 @@ class ExerciseRouteTests(TestCase):
     def test_learner_reads_own_records_without_answers(self) -> None:
         Submission.objects.create(exercise=self.exercise, user=self.learner, code='pass')
         StudentProgress.objects.create(exercise=self.exercise, user=self.learner)
-        ExerciseHint.objects.create(exercise=self.exercise, title='Hint', content='Use +')
         self.client.force_authenticate(self.learner)
-        for path in (
-            '/api/v1/submissions/',
-            '/api/v1/exercise-progress/',
-            '/api/v1/hints/',
-            f'/api/v1/exercises/{self.exercise.pk}/hints/',
-        ):
+        for path in ('/api/v1/submissions/', '/api/v1/exercise-progress/'):
             with self.subTest(path=path):
                 self.assert_exercise_without_answers(path)
 

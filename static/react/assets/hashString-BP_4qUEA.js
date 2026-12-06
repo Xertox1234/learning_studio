@@ -1,1 +1,0 @@
-function e(e){let t=0;for(let n=0;n<e.length;n++)t=t*31+e.charCodeAt(n)>>>0;return t}export{e as t};

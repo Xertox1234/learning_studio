@@ -1,5 +1,19 @@
 # Production Django Application Dockerfile
-FROM python:3.13-slim as builder
+
+# Frontend build stage: the React app. Its output is not in git.
+FROM node:24-slim AS frontend
+
+# vite.config.js writes the build to ../static/react, so frontend/ needs a
+# parent directory to write into.
+WORKDIR /build/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+# The type-check that `npm run build` runs first is the Frontend CI job's work.
+RUN npx vite build
+
+# Python dependencies stage
+FROM python:3.13-slim AS builder
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1
@@ -49,6 +63,9 @@ WORKDIR /app
 # Copy project files
 COPY --chown=appuser:appgroup . /app/
 
+# The React app, where settings.REACT_BUILD_DIR and collectstatic look for it
+COPY --chown=appuser:appgroup --from=frontend /build/static/react /app/static/react
+
 # Create directories
 RUN mkdir -p /app/staticfiles /app/media /app/logs && \
     chown -R appuser:appgroup /app
@@ -56,8 +73,13 @@ RUN mkdir -p /app/staticfiles /app/media /app/logs && \
 # Switch to non-root user
 USER appuser
 
-# Collect static files
-RUN python manage.py collectstatic --noinput --settings=learning_community.settings.production
+# Collect static files. The settings will not load without these values, and
+# .env is not in the image (.dockerignore), so this one step gets placeholders.
+# They are not kept in the image: the container needs the real ones at run time.
+RUN SECRET_KEY=build-only-placeholder-not-used-at-run-time-0123456789abcdef \
+    ALLOWED_HOSTS=localhost \
+    DB_NAME=build-only DB_USER=build-only DB_PASSWORD=build-only \
+    python manage.py collectstatic --noinput --settings=learning_community.settings.production
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
