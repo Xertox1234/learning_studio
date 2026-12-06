@@ -4,7 +4,10 @@ import re
 from pathlib import Path
 
 from django.conf import settings
-from django.test import SimpleTestCase
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import AnonymousUser
+from django.template.loader import render_to_string
+from django.test import RequestFactory, SimpleTestCase, TestCase
 
 from apps.api.content_serializers.common import ALLOWED_IFRAME_HOSTS
 from learning_community.settings.content_security_policy import (
@@ -13,7 +16,22 @@ from learning_community.settings.content_security_policy import (
     production_policy,
 )
 
-BASE_TEMPLATE = Path(settings.BASE_DIR) / "templates" / "base" / "base.html"
+TEMPLATES = Path(settings.BASE_DIR) / "templates"
+BASE_TEMPLATE = TEMPLATES / "base" / "base.html"
+
+# The server-rendered pages production serves: the layout and its includes,
+# the Wagtail home and blog pages, and the allauth account pages.
+SERVED_TEMPLATES = sorted(
+    [
+        BASE_TEMPLATE,
+        TEMPLATES / "base" / "navbar.html",
+        TEMPLATES / "base" / "footer.html",
+        *(TEMPLATES / "blog").glob("*.html"),
+        *(TEMPLATES / "account").rglob("*.html"),
+    ]
+)
+INLINE_SCRIPT = re.compile(r"<script\b(?![^>]*\bsrc=)[^>]*>", re.IGNORECASE)
+HANDLER_ATTRIBUTE = re.compile(r"\son[a-z]+\s*=", re.IGNORECASE)
 
 
 class ProductionPolicyTests(SimpleTestCase):
@@ -49,6 +67,19 @@ class ProductionPolicyTests(SimpleTestCase):
             self.assertIn(url, CDN_STYLESHEETS)
             self.assertIn(url, self.directives["style-src"])
 
+    def test_served_templates_have_no_inline_script(self) -> None:
+        # The policy blocks inline script, on* attributes and javascript:
+        # links, so any left in these templates silently does nothing in
+        # production. Behaviour goes in static/js files instead.
+        self.assertGreater(len(SERVED_TEMPLATES), 10)
+        for template in SERVED_TEMPLATES:
+            html = template.read_text()
+            name = template.relative_to(TEMPLATES)
+            with self.subTest(template=str(name)):
+                self.assertEqual(INLINE_SCRIPT.findall(html), [])
+                self.assertEqual(HANDLER_ATTRIBUTE.findall(html), [])
+                self.assertNotIn("javascript:", html.lower())
+
     def test_icon_fonts_are_allowed(self) -> None:
         self.assertIn(
             "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/fonts/",
@@ -63,3 +94,23 @@ class ProductionPolicyTests(SimpleTestCase):
 
     def test_connect_src_adds_the_given_origins(self) -> None:
         self.assertEqual(self.directives["connect-src"], ("'self'", "https://app.example.com"))
+
+
+class BaseTemplateUserIdTests(TestCase):
+    """base.html hands the user id to badge-celebrations.js in a data attribute."""
+
+    def render_for(self, user: object) -> str:
+        request = RequestFactory().get("/")
+        request.user = user
+        return render_to_string("base/base.html", {"user": user}, request=request)
+
+    def test_signed_in_user_id_is_on_the_body(self) -> None:
+        user = get_user_model().objects.create_user(username="cspuser", email="cspuser@example.com")
+        html = self.render_for(user)
+        self.assertIn(f'data-user-id="{user.pk}"', html)
+        self.assertIn("js/badge-celebrations.js", html)
+
+    def test_anonymous_page_has_no_user_id(self) -> None:
+        html = self.render_for(AnonymousUser())
+        self.assertNotIn("data-user-id", html)
+        self.assertNotIn("js/badge-celebrations.js", html)
