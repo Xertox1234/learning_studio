@@ -150,4 +150,44 @@ describe('StepPlayer', () => {
       [1, 2, 3].map((level) => ({ page_id: 41, puzzle_key: 'blk-9', level })),
     )
   })
+
+  describe('header', () => {
+    const five: LessonBlock[] = Array.from({ length: 5 }, (_, i) => ({ type: 'text', value: `<p>Card ${i}</p>` }))
+    const header = (extra: { courseTitle?: string; lessonTitle?: string } = {}) => {
+      const view = render(
+        <StepPlayer cards={lessonCards(five)} renderReading={renderReading} onExit={() => {}} {...extra} />,
+      )
+      fireEvent.click(button(/^Continue/))
+      return view
+    }
+
+    it('shows crumbs and count', () => {
+      const { container } = header({ courseTitle: 'Python', lessonTitle: 'Loops' })
+      const head = container.querySelector('.sp-header') as HTMLElement
+      expect(head.textContent).toContain('Python')
+      expect(head.textContent).toContain('Loops')
+      expect(screen.getByText('Card 2 of 5')).toBeTruthy()
+      expect(screen.getByText('2/5').getAttribute('aria-hidden')).toBe('true')
+    })
+
+    it('close button says progress is saved', () => {
+      header()
+      expect(screen.getByRole('button', { name: 'Leave the lesson. Your progress is saved' })).toBeTruthy()
+    })
+
+    it('trace marks done, current and future', () => {
+      const { container } = header()
+      expect(container.querySelectorAll('.sp-dot-done')).toHaveLength(1)
+      expect(container.querySelectorAll('.sp-dot-now')).toHaveLength(1)
+      expect(container.querySelectorAll('.sp-dot:not(.sp-dot-done):not(.sp-dot-now)')).toHaveLength(3)
+      container.querySelectorAll('.sp-dot').forEach((d) => expect(d.getAttribute('aria-hidden')).toBe('true'))
+      expect(progress().getAttribute('aria-valuetext')).toBe('Card 2 of 5')
+      expect(progress().getAttribute('aria-valuenow')).toBe('1')
+    })
+
+    it('has no crumbs without titles', () => {
+      const { container } = header()
+      expect(container.querySelector('.sp-crumbs')).toBeNull()
+    })
+  })
 })

@@ -89,4 +89,11 @@ describe('WagtailLessonPage', () => {
     expect(signIn.getAttribute('href')).toBe('/login')
     expect(screen.getByText(/to save your progress/i)).toBeTruthy()
   })
+
+  it('passes the course and lesson titles to the player header', async () => {
+    await show()
+    const crumbs = document.querySelector('.sp-crumbs') as HTMLElement
+    expect(crumbs.textContent).toContain('Python')
+    expect(crumbs.textContent).toContain('Loops')
+  })
 })

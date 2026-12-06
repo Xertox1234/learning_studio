@@ -18,6 +18,9 @@ interface Props {
   isDark?: boolean
   /** The lesson page's id, so hints used on its puzzles can be recorded. */
   pageId?: number
+  /** Shown as crumbs in the header; both are optional. */
+  courseTitle?: string
+  lessonTitle?: string
 }
 
 function Progress({ index, total }: { index: number; total: number }) {
@@ -32,7 +35,11 @@ function Progress({ index, total }: { index: number; total: number }) {
       aria-valuetext={index < total ? `Card ${index + 1} of ${total}` : 'Finished'}
     >
       {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={i < index ? 'sp-seg sp-seg-done' : i === index ? 'sp-seg sp-seg-now' : 'sp-seg'} />
+        <span
+          key={i}
+          aria-hidden
+          className={i < index ? 'sp-dot sp-dot-done' : i === index ? 'sp-dot sp-dot-now' : 'sp-dot'}
+        />
       ))}
     </div>
   )
@@ -63,7 +70,7 @@ function BrokenStep({ error, onNext }: { error: string; onNext: () => void }) {
 }
 
 /** A lesson shown one card at a time, with a progress bar and a Check / Continue footer. */
-export default function StepPlayer({ cards, renderReading, onExit, onComplete, isDark = false, pageId }: Props) {
+export default function StepPlayer({ cards, renderReading, onExit, onComplete, isDark = false, pageId, courseTitle, lessonTitle }: Props) {
   const [index, setIndex] = useState(0)
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, cards.length)), [cards.length])
   const stage = useRef<HTMLDivElement>(null)
@@ -137,10 +144,31 @@ export default function StepPlayer({ cards, renderReading, onExit, onComplete, i
   return (
     <div className="pz-vars sp-player">
       <header className="sp-header">
-        <button type="button" className="sp-icon-btn" onClick={onExit} aria-label="Leave the lesson">
+        <button type="button" className="sp-icon-btn" onClick={onExit} aria-label="Leave the lesson. Your progress is saved">
           <X aria-hidden />
         </button>
+        {(courseTitle || lessonTitle) && (
+          <p className="sp-crumbs">
+            {courseTitle && <span className="sp-crumb">{courseTitle}</span>}
+            {courseTitle && lessonTitle && (
+              <span className="sp-crumb-sep" aria-hidden>
+                {'\u203A'}
+              </span>
+            )}
+            {lessonTitle && <span className="sp-crumb sp-crumb-now">{lessonTitle}</span>}
+          </p>
+        )}
         <Progress index={Math.min(index, cards.length)} total={cards.length} />
+        <p className="sp-count">
+          {finished ? (
+            'Finished'
+          ) : (
+            <>
+              <span className="sp-count-long">{`Card ${index + 1} of ${cards.length}`}</span>
+              <span className="sp-count-short" aria-hidden>{`${index + 1}/${cards.length}`}</span>
+            </>
+          )}
+        </p>
       </header>
       <div className="sp-stage" ref={stage} tabIndex={-1} aria-label="Lesson card">
         {body}
