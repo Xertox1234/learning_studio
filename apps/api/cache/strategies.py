@@ -12,15 +12,13 @@ Provides decorators and utilities for:
 import functools
 import hashlib
 import json
-from typing import Any, Callable, Optional, Union
-
-from django.core.cache import cache
-from django.conf import settings
-from django.db.models import QuerySet
-from django.http import JsonResponse
-from rest_framework.response import Response
-
 import logging
+from typing import Any, Callable, Optional
+
+from django.conf import settings
+from django.core.cache import cache
+from django.db.models import QuerySet
+from rest_framework.response import Response
 
 logger = logging.getLogger(__name__)
 
@@ -33,8 +31,8 @@ class CacheKeyBuilder:
         key = CacheKeyBuilder.build('courses', 'list', page=1, category='python')
     """
 
-    NAMESPACE = 'api_cache'
-    VERSION = getattr(settings, 'CACHE_VERSION', 1)
+    NAMESPACE = "api_cache"
+    VERSION = getattr(settings, "CACHE_VERSION", 1)
 
     @classmethod
     def build(cls, *parts: Any, **params: Any) -> str:
@@ -57,10 +55,10 @@ class CacheKeyBuilder:
         # Add sorted parameters for consistency
         if params:
             param_str = json.dumps(params, sort_keys=True, default=str)
-            param_hash = hashlib.md5(param_str.encode()).hexdigest()[:8]
+            param_hash = hashlib.md5(param_str.encode(), usedforsecurity=False).hexdigest()[:8]
             key_parts.append(param_hash)
 
-        return ':'.join(key_parts)
+        return ":".join(key_parts)
 
     @classmethod
     def build_user_key(cls, user_id: int, *parts: Any, **params: Any) -> str:
@@ -75,7 +73,7 @@ class CacheKeyBuilder:
         Returns:
             str: User-specific cache key
         """
-        return cls.build('user', user_id, *parts, **params)
+        return cls.build("user", user_id, *parts, **params)
 
     @classmethod
     def pattern(cls, *parts: Any) -> str:
@@ -90,7 +88,7 @@ class CacheKeyBuilder:
         """
         key_parts = [cls.NAMESPACE, str(cls.VERSION)]
         key_parts.extend(str(p) for p in parts)
-        return ':'.join(key_parts) + ':*'
+        return ":".join(key_parts) + ":*"
 
 
 def cache_response(
@@ -114,6 +112,7 @@ def cache_response(
         def course_list(request):
             ...
     """
+
     def decorator(view_func):
         @functools.wraps(view_func)
         def wrapper(request, *args, **kwargs):
@@ -127,8 +126,8 @@ def cache_response(
                 ]
 
                 # Add user ID if requested
-                if vary_on_user and hasattr(request, 'user') and request.user.is_authenticated:
-                    key_parts.append(f'user_{request.user.id}')
+                if vary_on_user and hasattr(request, "user") and request.user.is_authenticated:
+                    key_parts.append(f"user_{request.user.id}")
 
                 # Add query parameters if requested
                 key_params = {}
@@ -154,6 +153,7 @@ def cache_response(
             return response
 
         return wrapper
+
     return decorator
 
 
@@ -173,19 +173,20 @@ def cache_queryset(
         def get_active_courses():
             return Course.objects.filter(is_published=True)
     """
+
     def decorator(func):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
             # Build cache key
             if key:
-                cache_key = CacheKeyBuilder.build('queryset', key)
+                cache_key = CacheKeyBuilder.build("queryset", key)
             else:
                 cache_key = CacheKeyBuilder.build(
-                    'queryset',
+                    "queryset",
                     func.__module__,
                     func.__name__,
                     *args,
-                    **{k: v for k, v in kwargs.items() if isinstance(v, (str, int, float, bool))}
+                    **{k: v for k, v in kwargs.items() if isinstance(v, (str, int, float, bool))},
                 )
 
             # Try to get from cache
@@ -208,6 +209,7 @@ def cache_queryset(
             return result
 
         return wrapper
+
     return decorator
 
 
@@ -228,6 +230,7 @@ def cache_method(
             def get_course_statistics(self, course_id):
                 ...
     """
+
     def decorator(method):
         @functools.wraps(method)
         def wrapper(self, *args, **kwargs):
@@ -239,12 +242,12 @@ def cache_method(
             ]
 
             # Add instance ID if requested
-            if vary_on_self and hasattr(self, 'id'):
-                key_parts.append(f'instance_{self.id}')
+            if vary_on_self and hasattr(self, "id"):
+                key_parts.append(f"instance_{self.id}")
 
             key_params = {
-                'args': args,
-                'kwargs': kwargs,
+                "args": args,
+                "kwargs": kwargs,
             }
 
             cache_key = CacheKeyBuilder.build(*key_parts, **key_params)
@@ -262,6 +265,7 @@ def cache_method(
             return result
 
         return wrapper
+
     return decorator
 
 
@@ -281,21 +285,23 @@ def invalidate_cache(*patterns: str):
     """
     try:
         # Check if cache backend has _cache attribute (django-redis)
-        if not hasattr(cache, '_cache'):
+        if not hasattr(cache, "_cache"):
             # For other cache backends or tests, just skip pattern deletion
-            logger.debug("Cache backend doesn't support _cache attribute, skipping pattern deletion")
+            logger.debug(
+                "Cache backend doesn't support _cache attribute, skipping pattern deletion"
+            )
             return
 
         cache_backend = cache._cache
 
         # For Redis cache, use delete_pattern
-        if hasattr(cache_backend, 'delete_pattern'):
+        if hasattr(cache_backend, "delete_pattern"):
             for pattern in patterns:
                 deleted = cache_backend.delete_pattern(pattern)
                 logger.info(f"Invalidated {deleted} cache keys matching: {pattern}")
         else:
             # For other backends, clear all (less efficient)
-            logger.warning(f"Cache backend doesn't support pattern deletion, clearing all")
+            logger.warning("Cache backend doesn't support pattern deletion, clearing all")
             cache.clear()
     except Exception as e:
         logger.error(f"Error invalidating cache: {e}")
@@ -316,7 +322,7 @@ def invalidate_user_cache(user_id: int, *parts: Any):
         # Invalidate specific user caches
         invalidate_user_cache(user_id, 'progress')
     """
-    pattern = CacheKeyBuilder.build_user_key(user_id, *parts, **{}) + '*'
+    pattern = CacheKeyBuilder.build_user_key(user_id, *parts, **{}) + "*"
     invalidate_cache(pattern)
 
 
@@ -342,9 +348,10 @@ def invalidate_model_cache(model_name: str, *parts: Any):
 # Predefined timeout constants
 class CacheTimeout:
     """Predefined cache timeout constants."""
-    VERY_SHORT = 30      # 30 seconds - highly dynamic data
-    SHORT = 60           # 1 minute - dynamic data
-    MEDIUM = 300         # 5 minutes - semi-dynamic data
-    LONG = 900           # 15 minutes - semi-static data
-    VERY_LONG = 3600     # 1 hour - static data
-    DAY = 86400          # 24 hours - very static data
+
+    VERY_SHORT = 30  # 30 seconds - highly dynamic data
+    SHORT = 60  # 1 minute - dynamic data
+    MEDIUM = 300  # 5 minutes - semi-dynamic data
+    LONG = 900  # 15 minutes - semi-static data
+    VERY_LONG = 3600  # 1 hour - static data
+    DAY = 86400  # 24 hours - very static data

@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { sanitizeHTML } from '../utils/sanitize'
-import FillInBlankExercise from '../components/code-editor/FillInBlankExercise'
+import FillBlankPuzzle from '../components/code-editor/FillBlankPuzzle'
 import MultipleChoiceQuiz from '../components/code-editor/MultipleChoiceQuiz'
 import EditableCodePlayground from '../components/code-editor/EditableCodePlayground'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
@@ -139,7 +139,7 @@ const WagtailExercisePage = () => {
     switch (exercise.exercise_type) {
       case 'fill_blank':
         body = (
-          <FillInBlankExercise
+          <FillBlankPuzzle
             exerciseData={exercise}
             onSubmit={handleExerciseSubmit}
             onValidate={handleValidation}

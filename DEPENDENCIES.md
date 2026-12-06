@@ -61,14 +61,13 @@ python3 -c "import magic; print(magic.from_file('/etc/hosts', mime=True))"
 
 If you get `ImportError: failed to find libmagic`, the system library is not installed or not in the library path.
 
-#### Graceful Degradation
+#### libmagic is required
 
-If libmagic is not installed, the application will still function but with reduced security:
-- ✅ Extension validation still active (whitelist-based)
-- ✅ Content validation via Pillow still active
-- ❌ MIME type validation disabled (graceful fallback)
+Without libmagic the file type of an upload cannot be checked, so:
+- `manage.py check` (and so `runserver`, `migrate` and `test`) fails with `security.E003`.
+- Every image upload is refused with a 400, and so is an admin save of a row that already holds an image.
 
-**Production deployment:** libmagic installation is **strongly recommended** for defense-in-depth security.
+Both Dockerfiles install `libmagic1`.
 
 ## Python Dependencies
 

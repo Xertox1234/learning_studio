@@ -7,7 +7,7 @@ description: Write a new exercise, puzzle or quiz for a course and create it as 
 
 An exercise is a Wagtail page. You write it as a small JSON spec, check the spec, then create the page with the script next to this file. The script only ever adds one page; it never edits or deletes.
 
-Do not create exercises with the management commands in `apps/blog/management/commands/`. They are old seed scripts, and two of them delete content: `create_multistep_exercises` deletes every `ExercisePage`, and `create_sample_exercises --delete` deletes every exercise whose title starts with "Sample".
+Do not create exercises with the management commands in `apps/blog/management/commands/`. They are old seed scripts, and one of them deletes content: `create_sample_exercises --delete` deletes every exercise whose title starts with "Sample".
 
 ## Which page type
 
@@ -60,7 +60,7 @@ Rules the page imposes:
 
 - **Blanks** are `{{BLANK_1}}`, `{{BLANK_2}}`, numbered from 1 without gaps. `solutions` has exactly one key per blank, and every value is a string: `"10"`, not `10`.
 - **Answers are matched exactly**, after trimming spaces, and case matters. `Print` is wrong when the solution is `print`. Any other answer that should count goes in `alternative_solutions`, for example `{"2": ["'Ada'"]}` beside a solution of `"Ada"` in double quotes.
-- **One exception:** when a solution is a quoted capitalised word (`"Ada"`) or a quoted identifier (`'name'`), the page accepts any quoted string at all. That suits "type any name" blanks. If only one string is right, make the blank something else, such as the function name, or use a multi-word string, which is matched exactly.
+- **No wildcard strings.** A quoted solution such as `"Ada"` accepts only that string, so `'Ada'` is wrong unless it is listed as an alternative; the checker notes every quoted solution whose other quote style is missing. A "type any name" blank can't be written: make the blank something else, such as the function name.
 - **Hints** have `level` 1, 2, 3 in order. The first hint opens by itself once the learner has spent `triggerTime` seconds or made `triggerAttempts` wrong checks, whichever comes first; later hints wait for a click. `triggerAttempts` must be at least 1, because 0 opens the hint the moment the page loads (the example in the model's help text gets this wrong).
 - **Answers are not secret.** The API sends `solutions` to the browser, where the checking happens. Do not put anything in an exercise that a learner must not be able to read.
 - **Slugs** must differ from every other exercise on the site, not only from siblings: the API finds an exercise by slug alone.
@@ -101,7 +101,7 @@ Optional at the top level: `total_points` (default: the sum of the steps), `requ
 
 - Steps are numbered in the order you write them.
 - A `code` step has optional starter code in `template` and nothing to check. Without a template it is a reading step.
-- A `fill_blank` step follows the blank and answer rules above, with one limit: no alternative answers, because the step API does not return them, so the script refuses them.
+- A `fill_blank` step follows the blank and answer rules above, `alternative_solutions` included.
 - Any step can carry `progressive_hints` in the same shape as above. With them, the plain `hint` string is not shown; without them, `hint` is shown as plain text (as a single-level hint on a `fill_blank` or quiz step, under the code on a `code` step).
 - A `multiple_choice` or `quiz` step takes `quiz.questions`. `correct` is the position of the right option, counting from 0. This is not the `correct_answer` shape that `create_sample_exercises.py` writes into `question_data`.
 

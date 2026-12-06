@@ -207,7 +207,8 @@ python manage.py benchmark --verbose
 python manage.py makemigrations
 python manage.py migrate
 
-# Create test data
+# Create test data (these need a superuser: they do not create one)
+python manage.py createsuperuser
 python manage.py create_sample_wagtail_content
 python manage.py create_interactive_python_course
 python manage.py create_step_based_exercise
