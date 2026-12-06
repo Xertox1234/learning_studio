@@ -4,6 +4,7 @@ from django.utils import timezone
 from django.db import models
 from datetime import datetime, timedelta
 import json
+from typing import Any
 
 
 @login_required
@@ -59,7 +60,7 @@ def dashboard_view(request):
     ]
     
     # Recommended courses (mock data)
-    recommended_courses = []
+    recommended_courses: list[Any] = []
     
     # Streak calendar (mock data)
     streak_calendar = []

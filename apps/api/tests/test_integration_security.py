@@ -8,6 +8,7 @@ Ensures security fixes remain in place across the codebase:
 - CSRF protection
 """
 
+from typing import Any
 import os
 import re
 from django.test import TestCase
@@ -170,7 +171,7 @@ class SecurityRegressionTest(TestCase):
         import inspect
 
         # Get all code execution view functions and classes
-        code_exec_items = [
+        code_exec_items: list[Any] = [
             code_execution.execute_code,
             code_execution.submit_exercise_code,
             code_execution.CodeExecutionView,
@@ -344,7 +345,7 @@ class SecurityRegressionTest(TestCase):
                             ]
 
                             self.assertIn(on_delete, valid_options,
-                                f"{model_name}.{field.name} uses {on_delete.__name__} "
+                                f"{model_name}.{field.name} uses {getattr(on_delete, '__name__', on_delete)} "
                                 f"(should use CASCADE or SET_NULL with soft delete)")
 
             except LookupError:

@@ -310,7 +310,7 @@ class LearningContentAI:
         
         return self._safe_ai_call(_call)
 
-    def contextual_chat_response(self, user_message: str, exercise_context: dict = None, student_code: str = "", conversation_history: list = None) -> str:
+    def contextual_chat_response(self, user_message: str, exercise_context: Optional[dict] = None, student_code: str = "", conversation_history: Optional[list] = None) -> str:
         """Generate contextual AI chat responses for the floating assistant."""
         def _call():
             backend = self._get_backend()
@@ -383,7 +383,7 @@ Make it engaging and show the practical value of learning this concept."""
         
         return self._safe_ai_call(_call)
 
-    def analyze_student_struggle(self, exercise_data: dict, time_spent: int, wrong_attempts: int, code_attempts: list = None) -> str:
+    def analyze_student_struggle(self, exercise_data: dict, time_spent: int, wrong_attempts: int, code_attempts: Optional[list] = None) -> str:
         """Analyze student struggle patterns and provide targeted assistance."""
         def _call():
             backend = self._get_backend()

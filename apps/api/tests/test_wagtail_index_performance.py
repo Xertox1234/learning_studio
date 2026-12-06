@@ -5,6 +5,7 @@ These tests verify that database indexes are being used for common query pattern
 on CoursePage, ExercisePage, and StepBasedExercisePage models.
 """
 
+from typing import Any
 from django.test import TestCase
 from django.db import connection
 from apps.blog.models import (
@@ -19,6 +20,9 @@ from apps.users.models import User
 
 class WagtailIndexPerformanceTest(TestCase):
     """Test that indexes are created and used efficiently for Wagtail queries."""
+
+    instructor: Any
+    skill_level: Any
 
     @classmethod
     def setUpTestData(cls):

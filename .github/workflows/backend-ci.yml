@@ -78,13 +78,14 @@ jobs:
       - name: Check for missing migrations
         run: python manage.py makemigrations --check --dry-run
 
+      - name: Type-check with mypy
+        run: python -m mypy apps/ --config-file=mypy.ini
+
       - name: Run the test suite
         # Baseline when this was added: 286 tests, 1 skipped.
         run: python manage.py test --noinput
 
       # Not run here yet:
-      # - mypy: 541 errors when this was added. Add
-      #   `python -m mypy apps/ --config-file=mypy.ini` once it is clean.
       # - Python lint: black, isort, flake8 and bandit are configured in
       #   .pre-commit-config.yaml but have never been run over the tree.
       # - A check that the requirements locks match their .in files:

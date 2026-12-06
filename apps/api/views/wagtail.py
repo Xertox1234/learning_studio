@@ -15,6 +15,7 @@ from rest_framework.response import Response
 
 from apps.api.content_serializers.streamfield import serialize_streamfield
 from apps.api.utils import serialize_tags, get_featured_image_url
+from apps.api.utils.users import signed_in_user
 
 logger = logging.getLogger(__name__)
 
@@ -968,11 +969,12 @@ def _page_quiz(stored: Any, slug: str = '') -> list[dict[str, Any]]:
             )
         )
         correct = None
-        if usable:
+        # `usable` already says options is a list; repeated for the type checker.
+        if usable and isinstance(options, list):
             correct = _answer_position(entry.get('correct'), len(options))
             if correct is None:
                 correct = _answer_position(entry.get('correct_answer'), len(options))
-        if correct is None:
+        if correct is None or not isinstance(options, list):
             logger.warning('Quiz exercise %r: question %d cannot be asked and is left out', slug, position)
             continue
         explanation = entry.get('explanation')
@@ -1344,7 +1346,7 @@ def wagtail_course_enroll(request: Request, course_slug: str) -> Response:
 
         # Check if already enrolled
         enrollment, created = WagtailCourseEnrollment.objects.get_or_create(
-            user=request.user,
+            user=signed_in_user(request),
             course=course
         )
 
@@ -1387,7 +1389,7 @@ def wagtail_course_unenroll(request: Request, course_slug: str) -> Response:
         course = get_object_or_404(CoursePage.objects.live().public(), slug=course_slug)
 
         enrollment = WagtailCourseEnrollment.objects.filter(
-            user=request.user,
+            user=signed_in_user(request),
             course=course
         ).first()
 
@@ -1421,7 +1423,7 @@ def wagtail_course_enrollment_status(request: Request, course_slug: str) -> Resp
         course = get_object_or_404(CoursePage.objects.live().public(), slug=course_slug)
 
         enrollment = WagtailCourseEnrollment.objects.filter(
-            user=request.user,
+            user=signed_in_user(request),
             course=course
         ).first()
 

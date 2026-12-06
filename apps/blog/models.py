@@ -467,7 +467,7 @@ class TutorialPage(Page):
 # ============================================================================
 
 @register_snippet
-class SkillLevel(models.Model):
+class SkillLevel(models.Model):  # type: ignore[django-manager-missing]  # CoursePage is an untyped Wagtail page
     """
     Skill levels for courses and lessons.
     """
@@ -762,7 +762,7 @@ class CoursePage(Page):
     def save(self, *args, **kwargs):
         # Auto-generate search description from short description if not provided
         # Note: Using Wagtail's built-in search_description field
-        if not self.search_description and self.short_description:
+        if not self.search_description and self.short_description:  # type: ignore[has-type]  # a Wagtail Page field
             self.search_description = self.short_description[:300]
         
         super().save(*args, **kwargs)

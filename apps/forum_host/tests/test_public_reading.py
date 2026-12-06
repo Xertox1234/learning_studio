@@ -97,7 +97,7 @@ class PublicReadingTestCase(TestCase):
         self.member_client = APIClient()
         self.member_client.force_authenticate(self.member)
 
-    def get(self, client: APIClient, path: str) -> Response:
+    def get(self, client: APIClient, path: str) -> Any:
         return client.get(f"{API}{path}")
 
 
@@ -287,12 +287,12 @@ class GuestReadingWiringTests(TestCase):
         """They are opened with a read-only permission; a write handler on one
         of them would need its own look."""
         for pattern in api_urls.urlpatterns:
-            view_class = pattern.callback.view_class
+            view_class = getattr(pattern.callback, "view_class")
             if view_class.__name__ in api_urls.GUEST_READABLE_VIEWS:
                 with self.subTest(view=view_class.__name__):
                     names = [
                         klass.__name__
-                        for klass in pattern.callback.view_initkwargs[
+                        for klass in getattr(pattern.callback, "view_initkwargs")[
                             "permission_classes"
                         ]
                     ]
@@ -304,7 +304,7 @@ class GuestReadingWiringTests(TestCase):
                         )
 
     def test_project_default_permission_is_unchanged(self) -> None:
-        names = [klass.__name__ for klass in api_settings.DEFAULT_PERMISSION_CLASSES]
+        names = [getattr(klass, "__name__") for klass in api_settings.DEFAULT_PERMISSION_CLASSES]
         self.assertEqual(names, ["IsAuthenticated"])
 
     def test_every_route_keeps_its_name_and_namespace(self) -> None:

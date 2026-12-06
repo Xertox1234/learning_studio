@@ -35,7 +35,7 @@ class CookieAuthenticationTests(TestCase):
 
     def setUp(self):
         """Set up test client and test user."""
-        self.client = APIClient()
+        self.client: APIClient = APIClient()
         self.email = 'test@example.com'
         self.password = 'testpass123'
         self.username = 'testuser'
@@ -162,7 +162,7 @@ class CookieAuthenticationTests(TestCase):
         self.assertEqual(login_response.status_code, status.HTTP_200_OK)
 
         # Extract cookies from login response
-        access_token = login_response.cookies.get('access_token').value
+        access_token = login_response.cookies['access_token'].value
 
         # Make authenticated request (cookies sent automatically by test client)
         user_response = self.client.get(
@@ -227,7 +227,7 @@ class CookieAuthenticationTests(TestCase):
             'password': self.password,
         })
 
-        access_token = login_response.cookies.get('access_token').value
+        access_token = login_response.cookies['access_token'].value
 
         # Logout
         logout_response = self.client.post(
@@ -257,7 +257,7 @@ class CookieAuthenticationTests(TestCase):
             'password': self.password,
         })
 
-        refresh_token = login_response.cookies.get('refresh_token').value
+        refresh_token = login_response.cookies['refresh_token'].value
 
         # Refresh token (send refresh token in cookie)
         refresh_response = self.client.post(
@@ -327,7 +327,7 @@ class CookieAuthenticationIntegrationTests(TestCase):
 
     def setUp(self):
         """Set up test client and test user."""
-        self.client = APIClient()
+        self.client: APIClient = APIClient()
         self.email = 'test@example.com'
         self.password = 'testpass123'
 
@@ -354,7 +354,7 @@ class CookieAuthenticationIntegrationTests(TestCase):
         })
 
         self.assertEqual(login_response.status_code, status.HTTP_200_OK)
-        access_token = login_response.cookies.get('access_token').value
+        access_token = login_response.cookies['access_token'].value
 
         # Step 2: Make authenticated request
         user_response = self.client.get(
@@ -393,7 +393,7 @@ class CookieAuthenticationIntegrationTests(TestCase):
         }, format='json')  # the register view reads a JSON body
 
         self.assertEqual(register_response.status_code, status.HTTP_200_OK)
-        access_token = register_response.cookies.get('access_token').value
+        access_token = register_response.cookies['access_token'].value
 
         # Immediately access protected endpoint
         user_response = self.client.get(

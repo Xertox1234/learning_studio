@@ -53,7 +53,7 @@ class ExerciseHintTests(TestCase):
         self.learner = User.objects.create_user(
             username='learner', email='learner@example.com', password='testpass123'
         )
-        self.client = APIClient()
+        self.client: APIClient = APIClient()
         self.client.force_authenticate(self.learner)
 
     def hint_paths(self) -> tuple[str, ...]:
@@ -69,7 +69,8 @@ class ExerciseHintTests(TestCase):
         )
 
     def read_hint(self) -> dict[str, Any]:
-        return self.client.get(f'/api/v1/hints/{self.hint.pk}/').json()
+        data: dict[str, Any] = self.client.get(f'/api/v1/hints/{self.hint.pk}/').json()
+        return data
 
     def assert_locked(self) -> None:
         for path in self.hint_paths():
@@ -244,7 +245,7 @@ class SubmissionProgressTests(TestCase):
         self.learner = User.objects.create_user(
             username='learner', email='learner@example.com', password='testpass123'
         )
-        self.client = APIClient()
+        self.client: APIClient = APIClient()
         self.client.force_authenticate(self.learner)
 
     def submit(self, *passed: bool, code: str = 'x = 1') -> Any:

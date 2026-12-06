@@ -3,12 +3,12 @@ Learning management ViewSets for courses, lessons, and progress tracking.
 """
 
 from typing import Any, Optional
-from django.db.models import Q, Count, Exists, OuterRef, Prefetch, QuerySet
+from django.db.models import BooleanField, Q, Count, Exists, OuterRef, Prefetch, QuerySet, Value
 from rest_framework import viewsets, status, permissions
 from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.serializers import Serializer
+from rest_framework.serializers import BaseSerializer
 
 from apps.learning.models import (
     Category, Course, Lesson, CourseEnrollment,
@@ -21,6 +21,7 @@ from ..serializers import (
     ExerciseSerializer
 )
 from ..permissions import IsOwnerOrReadOnly, IsInstructorOrReadOnly, IsOwnerOrAdmin
+from ..utils.users import signed_in_user
 
 
 def categories_with_counts() -> QuerySet[Category]:
@@ -64,11 +65,16 @@ class CourseViewSet(viewsets.ModelViewSet):
         """
         user = self.request.user
 
-        # Subquery to check if user is enrolled
-        user_enrollment = CourseEnrollment.objects.filter(
-            course=OuterRef('pk'),
-            user=user
-        )
+        # Whether the current user is enrolled. A logged-out visitor never is,
+        # and an AnonymousUser in a query filter raises TypeError.
+        user_enrolled: Exists | Value
+        if user.is_authenticated:
+            user_enrolled = Exists(CourseEnrollment.objects.filter(
+                course=OuterRef('pk'),
+                user=user,
+            ))
+        else:
+            user_enrolled = Value(False, output_field=BooleanField())
 
         queryset = Course.objects.filter(
             is_published=True
@@ -84,7 +90,7 @@ class CourseViewSet(viewsets.ModelViewSet):
             enrollment_count=Count('enrollments', distinct=True),
 
             # Check if current user is enrolled
-            user_enrolled=Exists(user_enrollment)
+            user_enrolled=user_enrolled
         )
 
         # Filter by category
@@ -108,7 +114,7 @@ class CourseViewSet(viewsets.ModelViewSet):
 
         return queryset
 
-    def perform_create(self, serializer: Serializer) -> None:
+    def perform_create(self, serializer: BaseSerializer[Any]) -> None:
         serializer.save(instructor=self.request.user)
     
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
@@ -116,7 +122,7 @@ class CourseViewSet(viewsets.ModelViewSet):
         """Enroll user in course."""
         course: Course = self.get_object()
         enrollment, created = CourseEnrollment.objects.get_or_create(
-            user=request.user,
+            user=signed_in_user(request),
             course=course
         )
         if created:
@@ -128,7 +134,7 @@ class CourseViewSet(viewsets.ModelViewSet):
         """Unenroll user from course."""
         course: Course = self.get_object()
         try:
-            enrollment: CourseEnrollment = CourseEnrollment.objects.get(user=request.user, course=course)
+            enrollment: CourseEnrollment = CourseEnrollment.objects.get(user=signed_in_user(request), course=course)
             enrollment.delete()
             return Response({'message': 'Unenrolled successfully'}, status=status.HTTP_204_NO_CONTENT)
         except CourseEnrollment.DoesNotExist:
@@ -158,7 +164,7 @@ class LessonViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsInstructorOrReadOnly]
 
     def get_queryset(self) -> QuerySet[Lesson]:
-        queryset = super().get_queryset()
+        queryset: QuerySet[Lesson] = super().get_queryset()
         user = self.request.user
 
         # Filter by course
@@ -193,7 +199,7 @@ class LessonViewSet(viewsets.ModelViewSet):
         """Mark lesson as started."""
         lesson: Lesson = self.get_object()
         progress, created = UserProgress.objects.get_or_create(
-            user=request.user,
+            user=signed_in_user(request),
             lesson=lesson
         )
         progress.mark_started()
@@ -204,7 +210,7 @@ class LessonViewSet(viewsets.ModelViewSet):
         """Mark lesson as completed."""
         lesson: Lesson = self.get_object()
         progress, created = UserProgress.objects.get_or_create(
-            user=request.user,
+            user=signed_in_user(request),
             lesson=lesson
         )
         progress.mark_completed()
@@ -226,7 +232,7 @@ class CourseEnrollmentViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self) -> QuerySet[CourseEnrollment]:
         return CourseEnrollment.objects.filter(
-            user=self.request.user
+            user=signed_in_user(self.request)
         ).select_related('course', 'course__instructor')
 
 
@@ -237,10 +243,10 @@ class UserProgressViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self) -> QuerySet[UserProgress]:
         return UserProgress.objects.filter(
-            user=self.request.user
+            user=signed_in_user(self.request)
         ).select_related('lesson', 'lesson__course')
 
-    def perform_create(self, serializer: Serializer) -> None:
+    def perform_create(self, serializer: BaseSerializer[Any]) -> None:
         serializer.save(user=self.request.user)
 
 
@@ -275,7 +281,7 @@ class CourseReviewViewSet(viewsets.ModelViewSet):
 
         Security: Prevents IDOR attacks by filtering at queryset level.
         """
-        user = self.request.user
+        user = signed_in_user(self.request)
 
         if user.is_staff or user.is_superuser:
             # Staff can see all reviews
@@ -284,7 +290,7 @@ class CourseReviewViewSet(viewsets.ModelViewSet):
         # Regular users can only see their own reviews
         return CourseReview.objects.filter(user=user)
 
-    def perform_create(self, serializer: Serializer) -> None:
+    def perform_create(self, serializer: BaseSerializer[Any]) -> None:
         """
         Force ownership to authenticated user.
 

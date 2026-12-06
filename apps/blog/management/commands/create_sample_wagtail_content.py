@@ -2,6 +2,8 @@
 Management command to create sample Wagtail content for blog and learning.
 """
 
+from typing import Any
+
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
 from django.utils.text import slugify
@@ -83,7 +85,7 @@ class Command(BaseCommand):
 
     def create_skill_levels(self):
         """Create skill levels."""
-        levels = [
+        levels: list[dict[str, Any]] = [
             {'name': 'Beginner', 'slug': 'beginner', 'order': 1, 'color': '#28a745'},
             {'name': 'Intermediate', 'slug': 'intermediate', 'order': 2, 'color': '#ffc107'},
             {'name': 'Advanced', 'slug': 'advanced', 'order': 3, 'color': '#dc3545'},
@@ -233,7 +235,7 @@ class Command(BaseCommand):
         """Create sample blog posts."""
         categories = BlogCategory.objects.all()
         
-        blog_posts = [
+        blog_posts: list[dict[str, Any]] = [
             {
                 'title': 'Getting Started with Python: A Beginner\'s Guide',
                 'slug': 'getting-started-python-beginners-guide',
@@ -448,7 +450,7 @@ class Command(BaseCommand):
         objectives = LearningObjective.objects.all()
         categories = BlogCategory.objects.all()
         
-        courses = [
+        courses: list[dict[str, Any]] = [
             {
                 'title': 'Python Fundamentals',
                 'slug': 'python-fundamentals',

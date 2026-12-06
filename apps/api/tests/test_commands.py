@@ -183,7 +183,7 @@ class BenchmarkCommandTests(TestCase):
         mock_client.get.return_value = mock_response
 
         command = Command()
-        command.stdout = io.StringIO()
+        command.stdout = io.StringIO()  # type: ignore[assignment]
 
         with patch('apps.api.management.commands.benchmark.connection') as mock_conn, \
              patch('apps.api.management.commands.benchmark.reset_queries'):
@@ -209,7 +209,7 @@ class BenchmarkCommandTests(TestCase):
 
         command = Command()
         out = io.StringIO()
-        command.stdout = out
+        command.stdout = out  # type: ignore[assignment]
 
         results = [
             {
@@ -252,7 +252,7 @@ class BenchmarkCommandTests(TestCase):
 
         command = Command()
         out = io.StringIO()
-        command.stdout = out
+        command.stdout = out  # type: ignore[assignment]
 
         # Results with excellent performance
         results = [
@@ -279,7 +279,7 @@ class BenchmarkCommandTests(TestCase):
 
         command = Command()
         out = io.StringIO()
-        command.stdout = out
+        command.stdout = out  # type: ignore[assignment]
 
         # Results with poor performance
         results = [

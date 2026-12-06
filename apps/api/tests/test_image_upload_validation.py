@@ -38,7 +38,7 @@ class ImageUploadTestCase(TestCase):
 
     def setUp(self):
         """Set up test client and create test user."""
-        self.client = APIClient()
+        self.client: APIClient = APIClient()
         self.user = User.objects.create_user(
             username='testuser',
             email='test@example.com',
@@ -305,7 +305,7 @@ class AchievementIconUploadTests(ImageUploadTestCase):
         )
 
         self.assertIsNotNone(achievement.icon)
-        self.assertTrue(achievement.icon.name.endswith('.png'))
+        self.assertTrue((achievement.icon.name or '').endswith('.png'))
 
     def test_reject_oversized_achievement_icon(self):
         """Test rejection of achievement icon >5MB."""
@@ -530,7 +530,7 @@ class UnauthenticatedUploadTests(TestCase):
 
     def setUp(self):
         """Set up test client without authentication."""
-        self.client = APIClient()
+        self.client: APIClient = APIClient()
 
     def test_unauthenticated_avatar_upload_rejected(self):
         """Test unauthenticated users cannot upload avatars."""

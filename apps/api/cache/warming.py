@@ -6,7 +6,7 @@ initial request performance.
 """
 
 import logging
-from typing import List, Callable
+from typing import Any, List, Callable
 from django.core.cache import cache
 from django.contrib.auth import get_user_model
 
@@ -41,7 +41,7 @@ class CacheWarmer:
         Returns:
             dict: Statistics about cache warming
         """
-        stats = {
+        stats: dict[str, Any] = {
             'total': len(self.tasks),
             'succeeded': 0,
             'failed': 0,
@@ -144,7 +144,7 @@ class CacheWarmer:
             logger.error(f"User {user_id} not found")
             return {'error': 'User not found'}
 
-        stats = {
+        stats: dict[str, Any] = {
             'user_id': user_id,
             'tasks': [],
         }

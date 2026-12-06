@@ -6,6 +6,7 @@ This file contains settings common to all environments.
 import os
 import logging
 from pathlib import Path
+from typing import Any
 from decouple import config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -400,7 +401,7 @@ WAGTAIL_SITE_NAME = 'Python Learning Studio'
 WAGTAILADMIN_BASE_URL = config('WAGTAILADMIN_BASE_URL', default='http://localhost:8000')
 
 # Logging Configuration
-LOGGING = {
+LOGGING: dict[str, Any] = {
     'version': 1,
     'disable_existing_loggers': False,
     'formatters': {
@@ -478,7 +479,7 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 # Cache Configuration (will be overridden in environment-specific settings)
-CACHES = {
+CACHES: dict[str, dict[str, Any]] = {
     'default': {
         'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
     }

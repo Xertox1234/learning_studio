@@ -57,7 +57,7 @@ class DjangoExerciseAnswerTests(TestCase):
             exercise=self.exercise, name='grading', input_data='add(271000, 828)',
             expected_output=GRADING_ANSWER, order=5,
         )
-        self.client = APIClient()
+        self.client: APIClient = APIClient()
 
     def test_exercise_serializer_has_no_answer_fields(self) -> None:
         fields = ExerciseSerializer().fields
@@ -67,7 +67,7 @@ class DjangoExerciseAnswerTests(TestCase):
     def test_serializers_that_nest_an_exercise_have_no_solution_field(self) -> None:
         for serializer in (SubmissionSerializer, StudentProgressSerializer):
             with self.subTest(serializer=serializer.__name__):
-                self.assertNotIn('solution_code', serializer().fields['exercise'].fields)
+                self.assertNotIn('solution_code', serializer().fields['exercise'].fields)  # type: ignore[attr-defined]
 
     def test_exercise_serializer_lists_only_cases_shown_to_learners(self) -> None:
         cases = ExerciseSerializer().get_test_cases(self.exercise)
@@ -119,7 +119,7 @@ class WagtailExerciseAnswerTests(TestCase):
             ],
             live=True,
         ))
-        self.client = APIClient()
+        self.client: APIClient = APIClient()
 
     def assert_no_answers(self, path: str) -> None:
         response = self.client.get(path)

@@ -5,7 +5,7 @@ Unified code execution service for handling all code execution logic.
 import logging
 from typing import Dict, List, Any, Optional
 from django.conf import settings
-from django.core.checks import register, Warning, Error
+from django.core.checks import CheckMessage, register, Warning, Error
 
 from apps.learning.docker_executor import get_code_executor
 from apps.learning.exercise_models import PASSING_SCORE
@@ -21,7 +21,7 @@ def check_docker_availability(app_configs, **kwargs):
     This is a security-critical check added to prevent deployment without
     the required Docker infrastructure (CVE-2024-EXEC-001).
     """
-    errors = []
+    errors: list[CheckMessage] = []
 
     # Check if Docker requirement is enabled
     require_docker = getattr(settings, 'CODE_EXECUTION_REQUIRE_DOCKER', True)

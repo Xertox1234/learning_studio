@@ -409,7 +409,7 @@ class SoftDeleteIndexPerformanceTests(TestCase):
             u = User.objects.all_with_deleted().get(pk=user.pk)
             u.deleted_at = base_time - timedelta(days=i)
             # Save directly without soft delete to preserve deleted_at
-            super(User, u).save()
+            super(User, u).save()  # type: ignore[misc]  # skips User.save on purpose
 
         # Query for recently deleted users
         cutoff = base_time - timedelta(days=2)

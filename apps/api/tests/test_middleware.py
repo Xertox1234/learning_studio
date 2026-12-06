@@ -4,6 +4,7 @@ Tests query logging and performance tracking middleware.
 """
 
 import time
+from typing import Any
 from unittest.mock import Mock, patch, MagicMock
 from django.test import TestCase, RequestFactory, override_settings
 from django.http import HttpResponse
@@ -27,7 +28,7 @@ class QueryLoggingMiddlewareTests(TestCase):
     @patch('apps.api.middleware.query_logger.reset_queries')
     def test_process_request_resets_queries(self, mock_reset):
         """Test that process_request resets queries when enabled."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
 
         self.middleware.process_request(request)
 
@@ -39,7 +40,7 @@ class QueryLoggingMiddlewareTests(TestCase):
     @patch('apps.api.middleware.query_logger.reset_queries')
     def test_process_request_skips_when_debug_false(self, mock_reset):
         """Test that process_request skips when DEBUG=False."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
 
         self.middleware.process_request(request)
 
@@ -51,7 +52,7 @@ class QueryLoggingMiddlewareTests(TestCase):
     @patch('apps.api.middleware.query_logger.reset_queries')
     def test_process_request_skips_when_logging_disabled(self, mock_reset):
         """Test that process_request skips when logging disabled."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
 
         self.middleware.process_request(request)
 
@@ -62,7 +63,7 @@ class QueryLoggingMiddlewareTests(TestCase):
     @patch('apps.api.middleware.query_logger.logger')
     def test_process_response_logs_queries(self, mock_logger, mock_connection):
         """Test that process_response logs query information."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         request._query_start_time = time.time() - 0.1  # 100ms ago
         response = HttpResponse()
 
@@ -85,7 +86,7 @@ class QueryLoggingMiddlewareTests(TestCase):
     @patch('apps.api.middleware.query_logger.logger')
     def test_process_response_detects_slow_queries(self, mock_logger, mock_connection):
         """Test that slow queries are detected and logged."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         request._query_start_time = time.time()
         response = HttpResponse()
 
@@ -105,7 +106,7 @@ class QueryLoggingMiddlewareTests(TestCase):
     @patch('apps.api.middleware.query_logger.logger')
     def test_process_response_detects_n_plus_1_queries(self, mock_logger, mock_connection):
         """Test that N+1 queries are detected."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         request._query_start_time = time.time()
         response = HttpResponse()
 
@@ -126,7 +127,7 @@ class QueryLoggingMiddlewareTests(TestCase):
     @patch('apps.api.middleware.query_logger.logger')
     def test_process_response_performance_rating_good(self, mock_logger, mock_connection):
         """Test good performance rating."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         request._query_start_time = time.time()
         response = HttpResponse()
 
@@ -146,7 +147,7 @@ class QueryLoggingMiddlewareTests(TestCase):
     @patch('apps.api.middleware.query_logger.logger')
     def test_process_response_performance_rating_warning(self, mock_logger, mock_connection):
         """Test warning performance rating for high query count."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         request._query_start_time = time.time()
         response = HttpResponse()
 
@@ -166,7 +167,7 @@ class QueryLoggingMiddlewareTests(TestCase):
     @patch('apps.api.middleware.query_logger.logger')
     def test_process_response_performance_rating_poor(self, mock_logger, mock_connection):
         """Test poor performance rating for very high query count."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         request._query_start_time = time.time()
         response = HttpResponse()
 
@@ -185,7 +186,7 @@ class QueryLoggingMiddlewareTests(TestCase):
     @patch('apps.api.middleware.query_logger.logger')
     def test_process_response_skips_when_debug_false(self, mock_logger):
         """Test that process_response skips when DEBUG=False."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         response = HttpResponse()
 
         result = self.middleware.process_response(request, response)
@@ -229,7 +230,7 @@ class PerformanceTrackingMiddlewareTests(TestCase):
 
     def test_process_request_sets_start_time(self):
         """Test that process_request sets start time."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
 
         self.middleware.process_request(request)
 
@@ -238,7 +239,7 @@ class PerformanceTrackingMiddlewareTests(TestCase):
 
     def test_process_request_initializes_cache_tracking(self):
         """Test that process_request initializes cache tracking."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
 
         self.middleware.process_request(request)
 
@@ -251,7 +252,7 @@ class PerformanceTrackingMiddlewareTests(TestCase):
     @patch('apps.api.middleware.performance.connection')
     def test_process_response_adds_performance_headers_in_debug(self, mock_connection):
         """Test that performance headers are added in DEBUG mode."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         request._perf_start_time = time.time() - 0.1  # 100ms ago
         request._cache_hits = 5
         request._cache_misses = 2
@@ -276,7 +277,7 @@ class PerformanceTrackingMiddlewareTests(TestCase):
     @override_settings(DEBUG=False)
     def test_process_response_no_headers_in_production(self):
         """Test that performance headers are not added in production."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         request._perf_start_time = time.time()
         request._cache_hits = 0
         request._cache_misses = 0
@@ -292,7 +293,7 @@ class PerformanceTrackingMiddlewareTests(TestCase):
     @patch('apps.api.middleware.performance.connection')
     def test_process_response_calculates_cache_hit_ratio(self, mock_connection):
         """Test cache hit ratio calculation."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         request._perf_start_time = time.time()
         request._cache_hits = 7
         request._cache_misses = 3
@@ -310,7 +311,7 @@ class PerformanceTrackingMiddlewareTests(TestCase):
     @patch('apps.api.middleware.performance.connection')
     def test_process_response_handles_no_cache_operations(self, mock_connection):
         """Test handling when there are no cache operations."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         request._perf_start_time = time.time()
         request._cache_hits = 0
         request._cache_misses = 0
@@ -328,7 +329,7 @@ class PerformanceTrackingMiddlewareTests(TestCase):
     @patch('apps.api.middleware.performance.connection')
     def test_process_response_logs_slow_requests(self, mock_connection, mock_logger):
         """Test that slow requests are logged."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         request._perf_start_time = time.time() - 1.5  # 1500ms ago (>1s threshold)
         request._cache_hits = 0
         request._cache_misses = 0
@@ -350,7 +351,7 @@ class PerformanceTrackingMiddlewareTests(TestCase):
     @patch('apps.api.middleware.performance.connection')
     def test_process_response_query_time_calculation(self, mock_connection):
         """Test query time calculation."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         request._perf_start_time = time.time()
         request._cache_hits = 0
         request._cache_misses = 0
@@ -372,7 +373,7 @@ class PerformanceTrackingMiddlewareTests(TestCase):
 
     def test_process_response_handles_missing_start_time(self):
         """Test that missing start time is handled gracefully."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         # Deliberately don't set _perf_start_time
         response = HttpResponse()
 
@@ -384,7 +385,7 @@ class PerformanceTrackingMiddlewareTests(TestCase):
     @patch('apps.api.middleware.performance.connection')
     def test_response_time_header_format(self, mock_connection):
         """Test that response time header has correct format."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         request._perf_start_time = time.time() - 0.123  # 123ms ago
         request._cache_hits = 0
         request._cache_misses = 0
@@ -412,7 +413,7 @@ class MiddlewareIntegrationTests(TestCase):
     @override_settings(DEBUG=True, QUERY_LOGGING_ENABLED=True)
     def test_both_middleware_work_together(self):
         """Test that both middleware can work together without conflicts."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         response = HttpResponse()
 
         # Create middleware instances
@@ -432,7 +433,7 @@ class MiddlewareIntegrationTests(TestCase):
     @patch('apps.api.middleware.performance.connection')
     def test_performance_headers_contain_valid_data(self, mock_connection):
         """Test that performance headers contain valid numeric data."""
-        request = self.factory.get('/test/')
+        request: Any = self.factory.get('/test/')
         request._perf_start_time = time.time() - 0.1
         request._cache_hits = 3
         request._cache_misses = 1

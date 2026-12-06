@@ -59,8 +59,8 @@ def course_list_view(request):
     # Add user-specific data to courses if authenticated
     if request.user.is_authenticated:
         for course in page_obj:
-            course.user_enrolled = course.is_user_enrolled(request.user)
-            course.user_progress = course.get_user_progress(request.user)
+            course.user_enrolled = course.is_user_enrolled(request.user)  # type: ignore[attr-defined]  # for the template
+            course.user_progress = course.get_user_progress(request.user)  # type: ignore[attr-defined]  # for the template
     
     context = {
         'courses': page_obj,
@@ -77,8 +77,8 @@ def course_detail_view(request, slug):
     
     # Add user-specific data if authenticated
     if request.user.is_authenticated:
-        course.user_enrolled = course.is_user_enrolled(request.user)
-        course.user_progress = course.get_user_progress(request.user)
+        course.user_enrolled = course.is_user_enrolled(request.user)  # type: ignore[attr-defined]  # for the template
+        course.user_progress = course.get_user_progress(request.user)  # type: ignore[attr-defined]  # for the template
     
     context = {
         'course': course,

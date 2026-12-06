@@ -33,7 +33,7 @@ class UserAdmin(BaseUserAdmin):
     ]
     search_fields = ['username', 'email', 'first_name', 'last_name']
     
-    fieldsets = BaseUserAdmin.fieldsets + (
+    fieldsets = tuple(BaseUserAdmin.fieldsets or ()) + (
         ('Profile Information', {
             'fields': ('bio', 'avatar', 'location', 'website', 'github_username', 'linkedin_url')
         }),

@@ -145,8 +145,8 @@ def sanitize_embed_code(html: Optional[str]) -> str:
     iframes_removed = 0
     for iframe in soup.find_all('iframe'):
         src = iframe.get('src', '')
-        if not src:
-            # No src attribute - remove iframe
+        if not src or not isinstance(src, str):
+            # No usable src attribute - remove iframe
             iframe.decompose()
             iframes_removed += 1
             continue

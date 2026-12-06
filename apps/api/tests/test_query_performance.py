@@ -21,7 +21,7 @@ class QueryPerformanceTests(TestCase):
 
     def setUp(self):
         """Set up test data."""
-        self.client = APIClient()
+        self.client: APIClient = APIClient()
 
         # Create test user
         self.user = User.objects.create_user(

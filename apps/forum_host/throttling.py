@@ -28,9 +28,10 @@ up leaves the others alone.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Optional, cast
 
 from django.core.exceptions import ImproperlyConfigured
+from django.http import HttpRequest
 from django.urls import Resolver404, ResolverMatch, resolve
 from rest_framework.request import Request
 from rest_framework.settings import api_settings
@@ -90,7 +91,7 @@ WRITE_SCOPES: dict[str, str] = {
 }
 
 
-def _forum_match(request: Request) -> Optional[ResolverMatch]:
+def _forum_match(request: Request | HttpRequest) -> Optional[ResolverMatch]:
     """The request's URL match when it is a forum API route, else None."""
     match = getattr(request, "resolver_match", None)
     if match is None:
@@ -101,7 +102,7 @@ def _forum_match(request: Request) -> Optional[ResolverMatch]:
     return match if match.namespace == FORUM_URL_NAMESPACE else None
 
 
-def forum_scope_for(request: Request) -> Optional[str]:
+def forum_scope_for(request: Request | HttpRequest) -> Optional[str]:
     """Return the throttle scope for ``request``, or None for no limit.
 
     None is returned for every request outside the forum API, so the rest of
@@ -137,7 +138,8 @@ class ForumRateThrottle(SimpleRateThrottle):
         if scope is None:
             return True
         # Read at call time so settings overrides (tests) take effect.
-        rate = api_settings.DEFAULT_THROTTLE_RATES.get(scope)
+        # The stubs type a rate as a number; it is a string such as '30/min'.
+        rate = cast('Optional[str]', api_settings.DEFAULT_THROTTLE_RATES.get(scope))
         if rate is None:
             # A missing rate must not mean "unlimited".
             raise ImproperlyConfigured(

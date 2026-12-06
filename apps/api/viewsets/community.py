@@ -2,13 +2,13 @@
 Community features ViewSets for discussions, study groups, and collaboration.
 """
 
-from typing import Optional
+from typing import Any, Optional
 from django.db.models import Q, QuerySet
 from rest_framework import viewsets, status, permissions
 from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.serializers import Serializer
+from rest_framework.serializers import BaseSerializer
 
 from apps.learning.models import (
     Discussion, DiscussionReply, StudyGroup, StudyGroupPost,
@@ -23,6 +23,7 @@ from ..serializers import (
     NotificationSerializer
 )
 from ..permissions import IsOwnerOrReadOnly, IsOwnerOrAdmin
+from ..utils.users import signed_in_user
 from ..mixins import RateLimitMixin
 
 
@@ -50,7 +51,7 @@ class DiscussionViewSet(RateLimitMixin, viewsets.ModelViewSet):
 
         return queryset.select_related('author', 'course', 'lesson', 'exercise')
 
-    def perform_create(self, serializer: Serializer) -> None:
+    def perform_create(self, serializer: BaseSerializer[Any]) -> None:
         serializer.save(author=self.request.user)
 
     @action(detail=True, methods=['get'])
@@ -70,7 +71,7 @@ class DiscussionReplyViewSet(RateLimitMixin, viewsets.ModelViewSet):
     def get_queryset(self) -> QuerySet[DiscussionReply]:
         return DiscussionReply.objects.all().select_related('author', 'discussion')
 
-    def perform_create(self, serializer: Serializer) -> None:
+    def perform_create(self, serializer: BaseSerializer[Any]) -> None:
         serializer.save(author=self.request.user)
 
 
@@ -80,7 +81,7 @@ class StudyGroupViewSet(viewsets.ModelViewSet):
     serializer_class = StudyGroupSerializer
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrReadOnly]
 
-    def perform_create(self, serializer: Serializer) -> None:
+    def perform_create(self, serializer: BaseSerializer[Any]) -> None:
         serializer.save(creator=self.request.user)
 
     @action(detail=True, methods=['post'])
@@ -91,7 +92,7 @@ class StudyGroupViewSet(viewsets.ModelViewSet):
             return Response({'message': 'Study group is full'}, status=status.HTTP_400_BAD_REQUEST)
 
         membership, created = StudyGroupMembership.objects.get_or_create(
-            user=request.user,
+            user=signed_in_user(request),
             study_group=study_group
         )
         if created:
@@ -104,7 +105,7 @@ class StudyGroupViewSet(viewsets.ModelViewSet):
         study_group: StudyGroup = self.get_object()
         try:
             membership: StudyGroupMembership = StudyGroupMembership.objects.get(
-                user=request.user,
+                user=signed_in_user(request),
                 study_group=study_group
             )
             membership.delete()
@@ -120,10 +121,10 @@ class StudyGroupPostViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self) -> QuerySet[StudyGroupPost]:
         # Only show posts from groups user is a member of
-        user_groups: QuerySet[StudyGroup] = StudyGroup.objects.filter(members=self.request.user)
+        user_groups: QuerySet[StudyGroup] = StudyGroup.objects.filter(members=signed_in_user(self.request))
         return StudyGroupPost.objects.filter(study_group__in=user_groups).order_by('-created_at')
 
-    def perform_create(self, serializer: Serializer) -> None:
+    def perform_create(self, serializer: BaseSerializer[Any]) -> None:
         serializer.save(author=self.request.user)
 
 
@@ -151,7 +152,7 @@ class PeerReviewViewSet(viewsets.ModelViewSet):
 
         Security: Prevents IDOR attacks by filtering at queryset level.
         """
-        user = self.request.user
+        user = signed_in_user(self.request)
 
         if user.is_staff or user.is_superuser:
             # Staff can see all peer reviews
@@ -160,7 +161,7 @@ class PeerReviewViewSet(viewsets.ModelViewSet):
         # Regular users can only see their own peer reviews
         return PeerReview.objects.filter(author=user).order_by('-created_at')
 
-    def perform_create(self, serializer: Serializer) -> None:
+    def perform_create(self, serializer: BaseSerializer[Any]) -> None:
         """
         Force ownership to authenticated user.
 
@@ -193,7 +194,7 @@ class CodeReviewViewSet(viewsets.ModelViewSet):
 
         Security: Prevents IDOR attacks by filtering at queryset level.
         """
-        user = self.request.user
+        user = signed_in_user(self.request)
 
         if user.is_staff or user.is_superuser:
             # Staff can see all code reviews
@@ -202,7 +203,7 @@ class CodeReviewViewSet(viewsets.ModelViewSet):
         # Regular users can only see their own code reviews
         return CodeReview.objects.filter(reviewer=user).select_related('reviewer', 'peer_review')
 
-    def perform_create(self, serializer: Serializer) -> None:
+    def perform_create(self, serializer: BaseSerializer[Any]) -> None:
         """
         Force ownership to authenticated user.
 
@@ -218,11 +219,11 @@ class LearningBuddyViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self) -> QuerySet[LearningBuddy]:
         return LearningBuddy.objects.filter(
-            Q(user1=self.request.user) | Q(user2=self.request.user),
+            Q(user1=signed_in_user(self.request)) | Q(user2=signed_in_user(self.request)),
             is_active=True
         )
 
-    def perform_create(self, serializer: Serializer) -> None:
+    def perform_create(self, serializer: BaseSerializer[Any]) -> None:
         serializer.save(user1=self.request.user)
 
 
@@ -232,7 +233,7 @@ class LearningSessionViewSet(viewsets.ModelViewSet):
     serializer_class = LearningSessionSerializer
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrReadOnly]
 
-    def perform_create(self, serializer: Serializer) -> None:
+    def perform_create(self, serializer: BaseSerializer[Any]) -> None:
         serializer.save(organizer=self.request.user)
 
 
@@ -242,7 +243,7 @@ class NotificationViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrReadOnly]
 
     def get_queryset(self) -> QuerySet[Notification]:
-        return Notification.objects.filter(user=self.request.user).order_by('-created_at')
+        return Notification.objects.filter(user=signed_in_user(self.request)).order_by('-created_at')
 
     @action(detail=True, methods=['post'])
     def mark_read(self, request: Request, pk: Optional[int] = None) -> Response:

@@ -10,11 +10,12 @@ from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
-from rest_framework.serializers import Serializer
+from rest_framework.serializers import BaseSerializer
 
 from apps.users.models import UserProfile
 from ..serializers import UserSerializer, UserProfileSerializer
 from ..permissions import IsOwnerOrReadOnly, IsOwnerOrAdmin
+from ..utils.users import signed_in_user
 from ..throttle import FileUploadThrottle
 
 User = get_user_model()
@@ -48,15 +49,14 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
         - File paths generated with UUID (no user input)
         - Old avatars deleted automatically on update
         """
-        if request.method == 'GET':
-            serializer: UserSerializer = self.get_serializer(request.user)
-            return Response(serializer.data)
-        elif request.method == 'PATCH':
-            serializer: UserSerializer = self.get_serializer(request.user, data=request.data, partial=True)
+        if request.method == 'PATCH':
+            serializer = self.get_serializer(request.user, data=request.data, partial=True)
             if serializer.is_valid():
                 serializer.save()
                 return Response(serializer.data)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        # GET, and HEAD, which DRF sends here too.
+        return Response(self.get_serializer(request.user).data)
 
     @action(
         detail=False,
@@ -86,7 +86,7 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
             400: {avatar: ["Error message"]}
             429: {"detail": "Request was throttled. Expected available in X seconds."}
         """
-        user: User = request.user
+        user = signed_in_user(request)
 
         if 'avatar' not in request.data:
             return Response(
@@ -94,7 +94,9 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        serializer: UserSerializer = self.get_serializer(user, data={'avatar': request.data['avatar']}, partial=True)
+        # request.data is typed as a dict or a list; the check above only passes for a dict.
+        avatar = request.data['avatar']  # type: ignore[call-overload]
+        serializer = self.get_serializer(user, data={'avatar': avatar}, partial=True)
 
         if serializer.is_valid():
             serializer.save()
@@ -132,7 +134,7 @@ class UserProfileViewSet(viewsets.ModelViewSet):
         Security: Prevents IDOR attacks by filtering at queryset level.
         This ensures users cannot enumerate or access other users' profiles.
         """
-        user = self.request.user
+        user = signed_in_user(self.request)
 
         if user.is_staff or user.is_superuser:
             # Admins see all profiles
@@ -141,7 +143,7 @@ class UserProfileViewSet(viewsets.ModelViewSet):
         # Regular users can only see their own profile
         return UserProfile.objects.filter(user=user)
 
-    def perform_create(self, serializer: Serializer) -> None:
+    def perform_create(self, serializer: BaseSerializer[Any]) -> None:
         """
         Force ownership to authenticated user.
 

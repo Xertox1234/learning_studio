@@ -66,7 +66,7 @@ class CodeExecutionEndpointTests(TestCase):
         self.user = User.objects.create_user(
             username='runner', email='runner@example.com', password='testpass123'
         )
-        self.client = APIClient()
+        self.client: APIClient = APIClient()
         self.client.force_authenticate(user=self.user)
 
     def post(self, url_name: str, code: Any) -> Any:
@@ -300,7 +300,7 @@ class CodeExecutionCsrfTests(TestCase):
         self.user = User.objects.create_user(
             username='runner', email='runner@example.com', password='testpass123'
         )
-        self.client = APIClient(enforce_csrf_checks=True)
+        self.client: APIClient = APIClient(enforce_csrf_checks=True)
 
     def test_session_login_without_csrf_token_is_refused(self) -> None:
         self.client.force_login(self.user)

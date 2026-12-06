@@ -32,7 +32,7 @@ class CodeExecutionSecurityTests(TestCase):
             email='test@example.com',
             password='testpass123'
         )
-        self.client = APIClient()
+        self.client: APIClient = APIClient()
         self.client.force_authenticate(user=self.user)
 
     def test_exec_fallback_removed(self):

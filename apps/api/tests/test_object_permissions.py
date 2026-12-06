@@ -26,7 +26,7 @@ class UserProfilePermissionTests(APITestCase):
 
     def setUp(self):
         """Set up test users and profiles."""
-        self.client = APIClient()
+        self.client: APIClient = APIClient()
 
         # Create User A (regular user)
         # UserProfile is automatically created via signal

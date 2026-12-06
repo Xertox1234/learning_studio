@@ -118,9 +118,11 @@ class JWTCookieAuthentication(JWTAuthentication):
         def dummy_get_response(request: Any) -> None:  # pragma: no cover
             return None
 
-        check = CSRFCheck(dummy_get_response)
+        # As DRF's SessionAuthentication does it; the stubs want a real view
+        # and response here, though neither is ever called.
+        check = CSRFCheck(dummy_get_response)  # type: ignore[arg-type]
         # Populates request.META['CSRF_COOKIE'], which process_view needs.
         check.process_request(request)
-        reason = check.process_view(request, None, (), {})
+        reason = check.process_view(request, None, (), {})  # type: ignore[arg-type]
         if reason:
             raise exceptions.PermissionDenied(f'CSRF Failed: {reason}')

@@ -82,7 +82,7 @@ class ForumImagePermissionTests(TestCase):
             email="uploader@example.com",
             password="forum-test-pass-123",
         )
-        self.client = APIClient()
+        self.client: APIClient = APIClient()
         self.client.force_authenticate(self.user)
 
     def test_new_user_joins_forum_members(self) -> None:
@@ -114,7 +114,7 @@ class ForumApiMountTests(TestCase):
 
     def setUp(self) -> None:
         cache.clear()
-        self.client = APIClient()
+        self.client: APIClient = APIClient()
         self.user = get_user_model().objects.create_user(
             username="forum_member",
             email="forum_member@example.com",
@@ -153,7 +153,7 @@ class ForumThrottleTests(TestCase):
 
     def setUp(self) -> None:
         cache.clear()
-        self.client = APIClient()
+        self.client: APIClient = APIClient()
         self.client.force_authenticate(
             get_user_model().objects.create_user(
                 username="forum_reader",
@@ -287,6 +287,8 @@ class ForumPackageFilesTests(TestCase):
     package data) still imports and serves the API, so only pages that render
     a package template show the problem. These tests load those pages.
     """
+
+    admin: Any
 
     @classmethod
     def setUpTestData(cls) -> None:
