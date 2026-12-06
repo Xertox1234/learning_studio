@@ -28,7 +28,7 @@ Two locations use Django's deprecated `.extra()` method for custom SQL operation
 **Current Code**:
 ```python
 # ⚠️ SQL injection vector
-queryset.extra(select={'date': 'date(created_at)'})
+queryset.extra(select={"date": "date(created_at)"})
 ```
 
 **Impact**:
@@ -55,11 +55,12 @@ queryset.extra(select={'date': 'date(created_at)'})
 ```python
 # File 1: apps/api/repositories/review_queue_repository.py:156
 # BEFORE:
-queryset.extra(select={'date': 'date(created_at)'})
+queryset.extra(select={"date": "date(created_at)"})
 
 # AFTER:
 from django.db.models.functions import TruncDate
-queryset.annotate(date=TruncDate('created_at'))
+
+queryset.annotate(date=TruncDate("created_at"))
 
 # File 2: apps/forum_integration/moderation_views.py:331
 # Same replacement
@@ -99,13 +100,14 @@ def test_no_extra_method_usage():
     import re
 
     # Scan Python files for .extra( usage
-    for root, dirs, files in os.walk('apps/'):
+    for root, dirs, files in os.walk("apps/"):
         for file in files:
-            if file.endswith('.py'):
+            if file.endswith(".py"):
                 with open(os.path.join(root, file)) as f:
                     content = f.read()
-                    if re.search(r'\.extra\s*\(', content):
+                    if re.search(r"\.extra\s*\(", content):
                         raise AssertionError(f"Found .extra() usage in {file}")
+
 
 # Functional test
 def test_review_queue_date_aggregation():

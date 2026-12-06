@@ -74,7 +74,7 @@ WAGTAIL_AI = {
             },
         },
         "vision": {
-            "CLASS": "wagtail_ai.ai.openai.OpenAIBackend", 
+            "CLASS": "wagtail_ai.ai.openai.OpenAIBackend",
             "CONFIG": {
                 "MODEL_ID": "gpt-4-vision-preview",
                 "TOKEN_LIMIT": 300,

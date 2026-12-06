@@ -18,16 +18,16 @@ PR #23 attempts to optimize blog category post counts using `prefetch_related('b
 
 **Current Code**:
 ```python
-categories = BlogCategory.objects.all().prefetch_related('blogpage_set').order_by('name')
+categories = BlogCategory.objects.all().prefetch_related("blogpage_set").order_by("name")
 
 categories_data = [
     {
-        'id': cat.id,
-        'name': cat.name,
-        'slug': cat.slug,
-        'description': cat.description,
-        'color': cat.color,
-        'post_count': cat.blogpage_set.live().public().count()  # ❌ N+1 QUERY!
+        "id": cat.id,
+        "name": cat.name,
+        "slug": cat.slug,
+        "description": cat.description,
+        "color": cat.color,
+        "post_count": cat.blogpage_set.live().public().count(),  # ❌ N+1 QUERY!
     }
     for cat in categories
 ]
@@ -91,22 +91,26 @@ categories_data = [
 from django.db.models import Count, Q
 
 # Remove ineffective prefetch, add annotation
-categories = BlogCategory.objects.all().annotate(
-    post_count=Count(
-        'blogpage_set',
-        filter=Q(blogpage_set__live=True) & Q(blogpage_set__show_in_menus=True),
-        distinct=True  # Important: prevents double-counting with M2M
+categories = (
+    BlogCategory.objects.all()
+    .annotate(
+        post_count=Count(
+            "blogpage_set",
+            filter=Q(blogpage_set__live=True) & Q(blogpage_set__show_in_menus=True),
+            distinct=True,  # Important: prevents double-counting with M2M
+        )
     )
-).order_by('name')
+    .order_by("name")
+)
 
 categories_data = [
     {
-        'id': cat.id,
-        'name': cat.name,
-        'slug': cat.slug,
-        'description': cat.description,
-        'color': cat.color,
-        'post_count': cat.post_count  # ✅ From annotation - no query
+        "id": cat.id,
+        "name": cat.name,
+        "slug": cat.slug,
+        "description": cat.description,
+        "color": cat.color,
+        "post_count": cat.post_count,  # ✅ From annotation - no query
     }
     for cat in categories
 ]
@@ -196,23 +200,23 @@ def test_category_post_count_no_n_plus_one(self):
     """Ensure post_count uses annotation, not per-category queries."""
     # Create 5 categories with varying post counts
     for i in range(5):
-        cat = BlogCategory.objects.create(name=f'Category {i}')
+        cat = BlogCategory.objects.create(name=f"Category {i}")
         for j in range(i * 2):  # 0, 2, 4, 6, 8 posts
             post = BlogPage.objects.create(...)
             post.categories.add(cat)
 
     reset_queries()
-    response = self.client.get('/api/v1/wagtail/blog/categories/')
+    response = self.client.get("/api/v1/wagtail/blog/categories/")
     query_count = len(connection.queries)
 
     # Should be constant regardless of category count
     self.assertLessEqual(query_count, 3)
 
     # Verify counts are correct
-    cats = response.json()['categories']
-    self.assertEqual(cats[0]['post_count'], 0)
-    self.assertEqual(cats[1]['post_count'], 2)
-    self.assertEqual(cats[2]['post_count'], 4)
+    cats = response.json()["categories"]
+    self.assertEqual(cats[0]["post_count"], 0)
+    self.assertEqual(cats[1]["post_count"], 2)
+    self.assertEqual(cats[2]["post_count"], 4)
 ```
 
 ## Acceptance Criteria

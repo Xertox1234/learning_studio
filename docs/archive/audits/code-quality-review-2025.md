@@ -135,9 +135,17 @@ from apps.learning.models import *
 ```python
 # ✅ PASS - Explicit imports
 from apps.learning.models import (
-    Category, Course, Lesson, CourseEnrollment,
-    UserProgress, LearningPath, CourseReview,
-    Exercise, Submission, TestCase, StudentProgress
+    Category,
+    Course,
+    Lesson,
+    CourseEnrollment,
+    UserProgress,
+    LearningPath,
+    CourseReview,
+    Exercise,
+    Submission,
+    TestCase,
+    StudentProgress,
 )
 ```
 
@@ -166,9 +174,9 @@ def save(self, *args, **kwargs):
     if self.body:
         word_count = 0
         for block in self.body:
-            if block.block_type == 'paragraph':
+            if block.block_type == "paragraph":
                 word_count += len(block.value.source.split())
-            elif block.block_type == 'heading':
+            elif block.block_type == "heading":
                 word_count += len(str(block.value).split())
         # Average reading speed: 200 words per minute
         self.reading_time = max(1, word_count // 200)
@@ -274,7 +282,7 @@ def _create_forum_topic(self) -> None:
         blog_page=self,
         forum=self.discussion_forum,
         title=self.forum_topic_title or f"Discussion: {self.title}",
-        content=self._generate_forum_content()
+        content=self._generate_forum_content(),
     )
 
     if topic_id:
@@ -310,12 +318,12 @@ def _create_forum_topic(self) -> None:
 **File:** `/apps/api/viewsets/learning.py:34`
 ```python
 # 🔴 FAIL - Potential N+1
-@action(detail=True, methods=['get'])
+@action(detail=True, methods=["get"])
 def courses(self, request, pk=None):
     """Get courses in this category."""
     category = self.get_object()
     courses = Course.objects.filter(category=category, is_published=True)
-    serializer = CourseSerializer(courses, many=True, context={'request': request})
+    serializer = CourseSerializer(courses, many=True, context={"request": request})
     return Response(serializer.data)
 ```
 
@@ -324,36 +332,37 @@ def courses(self, request, pk=None):
 **Should be:**
 ```python
 # ✅ PASS - Prefetch related data
-@action(detail=True, methods=['get'])
+@action(detail=True, methods=["get"])
 def courses(self, request, pk: int | None = None) -> Response:
     """Get courses in this category with optimized queries."""
     category = self.get_object()
-    courses = Course.objects.filter(
-        category=category,
-        is_published=True
-    ).select_related('instructor', 'category')
+    courses = Course.objects.filter(category=category, is_published=True).select_related(
+        "instructor", "category"
+    )
 
-    serializer = CourseSerializer(courses, many=True, context={'request': request})
+    serializer = CourseSerializer(courses, many=True, context={"request": request})
     return Response(serializer.data)
 ```
 
 **File:** `/apps/api/viewsets/community.py:57-59`
 ```python
 # 🔴 FAIL - No select_related on replies
-@action(detail=True, methods=['get'])
+@action(detail=True, methods=["get"])
 def replies(self, request, pk=None):
     """Get replies for this discussion."""
     discussion = self.get_object()
-    replies = discussion.replies.filter(parent_reply__isnull=True).order_by('created_at')
-    serializer = DiscussionReplySerializer(replies, many=True, context={'request': request})
+    replies = discussion.replies.filter(parent_reply__isnull=True).order_by("created_at")
+    serializer = DiscussionReplySerializer(replies, many=True, context={"request": request})
     return Response(serializer.data)
 ```
 
 **Should add:**
 ```python
-replies = discussion.replies.filter(
-    parent_reply__isnull=True
-).select_related('author', 'discussion').order_by('created_at')
+replies = (
+    discussion.replies.filter(parent_reply__isnull=True)
+    .select_related("author", "discussion")
+    .order_by("created_at")
+)
 ```
 
 ### ViewSets With Potential N+1 Issues:
@@ -371,17 +380,14 @@ replies = discussion.replies.filter(
 **File:** `/apps/api/viewsets/learning.py:71-81`
 ```python
 # 🔴 FAIL - No error handling
-@action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
+@action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated])
 def enroll(self, request, pk=None):
     """Enroll user in course."""
     course = self.get_object()
-    enrollment, created = CourseEnrollment.objects.get_or_create(
-        user=request.user,
-        course=course
-    )
+    enrollment, created = CourseEnrollment.objects.get_or_create(user=request.user, course=course)
     if created:
-        return Response({'message': 'Enrolled successfully'}, status=status.HTTP_201_CREATED)
-    return Response({'message': 'Already enrolled'}, status=status.HTTP_200_OK)
+        return Response({"message": "Enrolled successfully"}, status=status.HTTP_201_CREATED)
+    return Response({"message": "Already enrolled"}, status=status.HTTP_200_OK)
 ```
 
 **Problems:**
@@ -392,7 +398,7 @@ def enroll(self, request, pk=None):
 
 **Should be:**
 ```python
-@action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
+@action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated])
 def enroll(self, request, pk: int | None = None) -> Response:
     """Enroll user in course with proper validation."""
     course = self.get_object()
@@ -400,44 +406,38 @@ def enroll(self, request, pk: int | None = None) -> Response:
     # Validate course is available
     if not course.is_published:
         return Response(
-            {'error': 'Course is not available for enrollment'},
-            status=status.HTTP_400_BAD_REQUEST
+            {"error": "Course is not available for enrollment"}, status=status.HTTP_400_BAD_REQUEST
         )
 
     # Check enrollment limit
     if course.enrollment_limit and course.total_enrollments >= course.enrollment_limit:
-        return Response(
-            {'error': 'Course enrollment is full'},
-            status=status.HTTP_409_CONFLICT
-        )
+        return Response({"error": "Course enrollment is full"}, status=status.HTTP_409_CONFLICT)
 
     try:
         with transaction.atomic():
             enrollment, created = CourseEnrollment.objects.get_or_create(
-                user=request.user,
-                course=course
+                user=request.user, course=course
             )
 
             if created:
                 # Update course enrollment count
-                course.total_enrollments = F('total_enrollments') + 1
-                course.save(update_fields=['total_enrollments'])
+                course.total_enrollments = F("total_enrollments") + 1
+                course.save(update_fields=["total_enrollments"])
 
                 return Response(
-                    {'message': 'Enrolled successfully', 'enrollment_id': enrollment.id},
-                    status=status.HTTP_201_CREATED
+                    {"message": "Enrolled successfully", "enrollment_id": enrollment.id},
+                    status=status.HTTP_201_CREATED,
                 )
 
             return Response(
-                {'message': 'Already enrolled', 'enrollment_id': enrollment.id},
-                status=status.HTTP_200_OK
+                {"message": "Already enrolled", "enrollment_id": enrollment.id},
+                status=status.HTTP_200_OK,
             )
 
     except DatabaseError as e:
         logger.error(f"Failed to enroll user {request.user.id} in course {course.id}: {e}")
         return Response(
-            {'error': 'Failed to process enrollment'},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            {"error": "Failed to process enrollment"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 ```
 
@@ -479,8 +479,8 @@ memory_limit = min(int(memory_limit), 512)  # Max 512MB
 
 if not code.strip():
     return {
-        'success': False,
-        'error': 'No code provided',
+        "success": False,
+        "error": "No code provided",
         # ...
     }
 ```
@@ -494,7 +494,7 @@ if not code.strip():
 **File:** `/learning_community/urls.py:54`
 ```python
 # DEPRECATED ENDPOINT - Returns 410 Gone with migration guide
-path('execute-code/', execute_code_view, name='execute_code'),
+(path("execute-code/", execute_code_view, name="execute_code"),)
 ```
 
 **Problem:** Deprecated endpoint still exists - should be removed entirely
@@ -510,11 +510,11 @@ path('execute-code/', execute_code_view, name='execute_code'),
 # 🔴 FAIL - Unclear function name
 def get_client_ip(request):
     """Get the client's IP address from the request."""
-    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+    x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
     if x_forwarded_for:
-        ip = x_forwarded_for.split(',')[0]
+        ip = x_forwarded_for.split(",")[0]
     else:
-        ip = request.META.get('REMOTE_ADDR')
+        ip = request.META.get("REMOTE_ADDR")
     return ip
 ```
 
@@ -549,8 +549,7 @@ def extract_client_ip_from_request(request: HttpRequest) -> str | None:
 ```python
 # 🔴 FAIL - No index on frequently queried field
 sequence_number = models.PositiveIntegerField(
-    default=0,
-    help_text="Order within parent (course or lesson). 0 means no specific order."
+    default=0, help_text="Order within parent (course or lesson). 0 means no specific order."
 )
 ```
 
@@ -558,9 +557,9 @@ sequence_number = models.PositiveIntegerField(
 ```python
 class Meta:
     indexes = [
-        models.Index(fields=['sequence_number']),
-        models.Index(fields=['exercise_type', 'difficulty']),
-        models.Index(fields=['programming_language']),
+        models.Index(fields=["sequence_number"]),
+        models.Index(fields=["exercise_type", "difficulty"]),
+        models.Index(fields=["programming_language"]),
     ]
 ```
 
@@ -577,6 +576,7 @@ def save(self, *args, **kwargs):
 **Should use:**
 ```python
 from django.db import transaction
+
 
 @transaction.atomic
 def save(self, *args, **kwargs) -> None:
@@ -691,10 +691,12 @@ def update_statistics(self):
     # Calculate average rating
     reviews = self.reviews.all()
     if reviews:
-        self.average_rating = reviews.aggregate(models.Avg('rating'))['rating__avg']
+        self.average_rating = reviews.aggregate(models.Avg("rating"))["rating__avg"]
         self.total_reviews = reviews.count()
 
-    self.save(update_fields=['total_lessons', 'total_enrollments', 'average_rating', 'total_reviews'])
+    self.save(
+        update_fields=["total_lessons", "total_enrollments", "average_rating", "total_reviews"]
+    )
 ```
 
 **Should use:** Cached properties or periodic background tasks
@@ -723,7 +725,7 @@ self.reading_time = max(1, word_count // AVERAGE_READING_SPEED_WPM)
 **File:** `/apps/users/models.py:48-49`
 ```python
 def get_absolute_url(self):
-    return reverse('users:profile', kwargs={'username': self.username})
+    return reverse("users:profile", kwargs={"username": self.username})
 ```
 
 **Should have:** Type hint `-> str`

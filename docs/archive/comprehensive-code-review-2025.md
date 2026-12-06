@@ -63,7 +63,7 @@ console.log('Using auth token:', token.substring(0, 20) + '...')
 try:
     user = User.objects.get(email=email)
 except User.DoesNotExist:
-    return Response({'error': 'Invalid credentials'})  # Reveals email doesn't exist
+    return Response({"error": "Invalid credentials"})  # Reveals email doesn't exist
 ```
 **Impact**: High - Attackers can enumerate valid email addresses
 **Fix**: Constant-time responses for all authentication attempts
@@ -85,10 +85,10 @@ except Exception as e:
 **Required Fix**:
 ```python
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
-    'ROTATE_REFRESH_TOKENS': True,
-    'BLACKLIST_AFTER_ROTATION': True,
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
 }
 ```
 
@@ -120,9 +120,9 @@ for forum in forums:
 ```python
 class Meta:
     indexes = [
-        models.Index(fields=['created_at', 'is_published']),
-        models.Index(fields=['user', 'course']),
-        models.Index(fields=['status', 'priority', 'created_at']),
+        models.Index(fields=["created_at", "is_published"]),
+        models.Index(fields=["user", "course"]),
+        models.Index(fields=["status", "priority", "created_at"]),
     ]
 ```
 
@@ -165,11 +165,11 @@ useEffect(() => {
 **Exceptional** - Docker-based isolation:
 ```python
 container = self.client.containers.run(
-    network_disabled=True,        # No network access
-    read_only=True,              # Immutable filesystem
-    cap_drop=['ALL'],            # Drop all capabilities
-    pids_limit=50,               # Process limits
-    security_opt=['no-new-privileges:true']
+    network_disabled=True,  # No network access
+    read_only=True,  # Immutable filesystem
+    cap_drop=["ALL"],  # Drop all capabilities
+    pids_limit=50,  # Process limits
+    security_opt=["no-new-privileges:true"],
 )
 ```
 
@@ -302,7 +302,7 @@ test('renders fill-in-blank widgets correctly', () => {
 class AIIntegrationTests(TestCase):
     def test_ai_fallback_when_service_unavailable(self):
         # Test graceful degradation
-        with patch('apps.learning.services.openai_client') as mock_ai:
+        with patch("apps.learning.services.openai_client") as mock_ai:
             mock_ai.side_effect = Exception("API unavailable")
             result = LearningContentAI().generate_hint("test exercise")
             self.assertEqual(result, "AI service temporarily unavailable")
@@ -326,7 +326,7 @@ SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-X_FRAME_OPTIONS = 'DENY'
+X_FRAME_OPTIONS = "DENY"
 ```
 
 ### Rate Limiting

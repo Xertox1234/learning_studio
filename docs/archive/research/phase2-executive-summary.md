@@ -164,6 +164,7 @@
 class BlogPage(Page):
     body = StreamField([...])  # Rich editor, SEO, workflow
 
+
 # ✅ Django Model - Interactive features
 class Exercise(models.Model):
     code = TextField()  # Execution, testing, grading
@@ -172,10 +173,14 @@ class Exercise(models.Model):
 #### N+1 Prevention (CRITICAL)
 ```python
 # ✅ ALWAYS use prefetch/select_related
-exercises = ExercisePage.objects.live().prefetch_related(
-    'tags'  # M2M relationships
-).select_related(
-    'owner'  # FK relationships
+exercises = (
+    ExercisePage.objects.live()
+    .prefetch_related(
+        "tags"  # M2M relationships
+    )
+    .select_related(
+        "owner"  # FK relationships
+    )
 )
 
 # Result: 3-12 queries (from 30-1,500)
@@ -187,13 +192,11 @@ exercises = ExercisePage.objects.live().prefetch_related(
 # Extend AI to custom Django apps
 from wagtail_ai import ai
 
+
 class LearningContentAI:
     def generate_exercise_explanation(code):
         backend = ai.get_backend()
-        return backend.prompt_with_context(
-            pre_prompt="Explain for beginners:",
-            context=code
-        )
+        return backend.prompt_with_context(pre_prompt="Explain for beginners:", context=code)
 ```
 
 ---
@@ -244,14 +247,14 @@ const { data, error, isLoading } = useSWR(
 #### Multi-Layer Defense
 ```python
 DOCKER_CONFIG = {
-    'runtime': 'runsc',  # gVisor (production)
-    'user': 'nobody',  # Non-root
-    'read_only': True,  # No filesystem writes
-    'network_disabled': True,  # No network
-    'mem_limit': '128m',  # Memory limit
-    'cpu_quota': 50000,  # 50% CPU
-    'security_opt': ['no-new-privileges'],
-    'cap_drop': ['ALL']  # Drop all capabilities
+    "runtime": "runsc",  # gVisor (production)
+    "user": "nobody",  # Non-root
+    "read_only": True,  # No filesystem writes
+    "network_disabled": True,  # No network
+    "mem_limit": "128m",  # Memory limit
+    "cpu_quota": 50000,  # 50% CPU
+    "security_opt": ["no-new-privileges"],
+    "cap_drop": ["ALL"],  # Drop all capabilities
 }
 ```
 
@@ -280,12 +283,13 @@ docker run --runtime=runsc python:3.11-slim
 # View-level caching (15 min for public data)
 @cache_page(60 * 15)
 def exercise_list(request):
-    exercises = Exercise.objects.all().prefetch_related('tags')
+    exercises = Exercise.objects.all().prefetch_related("tags")
     return Response(ExerciseSerializer(exercises, many=True).data)
+
 
 # Serializer-level caching (computed fields)
 def get_enrollment_count(obj):
-    cache_key = f'course_{obj.id}_enrollment'
+    cache_key = f"course_{obj.id}_enrollment"
     count = cache.get(cache_key)
     if count is None:
         count = obj.enrollments.count()
@@ -296,12 +300,12 @@ def get_enrollment_count(obj):
 #### Database Connection Pooling
 ```python
 DATABASES = {
-    'default': {
-        'CONN_MAX_AGE': 600,  # 10 min connection pooling
-        'OPTIONS': {
-            'connect_timeout': 10,
-            'statement_timeout': 30000  # 30s query timeout
-        }
+    "default": {
+        "CONN_MAX_AGE": 600,  # 10 min connection pooling
+        "OPTIONS": {
+            "connect_timeout": 10,
+            "statement_timeout": 30000,  # 30s query timeout
+        },
     }
 }
 ```
@@ -320,17 +324,16 @@ DATABASES = {
 # Consumer for WebSocket connections
 class LessonProgressConsumer(AsyncWebsocketConsumer):
     async def connect(self):
-        self.room = f'lesson_{self.lesson_id}'
+        self.room = f"lesson_{self.lesson_id}"
         await self.channel_layer.group_add(self.room, self.channel_name)
         await self.accept()
 
     async def receive(self, text_data):
         data = json.loads(text_data)
         # Broadcast to group
-        await self.channel_layer.group_send(self.room, {
-            'type': 'progress_update',
-            'progress': data['progress']
-        })
+        await self.channel_layer.group_send(
+            self.room, {"type": "progress_update", "progress": data["progress"]}
+        )
 ```
 
 #### React WebSocket Hook

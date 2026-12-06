@@ -56,7 +56,7 @@ import DOMPurify from 'dompurify'
 try:
     user = User.objects.get(email=email)
 except User.DoesNotExist:
-    return Response({'error': 'Invalid credentials'})  # Different response
+    return Response({"error": "Invalid credentials"})  # Different response
 ```
 
 **Solution**:
@@ -65,36 +65,37 @@ from django.contrib.auth import authenticate
 from django.utils import timezone
 import time
 
-@api_view(['POST'])
+
+@api_view(["POST"])
 @permission_classes([AllowAny])
 def login(request):
-    email = request.data.get('email', '').lower().strip()
-    password = request.data.get('password', '')
-    
+    email = request.data.get("email", "").lower().strip()
+    password = request.data.get("password", "")
+
     # Always take similar time regardless of user existence
     start_time = time.time()
-    
+
     # Use Django's authenticate which handles timing attacks
     user = authenticate(request, username=email, password=password)
-    
+
     # Ensure minimum response time to prevent timing attacks
     elapsed = time.time() - start_time
     if elapsed < 0.1:  # Minimum 100ms
         time.sleep(0.1 - elapsed)
-    
+
     if user and user.is_active:
         # Generate tokens
         refresh = RefreshToken.for_user(user)
-        return Response({
-            'access': str(refresh.access_token),
-            'refresh': str(refresh),
-            'user': UserSerializer(user).data
-        })
+        return Response(
+            {
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+                "user": UserSerializer(user).data,
+            }
+        )
     else:
         # Always same error message
-        return Response({
-            'error': 'Invalid credentials'
-        }, status=401)
+        return Response({"error": "Invalid credentials"}, status=401)
 ```
 
 **Implementation Steps**:
@@ -116,36 +117,31 @@ from datetime import timedelta
 
 # JWT Configuration
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),  # Short-lived access tokens
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),     # Weekly refresh
-    'ROTATE_REFRESH_TOKENS': True,                   # New refresh token on refresh
-    'BLACKLIST_AFTER_ROTATION': True,               # Blacklist old tokens
-    'UPDATE_LAST_LOGIN': True,                       # Update last login
-    
-    'ALGORITHM': 'HS256',
-    'SIGNING_KEY': SECRET_KEY,
-    'VERIFYING_KEY': None,
-    'AUDIENCE': None,
-    'ISSUER': None,
-    
-    'AUTH_HEADER_TYPES': ('Bearer',),
-    'AUTH_HEADER_NAME': 'HTTP_AUTHORIZATION',
-    'USER_ID_FIELD': 'id',
-    'USER_ID_CLAIM': 'user_id',
-    
-    'AUTH_TOKEN_CLASSES': ('rest_framework_simplejwt.tokens.AccessToken',),
-    'TOKEN_TYPE_CLAIM': 'token_type',
-    
-    'JTI_CLAIM': 'jti',
-    
-    'SLIDING_TOKEN_REFRESH_EXP_CLAIM': 'refresh_exp',
-    'SLIDING_TOKEN_LIFETIME': timedelta(minutes=5),
-    'SLIDING_TOKEN_REFRESH_LIFETIME': timedelta(days=1),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),  # Short-lived access tokens
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),  # Weekly refresh
+    "ROTATE_REFRESH_TOKENS": True,  # New refresh token on refresh
+    "BLACKLIST_AFTER_ROTATION": True,  # Blacklist old tokens
+    "UPDATE_LAST_LOGIN": True,  # Update last login
+    "ALGORITHM": "HS256",
+    "SIGNING_KEY": SECRET_KEY,
+    "VERIFYING_KEY": None,
+    "AUDIENCE": None,
+    "ISSUER": None,
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "AUTH_HEADER_NAME": "HTTP_AUTHORIZATION",
+    "USER_ID_FIELD": "id",
+    "USER_ID_CLAIM": "user_id",
+    "AUTH_TOKEN_CLASSES": ("rest_framework_simplejwt.tokens.AccessToken",),
+    "TOKEN_TYPE_CLAIM": "token_type",
+    "JTI_CLAIM": "jti",
+    "SLIDING_TOKEN_REFRESH_EXP_CLAIM": "refresh_exp",
+    "SLIDING_TOKEN_LIFETIME": timedelta(minutes=5),
+    "SLIDING_TOKEN_REFRESH_LIFETIME": timedelta(days=1),
 }
 
 # Add to INSTALLED_APPS if not present
 INSTALLED_APPS += [
-    'rest_framework_simplejwt.token_blacklist',
+    "rest_framework_simplejwt.token_blacklist",
 ]
 ```
 
@@ -209,14 +205,15 @@ def get_forum_stats(self):
         forum.topic_count = forum.topics.count()
         forum.post_count = sum(topic.posts.count() for topic in forum.topics.all())
 
+
 # After: Single query with aggregation
 def get_forum_stats(self):
     forums = Forum.objects.annotate(
-        topic_count=Count('topics'),
-        post_count=Count('topics__posts'),
-        last_post_date=Max('topics__posts__created')
-    ).select_related('category')
-    
+        topic_count=Count("topics"),
+        post_count=Count("topics__posts"),
+        last_post_date=Max("topics__posts__created"),
+    ).select_related("category")
+
     return forums
 ```
 
@@ -226,31 +223,39 @@ def get_forum_stats(self):
 def update_progress_batch(enrollments):
     """Batch update progress for multiple enrollments"""
     enrollment_ids = [e.id for e in enrollments]
-    
+
     # Single query to get all progress data
-    progress_data = UserProgress.objects.filter(
-        user__in=[e.user for e in enrollments],
-        lesson__course__in=[e.course for e in enrollments]
-    ).values(
-        'user_id', 'lesson__course_id'
-    ).annotate(
-        completed_lessons=Count('id', filter=Q(completed=True)),
-        total_lessons=Count('lesson__id', distinct=True)
+    progress_data = (
+        UserProgress.objects.filter(
+            user__in=[e.user for e in enrollments],
+            lesson__course__in=[e.course for e in enrollments],
+        )
+        .values("user_id", "lesson__course_id")
+        .annotate(
+            completed_lessons=Count("id", filter=Q(completed=True)),
+            total_lessons=Count("lesson__id", distinct=True),
+        )
     )
-    
+
     # Update enrollments in batch
     update_list = []
     for enrollment in enrollments:
-        progress = next((p for p in progress_data 
-                        if p['user_id'] == enrollment.user_id 
-                        and p['lesson__course_id'] == enrollment.course_id), None)
+        progress = next(
+            (
+                p
+                for p in progress_data
+                if p["user_id"] == enrollment.user_id
+                and p["lesson__course_id"] == enrollment.course_id
+            ),
+            None,
+        )
         if progress:
             enrollment.progress_percentage = (
-                progress['completed_lessons'] / progress['total_lessons'] * 100
+                progress["completed_lessons"] / progress["total_lessons"] * 100
             )
             update_list.append(enrollment)
-    
-    CourseEnrollment.objects.bulk_update(update_list, ['progress_percentage'])
+
+    CourseEnrollment.objects.bulk_update(update_list, ["progress_percentage"])
 ```
 
 **Implementation Steps**:
@@ -340,23 +345,24 @@ useEffect(() => {
 ```python
 from django.db import migrations, models
 
+
 class Migration(migrations.Migration):
     dependencies = [
-        ('forum_integration', '0002_previous_migration'),
+        ("forum_integration", "0002_previous_migration"),
     ]
 
     operations = [
         migrations.RunSQL(
             "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_reviewqueue_status_priority ON forum_integration_reviewqueue (status, priority_score DESC);",
-            reverse_sql="DROP INDEX IF EXISTS idx_reviewqueue_status_priority;"
+            reverse_sql="DROP INDEX IF EXISTS idx_reviewqueue_status_priority;",
         ),
         migrations.RunSQL(
             "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_usertrustlevel_level_updated ON forum_integration_usertrustlevel (level, last_calculated);",
-            reverse_sql="DROP INDEX IF EXISTS idx_usertrustlevel_level_updated;"
+            reverse_sql="DROP INDEX IF EXISTS idx_usertrustlevel_level_updated;",
         ),
         migrations.RunSQL(
             "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_userbadge_user_awarded ON forum_integration_userbadge (user_id, awarded_at DESC);",
-            reverse_sql="DROP INDEX IF EXISTS idx_userbadge_user_awarded;"
+            reverse_sql="DROP INDEX IF EXISTS idx_userbadge_user_awarded;",
         ),
     ]
 ```
@@ -367,15 +373,15 @@ class Migration(migrations.Migration):
     operations = [
         migrations.RunSQL(
             "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_course_published_created ON learning_course (is_published, created_at DESC) WHERE is_published = true;",
-            reverse_sql="DROP INDEX IF EXISTS idx_course_published_created;"
+            reverse_sql="DROP INDEX IF EXISTS idx_course_published_created;",
         ),
         migrations.RunSQL(
             "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_userprogress_user_completed ON learning_userprogress (user_id, completed, updated_at);",
-            reverse_sql="DROP INDEX IF EXISTS idx_userprogress_user_completed;"
+            reverse_sql="DROP INDEX IF EXISTS idx_userprogress_user_completed;",
         ),
         migrations.RunSQL(
             "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_submission_exercise_created ON learning_submission (exercise_id, created_at DESC);",
-            reverse_sql="DROP INDEX IF EXISTS idx_submission_exercise_created;"
+            reverse_sql="DROP INDEX IF EXISTS idx_submission_exercise_created;",
         ),
     ]
 ```
@@ -398,18 +404,18 @@ pip install django-ratelimit redis
 ```python
 # Redis for rate limiting
 CACHES = {
-    'default': {
-        'BACKEND': 'django_redis.cache.RedisCache',
-        'LOCATION': 'redis://127.0.0.1:6379/1',
-        'OPTIONS': {
-            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
-        }
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": "redis://127.0.0.1:6379/1",
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        },
     }
 }
 
 # Rate limiting settings
 RATELIMIT_ENABLE = True
-RATELIMIT_USE_CACHE = 'default'
+RATELIMIT_USE_CACHE = "default"
 ```
 
 **Implementation** (`apps/api/auth_views.py`):
@@ -417,20 +423,24 @@ RATELIMIT_USE_CACHE = 'default'
 from django_ratelimit.decorators import ratelimit
 from django.utils.decorators import method_decorator
 
-@method_decorator(ratelimit(key='ip', rate='5/m', method='POST', block=True), name='post')
+
+@method_decorator(ratelimit(key="ip", rate="5/m", method="POST", block=True), name="post")
 class LoginView(GenericAPIView):
     """Login with rate limiting"""
+
     pass
 
-@ratelimit(key='ip', rate='3/m', method='POST', block=True)
-@api_view(['POST'])
+
+@ratelimit(key="ip", rate="3/m", method="POST", block=True)
+@api_view(["POST"])
 def register(request):
     """Registration with rate limiting"""
     pass
 
+
 # Forum post creation
-@ratelimit(key='user', rate='10/m', method='POST', block=True)
-@api_view(['POST'])
+@ratelimit(key="user", rate="10/m", method="POST", block=True)
+@api_view(["POST"])
 def create_post(request):
     """Prevent spam posts"""
     pass
@@ -573,22 +583,22 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
-X_FRAME_OPTIONS = 'DENY'
+X_FRAME_OPTIONS = "DENY"
 
 # Additional security
-SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
-SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
 
 # CSP Header (add middleware)
 MIDDLEWARE += [
-    'csp.middleware.CSPMiddleware',
+    "csp.middleware.CSPMiddleware",
 ]
 
 CSP_DEFAULT_SRC = ("'self'",)
-CSP_SCRIPT_SRC = ("'self'", "'unsafe-inline'", 'cdn.jsdelivr.net')
-CSP_STYLE_SRC = ("'self'", "'unsafe-inline'", 'fonts.googleapis.com')
-CSP_FONT_SRC = ("'self'", 'fonts.gstatic.com')
-CSP_IMG_SRC = ("'self'", 'data:', 'https:')
+CSP_SCRIPT_SRC = ("'self'", "'unsafe-inline'", "cdn.jsdelivr.net")
+CSP_STYLE_SRC = ("'self'", "'unsafe-inline'", "fonts.googleapis.com")
+CSP_FONT_SRC = ("'self'", "fonts.gstatic.com")
+CSP_IMG_SRC = ("'self'", "data:", "https:")
 ```
 
 ---
@@ -645,6 +655,7 @@ done
 from django.test.utils import override_settings
 from django.test import TestCase
 from django.db import connection
+
 
 class PerformanceTest(TestCase):
     def test_forum_stats_queries(self):

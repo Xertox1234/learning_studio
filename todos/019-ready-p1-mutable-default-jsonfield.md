@@ -65,19 +65,21 @@ lesson2.refresh_from_db()
 class Lesson(models.Model):
     structured_content = models.JSONField(default=list, blank=True)  # ✅ Callable
 
+
 # Step 2: Create migration
 # apps/learning/migrations/0XXX_fix_mutable_default.py
 from django.db import migrations, models
 
+
 class Migration(migrations.Migration):
     dependencies = [
-        ('learning', '0XXX_previous_migration'),
+        ("learning", "0XXX_previous_migration"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='lesson',
-            name='structured_content',
+            model_name="lesson",
+            name="structured_content",
             field=models.JSONField(default=list, blank=True),
         ),
     ]
@@ -93,6 +95,7 @@ class Migration(migrations.Migration):
 ```python
 def default_content():
     return []
+
 
 class Lesson(models.Model):
     structured_content = models.JSONField(default=default_content, blank=True)
@@ -133,13 +136,15 @@ def test_jsonfield_mutable_default_fixed():
 
     # Verify lesson2 is unaffected
     lesson2.refresh_from_db()
-    assert lesson2.structured_content == [], \
+    assert lesson2.structured_content == [], (
         f"Mutable default bug: lesson2 content is {lesson2.structured_content}"
+    )
 
     # Verify lesson1 has correct data
     lesson1.refresh_from_db()
     assert len(lesson1.structured_content) == 1
     assert lesson1.structured_content[0]["type"] == "text"
+
 
 # Model audit
 def test_no_mutable_defaults_in_models():
@@ -150,15 +155,12 @@ def test_no_mutable_defaults_in_models():
 
     for model in apps.get_models():
         for field in model._meta.get_fields():
-            if hasattr(field, 'default') and field.default is not None:
+            if hasattr(field, "default") and field.default is not None:
                 # Check if default is a mutable object (not callable)
                 if isinstance(field.default, (list, dict, set)):
-                    dangerous_patterns.append(
-                        f"{model.__name__}.{field.name} has mutable default"
-                    )
+                    dangerous_patterns.append(f"{model.__name__}.{field.name} has mutable default")
 
-    assert not dangerous_patterns, \
-        f"Found mutable defaults: {dangerous_patterns}"
+    assert not dangerous_patterns, f"Found mutable defaults: {dangerous_patterns}"
 ```
 
 ## Resources

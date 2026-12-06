@@ -42,37 +42,38 @@ class CacheWarmer:
             dict: Statistics about cache warming
         """
         stats: dict[str, Any] = {
-            'total': len(self.tasks),
-            'succeeded': 0,
-            'failed': 0,
-            'errors': [],
+            "total": len(self.tasks),
+            "succeeded": 0,
+            "failed": 0,
+            "errors": [],
         }
 
         for task in self.tasks:
-            task_name = getattr(task, '__name__', str(task))
+            task_name = getattr(task, "__name__", str(task))
             try:
                 if verbose:
                     logger.info(f"Warming cache: {task_name}")
 
                 task()
-                stats['succeeded'] += 1
+                stats["succeeded"] += 1
 
                 if verbose:
                     logger.info(f"✓ {task_name} completed")
 
             except Exception as e:
-                stats['failed'] += 1
-                stats['errors'].append({
-                    'task': task_name,
-                    'error': str(e),
-                })
+                stats["failed"] += 1
+                stats["errors"].append(
+                    {
+                        "task": task_name,
+                        "error": str(e),
+                    }
+                )
 
                 logger.error(f"✗ {task_name} failed: {e}")
 
         if verbose:
             logger.info(
-                f"\nCache warming complete: "
-                f"{stats['succeeded']}/{stats['total']} tasks succeeded"
+                f"\nCache warming complete: {stats['succeeded']}/{stats['total']} tasks succeeded"
             )
 
         return stats
@@ -83,22 +84,19 @@ class CacheWarmer:
         from apps.api.cache import CacheKeyBuilder, CacheTimeout
 
         # Published courses
-        courses = Course.objects.filter(is_published=True).select_related(
-            'instructor', 'category'
-        )
+        courses = Course.objects.filter(is_published=True).select_related("instructor", "category")
 
-        cache_key = CacheKeyBuilder.build('courses', 'published')
+        cache_key = CacheKeyBuilder.build("courses", "published")
         cache.set(cache_key, list(courses), CacheTimeout.MEDIUM)
 
         logger.info(f"Warmed {len(courses)} published courses")
 
         # Featured courses
-        featured = Course.objects.filter(
-            is_published=True,
-            is_featured=True
-        ).select_related('instructor', 'category')
+        featured = Course.objects.filter(is_published=True, is_featured=True).select_related(
+            "instructor", "category"
+        )
 
-        cache_key = CacheKeyBuilder.build('courses', 'featured')
+        cache_key = CacheKeyBuilder.build("courses", "featured")
         cache.set(cache_key, list(featured), CacheTimeout.LONG)
 
         logger.info(f"Warmed {len(featured)} featured courses")
@@ -108,9 +106,9 @@ class CacheWarmer:
         from apps.learning.models import Category
         from apps.api.cache import CacheKeyBuilder, CacheTimeout
 
-        categories = Category.objects.all().prefetch_related('subcategories')
+        categories = Category.objects.all().prefetch_related("subcategories")
 
-        cache_key = CacheKeyBuilder.build('categories', 'all')
+        cache_key = CacheKeyBuilder.build("categories", "all")
         cache.set(cache_key, list(categories), CacheTimeout.VERY_LONG)
 
         logger.info(f"Warmed {len(categories)} categories")
@@ -122,7 +120,7 @@ class CacheWarmer:
 
         languages = ProgrammingLanguage.objects.filter(is_active=True)
 
-        cache_key = CacheKeyBuilder.build('languages', 'active')
+        cache_key = CacheKeyBuilder.build("languages", "active")
         cache.set(cache_key, list(languages), CacheTimeout.VERY_LONG)
 
         logger.info(f"Warmed {len(languages)} programming languages")
@@ -142,31 +140,31 @@ class CacheWarmer:
             user = User.objects.get(id=user_id)
         except User.DoesNotExist:
             logger.error(f"User {user_id} not found")
-            return {'error': 'User not found'}
+            return {"error": "User not found"}
 
         stats: dict[str, Any] = {
-            'user_id': user_id,
-            'tasks': [],
+            "user_id": user_id,
+            "tasks": [],
         }
 
         try:
             # Warm user enrollments
             self._warm_user_enrollments(user)
-            stats['tasks'].append('enrollments')
+            stats["tasks"].append("enrollments")
 
             # Warm user progress
             self._warm_user_progress(user)
-            stats['tasks'].append('progress')
+            stats["tasks"].append("progress")
 
             # Warm user submissions
             self._warm_user_submissions(user)
-            stats['tasks'].append('submissions')
+            stats["tasks"].append("submissions")
 
             if verbose:
                 logger.info(f"Warmed user-specific caches for user {user_id}")
 
         except Exception as e:
-            stats['error'] = str(e)
+            stats["error"] = str(e)
             logger.error(f"Error warming user caches: {e}")
 
         return stats
@@ -176,11 +174,11 @@ class CacheWarmer:
         from apps.learning.models import CourseEnrollment
         from apps.api.cache import CacheKeyBuilder, CacheTimeout
 
-        enrollments = CourseEnrollment.objects.filter(
-            user=user
-        ).select_related('course', 'course__instructor')
+        enrollments = CourseEnrollment.objects.filter(user=user).select_related(
+            "course", "course__instructor"
+        )
 
-        cache_key = CacheKeyBuilder.build_user_key(user.id, 'enrollments')
+        cache_key = CacheKeyBuilder.build_user_key(user.id, "enrollments")
         cache.set(cache_key, list(enrollments), CacheTimeout.MEDIUM)
 
     def _warm_user_progress(self, user):
@@ -188,11 +186,9 @@ class CacheWarmer:
         from apps.learning.models import UserProgress
         from apps.api.cache import CacheKeyBuilder, CacheTimeout
 
-        progress = UserProgress.objects.filter(
-            user=user
-        ).select_related('lesson', 'lesson__course')
+        progress = UserProgress.objects.filter(user=user).select_related("lesson", "lesson__course")
 
-        cache_key = CacheKeyBuilder.build_user_key(user.id, 'progress')
+        cache_key = CacheKeyBuilder.build_user_key(user.id, "progress")
         cache.set(cache_key, list(progress), CacheTimeout.SHORT)
 
     def _warm_user_submissions(self, user):
@@ -200,11 +196,11 @@ class CacheWarmer:
         from apps.learning.models import Submission
         from apps.api.cache import CacheKeyBuilder, CacheTimeout
 
-        submissions = Submission.objects.filter(
-            user=user
-        ).select_related('exercise')[:20]  # Last 20 submissions
+        submissions = Submission.objects.filter(user=user).select_related("exercise")[
+            :20
+        ]  # Last 20 submissions
 
-        cache_key = CacheKeyBuilder.build_user_key(user.id, 'submissions')
+        cache_key = CacheKeyBuilder.build_user_key(user.id, "submissions")
         cache.set(cache_key, list(submissions), CacheTimeout.SHORT)
 
 

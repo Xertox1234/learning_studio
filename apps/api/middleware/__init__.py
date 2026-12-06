@@ -7,8 +7,8 @@ from .performance import PerformanceTrackingMiddleware, CacheTrackingMiddleware
 from .query_count_middleware import QueryCountMiddleware
 
 __all__ = [
-    'QueryLoggingMiddleware',
-    'PerformanceTrackingMiddleware',
-    'CacheTrackingMiddleware',
-    'QueryCountMiddleware',
+    "QueryLoggingMiddleware",
+    "PerformanceTrackingMiddleware",
+    "CacheTrackingMiddleware",
+    "QueryCountMiddleware",
 ]

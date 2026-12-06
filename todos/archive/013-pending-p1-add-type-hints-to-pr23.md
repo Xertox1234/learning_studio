@@ -23,13 +23,14 @@ PR #23 adds 113 lines of new Python code with ZERO type annotations, violating p
 # ❌ No type safety
 def optimize_blog_posts(queryset):
     """Apply standard optimizations to blog post queryset."""
-    return queryset.prefetch_related('categories', 'tags').select_related('author')
+    return queryset.prefetch_related("categories", "tags").select_related("author")
+
 
 def optimize_courses(queryset):
     """Apply standard optimizations to course queryset."""
-    return queryset.prefetch_related(
-        'learning_objectives', 'categories', 'tags'
-    ).select_related('instructor', 'skill_level')
+    return queryset.prefetch_related("learning_objectives", "categories", "tags").select_related(
+        "instructor", "skill_level"
+    )
 ```
 
 **Impact**:
@@ -93,7 +94,8 @@ from typing import TypeVar
 # For Python 3.9 compatibility, use typing module
 # (Python 3.10+ can use list[str], dict[str, Any] directly)
 
-T = TypeVar('T')
+T = TypeVar("T")
+
 
 def optimize_blog_posts(queryset: QuerySet[T]) -> QuerySet[T]:
     """
@@ -116,10 +118,10 @@ def optimize_blog_posts(queryset: QuerySet[T]) -> QuerySet[T]:
         ...     _ = post.categories.all()  # No query - prefetched
     """
     return queryset.prefetch_related(
-        'categories',  # M2M relationship - prevents N+1 for categories
-        'tags',        # M2M relationship - prevents N+1 for tags
+        "categories",  # M2M relationship - prevents N+1 for categories
+        "tags",  # M2M relationship - prevents N+1 for tags
     ).select_related(
-        'author'       # FK relationship - fetch author in same query
+        "author"  # FK relationship - fetch author in same query
     )
 
 
@@ -141,12 +143,12 @@ def optimize_courses(queryset: QuerySet[T]) -> QuerySet[T]:
         Optimized queryset
     """
     return queryset.prefetch_related(
-        'learning_objectives',  # M2M
-        'categories',
-        'tags'
+        "learning_objectives",  # M2M
+        "categories",
+        "tags",
     ).select_related(
-        'instructor',  # FK
-        'skill_level'  # FK
+        "instructor",  # FK
+        "skill_level",  # FK
     )
 
 
@@ -166,8 +168,8 @@ def optimize_courses_with_counts(queryset: QuerySet[T]) -> QuerySet[T]:
         FieldError: If the model doesn't have required relationships
     """
     return optimize_courses(queryset).annotate(
-        enrollment_count=Count('enrollments', distinct=True),
-        lesson_count=Count('lessons', distinct=True)
+        enrollment_count=Count("enrollments", distinct=True),
+        lesson_count=Count("lessons", distinct=True),
     )
 
 
@@ -181,11 +183,7 @@ def optimize_exercises(queryset: QuerySet[T]) -> QuerySet[T]:
     Returns:
         Optimized queryset
     """
-    return queryset.prefetch_related(
-        'tags'
-    ).select_related(
-        'owner'
-    )
+    return queryset.prefetch_related("tags").select_related("owner")
 
 
 def optimize_blog_categories(queryset: QuerySet[T]) -> QuerySet[T]:
@@ -201,9 +199,7 @@ def optimize_blog_categories(queryset: QuerySet[T]) -> QuerySet[T]:
     Returns:
         Optimized queryset
     """
-    return queryset.prefetch_related(
-        'blogpage_set'
-    )
+    return queryset.prefetch_related("blogpage_set")
 ```
 
 #### wagtail.py (example for one function)
@@ -269,8 +265,11 @@ This is the project standard and provides maximum value for maintainability and 
 from typing import Any, Dict, List, Optional, TypeVar
 from django.db.models import QuerySet
 
-T = TypeVar('T')
+T = TypeVar("T")
+
+
 def func(queryset: QuerySet[T]) -> QuerySet[T]: ...
+
 
 # ❌ Python 3.10+ only (DO NOT USE)
 def func(queryset: QuerySet[T]) -> QuerySet[T]: ...

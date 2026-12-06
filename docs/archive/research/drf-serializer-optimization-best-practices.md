@@ -72,7 +72,7 @@ for course in courses:
 **Example:**
 ```python
 # GOOD: Single query with JOIN
-courses = Course.objects.select_related('instructor', 'category').all()
+courses = Course.objects.select_related("instructor", "category").all()
 for course in courses:
     print(course.instructor.name)  # No additional queries
 ```
@@ -100,7 +100,7 @@ JOIN category ON course.category_id = category.id;
 **Example:**
 ```python
 # GOOD: 2 queries total (1 for courses, 1 for all authors)
-courses = Course.objects.prefetch_related('authors').all()
+courses = Course.objects.prefetch_related("authors").all()
 for course in courses:
     for author in course.authors.all():  # No additional queries
         print(author.name)
@@ -126,11 +126,11 @@ SELECT * FROM author WHERE course_id IN (1, 2, 3, 4, ...);
 ```python
 # Combine for nested relationships
 courses = Course.objects.select_related(
-    'instructor',       # ForeignKey
-    'category'          # ForeignKey
+    "instructor",  # ForeignKey
+    "category",  # ForeignKey
 ).prefetch_related(
-    'authors',          # ManyToMany
-    'enrollments'       # Reverse ForeignKey
+    "authors",  # ManyToMany
+    "enrollments",  # Reverse ForeignKey
 )
 ```
 
@@ -152,26 +152,19 @@ The `Prefetch` object, introduced in Django 1.7, allows you to customize the que
 from django.db.models import Prefetch
 
 # Custom queryset for prefetch
-active_enrollments = CourseEnrollment.objects.filter(
-    status='active'
-).select_related('user')
+active_enrollments = CourseEnrollment.objects.filter(status="active").select_related("user")
 
-courses = Course.objects.prefetch_related(
-    Prefetch('enrollments', queryset=active_enrollments)
-)
+courses = Course.objects.prefetch_related(Prefetch("enrollments", queryset=active_enrollments))
 ```
 
 ### Advanced Pattern: Nested Optimization
 
 ```python
 # Optimize nested relationships
-course_lessons = Lesson.objects.select_related('course')
+course_lessons = Lesson.objects.select_related("course")
 
 courses = Course.objects.prefetch_related(
-    Prefetch(
-        'lessons',
-        queryset=course_lessons.order_by('order')
-    )
+    Prefetch("lessons", queryset=course_lessons.order_by("order"))
 )
 ```
 
@@ -182,15 +175,15 @@ courses = Course.objects.prefetch_related(
 **Critical Pattern:**
 ```python
 # Store filtered results in custom attribute
-active_enrollments = CourseEnrollment.objects.filter(
-    status='active'
-).select_related('user', 'user__profile')
+active_enrollments = CourseEnrollment.objects.filter(status="active").select_related(
+    "user", "user__profile"
+)
 
 courses = Course.objects.prefetch_related(
     Prefetch(
-        'enrollments',
+        "enrollments",
         queryset=active_enrollments,
-        to_attr='active_enrollments'  # Custom attribute name
+        to_attr="active_enrollments",  # Custom attribute name
     )
 )
 
@@ -234,12 +227,14 @@ class CourseSerializer(serializers.ModelSerializer):
 ```python
 from django.db.models import Count
 
+
 # In ViewSet
 class CourseViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
-        return Course.objects.annotate(
-            enrollment_count=Count('enrollments')
-        ).select_related('instructor', 'category')
+        return Course.objects.annotate(enrollment_count=Count("enrollments")).select_related(
+            "instructor", "category"
+        )
+
 
 # In Serializer
 class CourseSerializer(serializers.ModelSerializer):
@@ -247,7 +242,7 @@ class CourseSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Course
-        fields = ['id', 'title', 'enrollment_count', ...]
+        fields = ["id", "title", "enrollment_count", ...]
 ```
 
 **Performance:** Single query instead of N+1 queries.
@@ -264,14 +259,12 @@ class CourseSerializer(serializers.ModelSerializer):
     @staticmethod
     def setup_eager_loading(queryset):
         """Perform necessary eager loading of data."""
-        queryset = queryset.select_related('instructor', 'category')
+        queryset = queryset.select_related("instructor", "category")
         queryset = queryset.prefetch_related(
-            Prefetch(
-                'lessons',
-                queryset=Lesson.objects.select_related('video')
-            )
+            Prefetch("lessons", queryset=Lesson.objects.select_related("video"))
         )
         return queryset
+
 
 # In ViewSet
 class CourseViewSet(viewsets.ModelViewSet):
@@ -292,9 +285,9 @@ class CourseViewSet(viewsets.ModelViewSet):
 ```python
 # Multiple levels of nesting
 queryset = Course.objects.prefetch_related(
-    'lessons',                          # Level 1
-    'lessons__exercises',               # Level 2
-    'lessons__exercises__submissions'   # Level 3
+    "lessons",  # Level 1
+    "lessons__exercises",  # Level 2
+    "lessons__exercises__submissions",  # Level 3
 )
 ```
 
@@ -318,16 +311,13 @@ queryset = Course.objects.prefetch_related(
 course_count = Course.objects.filter(is_published=True).count()
 
 # GOOD: Database filtering
-active_courses = Course.objects.filter(
-    is_published=True,
-    start_date__lte=timezone.now()
-)
+active_courses = Course.objects.filter(is_published=True, start_date__lte=timezone.now())
 
 # GOOD: Aggregation in database
 from django.db.models import Avg, Count
+
 stats = Course.objects.aggregate(
-    avg_rating=Avg('reviews__rating'),
-    total_enrollments=Count('enrollments')
+    avg_rating=Avg("reviews__rating"), total_enrollments=Count("enrollments")
 )
 ```
 
@@ -350,7 +340,7 @@ active_courses = [c for c in all_courses if c.is_published]  # N queries
 
 ```python
 # When data is already prefetched, Python is faster
-courses = Course.objects.prefetch_related('enrollments').all()
+courses = Course.objects.prefetch_related("enrollments").all()
 
 for course in courses:
     # GOOD: Use Python len() on prefetched data
@@ -372,14 +362,10 @@ for course in courses:
 from django.db.models import F
 
 # Compare fields in database
-expensive_courses = Course.objects.filter(
-    price__gt=F('average_competitor_price') * 1.5
-)
+expensive_courses = Course.objects.filter(price__gt=F("average_competitor_price") * 1.5)
 
 # Atomic updates
-Course.objects.filter(id=course_id).update(
-    enrollment_count=F('enrollment_count') + 1
-)
+Course.objects.filter(id=course_id).update(enrollment_count=F("enrollment_count") + 1)
 ```
 
 **Authority Level:** Official Django Documentation (Highest)
@@ -462,13 +448,15 @@ SILKY_SENSITIVE_KEYS = ['password', 'token', 'secret']  # Hide sensitive data
 ```python
 from silk.profiling.profiler import silk_profile
 
-@silk_profile(name='Heavy Computation')
+
+@silk_profile(name="Heavy Computation")
 def expensive_function():
     # Profile specific code blocks
     pass
 
+
 # Context manager
-with silk_profile(name='Database Operations'):
+with silk_profile(name="Database Operations"):
     # Code to profile
     pass
 ```
@@ -484,22 +472,19 @@ with silk_profile(name='Database Operations'):
 from django.test import TestCase
 from django.test.utils import override_settings
 
+
 class CourseViewSetTestCase(TestCase):
     def test_course_list_query_count(self):
         """Ensure course list endpoint doesn't have N+1 queries."""
         # Create test data
         for i in range(10):
-            Course.objects.create(
-                title=f'Course {i}',
-                instructor=self.user,
-                category=self.category
-            )
+            Course.objects.create(title=f"Course {i}", instructor=self.user, category=self.category)
 
         # Test query count
         with self.assertNumQueries(3):  # Expect exactly 3 queries
-            response = self.client.get('/api/v1/courses/')
+            response = self.client.get("/api/v1/courses/")
             self.assertEqual(response.status_code, 200)
-            self.assertEqual(len(response.data['results']), 10)
+            self.assertEqual(len(response.data["results"]), 10)
 ```
 
 **Query Count Expectations:**
@@ -527,6 +512,7 @@ class CourseViewSetTestCase(TestCase):
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
 from django.views.decorators.vary import vary_on_cookie
+
 
 class CourseViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Course.objects.all()
@@ -574,7 +560,7 @@ class CourseSerializer(serializers.ModelSerializer):
 
     def get_enrollment_count(self, obj):
         # Cache on object instance during serialization
-        if not hasattr(obj, '_cached_enrollment_count'):
+        if not hasattr(obj, "_cached_enrollment_count"):
             obj._cached_enrollment_count = obj.enrollments.count()
         return obj._cached_enrollment_count
 ```
@@ -591,23 +577,24 @@ class CourseSerializer(serializers.ModelSerializer):
 ```python
 # settings.py
 CACHES = {
-    'default': {
-        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
-        'LOCATION': 'redis://127.0.0.1:6379/1',
-        'OPTIONS': {
-            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": "redis://127.0.0.1:6379/1",
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
         },
-        'KEY_PREFIX': 'learning_studio',
-        'TIMEOUT': 300,  # 5 minutes
+        "KEY_PREFIX": "learning_studio",
+        "TIMEOUT": 300,  # 5 minutes
     }
 }
 
 # ViewSet with manual caching
 from django.core.cache import cache
 
+
 class CourseViewSet(viewsets.ModelViewSet):
     def retrieve(self, request, pk=None):
-        cache_key = f'course_{pk}'
+        cache_key = f"course_{pk}"
         cached_data = cache.get(cache_key)
 
         if cached_data:
@@ -625,12 +612,13 @@ class CourseViewSet(viewsets.ModelViewSet):
 from django.db.models.signals import post_save, post_delete
 from django.core.cache import cache
 
+
 @receiver(post_save, sender=Course)
 def invalidate_course_cache(sender, instance, **kwargs):
-    cache_key = f'course_{instance.id}'
+    cache_key = f"course_{instance.id}"
     cache.delete(cache_key)
     # Also invalidate list cache
-    cache.delete('course_list')
+    cache.delete("course_list")
 ```
 
 **Best Practices:**
@@ -657,6 +645,7 @@ def invalidate_course_cache(sender, instance, **kwargs):
 from django.db.models import Count, Avg, Prefetch, Q
 from rest_framework import viewsets
 
+
 class CourseViewSet(viewsets.ModelViewSet):
     queryset = Course.objects.all()
     serializer_class = CourseSerializer
@@ -666,30 +655,21 @@ class CourseViewSet(viewsets.ModelViewSet):
 
         # Add annotations for computed fields
         queryset = queryset.annotate(
-            enrollment_count=Count('enrollments'),
-            average_rating=Avg('reviews__rating'),
-            active_students=Count(
-                'enrollments',
-                filter=Q(enrollments__status='active')
-            )
+            enrollment_count=Count("enrollments"),
+            average_rating=Avg("reviews__rating"),
+            active_students=Count("enrollments", filter=Q(enrollments__status="active")),
         )
 
         # Eager load related data
-        queryset = queryset.select_related(
-            'instructor',
-            'category',
-            'instructor__profile'
-        )
+        queryset = queryset.select_related("instructor", "category", "instructor__profile")
 
         # Prefetch complex relationships
-        active_lessons = Lesson.objects.filter(
-            is_published=True
-        ).select_related('video').order_by('order')
+        active_lessons = (
+            Lesson.objects.filter(is_published=True).select_related("video").order_by("order")
+        )
 
         queryset = queryset.prefetch_related(
-            Prefetch('lessons', queryset=active_lessons),
-            'tags',
-            'prerequisites'
+            Prefetch("lessons", queryset=active_lessons), "tags", "prerequisites"
         )
 
         return queryset
@@ -701,11 +681,7 @@ class CourseViewSet(viewsets.ModelViewSet):
 class CourseSerializer(serializers.ModelSerializer):
     # Use annotated fields instead of SerializerMethodField
     enrollment_count = serializers.IntegerField(read_only=True)
-    average_rating = serializers.DecimalField(
-        max_digits=3,
-        decimal_places=2,
-        read_only=True
-    )
+    average_rating = serializers.DecimalField(max_digits=3, decimal_places=2, read_only=True)
     active_students = serializers.IntegerField(read_only=True)
 
     # Nested serializers for prefetched data
@@ -716,13 +692,17 @@ class CourseSerializer(serializers.ModelSerializer):
     class Meta:
         model = Course
         fields = [
-            'id', 'title', 'description',
-            'enrollment_count', 'average_rating', 'active_students',
-            'instructor', 'category', 'lessons'
+            "id",
+            "title",
+            "description",
+            "enrollment_count",
+            "average_rating",
+            "active_students",
+            "instructor",
+            "category",
+            "lessons",
         ]
-        read_only_fields = [
-            'enrollment_count', 'average_rating', 'active_students'
-        ]
+        read_only_fields = ["enrollment_count", "average_rating", "active_students"]
 ```
 
 ### Pattern 3: Conditional Prefetching Based on View
@@ -733,30 +713,22 @@ class CourseViewSet(viewsets.ModelViewSet):
         queryset = Course.objects.all()
 
         # Always select related for basic fields
-        queryset = queryset.select_related('instructor', 'category')
+        queryset = queryset.select_related("instructor", "category")
 
         # Conditionally prefetch based on action
-        if self.action == 'list':
+        if self.action == "list":
             # Minimal data for list view
-            queryset = queryset.annotate(
-                enrollment_count=Count('enrollments')
-            )
-        elif self.action == 'retrieve':
+            queryset = queryset.annotate(enrollment_count=Count("enrollments"))
+        elif self.action == "retrieve":
             # Full data for detail view
             queryset = queryset.annotate(
-                enrollment_count=Count('enrollments'),
-                average_rating=Avg('reviews__rating'),
-                completed_count=Count(
-                    'enrollments',
-                    filter=Q(enrollments__completed=True)
-                )
+                enrollment_count=Count("enrollments"),
+                average_rating=Avg("reviews__rating"),
+                completed_count=Count("enrollments", filter=Q(enrollments__completed=True)),
             ).prefetch_related(
-                Prefetch(
-                    'lessons',
-                    queryset=Lesson.objects.select_related('video')
-                ),
-                'reviews__user',
-                'tags'
+                Prefetch("lessons", queryset=Lesson.objects.select_related("video")),
+                "reviews__user",
+                "tags",
             )
 
         return queryset
@@ -769,20 +741,17 @@ class CourseQuerySet(models.QuerySet):
     def with_stats(self):
         """Add enrollment and rating statistics."""
         return self.annotate(
-            enrollment_count=Count('enrollments'),
-            average_rating=Avg('reviews__rating')
+            enrollment_count=Count("enrollments"), average_rating=Avg("reviews__rating")
         )
 
     def with_relationships(self):
         """Eager load common relationships."""
-        return self.select_related(
-            'instructor',
-            'category'
-        ).prefetch_related('tags')
+        return self.select_related("instructor", "category").prefetch_related("tags")
 
     def optimized_for_api(self):
         """Full optimization for API endpoints."""
         return self.with_stats().with_relationships()
+
 
 class CourseManager(models.Manager):
     def get_queryset(self):
@@ -794,10 +763,12 @@ class CourseManager(models.Manager):
     def optimized_for_api(self):
         return self.get_queryset().optimized_for_api()
 
+
 # In model
 class Course(models.Model):
     # ... fields ...
     objects = CourseManager()
+
 
 # In ViewSet
 class CourseViewSet(viewsets.ModelViewSet):
@@ -813,34 +784,28 @@ from django.test.utils import override_settings
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
+
 class CourseAPIOptimizationTestCase(TestCase):
     def setUp(self):
         # Create test data
-        self.category = Category.objects.create(name='Python')
+        self.category = Category.objects.create(name="Python")
         self.instructor = User.objects.create_user(
-            username='instructor',
-            email='instructor@test.com'
+            username="instructor", email="instructor@test.com"
         )
 
         # Create 20 courses with lessons
         for i in range(20):
             course = Course.objects.create(
-                title=f'Course {i}',
-                instructor=self.instructor,
-                category=self.category
+                title=f"Course {i}", instructor=self.instructor, category=self.category
             )
             # Add lessons
             for j in range(5):
-                Lesson.objects.create(
-                    course=course,
-                    title=f'Lesson {j}',
-                    order=j
-                )
+                Lesson.objects.create(course=course, title=f"Lesson {j}", order=j)
 
     def test_course_list_no_n_plus_one(self):
         """Course list should use constant queries regardless of data size."""
         with CaptureQueriesContext(connection) as queries:
-            response = self.client.get('/api/v1/courses/')
+            response = self.client.get("/api/v1/courses/")
             self.assertEqual(response.status_code, 200)
 
             # Should be constant queries (not related to number of courses)
@@ -849,33 +814,29 @@ class CourseAPIOptimizationTestCase(TestCase):
 
             # Print queries for debugging
             for query in queries:
-                print(query['sql'])
+                print(query["sql"])
 
     def test_course_detail_query_count(self):
         """Course detail should efficiently load all related data."""
         course = Course.objects.first()
 
         with self.assertNumQueries(5):  # Exact expected count
-            response = self.client.get(f'/api/v1/courses/{course.id}/')
+            response = self.client.get(f"/api/v1/courses/{course.id}/")
             self.assertEqual(response.status_code, 200)
 
             # Verify nested data is present
-            self.assertIn('instructor', response.data)
-            self.assertIn('lessons', response.data)
+            self.assertIn("instructor", response.data)
+            self.assertIn("lessons", response.data)
 
     def test_query_performance_with_scale(self):
         """Performance should not degrade with more related objects."""
         # Create more lessons for one course
         course = Course.objects.first()
         for i in range(50):  # Add 50 more lessons
-            Lesson.objects.create(
-                course=course,
-                title=f'Extra Lesson {i}',
-                order=100 + i
-            )
+            Lesson.objects.create(course=course, title=f"Extra Lesson {i}", order=100 + i)
 
         with CaptureQueriesContext(connection) as queries:
-            response = self.client.get(f'/api/v1/courses/{course.id}/')
+            response = self.client.get(f"/api/v1/courses/{course.id}/")
 
             # Query count should remain constant
             self.assertLessEqual(len(queries), 5)
@@ -901,9 +862,10 @@ def get_enrollment_count(self, obj):
 class CourseViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         queryset = super().get_queryset()
-        return queryset.select_related('instructor', 'category').annotate(
-            enrollment_count=Count('enrollments')
+        return queryset.select_related("instructor", "category").annotate(
+            enrollment_count=Count("enrollments")
         )
+
 
 # In Serializer
 class CourseSerializer(serializers.ModelSerializer):
@@ -916,7 +878,7 @@ class CourseSerializer(serializers.ModelSerializer):
 **Current Code (apps/api/serializers.py:74-78):**
 ```python
 def get_user_enrolled(self, obj):
-    request = self.context.get('request')
+    request = self.context.get("request")
     if request and request.user.is_authenticated:
         return obj.enrollments.filter(user=request.user).exists()  # N queries
     return False
@@ -927,29 +889,24 @@ def get_user_enrolled(self, obj):
 # In ViewSet
 class CourseViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
-        queryset = Course.objects.select_related('instructor', 'category')
+        queryset = Course.objects.select_related("instructor", "category")
 
         # Prefetch user's enrollments if authenticated
         if self.request.user.is_authenticated:
-            user_enrollments = CourseEnrollment.objects.filter(
-                user=self.request.user
-            )
+            user_enrollments = CourseEnrollment.objects.filter(user=self.request.user)
             queryset = queryset.prefetch_related(
-                Prefetch(
-                    'enrollments',
-                    queryset=user_enrollments,
-                    to_attr='user_enrollments'
-                )
+                Prefetch("enrollments", queryset=user_enrollments, to_attr="user_enrollments")
             )
 
         return queryset
+
 
 # In Serializer
 class CourseSerializer(serializers.ModelSerializer):
     user_enrolled = serializers.SerializerMethodField()
 
     def get_user_enrolled(self, obj):
-        if hasattr(obj, 'user_enrollments'):
+        if hasattr(obj, "user_enrollments"):
             return len(obj.user_enrollments) > 0
         return False
 ```
@@ -959,15 +916,14 @@ class CourseSerializer(serializers.ModelSerializer):
 **Current Code (apps/api/forum/serializers/forum.py:54-74):**
 ```python
 def get_last_post(self, obj):
-    latest_topic = Topic.objects.filter(
-        forum=obj,
-        approved=True
-    ).select_related(
-        'poster',
-        'last_post',
-        'last_post__poster',
-        'last_post__poster__trust_level'
-    ).order_by('-last_post_on').first()
+    latest_topic = (
+        Topic.objects.filter(forum=obj, approved=True)
+        .select_related(
+            "poster", "last_post", "last_post__poster", "last_post__poster__trust_level"
+        )
+        .order_by("-last_post_on")
+        .first()
+    )
     # ... N queries (one per forum)
 ```
 
@@ -979,36 +935,34 @@ class ForumViewSet(viewsets.ReadOnlyModelViewSet):
         queryset = Forum.objects.all()
 
         # Prefetch latest topics with optimizations
-        latest_topics = Topic.objects.filter(
-            approved=True
-        ).select_related(
-            'poster',
-            'last_post',
-            'last_post__poster',
-            'last_post__poster__trust_level'
-        ).order_by('-last_post_on')
+        latest_topics = (
+            Topic.objects.filter(approved=True)
+            .select_related(
+                "poster", "last_post", "last_post__poster", "last_post__poster__trust_level"
+            )
+            .order_by("-last_post_on")
+        )
 
         queryset = queryset.prefetch_related(
-            Prefetch(
-                'topics',
-                queryset=latest_topics,
-                to_attr='prefetched_topics'
-            )
+            Prefetch("topics", queryset=latest_topics, to_attr="prefetched_topics")
         )
 
         return queryset
 
+
 # In Serializer
 class ForumListSerializer(serializers.ModelSerializer):
     def get_last_post(self, obj):
-        if hasattr(obj, 'prefetched_topics') and obj.prefetched_topics:
+        if hasattr(obj, "prefetched_topics") and obj.prefetched_topics:
             latest_topic = obj.prefetched_topics[0]
             if latest_topic.last_post:
                 return {
-                    'id': latest_topic.last_post.id,
-                    'title': latest_topic.subject,
-                    'author': UserSerializer(latest_topic.last_post.poster).data,
-                    'created_at': latest_topic.last_post_on.isoformat() if latest_topic.last_post_on else None,
+                    "id": latest_topic.last_post.id,
+                    "title": latest_topic.subject,
+                    "author": UserSerializer(latest_topic.last_post.poster).data,
+                    "created_at": latest_topic.last_post_on.isoformat()
+                    if latest_topic.last_post_on
+                    else None,
                 }
         return None
 ```
@@ -1027,8 +981,9 @@ def get_course_count(self, obj):
 class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         return Category.objects.annotate(
-            course_count=Count('courses', filter=Q(courses__is_published=True))
-        ).prefetch_related('subcategories')
+            course_count=Count("courses", filter=Q(courses__is_published=True))
+        ).prefetch_related("subcategories")
+
 
 # In Serializer
 class CategorySerializer(serializers.ModelSerializer):
@@ -1039,7 +994,7 @@ class CategorySerializer(serializers.ModelSerializer):
 
 **Current Code (apps/api/viewsets/learning.py:66):**
 ```python
-return queryset.select_related('instructor', 'category')
+return queryset.select_related("instructor", "category")
 ```
 
 **Recommended Enhancement:**
@@ -1048,44 +1003,44 @@ def get_queryset(self):
     queryset = super().get_queryset()
 
     # Apply filters
-    category = self.request.query_params.get('category')
+    category = self.request.query_params.get("category")
     if category:
         queryset = queryset.filter(category__slug=category)
 
-    difficulty = self.request.query_params.get('difficulty')
+    difficulty = self.request.query_params.get("difficulty")
     if difficulty:
         queryset = queryset.filter(difficulty_level=difficulty)
 
-    search = self.request.query_params.get('search')
+    search = self.request.query_params.get("search")
     if search:
         queryset = queryset.filter(
-            Q(title__icontains=search) |
-            Q(description__icontains=search) |
-            Q(short_description__icontains=search)
+            Q(title__icontains=search)
+            | Q(description__icontains=search)
+            | Q(short_description__icontains=search)
         )
 
     # Full optimization
     queryset = queryset.select_related(
-        'instructor',
-        'category',
-        'instructor__profile'  # Add nested relation
+        "instructor",
+        "category",
+        "instructor__profile",  # Add nested relation
     ).annotate(
-        enrollment_count=Count('enrollments'),
-        average_rating=Avg('reviews__rating'),
-        lesson_count=Count('lessons', filter=Q(lessons__is_published=True))
+        enrollment_count=Count("enrollments"),
+        average_rating=Avg("reviews__rating"),
+        lesson_count=Count("lessons", filter=Q(lessons__is_published=True)),
     )
 
     # Conditional prefetch based on action
-    if self.action == 'retrieve':
+    if self.action == "retrieve":
         queryset = queryset.prefetch_related(
             Prefetch(
-                'lessons',
-                queryset=Lesson.objects.filter(
-                    is_published=True
-                ).select_related('video').order_by('order')
+                "lessons",
+                queryset=Lesson.objects.filter(is_published=True)
+                .select_related("video")
+                .order_by("order"),
             ),
-            'tags',
-            'prerequisites'
+            "tags",
+            "prerequisites",
         )
 
     return queryset

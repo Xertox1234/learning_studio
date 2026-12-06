@@ -34,9 +34,9 @@ The test exercise interface view uses "TODO" as a placeholder for the `function_
 
 **Original Code**:
 ```python
-self.function_name = 'TODO'
-self.starter_code = 'def TODO(numbers):\n    # Find max number\n    pass'
-self.solution_code = 'def TODO(numbers):\n    return max(numbers)'
+self.function_name = "TODO"
+self.starter_code = "def TODO(numbers):\n    # Find max number\n    pass"
+self.solution_code = "def TODO(numbers):\n    return max(numbers)"
 ```
 
 **Impact**:
@@ -80,9 +80,9 @@ self.solution_code = 'def TODO(numbers):\n    return max(numbers)'
 
 **Implementation**:
 ```python
-self.function_name = 'find_maximum'
-self.starter_code = 'def find_maximum(numbers):\n    # Find max number\n    pass'
-self.solution_code = 'def find_maximum(numbers):\n    return max(numbers)'
+self.function_name = "find_maximum"
+self.starter_code = "def find_maximum(numbers):\n    # Find max number\n    pass"
+self.solution_code = "def find_maximum(numbers):\n    return max(numbers)"
 ```
 
 Alternative names considered:

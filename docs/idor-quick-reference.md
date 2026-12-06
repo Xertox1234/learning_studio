@@ -8,8 +8,8 @@
 
 ```python
 REST_FRAMEWORK = {
-    'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.IsAuthenticated',  # No AllowAny!
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",  # No AllowAny!
     ],
 }
 ```
@@ -29,6 +29,7 @@ def get_queryset(self):
 ```python
 from rest_framework import permissions
 
+
 class IsOwner(permissions.BasePermission):
     def has_object_permission(self, request, view, obj):
         return obj.owner == request.user
@@ -40,9 +41,11 @@ class IsOwner(permissions.BasePermission):
 from rest_framework import viewsets, permissions
 from rest_framework.exceptions import PermissionDenied
 
+
 class IsOwner(permissions.BasePermission):
     def has_object_permission(self, request, view, obj):
         return obj.owner == request.user
+
 
 class MyModelViewSet(viewsets.ModelViewSet):
     serializer_class = MyModelSerializer
@@ -69,14 +72,15 @@ class MyModelViewSet(viewsets.ModelViewSet):
 class MyModelSerializer(serializers.ModelSerializer):
     class Meta:
         model = MyModel
-        fields = ['id', 'title', 'content', 'owner']
-        read_only_fields = ['owner']  # Prevent client modification
+        fields = ["id", "title", "content", "owner"]
+        read_only_fields = ["owner"]  # Prevent client modification
 ```
 
 ## Custom get_object() Pattern
 
 ```python
 from django.shortcuts import get_object_or_404
+
 
 def get_object(self):
     obj = get_object_or_404(self.get_queryset(), pk=self.kwargs["pk"])
@@ -90,19 +94,21 @@ def get_object(self):
 import pytest
 from rest_framework.test import APIClient
 
+
 @pytest.mark.django_db
 def test_user_cannot_access_other_users_object(api_client, user_a, object_b):
     """User A should NOT access User B's object."""
     api_client.force_authenticate(user=user_a)
-    response = api_client.get(f'/api/objects/{object_b.id}/')
+    response = api_client.get(f"/api/objects/{object_b.id}/")
     assert response.status_code in [403, 404]
+
 
 @pytest.mark.django_db
 def test_user_only_sees_own_objects_in_list(api_client, user_a, object_a, object_b):
     """List view should only show user's objects."""
     api_client.force_authenticate(user=user_a)
-    response = api_client.get('/api/objects/')
-    ids = [obj['id'] for obj in response.data['results']]
+    response = api_client.get("/api/objects/")
+    ids = [obj["id"] for obj in response.data["results"]]
     assert str(object_a.id) in ids
     assert str(object_b.id) not in ids
 ```
@@ -129,7 +135,7 @@ def test_user_only_sees_own_objects_in_list(api_client, user_a, object_a, object
 ```python
 # WRONG
 REST_FRAMEWORK = {
-    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.AllowAny'],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
 }
 ```
 
@@ -143,7 +149,7 @@ queryset = MyModel.objects.all()
 ```python
 # WRONG
 def get_object(self):
-    return MyModel.objects.get(pk=self.kwargs['pk'])  # No permission check!
+    return MyModel.objects.get(pk=self.kwargs["pk"])  # No permission check!
 ```
 
 ### ❌ DON'T: Allow owner field modification
@@ -152,13 +158,13 @@ def get_object(self):
 class MySerializer(serializers.ModelSerializer):
     class Meta:
         model = MyModel
-        fields = ['id', 'owner']  # Owner is writable!
+        fields = ["id", "owner"]  # Owner is writable!
 ```
 
 ### ❌ DON'T: Trust client-provided user IDs
 ```python
 # WRONG
-user_id = request.data.get('user_id')
+user_id = request.data.get("user_id")
 user = User.objects.get(id=user_id)  # Trusts client input
 ```
 

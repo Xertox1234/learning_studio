@@ -55,7 +55,9 @@ Authorization: Bearer <user_a_token>
 ```python
 # Add security event logging
 import logging
-logger = logging.getLogger('security')
+
+logger = logging.getLogger("security")
+
 
 def has_object_permission(self, request, view, obj):
     if request.user.is_staff or request.user.is_superuser:
@@ -65,12 +67,12 @@ def has_object_permission(self, request, view, obj):
     is_owner = False
     owner_attribute = None
 
-    if hasattr(obj, 'user'):
+    if hasattr(obj, "user"):
         is_owner = obj.user == request.user
-        owner_attribute = 'user'
-    elif hasattr(obj, 'author'):
+        owner_attribute = "user"
+    elif hasattr(obj, "author"):
         is_owner = obj.author == request.user
-        owner_attribute = 'author'
+        owner_attribute = "author"
     # ... etc
 
     if not is_owner:
@@ -244,7 +246,9 @@ Implement security event logging for failed authorization attempts:
 ```python
 # In apps/api/permissions.py
 import logging
-security_logger = logging.getLogger('security.authorization')
+
+security_logger = logging.getLogger("security.authorization")
+
 
 class IsOwnerOrAdmin(permissions.BasePermission):
     def has_object_permission(self, request, view, obj):

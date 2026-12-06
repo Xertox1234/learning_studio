@@ -255,6 +255,7 @@ npm run test:e2e -- auth-cookies.spec.js
 ```python
 class UserProfileViewSet(viewsets.ModelViewSet):
     """Example of three-layer defense against IDOR/BOLA."""
+
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrAdmin]
 
     def get_queryset(self):
@@ -298,13 +299,14 @@ import { sanitize } from '@/utils/sanitize';
 ```python
 # ❌ WRONG - Vulnerable to CSRF
 @csrf_exempt
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def vulnerable_endpoint(request):
     pass
 
+
 # ✅ CORRECT - CSRF protected
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def secure_endpoint(request):
     pass
@@ -317,12 +319,12 @@ def secure_endpoint(request):
 ```python
 # Set httpOnly cookies (not localStorage)
 response.set_cookie(
-    'access_token',
+    "access_token",
     token,
-    httponly=True,      # XSS protection
-    secure=True,        # HTTPS only
-    samesite='Lax',     # CSRF protection
-    max_age=3600        # 1 hour
+    httponly=True,  # XSS protection
+    secure=True,  # HTTPS only
+    samesite="Lax",  # CSRF protection
+    max_age=3600,  # 1 hour
 )
 ```
 

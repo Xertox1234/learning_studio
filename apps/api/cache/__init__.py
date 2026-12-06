@@ -14,12 +14,12 @@ from .strategies import (
 )
 
 __all__ = [
-    'cache_response',
-    'cache_queryset',
-    'cache_method',
-    'invalidate_cache',
-    'invalidate_user_cache',
-    'invalidate_model_cache',
-    'CacheKeyBuilder',
-    'CacheTimeout',
+    "cache_response",
+    "cache_queryset",
+    "cache_method",
+    "invalidate_cache",
+    "invalidate_user_cache",
+    "invalidate_model_cache",
+    "CacheKeyBuilder",
+    "CacheTimeout",
 ]

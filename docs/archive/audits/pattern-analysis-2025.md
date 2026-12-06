@@ -190,10 +190,11 @@ Two parallel implementations of the same functionality:
 **Example:**
 ```python
 # Legacy function-based (forum_api.py)
-@api_view(['GET'])
+@api_view(["GET"])
 def forum_list(request):
     forums = Forum.objects.filter(type=Forum.FORUM_CAT)
     # ... 50 lines of logic
+
 
 # New ViewSet-based (forum/viewsets/forum.py)
 class ForumViewSet(viewsets.ReadOnlyModelViewSet):
@@ -227,13 +228,13 @@ try:
     result = risky_operation()
 except:
     # Catches ALL exceptions, including KeyboardInterrupt
-    return {'error': 'Something went wrong'}
+    return {"error": "Something went wrong"}
 
 # Pattern 2: Exposing internal errors
 try:
     user = User.objects.get(id=user_id)
 except User.DoesNotExist as e:
-    return Response({'error': str(e)}, status=400)
+    return Response({"error": str(e)}, status=400)
     # Exposes internal model details
 
 # Pattern 3: Silent failures
@@ -256,29 +257,36 @@ except:
 # apps/api/exceptions.py
 class APIException(Exception):
     status_code = 400
-    error_code = 'API_ERROR'
-    default_message = 'An error occurred'
+    error_code = "API_ERROR"
+    default_message = "An error occurred"
+
 
 class ResourceNotFound(APIException):
     status_code = 404
-    error_code = 'RESOURCE_NOT_FOUND'
+    error_code = "RESOURCE_NOT_FOUND"
+
 
 class ValidationError(APIException):
     status_code = 422
-    error_code = 'VALIDATION_ERROR'
+    error_code = "VALIDATION_ERROR"
+
 
 # 2. Centralized error handler middleware
 # apps/api/middleware/error_handler.py
 class ErrorHandlerMiddleware:
     def process_exception(self, request, exception):
         if isinstance(exception, APIException):
-            return JsonResponse({
-                'error': {
-                    'code': exception.error_code,
-                    'message': exception.message or exception.default_message,
-                    'correlation_id': request.correlation_id
-                }
-            }, status=exception.status_code)
+            return JsonResponse(
+                {
+                    "error": {
+                        "code": exception.error_code,
+                        "message": exception.message or exception.default_message,
+                        "correlation_id": request.correlation_id,
+                    }
+                },
+                status=exception.status_code,
+            )
+
 
 # 3. Standard error response format
 {
@@ -286,7 +294,7 @@ class ErrorHandlerMiddleware:
         "code": "RESOURCE_NOT_FOUND",
         "message": "User with ID 123 not found",
         "correlation_id": "abc123def456",
-        "timestamp": "2025-10-17T10:30:00Z"
+        "timestamp": "2025-10-17T10:30:00Z",
     }
 }
 ```
@@ -318,7 +326,7 @@ topics = topic_repo.get_by_forum(forum, limit=10)
 
 # Other code bypasses repositories (inconsistent):
 forums = Forum.objects.filter(type=Forum.FORUM_CAT)
-topics = Topic.objects.select_related('forum').all()
+topics = Topic.objects.select_related("forum").all()
 ```
 
 **Impact:**
@@ -363,6 +371,7 @@ topics = Topic.objects.select_related('forum').all()
 # Wrong:
 def postCreate(request):
     forumData = get_forum_data()
+
 
 # Correct:
 def post_create(request):
@@ -443,12 +452,13 @@ const [state, dispatch] = useReducer(moderationReducer, initialState);
 ```python
 # Repeated in 5+ serializers:
 def get_user_progress(self, obj):
-    if hasattr(obj, 'user_progress'):
+    if hasattr(obj, "user_progress"):
         return obj.user_progress
     return None
 
+
 def get_can_edit(self, obj):
-    user = self.context['request'].user
+    user = self.context["request"].user
     return obj.created_by == user or user.is_staff
 ```
 
@@ -510,7 +520,7 @@ class Forum(models.Model):
 
     def get_recent_topics(self, limit=10):
         """Get recent topics with optimization"""
-        return self.topics.select_related('poster').order_by('-created')[:limit]
+        return self.topics.select_related("poster").order_by("-created")[:limit]
 ```
 
 **Effort:** 1 week

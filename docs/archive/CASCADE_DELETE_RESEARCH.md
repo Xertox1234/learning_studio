@@ -29,8 +29,7 @@ poster = models.ForeignKey(
 
 # AbstractPost (line 225-228)
 poster = models.ForeignKey(
-    settings.AUTH_USER_MODEL, related_name='posts',
-    blank=True, null=True, on_delete=models.CASCADE
+    settings.AUTH_USER_MODEL, related_name="posts", blank=True, null=True, on_delete=models.CASCADE
 )
 ```
 
@@ -58,8 +57,8 @@ Django-machina uses a dynamic class-loading system (inspired by django-oscar) th
 **Critical Import Order:**
 ```python
 # Custom models FIRST
-class Topic(AbstractTopic):
-    ...
+class Topic(AbstractTopic): ...
+
 
 # Django-machina imports LAST
 from machina.apps.forum_conversation.models import *  # noqa
@@ -71,12 +70,12 @@ from machina.apps.forum_conversation.models import *  # noqa
 
 **AbstractPost** (line 246):
 ```python
-username = models.CharField(max_length=155, blank=True, null=True, verbose_name=_('Username'))
+username = models.CharField(max_length=155, blank=True, null=True, verbose_name=_("Username"))
 ```
 
 **AbstractTopic** (line 41):
 ```python
-subject = models.CharField(max_length=255, verbose_name=_('Subject'))
+subject = models.CharField(max_length=255, verbose_name=_("Subject"))
 # Note: Topic doesn't have username field, but Post does
 ```
 
@@ -92,7 +91,7 @@ edited_by = models.ForeignKey(
     User,
     on_delete=models.SET_NULL,  # ✅ Already correct!
     null=True,
-    blank=True
+    blank=True,
 )
 ```
 
@@ -153,13 +152,14 @@ class Topic(AbstractTopic):
     - poster: on_delete=CASCADE → on_delete=SET_NULL
     - Add poster_username field to cache username
     """
+
     # Override poster field
     poster = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         blank=True,
         null=True,
         on_delete=models.SET_NULL,  # ✅ Changed from CASCADE
-        verbose_name='Poster',
+        verbose_name="Poster",
     )
 
     # Add cached username field
@@ -167,8 +167,8 @@ class Topic(AbstractTopic):
         max_length=155,
         blank=True,
         null=True,
-        verbose_name='Poster Username (cached)',
-        help_text='Cached username for display when poster is deleted'
+        verbose_name="Poster Username (cached)",
+        help_text="Cached username for display when poster is deleted",
     )
 
 
@@ -180,14 +180,15 @@ class Post(AbstractPost):
     - poster: on_delete=CASCADE → on_delete=SET_NULL
     - username field already exists for caching
     """
+
     # Override poster field
     poster = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        related_name='posts',
+        related_name="posts",
         blank=True,
         null=True,
         on_delete=models.SET_NULL,  # ✅ Changed from CASCADE
-        verbose_name='Poster',
+        verbose_name="Poster",
     )
 
     # Note: username field inherited from AbstractPost already handles caching
@@ -202,12 +203,14 @@ from machina.apps.forum_conversation.models import *  # noqa
 ```python
 # apps/forum_conversation/apps.py
 
-from machina.apps.forum_conversation.apps import ForumConversationAppConfig as BaseForumConversationAppConfig
+from machina.apps.forum_conversation.apps import (
+    ForumConversationAppConfig as BaseForumConversationAppConfig,
+)
 
 
 class ForumConversationAppConfig(BaseForumConversationAppConfig):
-    name = 'apps.forum_conversation'
-    label = 'forum_conversation'  # Same label as machina app
+    name = "apps.forum_conversation"
+    label = "forum_conversation"  # Same label as machina app
 ```
 
 #### Step 4: Update settings.py
@@ -217,10 +220,8 @@ class ForumConversationAppConfig(BaseForumConversationAppConfig):
 
 INSTALLED_APPS = [
     # ... other apps ...
-
     # Replace machina's forum_conversation with our custom one
-    'apps.forum_conversation',  # BEFORE machina apps
-
+    "apps.forum_conversation",  # BEFORE machina apps
     # ... machina apps (but not forum_conversation) ...
 ]
 ```
@@ -259,25 +260,25 @@ from django.db import migrations
 
 def populate_cached_usernames(apps, schema_editor):
     """Populate cached username fields from existing poster relationships."""
-    Topic = apps.get_model('forum_conversation', 'Topic')
-    Post = apps.get_model('forum_conversation', 'Post')
+    Topic = apps.get_model("forum_conversation", "Topic")
+    Post = apps.get_model("forum_conversation", "Post")
 
     # Populate Topic poster_username
     topics = Topic.objects.filter(poster__isnull=False, poster_username__isnull=True)
     for topic in topics:
         topic.poster_username = topic.poster.username
-        topic.save(update_fields=['poster_username'])
+        topic.save(update_fields=["poster_username"])
 
     # Populate Post username
     posts = Post.objects.filter(poster__isnull=False, username__isnull=True)
     for post in posts:
         post.username = post.poster.username
-        post.save(update_fields=['username'])
+        post.save(update_fields=["username"])
 
 
 class Migration(migrations.Migration):
     dependencies = [
-        ('forum_conversation', 'XXXX_previous_migration'),
+        ("forum_conversation", "XXXX_previous_migration"),
     ]
 
     operations = [
@@ -290,6 +291,7 @@ class Migration(migrations.Migration):
 ```python
 # apps/api/serializers/forum.py
 
+
 class TopicSerializer(serializers.ModelSerializer):
     poster_display_name = serializers.SerializerMethodField()
 
@@ -299,7 +301,7 @@ class TopicSerializer(serializers.ModelSerializer):
             return obj.poster.username
         elif obj.poster_username:
             return obj.poster_username  # Deleted user
-        return 'Anonymous'
+        return "Anonymous"
 
 
 class PostSerializer(serializers.ModelSerializer):
@@ -311,7 +313,7 @@ class PostSerializer(serializers.ModelSerializer):
             return obj.poster.username
         elif obj.username:
             return obj.username  # Deleted user or anonymous
-        return 'Anonymous'
+        return "Anonymous"
 ```
 
 ---
@@ -322,9 +324,9 @@ class PostSerializer(serializers.ModelSerializer):
 ```python
 def test_user_deletion_preserves_forum_content():
     """Verify topic and post survive user deletion."""
-    user = User.objects.create(username='testuser')
-    topic = Topic.objects.create(poster=user, subject='Test')
-    post = Post.objects.create(poster=user, topic=topic, subject='Test')
+    user = User.objects.create(username="testuser")
+    topic = Topic.objects.create(poster=user, subject="Test")
+    post = Post.objects.create(poster=user, topic=topic, subject="Test")
 
     # Soft delete user
     user.soft_delete()
@@ -340,22 +342,22 @@ def test_user_deletion_preserves_forum_content():
     assert post.poster is None
 
     # Verify username cached
-    assert topic.poster_username == 'testuser'
-    assert post.username == 'testuser'
+    assert topic.poster_username == "testuser"
+    assert post.username == "testuser"
 ```
 
 ### Test 2: Serializer Fallback
 ```python
 def test_serializer_displays_cached_username():
     """Verify serializer shows cached username for deleted users."""
-    user = User.objects.create(username='testuser')
-    topic = Topic.objects.create(poster=user, subject='Test')
+    user = User.objects.create(username="testuser")
+    topic = Topic.objects.create(poster=user, subject="Test")
 
     user.soft_delete()
     topic.refresh_from_db()
 
     serializer = TopicSerializer(topic)
-    assert serializer.data['poster_display_name'] == 'testuser'
+    assert serializer.data["poster_display_name"] == "testuser"
 ```
 
 ---

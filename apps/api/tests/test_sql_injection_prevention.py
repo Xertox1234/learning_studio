@@ -21,42 +21,44 @@ class SQLInjectionPreventionTests(TestCase):
 
         Related: CVE-2025-SQL-001, Todo #018
         """
-        dangerous_pattern = re.compile(r'\.extra\s*\(')
+        dangerous_pattern = re.compile(r"\.extra\s*\(")
         violations = []
 
         # Scan apps/ directory for Python files
-        apps_dir = os.path.join(os.path.dirname(__file__), '..', '..')
+        apps_dir = os.path.join(os.path.dirname(__file__), "..", "..")
 
         for root, dirs, files in os.walk(apps_dir):
             # Skip test files and migrations
-            if 'tests' in root or 'migrations' in root:
+            if "tests" in root or "migrations" in root:
                 continue
 
             for file in files:
-                if file.endswith('.py'):
+                if file.endswith(".py"):
                     filepath = os.path.join(root, file)
 
-                    with open(filepath, 'r') as f:
+                    with open(filepath, "r") as f:
                         content = f.read()
 
                         # Find all matches
                         for match in dangerous_pattern.finditer(content):
                             # Get line number
-                            line_num = content[:match.start()].count('\n') + 1
+                            line_num = content[: match.start()].count("\n") + 1
 
                             # Get the actual line content
-                            lines = content.split('\n')
+                            lines = content.split("\n")
                             line_content = lines[line_num - 1].strip()
 
                             # Skip if it's just a comment
-                            if line_content.startswith('#'):
+                            if line_content.startswith("#"):
                                 continue
 
-                            violations.append({
-                                'file': os.path.relpath(filepath, apps_dir),
-                                'line': line_num,
-                                'content': line_content
-                            })
+                            violations.append(
+                                {
+                                    "file": os.path.relpath(filepath, apps_dir),
+                                    "line": line_num,
+                                    "content": line_content,
+                                }
+                            )
 
         # Assert no violations found
         if violations:

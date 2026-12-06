@@ -400,6 +400,7 @@ npx playwright test
    ```python
    from django.test import TransactionTestCase
 
+
    class ConcurrencyTests(TransactionTestCase):
        """Use TransactionTestCase for real database transactions"""
    ```
@@ -410,6 +411,7 @@ npx playwright test
        """Create test data"""
        self.user = User.objects.create_user(...)
 
+
    def tearDown(self):
        """Cleanup if needed (TransactionTestCase does this automatically)"""
        pass
@@ -419,20 +421,22 @@ npx playwright test
    ```python
    # Good - tests user workflow
    def test_user_can_enroll_in_course(self):
-       response = self.client.post(f'/courses/{course.id}/enroll/')
+       response = self.client.post(f"/courses/{course.id}/enroll/")
        self.assertEqual(response.status_code, 200)
+
 
    # Bad - tests internal implementation
    def test_enrollment_model_has_user_field(self):
-       self.assertTrue(hasattr(CourseEnrollment, 'user'))
+       self.assertTrue(hasattr(CourseEnrollment, "user"))
    ```
 
 4. **Use meaningful assertions**
    ```python
    # Good - clear failure message
    self.assertEqual(
-       enrollment_count, 1,
-       f"Expected 1 enrollment, found {enrollment_count}. Race condition detected!"
+       enrollment_count,
+       1,
+       f"Expected 1 enrollment, found {enrollment_count}. Race condition detected!",
    )
 
    # Bad - unclear failure

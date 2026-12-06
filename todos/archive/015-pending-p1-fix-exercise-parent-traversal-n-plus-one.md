@@ -173,13 +173,18 @@ for exercise in exercises:
 ```python
 from django.db.models import Prefetch
 
-exercises = ExercisePage.objects.live().public().prefetch_related(
-    'tags',
-    Prefetch(
-        'get_parent',  # May not work - get_parent is method, not relation
-        queryset=LessonPage.objects.select_related('get_parent')
+exercises = (
+    ExercisePage.objects.live()
+    .public()
+    .prefetch_related(
+        "tags",
+        Prefetch(
+            "get_parent",  # May not work - get_parent is method, not relation
+            queryset=LessonPage.objects.select_related("get_parent"),
+        ),
     )
-).select_related('owner')
+    .select_related("owner")
+)
 ```
 
 **Not Recommended** - Wagtail's tree structure may not support this.

@@ -68,6 +68,7 @@ page_topics = all_topics[start:end]  # Pagination AFTER loading everything
 
 from django.db.models import Case, When, IntegerField, Q
 
+
 def get_topics_queryset(self, forum_slug: str, filters: Dict) -> QuerySet:
     """
     Get topics with database-level pagination.
@@ -78,10 +79,10 @@ def get_topics_queryset(self, forum_slug: str, filters: Dict) -> QuerySet:
     queryset = Topic.objects.filter(forum__slug=forum_slug)
 
     # Apply filters (search, status, etc.)
-    if filters.get('search'):
+    if filters.get("search"):
         queryset = queryset.filter(
-            Q(subject__icontains=filters['search']) |
-            Q(first_post__content__icontains=filters['search'])
+            Q(subject__icontains=filters["search"])
+            | Q(first_post__content__icontains=filters["search"])
         )
 
     # ✅ Annotate pinning priority (1 = pinned, 0 = regular)
@@ -90,25 +91,23 @@ def get_topics_queryset(self, forum_slug: str, filters: Dict) -> QuerySet:
         pin_priority=Case(
             When(type__in=[Topic.TOPIC_STICKY, Topic.TOPIC_ANNOUNCE], then=1),
             default=0,
-            output_field=IntegerField()
+            output_field=IntegerField(),
         )
     )
 
     # ✅ Database-level sort: pinned first, then by last post time
-    queryset = queryset.order_by('-pin_priority', '-last_post_on')
+    queryset = queryset.order_by("-pin_priority", "-last_post_on")
 
     return queryset
 
-@action(detail=True, methods=['get'])
+
+@action(detail=True, methods=["get"])
 def topics(self, request, slug=None):
     """List topics in forum (paginated)."""
     forum = self.get_object()
 
     # Get base queryset (NOT evaluated yet!)
-    queryset = self.get_topics_queryset(
-        forum_slug=slug,
-        filters=request.query_params
-    )
+    queryset = self.get_topics_queryset(forum_slug=slug, filters=request.query_params)
 
     # ✅ Django pagination uses SQL LIMIT/OFFSET
     page = self.paginate_queryset(queryset)
@@ -181,12 +180,12 @@ def test_pagination_query_efficiency():
         Topic.objects.create(
             forum=forum,
             subject=f"Topic {i}",
-            type=Topic.TOPIC_POST if i > 10 else Topic.TOPIC_STICKY
+            type=Topic.TOPIC_POST if i > 10 else Topic.TOPIC_STICKY,
         )
 
     # Count queries for page 1
     with CaptureQueriesContext(connection) as ctx:
-        response = client.get(f'/api/v1/forums/test/topics/?page=1')
+        response = client.get(f"/api/v1/forums/test/topics/?page=1")
 
     query_count = len(ctx.captured_queries)
 
@@ -198,15 +197,16 @@ def test_pagination_query_efficiency():
     assert query_count <= 6, f"Too many queries: {query_count}"
 
     # Verify SQL uses LIMIT
-    sql = ctx.captured_queries[-2]['sql']  # Topic query
-    assert 'LIMIT' in sql.upper(), "Query should use LIMIT"
-    assert 'OFFSET' in sql.upper(), "Query should use OFFSET"
+    sql = ctx.captured_queries[-2]["sql"]  # Topic query
+    assert "LIMIT" in sql.upper(), "Query should use LIMIT"
+    assert "OFFSET" in sql.upper(), "Query should use OFFSET"
 
     # Verify no memory spike
     import tracemalloc
+
     tracemalloc.start()
 
-    response = client.get(f'/api/v1/forums/test/topics/?page=50')
+    response = client.get(f"/api/v1/forums/test/topics/?page=50")
 
     current, peak = tracemalloc.get_traced_memory()
     tracemalloc.stop()
@@ -214,6 +214,7 @@ def test_pagination_query_efficiency():
     # Should use <10MB for any page
     peak_mb = peak / 1024 / 1024
     assert peak_mb < 10, f"Memory usage too high: {peak_mb:.1f}MB"
+
 
 # Functional test
 def test_pinned_topics_appear_first():
@@ -225,13 +226,13 @@ def test_pinned_topics_appear_first():
     sticky = Topic.objects.create(forum=forum, subject="Sticky", type=Topic.TOPIC_STICKY)
     announce = Topic.objects.create(forum=forum, subject="Announce", type=Topic.TOPIC_ANNOUNCE)
 
-    response = client.get('/api/v1/forums/test/topics/')
-    topics = response.json()['results']
+    response = client.get("/api/v1/forums/test/topics/")
+    topics = response.json()["results"]
 
     # Pinned topics should be first
-    assert topics[0]['subject'] in ['Sticky', 'Announce']
-    assert topics[1]['subject'] in ['Sticky', 'Announce']
-    assert topics[2]['subject'] == 'Regular'
+    assert topics[0]["subject"] in ["Sticky", "Announce"]
+    assert topics[1]["subject"] in ["Sticky", "Announce"]
+    assert topics[2]["subject"] == "Regular"
 ```
 
 ## Resources

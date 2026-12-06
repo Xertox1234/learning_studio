@@ -28,11 +28,11 @@ class MutableDefaultTests(TestCase):
 
         for model in apps.get_models():
             # Skip models from third-party apps
-            if not model.__module__.startswith('apps.'):
+            if not model.__module__.startswith("apps."):
                 continue
 
             for field in model._meta.get_fields():
-                if hasattr(field, 'default') and field.default is not None:
+                if hasattr(field, "default") and field.default is not None:
                     # Check if default is a literal mutable object (not callable)
                     # This is the DANGEROUS pattern: default=[] or default={}
 
@@ -40,12 +40,14 @@ class MutableDefaultTests(TestCase):
                     # Unsafe patterns: default=[], default={} (literals)
 
                     if isinstance(field.default, (list, dict, set)):
-                        dangerous_patterns.append({
-                            'model': model.__name__,
-                            'field': field.name,
-                            'default_type': type(field.default).__name__,
-                            'default_value': field.default
-                        })
+                        dangerous_patterns.append(
+                            {
+                                "model": model.__name__,
+                                "field": field.name,
+                                "default_type": type(field.default).__name__,
+                                "default_value": field.default,
+                            }
+                        )
 
         # Assert no literal mutable defaults found
         if dangerous_patterns:
@@ -76,13 +78,13 @@ class MutableDefaultTests(TestCase):
 
         for model in apps.get_models():
             # Skip third-party models
-            if not model.__module__.startswith('apps.'):
+            if not model.__module__.startswith("apps."):
                 continue
 
             for field in model._meta.get_fields():
                 # Check JSONField instances
                 if isinstance(field, django_models.JSONField):
-                    if hasattr(field, 'default') and field.default is not None:
+                    if hasattr(field, "default") and field.default is not None:
                         # Verify default is callable (list, dict, or function)
                         # NOT a literal instance ([], {})
                         if callable(field.default):
@@ -90,19 +92,18 @@ class MutableDefaultTests(TestCase):
                             pass
                         else:
                             # Bad! default=[] or default={}
-                            issues.append({
-                                'model': model.__name__,
-                                'field': field.name,
-                                'default': field.default
-                            })
+                            issues.append(
+                                {
+                                    "model": model.__name__,
+                                    "field": field.name,
+                                    "default": field.default,
+                                }
+                            )
 
         if issues:
             error_msg = "\n\nFound JSONField with non-callable defaults:\n"
             for issue in issues:
-                error_msg += (
-                    f"\n  {issue['model']}.{issue['field']}: "
-                    f"default={issue['default']}"
-                )
+                error_msg += f"\n  {issue['model']}.{issue['field']}: default={issue['default']}"
             error_msg += "\n\nAll JSONField defaults must be callables!\n"
             self.fail(error_msg)
 
@@ -133,7 +134,7 @@ class DataIntegrityDocumentationTests(TestCase):
         # Verify our models use the correct pattern
         from apps.learning.models import Lesson
 
-        field = Lesson._meta.get_field('structured_content')
+        field = Lesson._meta.get_field("structured_content")
 
         # Verify it has a default
         self.assertIsNotNone(field.default)
@@ -141,8 +142,7 @@ class DataIntegrityDocumentationTests(TestCase):
         # Verify the default is callable
         self.assertTrue(
             callable(field.default),
-            f"Lesson.structured_content.default should be callable, "
-            f"got: {type(field.default)}"
+            f"Lesson.structured_content.default should be callable, got: {type(field.default)}",
         )
 
         # Verify it's the `list` type (callable that returns new list)

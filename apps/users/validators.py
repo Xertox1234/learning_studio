@@ -56,16 +56,16 @@ class SecureAvatarUpload:
         ext = Path(filename).suffix.lower()
 
         # Whitelist allowed extensions
-        ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.gif', '.webp'}
+        ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
         if ext not in ALLOWED_EXTENSIONS:
-            ext = '.jpg'  # Default fallback
+            ext = ".jpg"  # Default fallback
 
         # Generate UUID filename (no user input)
         unique_filename = f"{uuid.uuid4()}{ext}"
 
         # Organize by user ID (from instance, not user input)
         # Format: avatars/user_123/a1b2c3d4-e5f6-7890-abcd-ef1234567890.jpg
-        return os.path.join('avatars', f'user_{instance.id}', unique_filename)
+        return os.path.join("avatars", f"user_{instance.id}", unique_filename)
 
 
 @deconstructible
@@ -82,9 +82,9 @@ class SecureIconUpload:
     def __call__(self, instance, filename):
         ext = Path(filename).suffix.lower()
         # SVG removed - can contain embedded JavaScript (XSS vulnerability)
-        ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.gif', '.webp'}
-        ext = ext if ext in ALLOWED_EXTENSIONS else '.png'
-        return os.path.join('language_icons', f'{uuid.uuid4()}{ext}')
+        ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
+        ext = ext if ext in ALLOWED_EXTENSIONS else ".png"
+        return os.path.join("language_icons", f"{uuid.uuid4()}{ext}")
 
 
 @deconstructible
@@ -93,9 +93,9 @@ class SecureAchievementIconUpload:
 
     def __call__(self, instance, filename):
         ext = Path(filename).suffix.lower()
-        ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.gif', '.webp'}
-        ext = ext if ext in ALLOWED_EXTENSIONS else '.png'
-        return os.path.join('achievement_icons', f'{uuid.uuid4()}{ext}')
+        ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
+        ext = ext if ext in ALLOWED_EXTENSIONS else ".png"
+        return os.path.join("achievement_icons", f"{uuid.uuid4()}{ext}")
 
 
 @deconstructible
@@ -104,9 +104,9 @@ class SecureBadgeImageUpload:
 
     def __call__(self, instance, filename):
         ext = Path(filename).suffix.lower()
-        ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.gif', '.webp'}
-        ext = ext if ext in ALLOWED_EXTENSIONS else '.png'
-        return os.path.join('badges', f'{uuid.uuid4()}{ext}')
+        ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
+        ext = ext if ext in ALLOWED_EXTENSIONS else ".png"
+        return os.path.join("badges", f"{uuid.uuid4()}{ext}")
 
 
 @deconstructible
@@ -120,14 +120,14 @@ class SecureCourseImageUpload:
         )
     """
 
-    def __init__(self, subfolder='course_images'):
+    def __init__(self, subfolder="course_images"):
         self.subfolder = subfolder
 
     def __call__(self, instance, filename):
         ext = Path(filename).suffix.lower()
-        ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
-        ext = ext if ext in ALLOWED_EXTENSIONS else '.jpg'
-        return os.path.join(self.subfolder, f'{uuid.uuid4()}{ext}')
+        ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+        ext = ext if ext in ALLOWED_EXTENSIONS else ".jpg"
+        return os.path.join(self.subfolder, f"{uuid.uuid4()}{ext}")
 
 
 def validate_image_file_size(image):
@@ -148,8 +148,8 @@ def validate_image_file_size(image):
 
     if image.size > max_size:
         raise ValidationError(
-            f'Image file too large ({image.size / (1024 * 1024):.2f} MB). '
-            f'Maximum size: {max_size / (1024 * 1024)} MB'
+            f"Image file too large ({image.size / (1024 * 1024):.2f} MB). "
+            f"Maximum size: {max_size / (1024 * 1024)} MB"
         )
 
 
@@ -163,8 +163,8 @@ def validate_course_image_file_size(image):
 
     if image.size > max_size:
         raise ValidationError(
-            f'Image file too large ({image.size / (1024 * 1024):.2f} MB). '
-            f'Maximum size: {max_size / (1024 * 1024)} MB'
+            f"Image file too large ({image.size / (1024 * 1024):.2f} MB). "
+            f"Maximum size: {max_size / (1024 * 1024)} MB"
         )
 
 
@@ -178,8 +178,8 @@ def validate_badge_image_file_size(image):
 
     if image.size > max_size:
         raise ValidationError(
-            f'Image file too large ({image.size / (1024 * 1024):.2f} MB). '
-            f'Maximum size: {max_size / (1024 * 1024)} MB'
+            f"Image file too large ({image.size / (1024 * 1024):.2f} MB). "
+            f"Maximum size: {max_size / (1024 * 1024)} MB"
         )
 
 
@@ -204,15 +204,13 @@ def validate_image_dimensions(image):
         # Maximum dimensions (prevents DoS via huge images)
         if width > 2048 or height > 2048:
             raise ValidationError(
-                f'Image dimensions too large ({width}x{height}). '
-                f'Maximum: 2048x2048 pixels'
+                f"Image dimensions too large ({width}x{height}). Maximum: 2048x2048 pixels"
             )
 
         # Minimum dimensions (ensures usable images)
         if width < 50 or height < 50:
             raise ValidationError(
-                f'Image dimensions too small ({width}x{height}). '
-                f'Minimum: 50x50 pixels'
+                f"Image dimensions too small ({width}x{height}). Minimum: 50x50 pixels"
             )
 
         image.seek(0)  # Reset file pointer
@@ -220,7 +218,7 @@ def validate_image_dimensions(image):
     except Exception as e:
         # If we can't open as image, let validate_image_content handle it
         image.seek(0)
-        raise ValidationError(f'Could not read image dimensions: {str(e)}')
+        raise ValidationError(f"Could not read image dimensions: {str(e)}")
 
 
 def validate_image_content(image):
@@ -249,28 +247,28 @@ def validate_image_content(image):
         img = Image.open(image)
 
         # Allowed formats (whitelist approach)
-        ALLOWED_FORMATS = {'JPEG', 'PNG', 'GIF', 'WEBP'}
+        ALLOWED_FORMATS = {"JPEG", "PNG", "GIF", "WEBP"}
         if img.format not in ALLOWED_FORMATS:
             raise ValidationError(
                 f'Image format "{img.format}" not allowed. '
-                f'Allowed formats: {", ".join(ALLOWED_FORMATS)}'
+                f"Allowed formats: {', '.join(ALLOWED_FORMATS)}"
             )
 
         # Verify extension matches format (prevents spoofing)
         ext = os.path.splitext(image.name)[1].lower()
         format_map = {
-            '.jpg': 'JPEG',
-            '.jpeg': 'JPEG',
-            '.png': 'PNG',
-            '.gif': 'GIF',
-            '.webp': 'WEBP',
+            ".jpg": "JPEG",
+            ".jpeg": "JPEG",
+            ".png": "PNG",
+            ".gif": "GIF",
+            ".webp": "WEBP",
         }
 
         expected_format = format_map.get(ext)
         if expected_format and img.format != expected_format:
             raise ValidationError(
-                f'File extension {ext} does not match image format {img.format}. '
-                f'This may indicate a security issue.'
+                f"File extension {ext} does not match image format {img.format}. "
+                f"This may indicate a security issue."
             )
 
         image.seek(0)  # Reset file pointer
@@ -280,7 +278,7 @@ def validate_image_content(image):
         raise
     except Exception as e:
         # Any other exception means invalid image
-        raise ValidationError(f'Invalid image file: {str(e)}')
+        raise ValidationError(f"Invalid image file: {str(e)}")
 
 
 def validate_mime_type(image):
@@ -317,17 +315,17 @@ def validate_mime_type(image):
 
         # Whitelist allowed MIME types
         ALLOWED_MIMES = {
-            'image/jpeg',
-            'image/png',
-            'image/gif',
-            'image/webp',
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
         }
 
         if mime not in ALLOWED_MIMES:
             raise ValidationError(
                 f'File content type "{mime}" not allowed. '
-                f'Detected file is not a valid image. '
-                f'Allowed types: {", ".join(ALLOWED_MIMES)}'
+                f"Detected file is not a valid image. "
+                f"Allowed types: {', '.join(ALLOWED_MIMES)}"
             )
 
     except ImportError:

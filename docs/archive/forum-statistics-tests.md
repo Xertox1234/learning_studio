@@ -101,7 +101,7 @@ def test_service_works_with_mocked_repositories(self):
 
     # Verify repository methods were called
     mock_user_repo.count.assert_called_once_with(is_active=True)
-    self.assertEqual(stats['total_users'], 10)
+    self.assertEqual(stats["total_users"], 10)
 ```
 
 ### 2. Query Count Assertions
@@ -127,16 +127,14 @@ def test_cache_stores_serializable_data(self):
     service = container.get_statistics_service()
     service.get_forum_statistics()
 
-    cache_key = f'{service.CACHE_VERSION}:forum:stats:all'
+    cache_key = f"{service.CACHE_VERSION}:forum:stats:all"
     cached_stats = cache.get(cache_key)
 
     # Verify no model instances in cache
     for key, value in cached_stats.items():
         if value is not None:
             self.assertNotIsInstance(
-                value,
-                (User, Topic, Post, Forum),
-                f"Found model instance in cache for key '{key}'"
+                value, (User, Topic, Post, Forum), f"Found model instance in cache for key '{key}'"
             )
 ```
 
@@ -150,11 +148,10 @@ def setUp(self):
     cache.clear()
 
     self.user = User.objects.create_user(
-        username='testuser',
-        email='test@example.com',
-        password='testpass123'
+        username="testuser", email="test@example.com", password="testpass123"
     )
     TrustLevel.objects.create(user=self.user, level=1)
+
 
 def tearDown(self):
     """Clean up cache after each test."""

@@ -40,10 +40,7 @@ def enroll_in_course(request, course_id):
     # Multiple requests can pass both checks simultaneously
 
     # Create enrollment (Race condition!)
-    enrollment = CourseEnrollment.objects.create(
-        user=request.user,
-        course=course
-    )
+    enrollment = CourseEnrollment.objects.create(user=request.user, course=course)
 ```
 
 **Race Condition Scenario**:
@@ -88,6 +85,7 @@ from django.db import transaction
 from django.utils import timezone
 from typing import Tuple
 
+
 @transaction.atomic
 def enroll_in_course(request: HttpRequest, course_id: int) -> JsonResponse:
     """
@@ -102,56 +100,56 @@ def enroll_in_course(request: HttpRequest, course_id: int) -> JsonResponse:
         # Check capacity with lock held (atomic)
         current_enrollments = course.enrollments.count()
         if course.max_students and current_enrollments >= course.max_students:
-            return JsonResponse({
-                'error': 'Course is full',
-                'code': 'course_full',
-                'current': current_enrollments,
-                'max': course.max_students
-            }, status=400)
+            return JsonResponse(
+                {
+                    "error": "Course is full",
+                    "code": "course_full",
+                    "current": current_enrollments,
+                    "max": course.max_students,
+                },
+                status=400,
+            )
 
         # ✅ Atomic get_or_create (prevents duplicates)
         enrollment, created = CourseEnrollment.objects.get_or_create(
             user=request.user,
             course=course,
-            defaults={
-                'enrolled_at': timezone.now(),
-                'status': 'active',
-                'progress_percentage': 0
-            }
+            defaults={"enrolled_at": timezone.now(), "status": "active", "progress_percentage": 0},
         )
 
         if not created:
-            return JsonResponse({
-                'error': 'Already enrolled',
-                'code': 'already_enrolled',
-                'enrollment_id': enrollment.id
-            }, status=400)
+            return JsonResponse(
+                {
+                    "error": "Already enrolled",
+                    "code": "already_enrolled",
+                    "enrollment_id": enrollment.id,
+                },
+                status=400,
+            )
 
         # ✅ Update course counter atomically using F() expression
         from django.db.models import F
-        course.total_enrollments = F('total_enrollments') + 1
-        course.save(update_fields=['total_enrollments'])
+
+        course.total_enrollments = F("total_enrollments") + 1
+        course.save(update_fields=["total_enrollments"])
 
         # Trigger post-enrollment actions (welcome email, etc.)
         send_enrollment_confirmation.delay(enrollment.id)
 
-        return JsonResponse({
-            'message': 'Enrolled successfully',
-            'enrollment_id': enrollment.id,
-            'enrolled_at': enrollment.enrolled_at.isoformat()
-        }, status=201)
+        return JsonResponse(
+            {
+                "message": "Enrolled successfully",
+                "enrollment_id": enrollment.id,
+                "enrolled_at": enrollment.enrolled_at.isoformat(),
+            },
+            status=201,
+        )
 
     except Course.DoesNotExist:
-        return JsonResponse({
-            'error': 'Course not found',
-            'code': 'not_found'
-        }, status=404)
+        return JsonResponse({"error": "Course not found", "code": "not_found"}, status=404)
     except Exception as e:
         logger.exception(f"Enrollment failed: {e}")
-        return JsonResponse({
-            'error': 'Enrollment failed',
-            'code': 'internal_error'
-        }, status=500)
+        return JsonResponse({"error": "Enrollment failed", "code": "internal_error"}, status=500)
 ```
 
 ### Option 2: Database Unique Constraint (Defense in Depth)
@@ -161,7 +159,7 @@ Add database-level constraint as additional safety:
 # File: apps/learning/models.py
 class CourseEnrollment(models.Model):
     class Meta:
-        unique_together = [['user', 'course']]
+        unique_together = [["user", "course"]]
         # This enforces uniqueness at database level
 ```
 
@@ -204,15 +202,13 @@ class CourseEnrollment(models.Model):
 import threading
 from django.test import TransactionTestCase, Client
 
+
 class EnrollmentConcurrencyTest(TransactionTestCase):
     """Use TransactionTestCase to allow concurrent threads."""
 
     def test_concurrent_enrollment_no_duplicates(self):
         """Test that concurrent enrollments don't create duplicates."""
-        course = Course.objects.create(
-            title="Test Course",
-            max_students=10
-        )
+        course = Course.objects.create(title="Test Course", max_students=10)
 
         # Create 20 users
         users = [User.objects.create(username=f"user{i}") for i in range(20)]
@@ -223,11 +219,8 @@ class EnrollmentConcurrencyTest(TransactionTestCase):
             """Enroll in separate thread."""
             client = Client()
             client.force_login(user)
-            response = client.post(f'/api/v1/courses/{course.id}/enroll/')
-            results.append({
-                'status': response.status_code,
-                'user': user.username
-            })
+            response = client.post(f"/api/v1/courses/{course.id}/enroll/")
+            results.append({"status": response.status_code, "user": user.username})
 
         # Run enrollments in parallel threads
         threads = [threading.Thread(target=enroll, args=(u,)) for u in users]
@@ -238,20 +231,19 @@ class EnrollmentConcurrencyTest(TransactionTestCase):
             t.join()
 
         # Verify only 10 succeeded (201), rest failed (400)
-        success_count = sum(1 for r in results if r['status'] == 201)
-        self.assertEqual(success_count, 10,
-            f"Expected 10 enrollments, got {success_count}")
+        success_count = sum(1 for r in results if r["status"] == 201)
+        self.assertEqual(success_count, 10, f"Expected 10 enrollments, got {success_count}")
 
         # Verify database state
         actual_count = course.enrollments.count()
-        self.assertEqual(actual_count, 10,
-            f"Database has {actual_count} enrollments, expected 10")
+        self.assertEqual(actual_count, 10, f"Database has {actual_count} enrollments, expected 10")
 
         # Verify no duplicates
-        user_ids = course.enrollments.values_list('user_id', flat=True)
+        user_ids = course.enrollments.values_list("user_id", flat=True)
         unique_users = set(user_ids)
-        self.assertEqual(len(user_ids), len(unique_users),
-            "Found duplicate enrollments for same user")
+        self.assertEqual(
+            len(user_ids), len(unique_users), "Found duplicate enrollments for same user"
+        )
 
     def test_same_user_concurrent_enrollment(self):
         """Test that same user can't enroll twice concurrently."""
@@ -263,7 +255,7 @@ class EnrollmentConcurrencyTest(TransactionTestCase):
         def enroll():
             client = Client()
             client.force_login(user)
-            response = client.post(f'/api/v1/courses/{course.id}/enroll/')
+            response = client.post(f"/api/v1/courses/{course.id}/enroll/")
             results.append(response.status_code)
 
         # Same user, 10 concurrent enrollment attempts
@@ -276,11 +268,11 @@ class EnrollmentConcurrencyTest(TransactionTestCase):
 
         # Exactly 1 should succeed
         success_count = results.count(201)
-        self.assertEqual(success_count, 1,
-            f"Expected 1 success, got {success_count}")
+        self.assertEqual(success_count, 1, f"Expected 1 success, got {success_count}")
 
         # Database should have exactly 1 enrollment
         self.assertEqual(course.enrollments.count(), 1)
+
 
 # Unique constraint test
 def test_unique_constraint_enforced():

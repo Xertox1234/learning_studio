@@ -20,9 +20,9 @@ from apps.api.tests.test_exercise_submission_endpoint import make_exercise
 from apps.blog.models import ExercisePage
 from apps.learning.exercise_models import TestCase as ExerciseTestCase
 
-HIDDEN_ANSWER = 'hidden-answer'           # expected output of the hidden sample
-GRADING_ANSWER = 'grading-answer'         # expected output of a case that is not a sample
-SAMPLE_ANSWER = 'sample-answer'            # expected output of the sample learners may see
+HIDDEN_ANSWER = "hidden-answer"  # expected output of the hidden sample
+GRADING_ANSWER = "grading-answer"  # expected output of a case that is not a sample
+SAMPLE_ANSWER = "sample-answer"  # expected output of the sample learners may see
 
 
 def has_key(data: Any, key: str) -> bool:
@@ -46,40 +46,52 @@ class DjangoExerciseAnswerTests(TestCase):
         self.exercise = make_exercise()
         # make_exercise adds two cases that are not samples; add the rest.
         ExerciseTestCase.objects.create(
-            exercise=self.exercise, name='sample', input_data='add(1000, 234)',
-            expected_output=SAMPLE_ANSWER, order=3, is_sample=True,
+            exercise=self.exercise,
+            name="sample",
+            input_data="add(1000, 234)",
+            expected_output=SAMPLE_ANSWER,
+            order=3,
+            is_sample=True,
         )
         ExerciseTestCase.objects.create(
-            exercise=self.exercise, name='hidden sample', input_data='add(31000, 337)',
-            expected_output=HIDDEN_ANSWER, order=4, is_sample=True, is_hidden=True,
+            exercise=self.exercise,
+            name="hidden sample",
+            input_data="add(31000, 337)",
+            expected_output=HIDDEN_ANSWER,
+            order=4,
+            is_sample=True,
+            is_hidden=True,
         )
         ExerciseTestCase.objects.create(
-            exercise=self.exercise, name='grading', input_data='add(271000, 828)',
-            expected_output=GRADING_ANSWER, order=5,
+            exercise=self.exercise,
+            name="grading",
+            input_data="add(271000, 828)",
+            expected_output=GRADING_ANSWER,
+            order=5,
         )
         self.client: APIClient = APIClient()
 
     def test_exercise_serializer_has_no_answer_fields(self) -> None:
         fields = ExerciseSerializer().fields
-        self.assertNotIn('solution_code', fields)
-        self.assertNotIn('expected_output', fields)
+        self.assertNotIn("solution_code", fields)
+        self.assertNotIn("expected_output", fields)
 
     def test_serializers_that_nest_an_exercise_have_no_solution_field(self) -> None:
         for serializer in (SubmissionSerializer, StudentProgressSerializer):
             with self.subTest(serializer=serializer.__name__):
-                self.assertNotIn('solution_code', serializer().fields['exercise'].fields)  # type: ignore[attr-defined]
+                self.assertNotIn("solution_code", serializer().fields["exercise"].fields)  # type: ignore[attr-defined]
 
     def test_exercise_serializer_lists_only_cases_shown_to_learners(self) -> None:
         cases = ExerciseSerializer().get_test_cases(self.exercise)
-        self.assertEqual([case['name'] for case in cases], ['sample'])
+        self.assertEqual([case["name"] for case in cases], ["sample"])
 
     def test_exercise_test_cases_action(self) -> None:
-        response = self.client.get(f'/api/v1/exercises/{self.exercise.pk}/test_cases/')
+        response = self.client.get(f"/api/v1/exercises/{self.exercise.pk}/test_cases/")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual([case['name'] for case in response.json()], ['sample'])
+        self.assertEqual([case["name"] for case in response.json()], ["sample"])
 
     def test_test_case_list(self) -> None:
-        response = self.client.get('/api/v1/test-cases/')
+        response = self.client.get("/api/v1/test-cases/")
         self.assertEqual(response.status_code, 200)
         body = response.content.decode()
         self.assertIn(SAMPLE_ANSWER, body)
@@ -87,8 +99,8 @@ class DjangoExerciseAnswerTests(TestCase):
         self.assertNotIn(GRADING_ANSWER, body)
 
     def test_hidden_test_case_cannot_be_fetched_by_id(self) -> None:
-        hidden = ExerciseTestCase.objects.get(name='hidden sample')
-        response = self.client.get(f'/api/v1/test-cases/{hidden.pk}/')
+        hidden = ExerciseTestCase.objects.get(name="hidden sample")
+        response = self.client.get(f"/api/v1/test-cases/{hidden.pk}/")
         self.assertEqual(response.status_code, 404)
 
 
@@ -97,28 +109,40 @@ class WagtailExerciseAnswerTests(TestCase):
 
     def setUp(self) -> None:
         cache.clear()
-        root = Page.objects.filter(depth=1).first() or Page.add_root(title='Root', slug='root')
-        self.page = root.add_child(instance=ExercisePage(
-            title='Sum a list',
-            slug='sum-a-list',
-            description='Add the numbers up.',
-            exercise_type='coding',
-            starter_code='def total(numbers):\n    pass\n',
-            solution_code='def total(numbers):\n    return sum(numbers)\n',
-            template_code='x = {{BLANK_1}}',
-            solutions={'1': 'fill-in-answer'},
-            test_cases=[
-                ('test_case', {
-                    'input': 'total([1000, 234])', 'expected_output': SAMPLE_ANSWER,
-                    'description': 'shown', 'is_hidden': False,
-                }),
-                ('test_case', {
-                    'input': 'total([31000, 337])', 'expected_output': HIDDEN_ANSWER,
-                    'description': 'final check', 'is_hidden': True,
-                }),
-            ],
-            live=True,
-        ))
+        root = Page.objects.filter(depth=1).first() or Page.add_root(title="Root", slug="root")
+        self.page = root.add_child(
+            instance=ExercisePage(
+                title="Sum a list",
+                slug="sum-a-list",
+                description="Add the numbers up.",
+                exercise_type="coding",
+                starter_code="def total(numbers):\n    pass\n",
+                solution_code="def total(numbers):\n    return sum(numbers)\n",
+                template_code="x = {{BLANK_1}}",
+                solutions={"1": "fill-in-answer"},
+                test_cases=[
+                    (
+                        "test_case",
+                        {
+                            "input": "total([1000, 234])",
+                            "expected_output": SAMPLE_ANSWER,
+                            "description": "shown",
+                            "is_hidden": False,
+                        },
+                    ),
+                    (
+                        "test_case",
+                        {
+                            "input": "total([31000, 337])",
+                            "expected_output": HIDDEN_ANSWER,
+                            "description": "final check",
+                            "is_hidden": True,
+                        },
+                    ),
+                ],
+                live=True,
+            )
+        )
         self.client: APIClient = APIClient()
 
     def assert_no_answers(self, path: str) -> None:
@@ -126,26 +150,26 @@ class WagtailExerciseAnswerTests(TestCase):
         self.assertEqual(response.status_code, 200, path)
         data = response.json()
         body = response.content.decode()
-        self.assertFalse(has_key(data, 'solution_code'), path)
-        self.assertNotIn('return sum(numbers)', body, path)
+        self.assertFalse(has_key(data, "solution_code"), path)
+        self.assertNotIn("return sum(numbers)", body, path)
         self.assertNotIn(HIDDEN_ANSWER, body, path)
-        self.assertEqual([case['description'] for case in data['test_cases']], ['shown'])
-        self.assertEqual(data['starter_code'], 'def total(numbers):\n    pass\n')
+        self.assertEqual([case["description"] for case in data["test_cases"]], ["shown"])
+        self.assertEqual(data["starter_code"], "def total(numbers):\n    pass\n")
         # Fill-in-the-blank answers are checked in the browser, so they stay.
-        self.assertEqual(data['solutions'], {'1': 'fill-in-answer'})
+        self.assertEqual(data["solutions"], {"1": "fill-in-answer"})
 
     def test_exercise_detail_by_slug(self) -> None:
-        self.assert_no_answers('/api/v1/wagtail/exercises/sum-a-list/')
+        self.assert_no_answers("/api/v1/wagtail/exercises/sum-a-list/")
 
     def test_unknown_exercise_is_a_404(self) -> None:
-        response = self.client.get('/api/v1/wagtail/exercises/no-such-exercise/')
+        response = self.client.get("/api/v1/wagtail/exercises/no-such-exercise/")
         self.assertEqual(response.status_code, 404)
 
     def test_exercise_lists_carry_no_solution(self) -> None:
-        response = self.client.get('/api/v1/wagtail/exercises/')
+        response = self.client.get("/api/v1/wagtail/exercises/")
         self.assertEqual(response.status_code, 200)
         body = response.content.decode()
-        self.assertIn('Sum a list', body)
-        self.assertFalse(has_key(response.json(), 'solution_code'))
-        self.assertNotIn('return sum(numbers)', body)
+        self.assertIn("Sum a list", body)
+        self.assertFalse(has_key(response.json(), "solution_code"))
+        self.assertNotIn("return sum(numbers)", body)
         self.assertNotIn(HIDDEN_ANSWER, body)

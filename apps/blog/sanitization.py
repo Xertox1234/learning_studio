@@ -17,56 +17,64 @@ logger = logging.getLogger(__name__)
 
 # Whitelist of allowed HTML tags
 ALLOWED_TAGS = [
-    'iframe', 'video', 'audio', 'img', 'a',
-    'p', 'br', 'strong', 'em', 'u', 'blockquote',
-    'div', 'span'  # For basic formatting
+    "iframe",
+    "video",
+    "audio",
+    "img",
+    "a",
+    "p",
+    "br",
+    "strong",
+    "em",
+    "u",
+    "blockquote",
+    "div",
+    "span",  # For basic formatting
 ]
 
 # Whitelist of allowed attributes per tag
 ALLOWED_ATTRIBUTES = {
-    'iframe': ['src', 'width', 'height', 'frameborder', 'allowfullscreen', 'allow'],
-    'video': ['src', 'width', 'height', 'controls', 'poster', 'preload'],
-    'audio': ['src', 'controls', 'preload'],
-    'img': ['src', 'alt', 'width', 'height', 'title'],
-    'a': ['href', 'title', 'target', 'rel'],
-    'div': ['class'],  # Limited class for styling
-    'span': ['class'],
+    "iframe": ["src", "width", "height", "frameborder", "allowfullscreen", "allow"],
+    "video": ["src", "width", "height", "controls", "poster", "preload"],
+    "audio": ["src", "controls", "preload"],
+    "img": ["src", "alt", "width", "height", "title"],
+    "a": ["href", "title", "target", "rel"],
+    "div": ["class"],  # Limited class for styling
+    "span": ["class"],
 }
 
 # Whitelist of allowed protocols in URLs
-ALLOWED_PROTOCOLS = ['http', 'https']
+ALLOWED_PROTOCOLS = ["http", "https"]
 
 # Whitelist of trusted embed domains for iframes
 ALLOWED_IFRAME_DOMAINS = [
-    'youtube.com',
-    'www.youtube.com',
-    'player.vimeo.com',
-    'vimeo.com',
-    'codepen.io',
-    'replit.com',
-    'repl.it',
-    'codesandbox.io',
-    'jsfiddle.net',
-    'stackblitz.com',
+    "youtube.com",
+    "www.youtube.com",
+    "player.vimeo.com",
+    "vimeo.com",
+    "codepen.io",
+    "replit.com",
+    "repl.it",
+    "codesandbox.io",
+    "jsfiddle.net",
+    "stackblitz.com",
 ]
 
 # CSS sanitizer - only allow safe CSS properties
 # ⚠️ WARNING: Do NOT add properties that accept URLs (background-image, etc.)
 # as they can be used for data exfiltration attacks
-css_sanitizer = CSSSanitizer(
-    allowed_css_properties=['width', 'height', 'max-width', 'max-height']
-)
+css_sanitizer = CSSSanitizer(allowed_css_properties=["width", "height", "max-width", "max-height"])
 
 # 🔒 SECURITY: Validate that ALLOWED_IFRAME_DOMAINS doesn't contain TLD-only entries
 # Prevents bypass attacks if someone adds '.com' or '.org' to the whitelist
 for domain in ALLOWED_IFRAME_DOMAINS:
-    if '.' not in domain or domain.count('.') < 1:
+    if "." not in domain or domain.count(".") < 1:
         raise ValueError(
             f"Invalid domain in ALLOWED_IFRAME_DOMAINS: {domain}. "
             f"Must include at least one subdomain (e.g., 'youtube.com', not 'com')"
         )
     # Also check for leading dots (e.g., '.youtube.com' instead of 'youtube.com')
-    if domain.startswith('.'):
+    if domain.startswith("."):
         raise ValueError(
             f"Invalid domain in ALLOWED_IFRAME_DOMAINS: {domain}. "
             f"Domain should not start with a dot. Use 'youtube.com', not '.youtube.com'"
@@ -101,7 +109,7 @@ def sanitize_embed_code(html: Optional[str]) -> str:
         '<iframe src="https://youtube.com/embed/abc"></iframe>'  # Allowed
     """
     if not html:
-        return ''
+        return ""
 
     # 🔒 SECURITY AUDIT LOG: Log sanitization attempts
     logger.info(
@@ -120,8 +128,8 @@ def sanitize_embed_code(html: Optional[str]) -> str:
     # NOTE: This is done BEFORE bleach for UX (to avoid showing script text).
     # Security concern addressed: bleach in Pass 2 will catch any malformed/nested
     # tags that BeautifulSoup misses (e.g., <scr<script>ipt>)
-    soup_pre = BeautifulSoup(html, 'html.parser')
-    dangerous_tags = ['script', 'style', 'noscript']
+    soup_pre = BeautifulSoup(html, "html.parser")
+    dangerous_tags = ["script", "style", "noscript"]
     for tag_name in dangerous_tags:
         for tag in soup_pre.find_all(tag_name):
             tag.decompose()  # Remove tag and all its content
@@ -140,11 +148,11 @@ def sanitize_embed_code(html: Optional[str]) -> str:
 
     # Second pass: validate iframe domains
     # Even though bleach allows iframes, we must restrict to trusted domains
-    soup = BeautifulSoup(clean_html, 'html.parser')
+    soup = BeautifulSoup(clean_html, "html.parser")
 
     iframes_removed = 0
-    for iframe in soup.find_all('iframe'):
-        src = iframe.get('src', '')
+    for iframe in soup.find_all("iframe"):
+        src = iframe.get("src", "")
         if not src or not isinstance(src, str):
             # No usable src attribute - remove iframe
             iframe.decompose()
@@ -159,14 +167,12 @@ def sanitize_embed_code(html: Optional[str]) -> str:
             # Allow subdomain matches (e.g., player.vimeo.com matches vimeo.com)
             is_allowed = False
             for allowed_domain in ALLOWED_IFRAME_DOMAINS:
-                if domain == allowed_domain or domain.endswith('.' + allowed_domain):
+                if domain == allowed_domain or domain.endswith("." + allowed_domain):
                     is_allowed = True
                     break
 
             if not is_allowed:
-                logger.warning(
-                    f"EMBED_BLOCKED: Untrusted iframe domain blocked: {domain}"
-                )
+                logger.warning(f"EMBED_BLOCKED: Untrusted iframe domain blocked: {domain}")
                 iframe.decompose()  # Remove untrusted iframe
                 iframes_removed += 1
         except (ValueError, TypeError) as e:
@@ -184,7 +190,7 @@ def sanitize_embed_code(html: Optional[str]) -> str:
                 f"Error: {e}, URL: {src[:100]}"
             )
             # Check for obviously dangerous patterns
-            dangerous_patterns = ['javascript:', 'data:', 'file:', 'vbscript:']
+            dangerous_patterns = ["javascript:", "data:", "file:", "vbscript:"]
             if any(pattern in src.lower() for pattern in dangerous_patterns):
                 logger.error(f"EMBED_BLOCKED: Dangerous protocol detected in URL")
                 iframe.decompose()
@@ -222,14 +228,14 @@ def is_embed_safe(html: Optional[str]) -> Tuple[bool, str]:
 
     # Check for obvious XSS attempts
     dangerous_patterns = [
-        '<script',
-        'javascript:',
-        'onerror=',
-        'onclick=',
-        'onload=',
-        'onmouseover=',
-        '<object',
-        '<embed',
+        "<script",
+        "javascript:",
+        "onerror=",
+        "onclick=",
+        "onload=",
+        "onmouseover=",
+        "<object",
+        "<embed",
     ]
 
     html_lower = html.lower()

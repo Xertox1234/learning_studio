@@ -83,7 +83,7 @@ class JWTCookieAuthentication(JWTAuthentication):
             AuthenticationFailed: If token is invalid or expired
         """
         # 🔒 SECURITY: Try cookie-based authentication first (primary method)
-        raw_token = request.COOKIES.get(settings.SIMPLE_JWT['AUTH_COOKIE'])
+        raw_token = request.COOKIES.get(settings.SIMPLE_JWT["AUTH_COOKIE"])
 
         if raw_token is None:
             # Fall back to header-based authentication (for API clients, testing)
@@ -115,6 +115,7 @@ class JWTCookieAuthentication(JWTAuthentication):
         The same check as rest_framework.authentication.SessionAuthentication.
         Safe methods (GET, HEAD, OPTIONS) pass.
         """
+
         def dummy_get_response(request: Any) -> None:  # pragma: no cover
             return None
 
@@ -125,4 +126,4 @@ class JWTCookieAuthentication(JWTAuthentication):
         check.process_request(request)
         reason = check.process_view(request, None, (), {})  # type: ignore[arg-type]
         if reason:
-            raise exceptions.PermissionDenied(f'CSRF Failed: {reason}')
+            raise exceptions.PermissionDenied(f"CSRF Failed: {reason}")

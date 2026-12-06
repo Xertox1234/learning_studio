@@ -35,12 +35,12 @@ The home page view displays hardcoded statistics instead of calculating actual v
 def home_view(request):
     """Home page view with platform overview."""
     context = {
-        'total_courses': Course.objects.filter(is_published=True).count(),
-        'total_exercises': Exercise.objects.filter(is_published=True).count(),
-        'total_users': 10000,  # ❌ This would be calculated from real user data
-        'success_rate': 94,    # ❌ Hardcoded - should be calculated
+        "total_courses": Course.objects.filter(is_published=True).count(),
+        "total_exercises": Exercise.objects.filter(is_published=True).count(),
+        "total_users": 10000,  # ❌ This would be calculated from real user data
+        "success_rate": 94,  # ❌ Hardcoded - should be calculated
     }
-    return render(request, 'base/home.html', context)
+    return render(request, "base/home.html", context)
 ```
 
 **Impact**:
@@ -93,6 +93,7 @@ from django.db.models import Avg, Q
 
 User = get_user_model()
 
+
 def home_view(request):
     """Home page view with platform overview."""
 
@@ -102,20 +103,18 @@ def home_view(request):
 
     total_submissions = ExerciseSubmission.objects.count()
     if total_submissions > 0:
-        successful_submissions = ExerciseSubmission.objects.filter(
-            is_correct=True
-        ).count()
+        successful_submissions = ExerciseSubmission.objects.filter(is_correct=True).count()
         success_rate = int((successful_submissions / total_submissions) * 100)
     else:
         success_rate = 0  # No submissions yet
 
     context = {
-        'total_courses': Course.objects.filter(is_published=True).count(),
-        'total_exercises': Exercise.objects.filter(is_published=True).count(),
-        'total_users': User.objects.filter(is_active=True).count(),  # ✅ Real data
-        'success_rate': success_rate,  # ✅ Calculated from submissions
+        "total_courses": Course.objects.filter(is_published=True).count(),
+        "total_exercises": Exercise.objects.filter(is_published=True).count(),
+        "total_users": User.objects.filter(is_active=True).count(),  # ✅ Real data
+        "success_rate": success_rate,  # ✅ Calculated from submissions
     }
-    return render(request, 'base/home.html', context)
+    return render(request, "base/home.html", context)
 ```
 
 ### Option 2: Calculate Users Only, Cache Success Rate
@@ -138,15 +137,16 @@ from django.contrib.auth import get_user_model
 
 User = get_user_model()
 
+
 def home_view(request):
     """Home page view with platform overview."""
     context = {
-        'total_courses': Course.objects.filter(is_published=True).count(),
-        'total_exercises': Exercise.objects.filter(is_published=True).count(),
-        'total_users': User.objects.filter(is_active=True).count(),  # ✅ Real data
-        'success_rate': 94,  # TODO: Calculate from exercise completion data
+        "total_courses": Course.objects.filter(is_published=True).count(),
+        "total_exercises": Exercise.objects.filter(is_published=True).count(),
+        "total_users": User.objects.filter(is_active=True).count(),  # ✅ Real data
+        "success_rate": 94,  # TODO: Calculate from exercise completion data
     }
-    return render(request, 'base/home.html', context)
+    return render(request, "base/home.html", context)
 ```
 
 ### Option 3: Add Caching for Performance
@@ -171,23 +171,24 @@ from django.contrib.auth import get_user_model
 
 User = get_user_model()
 
+
 def home_view(request):
     """Home page view with platform overview."""
 
     # Try cache first (5-minute TTL)
-    stats = cache.get('home_page_stats')
+    stats = cache.get("home_page_stats")
 
     if stats is None:
         # Calculate and cache
         stats = {
-            'total_courses': Course.objects.filter(is_published=True).count(),
-            'total_exercises': Exercise.objects.filter(is_published=True).count(),
-            'total_users': User.objects.filter(is_active=True).count(),
-            'success_rate': _calculate_success_rate(),
+            "total_courses": Course.objects.filter(is_published=True).count(),
+            "total_exercises": Exercise.objects.filter(is_published=True).count(),
+            "total_users": User.objects.filter(is_active=True).count(),
+            "success_rate": _calculate_success_rate(),
         }
-        cache.set('home_page_stats', stats, 300)  # 5 minutes
+        cache.set("home_page_stats", stats, 300)  # 5 minutes
 
-    return render(request, 'base/home.html', stats)
+    return render(request, "base/home.html", stats)
 ```
 
 ## Recommended Action

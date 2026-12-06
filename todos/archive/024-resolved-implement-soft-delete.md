@@ -29,7 +29,7 @@ user.delete()  # CASCADE deletes 90 related objects
 **Required Behavior**:
 ```python
 # ✅ Soft delete preserves content, anonymizes PII
-user.soft_delete(reason='User request')
+user.soft_delete(reason="User request")
 # - Marks is_deleted=True
 # - Sets deleted_at timestamp
 # - Anonymizes personal data (GDPR)
@@ -61,24 +61,19 @@ user.soft_delete(reason='User request')
 from django.utils import timezone
 from django.contrib.auth.models import AbstractUser
 
+
 class User(AbstractUser):
     # Existing fields...
 
     # ✅ Soft delete infrastructure
     is_deleted = models.BooleanField(
-        default=False,
-        db_index=True,
-        help_text="Soft delete flag - user marked for deletion"
+        default=False, db_index=True, help_text="Soft delete flag - user marked for deletion"
     )
     deleted_at = models.DateTimeField(
-        null=True,
-        blank=True,
-        help_text="Timestamp when user was soft deleted"
+        null=True, blank=True, help_text="Timestamp when user was soft deleted"
     )
     deletion_reason = models.CharField(
-        max_length=255,
-        blank=True,
-        help_text="Reason for account deletion (audit trail)"
+        max_length=255, blank=True, help_text="Reason for account deletion (audit trail)"
     )
 
     # Custom managers
@@ -87,11 +82,11 @@ class User(AbstractUser):
 
     class Meta:
         indexes = [
-            models.Index(fields=['is_deleted', 'date_joined']),
-            models.Index(fields=['is_deleted', 'username']),
+            models.Index(fields=["is_deleted", "date_joined"]),
+            models.Index(fields=["is_deleted", "username"]),
         ]
 
-    def soft_delete(self, reason: str = '') -> None:
+    def soft_delete(self, reason: str = "") -> None:
         """
         Soft delete user account (GDPR compliant).
 
@@ -128,14 +123,14 @@ class User(AbstractUser):
         anon_id = sha256(f"user_{self.id}".encode()).hexdigest()[:8]
 
         # Clear PII
-        self.first_name = ''
-        self.last_name = ''
-        self.email = f'deleted_{anon_id}@deleted.local'
-        self.username = f'deleted_user_{anon_id}'
+        self.first_name = ""
+        self.last_name = ""
+        self.email = f"deleted_{anon_id}@deleted.local"
+        self.username = f"deleted_user_{anon_id}"
 
         # Clear optional profile data
-        if hasattr(self, 'profile'):
-            self.profile.bio = ''
+        if hasattr(self, "profile"):
+            self.profile.bio = ""
             self.profile.avatar = None
             self.profile.save()
 
@@ -149,6 +144,7 @@ class User(AbstractUser):
         Use soft_delete() for normal account closure.
         """
         super().delete()
+
 
 # Custom manager
 class UserManager(models.Manager):
@@ -167,40 +163,35 @@ class UserManager(models.Manager):
 # apps/users/migrations/0XXX_add_soft_delete.py
 from django.db import migrations, models
 
+
 class Migration(migrations.Migration):
     dependencies = [
-        ('users', '0XXX_previous'),
+        ("users", "0XXX_previous"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='user',
-            name='is_deleted',
+            model_name="user",
+            name="is_deleted",
             field=models.BooleanField(default=False, db_index=True),
         ),
         migrations.AddField(
-            model_name='user',
-            name='deleted_at',
+            model_name="user",
+            name="deleted_at",
             field=models.DateTimeField(null=True, blank=True),
         ),
         migrations.AddField(
-            model_name='user',
-            name='deletion_reason',
-            field=models.CharField(max_length=255, blank=True, default=''),
+            model_name="user",
+            name="deletion_reason",
+            field=models.CharField(max_length=255, blank=True, default=""),
         ),
         migrations.AddIndex(
-            model_name='user',
-            index=models.Index(
-                fields=['is_deleted', 'date_joined'],
-                name='user_del_joined_idx'
-            ),
+            model_name="user",
+            index=models.Index(fields=["is_deleted", "date_joined"], name="user_del_joined_idx"),
         ),
         migrations.AddIndex(
-            model_name='user',
-            index=models.Index(
-                fields=['is_deleted', 'username'],
-                name='user_del_username_idx'
-            ),
+            model_name="user",
+            index=models.Index(fields=["is_deleted", "username"], name="user_del_username_idx"),
         ),
     ]
 ```
@@ -209,12 +200,13 @@ class Migration(migrations.Migration):
 ```python
 # File: apps/api/viewsets/user.py
 
+
 class UserViewSet(viewsets.ModelViewSet):
     """User management with soft delete support."""
 
     queryset = User.objects.all()  # Uses custom manager (excludes deleted)
 
-    @action(detail=True, methods=['post'], permission_classes=[permissions.IsAdminUser])
+    @action(detail=True, methods=["post"], permission_classes=[permissions.IsAdminUser])
     def soft_delete(self, request, pk=None):
         """
         Soft delete user account (admin only).
@@ -225,19 +217,21 @@ class UserViewSet(viewsets.ModelViewSet):
             }
         """
         user = self.get_object()
-        reason = request.data.get('reason', 'Admin deletion')
+        reason = request.data.get("reason", "Admin deletion")
 
         # Perform soft delete
         user.soft_delete(reason=reason)
 
-        return Response({
-            'message': f'User {user.username} soft deleted',
-            'deleted_at': user.deleted_at,
-            'anonymized': True,
-            'reason': reason
-        })
+        return Response(
+            {
+                "message": f"User {user.username} soft deleted",
+                "deleted_at": user.deleted_at,
+                "anonymized": True,
+                "reason": reason,
+            }
+        )
 
-    @action(detail=True, methods=['post'], permission_classes=[permissions.IsAdminUser])
+    @action(detail=True, methods=["post"], permission_classes=[permissions.IsAdminUser])
     def hard_delete(self, request, pk=None):
         """
         Permanently delete user (GDPR "right to erasure").
@@ -253,15 +247,19 @@ class UserViewSet(viewsets.ModelViewSet):
         username = user.username
 
         # Require explicit confirmation
-        if request.data.get('confirm') != 'DELETE_PERMANENTLY':
-            return Response({
-                'error': 'Must confirm with "confirm": "DELETE_PERMANENTLY"',
-                'warning': 'This will CASCADE delete all user content'
-            }, status=400)
+        if request.data.get("confirm") != "DELETE_PERMANENTLY":
+            return Response(
+                {
+                    "error": 'Must confirm with "confirm": "DELETE_PERMANENTLY"',
+                    "warning": "This will CASCADE delete all user content",
+                },
+                status=400,
+            )
 
         # Log the deletion (audit trail)
         import logging
-        logger = logging.getLogger('user_management')
+
+        logger = logging.getLogger("user_management")
         logger.warning(
             f"HARD DELETE: User {username} (ID: {user.id}) permanently deleted by {request.user.username}"
         )
@@ -269,21 +267,21 @@ class UserViewSet(viewsets.ModelViewSet):
         # Permanent deletion
         user.hard_delete()
 
-        return Response({
-            'message': f'User {username} permanently deleted',
-            'warning': 'All user content has been deleted'
-        })
+        return Response(
+            {
+                "message": f"User {username} permanently deleted",
+                "warning": "All user content has been deleted",
+            }
+        )
 
-    @action(detail=True, methods=['post'], permission_classes=[permissions.IsAdminUser])
+    @action(detail=True, methods=["post"], permission_classes=[permissions.IsAdminUser])
     def restore(self, request, pk=None):
         """Restore soft-deleted user account."""
         # Use all_objects manager to find deleted users
         user = User.all_objects.get(pk=pk)
 
         if not user.is_deleted:
-            return Response({
-                'error': 'User is not deleted'
-            }, status=400)
+            return Response({"error": "User is not deleted"}, status=400)
 
         # Restore user
         user.is_deleted = False
@@ -291,10 +289,12 @@ class UserViewSet(viewsets.ModelViewSet):
         user.is_active = True
         user.save()
 
-        return Response({
-            'message': f'User {user.username} restored',
-            'note': 'Personal data was anonymized and cannot be recovered'
-        })
+        return Response(
+            {
+                "message": f"User {user.username} restored",
+                "note": "Personal data was anonymized and cannot be recovered",
+            }
+        )
 ```
 
 ## Recommended Action
@@ -333,17 +333,17 @@ class UserViewSet(viewsets.ModelViewSet):
 ```python
 def test_soft_delete_preserves_user():
     """Soft delete marks user but doesn't remove from database."""
-    user = User.objects.create(username='testuser', email='test@example.com')
+    user = User.objects.create(username="testuser", email="test@example.com")
     user_id = user.id
 
     # Soft delete
-    user.soft_delete(reason='Test deletion')
+    user.soft_delete(reason="Test deletion")
 
     # User marked as deleted
     user.refresh_from_db()
     assert user.is_deleted is True
     assert user.deleted_at is not None
-    assert user.deletion_reason == 'Test deletion'
+    assert user.deletion_reason == "Test deletion"
     assert user.is_active is False
 
     # User not in default queryset
@@ -352,47 +352,47 @@ def test_soft_delete_preserves_user():
     # But exists in all_objects
     assert User.all_objects.filter(id=user_id).exists()
 
+
 def test_anonymize_personal_data():
     """Anonymization removes PII."""
     user = User.objects.create(
-        username='john_doe',
-        email='john@example.com',
-        first_name='John',
-        last_name='Doe'
+        username="john_doe", email="john@example.com", first_name="John", last_name="Doe"
     )
 
     user.anonymize_personal_data()
     user.refresh_from_db()
 
     # PII removed
-    assert user.first_name == ''
-    assert user.last_name == ''
-    assert 'deleted_user_' in user.username
-    assert '@deleted.local' in user.email
+    assert user.first_name == ""
+    assert user.last_name == ""
+    assert "deleted_user_" in user.username
+    assert "@deleted.local" in user.email
 
     # Username is anonymous but consistent
-    assert len(user.username) > len('deleted_user_')
+    assert len(user.username) > len("deleted_user_")
+
 
 def test_soft_delete_preserves_content():
     """Soft deleted users' content remains accessible."""
-    user = User.objects.create(username='author')
-    post = Post.objects.create(poster=user, content='Important post')
+    user = User.objects.create(username="author")
+    post = Post.objects.create(poster=user, content="Important post")
 
     user.soft_delete()
 
     # Post still exists
     post.refresh_from_db()
-    assert post.content == 'Important post'
+    assert post.content == "Important post"
+
 
 def test_soft_delete_prevents_login():
     """Soft deleted users cannot log in."""
-    user = User.objects.create(username='testuser')
-    user.set_password('testpass')
+    user = User.objects.create(username="testuser")
+    user.set_password("testpass")
     user.save()
 
     # Can log in before deletion
     client = Client()
-    response = client.login(username='testuser', password='testpass')
+    response = client.login(username="testuser", password="testpass")
     assert response is True
 
     # Soft delete
@@ -400,35 +400,36 @@ def test_soft_delete_prevents_login():
 
     # Cannot log in after deletion
     client = Client()
-    response = client.login(username='testuser', password='testpass')
+    response = client.login(username="testuser", password="testpass")
     assert response is False
+
 
 def test_hard_delete_requires_confirmation():
     """Hard delete requires explicit confirmation."""
-    user = User.objects.create(username='testuser')
+    user = User.objects.create(username="testuser")
 
     # Without confirmation
-    response = client.post(f'/api/v1/users/{user.id}/hard_delete/', {})
+    response = client.post(f"/api/v1/users/{user.id}/hard_delete/", {})
     assert response.status_code == 400
-    assert 'confirm' in response.json()['error']
+    assert "confirm" in response.json()["error"]
 
     # With confirmation
     response = client.post(
-        f'/api/v1/users/{user.id}/hard_delete/',
-        {'confirm': 'DELETE_PERMANENTLY'}
+        f"/api/v1/users/{user.id}/hard_delete/", {"confirm": "DELETE_PERMANENTLY"}
     )
     assert response.status_code == 200
 
     # User permanently deleted
     assert not User.all_objects.filter(id=user.id).exists()
 
+
 def test_restore_soft_deleted_user():
     """Soft deleted users can be restored."""
-    user = User.objects.create(username='testuser')
+    user = User.objects.create(username="testuser")
     user.soft_delete()
 
     # Restore
-    response = client.post(f'/api/v1/users/{user.id}/restore/')
+    response = client.post(f"/api/v1/users/{user.id}/restore/")
     assert response.status_code == 200
 
     # User restored

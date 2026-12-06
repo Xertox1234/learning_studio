@@ -143,30 +143,27 @@ Analytics: Plausible or Google Analytics
 ```python
 # Django settings.py
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-    
-    'wagtail.core',
-    'wagtail.admin',
-    'wagtail.documents',
-    'wagtail.snippets',
-    'wagtail.users',
-    'wagtail.images',
-    'wagtail.embeds',
-    'wagtail.search',
-    'wagtail.sites',
-    'wagtail.contrib.redirects',
-    'wagtail.contrib.forms',
-    'wagtail.contrib.sitemaps',
-    
-    'wagtail_ai',  # AI integration
-    
-    'learning_platform',  # Your custom learning app
-    'community',  # Community features
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "wagtail.core",
+    "wagtail.admin",
+    "wagtail.documents",
+    "wagtail.snippets",
+    "wagtail.users",
+    "wagtail.images",
+    "wagtail.embeds",
+    "wagtail.search",
+    "wagtail.sites",
+    "wagtail.contrib.redirects",
+    "wagtail.contrib.forms",
+    "wagtail.contrib.sitemaps",
+    "wagtail_ai",  # AI integration
+    "learning_platform",  # Your custom learning app
+    "community",  # Community features
 ]
 
 # Wagtail AI Configuration
@@ -180,7 +177,7 @@ WAGTAIL_AI = {
             },
         },
         "vision": {
-            "CLASS": "wagtail_ai.ai.openai.OpenAIBackend", 
+            "CLASS": "wagtail_ai.ai.openai.OpenAIBackend",
             "CONFIG": {
                 "MODEL_ID": "gpt-4-vision-preview",
                 "TOKEN_LIMIT": 300,
@@ -193,7 +190,7 @@ WAGTAIL_AI = {
 }
 
 # OpenAI API Key (set in environment)
-OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY')
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
 ```
 
 **Content Management Workflow:**
@@ -236,20 +233,20 @@ CUSTOM_PROMPTS = [
         "label": "Explain Code Concept",
         "description": "Break down complex programming concepts",
         "prompt": "Explain this programming concept in simple terms for beginners. Use analogies and examples.",
-        "method": "replace"
+        "method": "replace",
     },
     {
-        "label": "Add Code Examples", 
+        "label": "Add Code Examples",
         "description": "Generate relevant code examples",
         "prompt": "Add practical, well-commented code examples to illustrate this concept.",
-        "method": "append"
+        "method": "append",
     },
     {
         "label": "Create Exercise",
         "description": "Generate practice exercises",
         "prompt": "Create a hands-on coding exercise based on this content, including expected output.",
-        "method": "append"
-    }
+        "method": "append",
+    },
 ]
 ```
 
@@ -327,34 +324,32 @@ from django.db import models
 from django.contrib.auth.models import User
 from wagtail.models import Page
 
+
 class Course(models.Model):
     title = models.CharField(max_length=200)
     description = models.TextField()
     difficulty_level = models.CharField(max_length=20)
     created_by = models.ForeignKey(User, on_delete=models.CASCADE)
-    
+
     # Optional: Link to Wagtail page for course overview
     overview_page = models.ForeignKey(
-        Page, 
-        on_delete=models.SET_NULL, 
-        null=True, 
+        Page,
+        on_delete=models.SET_NULL,
+        null=True,
         blank=True,
-        help_text="Optional Wagtail page for course overview"
+        help_text="Optional Wagtail page for course overview",
     )
+
 
 class Lesson(models.Model):
     course = models.ForeignKey(Course, on_delete=models.CASCADE)
     title = models.CharField(max_length=200)
     content = models.TextField()  # or RichTextField
     order = models.PositiveIntegerField()
-    
+
     # Optional: Link to Wagtail page for lesson content
-    content_page = models.ForeignKey(
-        Page, 
-        on_delete=models.SET_NULL, 
-        null=True, 
-        blank=True
-    )
+    content_page = models.ForeignKey(Page, on_delete=models.SET_NULL, null=True, blank=True)
+
 
 class Exercise(models.Model):
     lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE)
@@ -363,6 +358,7 @@ class Exercise(models.Model):
     starter_code = models.TextField(blank=True)
     solution_code = models.TextField()
     test_cases = models.JSONField()
+
 
 class UserProgress(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
@@ -380,31 +376,34 @@ from wagtail.models import Page
 from wagtail.fields import RichTextField
 from wagtail.admin.panels import FieldPanel
 
+
 class BlogPage(Page):
     body = RichTextField(blank=True)
-    
+
     content_panels = Page.content_panels + [
-        FieldPanel('body'),
+        FieldPanel("body"),
     ]
+
 
 class TutorialPage(Page):
     """Tutorial content managed by Wagtail"""
+
     introduction = RichTextField()
     content = RichTextField()
-    
+
     # Optional: Link to related course
     related_course = models.ForeignKey(
-        'learning.Course',
+        "learning.Course",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        help_text="Link to related course in learning platform"
+        help_text="Link to related course in learning platform",
     )
-    
+
     content_panels = Page.content_panels + [
-        FieldPanel('introduction'),
-        FieldPanel('content'),
-        FieldPanel('related_course'),
+        FieldPanel("introduction"),
+        FieldPanel("content"),
+        FieldPanel("related_course"),
     ]
 ```
 
@@ -426,13 +425,13 @@ from apps.learning.views import CourseViewSet, LessonViewSet
 from apps.exercises.views import ExerciseViewSet
 
 router = DefaultRouter()
-router.register(r'courses', CourseViewSet)
-router.register(r'lessons', LessonViewSet)
-router.register(r'exercises', ExerciseViewSet)
+router.register(r"courses", CourseViewSet)
+router.register(r"lessons", LessonViewSet)
+router.register(r"exercises", ExerciseViewSet)
 
 urlpatterns = [
-    path('api/v1/', include(router.urls)),
-    path('api/v1/auth/', include('rest_framework.urls')),
+    path("api/v1/", include(router.urls)),
+    path("api/v1/auth/", include("rest_framework.urls")),
 ]
 ```
 
@@ -462,51 +461,40 @@ from wagtail_ai import ai
 from wagtail_ai.models import Prompt
 from wagtail_ai.ai.base import BackendFeature
 
+
 class LearningContentAI:
     """Service class to use Wagtail AI in custom learning apps"""
-    
+
     def generate_exercise_explanation(self, code_snippet):
         """Generate explanation for code exercises"""
         backend = ai.get_backend(BackendFeature.TEXT_COMPLETION)
-        
+
         prompt = "Explain this code in simple terms for beginners learning programming:"
-        response = backend.prompt_with_context(
-            pre_prompt=prompt,
-            context=code_snippet
-        )
+        response = backend.prompt_with_context(pre_prompt=prompt, context=code_snippet)
         return response.text()
-    
+
     def generate_test_cases(self, function_code):
         """Generate test cases for coding exercises"""
         backend = ai.get_backend()
-        
+
         prompt = "Generate comprehensive test cases for this function. Include edge cases:"
-        response = backend.prompt_with_context(
-            pre_prompt=prompt,
-            context=function_code
-        )
+        response = backend.prompt_with_context(pre_prompt=prompt, context=function_code)
         return response.text()
-    
+
     def improve_lesson_content(self, lesson_text):
         """Use AI to improve lesson content"""
         backend = ai.get_backend()
-        
+
         prompt = "Improve this programming lesson content for clarity and engagement:"
-        response = backend.prompt_with_context(
-            pre_prompt=prompt,
-            context=lesson_text
-        )
+        response = backend.prompt_with_context(pre_prompt=prompt, context=lesson_text)
         return response.text()
-    
+
     def generate_code_examples(self, concept):
         """Generate code examples for programming concepts"""
         backend = ai.get_backend()
-        
+
         prompt = f"Generate practical, well-commented code examples for this programming concept: {concept}. Include multiple examples with different difficulty levels."
-        response = backend.prompt_with_context(
-            pre_prompt=prompt,
-            context=concept
-        )
+        response = backend.prompt_with_context(pre_prompt=prompt, context=concept)
         return response.text()
 ```
 
@@ -517,9 +505,10 @@ class LearningContentAI:
 from django.core.management.base import BaseCommand
 from wagtail_ai.models import Prompt
 
+
 class Command(BaseCommand):
-    help = 'Set up AI prompts for learning platform'
-    
+    help = "Set up AI prompts for learning platform"
+
     def handle(self, *args, **options):
         # Create custom prompts for learning platform
         prompts = [
@@ -527,38 +516,37 @@ class Command(BaseCommand):
                 "label": "Generate Code Exercise",
                 "description": "Create coding exercises from concepts",
                 "prompt": "Create a practical coding exercise for this programming concept. Include: 1) Clear instructions, 2) Starter code template, 3) Expected output, 4) Hints for beginners.",
-                "method": "replace"
+                "method": "replace",
             },
             {
                 "label": "Explain Code Concept",
                 "description": "Break down complex programming concepts",
                 "prompt": "Explain this programming concept in simple terms suitable for beginners. Use analogies, examples, and step-by-step explanations.",
-                "method": "replace"
+                "method": "replace",
             },
             {
                 "label": "Generate Test Cases",
                 "description": "Create comprehensive test cases",
                 "prompt": "Generate comprehensive test cases for this code, including edge cases, normal cases, and error conditions. Format as unit tests.",
-                "method": "append"
+                "method": "append",
             },
             {
                 "label": "Code Review Feedback",
                 "description": "Provide constructive code review",
                 "prompt": "Review this code and provide constructive feedback focusing on: 1) Code quality, 2) Best practices, 3) Potential improvements, 4) Learning opportunities.",
-                "method": "replace"
+                "method": "replace",
             },
             {
                 "label": "Create Learning Path",
                 "description": "Generate structured learning curriculum",
                 "prompt": "Create a structured learning path for this programming topic. Include: 1) Prerequisites, 2) Learning objectives, 3) Lesson sequence, 4) Practice exercises.",
-                "method": "replace"
-            }
+                "method": "replace",
+            },
         ]
-        
+
         for prompt_data in prompts:
             prompt, created = Prompt.objects.get_or_create(
-                label=prompt_data["label"],
-                defaults=prompt_data
+                label=prompt_data["label"], defaults=prompt_data
             )
             if created:
                 self.stdout.write(f"Created prompt: {prompt.label}")
@@ -576,57 +564,58 @@ from .services import LearningContentAI
 from .models import Exercise, Lesson
 from .forms import ExerciseForm
 
+
 class AIEnhancedExerciseView:
     """Views with AI integration for exercise management"""
-    
+
     def __init__(self):
         self.ai_service = LearningContentAI()
-    
+
     @csrf_exempt
     def generate_exercise_explanation(self, request):
         """API endpoint to generate exercise explanations"""
-        if request.method == 'POST':
-            code = request.POST.get('code', '')
+        if request.method == "POST":
+            code = request.POST.get("code", "")
             if code:
                 explanation = self.ai_service.generate_exercise_explanation(code)
-                return JsonResponse({'explanation': explanation})
-        return JsonResponse({'error': 'Invalid request'}, status=400)
-    
+                return JsonResponse({"explanation": explanation})
+        return JsonResponse({"error": "Invalid request"}, status=400)
+
     @csrf_exempt
     def generate_test_cases(self, request):
         """API endpoint to generate test cases"""
-        if request.method == 'POST':
-            function_code = request.POST.get('function_code', '')
+        if request.method == "POST":
+            function_code = request.POST.get("function_code", "")
             if function_code:
                 test_cases = self.ai_service.generate_test_cases(function_code)
-                return JsonResponse({'test_cases': test_cases})
-        return JsonResponse({'error': 'Invalid request'}, status=400)
+                return JsonResponse({"test_cases": test_cases})
+        return JsonResponse({"error": "Invalid request"}, status=400)
+
 
 # apps/learning/forms.py
 from django import forms
 from .models import Exercise, Lesson
 
+
 class AIEnhancedExerciseForm(forms.ModelForm):
     """Form with AI assistance for creating exercises"""
-    
+
     class Meta:
         model = Exercise
-        fields = ['title', 'instructions', 'starter_code', 'solution_code']
+        fields = ["title", "instructions", "starter_code", "solution_code"]
         widgets = {
-            'instructions': forms.Textarea(attrs={
-                'class': 'ai-enhanced-textarea',
-                'data-ai-prompt': 'Generate Code Exercise'
-            }),
-            'starter_code': forms.Textarea(attrs={
-                'class': 'code-editor',
-                'data-ai-help': 'true'
-            }),
+            "instructions": forms.Textarea(
+                attrs={"class": "ai-enhanced-textarea", "data-ai-prompt": "Generate Code Exercise"}
+            ),
+            "starter_code": forms.Textarea(attrs={"class": "code-editor", "data-ai-help": "true"}),
         }
-    
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Add AI assistance buttons to form
-        self.fields['instructions'].help_text = "Use AI assistance to generate exercise instructions"
+        self.fields[
+            "instructions"
+        ].help_text = "Use AI assistance to generate exercise instructions"
 ```
 
 ##### 4. Frontend Integration with AI Features
@@ -701,19 +690,20 @@ from django.contrib.auth.models import User
 from wagtail.models import Page
 from .services import LearningContentAI
 
+
 class Course(models.Model):
     title = models.CharField(max_length=200)
     description = models.TextField()
     difficulty_level = models.CharField(max_length=20)
     created_by = models.ForeignKey(User, on_delete=models.CASCADE)
-    
+
     def generate_ai_description(self):
         """Generate AI-enhanced course description"""
         ai_service = LearningContentAI()
         concept = f"{self.title} - {self.difficulty_level} level course"
         enhanced_description = ai_service.improve_lesson_content(concept)
         return enhanced_description
-    
+
     def generate_learning_objectives(self):
         """Generate AI-powered learning objectives"""
         ai_service = LearningContentAI()
@@ -721,14 +711,15 @@ class Course(models.Model):
         objectives = ai_service.generate_code_examples(prompt)
         return objectives
 
+
 class Exercise(models.Model):
-    lesson = models.ForeignKey('Lesson', on_delete=models.CASCADE)
+    lesson = models.ForeignKey("Lesson", on_delete=models.CASCADE)
     title = models.CharField(max_length=200)
     instructions = models.TextField()
     starter_code = models.TextField(blank=True)
     solution_code = models.TextField()
     test_cases = models.JSONField(default=list)
-    
+
     def generate_ai_test_cases(self):
         """Generate test cases using AI"""
         if self.solution_code:
@@ -736,7 +727,7 @@ class Exercise(models.Model):
             test_cases = ai_service.generate_test_cases(self.solution_code)
             return test_cases
         return []
-    
+
     def get_ai_explanation(self):
         """Get AI explanation of the exercise"""
         ai_service = LearningContentAI()
@@ -755,38 +746,47 @@ from django.shortcuts import render
 from .models import Course, Lesson, Exercise
 from .services import LearningContentAI
 
+
 @admin.register(Exercise)
 class ExerciseAdmin(admin.ModelAdmin):
-    list_display = ['title', 'lesson', 'created_at']
-    fields = ['lesson', 'title', 'instructions', 'starter_code', 'solution_code']
-    
+    list_display = ["title", "lesson", "created_at"]
+    fields = ["lesson", "title", "instructions", "starter_code", "solution_code"]
+
     def get_urls(self):
         urls = super().get_urls()
         custom_urls = [
-            path('ai-generate-test-cases/', self.admin_site.admin_view(self.generate_test_cases_view), name='exercise-ai-test-cases'),
-            path('ai-explain-code/', self.admin_site.admin_view(self.explain_code_view), name='exercise-ai-explain'),
+            path(
+                "ai-generate-test-cases/",
+                self.admin_site.admin_view(self.generate_test_cases_view),
+                name="exercise-ai-test-cases",
+            ),
+            path(
+                "ai-explain-code/",
+                self.admin_site.admin_view(self.explain_code_view),
+                name="exercise-ai-explain",
+            ),
         ]
         return custom_urls + urls
-    
+
     def generate_test_cases_view(self, request):
         """Admin view to generate test cases with AI"""
-        if request.method == 'POST':
-            code = request.POST.get('code', '')
+        if request.method == "POST":
+            code = request.POST.get("code", "")
             if code:
                 ai_service = LearningContentAI()
                 test_cases = ai_service.generate_test_cases(code)
-                return JsonResponse({'test_cases': test_cases})
-        return JsonResponse({'error': 'Invalid request'}, status=400)
-    
+                return JsonResponse({"test_cases": test_cases})
+        return JsonResponse({"error": "Invalid request"}, status=400)
+
     def explain_code_view(self, request):
         """Admin view to explain code with AI"""
-        if request.method == 'POST':
-            code = request.POST.get('code', '')
+        if request.method == "POST":
+            code = request.POST.get("code", "")
             if code:
                 ai_service = LearningContentAI()
                 explanation = ai_service.generate_exercise_explanation(code)
-                return JsonResponse({'explanation': explanation})
-        return JsonResponse({'error': 'Invalid request'}, status=400)
+                return JsonResponse({"explanation": explanation})
+        return JsonResponse({"error": "Invalid request"}, status=400)
 ```
 
 ##### Benefits of This Integration:

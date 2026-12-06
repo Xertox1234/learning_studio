@@ -22,7 +22,7 @@ Blog post and course listings trigger N+1 queries for categories, tags, and rela
 # Line 46-60 in wagtail.py
 for post in paginated_posts:
     categories = [
-        {'id': cat.id, 'name': cat.name, 'slug': cat.slug, 'color': cat.color}
+        {"id": cat.id, "name": cat.name, "slug": cat.slug, "color": cat.color}
         for cat in post.categories.all()  # N+1 query!
     ]
     tags = [tag.name for tag in post.tags.all()]  # N+1 query!
@@ -50,23 +50,29 @@ Use `prefetch_related()` and `select_related()` to fetch related objects in bulk
 ```python
 # apps/api/views/wagtail.py
 
-@api_view(['GET'])
+
+@api_view(["GET"])
 def blog_post_list(request):
     # Original query
     # posts = BlogPage.objects.live().order_by('-first_published_at')
 
     # Optimized query with prefetch
-    posts = BlogPage.objects.live().prefetch_related(
-        'categories',  # M2M relationship
-        'tags',        # M2M relationship
-        'owner'        # FK relationship (author)
-    ).select_related(
-        'owner__profile'  # FK through FK
-    ).order_by('-first_published_at')
+    posts = (
+        BlogPage.objects.live()
+        .prefetch_related(
+            "categories",  # M2M relationship
+            "tags",  # M2M relationship
+            "owner",  # FK relationship (author)
+        )
+        .select_related(
+            "owner__profile"  # FK through FK
+        )
+        .order_by("-first_published_at")
+    )
 
     # Pagination
     paginator = Paginator(posts, 12)
-    page_number = request.GET.get('page', 1)
+    page_number = request.GET.get("page", 1)
     paginated_posts = paginator.get_page(page_number)
 
     # Serialize
@@ -74,42 +80,41 @@ def blog_post_list(request):
     for post in paginated_posts:
         # Now these queries are already loaded in memory
         categories = [
-            {
-                'id': cat.id,
-                'name': cat.name,
-                'slug': cat.slug,
-                'color': getattr(cat, 'color', None)
-            }
+            {"id": cat.id, "name": cat.name, "slug": cat.slug, "color": getattr(cat, "color", None)}
             for cat in post.categories.all()  # No query - cached!
         ]
 
         tags = [tag.name for tag in post.tags.all()]  # No query - cached!
 
-        posts_data.append({
-            'id': post.id,
-            'title': post.title,
-            'slug': post.slug,
-            'excerpt': post.excerpt,
-            'published_date': post.first_published_at,
-            'author': {
-                'name': post.owner.get_full_name(),
-                'email': post.owner.email,
-            },
-            'categories': categories,
-            'tags': tags,
-            'reading_time': post.reading_time,
-            'featured_image': post.featured_image.url if post.featured_image else None,
-        })
+        posts_data.append(
+            {
+                "id": post.id,
+                "title": post.title,
+                "slug": post.slug,
+                "excerpt": post.excerpt,
+                "published_date": post.first_published_at,
+                "author": {
+                    "name": post.owner.get_full_name(),
+                    "email": post.owner.email,
+                },
+                "categories": categories,
+                "tags": tags,
+                "reading_time": post.reading_time,
+                "featured_image": post.featured_image.url if post.featured_image else None,
+            }
+        )
 
-    return Response({
-        'results': posts_data,
-        'pagination': {
-            'current_page': paginated_posts.number,
-            'total_pages': paginator.num_pages,
-            'has_next': paginated_posts.has_next_page(),
-            'has_previous': paginated_posts.has_previous_page(),
+    return Response(
+        {
+            "results": posts_data,
+            "pagination": {
+                "current_page": paginated_posts.number,
+                "total_pages": paginator.num_pages,
+                "has_next": paginated_posts.has_next_page(),
+                "has_previous": paginated_posts.has_previous_page(),
+            },
         }
-    })
+    )
 ```
 
 ### Step 2: Fix Course Listing
@@ -117,57 +122,65 @@ def blog_post_list(request):
 ```python
 # apps/api/views/wagtail.py
 
-@api_view(['GET'])
+
+@api_view(["GET"])
 def course_list(request):
     # Optimized query
-    courses = Course.objects.filter(
-        is_published=True
-    ).prefetch_related(
-        'lessons',              # Reverse FK
-        'enrollments',          # Reverse FK
-        'categories',           # M2M
-        'instructor__profile'   # FK through FK
-    ).select_related(
-        'instructor'            # FK
-    ).annotate(
-        enrollment_count=Count('enrollments'),
-        lesson_count=Count('lessons')
-    ).order_by('-created_at')
+    courses = (
+        Course.objects.filter(is_published=True)
+        .prefetch_related(
+            "lessons",  # Reverse FK
+            "enrollments",  # Reverse FK
+            "categories",  # M2M
+            "instructor__profile",  # FK through FK
+        )
+        .select_related(
+            "instructor"  # FK
+        )
+        .annotate(enrollment_count=Count("enrollments"), lesson_count=Count("lessons"))
+        .order_by("-created_at")
+    )
 
     # Pagination
     paginator = Paginator(courses, 12)
-    page_number = request.GET.get('page', 1)
+    page_number = request.GET.get("page", 1)
     paginated_courses = paginator.get_page(page_number)
 
     # Serialize
     courses_data = []
     for course in paginated_courses:
-        courses_data.append({
-            'id': course.id,
-            'title': course.title,
-            'slug': course.slug,
-            'description': course.description,
-            'instructor': {
-                'id': course.instructor.id,
-                'name': course.instructor.get_full_name(),
-                'bio': course.instructor.profile.bio if hasattr(course.instructor, 'profile') else None,
-            },
-            'enrollment_count': course.enrollment_count,  # From annotation
-            'lesson_count': course.lesson_count,          # From annotation
-            'difficulty': course.difficulty_level,
-            'duration': course.estimated_duration,
-            'thumbnail': course.thumbnail.url if course.thumbnail else None,
-        })
+        courses_data.append(
+            {
+                "id": course.id,
+                "title": course.title,
+                "slug": course.slug,
+                "description": course.description,
+                "instructor": {
+                    "id": course.instructor.id,
+                    "name": course.instructor.get_full_name(),
+                    "bio": course.instructor.profile.bio
+                    if hasattr(course.instructor, "profile")
+                    else None,
+                },
+                "enrollment_count": course.enrollment_count,  # From annotation
+                "lesson_count": course.lesson_count,  # From annotation
+                "difficulty": course.difficulty_level,
+                "duration": course.estimated_duration,
+                "thumbnail": course.thumbnail.url if course.thumbnail else None,
+            }
+        )
 
-    return Response({
-        'results': courses_data,
-        'pagination': {
-            'current_page': paginated_courses.number,
-            'total_pages': paginator.num_pages,
-            'has_next': paginated_courses.has_next_page(),
-            'has_previous': paginated_courses.has_previous_page(),
+    return Response(
+        {
+            "results": courses_data,
+            "pagination": {
+                "current_page": paginated_courses.number,
+                "total_pages": paginator.num_pages,
+                "has_next": paginated_courses.has_next_page(),
+                "has_previous": paginated_courses.has_previous_page(),
+            },
         }
-    })
+    )
 ```
 
 ### Step 3: Fix Exercise Listing
@@ -175,50 +188,54 @@ def course_list(request):
 ```python
 # apps/api/views/wagtail.py
 
-@api_view(['GET'])
+
+@api_view(["GET"])
 def exercise_list(request):
     # Optimized query
-    exercises = ExercisePage.objects.live().prefetch_related(
-        'solutions',
-        'hints',
-        'tags'
-    ).select_related(
-        'owner'
-    ).order_by('-first_published_at')
+    exercises = (
+        ExercisePage.objects.live()
+        .prefetch_related("solutions", "hints", "tags")
+        .select_related("owner")
+        .order_by("-first_published_at")
+    )
 
     # Filter by difficulty if provided
-    difficulty = request.GET.get('difficulty')
+    difficulty = request.GET.get("difficulty")
     if difficulty:
         exercises = exercises.filter(difficulty_level=difficulty)
 
     # Pagination
     paginator = Paginator(exercises, 20)
-    page_number = request.GET.get('page', 1)
+    page_number = request.GET.get("page", 1)
     paginated_exercises = paginator.get_page(page_number)
 
     # Serialize
     exercises_data = []
     for exercise in paginated_exercises:
-        exercises_data.append({
-            'id': exercise.id,
-            'title': exercise.title,
-            'slug': exercise.slug,
-            'description': exercise.description,
-            'difficulty': exercise.difficulty_level,
-            'tags': [tag.name for tag in exercise.tags.all()],  # Cached
-            'hint_count': exercise.hints.count(),  # Cached
-            'created_at': exercise.first_published_at,
-        })
+        exercises_data.append(
+            {
+                "id": exercise.id,
+                "title": exercise.title,
+                "slug": exercise.slug,
+                "description": exercise.description,
+                "difficulty": exercise.difficulty_level,
+                "tags": [tag.name for tag in exercise.tags.all()],  # Cached
+                "hint_count": exercise.hints.count(),  # Cached
+                "created_at": exercise.first_published_at,
+            }
+        )
 
-    return Response({
-        'results': exercises_data,
-        'pagination': {
-            'current_page': paginated_exercises.number,
-            'total_pages': paginator.num_pages,
-            'has_next': paginated_exercises.has_next_page(),
-            'has_previous': paginated_exercises.has_previous_page(),
+    return Response(
+        {
+            "results": exercises_data,
+            "pagination": {
+                "current_page": paginated_exercises.number,
+                "total_pages": paginator.num_pages,
+                "has_next": paginated_exercises.has_next_page(),
+                "has_previous": paginated_exercises.has_previous_page(),
+            },
         }
-    })
+    )
 ```
 
 ### Step 4: Add Query Performance Test
@@ -230,24 +247,21 @@ from django.test.utils import override_settings
 from django.db import connection
 from django.test.client import RequestFactory
 
+
 class QueryPerformanceTests(TestCase):
     def setUp(self):
         # Create test data
         for i in range(50):
             post = BlogPage.objects.create(
-                title=f'Post {i}',
-                slug=f'post-{i}',
+                title=f"Post {i}",
+                slug=f"post-{i}",
             )
             # Add categories and tags
             for j in range(3):
-                category = BlogCategory.objects.get_or_create(
-                    name=f'Category {j}'
-                )[0]
+                category = BlogCategory.objects.get_or_create(name=f"Category {j}")[0]
                 post.categories.add(category)
 
-                tag = BlogTag.objects.get_or_create(
-                    name=f'Tag {j}'
-                )[0]
+                tag = BlogTag.objects.get_or_create(name=f"Tag {j}")[0]
                 post.tags.add(tag)
 
     @override_settings(DEBUG=True)  # Enables query logging
@@ -258,7 +272,7 @@ class QueryPerformanceTests(TestCase):
 
         # Make request
         factory = RequestFactory()
-        request = factory.get('/api/v1/blog/')
+        request = factory.get("/api/v1/blog/")
 
         response = blog_post_list(request)
 
@@ -276,13 +290,13 @@ class QueryPerformanceTests(TestCase):
         self.assertLessEqual(
             query_count,
             7,  # Allow some margin
-            f"Blog list used {query_count} queries, expected <= 7"
+            f"Blog list used {query_count} queries, expected <= 7",
         )
 
         # Print queries for debugging
         if query_count > 7:
             for query in connection.queries:
-                print(query['sql'])
+                print(query["sql"])
 
     @override_settings(DEBUG=True)
     def test_course_list_query_count(self):
@@ -290,7 +304,7 @@ class QueryPerformanceTests(TestCase):
         connection.queries_log.clear()
 
         factory = RequestFactory()
-        request = factory.get('/api/v1/learning/courses/')
+        request = factory.get("/api/v1/learning/courses/")
 
         response = course_list(request)
 
@@ -298,9 +312,7 @@ class QueryPerformanceTests(TestCase):
 
         # Should be ~5-7 queries
         self.assertLessEqual(
-            query_count,
-            10,
-            f"Course list used {query_count} queries, expected <= 10"
+            query_count, 10, f"Course list used {query_count} queries, expected <= 10"
         )
 ```
 
@@ -310,12 +322,12 @@ class QueryPerformanceTests(TestCase):
 # learning_community/settings/development.py
 
 if DEBUG:
-    INSTALLED_APPS += ['debug_toolbar']
-    MIDDLEWARE += ['debug_toolbar.middleware.DebugToolbarMiddleware']
-    INTERNAL_IPS = ['127.0.0.1']
+    INSTALLED_APPS += ["debug_toolbar"]
+    MIDDLEWARE += ["debug_toolbar.middleware.DebugToolbarMiddleware"]
+    INTERNAL_IPS = ["127.0.0.1"]
 
     DEBUG_TOOLBAR_CONFIG = {
-        'SHOW_TOOLBAR_CALLBACK': lambda request: DEBUG,
+        "SHOW_TOOLBAR_CALLBACK": lambda request: DEBUG,
     }
 ```
 
@@ -331,28 +343,25 @@ All query optimizations are applied directly in the views following the YAGNI pr
 
 ```python
 # In apps/api/views/wagtail.py - Blog posts
-posts = BlogPage.objects.live().prefetch_related(
-    'categories',
-    'tags',
-).select_related(
-    'owner'
-).order_by('-first_published_at')
+posts = (
+    BlogPage.objects.live()
+    .prefetch_related(
+        "categories",
+        "tags",
+    )
+    .select_related("owner")
+    .order_by("-first_published_at")
+)
 
 # In apps/api/views/wagtail.py - Courses
-courses = CoursePage.objects.live().prefetch_related(
-    'categories',
-    'tags'
-).select_related(
-    'instructor',
-    'skill_level'
+courses = (
+    CoursePage.objects.live()
+    .prefetch_related("categories", "tags")
+    .select_related("instructor", "skill_level")
 )
 
 # In apps/api/views/wagtail.py - Exercises
-exercises = ExercisePage.objects.live().prefetch_related(
-    'tags'
-).select_related(
-    'owner'
-)
+exercises = ExercisePage.objects.live().prefetch_related("tags").select_related("owner")
 ```
 
 **Design Decision**: Inline optimizations preferred over utility functions for clarity and to avoid premature abstraction (YAGNI).

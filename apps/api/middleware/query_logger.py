@@ -30,16 +30,16 @@ class QueryLoggingMiddleware(MiddlewareMixin):
 
     def process_request(self, request):
         """Reset queries at start of request."""
-        if settings.DEBUG and getattr(settings, 'QUERY_LOGGING_ENABLED', False):
+        if settings.DEBUG and getattr(settings, "QUERY_LOGGING_ENABLED", False):
             reset_queries()
             request._query_start_time = time.time()
 
     def process_response(self, request, response):
         """Log queries at end of request."""
-        if not settings.DEBUG or not getattr(settings, 'QUERY_LOGGING_ENABLED', False):
+        if not settings.DEBUG or not getattr(settings, "QUERY_LOGGING_ENABLED", False):
             return response
 
-        if not hasattr(request, '_query_start_time'):
+        if not hasattr(request, "_query_start_time"):
             return response
 
         # Calculate total time
@@ -53,25 +53,27 @@ class QueryLoggingMiddleware(MiddlewareMixin):
             return response
 
         # Calculate query time
-        query_time = sum(float(q['time']) for q in queries)
+        query_time = sum(float(q["time"]) for q in queries)
 
         # Log summary
         log_message = (
-            f"\n{'='*80}\n"
+            f"\n{'=' * 80}\n"
             f"Query Summary for {request.method} {request.path}\n"
-            f"{'='*80}\n"
+            f"{'=' * 80}\n"
             f"Total queries: {num_queries}\n"
             f"Query time: {query_time:.3f}s\n"
             f"Total time: {total_time:.3f}s\n"
-            f"Query percentage: {(query_time/total_time*100):.1f}%\n"
+            f"Query percentage: {(query_time / total_time * 100):.1f}%\n"
         )
 
         # Detect slow queries
-        slow_queries = [q for q in queries if float(q['time']) > self.SLOW_QUERY_THRESHOLD]
+        slow_queries = [q for q in queries if float(q["time"]) > self.SLOW_QUERY_THRESHOLD]
         if slow_queries:
-            log_message += f"\n⚠️  {len(slow_queries)} SLOW QUERIES (>{self.SLOW_QUERY_THRESHOLD*1000}ms):\n"
+            log_message += (
+                f"\n⚠️  {len(slow_queries)} SLOW QUERIES (>{self.SLOW_QUERY_THRESHOLD * 1000}ms):\n"
+            )
             for i, query in enumerate(slow_queries, 1):
-                log_message += f"\n{i}. Time: {float(query['time'])*1000:.1f}ms\n"
+                log_message += f"\n{i}. Time: {float(query['time']) * 1000:.1f}ms\n"
                 log_message += f"   SQL: {query['sql'][:200]}...\n"
 
         # Detect potential N+1 queries
@@ -92,7 +94,7 @@ class QueryLoggingMiddleware(MiddlewareMixin):
         else:
             log_message += "\n✅ GOOD: Query performance looks good\n"
 
-        log_message += f"{'='*80}\n"
+        log_message += f"{'=' * 80}\n"
 
         logger.info(log_message)
 
@@ -106,14 +108,14 @@ class QueryLoggingMiddleware(MiddlewareMixin):
         patterns: dict[str, int] = {}
 
         for query in queries:
-            sql = query['sql']
+            sql = query["sql"]
 
             # Normalize SQL by removing specific values
             # This is a simple approach - could be more sophisticated
             normalized = sql
 
             # Remove specific IDs, strings, numbers
-            normalized = re.sub(r'\b\d+\b', 'N', normalized)
+            normalized = re.sub(r"\b\d+\b", "N", normalized)
             normalized = re.sub(r"'[^']*'", "'X'", normalized)
             normalized = re.sub(r'"[^"]*"', '"X"', normalized)
 

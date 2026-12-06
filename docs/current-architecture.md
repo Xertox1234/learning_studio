@@ -123,7 +123,7 @@ Python Learning Studio is implemented as a Django-based web application with int
 
 ```python
 # User Management
-User (AbstractUser)
+User(AbstractUser)
 UserProfile
 Achievement
 UserAchievement

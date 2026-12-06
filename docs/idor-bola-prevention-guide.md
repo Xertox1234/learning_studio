@@ -113,12 +113,12 @@ Django provides strong built-in protections against IDOR when developers use the
 
 ```python
 REST_FRAMEWORK = {
-    'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.IsAuthenticated',
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
     ],
-    'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.SessionAuthentication',
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.SessionAuthentication",
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
 }
 ```
@@ -135,6 +135,7 @@ This ensures:
 ```python
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
+
 
 class ProductViewSet(viewsets.ModelViewSet):
     serializer_class = ProductSerializer
@@ -170,6 +171,7 @@ DRF's generic views do NOT automatically apply object-level permissions to each 
 ```python
 from rest_framework import permissions
 
+
 class IsOwnerOrReadOnly(permissions.BasePermission):
     """
     Object-level permission to only allow owners of an object to edit it.
@@ -203,6 +205,7 @@ class ProductViewSet(viewsets.ModelViewSet):
 ```python
 from django.shortcuts import get_object_or_404
 
+
 class ProductViewSet(viewsets.ModelViewSet):
     serializer_class = ProductSerializer
     permission_classes = [IsAuthenticated, IsOwnerOrReadOnly]
@@ -213,10 +216,7 @@ class ProductViewSet(viewsets.ModelViewSet):
         CRITICAL: Must call check_object_permissions!
         """
         # Get the object
-        obj = get_object_or_404(
-            self.get_queryset(),
-            pk=self.kwargs["pk"]
-        )
+        obj = get_object_or_404(self.get_queryset(), pk=self.kwargs["pk"])
 
         # REQUIRED: Check object-level permissions
         self.check_object_permissions(self.request, obj)
@@ -237,14 +237,15 @@ from django.contrib.auth import get_user_model
 
 User = get_user_model()
 
+
 class Document(models.Model):
     title = models.CharField(max_length=200)
     content = models.TextField()
-    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='documents')
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name="documents")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
 ```
 
 **ViewSet:**
@@ -252,12 +253,15 @@ class Document(models.Model):
 from rest_framework import viewsets, permissions
 from rest_framework.exceptions import PermissionDenied
 
+
 class IsOwner(permissions.BasePermission):
     """
     Custom permission to only allow owners to access their documents.
     """
+
     def has_object_permission(self, request, view, obj):
         return obj.owner == request.user
+
 
 class DocumentViewSet(viewsets.ModelViewSet):
     serializer_class = DocumentSerializer
@@ -298,26 +302,17 @@ class DocumentViewSet(viewsets.ModelViewSet):
 ```python
 class Project(models.Model):
     name = models.CharField(max_length=200)
-    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='owned_projects')
-    members = models.ManyToManyField(User, related_name='member_projects', blank=True)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name="owned_projects")
+    members = models.ManyToManyField(User, related_name="member_projects", blank=True)
     is_public = models.BooleanField(default=False)
 
     def can_view(self, user):
         """Business logic for view access."""
-        return (
-            self.is_public or
-            self.owner == user or
-            user in self.members.all() or
-            user.is_staff
-        )
+        return self.is_public or self.owner == user or user in self.members.all() or user.is_staff
 
     def can_edit(self, user):
         """Business logic for edit access."""
-        return (
-            self.owner == user or
-            user in self.members.all() or
-            user.is_staff
-        )
+        return self.owner == user or user in self.members.all() or user.is_staff
 ```
 
 **Custom permissions:**
@@ -326,6 +321,7 @@ class ProjectPermission(permissions.BasePermission):
     """
     Complex permission logic for projects.
     """
+
     def has_object_permission(self, request, view, obj):
         # Read permissions
         if request.method in permissions.SAFE_METHODS:
@@ -338,6 +334,7 @@ class ProjectPermission(permissions.BasePermission):
 **ViewSet:**
 ```python
 from django.db.models import Q
+
 
 class ProjectViewSet(viewsets.ModelViewSet):
     serializer_class = ProjectSerializer
@@ -357,9 +354,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
             return Project.objects.all()
 
         return Project.objects.filter(
-            Q(is_public=True) |
-            Q(owner=user) |
-            Q(members=user)
+            Q(is_public=True) | Q(owner=user) | Q(members=user)
         ).distinct()
 
     def perform_create(self, serializer):
@@ -377,12 +372,12 @@ pip install django-guardian
 ```python
 INSTALLED_APPS = [
     # ...
-    'guardian',
+    "guardian",
 ]
 
 AUTHENTICATION_BACKENDS = [
-    'django.contrib.auth.backends.ModelBackend',
-    'guardian.backends.ObjectPermissionBackend',
+    "django.contrib.auth.backends.ModelBackend",
+    "guardian.backends.ObjectPermissionBackend",
 ]
 ```
 
@@ -391,18 +386,20 @@ AUTHENTICATION_BACKENDS = [
 from rest_framework import permissions
 from guardian.shortcuts import get_objects_for_user
 
+
 class CustomObjectPermissions(permissions.DjangoObjectPermissions):
     """
     Enhanced permission class using django-guardian.
     """
+
     perms_map = {
-        'GET': ['%(app_label)s.view_%(model_name)s'],
-        'OPTIONS': [],
-        'HEAD': [],
-        'POST': ['%(app_label)s.add_%(model_name)s'],
-        'PUT': ['%(app_label)s.change_%(model_name)s'],
-        'PATCH': ['%(app_label)s.change_%(model_name)s'],
-        'DELETE': ['%(app_label)s.delete_%(model_name)s'],
+        "GET": ["%(app_label)s.view_%(model_name)s"],
+        "OPTIONS": [],
+        "HEAD": [],
+        "POST": ["%(app_label)s.add_%(model_name)s"],
+        "PUT": ["%(app_label)s.change_%(model_name)s"],
+        "PATCH": ["%(app_label)s.change_%(model_name)s"],
+        "DELETE": ["%(app_label)s.delete_%(model_name)s"],
     }
 
     def has_object_permission(self, request, view, obj):
@@ -424,6 +421,7 @@ from rest_framework import viewsets
 from rest_framework_guardian import filters
 from guardian.shortcuts import assign_perm, get_objects_for_user
 
+
 class ArticleViewSet(viewsets.ModelViewSet):
     serializer_class = ArticleSerializer
     permission_classes = [CustomObjectPermissions]
@@ -433,11 +431,7 @@ class ArticleViewSet(viewsets.ModelViewSet):
         """
         Guardian's filter returns only objects the user has permission to view.
         """
-        return get_objects_for_user(
-            self.request.user,
-            'articles.view_article',
-            klass=Article
-        )
+        return get_objects_for_user(self.request.user, "articles.view_article", klass=Article)
 
     def perform_create(self, serializer):
         """
@@ -446,9 +440,9 @@ class ArticleViewSet(viewsets.ModelViewSet):
         article = serializer.save(author=self.request.user)
 
         # Assign all permissions to the creator
-        assign_perm('view_article', self.request.user, article)
-        assign_perm('change_article', self.request.user, article)
-        assign_perm('delete_article', self.request.user, article)
+        assign_perm("view_article", self.request.user, article)
+        assign_perm("change_article", self.request.user, article)
+        assign_perm("delete_article", self.request.user, article)
 ```
 
 ### Example 4: Handling Anonymous Users
@@ -486,6 +480,7 @@ class DocumentViewSet(viewsets.ModelViewSet):
 ```python
 import uuid
 from django.db import models
+
 
 class SecureDocument(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -545,46 +540,40 @@ from myapp.models import Document
 
 User = get_user_model()
 
+
 @pytest.fixture
 def api_client():
     """Provide an API client for testing."""
     return APIClient()
 
+
 @pytest.fixture
 def user_a(db):
     """Create test user A."""
     return User.objects.create_user(
-        username='user_a',
-        email='user_a@example.com',
-        password='testpass123'
+        username="user_a", email="user_a@example.com", password="testpass123"
     )
+
 
 @pytest.fixture
 def user_b(db):
     """Create test user B."""
     return User.objects.create_user(
-        username='user_b',
-        email='user_b@example.com',
-        password='testpass123'
+        username="user_b", email="user_b@example.com", password="testpass123"
     )
+
 
 @pytest.fixture
 def document_a(user_a):
     """Create document owned by user A."""
-    return Document.objects.create(
-        title='User A Document',
-        content='Private content',
-        owner=user_a
-    )
+    return Document.objects.create(title="User A Document", content="Private content", owner=user_a)
+
 
 @pytest.fixture
 def document_b(user_b):
     """Create document owned by user B."""
-    return Document.objects.create(
-        title='User B Document',
-        content='Private content',
-        owner=user_b
-    )
+    return Document.objects.create(title="User B Document", content="Private content", owner=user_b)
+
 
 @pytest.mark.django_db
 class TestDocumentIDOR:
@@ -596,36 +585,36 @@ class TestDocumentIDOR:
         api_client.force_authenticate(user=user_a)
 
         # Try to access User B's document
-        response = api_client.get(f'/api/documents/{document_b.id}/')
+        response = api_client.get(f"/api/documents/{document_b.id}/")
 
         # Should be denied (403 Forbidden or 404 Not Found)
-        assert response.status_code in [403, 404], \
+        assert response.status_code in [403, 404], (
             "User should not be able to access another user's document"
+        )
 
     def test_user_cannot_update_other_users_document(self, api_client, user_a, document_b):
         """Test that User A cannot update User B's document."""
         api_client.force_authenticate(user=user_a)
 
-        response = api_client.patch(
-            f'/api/documents/{document_b.id}/',
-            {'title': 'Hacked Title'}
-        )
+        response = api_client.patch(f"/api/documents/{document_b.id}/", {"title": "Hacked Title"})
 
-        assert response.status_code in [403, 404], \
+        assert response.status_code in [403, 404], (
             "User should not be able to update another user's document"
+        )
 
         # Verify document was not modified
         document_b.refresh_from_db()
-        assert document_b.title == 'User B Document'
+        assert document_b.title == "User B Document"
 
     def test_user_cannot_delete_other_users_document(self, api_client, user_a, document_b):
         """Test that User A cannot delete User B's document."""
         api_client.force_authenticate(user=user_a)
 
-        response = api_client.delete(f'/api/documents/{document_b.id}/')
+        response = api_client.delete(f"/api/documents/{document_b.id}/")
 
-        assert response.status_code in [403, 404], \
+        assert response.status_code in [403, 404], (
             "User should not be able to delete another user's document"
+        )
 
         # Verify document still exists
         assert Document.objects.filter(id=document_b.id).exists()
@@ -634,35 +623,30 @@ class TestDocumentIDOR:
         """Test that User A CAN access their own document."""
         api_client.force_authenticate(user=user_a)
 
-        response = api_client.get(f'/api/documents/{document_a.id}/')
+        response = api_client.get(f"/api/documents/{document_a.id}/")
 
         assert response.status_code == 200
-        assert response.data['title'] == document_a.title
+        assert response.data["title"] == document_a.title
 
-    def test_user_only_sees_own_documents_in_list(
-        self, api_client, user_a, document_a, document_b
-    ):
+    def test_user_only_sees_own_documents_in_list(self, api_client, user_a, document_a, document_b):
         """Test that list view only shows user's own documents."""
         api_client.force_authenticate(user=user_a)
 
-        response = api_client.get('/api/documents/')
+        response = api_client.get("/api/documents/")
 
         assert response.status_code == 200
 
         # Should only see their own document
-        document_ids = [doc['id'] for doc in response.data['results']]
+        document_ids = [doc["id"] for doc in response.data["results"]]
         assert str(document_a.id) in document_ids
         assert str(document_b.id) not in document_ids
 
-    def test_unauthenticated_user_cannot_access_documents(
-        self, api_client, document_a
-    ):
+    def test_unauthenticated_user_cannot_access_documents(self, api_client, document_a):
         """Test that anonymous users cannot access documents."""
         # Don't authenticate
-        response = api_client.get(f'/api/documents/{document_a.id}/')
+        response = api_client.get(f"/api/documents/{document_a.id}/")
 
-        assert response.status_code == 401, \
-            "Unauthenticated users should be denied access"
+        assert response.status_code == 401, "Unauthenticated users should be denied access"
 ```
 
 ### Advanced Testing: Parameter Tampering
@@ -678,32 +662,32 @@ class TestParameterTampering:
 
         # Try to change owner to User B
         response = api_client.patch(
-            f'/api/documents/{document_a.id}/',
-            {'owner': user_b.id}  # Attempt to transfer ownership
+            f"/api/documents/{document_a.id}/",
+            {"owner": user_b.id},  # Attempt to transfer ownership
         )
 
         # Even if request succeeds, owner should not change
         document_a.refresh_from_db()
-        assert document_a.owner == user_a, \
-            "Owner field should not be modifiable by users"
+        assert document_a.owner == user_a, "Owner field should not be modifiable by users"
 
     def test_cannot_set_owner_on_create(self, api_client, user_a, user_b):
         """Test that users cannot specify owner on creation."""
         api_client.force_authenticate(user=user_a)
 
         response = api_client.post(
-            '/api/documents/',
+            "/api/documents/",
             {
-                'title': 'New Document',
-                'content': 'Content',
-                'owner': user_b.id  # Try to create as User B
-            }
+                "title": "New Document",
+                "content": "Content",
+                "owner": user_b.id,  # Try to create as User B
+            },
         )
 
         if response.status_code == 201:
-            document = Document.objects.get(id=response.data['id'])
-            assert document.owner == user_a, \
+            document = Document.objects.get(id=response.data["id"])
+            assert document.owner == user_a, (
                 "Owner should be set to authenticated user, not request parameter"
+            )
 ```
 
 ### Security Test Checklist
@@ -773,7 +757,7 @@ Always filter the queryset in `get_queryset()`.
 **Vulnerable:**
 ```python
 def get_object(self):
-    return Document.objects.get(pk=self.kwargs['pk'])  # NO PERMISSION CHECK
+    return Document.objects.get(pk=self.kwargs["pk"])  # NO PERMISSION CHECK
 ```
 
 **Secure:**
@@ -791,7 +775,7 @@ def get_object(self):
 class DocumentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Document
-        fields = ['id', 'title', 'content', 'owner']  # Owner is writable!
+        fields = ["id", "title", "content", "owner"]  # Owner is writable!
 ```
 
 **Secure serializer:**
@@ -799,8 +783,8 @@ class DocumentSerializer(serializers.ModelSerializer):
 class DocumentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Document
-        fields = ['id', 'title', 'content', 'owner']
-        read_only_fields = ['owner']  # Prevent modification
+        fields = ["id", "title", "content", "owner"]
+        read_only_fields = ["owner"]  # Prevent modification
 ```
 
 Or exclude it entirely:
@@ -808,7 +792,7 @@ Or exclude it entirely:
 class DocumentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Document
-        fields = ['id', 'title', 'content']  # Don't expose owner field
+        fields = ["id", "title", "content"]  # Don't expose owner field
 ```
 
 ### Pitfall 5: Using `AllowAny` Inappropriately
@@ -816,8 +800,8 @@ class DocumentSerializer(serializers.ModelSerializer):
 **Vulnerable:**
 ```python
 REST_FRAMEWORK = {
-    'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.AllowAny',  # DANGEROUS DEFAULT
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.AllowAny",  # DANGEROUS DEFAULT
     ],
 }
 ```
@@ -825,10 +809,11 @@ REST_FRAMEWORK = {
 **Secure:**
 ```python
 REST_FRAMEWORK = {
-    'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.IsAuthenticated',
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
     ],
 }
+
 
 # Only use AllowAny for specific public endpoints
 class PublicContentView(APIView):
@@ -841,7 +826,7 @@ class PublicContentView(APIView):
 ```python
 def add_member(self, request, pk=None):
     project = self.get_object()
-    user_id = request.data.get('user_id')
+    user_id = request.data.get("user_id")
     user = User.objects.get(id=user_id)  # Trusts client input
     project.members.add(user)
 ```
@@ -855,7 +840,7 @@ def add_member(self, request, pk=None):
     if project.owner != request.user:
         raise PermissionDenied("Only owner can add members")
 
-    user_id = request.data.get('user_id')
+    user_id = request.data.get("user_id")
 
     # Validate user exists and is eligible
     try:

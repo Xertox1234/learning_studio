@@ -81,7 +81,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from apps.blog.models import BlogPage, BlogCategory, BlogTag
 
-@api_view(['GET'])
+
+@api_view(["GET"])
 @permission_classes([AllowAny])
 def blog_index(request):
     """
@@ -106,25 +107,28 @@ def blog_index(request):
             }
         }
     """
-    page = int(request.GET.get('page', 1))
-    page_size = int(request.GET.get('page_size', 12))
+    page = int(request.GET.get("page", 1))
+    page_size = int(request.GET.get("page_size", 12))
 
     # ✅ Optimized query with prefetch/select_related
-    blog_pages = BlogPage.objects.live().public().prefetch_related(
-        'categories',
-        'tags'
-    ).select_related('author').order_by('-first_published_at')
+    blog_pages = (
+        BlogPage.objects.live()
+        .public()
+        .prefetch_related("categories", "tags")
+        .select_related("author")
+        .order_by("-first_published_at")
+    )
 
     # Apply filters
-    category = request.GET.get('category')
+    category = request.GET.get("category")
     if category:
         blog_pages = blog_pages.filter(categories__slug=category)
 
-    tag = request.GET.get('tag')
+    tag = request.GET.get("tag")
     if tag:
         blog_pages = blog_pages.filter(tags__slug=tag)
 
-    search = request.GET.get('search')
+    search = request.GET.get("search")
     if search:
         blog_pages = blog_pages.search(search)
 
@@ -137,18 +141,21 @@ def blog_index(request):
     # Serialize
     posts_data = [serialize_blog_post(post, request) for post in paginated_posts]
 
-    return Response({
-        'results': posts_data,
-        'pagination': {
-            'current_page': page,
-            'total_pages': (total_count + page_size - 1) // page_size,
-            'total_count': total_count,
-            'has_next': end < total_count,
-            'has_prev': page > 1
+    return Response(
+        {
+            "results": posts_data,
+            "pagination": {
+                "current_page": page,
+                "total_pages": (total_count + page_size - 1) // page_size,
+                "total_count": total_count,
+                "has_next": end < total_count,
+                "has_prev": page > 1,
+            },
         }
-    })
+    )
 
-@api_view(['GET'])
+
+@api_view(["GET"])
 @permission_classes([AllowAny])
 def blog_post_detail(request, slug):
     """
@@ -161,76 +168,65 @@ def blog_post_detail(request, slug):
         Blog post data with full content
     """
     try:
-        post = BlogPage.objects.live().public().prefetch_related(
-            'categories',
-            'tags'
-        ).select_related('author').get(slug=slug)
+        post = (
+            BlogPage.objects.live()
+            .public()
+            .prefetch_related("categories", "tags")
+            .select_related("author")
+            .get(slug=slug)
+        )
     except BlogPage.DoesNotExist:
-        return Response({
-            'error': 'Blog post not found'
-        }, status=404)
+        return Response({"error": "Blog post not found"}, status=404)
 
     return Response(serialize_blog_post(post, request, detail=True))
 
-@api_view(['GET'])
+
+@api_view(["GET"])
 @permission_classes([AllowAny])
 def blog_categories(request):
     """List all blog categories."""
     categories = BlogCategory.objects.all()
-    return Response([
-        {
-            'id': cat.id,
-            'name': cat.name,
-            'slug': cat.slug
-        }
-        for cat in categories
-    ])
+    return Response([{"id": cat.id, "name": cat.name, "slug": cat.slug} for cat in categories])
 
-@api_view(['GET'])
+
+@api_view(["GET"])
 @permission_classes([AllowAny])
 def blog_tags(request):
     """List all blog tags."""
     tags = BlogTag.objects.all()
-    return Response([
-        {
-            'id': tag.id,
-            'name': tag.name,
-            'slug': tag.slug
-        }
-        for tag in tags
-    ])
+    return Response([{"id": tag.id, "name": tag.name, "slug": tag.slug} for tag in tags])
+
 
 # Shared serialization logic
 def serialize_blog_post(post, request, detail=False):
     """Serialize blog post to JSON."""
     data = {
-        'id': post.id,
-        'title': post.title,
-        'slug': post.slug,
-        'excerpt': post.excerpt,
-        'author': {
-            'id': post.author.id,
-            'name': post.author.get_full_name(),
-            'username': post.author.username
-        } if post.author else None,
-        'published_date': post.first_published_at,
-        'categories': [
-            {'id': cat.id, 'name': cat.name, 'slug': cat.slug}
-            for cat in post.categories.all()
+        "id": post.id,
+        "title": post.title,
+        "slug": post.slug,
+        "excerpt": post.excerpt,
+        "author": {
+            "id": post.author.id,
+            "name": post.author.get_full_name(),
+            "username": post.author.username,
+        }
+        if post.author
+        else None,
+        "published_date": post.first_published_at,
+        "categories": [
+            {"id": cat.id, "name": cat.name, "slug": cat.slug} for cat in post.categories.all()
         ],
-        'tags': [
-            {'id': tag.id, 'name': tag.name, 'slug': tag.slug}
-            for tag in post.tags.all()
-        ],
-        'featured_image': post.featured_image.url if post.featured_image else None,
+        "tags": [{"id": tag.id, "name": tag.name, "slug": tag.slug} for tag in post.tags.all()],
+        "featured_image": post.featured_image.url if post.featured_image else None,
     }
 
     if detail:
         # Include full content only in detail view
-        data['body'] = serialize_streamfield(post.body, request)
-        data['reading_time'] = post.reading_time
+        data["body"] = serialize_streamfield(post.body, request)
+        data["reading_time"] = post.reading_time
 
     return data
+
 
 def serialize_streamfield(streamfield, request):
     """Serialize Wagtail StreamField to JSON."""
@@ -250,18 +246,13 @@ Modules:
 - exercises: Exercise endpoints (TODO - Phase 3)
 """
 
-from .blog import (
-    blog_index,
-    blog_post_detail,
-    blog_categories,
-    blog_tags
-)
+from .blog import blog_index, blog_post_detail, blog_categories, blog_tags
 
 __all__ = [
-    'blog_index',
-    'blog_post_detail',
-    'blog_categories',
-    'blog_tags',
+    "blog_index",
+    "blog_post_detail",
+    "blog_categories",
+    "blog_tags",
 ]
 ```
 
@@ -273,23 +264,18 @@ __all__ = [
 from apps.api.views import wagtail
 
 urlpatterns = [
-    path('blog/', wagtail.blog_index, name='blog-index'),
+    path("blog/", wagtail.blog_index, name="blog-index"),
     # ...
 ]
 
 # AFTER:
-from apps.api.views.wagtail import (
-    blog_index,
-    blog_post_detail,
-    blog_categories,
-    blog_tags
-)
+from apps.api.views.wagtail import blog_index, blog_post_detail, blog_categories, blog_tags
 
 urlpatterns = [
-    path('blog/', blog_index, name='blog-index'),
-    path('blog/<slug:slug>/', blog_post_detail, name='blog-detail'),
-    path('blog/categories/', blog_categories, name='blog-categories'),
-    path('blog/tags/', blog_tags, name='blog-tags'),
+    path("blog/", blog_index, name="blog-index"),
+    path("blog/<slug:slug>/", blog_post_detail, name="blog-detail"),
+    path("blog/categories/", blog_categories, name="blog-categories"),
+    path("blog/tags/", blog_tags, name="blog-tags"),
     # ...
 ]
 ```
@@ -299,7 +285,7 @@ urlpatterns = [
 # File: learning_community/settings/base.py
 
 # Feature flag for gradual rollout
-USE_MODULAR_WAGTAIL_VIEWS = env.bool('USE_MODULAR_WAGTAIL_VIEWS', default=False)
+USE_MODULAR_WAGTAIL_VIEWS = env.bool("USE_MODULAR_WAGTAIL_VIEWS", default=False)
 
 # File: apps/api/urls.py
 from django.conf import settings
@@ -308,6 +294,7 @@ if settings.USE_MODULAR_WAGTAIL_VIEWS:
     from apps.api.views.wagtail import blog_index, blog_post_detail
 else:
     from apps.api.views import wagtail
+
     blog_index = wagtail.blog_index
     blog_post_detail = wagtail.blog_post_detail
 ```
@@ -348,39 +335,42 @@ else:
 ```python
 # Regression tests - API responses must be identical
 
+
 def test_blog_index_response_unchanged():
     """Blog index response must match old implementation."""
-    response = client.get('/api/v1/blog/')
+    response = client.get("/api/v1/blog/")
 
     assert response.status_code == 200
     data = response.json()
 
     # Verify response structure
-    assert 'results' in data
-    assert 'pagination' in data
-    assert isinstance(data['results'], list)
+    assert "results" in data
+    assert "pagination" in data
+    assert isinstance(data["results"], list)
 
     # Verify pagination metadata
-    pagination = data['pagination']
-    assert 'current_page' in pagination
-    assert 'total_pages' in pagination
-    assert 'has_next' in pagination
-    assert 'has_prev' in pagination
+    pagination = data["pagination"]
+    assert "current_page" in pagination
+    assert "total_pages" in pagination
+    assert "has_next" in pagination
+    assert "has_prev" in pagination
+
 
 def test_blog_detail_response_unchanged():
     """Blog detail response must match old implementation."""
     post = BlogPage.objects.live().first()
 
-    response = client.get(f'/api/v1/blog/{post.slug}/')
+    response = client.get(f"/api/v1/blog/{post.slug}/")
     assert response.status_code == 200
 
     data = response.json()
-    assert data['title'] == post.title
-    assert data['slug'] == post.slug
-    assert 'body' in data  # Full content in detail view
-    assert 'author' in data
-    assert 'categories' in data
-    assert 'tags' in data
+    assert data["title"] == post.title
+    assert data["slug"] == post.slug
+    assert "body" in data  # Full content in detail view
+    assert "author" in data
+    assert "categories" in data
+    assert "tags" in data
+
 
 def test_blog_query_count_unchanged():
     """Query count should match old implementation (N+1 prevention)."""
@@ -388,7 +378,7 @@ def test_blog_query_count_unchanged():
     from django.db import connection
 
     with CaptureQueriesContext(connection) as ctx:
-        response = client.get('/api/v1/blog/')
+        response = client.get("/api/v1/blog/")
 
     query_count = len(ctx.captured_queries)
 
@@ -400,6 +390,7 @@ def test_blog_query_count_unchanged():
     # 5. Select related author
     assert query_count <= 6, f"Too many queries: {query_count}"
 
+
 # Feature flag test
 def test_feature_flag_fallback():
     """Feature flag should allow rollback to old implementation."""
@@ -408,13 +399,13 @@ def test_feature_flag_fallback():
     # Disable modular views
     settings.USE_MODULAR_WAGTAIL_VIEWS = False
 
-    response = client.get('/api/v1/blog/')
+    response = client.get("/api/v1/blog/")
     assert response.status_code == 200  # Still works
 
     # Enable modular views
     settings.USE_MODULAR_WAGTAIL_VIEWS = True
 
-    response = client.get('/api/v1/blog/')
+    response = client.get("/api/v1/blog/")
     assert response.status_code == 200  # Still works
 ```
 

@@ -71,21 +71,19 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework import status
 
+
 class CourseViewSet(viewsets.ModelViewSet):
     """Course management ViewSet."""
 
     def get_queryset(self) -> QuerySet[Course]:
         """Get optimized course queryset."""
-        return Course.objects.select_related(
-            'instructor',
-            'category'
-        ).prefetch_related('tags')
+        return Course.objects.select_related("instructor", "category").prefetch_related("tags")
 
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """List all courses with pagination."""
         return super().list(request, *args, **kwargs)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def enroll(self, request: Request, pk: Optional[int] = None) -> Response:
         """Enroll authenticated user in course."""
         # Implementation...

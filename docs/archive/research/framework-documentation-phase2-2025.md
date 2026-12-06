@@ -79,7 +79,7 @@ user = User()  # Not saved yet
 Course.objects.filter(instructor=user)  # ERROR!
 
 # Correct pattern
-user = User.objects.create(username='instructor')
+user = User.objects.create(username="instructor")
 Course.objects.filter(instructor=user)  # OK
 ```
 
@@ -95,7 +95,7 @@ for course in courses:
     print(course.instructor.name)  # Separate query per course
 
 # Good - Single JOIN query
-courses = Course.objects.select_related('instructor').all()
+courses = Course.objects.select_related("instructor").all()
 for course in courses:
     print(course.instructor.name)  # No additional queries
 ```
@@ -103,12 +103,16 @@ for course in courses:
 **Project Pattern (from `/apps/api/views/wagtail.py`):**
 ```python
 # Current implementation in project
-courses = CoursePage.objects.live().prefetch_related(
-    'categories',  # M2M relationships
-    'tags'
-).select_related(
-    'instructor',  # FK relationships
-    'skill_level'
+courses = (
+    CoursePage.objects.live()
+    .prefetch_related(
+        "categories",  # M2M relationships
+        "tags",
+    )
+    .select_related(
+        "instructor",  # FK relationships
+        "skill_level",
+    )
 )
 ```
 
@@ -122,7 +126,7 @@ for course in courses:
     print(course.categories.all())  # Separate query per course
 
 # Good - Separate query with IN clause
-courses = Course.objects.prefetch_related('categories').all()
+courses = Course.objects.prefetch_related("categories").all()
 for course in courses:
     print(course.categories.all())  # Prefetched, no query
 ```
@@ -132,16 +136,10 @@ for course in courses:
 from django.db.models import Prefetch
 
 # Advanced pattern with custom prefetch queryset
-courses = Course.objects.select_related(
-    'instructor',
-    'skill_level'
-).prefetch_related(
-    Prefetch(
-        'lessons',
-        queryset=Lesson.objects.select_related('author').order_by('order')
-    ),
-    'categories',
-    'tags'
+courses = Course.objects.select_related("instructor", "skill_level").prefetch_related(
+    Prefetch("lessons", queryset=Lesson.objects.select_related("author").order_by("order")),
+    "categories",
+    "tags",
 )
 ```
 
@@ -157,8 +155,8 @@ courses = Course.objects.select_related(
 ```python
 def migrate_data(apps, schema_editor):
     # Always use apps.get_model() for historical versions
-    User = apps.get_model('users', 'User')
-    TrustLevel = apps.get_model('forum_integration', 'TrustLevel')
+    User = apps.get_model("users", "User")
+    TrustLevel = apps.get_model("forum_integration", "TrustLevel")
 
     for user in User.objects.all():
         TrustLevel.objects.create(user=user, level=0)
@@ -168,6 +166,7 @@ def migrate_data(apps, schema_editor):
 ```python
 from django.db import migrations
 
+
 class Migration(migrations.Migration):
     operations = [
         migrations.SeparateDatabaseAndState(
@@ -175,17 +174,17 @@ class Migration(migrations.Migration):
             database_operations=[
                 migrations.RunSQL(
                     "ALTER TABLE old_m2m_table RENAME TO new_m2m_table;",
-                    reverse_sql="ALTER TABLE new_m2m_table RENAME TO old_m2m_table;"
+                    reverse_sql="ALTER TABLE new_m2m_table RENAME TO old_m2m_table;",
                 )
             ],
             # State operation - update Django's knowledge
             state_operations=[
                 migrations.AlterField(
-                    model_name='course',
-                    name='tags',
-                    field=models.ManyToManyField(through='CourseTag')
+                    model_name="course",
+                    name="tags",
+                    field=models.ManyToManyField(through="CourseTag"),
                 )
-            ]
+            ],
         )
     ]
 ```
@@ -218,6 +217,7 @@ MySQL lacks transaction support for schema changes, requiring manual rollback on
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
+
 @receiver(post_save, sender=Post)
 def update_topic_stats(sender, instance, created, **kwargs):
     """Update topic statistics when a post is created."""
@@ -229,6 +229,7 @@ def update_topic_stats(sender, instance, created, **kwargs):
 
         # Invalidate cache
         from apps.api.services.container import container
+
         stats_service = container.get_statistics_service()
         stats_service.invalidate_cache(forum_id=topic.forum_id)
 ```
@@ -239,10 +240,11 @@ Consider `django-lifecycle` for cleaner model lifecycle behaviors:
 ```python
 from django_lifecycle import LifecycleModel, hook, AFTER_CREATE
 
+
 class Post(LifecycleModel):
     # ... fields ...
 
-    @hook(AFTER_CREATE, when='approved', is_now=True)
+    @hook(AFTER_CREATE, when="approved", is_now=True)
     def on_approved(self):
         """Logic when post is approved."""
         self.topic.posts_count += 1
@@ -259,18 +261,11 @@ Based on project's trust level model:
 class Meta:
     indexes = [
         # Single column indexes
-        models.Index(fields=['level']),
-        models.Index(fields=['last_visit_date']),
-
+        models.Index(fields=["level"]),
+        models.Index(fields=["last_visit_date"]),
         # Composite indexes for common query patterns
-        models.Index(
-            fields=['level', '-posts_created'],
-            name='trustlevel_level_posts_idx'
-        ),
-        models.Index(
-            fields=['level', '-likes_received'],
-            name='trustlevel_level_likes_idx'
-        ),
+        models.Index(fields=["level", "-posts_created"], name="trustlevel_level_posts_idx"),
+        models.Index(fields=["level", "-likes_received"], name="trustlevel_level_likes_idx"),
     ]
 ```
 
@@ -313,6 +308,7 @@ apps/api/
 from rest_framework import viewsets, permissions
 from apps.api.permissions import IsOwnerOrAdmin
 
+
 class CourseViewSet(viewsets.ModelViewSet):
     """
     API endpoint for courses.
@@ -322,18 +318,15 @@ class CourseViewSet(viewsets.ModelViewSet):
     - Object permissions (Layer 2 security)
     - Query optimization (prefetch/select)
     """
+
     serializer_class = CourseSerializer
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrAdmin]
     queryset = Course.objects.all()  # For router introspection only
 
     def get_queryset(self):
         """Layer 1: Filter at database level."""
-        queryset = Course.objects.select_related(
-            'instructor',
-            'skill_level'
-        ).prefetch_related(
-            'categories',
-            'tags'
+        queryset = Course.objects.select_related("instructor", "skill_level").prefetch_related(
+            "categories", "tags"
         )
 
         if self.request.user.is_staff:
@@ -350,9 +343,9 @@ class CourseViewSet(viewsets.ModelViewSet):
 class CourseViewSet(viewsets.ModelViewSet):
     def get_serializer_class(self):
         """Use different serializers based on action."""
-        if self.action == 'list':
+        if self.action == "list":
             return CourseListSerializer  # Minimal fields
-        elif self.action == 'retrieve':
+        elif self.action == "retrieve":
             return CourseDetailSerializer  # All fields + nested
         return CourseSerializer  # Default
 ```
@@ -361,24 +354,24 @@ class CourseViewSet(viewsets.ModelViewSet):
 ```python
 from rest_framework.decorators import action
 
+
 class CourseViewSet(viewsets.ModelViewSet):
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def enroll(self, request, pk=None):
         """Custom endpoint: POST /courses/{id}/enroll/"""
         course = self.get_object()
-        enrollment, created = Enrollment.objects.get_or_create(
-            student=request.user,
-            course=course
-        )
+        enrollment, created = Enrollment.objects.get_or_create(student=request.user, course=course)
         serializer = EnrollmentSerializer(enrollment)
         return Response(serializer.data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def trending(self, request):
         """Custom endpoint: GET /courses/trending/"""
-        trending_courses = self.get_queryset().annotate(
-            enrollment_count=Count('enrollments')
-        ).order_by('-enrollment_count')[:10]
+        trending_courses = (
+            self.get_queryset()
+            .annotate(enrollment_count=Count("enrollments"))
+            .order_by("-enrollment_count")[:10]
+        )
         serializer = self.get_serializer(trending_courses, many=True)
         return Response(serializer.data)
 ```
@@ -393,7 +386,7 @@ class CourseSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Course
-        fields = ['id', 'title', 'instructor_name', 'is_enrolled']
+        fields = ["id", "title", "instructor_name", "is_enrolled"]
 
     def get_instructor_name(self, obj):
         """Access object data."""
@@ -401,7 +394,7 @@ class CourseSerializer(serializers.ModelSerializer):
 
     def get_is_enrolled(self, obj):
         """Access request context."""
-        request = self.context.get('request')
+        request = self.context.get("request")
         if request and request.user.is_authenticated:
             return obj.enrollments.filter(student=request.user).exists()
         return False
@@ -412,14 +405,15 @@ class CourseSerializer(serializers.ModelSerializer):
 class LessonSerializer(serializers.ModelSerializer):
     class Meta:
         model = Lesson
-        fields = ['id', 'title', 'order']
+        fields = ["id", "title", "order"]
+
 
 class CourseDetailSerializer(serializers.ModelSerializer):
     lessons = LessonSerializer(many=True, read_only=True)
 
     class Meta:
         model = Course
-        fields = ['id', 'title', 'lessons']
+        fields = ["id", "title", "lessons"]
 
     # In ViewSet, prefetch to avoid N+1:
     # Course.objects.prefetch_related('lessons')
@@ -429,22 +423,26 @@ class CourseDetailSerializer(serializers.ModelSerializer):
 ```python
 class CourseCreateSerializer(serializers.ModelSerializer):
     """For POST requests - validation only."""
+
     class Meta:
         model = Course
-        fields = ['title', 'description', 'category']
+        fields = ["title", "description", "category"]
+
 
 class CourseReadSerializer(serializers.ModelSerializer):
     """For GET requests - computed fields."""
+
     instructor = UserSerializer(read_only=True)
     enrollment_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Course
-        fields = ['id', 'title', 'instructor', 'enrollment_count']
+        fields = ["id", "title", "instructor", "enrollment_count"]
+
 
 class CourseViewSet(viewsets.ModelViewSet):
     def get_serializer_class(self):
-        if self.action in ['create', 'update']:
+        if self.action in ["create", "update"]:
             return CourseCreateSerializer
         return CourseReadSerializer
 ```
@@ -457,25 +455,27 @@ from rest_framework.response import Response
 from rest_framework import status
 
 # Error response
-return Response({
-    'error': 'Course not found',
-    'details': {'course_id': course_id}
-}, status=status.HTTP_404_NOT_FOUND)
+return Response(
+    {"error": "Course not found", "details": {"course_id": course_id}},
+    status=status.HTTP_404_NOT_FOUND,
+)
 
 # Success response
-return Response({
-    'message': 'Course created successfully',
-    'course': serializer.data
-}, status=status.HTTP_201_CREATED)
+return Response(
+    {"message": "Course created successfully", "course": serializer.data},
+    status=status.HTTP_201_CREATED,
+)
 ```
 
 #### Paginated Responses
 ```python
 from rest_framework.pagination import CursorPagination
 
+
 class CoursePagination(CursorPagination):
     page_size = 20
-    ordering = '-created_at'
+    ordering = "-created_at"
+
 
 class CourseViewSet(viewsets.ModelViewSet):
     pagination_class = CoursePagination
@@ -495,34 +495,32 @@ class CourseViewSet(viewsets.ModelViewSet):
 from rest_framework.test import APITestCase
 from rest_framework import status
 
+
 class CourseAPITests(APITestCase):
-    fixtures = ['users.json', 'courses.json']
+    fixtures = ["users.json", "courses.json"]
 
     def setUp(self):
         """Run before each test method."""
-        self.user = User.objects.get(username='testuser')
+        self.user = User.objects.get(username="testuser")
         self.client.force_authenticate(user=self.user)
 
     @classmethod
     def setUpTestData(cls):
         """Run once per test class - for immutable data."""
         cls.test_course = Course.objects.create(
-            title='Test Course',
-            instructor=User.objects.get(username='instructor')
+            title="Test Course", instructor=User.objects.get(username="instructor")
         )
 
     def test_list_courses(self):
         """Test GET /api/courses/"""
-        response = self.client.get('/api/v1/courses/')
+        response = self.client.get("/api/v1/courses/")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn('results', response.data)
+        self.assertIn("results", response.data)
 
     def test_create_course_unauthorized(self):
         """Test POST /api/courses/ without auth."""
         self.client.force_authenticate(user=None)
-        response = self.client.post('/api/v1/courses/', {
-            'title': 'New Course'
-        })
+        response = self.client.post("/api/v1/courses/", {"title": "New Course"})
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 ```
 
@@ -556,16 +554,20 @@ from wagtail.fields import StreamField
 from wagtail import blocks
 from wagtail.api import APIField
 
+
 class BlogPage(Page):
-    body = StreamField([
-        ('heading', blocks.CharBlock()),
-        ('paragraph', blocks.RichTextBlock()),
-        ('image', ImageChooserBlock()),
-    ], use_json_field=True)
+    body = StreamField(
+        [
+            ("heading", blocks.CharBlock()),
+            ("paragraph", blocks.RichTextBlock()),
+            ("image", ImageChooserBlock()),
+        ],
+        use_json_field=True,
+    )
 
     # Expose in API
     api_fields = [
-        APIField('body'),
+        APIField("body"),
     ]
 ```
 
@@ -574,19 +576,21 @@ class BlogPage(Page):
 from wagtail.images.blocks import ImageChooserBlock
 from rest_framework import serializers
 
+
 class CustomImageSerializer(serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
     thumbnail = serializers.SerializerMethodField()
 
     class Meta:
         model = Image
-        fields = ['title', 'url', 'thumbnail', 'width', 'height']
+        fields = ["title", "url", "thumbnail", "width", "height"]
 
     def get_url(self, obj):
-        return obj.get_rendition('fill-1200x630|jpegquality-85').url
+        return obj.get_rendition("fill-1200x630|jpegquality-85").url
 
     def get_thumbnail(self, obj):
-        return obj.get_rendition('fill-300x200').url
+        return obj.get_rendition("fill-300x200").url
+
 
 class APIImageChooserBlock(ImageChooserBlock):
     """Custom image block with optimized API output."""
@@ -600,12 +604,16 @@ class APIImageChooserBlock(ImageChooserBlock):
             return CustomImageSerializer(context=context).to_representation(value)
         return None
 
+
 # Use in StreamField
 class BlogPage(Page):
-    body = StreamField([
-        ('image', APIImageChooserBlock()),
-        ('paragraph', blocks.RichTextBlock()),
-    ], use_json_field=True)
+    body = StreamField(
+        [
+            ("image", APIImageChooserBlock()),
+            ("paragraph", blocks.RichTextBlock()),
+        ],
+        use_json_field=True,
+    )
 ```
 
 ### Page Model Patterns (from project)
@@ -616,36 +624,36 @@ from wagtail.fields import RichTextField
 from wagtail.admin.panels import FieldPanel
 from wagtail.api import APIField
 
+
 class ExercisePage(Page):
     """Exercise page with fill-in-blank support."""
 
     # Fields
     description = RichTextField(blank=True)
     difficulty = models.CharField(max_length=20, choices=DIFFICULTY_CHOICES)
-    template_code = models.TextField(help_text='Code template with {{BLANK_N}} syntax')
+    template_code = models.TextField(help_text="Code template with {{BLANK_N}} syntax")
     solutions = models.JSONField(
-        default=dict,
-        help_text='Solutions dict: {"1": "answer", "2": "answer"}'
+        default=dict, help_text='Solutions dict: {"1": "answer", "2": "answer"}'
     )
 
     # Admin panels
     content_panels = Page.content_panels + [
-        FieldPanel('description'),
-        FieldPanel('difficulty'),
-        FieldPanel('template_code'),
-        FieldPanel('solutions'),
+        FieldPanel("description"),
+        FieldPanel("difficulty"),
+        FieldPanel("template_code"),
+        FieldPanel("solutions"),
     ]
 
     # API configuration
     api_fields = [
-        APIField('description'),
-        APIField('difficulty'),
-        APIField('template_code'),
-        APIField('solutions'),
+        APIField("description"),
+        APIField("difficulty"),
+        APIField("template_code"),
+        APIField("solutions"),
     ]
 
     # Parent/child page rules
-    parent_page_types = ['exercises.ExerciseIndexPage']
+    parent_page_types = ["exercises.ExerciseIndexPage"]
     subpage_types = []
 ```
 
@@ -658,14 +666,16 @@ from wagtail.models import Page
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-@api_view(['GET'])
+
+@api_view(["GET"])
 def list_exercises(request):
     """GET /api/v1/wagtail/exercises/"""
-    exercises = ExercisePage.objects.live().prefetch_related(
-        'tags'
-    ).select_related(
-        'owner'
-    ).order_by('-first_published_at')
+    exercises = (
+        ExercisePage.objects.live()
+        .prefetch_related("tags")
+        .select_related("owner")
+        .order_by("-first_published_at")
+    )
 
     # Paginate
     paginator = PageNumberPagination()
@@ -674,14 +684,16 @@ def list_exercises(request):
     # Serialize
     data = []
     for exercise in page:
-        data.append({
-            'id': exercise.id,
-            'title': exercise.title,
-            'slug': exercise.slug,
-            'difficulty': exercise.difficulty,
-            'description': exercise.description,
-            'url': exercise.get_url(request),
-        })
+        data.append(
+            {
+                "id": exercise.id,
+                "title": exercise.title,
+                "slug": exercise.slug,
+                "difficulty": exercise.difficulty,
+                "description": exercise.description,
+                "url": exercise.get_url(request),
+            }
+        )
 
     return paginator.get_paginated_response(data)
 ```
@@ -1534,7 +1546,7 @@ django-machina uses per-forum permissions (not trust levels):
 ```python
 from machina.core.loading import get_class
 
-PermissionHandler = get_class('forum_permission.handler', 'PermissionHandler')
+PermissionHandler = get_class("forum_permission.handler", "PermissionHandler")
 perm_handler = PermissionHandler()
 
 # Check forum access
@@ -1561,11 +1573,11 @@ The project implements a **custom trust level system** on top of machina:
 # apps/forum_integration/models.py
 class TrustLevel(models.Model):
     TRUST_LEVELS = [
-        (0, 'New User'),     # TL0: Requires moderation
-        (1, 'Basic User'),   # TL1: Can post images
-        (2, 'Member'),       # TL2: Extended edit, wiki posts
-        (3, 'Regular'),      # TL3: Basic moderation
-        (4, 'Leader'),       # TL4: Full moderation
+        (0, "New User"),  # TL0: Requires moderation
+        (1, "Basic User"),  # TL1: Can post images
+        (2, "Member"),  # TL2: Extended edit, wiki posts
+        (3, "Regular"),  # TL3: Basic moderation
+        (4, "Leader"),  # TL4: Full moderation
     ]
 
     user = models.OneToOneField(User, on_delete=models.CASCADE)
@@ -1589,17 +1601,17 @@ class TrustLevel(models.Model):
 
         # TL1 -> TL2: Visit 15 days, read 100 posts, receive 1 like
         elif self.level == 1:
-            if (self.days_visited >= 15 and
-                self.posts_read >= 100 and
-                self.likes_received >= 1):
+            if self.days_visited >= 15 and self.posts_read >= 100 and self.likes_received >= 1:
                 return 2
 
         # TL2 -> TL3: Visit 50 days, read 500 posts, receive 10 likes
         elif self.level == 2:
-            if (self.days_visited >= 50 and
-                self.posts_read >= 500 and
-                self.likes_received >= 10 and
-                self.likes_given >= 30):
+            if (
+                self.days_visited >= 50
+                and self.posts_read >= 500
+                and self.likes_received >= 10
+                and self.likes_given >= 30
+            ):
                 return 3
 
         # TL3 -> TL4: Manual promotion by admins
@@ -1614,24 +1626,20 @@ user = request.user
 approved = True
 
 if not user.is_staff and not user.is_superuser:
-    if hasattr(user, 'trust_level'):
+    if hasattr(user, "trust_level"):
         # TL0 users need moderation
         if user.trust_level.level == 0:
             approved = False
             # Add to review queue
             from apps.api.services.container import container
+
             review_service = container.get_review_queue_service()
             review_service.check_new_post(post)
     else:
         # Users without trust level need moderation
         approved = False
 
-post = Post.objects.create(
-    topic=topic,
-    poster=user,
-    content=content,
-    approved=approved
-)
+post = Post.objects.create(topic=topic, poster=user, content=content, approved=approved)
 ```
 
 ### Forum Statistics Service Pattern
@@ -1645,9 +1653,9 @@ class ForumStatisticsService:
     Uses dependency injection for repositories and cache backend.
     """
 
-    CACHE_TIMEOUT_SHORT = 60   # 1 minute
-    CACHE_TIMEOUT_MEDIUM = 300 # 5 minutes
-    CACHE_VERSION = 'v1'
+    CACHE_TIMEOUT_SHORT = 60  # 1 minute
+    CACHE_TIMEOUT_MEDIUM = 300  # 5 minutes
+    CACHE_VERSION = "v1"
 
     def __init__(self, user_repo, topic_repo, post_repo, forum_repo, cache):
         self.user_repo = user_repo
@@ -1658,17 +1666,17 @@ class ForumStatisticsService:
 
     def get_forum_statistics(self) -> Dict[str, Any]:
         """Get overall forum statistics with caching."""
-        cache_key = f'{self.CACHE_VERSION}:forum:stats:all'
+        cache_key = f"{self.CACHE_VERSION}:forum:stats:all"
 
         stats = self.cache.get(cache_key)
         if stats is not None:
             return stats
 
         stats = {
-            'total_topics': self.topic_repo.count_approved(),
-            'total_posts': self.post_repo.count_approved(),
-            'total_users': self.user_repo.count(is_active=True),
-            'online_users': self._get_online_users_count(),
+            "total_topics": self.topic_repo.count_approved(),
+            "total_posts": self.post_repo.count_approved(),
+            "total_users": self.user_repo.count(is_active=True),
+            "online_users": self._get_online_users_count(),
         }
 
         self.cache.set(cache_key, stats, timeout=self.CACHE_TIMEOUT_SHORT)
@@ -1677,11 +1685,11 @@ class ForumStatisticsService:
     def invalidate_cache(self, forum_id=None, user_id=None):
         """Invalidate statistics caches."""
         if forum_id:
-            self.cache.delete(f'{self.CACHE_VERSION}:forum:stats:{forum_id}')
+            self.cache.delete(f"{self.CACHE_VERSION}:forum:stats:{forum_id}")
         if user_id:
-            self.cache.delete(f'{self.CACHE_VERSION}:forum:user_stats:{user_id}')
+            self.cache.delete(f"{self.CACHE_VERSION}:forum:user_stats:{user_id}")
 
-        self.cache.delete(f'{self.CACHE_VERSION}:forum:stats:all')
+        self.cache.delete(f"{self.CACHE_VERSION}:forum:stats:all")
 ```
 
 ### Review Queue System
@@ -1690,32 +1698,32 @@ class ForumStatisticsService:
 # apps/forum_integration/models.py
 class ReviewQueue(models.Model):
     REVIEW_TYPES = [
-        ('flagged_post', 'Flagged Post'),
-        ('new_user_post', 'New User Post'),
-        ('spam_detection', 'Spam Detection'),
+        ("flagged_post", "Flagged Post"),
+        ("new_user_post", "New User Post"),
+        ("spam_detection", "Spam Detection"),
     ]
 
     STATUS_CHOICES = [
-        ('pending', 'Pending Review'),
-        ('approved', 'Approved'),
-        ('rejected', 'Rejected'),
+        ("pending", "Pending Review"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
     ]
 
     PRIORITY_CHOICES = [
-        (1, 'Critical'),
-        (2, 'High'),
-        (3, 'Medium'),
-        (4, 'Low'),
+        (1, "Critical"),
+        (2, "High"),
+        (3, "Medium"),
+        (4, "Low"),
     ]
 
     review_type = models.CharField(max_length=20, choices=REVIEW_TYPES)
-    status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='pending')
+    status = models.CharField(max_length=15, choices=STATUS_CHOICES, default="pending")
     priority = models.IntegerField(choices=PRIORITY_CHOICES, default=3)
 
     post = models.ForeignKey(Post, on_delete=models.CASCADE, null=True)
     topic = models.ForeignKey(Topic, on_delete=models.CASCADE, null=True)
 
-    reporter = models.ForeignKey(User, on_delete=models.CASCADE, related_name='forum_reports_made')
+    reporter = models.ForeignKey(User, on_delete=models.CASCADE, related_name="forum_reports_made")
     assigned_moderator = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
 
     reason = models.TextField()
@@ -1735,7 +1743,7 @@ class ReviewQueue(models.Model):
         score += min(age_hours * 0.5, 50)
 
         # Trust level of reported user
-        if self.reported_user and hasattr(self.reported_user, 'trust_level'):
+        if self.reported_user and hasattr(self.reported_user, "trust_level"):
             score += (4 - self.reported_user.trust_level.level) * 5
 
         return score
@@ -1755,21 +1763,18 @@ from django.contrib.auth import get_user_model
 
 User = get_user_model()
 
+
 class ForumAPITests(APITestCase):
-    fixtures = ['forums.json', 'users.json']
+    fixtures = ["forums.json", "users.json"]
 
     @classmethod
     def setUpTestData(cls):
         """Run once per test class - immutable data."""
         cls.admin_user = User.objects.create_superuser(
-            username='admin',
-            email='admin@test.com',
-            password='admin123'
+            username="admin", email="admin@test.com", password="admin123"
         )
         cls.regular_user = User.objects.create_user(
-            username='user',
-            email='user@test.com',
-            password='user123'
+            username="user", email="user@test.com", password="user123"
         )
 
     def setUp(self):
@@ -1778,21 +1783,16 @@ class ForumAPITests(APITestCase):
 
     def test_create_topic_authenticated(self):
         """Test POST /api/v1/topics/"""
-        response = self.client.post('/api/v1/topics/', {
-            'forum': 1,
-            'subject': 'Test Topic',
-            'content': 'Test content'
-        })
+        response = self.client.post(
+            "/api/v1/topics/", {"forum": 1, "subject": "Test Topic", "content": "Test content"}
+        )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(response.data['subject'], 'Test Topic')
+        self.assertEqual(response.data["subject"], "Test Topic")
 
     def test_create_topic_unauthenticated(self):
         """Test POST /api/v1/topics/ without auth."""
         self.client.force_authenticate(user=None)
-        response = self.client.post('/api/v1/topics/', {
-            'forum': 1,
-            'subject': 'Test Topic'
-        })
+        response = self.client.post("/api/v1/topics/", {"forum": 1, "subject": "Test Topic"})
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_list_topics_with_n_plus_one_check(self):
@@ -1802,7 +1802,7 @@ class ForumAPITests(APITestCase):
         from django.test import RequestFactory
 
         with self.assertNumQueries(3):  # Should be <= 3 queries
-            response = self.client.get('/api/v1/topics/')
+            response = self.client.get("/api/v1/topics/")
             self.assertEqual(response.status_code, status.HTTP_200_OK)
 ```
 
@@ -1812,8 +1812,12 @@ from django.test import TestCase
 from django.core.cache import cache
 from apps.api.services.statistics_service import ForumStatisticsService
 from apps.api.services.repositories import (
-    UserRepository, TopicRepository, PostRepository, ForumRepository
+    UserRepository,
+    TopicRepository,
+    PostRepository,
+    ForumRepository,
 )
+
 
 class ForumStatisticsServiceTests(TestCase):
     def setUp(self):
@@ -1823,7 +1827,7 @@ class ForumStatisticsServiceTests(TestCase):
             topic_repo=TopicRepository(),
             post_repo=PostRepository(),
             forum_repo=ForumRepository(),
-            cache=cache
+            cache=cache,
         )
 
     def test_get_forum_statistics_caching(self):
@@ -1836,7 +1840,7 @@ class ForumStatisticsServiceTests(TestCase):
 
         self.assertEqual(stats1, stats2)
         # Verify cache hit by checking cache directly
-        cache_key = f'{self.service.CACHE_VERSION}:forum:stats:all'
+        cache_key = f"{self.service.CACHE_VERSION}:forum:stats:all"
         self.assertIsNotNone(cache.get(cache_key))
 
     def test_invalidate_cache(self):
@@ -1844,7 +1848,7 @@ class ForumStatisticsServiceTests(TestCase):
         self.service.get_forum_statistics()
         self.service.invalidate_cache()
 
-        cache_key = f'{self.service.CACHE_VERSION}:forum:stats:all'
+        cache_key = f"{self.service.CACHE_VERSION}:forum:stats:all"
         self.assertIsNone(cache.get(cache_key))
 ```
 

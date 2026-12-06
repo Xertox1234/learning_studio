@@ -119,7 +119,7 @@ None identified.
    - Change:
      ```python
      MAX_PAGE_SIZE = 100
-     page_size = min(int(request.GET.get('page_size', 9)), MAX_PAGE_SIZE)
+     page_size = min(int(request.GET.get("page_size", 9)), MAX_PAGE_SIZE)
      ```
 
 3. **Issue #26: Add Security-Focused Tests**

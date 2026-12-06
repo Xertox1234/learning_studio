@@ -29,8 +29,10 @@ completed_date: 2025-10-20
 def get_forum_statistics(self):  # What does this return?
     return {...}
 
+
 def home_view(request):  # What type is request?
-    return render(request, 'base/home.html', context)
+    return render(request, "base/home.html", context)
+
 
 def enroll_in_course(request, course_id):  # Types unknown
     course = Course.objects.get(id=course_id)
@@ -90,12 +92,14 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework import status
 
+
 class CourseViewSet(viewsets.ModelViewSet):
     """
     Course management ViewSet.
 
     Provides CRUD operations for courses with optimized queries.
     """
+
     queryset = Course.objects.all()
     serializer_class = CourseSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
@@ -112,18 +116,12 @@ class CourseViewSet(viewsets.ModelViewSet):
         # Annotations for enrollment status
         if self.request.user.is_authenticated:
             user_enrollment = CourseEnrollment.objects.filter(
-                course=OuterRef('pk'),
-                user=self.request.user
+                course=OuterRef("pk"), user=self.request.user
             )
-            queryset = queryset.annotate(
-                user_enrolled=Exists(user_enrollment)
-            )
+            queryset = queryset.annotate(user_enrolled=Exists(user_enrollment))
 
         # Optimization
-        return queryset.select_related(
-            'instructor',
-            'category'
-        ).prefetch_related('tags')
+        return queryset.select_related("instructor", "category").prefetch_related("tags")
 
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """
@@ -137,7 +135,7 @@ class CourseViewSet(viewsets.ModelViewSet):
         """
         return super().list(request, *args, **kwargs)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def enroll(self, request: Request, pk: Optional[int] = None) -> Response:
         """
         Enroll authenticated user in course.
@@ -153,10 +151,10 @@ class CourseViewSet(viewsets.ModelViewSet):
 
         # Enrollment logic...
 
-        return Response({
-            'message': 'Enrolled successfully',
-            'enrollment_id': enrollment.id
-        }, status=status.HTTP_201_CREATED)
+        return Response(
+            {"message": "Enrolled successfully", "enrollment_id": enrollment.id},
+            status=status.HTTP_201_CREATED,
+        )
 ```
 
 **File 2: apps/api/repositories/base.py**
@@ -165,7 +163,8 @@ from typing import TypeVar, Generic, Optional, List, Dict, Any
 from django.db.models import Model, QuerySet
 
 # Generic type for models
-T = TypeVar('T', bound=Model)
+T = TypeVar("T", bound=Model)
+
 
 class BaseRepository(Generic[T]):
     """
@@ -253,6 +252,7 @@ from django.contrib.auth import get_user_model
 
 User = get_user_model()
 
+
 class Course(models.Model):
     # ... fields ...
 
@@ -266,7 +266,7 @@ class Course(models.Model):
         Returns:
             True if enrolled, False otherwise
         """
-        return self.enrollments.filter(user=user, status='active').exists()
+        return self.enrollments.filter(user=user, status="active").exists()
 
     def get_user_progress(self, user: User) -> Optional[int]:
         """
@@ -299,20 +299,14 @@ class Course(models.Model):
         self.total_lessons = self.lessons.count()
         self.total_enrollments = self.enrollments.count()
 
-        stats = self.reviews.aggregate(
-            avg_rating=Avg('rating'),
-            total=Count('id')
+        stats = self.reviews.aggregate(avg_rating=Avg("rating"), total=Count("id"))
+
+        self.average_rating = stats["avg_rating"] or 0
+        self.total_reviews = stats["total"]
+
+        self.save(
+            update_fields=["total_lessons", "total_enrollments", "average_rating", "total_reviews"]
         )
-
-        self.average_rating = stats['avg_rating'] or 0
-        self.total_reviews = stats['total']
-
-        self.save(update_fields=[
-            'total_lessons',
-            'total_enrollments',
-            'average_rating',
-            'total_reviews'
-        ])
 ```
 
 **Setup mypy Configuration**:

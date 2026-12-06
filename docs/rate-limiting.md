@@ -31,12 +31,12 @@ Located in `learning_community/settings/base.py`:
 
 ```python
 RATE_LIMIT_SETTINGS = {
-    'LOGIN_ATTEMPTS': config('RATE_LIMIT_LOGIN', default='5/m', cast=str),
-    'REGISTRATION_ATTEMPTS': config('RATE_LIMIT_REGISTER', default='3/m', cast=str),
-    'API_CALLS': config('RATE_LIMIT_API', default='100/m', cast=str),
-    'FORUM_POSTS': config('RATE_LIMIT_FORUM_POSTS', default='10/m', cast=str),
-    'CODE_EXECUTION': config('RATE_LIMIT_CODE_EXEC', default='20/m', cast=str),
-    'AI_REQUESTS': config('RATE_LIMIT_AI', default='30/h', cast=str),
+    "LOGIN_ATTEMPTS": config("RATE_LIMIT_LOGIN", default="5/m", cast=str),
+    "REGISTRATION_ATTEMPTS": config("RATE_LIMIT_REGISTER", default="3/m", cast=str),
+    "API_CALLS": config("RATE_LIMIT_API", default="100/m", cast=str),
+    "FORUM_POSTS": config("RATE_LIMIT_FORUM_POSTS", default="10/m", cast=str),
+    "CODE_EXECUTION": config("RATE_LIMIT_CODE_EXEC", default="20/m", cast=str),
+    "AI_REQUESTS": config("RATE_LIMIT_AI", default="30/h", cast=str),
 }
 ```
 
@@ -102,13 +102,13 @@ class SubmissionViewSet(RateLimitMixin, viewsets.ModelViewSet):
 ### User-Based Limits
 For authenticated users, limits are applied per user account:
 ```python
-key='user'  # Uses user.id for rate limiting
+key = "user"  # Uses user.id for rate limiting
 ```
 
 ### IP-Based Limits  
 For anonymous users or authentication endpoints:
 ```python
-key='ip'  # Uses client IP address
+key = "ip"  # Uses client IP address
 ```
 
 ### Hybrid Approach
@@ -156,16 +156,22 @@ Located in `apps/api/views.py`:
 ```python
 def ratelimited(request, exception):
     """Custom view for handling rate limit exceeded responses."""
-    if request.content_type == 'application/json' or request.path.startswith('/api/'):
-        return JsonResponse({
-            'error': 'Rate limit exceeded',
-            'message': 'Too many requests. Please try again later.',
-            'retry_after': getattr(exception, 'time_left', 60)
-        }, status=429)
+    if request.content_type == "application/json" or request.path.startswith("/api/"):
+        return JsonResponse(
+            {
+                "error": "Rate limit exceeded",
+                "message": "Too many requests. Please try again later.",
+                "retry_after": getattr(exception, "time_left", 60),
+            },
+            status=429,
+        )
     else:
-        return render(request, 'errors/rate_limited.html', {
-            'retry_after': getattr(exception, 'time_left', 60)
-        }, status=429)
+        return render(
+            request,
+            "errors/rate_limited.html",
+            {"retry_after": getattr(exception, "time_left", 60)},
+            status=429,
+        )
 ```
 
 ## Frontend Integration
@@ -223,11 +229,11 @@ Handles various proxy configurations:
 ```python
 def get_client_ip(request):
     """Get the client IP address from the request."""
-    x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+    x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
     if x_forwarded_for:
-        ip = x_forwarded_for.split(',')[0]
+        ip = x_forwarded_for.split(",")[0]
     else:
-        ip = request.META.get('REMOTE_ADDR')
+        ip = request.META.get("REMOTE_ADDR")
     return ip
 ```
 
@@ -242,8 +248,8 @@ def get_client_ip(request):
 Uses in-memory cache (local memory):
 ```python
 CACHES = {
-    'default': {
-        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
     }
 }
 ```
@@ -252,12 +258,12 @@ CACHES = {
 Recommended Redis backend:
 ```python
 CACHES = {
-    'default': {
-        'BACKEND': 'django_redis.cache.RedisCache',
-        'LOCATION': 'redis://127.0.0.1:6379/1',
-        'OPTIONS': {
-            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
-        }
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": "redis://127.0.0.1:6379/1",
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        },
     }
 }
 ```
@@ -273,7 +279,7 @@ logger.warning(f"Rate limit exceeded for {key}: {request.path}")
 
 # Metrics to track:
 # - Rate limit hits per endpoint
-# - Top rate-limited users/IPs  
+# - Top rate-limited users/IPs
 # - Peak request patterns
 # - Cache hit rates
 ```
@@ -285,9 +291,9 @@ View rate limit statistics in Django admin:
 # apps/api/admin.py
 @admin.register(RateLimitLog)
 class RateLimitLogAdmin(admin.ModelAdmin):
-    list_display = ['timestamp', 'endpoint', 'key', 'count']
-    list_filter = ['endpoint', 'timestamp']
-    search_fields = ['key']
+    list_display = ["timestamp", "endpoint", "key", "count"]
+    list_filter = ["endpoint", "timestamp"]
+    search_fields = ["key"]
 ```
 
 ## Bypass Mechanisms
@@ -341,10 +347,9 @@ class RateLimitTests(TestCase):
     def test_login_rate_limit(self):
         # Test login rate limiting
         for i in range(6):  # Exceed 5/minute limit
-            response = self.client.post('/api/v1/auth/login/', {
-                'email': 'test@example.com',
-                'password': 'wrong'
-            })
+            response = self.client.post(
+                "/api/v1/auth/login/", {"email": "test@example.com", "password": "wrong"}
+            )
             if i < 5:
                 self.assertNotEqual(response.status_code, 429)
             else:

@@ -108,20 +108,21 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import Serializer
 
+
 class CourseViewSet(viewsets.ModelViewSet):
     def get_queryset(self) -> QuerySet[Course]:
         """Get optimized queryset."""
-        return Course.objects.select_related('instructor')
+        return Course.objects.select_related("instructor")
 
     def perform_create(self, serializer: Serializer) -> None:
         """Save with current user."""
         serializer.save(instructor=self.request.user)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def enroll(self, request: Request, pk: Optional[int] = None) -> Response:
         """Enroll user in course."""
         course: Course = self.get_object()
-        return Response({'message': 'Success'}, status=status.HTTP_201_CREATED)
+        return Response({"message": "Success"}, status=status.HTTP_201_CREATED)
 ```
 
 ### 2. Repository Pattern with Generics
@@ -130,7 +131,8 @@ class CourseViewSet(viewsets.ModelViewSet):
 from typing import TypeVar, Generic, Optional, List
 from django.db.models import Model, QuerySet
 
-T = TypeVar('T', bound=Model)
+T = TypeVar("T", bound=Model)
+
 
 class BaseRepository(Generic[T]):
     def __init__(self, model: type[T]) -> None:
@@ -154,12 +156,10 @@ class BaseRepository(Generic[T]):
 from typing import Dict, Any, List
 from django.core.cache import BaseCache
 
+
 class ForumStatisticsService:
     def __init__(
-        self,
-        user_repo: UserRepository,
-        topic_repo: TopicRepository,
-        cache: BaseCache
+        self, user_repo: UserRepository, topic_repo: TopicRepository, cache: BaseCache
     ) -> None:
         self.user_repo = user_repo
         self.topic_repo = topic_repo
@@ -168,8 +168,8 @@ class ForumStatisticsService:
     def get_forum_statistics(self) -> Dict[str, Any]:
         """Calculate forum statistics."""
         return {
-            'total_users': self.user_repo.count_active_users(),
-            'total_topics': self.topic_repo.count_approved()
+            "total_users": self.user_repo.count_active_users(),
+            "total_topics": self.topic_repo.count_approved(),
         }
 ```
 

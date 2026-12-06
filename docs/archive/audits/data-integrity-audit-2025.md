@@ -28,10 +28,11 @@ Scope: All Django models, migrations, views, serializers, and database operation
 
 **Issue:**
 ```python
-latest_submission = Submission.objects.filter(
-    user=request.user,
-    exercise=exercise
-).order_by('-attempt_number').first()
+latest_submission = (
+    Submission.objects.filter(user=request.user, exercise=exercise)
+    .order_by("-attempt_number")
+    .first()
+)
 
 attempt_number = (latest_submission.attempt_number + 1) if latest_submission else 1
 ```
@@ -52,10 +53,12 @@ from django.db.models import F, Max
 
 with transaction.atomic():
     # Use database-level atomic increment
-    max_attempt = Submission.objects.filter(
-        user=request.user,
-        exercise=exercise
-    ).aggregate(Max('attempt_number'))['attempt_number__max'] or 0
+    max_attempt = (
+        Submission.objects.filter(user=request.user, exercise=exercise).aggregate(
+            Max("attempt_number")
+        )["attempt_number__max"]
+        or 0
+    )
 
     submission = Submission.objects.create(
         exercise=exercise,
@@ -72,14 +75,14 @@ from django.db import transaction
 
 with transaction.atomic():
     Submission.objects.select_for_update().filter(
-        user=request.user,
-        exercise=exercise
+        user=request.user, exercise=exercise
     ).exists()  # Lock the rows
 
-    latest = Submission.objects.filter(
-        user=request.user,
-        exercise=exercise
-    ).order_by('-attempt_number').first()
+    latest = (
+        Submission.objects.filter(user=request.user, exercise=exercise)
+        .order_by("-attempt_number")
+        .first()
+    )
 
     attempt_number = (latest.attempt_number + 1) if latest else 1
     # Create submission...
@@ -92,7 +95,7 @@ with transaction.atomic():
 
 **Issue:** The unique_together constraint is insufficient:
 ```python
-unique_together = [['user', 'exercise', 'attempt_number']]
+unique_together = [["user", "exercise", "attempt_number"]]
 ```
 
 This constraint EXISTS but the code doesn't enforce it properly due to race condition #1.
@@ -101,11 +104,10 @@ This constraint EXISTS but the code doesn't enforce it properly due to race cond
 Add check constraint AND fix race condition:
 ```python
 class Meta:
-    unique_together = [['user', 'exercise', 'attempt_number']]
+    unique_together = [["user", "exercise", "attempt_number"]]
     constraints = [
         models.CheckConstraint(
-            check=models.Q(attempt_number__gte=1),
-            name='submission_attempt_number_positive'
+            check=models.Q(attempt_number__gte=1), name="submission_attempt_number_positive"
         )
     ]
 ```
@@ -118,9 +120,9 @@ class Meta:
 **Issue:** Deleting a user cascades to ALL their data with no soft-delete or archival:
 
 ```python
-user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
-user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='enrollments')
-user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='lesson_progress')
+user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
+user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="enrollments")
+user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="lesson_progress")
 ```
 
 **Data Loss Scenario:**
@@ -144,12 +146,13 @@ class User(AbstractUser):
         self.is_active = False
         self.save()
 
+
 # Change cascade behavior
 user = models.ForeignKey(
     User,
     on_delete=models.SET_NULL,  # Don't cascade
     null=True,
-    related_name='enrollments'
+    related_name="enrollments",
 )
 ```
 
@@ -168,7 +171,7 @@ def update_progress(self):
     completed_lessons = UserProgress.objects.filter(...).count()  # Query 2
     self.progress_percentage = int((completed_lessons / total_lessons) * 100)  # Race condition
     # ...
-    self.save(update_fields=['progress_percentage', 'completed', 'completed_at'])
+    self.save(update_fields=["progress_percentage", "completed", "completed_at"])
 ```
 
 **Race Condition:**
@@ -182,6 +185,7 @@ def update_progress(self):
 ```python
 from django.db import transaction
 
+
 @transaction.atomic
 def update_progress(self):
     # Lock the enrollment row
@@ -194,9 +198,7 @@ def update_progress(self):
         return
 
     completed_lessons = UserProgress.objects.filter(
-        user=enrollment.user,
-        lesson__course=enrollment.course,
-        completed=True
+        user=enrollment.user, lesson__course=enrollment.course, completed=True
     ).count()
 
     enrollment.progress_percentage = int((completed_lessons / total_lessons) * 100)
@@ -205,7 +207,7 @@ def update_progress(self):
         enrollment.completed = True
         enrollment.completed_at = timezone.now()
 
-    enrollment.save(update_fields=['progress_percentage', 'completed', 'completed_at'])
+    enrollment.save(update_fields=["progress_percentage", "completed", "completed_at"])
 ```
 
 ---
@@ -246,12 +248,13 @@ def calculate_priority_score(self):
     # ... rest of calculation
     return score
 
+
 def save(self, *args, **kwargs):
     # For new objects, save first to get created_at, then update score
     if not self.pk:
         super().save(*args, **kwargs)
         self.score = self.calculate_priority_score()
-        super().save(update_fields=['score'])
+        super().save(update_fields=["score"])
     else:
         self.score = self.calculate_priority_score()
         super().save(*args, **kwargs)
@@ -266,9 +269,7 @@ def save(self, *args, **kwargs):
 
 ```python
 completed_lessons = UserProgress.objects.filter(
-    user=self.user,
-    lesson__course=self.course,
-    completed=True
+    user=self.user, lesson__course=self.course, completed=True
 ).count()
 ```
 
@@ -283,11 +284,10 @@ Add migration:
 class Migration(migrations.Migration):
     operations = [
         migrations.AddIndex(
-            model_name='userprogress',
+            model_name="userprogress",
             index=models.Index(
-                fields=['user', 'completed', 'lesson'],
-                name='idx_progress_user_completed'
-            )
+                fields=["user", "completed", "lesson"], name="idx_progress_user_completed"
+            ),
         ),
     ]
 ```
@@ -305,9 +305,10 @@ def create_user_profile(sender, instance, created, **kwargs):
     if created:
         UserProfile.objects.create(user=instance)
 
+
 @receiver(post_save, sender=User)
 def save_user_profile(sender, instance, **kwargs):
-    if hasattr(instance, 'profile'):
+    if hasattr(instance, "profile"):
         instance.profile.save()
     else:
         UserProfile.objects.create(user=instance)  # DUPLICATE CREATION RISK
@@ -326,8 +327,9 @@ def ensure_user_profile(sender, instance, created, **kwargs):
     """Single handler to manage profile creation."""
     if created:
         UserProfile.objects.get_or_create(user=instance)
-    elif hasattr(instance, 'profile'):
+    elif hasattr(instance, "profile"):
         instance.profile.save()
+
 
 # Remove the duplicate handler
 ```
@@ -345,7 +347,7 @@ def save(self, *args, **kwargs):
     # Update discussion stats and activity
     self.discussion.reply_count = self.discussion.replies.count()  # Race condition
     self.discussion.last_activity_at = timezone.now()
-    self.discussion.save(update_fields=['reply_count', 'last_activity_at'])
+    self.discussion.save(update_fields=["reply_count", "last_activity_at"])
 ```
 
 **Race Condition:**
@@ -358,6 +360,7 @@ def save(self, *args, **kwargs):
 from django.db import transaction
 from django.db.models import F
 
+
 @transaction.atomic
 def save(self, *args, **kwargs):
     is_new = self.pk is None
@@ -366,8 +369,7 @@ def save(self, *args, **kwargs):
     if is_new:
         # Use F() expression for atomic increment
         Discussion.objects.filter(pk=self.discussion.pk).update(
-            reply_count=F('reply_count') + 1,
-            last_activity_at=timezone.now()
+            reply_count=F("reply_count") + 1, last_activity_at=timezone.now()
         )
 ```
 
@@ -380,7 +382,7 @@ def save(self, *args, **kwargs):
 
 **Issue:**
 ```python
-unique_together = ['flagger', 'post', 'reason']
+unique_together = ["flagger", "post", "reason"]
 ```
 
 This allows:
@@ -390,17 +392,17 @@ This allows:
 **Fix Required:**
 ```python
 class Meta:
-    unique_together = ['flagger', 'post', 'reason']
+    unique_together = ["flagger", "post", "reason"]
     constraints = [
         models.UniqueConstraint(
-            fields=['flagger', 'topic', 'reason'],
+            fields=["flagger", "topic", "reason"],
             condition=models.Q(post__isnull=True),
-            name='unique_topic_flag'
+            name="unique_topic_flag",
         ),
         models.UniqueConstraint(
-            fields=['flagger', 'post', 'reason'],
+            fields=["flagger", "post", "reason"],
             condition=models.Q(post__isnull=False),
-            name='unique_post_flag'
+            name="unique_post_flag",
         ),
     ]
 ```
@@ -413,9 +415,9 @@ class Meta:
 **Issue:**
 ```python
 lesson = models.ForeignKey(
-    'learning.Lesson',
+    "learning.Lesson",
     on_delete=models.CASCADE,  # OK
-    related_name='exercises'
+    related_name="exercises",
 )
 ```
 
@@ -424,9 +426,9 @@ lesson = models.ForeignKey(
 **Fix Required:**
 ```python
 lesson = models.ForeignKey(
-    'learning.Lesson',
+    "learning.Lesson",
     on_delete=models.PROTECT,  # Prevent deletion if exercises exist
-    related_name='exercises'
+    related_name="exercises",
 )
 
 # Or add soft delete to exercises
@@ -444,7 +446,7 @@ deleted_at = models.DateTimeField(null=True, blank=True)
 solutions = models.JSONField(
     default=dict,  # DANGEROUS - mutable default
     blank=True,
-    help_text='{"1": "answer1", "2": "answer2"}'
+    help_text='{"1": "answer1", "2": "answer2"}',
 )
 
 alternative_solutions = models.JSONField(
@@ -467,9 +469,11 @@ solutions = models.JSONField(
     blank=True,
 )
 
+
 # But safer to use callable:
 def default_solutions():
     return {}
+
 
 solutions = models.JSONField(
     default=default_solutions,
@@ -485,8 +489,7 @@ solutions = models.JSONField(
 **Issue:**
 ```python
 rating = models.PositiveIntegerField(
-    validators=[MinValueValidator(1), MaxValueValidator(5)],
-    help_text="Rating from 1 to 5 stars"
+    validators=[MinValueValidator(1), MaxValueValidator(5)], help_text="Rating from 1 to 5 stars"
 )
 ```
 
@@ -498,7 +501,7 @@ class Meta:
     constraints = [
         models.CheckConstraint(
             check=models.Q(rating__gte=1) & models.Q(rating__lte=5),
-            name='course_review_rating_range'
+            name="course_review_rating_range",
         )
     ]
 ```
@@ -515,7 +518,7 @@ last_accessed_lesson = models.ForeignKey(
     on_delete=models.SET_NULL,  # OK
     null=True,
     blank=True,
-    related_name='last_accessed_by'
+    related_name="last_accessed_by",
 )
 ```
 
@@ -526,11 +529,10 @@ last_accessed_lesson = models.ForeignKey(
 # Add cleanup signal
 from django.db.models.signals import pre_delete
 
+
 @receiver(pre_delete, sender=Lesson)
 def clear_last_accessed_lesson(sender, instance, **kwargs):
-    CourseEnrollment.objects.filter(
-        last_accessed_lesson=instance
-    ).update(last_accessed_lesson=None)
+    CourseEnrollment.objects.filter(last_accessed_lesson=instance).update(last_accessed_lesson=None)
 ```
 
 ---
@@ -540,7 +542,7 @@ def clear_last_accessed_lesson(sender, instance, **kwargs):
 
 **Issue:**
 ```python
-user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='trust_level')
+user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="trust_level")
 ```
 
 **Problem:** Every permission check queries trust level without index on user_id.
@@ -561,10 +563,12 @@ def update_statistics(self):
 
     reviews = self.reviews.all()
     if reviews:
-        self.average_rating = reviews.aggregate(models.Avg('rating'))['rating__avg']
+        self.average_rating = reviews.aggregate(models.Avg("rating"))["rating__avg"]
         self.total_reviews = reviews.count()
 
-    self.save(update_fields=['total_lessons', 'total_enrollments', 'average_rating', 'total_reviews'])
+    self.save(
+        update_fields=["total_lessons", "total_enrollments", "average_rating", "total_reviews"]
+    )
 ```
 
 **Race Condition:** Multiple concurrent enrollments can cause incorrect counts.
@@ -574,20 +578,18 @@ def update_statistics(self):
 from django.db import transaction
 from django.db.models import Avg, Count
 
+
 @transaction.atomic
 def update_statistics(self):
     course = Course.objects.select_for_update().get(pk=self.pk)
 
-    stats = course.reviews.aggregate(
-        avg_rating=Avg('rating'),
-        review_count=Count('id')
-    )
+    stats = course.reviews.aggregate(avg_rating=Avg("rating"), review_count=Count("id"))
 
     Course.objects.filter(pk=self.pk).update(
         total_lessons=course.lessons.count(),
         total_enrollments=course.enrollments.count(),
-        average_rating=stats['avg_rating'] or 0.00,
-        total_reviews=stats['review_count'] or 0
+        average_rating=stats["avg_rating"] or 0.00,
+        total_reviews=stats["review_count"] or 0,
     )
 ```
 
@@ -599,9 +601,7 @@ def update_statistics(self):
 **Issue:**
 ```python
 question_data = models.JSONField(
-    blank=True,
-    null=True,
-    help_text="Structured data for quizzes, multiple choice, etc."
+    blank=True, null=True, help_text="Structured data for quizzes, multiple choice, etc."
 )
 ```
 
@@ -612,24 +612,24 @@ question_data = models.JSONField(
 from django.core.exceptions import ValidationError
 import json
 
+
 def validate_question_data(value):
     if not value:
         return
 
-    required_keys = ['question', 'options', 'correct_answer']
+    required_keys = ["question", "options", "correct_answer"]
     if not all(key in value for key in required_keys):
-        raise ValidationError(
-            f"question_data must contain: {required_keys}"
-        )
+        raise ValidationError(f"question_data must contain: {required_keys}")
 
-    if not isinstance(value['options'], list):
+    if not isinstance(value["options"], list):
         raise ValidationError("options must be a list")
+
 
 question_data = models.JSONField(
     blank=True,
     null=True,
     validators=[validate_question_data],
-    help_text="Structured data for quizzes, multiple choice, etc."
+    help_text="Structured data for quizzes, multiple choice, etc.",
 )
 ```
 
@@ -640,7 +640,7 @@ question_data = models.JSONField(
 
 **Issue:**
 ```python
-category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name='courses')
+category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name="courses")
 ```
 
 **Problem:** Deleting a category deletes ALL courses in it. No protection.
@@ -650,7 +650,7 @@ category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name='c
 category = models.ForeignKey(
     Category,
     on_delete=models.PROTECT,  # Prevent category deletion if courses exist
-    related_name='courses'
+    related_name="courses",
 )
 ```
 
@@ -661,14 +661,11 @@ category = models.ForeignKey(
 
 **Issue:**
 ```python
-@action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
+@action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated])
 def enroll(self, request, pk=None):
     """Enroll user in course."""
     course = self.get_object()
-    enrollment, created = CourseEnrollment.objects.get_or_create(
-        user=request.user,
-        course=course
-    )
+    enrollment, created = CourseEnrollment.objects.get_or_create(user=request.user, course=course)
     # No transaction - if response fails, enrollment created but not acknowledged
 ```
 
@@ -676,14 +673,12 @@ def enroll(self, request, pk=None):
 ```python
 from django.db import transaction
 
+
 @transaction.atomic
-@action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
+@action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated])
 def enroll(self, request, pk=None):
     course = self.get_object()
-    enrollment, created = CourseEnrollment.objects.get_or_create(
-        user=request.user,
-        course=course
-    )
+    enrollment, created = CourseEnrollment.objects.get_or_create(user=request.user, course=course)
     # ... rest of logic
 ```
 
@@ -694,10 +689,11 @@ def enroll(self, request, pk=None):
 
 **Issue:**
 ```python
-latest_submission = Submission.objects.filter(
-    user=request.user,
-    exercise=exercise
-).order_by('-attempt_number').first()
+latest_submission = (
+    Submission.objects.filter(user=request.user, exercise=exercise)
+    .order_by("-attempt_number")
+    .first()
+)
 ```
 
 **Problem:** No composite index on (user, exercise, attempt_number).
@@ -707,9 +703,9 @@ latest_submission = Submission.objects.filter(
 class Submission(models.Model):
     class Meta:
         indexes = [
-            models.Index(fields=['user', 'exercise', '-attempt_number']),
-            models.Index(fields=['user', 'exercise', 'status']),
-            models.Index(fields=['exercise', 'status', '-submitted_at']),
+            models.Index(fields=["user", "exercise", "-attempt_number"]),
+            models.Index(fields=["user", "exercise", "status"]),
+            models.Index(fields=["exercise", "status", "-submitted_at"]),
         ]
 ```
 
@@ -733,15 +729,18 @@ total_reviews = models.PositiveIntegerField(default=0)
 # Add periodic task or signal handlers
 from django.db.models.signals import post_save, post_delete
 
+
 @receiver(post_save, sender=Lesson)
 def update_course_lesson_count(sender, instance, **kwargs):
     if instance.course:
         instance.course.update_statistics()
 
+
 @receiver(post_delete, sender=Lesson)
 def update_course_lesson_count_on_delete(sender, instance, **kwargs):
     if instance.course:
         instance.course.update_statistics()
+
 
 # Repeat for enrollments and reviews
 ```
@@ -761,7 +760,7 @@ class ExerciseSerializer(serializers.ModelSerializer):
     solution_code = serializers.SerializerMethodField()
 
     def get_solution_code(self, obj):
-        request = self.context.get('request')
+        request = self.context.get("request")
         if not request or not request.user.is_authenticated:
             return None
 
@@ -770,11 +769,7 @@ class ExerciseSerializer(serializers.ModelSerializer):
             return obj.solution_code
 
         try:
-            progress = StudentProgress.objects.get(
-                user=request.user,
-                exercise=obj,
-                completed=True
-            )
+            progress = StudentProgress.objects.get(user=request.user, exercise=obj, completed=True)
             return obj.solution_code
         except StudentProgress.DoesNotExist:
             return None
@@ -796,8 +791,9 @@ slug = models.SlugField(unique=True)
 ```python
 slug = models.SlugField()  # Remove global unique
 
+
 class Meta:
-    unique_together = [['course', 'slug']]  # Course-scoped uniqueness
+    unique_together = [["course", "slug"]]  # Course-scoped uniqueness
 ```
 
 ---
@@ -847,15 +843,14 @@ def clean(self):
 ```python
 class User(AbstractUser):
     data_retention_date = models.DateField(
-        null=True,
-        blank=True,
-        help_text="Date when user data should be deleted (GDPR)"
+        null=True, blank=True, help_text="Date when user data should be deleted (GDPR)"
     )
 
     def schedule_data_deletion(self, days=30):
         """Schedule user data for deletion after X days."""
         self.data_retention_date = timezone.now().date() + timedelta(days=days)
         self.save()
+
 
 # Add periodic task to clean up expired data
 ```
@@ -869,7 +864,9 @@ class User(AbstractUser):
 
 **Issue:**
 ```python
-parent = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='subcategories')
+parent = models.ForeignKey(
+    "self", on_delete=models.CASCADE, null=True, blank=True, related_name="subcategories"
+)
 ```
 
 **Fix:** Add index on parent field for hierarchy traversal.
@@ -898,6 +895,7 @@ parent = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=Tr
 **Fix Required:**
 ```python
 from django_cryptography.fields import encrypt
+
 
 class User(AbstractUser):
     email = encrypt(models.EmailField(unique=True))
@@ -946,10 +944,8 @@ def handle(self, *args, **options):
     from django.db import connection
 
     # Check database backend
-    if 'postgresql' not in connection.settings_dict['ENGINE']:
-        self.stdout.write(
-            self.style.ERROR('This command only works with PostgreSQL')
-        )
+    if "postgresql" not in connection.settings_dict["ENGINE"]:
+        self.stdout.write(self.style.ERROR("This command only works with PostgreSQL"))
         return
 
     # Rest of code...
@@ -1010,6 +1006,7 @@ def handle(self, *args, **options):
 from django.test import TransactionTestCase
 from django.db import connection
 from threading import Thread
+
 
 class RaceConditionTests(TransactionTestCase):
     def test_concurrent_submissions_unique_attempt_numbers(self):

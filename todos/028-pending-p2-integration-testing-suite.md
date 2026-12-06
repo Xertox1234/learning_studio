@@ -69,6 +69,7 @@ from apps.forum_integration.models import Post, Topic, Forum
 
 User = get_user_model()
 
+
 class UserLifecycleIntegrationTest(TransactionTestCase):
     """Test complete user lifecycle including soft delete."""
 
@@ -83,11 +84,11 @@ class UserLifecycleIntegrationTest(TransactionTestCase):
         """
         # Step 1: User signs up
         user = User.objects.create_user(
-            username='john_doe',
-            email='john@example.com',
-            first_name='John',
-            last_name='Doe',
-            password='testpass123'
+            username="john_doe",
+            email="john@example.com",
+            first_name="John",
+            last_name="Doe",
+            password="testpass123",
         )
 
         # Step 2: Enrolls in courses
@@ -100,30 +101,27 @@ class UserLifecycleIntegrationTest(TransactionTestCase):
         # Step 3: Creates forum content
         forum = Forum.objects.create(name="General Discussion")
         topic = Topic.objects.create(
-            forum=forum,
-            poster=user,
-            poster_username=user.username,
-            subject="Great course!"
+            forum=forum, poster=user, poster_username=user.username, subject="Great course!"
         )
         post = Post.objects.create(
             topic=topic,
             poster=user,
             poster_username=user.username,
-            content="I really enjoyed this course!"
+            content="I really enjoyed this course!",
         )
 
         # Step 4: GDPR account deletion
-        user.soft_delete(reason='GDPR request')
+        user.soft_delete(reason="GDPR request")
         user.anonymize_personal_data()
 
         # Verify: User marked as deleted
         user.refresh_from_db()
         self.assertTrue(user.is_deleted)
         self.assertFalse(user.is_active)
-        self.assertIn('deleted_user_', user.username)
-        self.assertIn('@deleted.local', user.email)
-        self.assertEqual(user.first_name, '')
-        self.assertEqual(user.last_name, '')
+        self.assertIn("deleted_user_", user.username)
+        self.assertIn("@deleted.local", user.email)
+        self.assertEqual(user.first_name, "")
+        self.assertEqual(user.last_name, "")
 
         # Verify: Enrollments preserved
         self.assertTrue(CourseEnrollment.objects.filter(id=enrollment1.id).exists())
@@ -134,14 +132,14 @@ class UserLifecycleIntegrationTest(TransactionTestCase):
         post.refresh_from_db()
 
         self.assertIsNone(topic.poster)  # FK set to NULL
-        self.assertEqual(topic.poster_username, 'john_doe')  # Cached username
+        self.assertEqual(topic.poster_username, "john_doe")  # Cached username
 
         self.assertIsNone(post.poster)
-        self.assertEqual(post.poster_username, 'john_doe')
+        self.assertEqual(post.poster_username, "john_doe")
         self.assertEqual(post.content, "I really enjoyed this course!")
 
         # Verify: User not in default queryset
-        self.assertFalse(User.objects.filter(username__contains='john_doe').exists())
+        self.assertFalse(User.objects.filter(username__contains="john_doe").exists())
 
         # But exists in all_objects
         self.assertTrue(User.all_objects.filter(id=user.id).exists())
@@ -155,6 +153,7 @@ import threading
 from django.test import TransactionTestCase, Client
 from apps.learning.models import Course, CourseEnrollment
 
+
 class ConcurrentEnrollmentIntegrationTest(TransactionTestCase):
     """Test enrollment under concurrent load (race condition fix validation)."""
 
@@ -163,16 +162,10 @@ class ConcurrentEnrollmentIntegrationTest(TransactionTestCase):
         100 concurrent users attempt to enroll in course with 10 spots.
         Only 10 should succeed, 90 should fail gracefully.
         """
-        course = Course.objects.create(
-            title="Limited Course",
-            max_students=10
-        )
+        course = Course.objects.create(title="Limited Course", max_students=10)
 
         # Create 100 users
-        users = [
-            User.objects.create(username=f"user{i}", password="test")
-            for i in range(100)
-        ]
+        users = [User.objects.create(username=f"user{i}", password="test") for i in range(100)]
 
         results = []
         errors = []
@@ -181,12 +174,10 @@ class ConcurrentEnrollmentIntegrationTest(TransactionTestCase):
             try:
                 client = Client()
                 client.force_login(user)
-                response = client.post(f'/api/v1/courses/{course.id}/enroll/')
-                results.append({
-                    'user': user.username,
-                    'status': response.status_code,
-                    'data': response.json()
-                })
+                response = client.post(f"/api/v1/courses/{course.id}/enroll/")
+                results.append(
+                    {"user": user.username, "status": response.status_code, "data": response.json()}
+                )
             except Exception as e:
                 errors.append(str(e))
 
@@ -199,12 +190,11 @@ class ConcurrentEnrollmentIntegrationTest(TransactionTestCase):
             t.join()
 
         # Verify: Exactly 10 succeeded
-        success_count = sum(1 for r in results if r['status'] == 201)
-        self.assertEqual(success_count, 10,
-            f"Expected 10 enrollments, got {success_count}")
+        success_count = sum(1 for r in results if r["status"] == 201)
+        self.assertEqual(success_count, 10, f"Expected 10 enrollments, got {success_count}")
 
         # Verify: 90 failed with "course full" or "already enrolled"
-        failure_count = sum(1 for r in results if r['status'] == 400)
+        failure_count = sum(1 for r in results if r["status"] == 400)
         self.assertEqual(failure_count, 90)
 
         # Verify: Database state consistent
@@ -212,10 +202,9 @@ class ConcurrentEnrollmentIntegrationTest(TransactionTestCase):
         self.assertEqual(actual_enrollments, 10)
 
         # Verify: No duplicate enrollments
-        user_ids = list(course.enrollments.values_list('user_id', flat=True))
+        user_ids = list(course.enrollments.values_list("user_id", flat=True))
         unique_users = set(user_ids)
-        self.assertEqual(len(user_ids), len(unique_users),
-            "Found duplicate enrollments!")
+        self.assertEqual(len(user_ids), len(unique_users), "Found duplicate enrollments!")
 
         # Verify: No errors
         self.assertEqual(len(errors), 0, f"Errors occurred: {errors}")
@@ -306,6 +295,7 @@ from django.test.utils import CaptureQueriesContext
 from django.db import connection
 from apps.forum_integration.models import Forum, Topic
 
+
 class PerformanceIntegrationTest(TestCase):
     """Validate performance fixes (N+1, pagination)."""
 
@@ -318,38 +308,39 @@ class PerformanceIntegrationTest(TestCase):
             Topic.objects.create(
                 forum=forum,
                 subject=f"Topic {i}",
-                type=Topic.TOPIC_POST if i > 10 else Topic.TOPIC_STICKY
+                type=Topic.TOPIC_POST if i > 10 else Topic.TOPIC_STICKY,
             )
 
         # Test page 1
         with CaptureQueriesContext(connection) as ctx:
-            response = self.client.get('/api/v1/forums/test/topics/?page=1')
+            response = self.client.get("/api/v1/forums/test/topics/?page=1")
 
         page1_queries = len(ctx.captured_queries)
 
         # Test page 50
         with CaptureQueriesContext(connection) as ctx:
-            response = self.client.get('/api/v1/forums/test/topics/?page=50')
+            response = self.client.get("/api/v1/forums/test/topics/?page=50")
 
         page50_queries = len(ctx.captured_queries)
 
         # Query count should be constant
-        self.assertEqual(page1_queries, page50_queries,
-            "Query count varies by page number (pagination broken)")
+        self.assertEqual(
+            page1_queries, page50_queries, "Query count varies by page number (pagination broken)"
+        )
 
         # Should be ~5 queries max
-        self.assertLessEqual(page1_queries, 6,
-            f"Too many queries: {page1_queries}")
+        self.assertLessEqual(page1_queries, 6, f"Too many queries: {page1_queries}")
 
         # Verify SQL uses LIMIT
-        sql = ctx.captured_queries[-2]['sql']
-        self.assertIn('LIMIT', sql.upper())
-        self.assertIn('OFFSET', sql.upper())
+        sql = ctx.captured_queries[-2]["sql"]
+        self.assertIn("LIMIT", sql.upper())
+        self.assertIn("OFFSET", sql.upper())
 ```
 
 **Test Suite 5: Security Regression**
 ```python
 # File: apps/api/tests/test_integration_security.py
+
 
 class SecurityRegressionTest(TestCase):
     """Ensure security fixes remain in place."""
@@ -361,17 +352,16 @@ class SecurityRegressionTest(TestCase):
 
         violations = []
 
-        for root, dirs, files in os.walk('apps/'):
+        for root, dirs, files in os.walk("apps/"):
             for file in files:
-                if file.endswith('.py'):
+                if file.endswith(".py"):
                     filepath = os.path.join(root, file)
                     with open(filepath) as f:
                         content = f.read()
-                        if re.search(r'\.extra\s*\(', content):
+                        if re.search(r"\.extra\s*\(", content):
                             violations.append(filepath)
 
-        self.assertEqual(violations, [],
-            f"Found .extra() usage in: {violations}")
+        self.assertEqual(violations, [], f"Found .extra() usage in: {violations}")
 
     def test_no_mutable_defaults(self):
         """Scan models for mutable default anti-pattern."""
@@ -381,15 +371,12 @@ class SecurityRegressionTest(TestCase):
 
         for model in apps.get_models():
             for field in model._meta.get_fields():
-                if hasattr(field, 'default') and field.default is not None:
+                if hasattr(field, "default") and field.default is not None:
                     # Check if default is mutable object (not callable)
                     if isinstance(field.default, (list, dict, set)):
-                        violations.append(
-                            f"{model.__name__}.{field.name}"
-                        )
+                        violations.append(f"{model.__name__}.{field.name}")
 
-        self.assertEqual(violations, [],
-            f"Found mutable defaults: {violations}")
+        self.assertEqual(violations, [], f"Found mutable defaults: {violations}")
 ```
 
 ## Recommended Action

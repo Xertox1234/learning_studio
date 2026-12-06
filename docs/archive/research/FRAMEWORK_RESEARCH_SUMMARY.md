@@ -34,16 +34,17 @@ Frontend:
 ```python
 # Query Optimization (N+1 Prevention)
 courses = Course.objects.select_related(
-    'instructor',      # FK relationships
-    'skill_level'
+    "instructor",  # FK relationships
+    "skill_level",
 ).prefetch_related(
-    'categories',      # M2M relationships
-    'tags'
+    "categories",  # M2M relationships
+    "tags",
 )
 
 # Signal Pattern
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+
 
 @receiver(post_save, sender=Post)
 def update_stats(sender, instance, created, **kwargs):
@@ -51,10 +52,11 @@ def update_stats(sender, instance, created, **kwargs):
         # Update statistics, invalidate cache
         pass
 
+
 # Migration Best Practice
 def migrate_data(apps, schema_editor):
     # Always use apps.get_model() for historical versions
-    User = apps.get_model('users', 'User')
+    User = apps.get_model("users", "User")
 ```
 
 ### Django REST Framework 3.16 - ViewSet Pattern
@@ -63,13 +65,14 @@ def migrate_data(apps, schema_editor):
 from rest_framework import viewsets, permissions
 from apps.api.permissions import IsOwnerOrAdmin
 
+
 class CourseViewSet(viewsets.ModelViewSet):
     serializer_class = CourseSerializer
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrAdmin]
 
     def get_queryset(self):
         """Layer 1: Filter at database level"""
-        queryset = Course.objects.select_related('instructor')
+        queryset = Course.objects.select_related("instructor")
         if not self.request.user.is_staff:
             return queryset.filter(instructor=self.request.user)
         return queryset
@@ -78,7 +81,7 @@ class CourseViewSet(viewsets.ModelViewSet):
         """Layer 3: Force ownership"""
         serializer.save(instructor=self.request.user)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def enroll(self, request, pk=None):
         """Custom action"""
         course = self.get_object()
@@ -94,21 +97,26 @@ from wagtail.fields import StreamField
 from wagtail import blocks
 from wagtail.api import APIField
 
-class ExercisePage(Page):
-    body = StreamField([
-        ('heading', blocks.CharBlock()),
-        ('code', CodeBlock()),
-    ], use_json_field=True)
 
-    api_fields = [APIField('body')]
+class ExercisePage(Page):
+    body = StreamField(
+        [
+            ("heading", blocks.CharBlock()),
+            ("code", CodeBlock()),
+        ],
+        use_json_field=True,
+    )
+
+    api_fields = [APIField("body")]
+
 
 # Custom Block API Representation
 class CodeBlock(blocks.StructBlock):
     def get_api_representation(self, value, context=None):
         return {
-            'type': 'code',
-            'language': value['language'],
-            'code': value['code'],
+            "type": "code",
+            "language": value["language"],
+            "code": value["code"],
         }
 ```
 
@@ -264,7 +272,7 @@ class BlankWidget extends WidgetType {
 ```python
 from machina.core.loading import get_class
 
-PermissionHandler = get_class('forum_permission.handler', 'PermissionHandler')
+PermissionHandler = get_class("forum_permission.handler", "PermissionHandler")
 perm_handler = PermissionHandler()
 
 # Check Permissions
@@ -272,14 +280,15 @@ if perm_handler.can_read_forum(forum, user):
     # User can view
     pass
 
+
 # Trust Level Pattern (Custom)
 class TrustLevel(models.Model):
     TRUST_LEVELS = [
-        (0, 'New User'),    # Requires moderation
-        (1, 'Basic User'),  # Can post images
-        (2, 'Member'),      # Extended edit time
-        (3, 'Regular'),     # Basic moderation
-        (4, 'Leader'),      # Full moderation
+        (0, "New User"),  # Requires moderation
+        (1, "Basic User"),  # Can post images
+        (2, "Member"),  # Extended edit time
+        (3, "Regular"),  # Basic moderation
+        (4, "Leader"),  # Full moderation
     ]
 
     user = models.OneToOneField(User, on_delete=models.CASCADE)
@@ -291,6 +300,7 @@ class TrustLevel(models.Model):
             if self.posts_read >= 10 and self.time_read >= timedelta(minutes=10):
                 return 1
         # ... more levels
+
 
 # Moderation Pattern
 approved = True
@@ -365,18 +375,19 @@ class UserProfileViewSet(viewsets.ModelViewSet):
 ```python
 from rest_framework.test import APITestCase
 
+
 class CourseAPITests(APITestCase):
     @classmethod
     def setUpTestData(cls):
         """Immutable data - runs once per class"""
-        cls.user = User.objects.create_user(username='test')
+        cls.user = User.objects.create_user(username="test")
 
     def setUp(self):
         """Mutable data - runs before each test"""
         self.client.force_authenticate(user=self.user)
 
     def test_list_courses(self):
-        response = self.client.get('/api/v1/courses/')
+        response = self.client.get("/api/v1/courses/")
         self.assertEqual(response.status_code, 200)
 ```
 
@@ -457,7 +468,7 @@ Course.objects.filter(instructor=user)  # ValueError in 5.2
 
 ✅ **Solution:** Always save before filtering
 ```python
-user = User.objects.create(username='test')
+user = User.objects.create(username="test")
 Course.objects.filter(instructor=user)  # OK
 ```
 
@@ -482,7 +493,7 @@ for course in courses:
 
 ✅ **Solution:** Optimize queryset
 ```python
-courses = Course.objects.select_related('instructor')
+courses = Course.objects.select_related("instructor")
 for course in courses:
     print(course.instructor.name)  # 1 query
 ```

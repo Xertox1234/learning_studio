@@ -15,7 +15,7 @@ User = get_user_model()
 
 
 # The view under test is not in the project URLconf; see enroll_urls.py.
-@override_settings(ROOT_URLCONF='apps.learning.tests.enroll_urls')
+@override_settings(ROOT_URLCONF="apps.learning.tests.enroll_urls")
 class EnrollmentConcurrencyTests(TransactionTestCase):
     """
     Use TransactionTestCase (not TestCase) to allow real database transactions.
@@ -27,10 +27,7 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
     def setUp(self):
         """Set up test data."""
         # Create category for courses
-        self.category = Category.objects.create(
-            name="Test Category",
-            slug="test-category"
-        )
+        self.category = Category.objects.create(name="Test Category", slug="test-category")
 
     def test_concurrent_same_user_enrollment_no_duplicates(self):
         """
@@ -47,19 +44,15 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
             short_description="Test",
             category=self.category,
             instructor=User.objects.create_user(
-                username='instructor',
-                email='instructor@test.com',
-                password='password123'
+                username="instructor", email="instructor@test.com", password="password123"
             ),
             estimated_duration=10,
-            is_published=True
+            is_published=True,
         )
 
         # Create user
         user = User.objects.create_user(
-            username='student',
-            email='student@test.com',
-            password='password123'
+            username="student", email="student@test.com", password="password123"
         )
 
         results = []
@@ -68,13 +61,14 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
         def enroll():
             """Attempt enrollment from separate thread."""
             from django.test import Client
+
             try:
                 client = Client()
                 client.force_login(user)
-                response = client.post(f'/learning/courses/{course.id}/enroll/')
+                response = client.post(f"/learning/courses/{course.id}/enroll/")
                 # "Already enrolled" is also HTTP 200; the JSON `success`
                 # flag is what tells the one winner from the rest.
-                enrolled = response.status_code == 200 and response.json().get('success') is True
+                enrolled = response.status_code == 200 and response.json().get("success") is True
                 results.append(200 if enrolled else 409)
             except Exception as e:
                 errors.append(str(e))
@@ -95,21 +89,17 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
         self.assertEqual(
             success_count,
             1,
-            f"Expected exactly 1 successful enrollment, got {success_count}. "
-            f"Results: {results}"
+            f"Expected exactly 1 successful enrollment, got {success_count}. Results: {results}",
         )
 
         # Database should have exactly 1 enrollment
-        enrollment_count = CourseEnrollment.objects.filter(
-            user=user,
-            course=course
-        ).count()
+        enrollment_count = CourseEnrollment.objects.filter(user=user, course=course).count()
 
         self.assertEqual(
             enrollment_count,
             1,
             f"Expected 1 enrollment in database, found {enrollment_count}. "
-            f"Race condition detected!"
+            f"Race condition detected!",
         )
 
     def test_concurrent_different_users_no_overbooking(self):
@@ -121,9 +111,7 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
         """
         # Create course
         instructor = User.objects.create_user(
-            username='instructor',
-            email='instructor@test.com',
-            password='password123'
+            username="instructor", email="instructor@test.com", password="password123"
         )
 
         course = Course.objects.create(
@@ -134,17 +122,17 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
             category=self.category,
             instructor=instructor,
             estimated_duration=10,
-            is_published=True
+            is_published=True,
         )
 
         # Create 20 users
         users = []
         for i in range(20):
-            users.append(User.objects.create_user(
-                username=f'student{i}',
-                email=f'student{i}@test.com',
-                password='password123'
-            ))
+            users.append(
+                User.objects.create_user(
+                    username=f"student{i}", email=f"student{i}@test.com", password="password123"
+                )
+            )
 
         results = []
         errors = []
@@ -152,16 +140,14 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
         def enroll(user):
             """Enroll from separate thread."""
             from django.test import Client
+
             try:
                 client = Client()
                 client.force_login(user)
-                response = client.post(f'/learning/courses/{course.id}/enroll/')
-                results.append({
-                    'user': user.username,
-                    'status': response.status_code
-                })
+                response = client.post(f"/learning/courses/{course.id}/enroll/")
+                results.append({"user": user.username, "status": response.status_code})
             except Exception as e:
-                errors.append({'user': user.username, 'error': str(e)})
+                errors.append({"user": user.username, "error": str(e)})
 
         # Run enrollments in parallel
         threads = [threading.Thread(target=db_thread(enroll), args=(u,)) for u in users]
@@ -175,30 +161,26 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
         self.assertEqual(len(errors), 0, f"Unexpected errors: {errors}")
 
         # All 20 should succeed (no max_students check currently)
-        success_count = sum(1 for r in results if r['status'] == 200)
+        success_count = sum(1 for r in results if r["status"] == 200)
         self.assertEqual(
-            success_count,
-            20,
-            f"Expected all 20 enrollments to succeed, got {success_count}"
+            success_count, 20, f"Expected all 20 enrollments to succeed, got {success_count}"
         )
 
         # Verify database state - should have exactly 20 unique enrollments
         actual_count = CourseEnrollment.objects.filter(course=course).count()
         self.assertEqual(
-            actual_count,
-            20,
-            f"Expected 20 enrollments in database, found {actual_count}"
+            actual_count, 20, f"Expected 20 enrollments in database, found {actual_count}"
         )
 
         # Verify no duplicate enrollments (unique_together constraint)
         enrollments = CourseEnrollment.objects.filter(course=course)
-        user_ids = list(enrollments.values_list('user_id', flat=True))
+        user_ids = list(enrollments.values_list("user_id", flat=True))
         unique_user_ids = set(user_ids)
 
         self.assertEqual(
             len(user_ids),
             len(unique_user_ids),
-            f"Found duplicate enrollments! {len(user_ids)} enrollments for {len(unique_user_ids)} users"
+            f"Found duplicate enrollments! {len(user_ids)} enrollments for {len(unique_user_ids)} users",
         )
 
     def test_get_or_create_atomicity(self):
@@ -214,18 +196,14 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
             short_description="Test",
             category=self.category,
             instructor=User.objects.create_user(
-                username='instructor',
-                email='instructor@test.com',
-                password='password123'
+                username="instructor", email="instructor@test.com", password="password123"
             ),
             estimated_duration=10,
-            is_published=True
+            is_published=True,
         )
 
         user = User.objects.create_user(
-            username='student',
-            email='student@test.com',
-            password='password123'
+            username="student", email="student@test.com", password="password123"
         )
 
         created_flags = []
@@ -234,9 +212,7 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
         def try_create():
             """Try to create enrollment."""
             enrollment, created = CourseEnrollment.objects.get_or_create(
-                user=user,
-                course=course,
-                defaults={'progress_percentage': 0}
+                user=user, course=course, defaults={"progress_percentage": 0}
             )
             created_flags.append(created)
             enrollment_ids.append(enrollment.id)
@@ -254,8 +230,7 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
         self.assertEqual(
             create_count,
             1,
-            f"Expected 1 creation, got {create_count}. "
-            f"get_or_create is not atomic!"
+            f"Expected 1 creation, got {create_count}. get_or_create is not atomic!",
         )
 
         # All enrollment IDs should be the same (same object)
@@ -263,7 +238,7 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
         self.assertEqual(
             len(unique_ids),
             1,
-            f"Expected same enrollment ID for all attempts, got {len(unique_ids)} different IDs"
+            f"Expected same enrollment ID for all attempts, got {len(unique_ids)} different IDs",
         )
 
         # Database should have exactly 1 enrollment
@@ -285,35 +260,25 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
             short_description="Test",
             category=self.category,
             instructor=User.objects.create_user(
-                username='instructor',
-                email='instructor@test.com',
-                password='password123'
+                username="instructor", email="instructor@test.com", password="password123"
             ),
             estimated_duration=10,
-            is_published=True
+            is_published=True,
         )
 
         user = User.objects.create_user(
-            username='student',
-            email='student@test.com',
-            password='password123'
+            username="student", email="student@test.com", password="password123"
         )
 
         # First enrollment succeeds
         enrollment1 = CourseEnrollment.objects.create(
-            user=user,
-            course=course,
-            progress_percentage=0
+            user=user, course=course, progress_percentage=0
         )
         self.assertIsNotNone(enrollment1.id)
 
         # Second enrollment should raise IntegrityError
         with self.assertRaises(IntegrityError):
-            CourseEnrollment.objects.create(
-                user=user,
-                course=course,
-                progress_percentage=0
-            )
+            CourseEnrollment.objects.create(user=user, course=course, progress_percentage=0)
 
     def test_f_expression_counter_safety(self):
         """
@@ -330,20 +295,16 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
             short_description="Test",
             category=self.category,
             instructor=User.objects.create_user(
-                username='instructor',
-                email='instructor@test.com',
-                password='password123'
+                username="instructor", email="instructor@test.com", password="password123"
             ),
             estimated_duration=10,
             is_published=True,
-            total_enrollments=0
+            total_enrollments=0,
         )
 
         def increment_counter():
             """Increment counter using F() expression."""
-            Course.objects.filter(id=course.id).update(
-                total_enrollments=F('total_enrollments') + 1
-            )
+            Course.objects.filter(id=course.id).update(total_enrollments=F("total_enrollments") + 1)
 
         # Run 100 concurrent increments
         threads = [threading.Thread(target=db_thread(increment_counter)) for _ in range(100)]
@@ -361,5 +322,5 @@ class EnrollmentConcurrencyTests(TransactionTestCase):
             course.total_enrollments,
             100,
             f"Expected counter=100, got {course.total_enrollments}. "
-            f"Race condition in counter updates!"
+            f"Race condition in counter updates!",
         )

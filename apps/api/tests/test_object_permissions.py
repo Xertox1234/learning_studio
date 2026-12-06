@@ -31,26 +31,19 @@ class UserProfilePermissionTests(APITestCase):
         # Create User A (regular user)
         # UserProfile is automatically created via signal
         self.user_a = User.objects.create_user(
-            username='user_a',
-            email='user_a@test.com',
-            password='testpass123'
+            username="user_a", email="user_a@test.com", password="testpass123"
         )
         self.profile_a = self.user_a.profile
 
         # Create User B (regular user)
         self.user_b = User.objects.create_user(
-            username='user_b',
-            email='user_b@test.com',
-            password='testpass123'
+            username="user_b", email="user_b@test.com", password="testpass123"
         )
         self.profile_b = self.user_b.profile
 
         # Create Admin user
         self.admin = User.objects.create_user(
-            username='admin',
-            email='admin@test.com',
-            password='testpass123',
-            is_staff=True
+            username="admin", email="admin@test.com", password="testpass123", is_staff=True
         )
         self.profile_admin = self.admin.profile
 
@@ -63,13 +56,13 @@ class UserProfilePermissionTests(APITestCase):
         """
         self.client.force_authenticate(user=self.user_a)
 
-        response = self.client.get(f'/api/v1/user-profiles/{self.profile_b.id}/')
+        response = self.client.get(f"/api/v1/user-profiles/{self.profile_b.id}/")
 
         # Should return 404 (filtered out) or 403 (permission denied)
         self.assertIn(
             response.status_code,
             [status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND],
-            f"User A should not be able to access User B's profile. Got status {response.status_code}"
+            f"User A should not be able to access User B's profile. Got status {response.status_code}",
         )
 
     def test_cannot_update_other_user_profile(self):
@@ -81,22 +74,20 @@ class UserProfilePermissionTests(APITestCase):
         """
         self.client.force_authenticate(user=self.user_a)
 
-        data = {'skill_level': 'expert'}
+        data = {"skill_level": "expert"}
         response = self.client.patch(
-            f'/api/v1/user-profiles/{self.profile_b.id}/',
-            data,
-            format='json'
+            f"/api/v1/user-profiles/{self.profile_b.id}/", data, format="json"
         )
 
         self.assertIn(
             response.status_code,
             [status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND],
-            "User A should not be able to update User B's profile"
+            "User A should not be able to update User B's profile",
         )
 
         # Verify profile was NOT modified
         self.profile_b.refresh_from_db()
-        self.assertEqual(self.profile_b.skill_level, 'beginner')
+        self.assertEqual(self.profile_b.skill_level, "beginner")
 
     def test_cannot_delete_other_user_profile(self):
         """
@@ -107,18 +98,18 @@ class UserProfilePermissionTests(APITestCase):
         """
         self.client.force_authenticate(user=self.user_a)
 
-        response = self.client.delete(f'/api/v1/user-profiles/{self.profile_b.id}/')
+        response = self.client.delete(f"/api/v1/user-profiles/{self.profile_b.id}/")
 
         self.assertIn(
             response.status_code,
             [status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND],
-            "User A should not be able to delete User B's profile"
+            "User A should not be able to delete User B's profile",
         )
 
         # Verify profile still exists
         self.assertTrue(
             UserProfile.objects.filter(id=self.profile_b.id).exists(),
-            "Profile should not have been deleted"
+            "Profile should not have been deleted",
         )
 
     def test_can_access_own_profile(self):
@@ -129,11 +120,11 @@ class UserProfilePermissionTests(APITestCase):
         """
         self.client.force_authenticate(user=self.user_a)
 
-        response = self.client.get(f'/api/v1/user-profiles/{self.profile_a.id}/')
+        response = self.client.get(f"/api/v1/user-profiles/{self.profile_a.id}/")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data['id'], self.profile_a.id)
-        self.assertEqual(response.data['user']['username'], 'user_a')
+        self.assertEqual(response.data["id"], self.profile_a.id)
+        self.assertEqual(response.data["user"]["username"], "user_a")
 
     def test_can_update_own_profile(self):
         """
@@ -143,16 +134,14 @@ class UserProfilePermissionTests(APITestCase):
         """
         self.client.force_authenticate(user=self.user_a)
 
-        data = {'skill_level': 'advanced'}
+        data = {"skill_level": "advanced"}
         response = self.client.patch(
-            f'/api/v1/user-profiles/{self.profile_a.id}/',
-            data,
-            format='json'
+            f"/api/v1/user-profiles/{self.profile_a.id}/", data, format="json"
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.profile_a.refresh_from_db()
-        self.assertEqual(self.profile_a.skill_level, 'advanced')
+        self.assertEqual(self.profile_a.skill_level, "advanced")
 
     def test_list_only_shows_own_profile(self):
         """
@@ -163,14 +152,14 @@ class UserProfilePermissionTests(APITestCase):
         """
         self.client.force_authenticate(user=self.user_a)
 
-        response = self.client.get('/api/v1/user-profiles/')
+        response = self.client.get("/api/v1/user-profiles/")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         # Should only see own profile
-        results = response.data.get('results', response.data)
+        results = response.data.get("results", response.data)
         if isinstance(results, list):
             self.assertEqual(len(results), 1)
-            self.assertEqual(results[0]['id'], self.profile_a.id)
+            self.assertEqual(results[0]["id"], self.profile_a.id)
 
     def test_admin_can_access_all_profiles(self):
         """
@@ -181,11 +170,11 @@ class UserProfilePermissionTests(APITestCase):
         self.client.force_authenticate(user=self.admin)
 
         # Admin can access User A's profile
-        response_a = self.client.get(f'/api/v1/user-profiles/{self.profile_a.id}/')
+        response_a = self.client.get(f"/api/v1/user-profiles/{self.profile_a.id}/")
         self.assertEqual(response_a.status_code, status.HTTP_200_OK)
 
         # Admin can access User B's profile
-        response_b = self.client.get(f'/api/v1/user-profiles/{self.profile_b.id}/')
+        response_b = self.client.get(f"/api/v1/user-profiles/{self.profile_b.id}/")
         self.assertEqual(response_b.status_code, status.HTTP_200_OK)
 
     def test_admin_can_update_any_profile(self):
@@ -196,16 +185,14 @@ class UserProfilePermissionTests(APITestCase):
         """
         self.client.force_authenticate(user=self.admin)
 
-        data = {'skill_level': 'expert'}
+        data = {"skill_level": "expert"}
         response = self.client.patch(
-            f'/api/v1/user-profiles/{self.profile_a.id}/',
-            data,
-            format='json'
+            f"/api/v1/user-profiles/{self.profile_a.id}/", data, format="json"
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.profile_a.refresh_from_db()
-        self.assertEqual(self.profile_a.skill_level, 'expert')
+        self.assertEqual(self.profile_a.skill_level, "expert")
 
     def test_admin_list_shows_all_profiles(self):
         """
@@ -215,10 +202,10 @@ class UserProfilePermissionTests(APITestCase):
         """
         self.client.force_authenticate(user=self.admin)
 
-        response = self.client.get('/api/v1/user-profiles/')
+        response = self.client.get("/api/v1/user-profiles/")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        results = response.data.get('results', response.data)
+        results = response.data.get("results", response.data)
         if isinstance(results, list):
             self.assertGreaterEqual(len(results), 3)
 
@@ -229,12 +216,12 @@ class UserProfilePermissionTests(APITestCase):
         Expected: 401 Unauthorized or 403 Forbidden
         """
         # No authentication
-        response = self.client.get(f'/api/v1/user-profiles/{self.profile_a.id}/')
+        response = self.client.get(f"/api/v1/user-profiles/{self.profile_a.id}/")
 
         self.assertIn(
             response.status_code,
             [status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN],
-            "Unauthenticated users should not access profiles"
+            "Unauthenticated users should not access profiles",
         )
 
     def test_sequential_id_enumeration_blocked(self):
@@ -249,13 +236,11 @@ class UserProfilePermissionTests(APITestCase):
         # Try to access IDs 1-10
         accessible_count = 0
         for profile_id in range(1, 11):
-            response = self.client.get(f'/api/v1/user-profiles/{profile_id}/')
+            response = self.client.get(f"/api/v1/user-profiles/{profile_id}/")
             if response.status_code == status.HTTP_200_OK:
                 accessible_count += 1
 
         # Should only access 1 profile (their own)
         self.assertLessEqual(
-            accessible_count,
-            1,
-            f"User should only access 1 profile, got {accessible_count}"
+            accessible_count, 1, f"User should only access 1 profile, got {accessible_count}"
         )

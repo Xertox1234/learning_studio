@@ -121,10 +121,11 @@ from django.db.models import QuerySet
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+
 class CourseViewSet(viewsets.ModelViewSet):
     def get_queryset(self) -> QuerySet[Course]:
         """Get optimized course queryset."""
-        return Course.objects.select_related('instructor')
+        return Course.objects.select_related("instructor")
 
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """List all courses with pagination."""

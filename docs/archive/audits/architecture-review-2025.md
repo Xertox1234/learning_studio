@@ -168,10 +168,7 @@ rm apps/api/views.py
 # VIOLATION: Direct Django model imports in service layer
 from machina.apps.forum_conversation.models import Post
 
-recent_poster_ids = (
-    Post.objects  # Direct ORM query in service layer!
-    .filter(...)
-)
+recent_poster_ids = Post.objects.filter(...)  # Direct ORM query in service layer!
 ```
 
 #### Impact
@@ -184,29 +181,19 @@ recent_poster_ids = (
 ```python
 # Move to PostRepository
 class PostRepository(OptimizedRepository):
-    def get_recent_poster_ids_for_forum(
-        self, forum_id: int, since: datetime
-    ) -> List[int]:
+    def get_recent_poster_ids_for_forum(self, forum_id: int, since: datetime) -> List[int]:
         return list(
-            self.model.objects
-            .filter(
-                topic__forum_id=forum_id,
-                created__gte=since,
-                approved=True
-            )
-            .values_list('poster_id', flat=True)
+            self.model.objects.filter(topic__forum_id=forum_id, created__gte=since, approved=True)
+            .values_list("poster_id", flat=True)
             .distinct()
         )
+
 
 # Use in service
 class ForumStatisticsService:
     def _get_forum_online_users_count(self, forum_id: int) -> int:
-        threshold = timezone.now() - timedelta(
-            minutes=self.ONLINE_THRESHOLD_MINUTES
-        )
-        poster_ids = self.post_repo.get_recent_poster_ids_for_forum(
-            forum_id, threshold
-        )
+        threshold = timezone.now() - timedelta(minutes=self.ONLINE_THRESHOLD_MINUTES)
+        poster_ids = self.post_repo.get_recent_poster_ids_for_forum(forum_id, threshold)
         return len(poster_ids)
 ```
 
@@ -267,9 +254,11 @@ class Course(models.Model):
     description = models.TextField()
     # ... 50 fields
 
+
 # Wagtail Models (apps/blog/models.py)
 class CoursePage(Page):
     """Complements the existing Course Django model."""
+
     course_code = models.CharField(max_length=20)
     detailed_description = RichTextField()
     # ... 40 fields
@@ -350,9 +339,9 @@ apps/blog/models/
 #### Problem
 ```python
 # Mixed versioning patterns
-path('v1/', include(router.urls)),           # REST ViewSets
-path('v2/forum/', include('apps.api.forum.urls')),  # New forum API
-path('v1/forums/', forum_api.forum_list),     # Legacy forum endpoints
+(path("v1/", include(router.urls)),)  # REST ViewSets
+(path("v2/forum/", include("apps.api.forum.urls")),)  # New forum API
+(path("v1/forums/", forum_api.forum_list),)  # Legacy forum endpoints
 ```
 
 #### Impact
@@ -364,14 +353,28 @@ path('v1/forums/', forum_api.forum_list),     # Legacy forum endpoints
 #### Fix
 ```python
 # Proposed unified structure
-path('v1/', include([
-    path('', include(router.urls)),              # Core REST API
-    path('legacy/', include(legacy_urls)),       # Deprecated endpoints
-])),
-path('v2/', include([
-    path('', include(router_v2.urls)),           # New API version
-    path('forum/', include(forum_v2_urls)),      # Forum API v2
-])),
+(
+    path(
+        "v1/",
+        include(
+            [
+                path("", include(router.urls)),  # Core REST API
+                path("legacy/", include(legacy_urls)),  # Deprecated endpoints
+            ]
+        ),
+    ),
+)
+(
+    path(
+        "v2/",
+        include(
+            [
+                path("", include(router_v2.urls)),  # New API version
+                path("forum/", include(forum_v2_urls)),  # Forum API v2
+            ]
+        ),
+    ),
+)
 ```
 
 **Document versioning strategy:**
@@ -405,6 +408,7 @@ Repository pattern - extensible without modification:
 ```python
 class OptimizedRepository(BaseRepository):
     """Extends BaseRepository without modifying it"""
+
     def _get_select_related(self) -> List[str]:
         return []  # Subclasses override to add optimizations
 ```
@@ -416,17 +420,18 @@ Cache invalidation signals require modification to add new model support.
 ```python
 # cache/config.py
 CACHE_INVALIDATION_RULES = {
-    'learning.Course': [
-        ('courses',),
-        ('courses', 'detail', lambda obj: obj.id),
+    "learning.Course": [
+        ("courses",),
+        ("courses", "detail", lambda obj: obj.id),
     ],
 }
+
 
 # Generic handler
 @receiver(post_save)
 @receiver(post_delete)
 def generic_cache_invalidator(sender, instance, **kwargs):
-    model_label = f'{sender._meta.app_label}.{sender._meta.model_name}'
+    model_label = f"{sender._meta.app_label}.{sender._meta.model_name}"
     rules = CACHE_INVALIDATION_RULES.get(model_label, [])
     for rule in rules:
         parts = [callable(p) and p(instance) or p for p in rule]
@@ -441,10 +446,7 @@ Repository hierarchy is fully substitutable:
 ```python
 def get_user_stats(repo: BaseRepository) -> dict:
     # Any repository can be passed - LSP maintained
-    return {
-        'count': repo.count(),
-        'active': repo.count(is_active=True)
-    }
+    return {"count": repo.count(), "active": repo.count(is_active=True)}
 ```
 
 ### 3.4 Interface Segregation Principle (ISP)
@@ -458,17 +460,29 @@ def get_user_stats(repo: BaseRepository) -> dict:
 ```python
 class ReadRepository(ABC):
     """Read-only repository interface"""
-    def get_by_id(self, id: int) -> Optional[Model]: pass
-    def filter(self, **kwargs) -> QuerySet: pass
+
+    def get_by_id(self, id: int) -> Optional[Model]:
+        pass
+
+    def filter(self, **kwargs) -> QuerySet:
+        pass
+
 
 class WriteRepository(ABC):
     """Write-only repository interface"""
-    def create(self, **kwargs) -> Model: pass
-    def update(self, id: int, **kwargs) -> bool: pass
+
+    def create(self, **kwargs) -> Model:
+        pass
+
+    def update(self, id: int, **kwargs) -> bool:
+        pass
+
 
 class Repository(ReadRepository, WriteRepository):
     """Full repository"""
+
     pass
+
 
 # Services depend on narrower interfaces
 class StatisticsService:
@@ -498,8 +512,9 @@ class CacheKeyBuilder:
     ✓ Version support for invalidation
     ✓ MD5 hashing for complex parameters
     """
-    NAMESPACE = 'api_cache'
-    VERSION = getattr(settings, 'CACHE_VERSION', 1)
+
+    NAMESPACE = "api_cache"
+    VERSION = getattr(settings, "CACHE_VERSION", 1)
 
     @classmethod
     def build(cls, *parts: Any, **params: Any) -> str:
@@ -511,7 +526,7 @@ class CacheKeyBuilder:
             param_hash = hashlib.md5(param_str.encode()).hexdigest()[:8]
             key_parts.append(param_hash)
 
-        return ':'.join(key_parts)
+        return ":".join(key_parts)
 ```
 
 **Strengths:**
@@ -524,12 +539,12 @@ class CacheKeyBuilder:
 
 ```python
 class CacheTimeout:
-    VERY_SHORT = 30      # 30s - online users
-    SHORT = 60           # 1m - forum posts
-    MEDIUM = 300         # 5m - course lists
-    LONG = 900           # 15m - categories
-    VERY_LONG = 3600     # 1h - static content
-    DAY = 86400          # 24h - archived content
+    VERY_SHORT = 30  # 30s - online users
+    SHORT = 60  # 1m - forum posts
+    MEDIUM = 300  # 5m - course lists
+    LONG = 900  # 15m - categories
+    VERY_LONG = 3600  # 1h - static content
+    DAY = 86400  # 24h - archived content
 ```
 
 **Four caching levels:**
@@ -543,27 +558,24 @@ class CacheTimeout:
 #### Issue: Circular Dependency Risk
 
 ```python
-@receiver(post_save, sender='learning.Course')
+@receiver(post_save, sender="learning.Course")
 def invalidate_course_cache(sender, instance, **kwargs):
-    invalidate_model_cache('courses')
+    invalidate_model_cache("courses")
 
     # ⚠️ Accessing foreign keys may trigger additional queries
     if instance.category:
-        invalidate_model_cache('courses', 'category', instance.category.id)
+        invalidate_model_cache("courses", "category", instance.category.id)
 ```
 
 **Recommendation:** Defer invalidation to after transaction:
 ```python
-@receiver(post_save, sender='learning.Course')
+@receiver(post_save, sender="learning.Course")
 def invalidate_course_cache(sender, instance, **kwargs):
-    transaction.on_commit(
-        lambda: _invalidate_course_cache_async(instance.id)
-    )
+    transaction.on_commit(lambda: _invalidate_course_cache_async(instance.id))
+
 
 def _invalidate_course_cache_async(course_id):
-    course = Course.objects.select_related(
-        'category', 'instructor'
-    ).get(pk=course_id)
+    course = Course.objects.select_related("category", "instructor").get(pk=course_id)
     # Invalidation logic with proper query optimization
 ```
 
@@ -574,17 +586,14 @@ def _invalidate_course_cache_async(course_id):
 ```python
 class CacheWarmer:
     def warm_all(self, verbose: bool = True) -> dict:
-        stats = {'succeeded': 0, 'failed': 0, 'errors': []}
+        stats = {"succeeded": 0, "failed": 0, "errors": []}
         for task in self.tasks:
             try:
                 task()
-                stats['succeeded'] += 1
+                stats["succeeded"] += 1
             except Exception as e:
-                stats['failed'] += 1
-                stats['errors'].append({
-                    'task': task.__name__,
-                    'error': str(e)
-                })
+                stats["failed"] += 1
+                stats["errors"].append({"task": task.__name__, "error": str(e)})
         return stats
 ```
 
@@ -596,15 +605,13 @@ class CacheWarmer:
     def __init__(self):
         self.tasks = [
             # Priority 1: Critical for homepage
-            (self.warm_courses, 'critical'),
-            (self.warm_categories, 'critical'),
-
+            (self.warm_courses, "critical"),
+            (self.warm_categories, "critical"),
             # Priority 2: Important but not blocking
-            (self.warm_programming_languages, 'high'),
-            (self.warm_forum_statistics, 'high'),
-
+            (self.warm_programming_languages, "high"),
+            (self.warm_forum_statistics, "high"),
             # Priority 3: Nice to have
-            (self.warm_user_stats, 'low'),
+            (self.warm_user_stats, "low"),
         ]
 ```
 
@@ -617,12 +624,12 @@ class CacheWarmer:
 ### 5.1 SECRET_KEY Configuration (EXCELLENT)
 
 ```python
-SECRET_KEY = config('SECRET_KEY', default='')
+SECRET_KEY = config("SECRET_KEY", default="")
 
 INSECURE_SECRET_KEYS = [
-    'django-insecure-y4xd$t)8(&zs6%2a186=wnscue&d@4h0s6(vw3+ovv_idptyl=',
-    'your-super-secret-key-here',
-    '',
+    "django-insecure-y4xd$t)8(&zs6%2a186=wnscue&d@4h0s6(vw3+ovv_idptyl=",
+    "your-super-secret-key-here",
+    "",
 ]
 
 if not SECRET_KEY or SECRET_KEY in INSECURE_SECRET_KEYS:
@@ -639,13 +646,13 @@ if not SECRET_KEY or SECRET_KEY in INSECURE_SECRET_KEYS:
 
 ```python
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),   # ✓ Short-lived
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),      # ✓ Reasonable
-    'ROTATE_REFRESH_TOKENS': True,                    # ✓ Best practice
-    'BLACKLIST_AFTER_ROTATION': True,                 # ✓ Prevents reuse
-    'UPDATE_LAST_LOGIN': True,                        # ✓ Audit trail
-    'ALGORITHM': 'HS256',                             # ✓ Standard
-    'SIGNING_KEY': SECRET_KEY,
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),  # ✓ Short-lived
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),  # ✓ Reasonable
+    "ROTATE_REFRESH_TOKENS": True,  # ✓ Best practice
+    "BLACKLIST_AFTER_ROTATION": True,  # ✓ Prevents reuse
+    "UPDATE_LAST_LOGIN": True,  # ✓ Audit trail
+    "ALGORITHM": "HS256",  # ✓ Standard
+    "SIGNING_KEY": SECRET_KEY,
 }
 ```
 
@@ -653,9 +660,9 @@ SIMPLE_JWT = {
 
 **Recommendation:**
 ```python
-JWT_SIGNING_KEY = config('JWT_SIGNING_KEY', default=SECRET_KEY)
+JWT_SIGNING_KEY = config("JWT_SIGNING_KEY", default=SECRET_KEY)
 SIMPLE_JWT = {
-    'SIGNING_KEY': JWT_SIGNING_KEY,  # Separate key allows rotation
+    "SIGNING_KEY": JWT_SIGNING_KEY,  # Separate key allows rotation
     # ...
 }
 ```
@@ -666,14 +673,14 @@ SIMPLE_JWT = {
 class CodeExecutionService:
     def execute_in_docker(self, code: str) -> dict:
         container = client.containers.run(
-            'python:3.9-slim',
-            command=['python', '-c', code],
-            mem_limit='128m',         # ✓ Memory limit
-            cpu_period=100000,        # ✓ CPU limit
-            cpu_quota=50000,          # ✓ 50% CPU max
-            network_disabled=True,    # ✓ No network
+            "python:3.9-slim",
+            command=["python", "-c", code],
+            mem_limit="128m",  # ✓ Memory limit
+            cpu_period=100000,  # ✓ CPU limit
+            cpu_quota=50000,  # ✓ 50% CPU max
+            network_disabled=True,  # ✓ No network
             remove=True,
-            timeout=5                 # ✓ Execution timeout
+            timeout=5,  # ✓ Execution timeout
         )
 ```
 
@@ -692,7 +699,7 @@ def execute_basic(self, code: str) -> dict:
     if len(result) > MAX_OUTPUT_SIZE:
         result = result[:MAX_OUTPUT_SIZE] + "\n... (output truncated)"
 
-    return {'output': result}
+    return {"output": result}
 ```
 
 ---
@@ -743,7 +750,7 @@ class BaseRepository:
 ```python
 # Service can now bypass repository optimizations
 users = user_repo.filter(is_active=True)
-users.filter(last_login__gte=yesterday).exclude(email__contains='test')
+users.filter(last_login__gte=yesterday).exclude(email__contains="test")
 # Lost control over query optimization!
 ```
 
@@ -752,6 +759,7 @@ users.filter(last_login__gte=yesterday).exclude(email__contains='test')
 def filter(self, **kwargs) -> List[Model]:
     """Filter and return materialized list."""
     return list(self.get_optimized_queryset().filter(**kwargs))
+
 
 def filter_lazy(self, **kwargs) -> QuerySet:
     """Return QuerySet for advanced use cases (explicit opt-in)."""
@@ -774,8 +782,9 @@ def filter_lazy(self, **kwargs) -> QuerySet:
 ```python
 from sentry_sdk import start_span
 
+
 def get_forum_statistics(self):
-    with start_span(op='service', description='Calculate forum stats'):
+    with start_span(op="service", description="Calculate forum stats"):
         # Calculation logic
         pass
 ```
@@ -816,7 +825,7 @@ class TestUserRepository(TestCase):
         self.repo = UserRepository(User)
 
     def test_get_by_id_returns_user(self):
-        user = User.objects.create(username='test')
+        user = User.objects.create(username="test")
         result = self.repo.get_by_id(user.id)
         self.assertEqual(result.id, user.id)
 
@@ -829,15 +838,15 @@ class TestUserRepository(TestCase):
 ```python
 class TestAPIContracts(APITestCase):
     def test_course_list_response_structure(self):
-        response = self.client.get('/api/v1/courses/')
+        response = self.client.get("/api/v1/courses/")
         self.assertEqual(response.status_code, 200)
 
-        self.assertIn('results', response.data)
-        self.assertIn('pagination', response.data)
+        self.assertIn("results", response.data)
+        self.assertIn("pagination", response.data)
 
-        if response.data['results']:
-            course = response.data['results'][0]
-            required_fields = ['id', 'title', 'slug']
+        if response.data["results"]:
+            course = response.data["results"][0]
+            required_fields = ["id", "title", "slug"]
             for field in required_fields:
                 self.assertIn(field, course)
 ```
@@ -869,7 +878,9 @@ apps/api/services/container.py
 # services/interfaces.py
 class IUserRepository(ABC):
     @abstractmethod
-    def get_by_id(self, user_id: int): pass
+    def get_by_id(self, user_id: int):
+        pass
+
 
 # Service depends on interface
 class ForumStatisticsService:
@@ -889,6 +900,7 @@ def get_by_id(self, id: int) -> Optional[Model]:
     except self.model.DoesNotExist:
         return None  # ✓ Null object pattern
 
+
 # Others raise exceptions
 def get_course_detail(course_slug):
     course = get_object_or_404(Course, slug=course_slug)  # ✗ Raises
@@ -905,10 +917,11 @@ class Result(Generic[T]):
     def is_success(self) -> bool:
         return self.error is None
 
+
 # Usage
 result = user_repo.get_by_id(user_id)
 if result.is_failure:
-    return Response({'error': result.error}, status=404)
+    return Response({"error": result.error}, status=404)
 ```
 
 ### 8.3 Tight Coupling to Django (MEDIUM) 🟡

@@ -219,8 +219,8 @@ class PeerReviewViewSet(viewsets.ModelViewSet):
         """Filter to only user's own peer reviews."""
         user = self.request.user
         if user.is_staff or user.is_superuser:
-            return PeerReview.objects.all().order_by('-created_at')
-        return PeerReview.objects.filter(author=user).order_by('-created_at')
+            return PeerReview.objects.all().order_by("-created_at")
+        return PeerReview.objects.filter(author=user).order_by("-created_at")
 
     def perform_create(self, serializer):
         """Force ownership to authenticated user."""
@@ -279,8 +279,8 @@ class CodeReviewViewSet(viewsets.ModelViewSet):
         """Filter to only user's own code reviews."""
         user = self.request.user
         if user.is_staff or user.is_superuser:
-            return CodeReview.objects.all().select_related('reviewer', 'peer_review')
-        return CodeReview.objects.filter(reviewer=user).select_related('reviewer', 'peer_review')
+            return CodeReview.objects.all().select_related("reviewer", "peer_review")
+        return CodeReview.objects.filter(reviewer=user).select_related("reviewer", "peer_review")
 
     def perform_create(self, serializer):
         """Force ownership to authenticated user."""

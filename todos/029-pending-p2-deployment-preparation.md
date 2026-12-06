@@ -412,6 +412,7 @@ User.all_objects.filter(is_deleted=True)
 from typing import Optional, List, Dict, Any
 from django.http import HttpRequest, HttpResponse
 
+
 def view_function(request: HttpRequest) -> HttpResponse:
     """View with full type hints."""
     pass
@@ -420,6 +421,7 @@ def view_function(request: HttpRequest) -> HttpResponse:
 **Atomic Transactions for Critical Operations**:
 ```python
 from django.db import transaction
+
 
 @transaction.atomic
 def critical_operation(request):

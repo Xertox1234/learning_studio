@@ -15,7 +15,7 @@ register = template.Library()
 logger = logging.getLogger(__name__)
 
 
-@register.filter(name='safe_embed')
+@register.filter(name="safe_embed")
 def safe_embed(value: Optional[str]) -> SafeString:
     """
     Sanitize and render embed code safely.
@@ -52,7 +52,7 @@ def safe_embed(value: Optional[str]) -> SafeString:
         # Returns: "<iframe src='https://youtube.com/embed/abc'></iframe>" (allowed)
     """
     if not value:
-        return mark_safe('')
+        return mark_safe("")
 
     # 🔒 SECURITY: Sanitize the embed code before rendering
     sanitized = sanitize_embed_code(value)
@@ -64,7 +64,7 @@ def safe_embed(value: Optional[str]) -> SafeString:
     return mark_safe(sanitized)
 
 
-@register.filter(name='truncate_html')
+@register.filter(name="truncate_html")
 def truncate_html(value: Optional[str], length: int = 100) -> str:
     """
     Truncate HTML content while preserving tags.
@@ -79,15 +79,16 @@ def truncate_html(value: Optional[str], length: int = 100) -> str:
         str: Truncated HTML
     """
     if not value:
-        return ''
+        return ""
 
     # Strip HTML tags for length calculation
     from django.utils.html import strip_tags
+
     text = strip_tags(value)
 
     if len(text) <= length:
         return value
 
     # Truncate and add ellipsis
-    truncated = text[:length].rsplit(' ', 1)[0] + '...'
+    truncated = text[:length].rsplit(" ", 1)[0] + "..."
     return truncated

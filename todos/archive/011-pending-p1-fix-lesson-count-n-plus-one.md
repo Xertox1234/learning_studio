@@ -105,14 +105,14 @@ courses = CoursePage.objects.live().public().annotate(
 ```python
 from django.db.models import Prefetch
 
-courses = CoursePage.objects.live().public().prefetch_related(
-    Prefetch(
-        'get_children',
-        queryset=LessonPage.objects.live().public()
-    ),
-    'categories',
-    'tags'
-).select_related('instructor', 'skill_level')
+courses = (
+    CoursePage.objects.live()
+    .public()
+    .prefetch_related(
+        Prefetch("get_children", queryset=LessonPage.objects.live().public()), "categories", "tags"
+    )
+    .select_related("instructor", "skill_level")
+)
 
 # Then in serialization:
 lesson_count = course.get_children().filter(live=True).count()  # Uses prefetched cache

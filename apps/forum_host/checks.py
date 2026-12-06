@@ -35,8 +35,7 @@ def check_database_is_postgresql(
         if engine != REQUIRED_ENGINE:
             errors.append(
                 Error(
-                    f"Database '{alias}' uses '{engine}', but this project "
-                    "requires PostgreSQL.",
+                    f"Database '{alias}' uses '{engine}', but this project requires PostgreSQL.",
                     hint=(
                         f"Set DATABASES['{alias}']['ENGINE'] to "
                         f"'{REQUIRED_ENGINE}' (see the Database section of "

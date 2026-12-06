@@ -53,28 +53,33 @@ $ grep -c "prefetch_related" apps/api/views/wagtail.py
 def optimize_blog_posts(queryset):
     """Apply standard optimizations to blog post queryset."""
     return queryset.prefetch_related(
-        'categories',  # M2M relationship
-        'tags',        # M2M relationship
+        "categories",  # M2M relationship
+        "tags",  # M2M relationship
     ).select_related(
-        'author'       # FK relationship
+        "author"  # FK relationship
     )
+
 
 # ACTUAL CODE IN VIEWS (duplicated 4 times):
 # Line 28-33:
-blog_pages = BlogPage.objects.live().public().prefetch_related(
-    'categories',
-    'tags',
-).select_related(
-    'author'
-).order_by('-first_published_at')
+blog_pages = (
+    BlogPage.objects.live()
+    .public()
+    .prefetch_related(
+        "categories",
+        "tags",
+    )
+    .select_related("author")
+    .order_by("-first_published_at")
+)
 
 # Line 133-138: EXACT SAME PATTERN
 post = get_object_or_404(
-    BlogPage.objects.live().public().prefetch_related(
-        'categories',
-        'tags'
-    ).select_related('author'),
-    slug=post_slug
+    BlogPage.objects.live()
+    .public()
+    .prefetch_related("categories", "tags")
+    .select_related("author"),
+    slug=post_slug,
 )
 
 # Line 158-162: AGAIN!
@@ -154,9 +159,9 @@ grep -r "queryset_optimizations" apps/
 from apps.api.utils.queryset_optimizations import optimize_blog_posts
 
 # Before:
-blog_pages = BlogPage.objects.live().public().prefetch_related(
-    'categories', 'tags'
-).select_related('author')
+blog_pages = (
+    BlogPage.objects.live().public().prefetch_related("categories", "tags").select_related("author")
+)
 
 # After:
 blog_pages = optimize_blog_posts(BlogPage.objects.live().public())

@@ -433,12 +433,12 @@ class Exercise(models.Model):
     description = models.TextField()
     exercise_type = models.CharField(max_length=20, choices=EXERCISE_TYPE_CHOICES)
     content = models.JSONField(default=dict)  # Stores template, solutions, etc.
-    
+
     def get_template(self):
-        return self.content.get('template', '')
-    
+        return self.content.get("template", "")
+
     def get_solutions(self):
-        return self.content.get('solutions', {})
+        return self.content.get("solutions", {})
 ```
 
 ## Accessibility Considerations

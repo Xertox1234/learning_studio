@@ -30,12 +30,15 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
     - Comprehensive validation at serializer level
     - JSON parser for non-file updates
     """
+
     queryset = User.objects.filter(is_active=True)
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
-    @action(detail=False, methods=['get', 'patch'], permission_classes=[permissions.IsAuthenticated])
+    @action(
+        detail=False, methods=["get", "patch"], permission_classes=[permissions.IsAuthenticated]
+    )
     def me(self, request: Request) -> Response:
         """
         Get or update current user profile.
@@ -49,7 +52,7 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
         - File paths generated with UUID (no user input)
         - Old avatars deleted automatically on update
         """
-        if request.method == 'PATCH':
+        if request.method == "PATCH":
             serializer = self.get_serializer(request.user, data=request.data, partial=True)
             if serializer.is_valid():
                 serializer.save()
@@ -60,10 +63,10 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(
         detail=False,
-        methods=['post'],
+        methods=["post"],
         permission_classes=[permissions.IsAuthenticated],
         parser_classes=[MultiPartParser, FormParser],
-        throttle_classes=[FileUploadThrottle]
+        throttle_classes=[FileUploadThrottle],
     )
     def upload_avatar(self, request: Request) -> Response:
         """
@@ -88,21 +91,20 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
         """
         user = signed_in_user(request)
 
-        if 'avatar' not in request.data:
+        if "avatar" not in request.data:
             return Response(
-                {'avatar': ['No avatar file provided']},
-                status=status.HTTP_400_BAD_REQUEST
+                {"avatar": ["No avatar file provided"]}, status=status.HTTP_400_BAD_REQUEST
             )
 
         # request.data is typed as a dict or a list; the check above only passes for a dict.
-        avatar = request.data['avatar']  # type: ignore[call-overload]
-        serializer = self.get_serializer(user, data={'avatar': avatar}, partial=True)
+        avatar = request.data["avatar"]  # type: ignore[call-overload]
+        serializer = self.get_serializer(user, data={"avatar": avatar}, partial=True)
 
         if serializer.is_valid():
             serializer.save()
             avatar_response: Dict[str, Any] = {
-                'avatar_url': serializer.data.get('avatar_url'),
-                'message': 'Avatar uploaded successfully'
+                "avatar_url": serializer.data.get("avatar_url"),
+                "message": "Avatar uploaded successfully",
             }
             return Response(avatar_response)
 
@@ -122,6 +124,7 @@ class UserProfileViewSet(viewsets.ModelViewSet):
         - IsAuthenticated: Requires user to be logged in
         - IsOwnerOrAdmin: Checks ownership at object level
     """
+
     queryset = UserProfile.objects.all()  # For router introspection only
     serializer_class = UserProfileSerializer
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrAdmin]

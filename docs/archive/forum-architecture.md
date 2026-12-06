@@ -29,9 +29,9 @@ Implemented in `apps/forum_integration/models.py:UserTrustLevel`
 #### Progression Criteria
 ```python
 TRUST_LEVEL_REQUIREMENTS = {
-    1: {'days_visited': 5, 'posts_read': 30, 'time_spent_minutes': 60},
-    2: {'days_visited': 15, 'posts_read': 100, 'time_spent_minutes': 240, 'likes_received': 5},
-    3: {'days_visited': 50, 'posts_read': 500, 'time_spent_minutes': 1440, 'likes_received': 20},
+    1: {"days_visited": 5, "posts_read": 30, "time_spent_minutes": 60},
+    2: {"days_visited": 15, "posts_read": 100, "time_spent_minutes": 240, "likes_received": 5},
+    3: {"days_visited": 50, "posts_read": 500, "time_spent_minutes": 1440, "likes_received": 20},
 }
 ```
 
@@ -134,13 +134,13 @@ class UserBadge(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     badge = models.ForeignKey(Badge, on_delete=models.CASCADE)
     awarded_at = models.DateTimeField(auto_now_add=True)
-    post = models.ForeignKey('forum.Post', null=True, blank=True)
+    post = models.ForeignKey("forum.Post", null=True, blank=True)
 ```
 
 #### ReviewQueue
 ```python
 class ReviewQueue(models.Model):
-    post = models.ForeignKey('forum.Post', on_delete=models.CASCADE)
+    post = models.ForeignKey("forum.Post", on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
     reviewed_by = models.ForeignKey(User, null=True, blank=True)
@@ -195,16 +195,18 @@ Located in `templates/machina/` with custom overrides:
    ```python
    class Meta:
        indexes = [
-           models.Index(fields=['status', 'priority_score']),
-           models.Index(fields=['user', 'created_at']),
+           models.Index(fields=["status", "priority_score"]),
+           models.Index(fields=["user", "created_at"]),
        ]
    ```
 
 2. **Query Optimization**:
    ```python
-   topics = Topic.objects.select_related('poster', 'forum')\
-                         .prefetch_related('posts')\
-                         .annotate(post_count=Count('posts'))
+   topics = (
+       Topic.objects.select_related("poster", "forum")
+       .prefetch_related("posts")
+       .annotate(post_count=Count("posts"))
+   )
    ```
 
 3. **Caching Strategy**:
@@ -242,15 +244,15 @@ python manage.py award_badges               # Check and award badges
 ```python
 # learning_community/settings/base.py
 
-MACHINA_FORUM_NAME = 'Python Learning Studio Forums'
+MACHINA_FORUM_NAME = "Python Learning Studio Forums"
 
 MACHINA_DEFAULT_AUTHENTICATED_USER_FORUM_PERMISSIONS = [
-    'can_see_forum',
-    'can_read_forum',
-    'can_start_new_topics',
-    'can_reply_to_topics',
-    'can_edit_own_posts',
-    'can_post_without_approval',  # TL1+ only
+    "can_see_forum",
+    "can_read_forum",
+    "can_start_new_topics",
+    "can_reply_to_topics",
+    "can_edit_own_posts",
+    "can_post_without_approval",  # TL1+ only
 ]
 
 # Trust level thresholds
@@ -277,13 +279,10 @@ POINTS_FOR_SOLUTION = 25
 # consumers.py
 class ForumConsumer(AsyncWebsocketConsumer):
     async def connect(self):
-        self.forum_id = self.scope['url_route']['kwargs']['forum_id']
-        self.forum_group = f'forum_{self.forum_id}'
-        
-        await self.channel_layer.group_add(
-            self.forum_group,
-            self.channel_name
-        )
+        self.forum_id = self.scope["url_route"]["kwargs"]["forum_id"]
+        self.forum_group = f"forum_{self.forum_id}"
+
+        await self.channel_layer.group_add(self.forum_group, self.channel_name)
 ```
 
 ## Testing

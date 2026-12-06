@@ -487,10 +487,11 @@ Cache hit rate: >90% in production
 **Evidence**:
 ```python
 # apps/api/views/wagtail.py
-@api_view(['GET'])
+@api_view(["GET"])
 def blog_index(request):
     """Get blog posts for React frontend."""
     # Headless API for React
+
 
 # templates/blog/blog_page.html
 # Traditional Django template for SEO

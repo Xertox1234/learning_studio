@@ -8,6 +8,7 @@ class QueryCountMiddleware:
     Log slow requests with high query counts.
     Only active in development or with DEBUG=True.
     """
+
     def __init__(self, get_response):
         self.get_response = get_response
 

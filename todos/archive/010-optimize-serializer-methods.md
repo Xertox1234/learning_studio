@@ -29,11 +29,9 @@ class CourseSerializer(serializers.ModelSerializer):
         return obj.enrollments.count()  # Query per course!
 
     def get_user_enrolled(self, obj):
-        request = self.context.get('request')
+        request = self.context.get("request")
         if request and request.user.is_authenticated:
-            return obj.enrollments.filter(
-                user=request.user
-            ).exists()  # Query per course!
+            return obj.enrollments.filter(user=request.user).exists()  # Query per course!
         return False
 ```
 
@@ -75,31 +73,25 @@ class CourseSerializer(serializers.ModelSerializer):
     user_enrolled = serializers.BooleanField(read_only=True)
 
     # Other computed fields
-    instructor_name = serializers.CharField(
-        source='instructor.get_full_name',
-        read_only=True
-    )
-    category_name = serializers.CharField(
-        source='category.name',
-        read_only=True
-    )
+    instructor_name = serializers.CharField(source="instructor.get_full_name", read_only=True)
+    category_name = serializers.CharField(source="category.name", read_only=True)
 
     class Meta:
         model = Course
         fields = [
-            'id',
-            'title',
-            'slug',
-            'description',
-            'instructor',
-            'instructor_name',
-            'category',
-            'category_name',
-            'difficulty_level',
-            'enrollment_count',    # Annotated
-            'user_enrolled',       # Annotated
-            'is_published',
-            'created_at',
+            "id",
+            "title",
+            "slug",
+            "description",
+            "instructor",
+            "instructor_name",
+            "category",
+            "category_name",
+            "difficulty_level",
+            "enrollment_count",  # Annotated
+            "user_enrolled",  # Annotated
+            "is_published",
+            "created_at",
         ]
 
     # No get_enrollment_count needed - reads from annotation
@@ -129,24 +121,19 @@ class CourseViewSet(viewsets.ModelViewSet):
 
         # Subquery to check if user is enrolled
         user_enrollment = Enrollment.objects.filter(
-            course=OuterRef('pk'),
-            user=user,
-            is_active=True
+            course=OuterRef("pk"), user=user, is_active=True
         )
 
-        queryset = Course.objects.filter(
-            is_published=True
-        ).select_related(
-            'instructor',
-            'category'
-        ).prefetch_related(
-            'lessons'
-        ).annotate(
-            # Count total enrollments
-            enrollment_count=Count('enrollments', distinct=True),
-
-            # Check if current user is enrolled
-            user_enrolled=Exists(user_enrollment)
+        queryset = (
+            Course.objects.filter(is_published=True)
+            .select_related("instructor", "category")
+            .prefetch_related("lessons")
+            .annotate(
+                # Count total enrollments
+                enrollment_count=Count("enrollments", distinct=True),
+                # Check if current user is enrolled
+                user_enrolled=Exists(user_enrollment),
+            )
         )
 
         return queryset
@@ -164,11 +151,11 @@ class LessonSerializer(serializers.ModelSerializer):
     class Meta:
         model = Lesson
         fields = [
-            'id',
-            'title',
-            'order',
-            'completion_count',  # Annotated
-            'user_completed',    # Annotated
+            "id",
+            "title",
+            "order",
+            "completion_count",  # Annotated
+            "user_completed",  # Annotated
         ]
 ```
 
@@ -178,6 +165,7 @@ class LessonSerializer(serializers.ModelSerializer):
 # apps/api/viewsets/learning.py
 from apps.learning.models import Lesson, Progress
 
+
 class LessonViewSet(viewsets.ModelViewSet):
     serializer_class = LessonSerializer
     permission_classes = [IsAuthenticated]
@@ -186,23 +174,17 @@ class LessonViewSet(viewsets.ModelViewSet):
         user = self.request.user
 
         # Subquery for user completion
-        user_progress = Progress.objects.filter(
-            lesson=OuterRef('pk'),
-            user=user,
-            is_completed=True
-        )
+        user_progress = Progress.objects.filter(lesson=OuterRef("pk"), user=user, is_completed=True)
 
-        queryset = Lesson.objects.filter(
-            is_published=True
-        ).select_related(
-            'course'
-        ).annotate(
-            completion_count=Count(
-                'progress',
-                filter=Q(progress__is_completed=True),
-                distinct=True
-            ),
-            user_completed=Exists(user_progress)
+        queryset = (
+            Lesson.objects.filter(is_published=True)
+            .select_related("course")
+            .annotate(
+                completion_count=Count(
+                    "progress", filter=Q(progress__is_completed=True), distinct=True
+                ),
+                user_completed=Exists(user_progress),
+            )
         )
 
         return queryset
@@ -221,12 +203,12 @@ class ExerciseSerializer(serializers.ModelSerializer):
     class Meta:
         model = Exercise
         fields = [
-            'id',
-            'title',
-            'difficulty_level',
-            'submission_count',   # Annotated
-            'user_has_submitted', # Annotated
-            'user_best_score',    # Annotated
+            "id",
+            "title",
+            "difficulty_level",
+            "submission_count",  # Annotated
+            "user_has_submitted",  # Annotated
+            "user_best_score",  # Annotated
         ]
 ```
 
@@ -237,6 +219,7 @@ class ExerciseSerializer(serializers.ModelSerializer):
 from apps.learning.models import Exercise, ExerciseSubmission
 from django.db.models import Count, Exists, Max, Q
 
+
 class ExerciseViewSet(viewsets.ModelViewSet):
     serializer_class = ExerciseSerializer
     permission_classes = [IsAuthenticated]
@@ -245,25 +228,15 @@ class ExerciseViewSet(viewsets.ModelViewSet):
         user = self.request.user
 
         # Subquery for user submissions
-        user_submission = ExerciseSubmission.objects.filter(
-            exercise=OuterRef('pk'),
-            user=user
-        )
+        user_submission = ExerciseSubmission.objects.filter(exercise=OuterRef("pk"), user=user)
 
-        queryset = Exercise.objects.filter(
-            is_published=True
-        ).annotate(
+        queryset = Exercise.objects.filter(is_published=True).annotate(
             # Total submissions across all users
-            submission_count=Count('submissions', distinct=True),
-
+            submission_count=Count("submissions", distinct=True),
             # Check if current user has submitted
             user_has_submitted=Exists(user_submission),
-
             # User's best score
-            user_best_score=Max(
-                'submissions__score',
-                filter=Q(submissions__user=user)
-            )
+            user_best_score=Max("submissions__score", filter=Q(submissions__user=user)),
         )
 
         return queryset
@@ -278,22 +251,19 @@ class BlogPostSerializer(serializers.ModelSerializer):
     comment_count = serializers.IntegerField(read_only=True)
 
     # Use source for FK relationships (no extra query with select_related)
-    author_name = serializers.CharField(
-        source='author.get_full_name',
-        read_only=True
-    )
+    author_name = serializers.CharField(source="author.get_full_name", read_only=True)
 
     class Meta:
         model = BlogPost
         fields = [
-            'id',
-            'title',
-            'slug',
-            'excerpt',
-            'author',
-            'author_name',
-            'comment_count',  # Annotated
-            'published_date',
+            "id",
+            "title",
+            "slug",
+            "excerpt",
+            "author",
+            "author_name",
+            "comment_count",  # Annotated
+            "published_date",
         ]
 ```
 
@@ -304,6 +274,7 @@ class BlogPostSerializer(serializers.ModelSerializer):
 """
 Reusable query annotations for common patterns.
 """
+
 from django.db.models import Count, Exists, Max, Q, OuterRef
 
 
@@ -320,15 +291,10 @@ def annotate_enrollment_data(queryset, user):
     """
     from apps.learning.models import Enrollment
 
-    user_enrollment = Enrollment.objects.filter(
-        course=OuterRef('pk'),
-        user=user,
-        is_active=True
-    )
+    user_enrollment = Enrollment.objects.filter(course=OuterRef("pk"), user=user, is_active=True)
 
     return queryset.annotate(
-        enrollment_count=Count('enrollments', distinct=True),
-        user_enrolled=Exists(user_enrollment)
+        enrollment_count=Count("enrollments", distinct=True), user_enrolled=Exists(user_enrollment)
     )
 
 
@@ -338,19 +304,11 @@ def annotate_lesson_progress(queryset, user):
     """
     from apps.learning.models import Progress
 
-    user_progress = Progress.objects.filter(
-        lesson=OuterRef('pk'),
-        user=user,
-        is_completed=True
-    )
+    user_progress = Progress.objects.filter(lesson=OuterRef("pk"), user=user, is_completed=True)
 
     return queryset.annotate(
-        completion_count=Count(
-            'progress',
-            filter=Q(progress__is_completed=True),
-            distinct=True
-        ),
-        user_completed=Exists(user_progress)
+        completion_count=Count("progress", filter=Q(progress__is_completed=True), distinct=True),
+        user_completed=Exists(user_progress),
     )
 
 
@@ -360,18 +318,12 @@ def annotate_exercise_stats(queryset, user):
     """
     from apps.learning.models import ExerciseSubmission
 
-    user_submission = ExerciseSubmission.objects.filter(
-        exercise=OuterRef('pk'),
-        user=user
-    )
+    user_submission = ExerciseSubmission.objects.filter(exercise=OuterRef("pk"), user=user)
 
     return queryset.annotate(
-        submission_count=Count('submissions', distinct=True),
+        submission_count=Count("submissions", distinct=True),
         user_has_submitted=Exists(user_submission),
-        user_best_score=Max(
-            'submissions__score',
-            filter=Q(submissions__user=user)
-        )
+        user_best_score=Max("submissions__score", filter=Q(submissions__user=user)),
     )
 ```
 
@@ -379,6 +331,7 @@ Usage:
 ```python
 # In ViewSet
 from apps.api.utils.queryset_annotations import annotate_enrollment_data
+
 
 def get_queryset(self):
     queryset = Course.objects.filter(is_published=True)
@@ -402,29 +355,20 @@ class SerializerPerformanceTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         # Create test user
-        cls.user = User.objects.create_user(
-            email='test@test.com',
-            password='password123'
-        )
+        cls.user = User.objects.create_user(email="test@test.com", password="password123")
 
         # Create 50 courses
         for i in range(50):
             course = Course.objects.create(
-                title=f'Course {i}',
-                slug=f'course-{i}',
-                is_published=True
+                title=f"Course {i}", slug=f"course-{i}", is_published=True
             )
 
             # Add some enrollments
             for j in range(5):
                 other_user = User.objects.create_user(
-                    email=f'user{i}_{j}@test.com',
-                    password='password123'
+                    email=f"user{i}_{j}@test.com", password="password123"
                 )
-                Enrollment.objects.create(
-                    user=other_user,
-                    course=course
-                )
+                Enrollment.objects.create(user=other_user, course=course)
 
     @override_settings(DEBUG=True)
     def test_course_list_query_count(self):
@@ -436,11 +380,11 @@ class SerializerPerformanceTests(TestCase):
 
         # Create API request
         factory = APIRequestFactory()
-        request = factory.get('/api/v1/learning/courses/')
+        request = factory.get("/api/v1/learning/courses/")
         request.user = self.user
 
         # Get viewset response
-        viewset = CourseViewSet.as_view({'get': 'list'})
+        viewset = CourseViewSet.as_view({"get": "list"})
         response = viewset(request)
 
         # Count queries
@@ -452,9 +396,7 @@ class SerializerPerformanceTests(TestCase):
         # Total: <= 3 queries
 
         self.assertLessEqual(
-            query_count,
-            5,
-            f"Course list used {query_count} queries, expected <= 5"
+            query_count, 5, f"Course list used {query_count} queries, expected <= 5"
         )
 
         # Verify data is correct
@@ -463,8 +405,8 @@ class SerializerPerformanceTests(TestCase):
 
         # Verify annotation fields present
         first_course = response.data[0]
-        self.assertIn('enrollment_count', first_course)
-        self.assertIn('user_enrolled', first_course)
+        self.assertIn("enrollment_count", first_course)
+        self.assertIn("user_enrolled", first_course)
 
     @override_settings(DEBUG=True)
     def test_lesson_list_query_count(self):
@@ -472,18 +414,16 @@ class SerializerPerformanceTests(TestCase):
         connection.queries_log.clear()
 
         factory = APIRequestFactory()
-        request = factory.get('/api/v1/learning/lessons/')
+        request = factory.get("/api/v1/learning/lessons/")
         request.user = self.user
 
-        viewset = LessonViewSet.as_view({'get': 'list'})
+        viewset = LessonViewSet.as_view({"get": "list"})
         response = viewset(request)
 
         query_count = len(connection.queries)
 
         self.assertLessEqual(
-            query_count,
-            5,
-            f"Lesson list used {query_count} queries, expected <= 5"
+            query_count, 5, f"Lesson list used {query_count} queries, expected <= 5"
         )
 ```
 
@@ -501,6 +441,7 @@ class QueryCountMiddleware:
     Log slow requests with high query counts.
     Only active in development or with DEBUG=True.
     """
+
     def __init__(self, get_response):
         self.get_response = get_response
 
@@ -536,7 +477,7 @@ class QueryCountMiddleware:
 Add to settings:
 ```python
 # learning_community/settings/development.py
-MIDDLEWARE += ['middleware.query_count_middleware.QueryCountMiddleware']
+MIDDLEWARE += ["middleware.query_count_middleware.QueryCountMiddleware"]
 ```
 
 ## Verification
@@ -598,17 +539,18 @@ from django.contrib.auth import get_user_model
 
 User = get_user_model()
 
+
 class Command(BaseCommand):
-    help = 'Detect potential N+1 query issues'
+    help = "Detect potential N+1 query issues"
 
     @override_settings(DEBUG=True)
     def handle(self, *args, **options):
         test_user = User.objects.first()
 
         endpoints = [
-            ('/api/v1/learning/courses/', 'GET'),
-            ('/api/v1/learning/lessons/', 'GET'),
-            ('/api/v1/exercises/', 'GET'),
+            ("/api/v1/learning/courses/", "GET"),
+            ("/api/v1/learning/lessons/", "GET"),
+            ("/api/v1/exercises/", "GET"),
         ]
 
         for path, method in endpoints:
@@ -622,16 +564,10 @@ class Command(BaseCommand):
 
             if query_count > 20:
                 self.stdout.write(
-                    self.style.WARNING(
-                        f"⚠️  {path}: {query_count} queries (potential N+1)"
-                    )
+                    self.style.WARNING(f"⚠️  {path}: {query_count} queries (potential N+1)")
                 )
             else:
-                self.stdout.write(
-                    self.style.SUCCESS(
-                        f"✓ {path}: {query_count} queries"
-                    )
-                )
+                self.stdout.write(self.style.SUCCESS(f"✓ {path}: {query_count} queries"))
 ```
 
 ## References

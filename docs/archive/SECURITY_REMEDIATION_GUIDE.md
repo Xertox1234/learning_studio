@@ -74,18 +74,20 @@ Only show email to authenticated users:
 # apps/api/views/wagtail.py
 
 instructor_data = {
-    'id': course.instructor.id,
-    'name': course.instructor.get_full_name() or course.instructor.username,
+    "id": course.instructor.id,
+    "name": course.instructor.get_full_name() or course.instructor.username,
 }
 
 # Only expose email to authenticated users
 if request.user.is_authenticated:
-    instructor_data['email'] = course.instructor.email
+    instructor_data["email"] = course.instructor.email
 
-featured_courses_data.append({
-    # ... other fields ...
-    'instructor': instructor_data if course.instructor else None,
-})
+featured_courses_data.append(
+    {
+        # ... other fields ...
+        "instructor": instructor_data if course.instructor else None,
+    }
+)
 ```
 
 ### Verification Test
@@ -132,20 +134,20 @@ grep -r "instructor.email" frontend/src/
 
 **Location 1**: `apps/api/views/wagtail.py:24-25` - blog_index()
 ```python
-page = int(request.GET.get('page', 1))
-page_size = int(request.GET.get('page_size', 9))  # ❌ No upper limit
+page = int(request.GET.get("page", 1))
+page_size = int(request.GET.get("page_size", 9))  # ❌ No upper limit
 ```
 
 **Location 2**: `apps/api/views/wagtail.py:438-439` - courses_list()
 ```python
-page_num = int(request.GET.get('page', 1))
-page_size = int(request.GET.get('page_size', 12))  # ❌ No upper limit
+page_num = int(request.GET.get("page", 1))
+page_size = int(request.GET.get("page_size", 12))  # ❌ No upper limit
 ```
 
 **Location 3**: `apps/api/views/wagtail.py:714-715` - exercises_list()
 ```python
-page_num = int(request.GET.get('page', 1))
-page_size = int(request.GET.get('page_size', 12))  # ❌ No upper limit
+page_num = int(request.GET.get("page", 1))
+page_size = int(request.GET.get("page_size", 12))  # ❌ No upper limit
 ```
 
 ### Recommended Fix (Add Validation Utility)
@@ -157,6 +159,7 @@ page_size = int(request.GET.get('page_size', 12))  # ❌ No upper limit
 
 # Security: Maximum page size to prevent DoS
 MAX_PAGE_SIZE = 100  # Allow reasonable batch sizes but prevent abuse
+
 
 def get_validated_pagination(request, default_page_size=9):
     """
@@ -176,7 +179,7 @@ def get_validated_pagination(request, default_page_size=9):
     """
     # Validate page number
     try:
-        page = int(request.GET.get('page', 1))
+        page = int(request.GET.get("page", 1))
         if page < 1:
             page = 1
     except (ValueError, TypeError):
@@ -184,7 +187,7 @@ def get_validated_pagination(request, default_page_size=9):
 
     # Validate page size with security limit
     try:
-        page_size = int(request.GET.get('page_size', default_page_size))
+        page_size = int(request.GET.get("page_size", default_page_size))
         if page_size < 1:
             page_size = default_page_size
         elif page_size > MAX_PAGE_SIZE:
@@ -242,6 +245,7 @@ If using DRF more extensively:
 # apps/api/pagination.py (new file)
 from rest_framework.pagination import PageNumberPagination
 
+
 class SecurePagination(PageNumberPagination):
     """
     Pagination class with security limits.
@@ -250,15 +254,16 @@ class SecurePagination(PageNumberPagination):
         - max_page_size prevents DoS via large page_size values
         - page_size_query_param allows client customization (within limits)
     """
+
     page_size = 9
-    page_size_query_param = 'page_size'
+    page_size_query_param = "page_size"
     max_page_size = 100  # Hard security limit
 
     def get_paginated_response(self, data):
         """Add security headers to paginated responses."""
         response = super().get_paginated_response(data)
         # Add cache control for public endpoints
-        response['Cache-Control'] = 'public, max-age=300'  # 5 minutes
+        response["Cache-Control"] = "public, max-age=300"  # 5 minutes
         return response
 ```
 
@@ -290,6 +295,7 @@ curl "http://localhost:8000/api/v1/wagtail/blog/?page_size=-50" | jq '.posts | l
 from django.test import TestCase
 from rest_framework.test import APIClient
 
+
 class PaginationSecurityTests(TestCase):
     def setUp(self):
         self.client = APIClient()
@@ -300,46 +306,42 @@ class PaginationSecurityTests(TestCase):
 
     def test_pagination_limit_enforced_blog(self):
         """Verify page_size cannot exceed MAX_PAGE_SIZE for blog endpoint."""
-        response = self.client.get('/api/v1/wagtail/blog/?page_size=99999')
+        response = self.client.get("/api/v1/wagtail/blog/?page_size=99999")
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertLessEqual(
-            len(data['posts']),
-            100,
-            "page_size should be capped at MAX_PAGE_SIZE (100)"
+            len(data["posts"]), 100, "page_size should be capped at MAX_PAGE_SIZE (100)"
         )
 
     def test_pagination_limit_enforced_courses(self):
         """Verify page_size cannot exceed MAX_PAGE_SIZE for courses endpoint."""
-        response = self.client.get('/api/v1/wagtail/courses/?page_size=99999')
+        response = self.client.get("/api/v1/wagtail/courses/?page_size=99999")
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertLessEqual(
-            len(data['courses']),
-            100,
-            "page_size should be capped at MAX_PAGE_SIZE (100)"
+            len(data["courses"]), 100, "page_size should be capped at MAX_PAGE_SIZE (100)"
         )
 
     def test_pagination_invalid_input_handled(self):
         """Verify invalid page_size values handled gracefully."""
         # Test with non-numeric value
-        response = self.client.get('/api/v1/wagtail/blog/?page_size=abc')
+        response = self.client.get("/api/v1/wagtail/blog/?page_size=abc")
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(
-            len(data['posts']),
+            len(data["posts"]),
             9,  # Should use default
-            "Invalid page_size should default to 9"
+            "Invalid page_size should default to 9",
         )
 
         # Test with negative value
-        response = self.client.get('/api/v1/wagtail/blog/?page_size=-50')
+        response = self.client.get("/api/v1/wagtail/blog/?page_size=-50")
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(
-            len(data['posts']),
+            len(data["posts"]),
             9,  # Should use default
-            "Negative page_size should default to 9"
+            "Negative page_size should default to 9",
         )
 ```
 
@@ -392,14 +394,10 @@ class APISecurityTests(TestCase):
         """Set up test data."""
         self.client = APIClient()
         self.user1 = User.objects.create_user(
-            email='user1@test.com',
-            username='user1',
-            password='testpass123'
+            email="user1@test.com", username="user1", password="testpass123"
         )
         self.user2 = User.objects.create_user(
-            email='user2@test.com',
-            username='user2',
-            password='testpass123'
+            email="user2@test.com", username="user2", password="testpass123"
         )
 
     def test_enrollment_authorization_user_scoped(self):
@@ -409,7 +407,7 @@ class APISecurityTests(TestCase):
 
         # User1 should only see their enrollment
         self.client.force_authenticate(user=self.user1)
-        response = self.client.get(f'/api/v1/wagtail/courses/{course.slug}/enrollment/')
+        response = self.client.get(f"/api/v1/wagtail/courses/{course.slug}/enrollment/")
         self.assertEqual(response.status_code, 200)
         data = response.json()
         # Verify user1's enrollment data is returned
@@ -417,16 +415,16 @@ class APISecurityTests(TestCase):
 
     def test_instructor_email_not_exposed_to_anonymous(self):
         """Verify instructor email is not exposed to anonymous users."""
-        response = self.client.get('/api/v1/wagtail/courses/')
+        response = self.client.get("/api/v1/wagtail/courses/")
         self.assertEqual(response.status_code, 200)
         data = response.json()
 
-        for course in data['courses']:
-            if course.get('instructor'):
+        for course in data["courses"]:
+            if course.get("instructor"):
                 self.assertNotIn(
-                    'email',
-                    course['instructor'],
-                    "Instructor email should not be exposed to anonymous users"
+                    "email",
+                    course["instructor"],
+                    "Instructor email should not be exposed to anonymous users",
                 )
 
     def test_pagination_dos_protection(self):
@@ -439,9 +437,7 @@ class APISecurityTests(TestCase):
         # SQLi payload
         malicious_search = "'; DROP TABLE blog_blogpage; --"
 
-        response = self.client.get(
-            f'/api/v1/wagtail/courses/?search={malicious_search}'
-        )
+        response = self.client.get(f"/api/v1/wagtail/courses/?search={malicious_search}")
 
         # Should return normally (not execute SQL)
         self.assertEqual(response.status_code, 200)
@@ -449,14 +445,13 @@ class APISecurityTests(TestCase):
         # Verify no database corruption
         # (tables should still exist)
         from apps.blog.models import BlogPage
+
         self.assertTrue(BlogPage.objects.model._meta.db_table)
 
     def test_enrollment_requires_authentication(self):
         """Verify enrollment endpoints require authentication."""
         # Attempt enrollment without auth
-        response = self.client.post(
-            f'/api/v1/wagtail/courses/test-course/enroll/'
-        )
+        response = self.client.post(f"/api/v1/wagtail/courses/test-course/enroll/")
 
         # Should return 401 or 403
         self.assertIn(response.status_code, [401, 403])

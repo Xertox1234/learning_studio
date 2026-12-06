@@ -139,7 +139,7 @@ class ForumRateThrottle(SimpleRateThrottle):
             return True
         # Read at call time so settings overrides (tests) take effect.
         # The stubs type a rate as a number; it is a string such as '30/min'.
-        rate = cast('Optional[str]', api_settings.DEFAULT_THROTTLE_RATES.get(scope))
+        rate = cast("Optional[str]", api_settings.DEFAULT_THROTTLE_RATES.get(scope))
         if rate is None:
             # A missing rate must not mean "unlimited".
             raise ImproperlyConfigured(

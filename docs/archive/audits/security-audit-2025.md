@@ -99,17 +99,18 @@ export const sanitize = {
 **3. Code Execution Authentication:**
 ```python
 # Before: Public endpoint
-@api_view(['POST'])
+@api_view(["POST"])
 def execute_code(request):
-    code = request.data.get('code')
+    code = request.data.get("code")
     # Execute without auth
 
+
 # After: Protected endpoint
-@api_view(['POST'])
+@api_view(["POST"])
 @authentication_classes([SessionAuthentication, JWTAuthentication])
 @permission_classes([IsAuthenticated])
 def execute_code(request):
-    code = request.data.get('code')
+    code = request.data.get("code")
     # Auth required
 ```
 
@@ -131,14 +132,14 @@ def execute_code(request):
 **Validation Logic:**
 ```python
 # settings/base.py
-SECRET_KEY = config('SECRET_KEY', default='')
+SECRET_KEY = config("SECRET_KEY", default="")
 
 INSECURE_SECRET_KEYS = [
-    'django-insecure-y4xd$t)8(&zs6%2a186=wnscue&d@4h0s6(vw3+ovv_idptyl=',
-    'your-super-secret-key-here',
-    'your-super-secret-key-here-REPLACE-THIS',
-    'REPLACE_WITH_GENERATED_KEY',
-    '',
+    "django-insecure-y4xd$t)8(&zs6%2a186=wnscue&d@4h0s6(vw3+ovv_idptyl=",
+    "your-super-secret-key-here",
+    "your-super-secret-key-here-REPLACE-THIS",
+    "REPLACE_WITH_GENERATED_KEY",
+    "",
 ]
 
 if not SECRET_KEY or SECRET_KEY in INSECURE_SECRET_KEYS:
@@ -192,12 +193,15 @@ def submit_exercise(request):
 **2. Deprecated Insecure Endpoint:**
 ```python
 # Public code execution endpoint returns 410 Gone
-@api_view(['POST'])
+@api_view(["POST"])
 def execute_code_public(request):
-    return Response({
-        'error': 'This endpoint has been deprecated for security reasons.',
-        'message': 'Please use /api/v1/code-execution/ with authentication.'
-    }, status=status.HTTP_410_GONE)
+    return Response(
+        {
+            "error": "This endpoint has been deprecated for security reasons.",
+            "message": "Please use /api/v1/code-execution/ with authentication.",
+        },
+        status=status.HTTP_410_GONE,
+    )
 ```
 
 **3. Enabled Double Submit Cookie Pattern:**
@@ -262,26 +266,24 @@ def execute_code_public(request):
 # apps/forum_integration/utils/sanitization.py
 import bleach
 
-ALLOWED_EMBED_TAGS = [
-    'iframe', 'embed', 'video', 'audio',
-    'img', 'a', 'p', 'br'
-]
+ALLOWED_EMBED_TAGS = ["iframe", "embed", "video", "audio", "img", "a", "p", "br"]
 
 ALLOWED_EMBED_ATTRIBUTES = {
-    'iframe': ['src', 'width', 'height', 'frameborder', 'allowfullscreen'],
-    'video': ['src', 'width', 'height', 'controls'],
-    'img': ['src', 'alt', 'width', 'height'],
-    'a': ['href', 'target', 'rel'],
+    "iframe": ["src", "width", "height", "frameborder", "allowfullscreen"],
+    "video": ["src", "width", "height", "controls"],
+    "img": ["src", "alt", "width", "height"],
+    "a": ["href", "target", "rel"],
 }
 
-ALLOWED_EMBED_PROTOCOLS = ['http', 'https']
+ALLOWED_EMBED_PROTOCOLS = ["http", "https"]
 
 TRUSTED_EMBED_DOMAINS = [
-    'youtube.com',
-    'youtu.be',
-    'vimeo.com',
-    'twitter.com',
+    "youtube.com",
+    "youtu.be",
+    "vimeo.com",
+    "twitter.com",
 ]
+
 
 def sanitize_embed_code(html):
     """Sanitize user-supplied embed code"""
@@ -290,11 +292,12 @@ def sanitize_embed_code(html):
         tags=ALLOWED_EMBED_TAGS,
         attributes=ALLOWED_EMBED_ATTRIBUTES,
         protocols=ALLOWED_EMBED_PROTOCOLS,
-        strip=True
+        strip=True,
     )
 
+
 # Template filter registration
-@register.filter(name='safe_embed')
+@register.filter(name="safe_embed")
 def safe_embed_filter(value):
     return sanitize_embed_code(value)
 ```
@@ -347,10 +350,13 @@ except:
 **After:**
 ```python
 if not docker_available():
-    return Response({
-        'error': 'Code execution service unavailable',
-        'message': 'Docker is required for code execution'
-    }, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+    return Response(
+        {
+            "error": "Code execution service unavailable",
+            "message": "Docker is required for code execution",
+        },
+        status=status.HTTP_503_SERVICE_UNAVAILABLE,
+    )
 
 result = docker_executor.execute_code(code)
 ```
@@ -405,10 +411,11 @@ def get_queryset(self):
 # apps/api/permissions.py
 class IsOwnerOrAdmin(permissions.BasePermission):
     """Require user to be owner or admin."""
+
     def has_object_permission(self, request, view, obj):
         if request.user.is_staff or request.user.is_superuser:
             return True
-        return hasattr(obj, 'user') and obj.user == request.user
+        return hasattr(obj, "user") and obj.user == request.user
 ```
 
 **Layer 3 - Ownership Forcing:**
@@ -442,7 +449,7 @@ def perform_create(self, serializer):
 **Issue:**
 ```python
 # Vulnerable to path traversal
-filename = request.FILES['file'].name  # Could be "../../etc/passwd"
+filename = request.FILES["file"].name  # Could be "../../etc/passwd"
 filepath = os.path.join(MEDIA_ROOT, filename)
 ```
 
@@ -451,7 +458,7 @@ filepath = os.path.join(MEDIA_ROOT, filename)
 import os
 from pathlib import Path
 
-filename = secure_filename(request.FILES['file'].name)
+filename = secure_filename(request.FILES["file"].name)
 filepath = Path(MEDIA_ROOT) / filename
 
 # Ensure path is within MEDIA_ROOT

@@ -58,29 +58,26 @@ pip install django-cors-headers
 from datetime import timedelta
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
-
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     # Cookie-based token storage
-    'AUTH_COOKIE': 'access_token',
-    'AUTH_COOKIE_REFRESH': 'refresh_token',
-    'AUTH_COOKIE_SECURE': True,  # HTTPS only in production
-    'AUTH_COOKIE_HTTP_ONLY': True,  # Not accessible to JavaScript
-    'AUTH_COOKIE_SAMESITE': 'Lax',  # CSRF protection
-    'AUTH_COOKIE_PATH': '/',
-    'AUTH_COOKIE_DOMAIN': None,  # Same domain only
-
+    "AUTH_COOKIE": "access_token",
+    "AUTH_COOKIE_REFRESH": "refresh_token",
+    "AUTH_COOKIE_SECURE": True,  # HTTPS only in production
+    "AUTH_COOKIE_HTTP_ONLY": True,  # Not accessible to JavaScript
+    "AUTH_COOKIE_SAMESITE": "Lax",  # CSRF protection
+    "AUTH_COOKIE_PATH": "/",
+    "AUTH_COOKIE_DOMAIN": None,  # Same domain only
     # Rotation settings
-    'ROTATE_REFRESH_TOKENS': True,
-    'BLACKLIST_AFTER_ROTATION': True,
-
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
     # Algorithm
-    'ALGORITHM': 'HS256',
-    'SIGNING_KEY': SECRET_KEY,
+    "ALGORITHM": "HS256",
+    "SIGNING_KEY": SECRET_KEY,
 }
 
 # For development (use False, for production use True)
-SIMPLE_JWT['AUTH_COOKIE_SECURE'] = not DEBUG
+SIMPLE_JWT["AUTH_COOKIE_SECURE"] = not DEBUG
 
 # CORS configuration
 CORS_ALLOWED_ORIGINS = [
@@ -98,9 +95,9 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 # Session cookie settings (for CSRF)
-SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SECURE = not DEBUG
-CSRF_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_HTTPONLY = False  # CSRF token needs to be read by JS
 ```
@@ -113,56 +110,58 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.conf import settings
 
+
 class CookieTokenObtainPairView(TokenObtainPairView):
     def finalize_response(self, request, response, *args, **kwargs):
         if response.status_code == 200:
-            access_token = response.data.get('access')
-            refresh_token = response.data.get('refresh')
+            access_token = response.data.get("access")
+            refresh_token = response.data.get("refresh")
 
             # Set access token cookie
             response.set_cookie(
-                key=settings.SIMPLE_JWT['AUTH_COOKIE'],
+                key=settings.SIMPLE_JWT["AUTH_COOKIE"],
                 value=access_token,
-                max_age=settings.SIMPLE_JWT['ACCESS_TOKEN_LIFETIME'].total_seconds(),
-                secure=settings.SIMPLE_JWT['AUTH_COOKIE_SECURE'],
-                httponly=settings.SIMPLE_JWT['AUTH_COOKIE_HTTP_ONLY'],
-                samesite=settings.SIMPLE_JWT['AUTH_COOKIE_SAMESITE'],
-                path=settings.SIMPLE_JWT['AUTH_COOKIE_PATH'],
+                max_age=settings.SIMPLE_JWT["ACCESS_TOKEN_LIFETIME"].total_seconds(),
+                secure=settings.SIMPLE_JWT["AUTH_COOKIE_SECURE"],
+                httponly=settings.SIMPLE_JWT["AUTH_COOKIE_HTTP_ONLY"],
+                samesite=settings.SIMPLE_JWT["AUTH_COOKIE_SAMESITE"],
+                path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"],
             )
 
             # Set refresh token cookie
             response.set_cookie(
-                key=settings.SIMPLE_JWT['AUTH_COOKIE_REFRESH'],
+                key=settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH"],
                 value=refresh_token,
-                max_age=settings.SIMPLE_JWT['REFRESH_TOKEN_LIFETIME'].total_seconds(),
-                secure=settings.SIMPLE_JWT['AUTH_COOKIE_SECURE'],
-                httponly=settings.SIMPLE_JWT['AUTH_COOKIE_HTTP_ONLY'],
-                samesite=settings.SIMPLE_JWT['AUTH_COOKIE_SAMESITE'],
-                path=settings.SIMPLE_JWT['AUTH_COOKIE_PATH'],
+                max_age=settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"].total_seconds(),
+                secure=settings.SIMPLE_JWT["AUTH_COOKIE_SECURE"],
+                httponly=settings.SIMPLE_JWT["AUTH_COOKIE_HTTP_ONLY"],
+                samesite=settings.SIMPLE_JWT["AUTH_COOKIE_SAMESITE"],
+                path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"],
             )
 
             # Remove tokens from response body
-            del response.data['access']
-            del response.data['refresh']
+            del response.data["access"]
+            del response.data["refresh"]
 
         return super().finalize_response(request, response, *args, **kwargs)
+
 
 class CookieTokenRefreshView(TokenRefreshView):
     def finalize_response(self, request, response, *args, **kwargs):
         if response.status_code == 200:
-            access_token = response.data.get('access')
+            access_token = response.data.get("access")
 
             response.set_cookie(
-                key=settings.SIMPLE_JWT['AUTH_COOKIE'],
+                key=settings.SIMPLE_JWT["AUTH_COOKIE"],
                 value=access_token,
-                max_age=settings.SIMPLE_JWT['ACCESS_TOKEN_LIFETIME'].total_seconds(),
-                secure=settings.SIMPLE_JWT['AUTH_COOKIE_SECURE'],
-                httponly=settings.SIMPLE_JWT['AUTH_COOKIE_HTTP_ONLY'],
-                samesite=settings.SIMPLE_JWT['AUTH_COOKIE_SAMESITE'],
-                path=settings.SIMPLE_JWT['AUTH_COOKIE_PATH'],
+                max_age=settings.SIMPLE_JWT["ACCESS_TOKEN_LIFETIME"].total_seconds(),
+                secure=settings.SIMPLE_JWT["AUTH_COOKIE_SECURE"],
+                httponly=settings.SIMPLE_JWT["AUTH_COOKIE_HTTP_ONLY"],
+                samesite=settings.SIMPLE_JWT["AUTH_COOKIE_SAMESITE"],
+                path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"],
             )
 
-            del response.data['access']
+            del response.data["access"]
 
         return super().finalize_response(request, response, *args, **kwargs)
 ```
@@ -174,10 +173,11 @@ class CookieTokenRefreshView(TokenRefreshView):
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from django.conf import settings
 
+
 class JWTCookieAuthentication(JWTAuthentication):
     def authenticate(self, request):
         # Try to get token from cookie first
-        raw_token = request.COOKIES.get(settings.SIMPLE_JWT['AUTH_COOKIE'])
+        raw_token = request.COOKIES.get(settings.SIMPLE_JWT["AUTH_COOKIE"])
 
         if raw_token is None:
             # Fall back to header (for API clients)
@@ -192,8 +192,8 @@ class JWTCookieAuthentication(JWTAuthentication):
 ```python
 # learning_community/settings/base.py
 REST_FRAMEWORK = {
-    'DEFAULT_AUTHENTICATION_CLASSES': [
-        'apps.api.authentication.JWTCookieAuthentication',  # Cookie-based JWT
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "apps.api.authentication.JWTCookieAuthentication",  # Cookie-based JWT
     ],
     # ... other settings
 }
@@ -206,8 +206,8 @@ REST_FRAMEWORK = {
 from apps.api.views.auth import CookieTokenObtainPairView, CookieTokenRefreshView
 
 urlpatterns = [
-    path('auth/login/', CookieTokenObtainPairView.as_view(), name='token_obtain_pair'),
-    path('auth/refresh/', CookieTokenRefreshView.as_view(), name='token_refresh'),
+    path("auth/login/", CookieTokenObtainPairView.as_view(), name="token_obtain_pair"),
+    path("auth/refresh/", CookieTokenRefreshView.as_view(), name="token_refresh"),
     # ... other URLs
 ]
 ```
@@ -221,21 +221,19 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.conf import settings
 
+
 class LogoutView(APIView):
     def post(self, request):
-        response = Response(
-            {'detail': 'Successfully logged out'},
-            status=status.HTTP_200_OK
-        )
+        response = Response({"detail": "Successfully logged out"}, status=status.HTTP_200_OK)
 
         # Delete cookies
         response.delete_cookie(
-            key=settings.SIMPLE_JWT['AUTH_COOKIE'],
-            path=settings.SIMPLE_JWT['AUTH_COOKIE_PATH'],
+            key=settings.SIMPLE_JWT["AUTH_COOKIE"],
+            path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"],
         )
         response.delete_cookie(
-            key=settings.SIMPLE_JWT['AUTH_COOKIE_REFRESH'],
-            path=settings.SIMPLE_JWT['AUTH_COOKIE_PATH'],
+            key=settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH"],
+            path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"],
         )
 
         return response
@@ -381,61 +379,74 @@ export const apiClient = {
 ```python
 # tests/test_jwt_cookies.py
 
+
 class JWTCookieAuthTests(TestCase):
     def test_login_sets_httponly_cookies(self):
         """Ensure login sets httpOnly cookies"""
-        response = self.client.post('/api/v1/auth/login/', {
-            'email': 'test@test.com',
-            'password': 'password123',
-        })
+        response = self.client.post(
+            "/api/v1/auth/login/",
+            {
+                "email": "test@test.com",
+                "password": "password123",
+            },
+        )
 
         self.assertEqual(response.status_code, 200)
 
         # Check cookies are set
-        self.assertIn('access_token', response.cookies)
-        self.assertIn('refresh_token', response.cookies)
+        self.assertIn("access_token", response.cookies)
+        self.assertIn("refresh_token", response.cookies)
 
         # Check httpOnly flag
-        access_cookie = response.cookies['access_token']
-        self.assertTrue(access_cookie['httponly'])
+        access_cookie = response.cookies["access_token"]
+        self.assertTrue(access_cookie["httponly"])
 
     def test_tokens_not_in_response_body(self):
         """Ensure tokens are not exposed in response body"""
-        response = self.client.post('/api/v1/auth/login/', {
-            'email': 'test@test.com',
-            'password': 'password123',
-        })
+        response = self.client.post(
+            "/api/v1/auth/login/",
+            {
+                "email": "test@test.com",
+                "password": "password123",
+            },
+        )
 
         data = response.json()
-        self.assertNotIn('access', data)
-        self.assertNotIn('refresh', data)
+        self.assertNotIn("access", data)
+        self.assertNotIn("refresh", data)
 
     def test_authenticated_request_with_cookie(self):
         """Ensure cookie-based authentication works"""
         # Login
-        self.client.post('/api/v1/auth/login/', {
-            'email': 'test@test.com',
-            'password': 'password123',
-        })
+        self.client.post(
+            "/api/v1/auth/login/",
+            {
+                "email": "test@test.com",
+                "password": "password123",
+            },
+        )
 
         # Make authenticated request (cookies sent automatically)
-        response = self.client.get('/api/v1/auth/user/')
+        response = self.client.get("/api/v1/auth/user/")
         self.assertEqual(response.status_code, 200)
 
     def test_logout_deletes_cookies(self):
         """Ensure logout removes cookies"""
         # Login
-        self.client.post('/api/v1/auth/login/', {
-            'email': 'test@test.com',
-            'password': 'password123',
-        })
+        self.client.post(
+            "/api/v1/auth/login/",
+            {
+                "email": "test@test.com",
+                "password": "password123",
+            },
+        )
 
         # Logout
-        response = self.client.post('/api/v1/auth/logout/')
+        response = self.client.post("/api/v1/auth/logout/")
 
         # Cookies should be deleted
-        self.assertEqual(response.cookies['access_token'].value, '')
-        self.assertEqual(response.cookies['refresh_token'].value, '')
+        self.assertEqual(response.cookies["access_token"].value, "")
+        self.assertEqual(response.cookies["refresh_token"].value, "")
 ```
 
 ## Verification

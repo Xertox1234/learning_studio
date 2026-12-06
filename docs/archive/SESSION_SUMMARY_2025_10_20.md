@@ -34,8 +34,8 @@ Successfully completed **6 out of 10 critical P1 todos** with comprehensive test
 ```python
 # BEFORE (vulnerable):
 Post.objects.extra(
-    select={'post_count': 'COUNT(*) FROM posts WHERE user_id = %s'},
-    select_params=[user_id]  # Still vulnerable
+    select={"post_count": "COUNT(*) FROM posts WHERE user_id = %s"},
+    select_params=[user_id],  # Still vulnerable
 )
 
 # AFTER (safe):
@@ -105,11 +105,9 @@ page_topics = all_topics[start:end]  # Pagination AFTER loading
 # AFTER: Database-level pagination with SQL LIMIT/OFFSET
 queryset = queryset.annotate(
     pin_priority=Case(
-        When(type__in=[STICKY, ANNOUNCE], then=1),
-        default=0,
-        output_field=IntegerField()
+        When(type__in=[STICKY, ANNOUNCE], then=1), default=0, output_field=IntegerField()
     )
-).order_by('-pin_priority', '-last_post_on')
+).order_by("-pin_priority", "-last_post_on")
 
 # Only load requested page
 page_topics = queryset[start:end]  # SQL LIMIT/OFFSET
@@ -147,18 +145,14 @@ with transaction.atomic():
     course = Course.objects.select_for_update().get(id=course_id)
 
     enrollment, created = CourseEnrollment.objects.get_or_create(
-        user=request.user,
-        course=course,
-        defaults={'progress_percentage': 0}
+        user=request.user, course=course, defaults={"progress_percentage": 0}
     )
 
     if not created:
         return error  # Already enrolled
 
     # Atomic counter update
-    Course.objects.filter(id=course.id).update(
-        total_enrollments=F('total_enrollments') + 1
-    )
+    Course.objects.filter(id=course.id).update(total_enrollments=F("total_enrollments") + 1)
 ```
 
 **Tests:**
@@ -208,7 +202,7 @@ class User(AbstractUser):
 
 #### Soft Delete Method
 ```python
-def soft_delete(self, reason='user_request'):
+def soft_delete(self, reason="user_request"):
     """GDPR-compliant soft delete with PII anonymization."""
     with transaction.atomic():
         user = User.objects.all_with_deleted().select_for_update().get(pk=self.pk)
@@ -229,16 +223,16 @@ def soft_delete(self, reason='user_request'):
 ```python
 def anonymize_personal_data(self):
     """Anonymize user data for GDPR compliance."""
-    self.email = f'deleted_user_{self.pk}@deleted.local'
-    self.first_name = '[Deleted'
-    self.last_name = 'User]'
-    self.bio = ''
-    self.location = ''
-    self.website = ''
-    self.github_username = ''
-    self.linkedin_url = ''
-    self.preferred_programming_languages = ''
-    self.learning_goals = ''
+    self.email = f"deleted_user_{self.pk}@deleted.local"
+    self.first_name = "[Deleted"
+    self.last_name = "User]"
+    self.bio = ""
+    self.location = ""
+    self.website = ""
+    self.github_username = ""
+    self.linkedin_url = ""
+    self.preferred_programming_languages = ""
+    self.learning_goals = ""
 
     if self.avatar:
         self.avatar.delete(save=False)
@@ -253,9 +247,9 @@ def anonymize_personal_data(self):
 ```python
 class Meta:
     indexes = [
-        models.Index(fields=['is_deleted'], name='user_is_deleted_idx'),
-        models.Index(fields=['is_deleted', 'deleted_at'], name='user_deleted_at_idx'),
-        models.Index(fields=['is_deleted', 'is_active'], name='user_active_idx'),
+        models.Index(fields=["is_deleted"], name="user_is_deleted_idx"),
+        models.Index(fields=["is_deleted", "deleted_at"], name="user_deleted_at_idx"),
+        models.Index(fields=["is_deleted", "is_active"], name="user_active_idx"),
     ]
 ```
 

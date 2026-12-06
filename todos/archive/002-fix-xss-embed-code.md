@@ -66,30 +66,40 @@ import bleach
 from bleach.css_sanitizer import CSSSanitizer
 
 ALLOWED_TAGS = [
-    'iframe', 'video', 'audio', 'img', 'a',
-    'p', 'br', 'strong', 'em', 'u', 'blockquote'
+    "iframe",
+    "video",
+    "audio",
+    "img",
+    "a",
+    "p",
+    "br",
+    "strong",
+    "em",
+    "u",
+    "blockquote",
 ]
 
 ALLOWED_ATTRIBUTES = {
-    'iframe': ['src', 'width', 'height', 'frameborder', 'allowfullscreen'],
-    'video': ['src', 'width', 'height', 'controls', 'poster'],
-    'audio': ['src', 'controls'],
-    'img': ['src', 'alt', 'width', 'height'],
-    'a': ['href', 'title'],
+    "iframe": ["src", "width", "height", "frameborder", "allowfullscreen"],
+    "video": ["src", "width", "height", "controls", "poster"],
+    "audio": ["src", "controls"],
+    "img": ["src", "alt", "width", "height"],
+    "a": ["href", "title"],
 }
 
-ALLOWED_PROTOCOLS = ['http', 'https']
+ALLOWED_PROTOCOLS = ["http", "https"]
 
 # Whitelist for trusted embed domains
 ALLOWED_IFRAME_DOMAINS = [
-    'youtube.com',
-    'www.youtube.com',
-    'player.vimeo.com',
-    'codepen.io',
-    'replit.com',
+    "youtube.com",
+    "www.youtube.com",
+    "player.vimeo.com",
+    "codepen.io",
+    "replit.com",
 ]
 
-css_sanitizer = CSSSanitizer(allowed_css_properties=['width', 'height'])
+css_sanitizer = CSSSanitizer(allowed_css_properties=["width", "height"])
+
 
 def sanitize_embed_code(html):
     """Sanitize user-supplied embed code"""
@@ -106,10 +116,11 @@ def sanitize_embed_code(html):
 
     # Second pass: validate iframe domains
     from bs4 import BeautifulSoup
-    soup = BeautifulSoup(clean_html, 'html.parser')
 
-    for iframe in soup.find_all('iframe'):
-        src = iframe.get('src', '')
+    soup = BeautifulSoup(clean_html, "html.parser")
+
+    for iframe in soup.find_all("iframe"):
+        src = iframe.get("src", "")
         domain = urlparse(src).netloc
 
         if domain not in ALLOWED_IFRAME_DOMAINS:
@@ -127,11 +138,12 @@ from apps.forum_integration.utils.sanitization import sanitize_embed_code
 
 register = template.Library()
 
-@register.filter(name='safe_embed')
+
+@register.filter(name="safe_embed")
 def safe_embed(value):
     """Sanitize and render embed code safely"""
     if not value:
-        return ''
+        return ""
     return sanitize_embed_code(value)
 ```
 
@@ -164,7 +176,7 @@ CSP_FRAME_SRC = (
 )
 
 MIDDLEWARE = [
-    'csp.middleware.CSPMiddleware',  # Add django-csp
+    "csp.middleware.CSPMiddleware",  # Add django-csp
     # ... other middleware
 ]
 ```
@@ -187,17 +199,17 @@ For each occurrence, evaluate:
 # apps/forum_integration/models.py
 from apps.forum_integration.utils.sanitization import sanitize_embed_code
 
+
 class EmbedBlock(blocks.StructBlock):
     embed_code = blocks.TextBlock(
-        required=True,
-        help_text="Paste embed code from YouTube, Vimeo, etc."
+        required=True, help_text="Paste embed code from YouTube, Vimeo, etc."
     )
 
     def clean(self, value):
         value = super().clean(value)
         # Sanitize on save
-        if 'embed_code' in value:
-            value['embed_code'] = sanitize_embed_code(value['embed_code'])
+        if "embed_code" in value:
+            value["embed_code"] = sanitize_embed_code(value["embed_code"])
         return value
 ```
 
@@ -207,37 +219,38 @@ class EmbedBlock(blocks.StructBlock):
 # tests/test_embed_sanitization.py
 from apps.forum_integration.utils.sanitization import sanitize_embed_code
 
+
 class EmbedSanitizationTests(TestCase):
     def test_blocks_script_tags(self):
         """Ensure script tags are stripped"""
         malicious = '<script>alert("XSS")</script>'
         result = sanitize_embed_code(malicious)
-        self.assertNotIn('<script>', result)
-        self.assertNotIn('alert', result)
+        self.assertNotIn("<script>", result)
+        self.assertNotIn("alert", result)
 
     def test_blocks_event_handlers(self):
         """Ensure event handlers are stripped"""
         malicious = '<img src="x" onerror="alert(1)">'
         result = sanitize_embed_code(malicious)
-        self.assertNotIn('onerror', result)
+        self.assertNotIn("onerror", result)
 
     def test_allows_youtube_iframe(self):
         """Ensure YouTube embeds are allowed"""
         youtube = '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>'
         result = sanitize_embed_code(youtube)
-        self.assertIn('youtube.com', result)
+        self.assertIn("youtube.com", result)
 
     def test_blocks_untrusted_iframe(self):
         """Ensure untrusted iframes are blocked"""
         untrusted = '<iframe src="https://evil.com/malware"></iframe>'
         result = sanitize_embed_code(untrusted)
-        self.assertNotIn('evil.com', result)
+        self.assertNotIn("evil.com", result)
 
     def test_blocks_javascript_protocol(self):
         """Ensure javascript: protocol is blocked"""
         malicious = '<a href="javascript:alert(1)">Click</a>'
         result = sanitize_embed_code(malicious)
-        self.assertNotIn('javascript:', result)
+        self.assertNotIn("javascript:", result)
 ```
 
 ## Verification

@@ -19,8 +19,8 @@ from rest_framework.test import APIClient
 
 User = get_user_model()
 
-EXECUTOR = 'apps.api.services.code_execution_service.get_code_executor'
-EXECUTE_URL_NAMES = ('api:execute-code', 'api:code-execution')
+EXECUTOR = "apps.api.services.code_execution_service.get_code_executor"
+EXECUTE_URL_NAMES = ("api:execute-code", "api:code-execution")
 REFUSED = status.HTTP_429_TOO_MANY_REQUESTS
 
 
@@ -29,12 +29,12 @@ def fake_executor() -> MagicMock:
     # spec limits the mock to the one method the service calls: a bare
     # MagicMock would hand back another mock for any other name, and the
     # JSON renderer never finishes serialising one.
-    executor = MagicMock(spec=['execute_code'])
+    executor = MagicMock(spec=["execute_code"])
     executor.execute_code.return_value = {
-        'success': True,
-        'stdout': 'ok\n',
-        'stderr': '',
-        'execution_time': 0.01,
+        "success": True,
+        "stdout": "ok\n",
+        "stderr": "",
+        "execution_time": 0.01,
     }
     return executor
 
@@ -46,9 +46,9 @@ def frozen_ratelimit_clock() -> Any:
     boundary would be counted separately. Only the `time` name inside
     django_ratelimit.core is replaced; the rest of the process keeps real time.
     """
-    clock = MagicMock(spec=['time'])
+    clock = MagicMock(spec=["time"])
     clock.time.return_value = 1_800_000_000.0
-    return patch('django_ratelimit.core.time', clock)
+    return patch("django_ratelimit.core.time", clock)
 
 
 @override_settings(RATELIMIT_ENABLE=True)
@@ -64,88 +64,86 @@ class CodeExecutionEndpointTests(TestCase):
         self.get_executor = patcher.start()
         self.addCleanup(patcher.stop)
         self.user = User.objects.create_user(
-            username='runner', email='runner@example.com', password='testpass123'
+            username="runner", email="runner@example.com", password="testpass123"
         )
         self.client: APIClient = APIClient()
         self.client.force_authenticate(user=self.user)
 
     def post(self, url_name: str, code: Any) -> Any:
-        return self.client.post(reverse(url_name), {'code': code}, format='json')
+        return self.client.post(reverse(url_name), {"code": code}, format="json")
 
     def test_anonymous_request_is_refused_and_runs_nothing(self) -> None:
         for url_name in EXECUTE_URL_NAMES:
             with self.subTest(url_name=url_name):
-                response = APIClient().post(
-                    reverse(url_name), {'code': 'print(1)'}, format='json'
-                )
+                response = APIClient().post(reverse(url_name), {"code": "print(1)"}, format="json")
                 self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
         self.get_executor.assert_not_called()
 
     def test_logged_in_request_runs_the_code(self) -> None:
         for url_name in EXECUTE_URL_NAMES:
             with self.subTest(url_name=url_name):
-                response = self.post(url_name, 'print(1)')
+                response = self.post(url_name, "print(1)")
                 self.assertEqual(response.status_code, status.HTTP_200_OK)
-                self.assertTrue(response.data['success'])
+                self.assertTrue(response.data["success"])
 
     def test_empty_code_is_rejected(self) -> None:
         for url_name in EXECUTE_URL_NAMES:
             with self.subTest(url_name=url_name):
-                response = self.post(url_name, '')
+                response = self.post(url_name, "")
                 self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.get_executor.assert_not_called()
 
     def test_executor_reporting_a_system_error_is_a_503(self) -> None:
         # The executor reports an outage as a result, not an exception.
         self.get_executor.return_value.execute_code.return_value = {
-            'success': False,
-            'error': 'Unexpected error: daemon socket refused',
-            'error_type': 'system',
+            "success": False,
+            "error": "Unexpected error: daemon socket refused",
+            "error_type": "system",
         }
         for url_name in EXECUTE_URL_NAMES:
             with self.subTest(url_name=url_name):
-                response = self.post(url_name, 'print(1)')
+                response = self.post(url_name, "print(1)")
                 self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
-                self.assertNotIn('daemon socket', response.content.decode())
+                self.assertNotIn("daemon socket", response.content.decode())
 
     def test_executor_that_raises_is_a_503(self) -> None:
         self.get_executor.return_value.execute_code.side_effect = RuntimeError(
-            'daemon socket refused'
+            "daemon socket refused"
         )
         for url_name in EXECUTE_URL_NAMES:
             with self.subTest(url_name=url_name):
-                response = self.post(url_name, 'print(1)')
+                response = self.post(url_name, "print(1)")
                 self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
-                self.assertNotIn('daemon socket', response.content.decode())
+                self.assertNotIn("daemon socket", response.content.decode())
 
     def test_code_with_a_nul_reaches_no_executor(self) -> None:
         # One endpoint's serializer refuses it (400); the other reports a
         # failed run. Neither is an outage.
         for url_name in EXECUTE_URL_NAMES:
             with self.subTest(url_name=url_name):
-                response = self.post(url_name, 'print(1)\x00')
+                response = self.post(url_name, "print(1)\x00")
                 self.assertIn(
                     response.status_code,
                     (status.HTTP_200_OK, status.HTTP_400_BAD_REQUEST),
                 )
-                self.assertNotEqual(response.json().get('success'), True)
+                self.assertNotEqual(response.json().get("success"), True)
         self.get_executor.assert_not_called()
 
     def test_a_run_that_fails_on_its_own_is_not_an_outage(self) -> None:
         self.get_executor.return_value.execute_code.return_value = {
-            'success': False,
-            'error': 'Time limit exceeded',
-            'error_type': 'timeout',
-            'stdout': '',
-            'stderr': '',
+            "success": False,
+            "error": "Time limit exceeded",
+            "error_type": "timeout",
+            "stdout": "",
+            "stderr": "",
         }
         for url_name in EXECUTE_URL_NAMES:
             with self.subTest(url_name=url_name):
-                response = self.post(url_name, 'while True: pass')
+                response = self.post(url_name, "while True: pass")
                 self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_code_that_is_not_a_string_is_rejected(self) -> None:
-        response = self.post('api:execute-code', ['print(1)'])
+        response = self.post("api:execute-code", ["print(1)"])
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.get_executor.assert_not_called()
 
@@ -153,15 +151,15 @@ class CodeExecutionEndpointTests(TestCase):
         urls = [reverse(name) for name in EXECUTE_URL_NAMES]
         for url in urls:
             with self.subTest(url=url):
-                response = self.client.post(url, ['print(1)'], format='json')
+                response = self.client.post(url, ["print(1)"], format="json")
                 self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.get_executor.assert_not_called()
 
     def test_a_language_other_than_python_is_rejected(self) -> None:
         response = self.client.post(
-            reverse('api:execute-code'),
-            {'code': 'console.log(1)', 'language': 'javascript'},
-            format='json',
+            reverse("api:execute-code"),
+            {"code": "console.log(1)", "language": "javascript"},
+            format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.get_executor.assert_not_called()
@@ -170,21 +168,21 @@ class CodeExecutionEndpointTests(TestCase):
         from apps.api.serializers import CodeExecutionRequestSerializer
 
         serializer = CodeExecutionRequestSerializer(
-            data={'code': 'console.log(1)', 'language': 'javascript'}
+            data={"code": "console.log(1)", "language": "javascript"}
         )
         self.assertFalse(serializer.is_valid())
-        self.assertIn('language', serializer.errors)
+        self.assertIn("language", serializer.errors)
 
     def test_code_at_the_length_limit_runs(self) -> None:
         for url_name in EXECUTE_URL_NAMES:
             with self.subTest(url_name=url_name):
-                response = self.post(url_name, 'x' * 10000)
+                response = self.post(url_name, "x" * 10000)
                 self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_code_over_the_length_limit_is_rejected(self) -> None:
         for url_name in EXECUTE_URL_NAMES:
             with self.subTest(url_name=url_name):
-                response = self.post(url_name, 'x' * 10001)
+                response = self.post(url_name, "x" * 10001)
                 self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.get_executor.assert_not_called()
 
@@ -196,29 +194,27 @@ class CodeExecutionEndpointTests(TestCase):
                 with frozen_ratelimit_clock():
                     for _ in range(10):
                         self.assertEqual(
-                            self.post(url_name, 'print(1)').status_code,
+                            self.post(url_name, "print(1)").status_code,
                             status.HTTP_200_OK,
                         )
-                    response = self.post(url_name, 'print(1)')
+                    response = self.post(url_name, "print(1)")
                 self.assertEqual(response.status_code, REFUSED)
                 self.assertEqual(self.get_executor.call_count, 10)
 
     def test_rate_limit_is_counted_per_user(self) -> None:
         other = User.objects.create_user(
-            username='other', email='other@example.com', password='testpass123'
+            username="other", email="other@example.com", password="testpass123"
         )
         client = APIClient()
         client.force_authenticate(user=other)
         with frozen_ratelimit_clock():
             for _ in range(10):
                 self.assertEqual(
-                    self.post('api:execute-code', 'print(1)').status_code,
+                    self.post("api:execute-code", "print(1)").status_code,
                     status.HTTP_200_OK,
                 )
-            self.assertEqual(self.post('api:execute-code', 'print(1)').status_code, REFUSED)
-            response = client.post(
-                reverse('api:execute-code'), {'code': 'print(1)'}, format='json'
-            )
+            self.assertEqual(self.post("api:execute-code", "print(1)").status_code, REFUSED)
+            response = client.post(reverse("api:execute-code"), {"code": "print(1)"}, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
 
@@ -229,28 +225,34 @@ class AIAssistanceRequestTests(TestCase):
         from apps.api.serializers import AIAssistanceRequestSerializer
 
         for assistance_type in (
-            'code_explanation', 'error_help', 'hint_generation', 'code_review',
-            'exercise_generation', 'contextual_chat', 'real_world_examples',
-            'debugging_guidance', 'struggle_analysis',
+            "code_explanation",
+            "error_help",
+            "hint_generation",
+            "code_review",
+            "exercise_generation",
+            "contextual_chat",
+            "real_world_examples",
+            "debugging_guidance",
+            "struggle_analysis",
         ):
             with self.subTest(assistance_type=assistance_type):
                 serializer = AIAssistanceRequestSerializer(
-                    data={'assistance_type': assistance_type, 'content': 'What is a list?'}
+                    data={"assistance_type": assistance_type, "content": "What is a list?"}
                 )
                 self.assertTrue(serializer.is_valid(), serializer.errors)
 
     def test_context_that_is_json_but_not_an_object_is_not_a_500(self) -> None:
         user = User.objects.create_user(
-            username='asker', email='asker@example.com', password='testpass123'
+            username="asker", email="asker@example.com", password="testpass123"
         )
         client = APIClient()
         client.force_authenticate(user=user)
-        with patch('apps.api.views.code_execution.learning_ai') as ai:
-            ai.contextual_chat_response.return_value = 'A list holds items in order.'
+        with patch("apps.api.views.code_execution.learning_ai") as ai:
+            ai.contextual_chat_response.return_value = "A list holds items in order."
             response = client.post(
-                reverse('api:ai-assistance'),
-                {'assistance_type': 'contextual_chat', 'content': 'hi', 'context': '[1]'},
-                format='json',
+                reverse("api:ai-assistance"),
+                {"assistance_type": "contextual_chat", "content": "hi", "context": "[1]"},
+                format="json",
             )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
@@ -258,19 +260,19 @@ class AIAssistanceRequestTests(TestCase):
         from apps.learning.services import AI_UNAVAILABLE
 
         user = User.objects.create_user(
-            username='asker2', email='asker2@example.com', password='testpass123'
+            username="asker2", email="asker2@example.com", password="testpass123"
         )
         client = APIClient()
         client.force_authenticate(user=user)
-        with patch('apps.api.views.code_execution.learning_ai') as ai:
+        with patch("apps.api.views.code_execution.learning_ai") as ai:
             ai.contextual_chat_response.return_value = AI_UNAVAILABLE
             response = client.post(
-                reverse('api:ai-assistance'),
-                {'assistance_type': 'contextual_chat', 'content': 'hi'},
-                format='json',
+                reverse("api:ai-assistance"),
+                {"assistance_type": "contextual_chat", "content": "hi"},
+                format="json",
             )
         self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
-        self.assertFalse(response.data['success'])
+        self.assertFalse(response.data["success"])
 
 
 class RatelimitedOutsideDrfTests(TestCase):
@@ -282,9 +284,9 @@ class RatelimitedOutsideDrfTests(TestCase):
         from django_ratelimit.middleware import RatelimitMiddleware
 
         middleware = RatelimitMiddleware(lambda request: None)
-        response = middleware.process_exception(RequestFactory().post('/'), Ratelimited())
+        response = middleware.process_exception(RequestFactory().post("/"), Ratelimited())
         self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
-        self.assertIn(b'Rate limit exceeded', response.content)
+        self.assertIn(b"Rate limit exceeded", response.content)
 
 
 @override_settings(RATELIMIT_ENABLE=True)
@@ -298,7 +300,7 @@ class CodeExecutionCsrfTests(TestCase):
         self.get_executor = patcher.start()
         self.addCleanup(patcher.stop)
         self.user = User.objects.create_user(
-            username='runner', email='runner@example.com', password='testpass123'
+            username="runner", email="runner@example.com", password="testpass123"
         )
         self.client: APIClient = APIClient(enforce_csrf_checks=True)
 
@@ -306,33 +308,29 @@ class CodeExecutionCsrfTests(TestCase):
         self.client.force_login(self.user)
         for url_name in EXECUTE_URL_NAMES:
             with self.subTest(url_name=url_name):
-                response = self.client.post(
-                    reverse(url_name), {'code': 'print(1)'}, format='json'
-                )
+                response = self.client.post(reverse(url_name), {"code": "print(1)"}, format="json")
                 self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-                self.assertIn('CSRF', str(response.data.get('detail', '')))
+                self.assertIn("CSRF", str(response.data.get("detail", "")))
         self.get_executor.assert_not_called()
 
     def log_in_by_jwt_cookie(self) -> str:
         """Log in through the API; returns the CSRF token the response issued."""
         response = self.client.post(
-            reverse('api:auth-login'),
-            {'email': 'runner@example.com', 'password': 'testpass123'},
-            format='json',
+            reverse("api:auth-login"),
+            {"email": "runner@example.com", "password": "testpass123"},
+            format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.content)
-        self.assertIn('access_token', self.client.cookies)
-        return self.client.cookies['csrftoken'].value
+        self.assertIn("access_token", self.client.cookies)
+        return self.client.cookies["csrftoken"].value
 
     def test_jwt_cookie_login_without_csrf_token_is_refused(self) -> None:
         self.log_in_by_jwt_cookie()
         for url_name in EXECUTE_URL_NAMES:
             with self.subTest(url_name=url_name):
-                response = self.client.post(
-                    reverse(url_name), {'code': 'print(1)'}, format='json'
-                )
+                response = self.client.post(reverse(url_name), {"code": "print(1)"}, format="json")
                 self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-                self.assertIn('CSRF', str(response.data.get('detail', '')))
+                self.assertIn("CSRF", str(response.data.get("detail", "")))
         self.get_executor.assert_not_called()
 
     def test_jwt_cookie_login_with_csrf_token_runs_the_code(self) -> None:
@@ -340,14 +338,16 @@ class CodeExecutionCsrfTests(TestCase):
         for url_name in EXECUTE_URL_NAMES:
             with self.subTest(url_name=url_name):
                 response = self.client.post(
-                    reverse(url_name), {'code': 'print(1)'}, format='json',
+                    reverse(url_name),
+                    {"code": "print(1)"},
+                    format="json",
                     HTTP_X_CSRFTOKEN=token,
                 )
                 self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_jwt_cookie_login_can_still_read_without_a_token(self) -> None:
         self.log_in_by_jwt_cookie()
-        response = self.client.get(reverse('api:docker-status'))
+        response = self.client.get(reverse("api:docker-status"))
         self.assertNotEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_authorization_header_needs_no_csrf_token(self) -> None:
@@ -355,37 +355,37 @@ class CodeExecutionCsrfTests(TestCase):
         # nothing for a CSRF token to protect.
         from rest_framework_simplejwt.tokens import AccessToken
 
-        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {AccessToken.for_user(self.user)}')
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {AccessToken.for_user(self.user)}")
         response = self.client.post(
-            reverse('api:execute-code'), {'code': 'print(1)'}, format='json'
+            reverse("api:execute-code"), {"code": "print(1)"}, format="json"
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_refresh_without_csrf_token_is_refused(self) -> None:
         self.log_in_by_jwt_cookie()
-        response = self.client.post(reverse('api:auth-refresh'), {}, format='json')
+        response = self.client.post(reverse("api:auth-refresh"), {}, format="json")
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_refresh_with_csrf_token_issues_a_new_access_cookie(self) -> None:
         token = self.log_in_by_jwt_cookie()
         response = self.client.post(
-            reverse('api:auth-refresh'), {}, format='json', HTTP_X_CSRFTOKEN=token
+            reverse("api:auth-refresh"), {}, format="json", HTTP_X_CSRFTOKEN=token
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn('access_token', response.cookies)
+        self.assertIn("access_token", response.cookies)
 
     def test_refresh_for_a_deleted_user_is_a_401_not_a_500(self) -> None:
         token = self.log_in_by_jwt_cookie()
         self.user.delete()
         response = self.client.post(
-            reverse('api:auth-refresh'), {}, format='json', HTTP_X_CSRFTOKEN=token
+            reverse("api:auth-refresh"), {}, format="json", HTTP_X_CSRFTOKEN=token
         )
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-        for name in ('access_token', 'refresh_token'):
-            self.assertEqual(response.cookies[name].value, '')
+        for name in ("access_token", "refresh_token"):
+            self.assertEqual(response.cookies[name].value, "")
 
     def test_api_response_issues_the_csrf_cookie_to_a_signed_out_visitor(self) -> None:
         client = APIClient()
-        self.assertIn('csrftoken', client.get(reverse('api:docker-status')).cookies)
+        self.assertIn("csrftoken", client.get(reverse("api:docker-status")).cookies)
         # Not re-sent once the client holds it.
-        self.assertNotIn('csrftoken', client.get(reverse('api:docker-status')).cookies)
+        self.assertNotIn("csrftoken", client.get(reverse("api:docker-status")).cookies)

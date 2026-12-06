@@ -61,12 +61,13 @@ class PostCursorPagination(CursorPagination):
     Cursor-based pagination for forum posts.
     More efficient than offset pagination for large datasets.
     """
+
     page_size = 20
-    ordering = 'created_at'  # Important: must be indexed!
-    cursor_query_param = 'cursor'
+    ordering = "created_at"  # Important: must be indexed!
+    cursor_query_param = "cursor"
 
 
-@api_view(['GET'])
+@api_view(["GET"])
 def topic_posts(request, topic_id):
     """
     Get paginated posts for a topic using cursor pagination.
@@ -74,20 +75,15 @@ def topic_posts(request, topic_id):
     try:
         topic = Topic.objects.get(id=topic_id)
     except Topic.DoesNotExist:
-        return Response(
-            {'error': 'Topic not found'},
-            status=404
-        )
+        return Response({"error": "Topic not found"}, status=404)
 
     # Optimize query with prefetch
-    posts = Post.objects.filter(
-        topic=topic
-    ).select_related(
-        'author',
-        'author__profile'
-    ).prefetch_related(
-        'reactions'
-    ).order_by('created_at')
+    posts = (
+        Post.objects.filter(topic=topic)
+        .select_related("author", "author__profile")
+        .prefetch_related("reactions")
+        .order_by("created_at")
+    )
 
     # Apply cursor pagination
     paginator = PostCursorPagination()
@@ -96,20 +92,24 @@ def topic_posts(request, topic_id):
     # Serialize
     posts_data = []
     for post in paginated_posts:
-        posts_data.append({
-            'id': post.id,
-            'content': post.content,
-            'author': {
-                'id': post.author.id,
-                'username': post.author.username,
-                'avatar': post.author.profile.avatar.url if post.author.profile.avatar else None,
-                'trust_level': post.author.profile.trust_level,
-            },
-            'created_at': post.created_at,
-            'updated_at': post.updated_at,
-            'is_edited': post.updated_at > post.created_at,
-            'reaction_count': post.reactions.count(),
-        })
+        posts_data.append(
+            {
+                "id": post.id,
+                "content": post.content,
+                "author": {
+                    "id": post.author.id,
+                    "username": post.author.username,
+                    "avatar": post.author.profile.avatar.url
+                    if post.author.profile.avatar
+                    else None,
+                    "trust_level": post.author.profile.trust_level,
+                },
+                "created_at": post.created_at,
+                "updated_at": post.updated_at,
+                "is_edited": post.updated_at > post.created_at,
+                "reaction_count": post.reactions.count(),
+            }
+        )
 
     # Return paginated response
     return paginator.get_paginated_response(posts_data)
@@ -356,6 +356,7 @@ export default ReplyForm
 ```python
 # apps/forum_integration/models.py
 
+
 class Post(models.Model):
     topic = models.ForeignKey(Topic, on_delete=models.CASCADE)
     author = models.ForeignKey(User, on_delete=models.CASCADE)
@@ -366,12 +367,9 @@ class Post(models.Model):
     class Meta:
         indexes = [
             # Critical for cursor pagination performance
-            models.Index(
-                fields=['topic', 'created_at'],
-                name='post_topic_created_idx'
-            ),
+            models.Index(fields=["topic", "created_at"], name="post_topic_created_idx"),
         ]
-        ordering = ['created_at']
+        ordering = ["created_at"]
 ```
 
 ```bash

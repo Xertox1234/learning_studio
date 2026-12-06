@@ -65,67 +65,67 @@ In `learning_community/settings/base.py`:
 
 ```python
 # Add to THIRD_PARTY_APPS
-'mptt',
-'haystack',
-'widget_tweaks',
+("mptt",)
+("haystack",)
+("widget_tweaks",)
 
 # Django-machina apps
-'machina',
-'machina.apps.forum',
-'machina.apps.forum_conversation',
-'machina.apps.forum_conversation.forum_attachments',
-'machina.apps.forum_conversation.forum_polls',
-'machina.apps.forum_feeds',
-'machina.apps.forum_member',
-'machina.apps.forum_moderation',
-'machina.apps.forum_permission',
-'machina.apps.forum_search',
-'machina.apps.forum_tracking',
+("machina",)
+("machina.apps.forum",)
+("machina.apps.forum_conversation",)
+("machina.apps.forum_conversation.forum_attachments",)
+("machina.apps.forum_conversation.forum_polls",)
+("machina.apps.forum_feeds",)
+("machina.apps.forum_member",)
+("machina.apps.forum_moderation",)
+("machina.apps.forum_permission",)
+("machina.apps.forum_search",)
+("machina.apps.forum_tracking",)
 
 # Add to LOCAL_APPS
-'apps.forum_integration',
+("apps.forum_integration",)
 
 # Template configuration
 from machina import MACHINA_MAIN_TEMPLATE_DIR
 
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [
-            BASE_DIR / 'templates',  # Your custom templates FIRST
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [
+            BASE_DIR / "templates",  # Your custom templates FIRST
             MACHINA_MAIN_TEMPLATE_DIR,  # Machina templates as fallback
         ],
         # ... rest of template config
-        'OPTIONS': {
-            'context_processors': [
+        "OPTIONS": {
+            "context_processors": [
                 # ... existing processors
-                'machina.core.context_processors.metadata',
+                "machina.core.context_processors.metadata",
             ],
         },
     },
 ]
 
 # Machina configuration
-MACHINA_BASE_TEMPLATE_NAME = 'machina/board_base.html'
-MACHINA_FORUM_NAME = 'Python Learning Studio Forum'
+MACHINA_BASE_TEMPLATE_NAME = "machina/board_base.html"
+MACHINA_FORUM_NAME = "Python Learning Studio Forum"
 
 MACHINA_DEFAULT_AUTHENTICATED_USER_FORUM_PERMISSIONS = [
-    'can_see_forum',
-    'can_read_forum',
-    'can_start_new_topics',
-    'can_reply_to_topics',
-    'can_edit_own_posts',
-    'can_post_without_approval',
-    'can_create_polls',
-    'can_vote_in_polls',
-    'can_download_file',
+    "can_see_forum",
+    "can_read_forum",
+    "can_start_new_topics",
+    "can_reply_to_topics",
+    "can_edit_own_posts",
+    "can_post_without_approval",
+    "can_create_polls",
+    "can_vote_in_polls",
+    "can_download_file",
 ]
 
 # Search configuration
 HAYSTACK_CONNECTIONS = {
-    'default': {
-        'ENGINE': 'haystack.backends.whoosh_backend.WhooshEngine',
-        'PATH': BASE_DIR / 'whoosh_index',
+    "default": {
+        "ENGINE": "haystack.backends.whoosh_backend.WhooshEngine",
+        "PATH": BASE_DIR / "whoosh_index",
     },
 }
 ```
@@ -137,10 +137,8 @@ In `learning_community/urls.py`:
 ```python
 urlpatterns = [
     # ... existing patterns
-    
     # Forum (Django-machina)
-    path('forum/', include('machina.urls')),
-    
+    path("forum/", include("machina.urls")),
     # ... rest of patterns
 ]
 ```

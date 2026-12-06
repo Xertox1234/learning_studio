@@ -163,7 +163,8 @@ mv malware.sh avatar.jpg
 libmagic reads the **file content** (magic bytes) to determine the real type:
 ```python
 import magic
-magic.from_file('avatar.jpg', mime=True)
+
+magic.from_file("avatar.jpg", mime=True)
 # Returns: 'text/x-shellscript' (not image/jpeg!)
 ```
 

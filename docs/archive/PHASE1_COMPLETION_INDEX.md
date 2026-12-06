@@ -230,18 +230,14 @@ with transaction.atomic():
 
     # Atomic check-and-create
     related, created = RelatedModel.objects.get_or_create(
-        obj=obj,
-        user=user,
-        defaults={'field': 'value'}
+        obj=obj, user=user, defaults={"field": "value"}
     )
 
     if not created:
         return error
 
     # Atomic counter update
-    Model.objects.filter(pk=obj.pk).update(
-        counter=F('counter') + 1
-    )
+    Model.objects.filter(pk=obj.pk).update(counter=F("counter") + 1)
 ```
 
 ### Database-Level Pagination
@@ -252,12 +248,8 @@ page_items = all_items[start:end]
 
 # ✅ GOOD - Database LIMIT/OFFSET
 queryset = queryset.annotate(
-    priority=Case(
-        When(condition=True, then=1),
-        default=0,
-        output_field=IntegerField()
-    )
-).order_by('-priority', '-created_at')
+    priority=Case(When(condition=True, then=1), default=0, output_field=IntegerField())
+).order_by("-priority", "-created_at")
 
 total_count = queryset.count()  # Single COUNT query
 page_items = queryset[start:end]  # SQL LIMIT/OFFSET
@@ -272,13 +264,14 @@ class CustomManager(DjangoManager):
     def all_with_deleted(self):
         return super().get_queryset()
 
+
 class Model(models.Model):
     is_deleted = models.BooleanField(default=False, db_index=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
 
     objects = CustomManager()
 
-    def soft_delete(self, reason='user_request'):
+    def soft_delete(self, reason="user_request"):
         with transaction.atomic():
             obj = Model.objects.all_with_deleted().select_for_update().get(pk=self.pk)
             if obj.is_deleted:
@@ -299,17 +292,18 @@ class Model(models.Model):
 import tracemalloc
 from django.test import TestCase
 
+
 class PaginationPerformanceTest(TestCase):
     def test_memory_efficient_pagination(self):
         # Create test data
         for i in range(1000):
-            Topic.objects.create(subject=f'Topic {i}')
+            Topic.objects.create(subject=f"Topic {i}")
 
         # Start memory tracking
         tracemalloc.start()
 
         # Execute pagination
-        response = self.client.get('/api/v1/forums/test/topics/?page=1')
+        response = self.client.get("/api/v1/forums/test/topics/?page=1")
 
         # Get memory usage
         current, peak = tracemalloc.get_traced_memory()
@@ -324,16 +318,17 @@ class PaginationPerformanceTest(TestCase):
 import threading
 from django.test import TransactionTestCase
 
+
 class ConcurrencyTest(TransactionTestCase):
     def test_concurrent_enrollment_no_duplicates(self):
-        course = Course.objects.create(title='Test')
-        user = User.objects.create(username='test')
+        course = Course.objects.create(title="Test")
+        user = User.objects.create(username="test")
 
         errors = []
 
         def enroll():
             try:
-                self.client.post(f'/enroll/{course.id}/')
+                self.client.post(f"/enroll/{course.id}/")
             except Exception as e:
                 errors.append(str(e))
 
@@ -353,16 +348,17 @@ class ConcurrencyTest(TransactionTestCase):
 from django.test.utils import CaptureQueriesContext
 from django.db import connection
 
+
 class QueryOptimizationTest(TestCase):
     def test_uses_database_limit_offset(self):
         with CaptureQueriesContext(connection) as ctx:
-            response = self.client.get('/api/v1/topics/?page=2')
+            response = self.client.get("/api/v1/topics/?page=2")
 
         # Find pagination query
-        pagination_query = [q for q in ctx.captured_queries if 'LIMIT' in q['sql']]
+        pagination_query = [q for q in ctx.captured_queries if "LIMIT" in q["sql"]]
 
         self.assertTrue(len(pagination_query) > 0, "No LIMIT query found")
-        self.assertIn('OFFSET', pagination_query[0]['sql'], "No OFFSET in query")
+        self.assertIn("OFFSET", pagination_query[0]["sql"], "No OFFSET in query")
 ```
 
 ---

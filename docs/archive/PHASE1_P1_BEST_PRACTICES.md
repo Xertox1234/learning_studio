@@ -40,7 +40,8 @@ Course.objects.get(id=course_id)
 
 # Annotations are safe
 from django.db.models.functions import TruncDate
-queryset.annotate(date=TruncDate('created_at'))
+
+queryset.annotate(date=TruncDate("created_at"))
 ```
 
 **✅ SAFE - Raw SQL with Parameters**
@@ -53,16 +54,15 @@ with connection.cursor() as cursor:
 
 # CORRECT: Using RawSQL with parameters
 from django.db.models.expressions import RawSQL
-queryset.annotate(
-    custom_field=RawSQL("SELECT COUNT(*) FROM table WHERE id = %s", (id,))
-)
+
+queryset.annotate(custom_field=RawSQL("SELECT COUNT(*) FROM table WHERE id = %s", (id,)))
 ```
 
 **❌ DANGEROUS - Deprecated .extra() Method**
 ```python
 # NEVER USE: .extra() is deprecated and unsafe
-queryset.extra(select={'date': 'date(created_at)'})  # SQL injection vector
-queryset.extra(where=['name=%s'], params=[name])      # Still dangerous
+queryset.extra(select={"date": "date(created_at)"})  # SQL injection vector
+queryset.extra(where=["name=%s"], params=[name])  # Still dangerous
 
 # REASON: Django plans to remove .extra() entirely
 # SOURCE: Django 5.0+ deprecation timeline
@@ -94,11 +94,11 @@ User.objects.raw("SELECT * FROM users WHERE name = '" + name + "'")  # Unsafe!
 
 ```python
 # VULNERABLE (October 2025 CVE)
-user_dict = {'malicious': 'injected_sql'}
+user_dict = {"malicious": "injected_sql"}
 queryset.annotate(**user_dict)  # SQL injection on MySQL!
 
 # SAFE: Never use user-controlled keys
-safe_dict = {'count': Count('id')}  # Hardcoded keys only
+safe_dict = {"count": Count("id")}  # Hardcoded keys only
 queryset.annotate(**safe_dict)
 ```
 
@@ -134,6 +134,7 @@ Best for: High-contention scenarios where conflicts are likely
 from django.db import transaction
 from django.db.models import F
 
+
 @transaction.atomic
 def enroll_in_course(user, course_id):
     """
@@ -151,17 +152,15 @@ def enroll_in_course(user, course_id):
 
     # Create enrollment atomically
     enrollment, created = CourseEnrollment.objects.get_or_create(
-        user=user,
-        course=course,
-        defaults={'enrolled_at': timezone.now()}
+        user=user, course=course, defaults={"enrolled_at": timezone.now()}
     )
 
     if not created:
         raise AlreadyEnrolledError("User already enrolled")
 
     # Update counter using F() expression (database-level increment)
-    course.enrollments_count = F('enrollments_count') + 1
-    course.save(update_fields=['enrollments_count'])
+    course.enrollments_count = F("enrollments_count") + 1
+    course.save(update_fields=["enrollments_count"])
 
     return enrollment
 ```
@@ -173,6 +172,7 @@ Best for: Low-contention scenarios, better performance
 ```python
 from django.db.models import F
 
+
 def increment_view_count(article_id):
     """
     Atomic counter increment without locking.
@@ -181,9 +181,7 @@ def increment_view_count(article_id):
     preventing race conditions on counter updates.
     """
     # ✅ SAFE: Database-level atomic increment
-    Article.objects.filter(id=article_id).update(
-        views=F('views') + 1
-    )
+    Article.objects.filter(id=article_id).update(views=F("views") + 1)
 
     # ❌ UNSAFE: Race condition!
     # article = Article.objects.get(id=article_id)
@@ -234,7 +232,7 @@ course = Course.objects.select_for_update(skip_locked=True).get(id=course_id)
 course = Course.objects.select_for_update(nowait=True).get(id=course_id)
 
 # Lock related objects too (for foreign keys)
-course = Course.objects.select_for_update(of=('self', 'instructor')).get(id=course_id)
+course = Course.objects.select_for_update(of=("self", "instructor")).get(id=course_id)
 ```
 
 #### Transaction Isolation Levels
@@ -333,9 +331,10 @@ def add_tag(tag, tags=[]):
     tags.append(tag)
     return tags
 
-print(add_tag('python'))  # ['python']
-print(add_tag('django'))  # ['python', 'django'] ⚠️ UNEXPECTED!
-print(add_tag('react'))   # ['python', 'django', 'react'] ⚠️ BUG!
+
+print(add_tag("python"))  # ['python']
+print(add_tag("django"))  # ['python', 'django'] ⚠️ UNEXPECTED!
+print(add_tag("react"))  # ['python', 'django', 'react'] ⚠️ BUG!
 ```
 
 #### Django Model Pattern
@@ -347,9 +346,10 @@ class Exercise(models.Model):
     solutions = models.JSONField(default={})
     tags = models.JSONField(default=[])
 
+
 # Result: Changes to one instance affect ALL instances
 exercise1 = Exercise.objects.create(title="Ex 1")
-exercise1.solutions['answer'] = '42'
+exercise1.solutions["answer"] = "42"
 exercise1.save()
 
 exercise2 = Exercise.objects.create(title="Ex 2")
@@ -361,15 +361,11 @@ print(exercise2.solutions)  # {'answer': '42'} ⚠️ SHARED!
 class Exercise(models.Model):
     # ✅ Use callable - returns fresh object each time
     solutions = models.JSONField(default=dict)  # NOT dict()
-    tags = models.JSONField(default=list)       # NOT []
+    tags = models.JSONField(default=list)  # NOT []
 
     # For complex defaults, use function
     def _default_config():
-        return {
-            'max_attempts': 3,
-            'hints_enabled': True,
-            'time_limit': 300
-        }
+        return {"max_attempts": 3, "hints_enabled": True, "time_limit": 300}
 
     config = models.JSONField(default=_default_config)
 ```
@@ -390,12 +386,14 @@ class Exercise(models.Model):
 
 ```python
 # ❌ WRONG: Lambda not serializable in migrations
-default = models.JSONField(default=lambda: {'key': 'value'})
+default = models.JSONField(default=lambda: {"key": "value"})
 # Error: Cannot serialize lambda functions
+
 
 # ✅ CORRECT: Named function (serializable)
 def default_settings():
-    return {'key': 'value'}
+    return {"key": "value"}
+
 
 settings = models.JSONField(default=default_settings)
 ```
@@ -406,14 +404,13 @@ settings = models.JSONField(default=default_settings)
 def test_no_shared_defaults():
     """Ensure JSONField defaults are not shared between instances."""
     ex1 = Exercise.objects.create(title="Ex 1")
-    ex1.solutions['answer'] = 'A'
+    ex1.solutions["answer"] = "A"
     ex1.save()
 
     ex2 = Exercise.objects.create(title="Ex 2")
 
     # Must be independent
-    assert 'answer' not in ex2.solutions, \
-        "Mutable default shared between instances!"
+    assert "answer" not in ex2.solutions, "Mutable default shared between instances!"
 ```
 
 #### Resources
@@ -445,15 +442,13 @@ Soft delete marks records as deleted without removing them from the database, en
 from django.db import models
 from django.utils import timezone
 
+
 class SoftDeleteQuerySet(models.QuerySet):
     """QuerySet that filters out soft-deleted objects."""
 
     def delete(self):
         """Soft delete all objects in queryset."""
-        return self.update(
-            deleted_at=timezone.now(),
-            is_deleted=True
-        )
+        return self.update(deleted_at=timezone.now(), is_deleted=True)
 
     def hard_delete(self):
         """Permanently delete objects (use with caution)."""
@@ -491,11 +486,11 @@ class SoftDeleteModel(models.Model):
     is_deleted = models.BooleanField(default=False, db_index=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
     deleted_by = models.ForeignKey(
-        'users.User',
+        "users.User",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
-        related_name='%(class)s_deleted'
+        related_name="%(class)s_deleted",
     )
 
     objects = SoftDeleteManager()
@@ -522,7 +517,7 @@ class SoftDeleteModel(models.Model):
         self.is_deleted = True
         self.deleted_at = timezone.now()
         self.deleted_by = deleted_by
-        self.save(update_fields=['is_deleted', 'deleted_at', 'deleted_by'])
+        self.save(update_fields=["is_deleted", "deleted_at", "deleted_by"])
 
         # Cascade soft delete to related objects
         self._cascade_soft_delete()
@@ -532,7 +527,7 @@ class SoftDeleteModel(models.Model):
         self.is_deleted = False
         self.deleted_at = None
         self.deleted_by = None
-        self.save(update_fields=['is_deleted', 'deleted_at', 'deleted_by'])
+        self.save(update_fields=["is_deleted", "deleted_at", "deleted_by"])
 
     def _cascade_soft_delete(self):
         """
@@ -554,16 +549,14 @@ class SoftDeleteModel(models.Model):
 
                     # Only cascade if related model supports soft delete
                     if issubclass(related_model, SoftDeleteModel):
-                        related_manager.update(
-                            is_deleted=True,
-                            deleted_at=timezone.now()
-                        )
+                        related_manager.update(is_deleted=True, deleted_at=timezone.now())
 ```
 
 **Usage Example**
 ```python
 class Post(SoftDeleteModel):
     """Blog post with soft delete support."""
+
     title = models.CharField(max_length=200)
     content = models.TextField()
     author = models.ForeignKey(User, on_delete=models.CASCADE)
@@ -571,6 +564,7 @@ class Post(SoftDeleteModel):
 
 class Comment(SoftDeleteModel):
     """Comment with cascading soft delete."""
+
     post = models.ForeignKey(Post, on_delete=models.CASCADE)
     text = models.TextField()
 
@@ -609,17 +603,20 @@ post.restore()
 ```python
 class Course(SoftDeleteModel):
     """Course with soft delete."""
+
     title = models.CharField(max_length=200)
 
 
 class Enrollment(SoftDeleteModel):
     """Enrollment - soft deletes with course."""
+
     course = models.ForeignKey(Course, on_delete=models.CASCADE)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
 
 
 class Payment(models.Model):
     """Payment - preserved when enrollment deleted (audit trail)."""
+
     enrollment = models.ForeignKey(Enrollment, on_delete=models.SET_NULL, null=True)
     amount = models.DecimalField(max_digits=10, decimal_places=2)
 
@@ -636,6 +633,7 @@ course.delete()
 ```python
 class User(SoftDeleteModel):
     """User with GDPR compliance."""
+
     email = models.EmailField(unique=True)
 
     def anonymize_for_gdpr(self):
@@ -1190,11 +1188,11 @@ class NoCountPaginator(Paginator):
         top = bottom + self.per_page
 
         # Fetch one extra to check if there's a next page
-        items = list(self.object_list[bottom:top + 1])
+        items = list(self.object_list[bottom : top + 1])
 
         if len(items) > self.per_page:
             # There's a next page
-            items = items[:self.per_page]
+            items = items[: self.per_page]
             has_next = True
         else:
             has_next = False
@@ -1230,6 +1228,7 @@ class Page:
 # Cursor pagination: O(1) instead of O(n) for OFFSET
 from rest_framework.pagination import CursorPagination
 
+
 class PostCursorPagination(CursorPagination):
     """
     Cursor pagination for infinite scroll.
@@ -1243,15 +1242,17 @@ class PostCursorPagination(CursorPagination):
     - Can't jump to arbitrary page
     - Requires ordering by indexed column
     """
+
     page_size = 25
-    ordering = '-created_at'  # Must be indexed!
-    cursor_query_param = 'cursor'
+    ordering = "-created_at"  # Must be indexed!
+    cursor_query_param = "cursor"
 
 
 # ViewSet
 class PostViewSet(viewsets.ModelViewSet):
     queryset = Post.objects.all()
     pagination_class = PostCursorPagination
+
 
 # SQL: No COUNT, no OFFSET!
 # SELECT * FROM posts WHERE created_at < '2025-10-20' ORDER BY created_at DESC LIMIT 26;
@@ -1274,6 +1275,7 @@ def export_all_posts():
         # Process one at a time (low memory footprint)
         export_to_csv(post)
 
+
 # Comparison:
 # posts = Post.objects.all()  # Loads ALL into memory (1M posts = 2GB RAM!)
 # for post in posts: ...      # Out of memory error!
@@ -1293,7 +1295,7 @@ from performant_pagination import PerformantPaginator
 paginator = PerformantPaginator(
     queryset=Post.objects.all(),
     per_page=25,
-    order_by='-id'  # Must be unique and indexed
+    order_by="-id",  # Must be unique and indexed
 )
 
 page = paginator.page(after=last_id)  # No OFFSET, uses WHERE id > last_id
@@ -1310,10 +1312,9 @@ class Post(models.Model):
     class Meta:
         indexes = [
             # Composite index for common pagination query
-            models.Index(fields=['-created_at', 'id']),
-
+            models.Index(fields=["-created_at", "id"]),
             # Cover query for filtering + pagination
-            models.Index(fields=['author', '-created_at']),
+            models.Index(fields=["author", "-created_at"]),
         ]
 ```
 
@@ -1322,11 +1323,10 @@ class Post(models.Model):
 ```python
 # settings.py
 REST_FRAMEWORK = {
-    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.CursorPagination',
-    'PAGE_SIZE': 25,
-
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.CursorPagination",
+    "PAGE_SIZE": 25,
     # For large datasets
-    'MAX_PAGE_SIZE': 100,  # Prevent abuse
+    "MAX_PAGE_SIZE": 100,  # Prevent abuse
 }
 ```
 
@@ -1360,11 +1360,11 @@ Incrementally replace legacy code without a risky "big rewrite".
 ```python
 # Step 1: Old implementation (keep running)
 # apps/api/views/legacy_courses.py
-@api_view(['GET'])
+@api_view(["GET"])
 def course_list(request):
     """Legacy view - DO NOT MODIFY (being replaced)."""
     courses = Course.objects.all()[:20]
-    data = [{'id': c.id, 'title': c.title} for c in courses]
+    data = [{"id": c.id, "title": c.title} for c in courses]
     return Response(data)
 
 
@@ -1372,6 +1372,7 @@ def course_list(request):
 # apps/api/viewsets/courses.py
 class CourseViewSet(viewsets.ModelViewSet):
     """New ViewSet - modern API implementation."""
+
     queryset = Course.objects.all()
     serializer_class = CourseSerializer
     pagination_class = CursorPagination
@@ -1383,26 +1384,28 @@ from django.conf import settings
 
 if settings.USE_NEW_COURSE_API:
     # New implementation
-    router.register(r'courses', CourseViewSet)
+    router.register(r"courses", CourseViewSet)
 else:
     # Old implementation
-    urlpatterns += [path('courses/', course_list)]
+    urlpatterns += [path("courses/", course_list)]
 
 
 # Step 4: Gradual rollout
 # settings.py
 import random
 
+
 def should_use_new_api(request):
     """Gradually increase traffic to new API."""
     rollout_percentage = 50  # Start at 0%, increase to 100%
 
     # Consistent routing per user (not random each request)
-    if hasattr(request, 'user') and request.user.is_authenticated:
+    if hasattr(request, "user") and request.user.is_authenticated:
         user_hash = hash(request.user.id)
         return (user_hash % 100) < rollout_percentage
 
     return random.randint(0, 99) < rollout_percentage
+
 
 USE_NEW_COURSE_API = should_use_new_api(request)
 
@@ -1445,22 +1448,19 @@ from typing import Any, Optional
 from django.conf import settings
 from django.core.cache import cache
 
+
 class FeatureFlags:
     """Feature flag abstraction layer."""
 
     def __init__(self):
         if settings.LAUNCHDARKLY_SDK_KEY:
             import ldclient
+
             self.client = ldclient.get()
         else:
             self.client = None
 
-    def is_enabled(
-        self,
-        flag_name: str,
-        user: Optional[Any] = None,
-        default: bool = False
-    ) -> bool:
+    def is_enabled(self, flag_name: str, user: Optional[Any] = None, default: bool = False) -> bool:
         """
         Check if feature flag is enabled.
 
@@ -1474,7 +1474,7 @@ class FeatureFlags:
         """
         # Development: Use Django settings
         if settings.DEBUG:
-            return getattr(settings, f'FEATURE_{flag_name.upper()}', default)
+            return getattr(settings, f"FEATURE_{flag_name.upper()}", default)
 
         # Production: Use LaunchDarkly
         if self.client:
@@ -1485,17 +1485,17 @@ class FeatureFlags:
 
     def _build_user_context(self, user):
         """Build LaunchDarkly user context."""
-        if not user or not hasattr(user, 'id'):
-            return {'key': 'anonymous'}
+        if not user or not hasattr(user, "id"):
+            return {"key": "anonymous"}
 
         return {
-            'key': str(user.id),
-            'email': user.email,
-            'custom': {
-                'is_staff': user.is_staff,
-                'date_joined': user.date_joined.isoformat(),
-                'plan': getattr(user, 'subscription_plan', 'free')
-            }
+            "key": str(user.id),
+            "email": user.email,
+            "custom": {
+                "is_staff": user.is_staff,
+                "date_joined": user.date_joined.isoformat(),
+                "plan": getattr(user, "subscription_plan", "free"),
+            },
         }
 
 
@@ -1506,11 +1506,12 @@ feature_flags = FeatureFlags()
 # Usage in views
 from apps.core.feature_flags import feature_flags
 
+
 def course_detail(request, course_id):
     course = Course.objects.get(id=course_id)
 
     # Feature flag check
-    if feature_flags.is_enabled('new_enrollment_flow', user=request.user):
+    if feature_flags.is_enabled("new_enrollment_flow", user=request.user):
         # New implementation (being tested)
         return new_enrollment_flow(request, course)
     else:
@@ -1525,29 +1526,30 @@ def course_detail(request, course_id):
 # apps/core/feature_flags.py
 
 FLAGS = {
-    'new_enrollment_flow': {
-        'created': '2025-10-01',
-        'type': 'release',  # release | experiment | ops
-        'temporary': True,   # Remove after rollout
-        'owner': 'platform-team',
-        'jira': 'PLAT-123',
-        'remove_after': '2025-11-01',  # Cleanup date
+    "new_enrollment_flow": {
+        "created": "2025-10-01",
+        "type": "release",  # release | experiment | ops
+        "temporary": True,  # Remove after rollout
+        "owner": "platform-team",
+        "jira": "PLAT-123",
+        "remove_after": "2025-11-01",  # Cleanup date
     },
-    'enrollment_double_opt_in': {
-        'created': '2025-09-15',
-        'type': 'experiment',
-        'temporary': True,
-        'owner': 'growth-team',
-        'jira': 'GROW-456',
-        'remove_after': '2025-10-15',
+    "enrollment_double_opt_in": {
+        "created": "2025-09-15",
+        "type": "experiment",
+        "temporary": True,
+        "owner": "growth-team",
+        "jira": "GROW-456",
+        "remove_after": "2025-10-15",
     },
-    'course_recommendations': {
-        'created': '2025-08-01',
-        'type': 'ops',  # Operational (permanent)
-        'temporary': False,
-        'owner': 'ml-team',
-    }
+    "course_recommendations": {
+        "created": "2025-08-01",
+        "type": "ops",  # Operational (permanent)
+        "temporary": False,
+        "owner": "ml-team",
+    },
 }
+
 
 # Automated cleanup check
 def check_expired_flags():
@@ -1555,10 +1557,10 @@ def check_expired_flags():
     from datetime import date
 
     for flag_name, meta in FLAGS.items():
-        if not meta.get('temporary'):
+        if not meta.get("temporary"):
             continue
 
-        remove_after = date.fromisoformat(meta['remove_after'])
+        remove_after = date.fromisoformat(meta["remove_after"])
         if date.today() > remove_after:
             print(f"⚠️ Flag '{flag_name}' should be removed (expired {remove_after})")
 ```
@@ -1597,6 +1599,7 @@ def check_expired_flags():
 ```python
 from typing import Optional, List, Dict, Any, Union, Tuple
 
+
 # Function signatures
 def get_course(course_id: int) -> Optional[Course]:
     """
@@ -1615,9 +1618,7 @@ def get_course(course_id: int) -> Optional[Course]:
 
 
 def enroll_user(
-    user: User,
-    course: Course,
-    payment_method: str = 'free'
+    user: User, course: Course, payment_method: str = "free"
 ) -> Tuple[Enrollment, bool]:
     """
     Enroll user in course.
@@ -1631,9 +1632,7 @@ def enroll_user(
         (Enrollment instance, created flag)
     """
     return Enrollment.objects.get_or_create(
-        user=user,
-        course=course,
-        defaults={'payment_method': payment_method}
+        user=user, course=course, defaults={"payment_method": payment_method}
     )
 
 
@@ -1652,7 +1651,7 @@ class CourseService:
         """Get courses user is enrolled in."""
         queryset = self.user.enrolled_courses.all()
         if active_only:
-            queryset = queryset.filter(status='active')
+            queryset = queryset.filter(status="active")
         return list(queryset)
 ```
 
@@ -1668,7 +1667,8 @@ if TYPE_CHECKING:
     from apps.learning.models import Course, Enrollment
 
 # Generic repository
-T = TypeVar('T', bound=Model)
+T = TypeVar("T", bound=Model)
+
 
 class BaseRepository(Generic[T]):
     """Type-safe repository pattern."""
@@ -1687,6 +1687,7 @@ class BaseRepository(Generic[T]):
         """Filter instances."""
         return self.model.objects.filter(**kwargs)
 
+
 # Usage
 course_repo = BaseRepository[Course](Course)
 course = course_repo.get_by_id(1)  # Type: Optional[Course]
@@ -1701,6 +1702,7 @@ from rest_framework.response import Response
 from rest_framework.decorators import action
 from django.db.models import QuerySet
 
+
 class CourseViewSet(viewsets.ModelViewSet):
     """Course management ViewSet."""
 
@@ -1709,29 +1711,24 @@ class CourseViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self) -> QuerySet[Course]:
         """Get optimized queryset."""
-        return super().get_queryset().select_related(
-            'instructor'
-        ).prefetch_related('tags')
+        return super().get_queryset().select_related("instructor").prefetch_related("tags")
 
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         """List all courses."""
         return super().list(request, *args, **kwargs)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def enroll(self, request: Request, pk: Optional[int] = None) -> Response:
         """Enroll authenticated user."""
         course: Course = self.get_object()
 
         # Type checking catches errors
-        enrollment: Enrollment = Enrollment.objects.create(
-            user=request.user,
-            course=course
-        )
+        enrollment: Enrollment = Enrollment.objects.create(user=request.user, course=course)
 
-        return Response({
-            'message': 'Enrolled successfully',
-            'enrollment_id': enrollment.id
-        }, status=status.HTTP_201_CREATED)
+        return Response(
+            {"message": "Enrolled successfully", "enrollment_id": enrollment.id},
+            status=status.HTTP_201_CREATED,
+        )
 ```
 
 #### mypy Configuration
@@ -1816,7 +1813,7 @@ def test_no_sql_injection_in_search():
     """Ensure search is safe from SQL injection."""
     malicious_input = "'; DROP TABLE users; --"
 
-    response = client.get(f'/api/v1/search/?q={malicious_input}')
+    response = client.get(f"/api/v1/search/?q={malicious_input}")
 
     # Should return safely (not execute SQL)
     assert response.status_code in [200, 400]
@@ -1831,14 +1828,15 @@ def test_no_extra_method_in_codebase():
     import os
     import re
 
-    for root, dirs, files in os.walk('apps/'):
+    for root, dirs, files in os.walk("apps/"):
         for file in files:
-            if file.endswith('.py'):
+            if file.endswith(".py"):
                 path = os.path.join(root, file)
                 with open(path) as f:
                     content = f.read()
-                    assert not re.search(r'\.extra\s*\(', content), \
+                    assert not re.search(r"\.extra\s*\(", content), (
                         f"Found .extra() in {path} (SQL injection vector)"
+                    )
 ```
 
 ### 7.2 Race Condition Testing
@@ -1846,6 +1844,7 @@ def test_no_extra_method_in_codebase():
 ```python
 import threading
 from django.test import TransactionTestCase
+
 
 class EnrollmentRaceConditionTest(TransactionTestCase):
     """Use TransactionTestCase for concurrent tests."""
@@ -1859,9 +1858,10 @@ class EnrollmentRaceConditionTest(TransactionTestCase):
 
         def enroll(user):
             from django.test import Client
+
             client = Client()
             client.force_login(user)
-            response = client.post(f'/api/v1/courses/{course.id}/enroll/')
+            response = client.post(f"/api/v1/courses/{course.id}/enroll/")
             results.append(response.status_code)
 
         threads = [threading.Thread(target=enroll, args=(u,)) for u in users]
@@ -1916,31 +1916,30 @@ from django.test import TestCase
 from django.test.utils import override_settings
 import time
 
+
 class PaginationPerformanceTest(TestCase):
     """Test pagination performance on large datasets."""
 
     @classmethod
     def setUpTestData(cls):
         # Create 10,000 posts
-        Post.objects.bulk_create([
-            Post(title=f"Post {i}", content="Content")
-            for i in range(10000)
-        ])
+        Post.objects.bulk_create([Post(title=f"Post {i}", content="Content") for i in range(10000)])
 
     def test_cursor_pagination_performance(self):
         """Cursor pagination should be O(1)."""
         start = time.time()
 
-        response = self.client.get('/api/v1/posts/?page=1')
+        response = self.client.get("/api/v1/posts/?page=1")
         page1_time = time.time() - start
 
         start = time.time()
-        response = self.client.get('/api/v1/posts/?page=100')
+        response = self.client.get("/api/v1/posts/?page=100")
         page100_time = time.time() - start
 
         # Cursor pagination: page 100 should be ~same speed as page 1
-        assert page100_time < page1_time * 2, \
+        assert page100_time < page1_time * 2, (
             f"Page 100 ({page100_time}s) much slower than page 1 ({page1_time}s)"
+        )
 
     def test_query_count(self):
         """Ensure N+1 queries are avoided."""
@@ -1949,11 +1948,10 @@ class PaginationPerformanceTest(TestCase):
         from django.test.utils import CaptureQueriesContext
 
         with CaptureQueriesContext(connection) as queries:
-            response = self.client.get('/api/v1/courses/')
+            response = self.client.get("/api/v1/courses/")
 
         # Should be ~3 queries (1 for courses, 1 for prefetch, 1 for count)
-        assert len(queries) <= 5, \
-            f"Too many queries: {len(queries)} (N+1 problem?)"
+        assert len(queries) <= 5, f"Too many queries: {len(queries)} (N+1 problem?)"
 ```
 
 ---
@@ -2000,7 +1998,7 @@ article.views += 1
 article.save()
 
 # ✅ CORRECT
-Article.objects.filter(id=article.id).update(views=F('views') + 1)
+Article.objects.filter(id=article.id).update(views=F("views") + 1)
 ```
 
 ---
@@ -2036,7 +2034,7 @@ for course in Course.objects.all():
     print(course.instructor.name)  # Separate query each iteration!
 
 # ✅ CORRECT
-for course in Course.objects.select_related('instructor'):
+for course in Course.objects.select_related("instructor"):
     print(course.instructor.name)  # Single JOIN query
 ```
 
@@ -2046,8 +2044,8 @@ for course in Course.objects.select_related('instructor'):
 posts = Post.objects.all()[10000:10025]
 
 # ✅ FAST (uses WHERE instead of OFFSET)
-last_id = request.GET.get('last_id')
-posts = Post.objects.filter(id__lt=last_id).order_by('-id')[:25]
+last_id = request.GET.get("last_id")
+posts = Post.objects.filter(id__lt=last_id).order_by("-id")[:25]
 ```
 
 ---

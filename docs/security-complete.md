@@ -136,7 +136,7 @@ DRF's `@api_view` decorator handles CSRF internally via SessionAuthentication. A
 
 **Correct DRF pattern:**
 ```python
-@api_view(['POST'])
+@api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def my_endpoint(request):
     # CSRF checked automatically for session auth
@@ -207,10 +207,11 @@ Layer 6: Execution Timeout (5-30 second limits)
 ```python
 from django_ratelimit.decorators import ratelimit
 
-@api_view(['POST'])
+
+@api_view(["POST"])
 @permission_classes([IsAuthenticated])
-@ratelimit(key='user', rate='10/m', method='POST', block=True)  # Per user
-@ratelimit(key='ip', rate='30/m', method='POST', block=True)    # Per IP
+@ratelimit(key="user", rate="10/m", method="POST", block=True)  # Per user
+@ratelimit(key="ip", rate="30/m", method="POST", block=True)  # Per IP
 def execute_code(request):
     # Code execution logic
     pass
@@ -225,6 +226,7 @@ def execute_code(request):
 
 ```python
 import logging
+
 logger = logging.getLogger(__name__)
 
 # Log all execution attempts
@@ -272,21 +274,21 @@ logger.info(
 
 **Before:**
 ```python
-SECRET_KEY = config('SECRET_KEY', default='django-insecure-y4xd$t)...')
+SECRET_KEY = config("SECRET_KEY", default="django-insecure-y4xd$t)...")
 ```
 
 **After:**
 ```python
-SECRET_KEY = config('SECRET_KEY', default='')
+SECRET_KEY = config("SECRET_KEY", default="")
 
 # Validation
 INSECURE_SECRET_KEYS = [
-    'django-insecure-y4xd$t)...',
-    'your-super-secret-key-here',
+    "django-insecure-y4xd$t)...",
+    "your-super-secret-key-here",
 ]
 
 if not SECRET_KEY or SECRET_KEY in INSECURE_SECRET_KEYS:
-    if settings_module == 'learning_community.settings.development':
+    if settings_module == "learning_community.settings.development":
         # Development: Auto-generate
         SECRET_KEY = get_random_secret_key()
     else:
@@ -326,9 +328,9 @@ All security headers are already implemented in production settings:
 SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_SSL_REDIRECT = True
-SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
-SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
 
 # HSTS Configuration
 SECURE_HSTS_SECONDS = 31536000  # 1 year
@@ -338,9 +340,9 @@ SECURE_HSTS_PRELOAD = True
 # Content Security Policy
 CSP_DEFAULT_SRC = ("'self'",)
 CSP_SCRIPT_SRC = ("'self'",)
-CSP_STYLE_SRC = ("'self'", "'unsafe-inline'", 'https://fonts.googleapis.com')
-CSP_IMG_SRC = ("'self'", 'data:', 'blob:')
-CSP_FONT_SRC = ("'self'", 'data:', 'https://fonts.gstatic.com')
+CSP_STYLE_SRC = ("'self'", "'unsafe-inline'", "https://fonts.googleapis.com")
+CSP_IMG_SRC = ("'self'", "data:", "blob:")
+CSP_FONT_SRC = ("'self'", "data:", "https://fonts.gstatic.com")
 CSP_CONNECT_SRC = ("'self'",) + tuple(CORS_ALLOWED_ORIGINS)
 CSP_FRAME_ANCESTORS = ("'none'",)
 CSP_OBJECT_SRC = ("'none'",)
@@ -349,10 +351,10 @@ CSP_BASE_URI = ("'self'",)
 # Cookie Security
 SESSION_COOKIE_SECURE = True
 SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SECURE = True
 CSRF_COOKIE_HTTPONLY = True
-CSRF_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = "Lax"
 ```
 
 ### Security Headers Provided

@@ -17,22 +17,23 @@ Located in `apps/api/cache/`, provides comprehensive caching tools:
 ```python
 from apps.api.cache import cache_response, cache_queryset, cache_method, CacheTimeout
 
+
 # Cache API responses (5 minutes, vary by user and query params)
 @cache_response(timeout=CacheTimeout.MEDIUM, vary_on_user=True)
-@api_view(['GET'])
-def course_list(request):
-    ...
+@api_view(["GET"])
+def course_list(request): ...
+
 
 # Cache queryset results
-@cache_queryset(timeout=CacheTimeout.LONG, key='active_courses')
+@cache_queryset(timeout=CacheTimeout.LONG, key="active_courses")
 def get_active_courses():
     return Course.objects.filter(is_published=True)
+
 
 # Cache method results
 class CourseService:
     @cache_method(timeout=CacheTimeout.MEDIUM)
-    def get_statistics(self, course_id):
-        ...
+    def get_statistics(self, course_id): ...
 ```
 
 #### Cache Key Management
@@ -41,13 +42,13 @@ class CourseService:
 from apps.api.cache import CacheKeyBuilder
 
 # Build consistent cache keys
-key = CacheKeyBuilder.build('courses', 'list', page=1, category='python')
+key = CacheKeyBuilder.build("courses", "list", page=1, category="python")
 
 # User-specific keys
-user_key = CacheKeyBuilder.build_user_key(user_id, 'progress')
+user_key = CacheKeyBuilder.build_user_key(user_id, "progress")
 
 # Key patterns for invalidation
-pattern = CacheKeyBuilder.pattern('courses', 'list')
+pattern = CacheKeyBuilder.pattern("courses", "list")
 ```
 
 #### Cache Timeouts
@@ -55,12 +56,12 @@ pattern = CacheKeyBuilder.pattern('courses', 'list')
 ```python
 from apps.api.cache import CacheTimeout
 
-CacheTimeout.VERY_SHORT = 30      # 30 seconds
-CacheTimeout.SHORT = 60           # 1 minute
-CacheTimeout.MEDIUM = 300         # 5 minutes (default)
-CacheTimeout.LONG = 900           # 15 minutes
-CacheTimeout.VERY_LONG = 3600     # 1 hour
-CacheTimeout.DAY = 86400          # 24 hours
+CacheTimeout.VERY_SHORT = 30  # 30 seconds
+CacheTimeout.SHORT = 60  # 1 minute
+CacheTimeout.MEDIUM = 300  # 5 minutes (default)
+CacheTimeout.LONG = 900  # 15 minutes
+CacheTimeout.VERY_LONG = 3600  # 1 hour
+CacheTimeout.DAY = 86400  # 24 hours
 ```
 
 ### Cache Warming
@@ -91,10 +92,10 @@ Automatic invalidation via Django signals:
 from apps.api.cache import invalidate_model_cache, invalidate_user_cache
 
 # Invalidate all course caches
-invalidate_model_cache('courses')
+invalidate_model_cache("courses")
 
 # Invalidate specific user caches
-invalidate_user_cache(user_id, 'progress')
+invalidate_user_cache(user_id, "progress")
 ```
 
 ---
@@ -108,14 +109,16 @@ Always optimize database queries in ViewSets:
 ```python
 class CourseViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
-        return Course.objects.filter(
-            is_published=True
-        ).select_related(
-            'instructor',     # ForeignKey - use select_related
-            'category'
-        ).prefetch_related(
-            'lessons',        # Reverse ForeignKey - use prefetch_related
-            'enrollments'
+        return (
+            Course.objects.filter(is_published=True)
+            .select_related(
+                "instructor",  # ForeignKey - use select_related
+                "category",
+            )
+            .prefetch_related(
+                "lessons",  # Reverse ForeignKey - use prefetch_related
+                "enrollments",
+            )
         )
 ```
 

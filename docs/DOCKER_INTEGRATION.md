@@ -59,29 +59,15 @@ DOCKER_EXECUTOR_TIME_LIMIT=30
 from apps.learning.docker_executor import get_code_executor
 
 executor = get_code_executor()
-result = executor.execute_code(
-    code="print('Hello, World!')",
-    time_limit=30,
-    memory_limit="256m"
-)
+result = executor.execute_code(code="print('Hello, World!')", time_limit=30, memory_limit="256m")
 ```
 
 ### Exercise Submission
 
 ```python
-test_cases = [
-    {
-        'name': 'Test 1',
-        'test_code': 'print(add(2, 3))',
-        'expected_output': '5'
-    }
-]
+test_cases = [{"name": "Test 1", "test_code": "print(add(2, 3))", "expected_output": "5"}]
 
-result = executor.execute_code(
-    code=student_code,
-    test_cases=test_cases,
-    use_cache=False
-)
+result = executor.execute_code(code=student_code, test_cases=test_cases, use_cache=False)
 ```
 
 ### API Endpoints
@@ -239,7 +225,8 @@ Enable debug logging:
 
 ```python
 import logging
-logging.getLogger('apps.learning.docker_executor').setLevel(logging.DEBUG)
+
+logging.getLogger("apps.learning.docker_executor").setLevel(logging.DEBUG)
 ```
 
 ### Performance Tuning

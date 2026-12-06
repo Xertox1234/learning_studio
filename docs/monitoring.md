@@ -66,21 +66,26 @@ capture_message("Important event occurred", level="info")
 from sentry_sdk import set_user, set_tag, set_context
 
 # User context
-set_user({
-    "id": user.id,
-    "email": user.email,
-    "username": user.username,
-})
+set_user(
+    {
+        "id": user.id,
+        "email": user.email,
+        "username": user.username,
+    }
+)
 
 # Custom tags for filtering
 set_tag("feature", "course_enrollment")
 set_tag("user_type", "student")
 
 # Additional context
-set_context("course", {
-    "id": course.id,
-    "title": course.title,
-})
+set_context(
+    "course",
+    {
+        "id": course.id,
+        "title": course.title,
+    },
+)
 ```
 
 ### Environment-Specific Configuration
@@ -156,17 +161,17 @@ Available via cache (5-minute rolling window):
 from django.core.cache import cache
 
 # Get metrics for an endpoint
-metrics = cache.get('perf_metrics:/api/v1/courses/')
+metrics = cache.get("perf_metrics:/api/v1/courses/")
 
 # Returns:
 {
-    'count': 50,
-    'total_time': 12.5,
-    'avg_time': 0.25,
-    'max_time': 1.2,
-    'min_time': 0.05,
-    'total_queries': 750,
-    'avg_queries': 15,
+    "count": 50,
+    "total_time": 12.5,
+    "avg_time": 0.25,
+    "max_time": 1.2,
+    "min_time": 0.05,
+    "total_queries": 750,
+    "avg_queries": 15,
 }
 ```
 
@@ -221,17 +226,17 @@ logger.critical("Critical messages")  # System failures
 
 ```python
 # App-specific loggers
-api_logger = logging.getLogger('apps.api')
-forum_logger = logging.getLogger('apps.forum_integration')
-cache_logger = logging.getLogger('apps.api.cache')
+api_logger = logging.getLogger("apps.api")
+forum_logger = logging.getLogger("apps.forum_integration")
+cache_logger = logging.getLogger("apps.api.cache")
 
 # Log with context
 api_logger.info(
     "Course enrollment",
     extra={
-        'user_id': user.id,
-        'course_id': course.id,
-    }
+        "user_id": user.id,
+        "course_id": course.id,
+    },
 )
 ```
 
@@ -321,14 +326,15 @@ Monitor cache effectiveness:
 ```python
 # Check cache stats (if Redis)
 from django.core.cache import cache
+
 cache_backend = cache._cache
 
 # Get cache info
-info = cache_backend.get_client().info('stats')
+info = cache_backend.get_client().info("stats")
 
 # Calculate hit rate
-hits = info.get('keyspace_hits', 0)
-misses = info.get('keyspace_misses', 0)
+hits = info.get("keyspace_hits", 0)
+misses = info.get("keyspace_misses", 0)
 hit_rate = hits / (hits + misses) * 100 if (hits + misses) > 0 else 0
 ```
 

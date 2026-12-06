@@ -94,7 +94,7 @@ curl https://api.example.com/api/v1/wagtail/courses/ | jq '.courses[].instructor
 class PublicInstructorSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['id', 'get_full_name', 'avatar_url']  # No email
+        fields = ["id", "get_full_name", "avatar_url"]  # No email
 ```
 
 #### Verification
@@ -127,7 +127,7 @@ The API accepts user-controlled `page_size` parameters without upper bounds, all
 **Code Location:**
 ```python
 # apps/api/views/wagtail.py:25, 439, 715
-page_size = int(request.GET.get('page_size', 9))  # ⚠️ No upper limit
+page_size = int(request.GET.get("page_size", 9))  # ⚠️ No upper limit
 ```
 
 #### Impact
@@ -161,10 +161,11 @@ curl "https://api.example.com/api/v1/wagtail/courses/?page_size=999999"
 # apps/api/views/wagtail.py (at top of file)
 MAX_PAGE_SIZE = 100  # Security limit
 
+
 def get_validated_page_size(request, default=9, max_size=MAX_PAGE_SIZE):
     """Safely extract and validate page_size parameter."""
     try:
-        page_size = int(request.GET.get('page_size', default))
+        page_size = int(request.GET.get("page_size", default))
         if page_size < 1:
             return default
         if page_size > max_size:
@@ -172,6 +173,7 @@ def get_validated_page_size(request, default=9, max_size=MAX_PAGE_SIZE):
         return page_size
     except (ValueError, TypeError):
         return default
+
 
 # Usage in views
 page_size = get_validated_page_size(request, default=9, max_size=100)
@@ -182,9 +184,10 @@ page_size = get_validated_page_size(request, default=9, max_size=100)
 # apps/api/views/wagtail.py
 from rest_framework.pagination import PageNumberPagination
 
+
 class StandardResultsSetPagination(PageNumberPagination):
     page_size = 9
-    page_size_query_param = 'page_size'
+    page_size_query_param = "page_size"
     max_page_size = 100  # Hard limit
 ```
 
@@ -261,7 +264,7 @@ def wagtail_course_enroll(request, course_slug):
     # ✅ Correctly restricts to authenticated users
     enrollment, created = WagtailCourseEnrollment.objects.get_or_create(
         user=request.user,  # ✅ Correctly scoped to current user
-        course=course
+        course=course,
     )
 ```
 
@@ -270,7 +273,7 @@ def wagtail_course_enroll(request, course_slug):
 # Line 1117, 1148 - Enrollment queries properly scoped
 enrollment = WagtailCourseEnrollment.objects.filter(
     user=request.user,  # ✅ User cannot access other users' enrollments
-    course=course
+    course=course,
 ).first()
 ```
 
@@ -291,23 +294,33 @@ The prefetch operations do NOT bypass any access controls:
 **Blog Posts:**
 ```python
 # Line 28-33 - Prefetch respects .live().public() filters
-blog_pages = BlogPage.objects.live().public().prefetch_related(
-    'categories',  # ✅ M2M - no access control needed (public data)
-    'tags',        # ✅ M2M - no access control needed (public data)
-).select_related(
-    'author'       # ✅ FK - author is public information for published posts
+blog_pages = (
+    BlogPage.objects.live()
+    .public()
+    .prefetch_related(
+        "categories",  # ✅ M2M - no access control needed (public data)
+        "tags",  # ✅ M2M - no access control needed (public data)
+    )
+    .select_related(
+        "author"  # ✅ FK - author is public information for published posts
+    )
 )
 ```
 
 **Courses:**
 ```python
 # Line 442-448 - Prefetch respects .live().public() filters
-courses = CoursePage.objects.live().public().prefetch_related(
-    'categories',          # ✅ Public metadata
-    'tags'                 # ✅ Public metadata
-).select_related(
-    'instructor',          # ✅ Public instructor info (email exposure is separate issue)
-    'skill_level'          # ✅ Public metadata
+courses = (
+    CoursePage.objects.live()
+    .public()
+    .prefetch_related(
+        "categories",  # ✅ Public metadata
+        "tags",  # ✅ Public metadata
+    )
+    .select_related(
+        "instructor",  # ✅ Public instructor info (email exposure is separate issue)
+        "skill_level",  # ✅ Public metadata
+    )
 )
 ```
 
@@ -316,7 +329,7 @@ courses = CoursePage.objects.live().public().prefetch_related(
 # Line 1148-1151 - User-scoped query
 enrollment = WagtailCourseEnrollment.objects.filter(
     user=request.user,  # ✅ Properly scoped - cannot access others' enrollments
-    course=course
+    course=course,
 ).first()
 ```
 
@@ -419,30 +432,32 @@ enrollment = WagtailCourseEnrollment.objects.filter(
 class SecurityQueryTests(TestCase):
     def test_pagination_limits_enforced(self):
         """Verify page_size cannot exceed maximum"""
-        response = self.client.get('/api/v1/wagtail/blog/?page_size=99999')
+        response = self.client.get("/api/v1/wagtail/blog/?page_size=99999")
         data = response.json()
-        self.assertLessEqual(len(data['posts']), 100,
-            "page_size should be capped at 100")
+        self.assertLessEqual(len(data["posts"]), 100, "page_size should be capped at 100")
 
     def test_enrollment_query_user_scoped(self):
         """Verify user can only access own enrollments"""
-        user1 = User.objects.create_user('user1', 'user1@test.com', 'pass')
-        user2 = User.objects.create_user('user2', 'user2@test.com', 'pass')
+        user1 = User.objects.create_user("user1", "user1@test.com", "pass")
+        user2 = User.objects.create_user("user2", "user2@test.com", "pass")
 
         self.client.force_authenticate(user=user1)
-        response = self.client.get(f'/api/v1/wagtail/courses/{course.slug}/enrollment/')
+        response = self.client.get(f"/api/v1/wagtail/courses/{course.slug}/enrollment/")
 
         # Should not see user2's enrollment data
         # This is already working correctly, but explicit test recommended
 
     def test_instructor_email_not_exposed(self):
         """Verify instructor email is not exposed to anonymous users"""
-        response = self.client.get('/api/v1/wagtail/courses/')
+        response = self.client.get("/api/v1/wagtail/courses/")
         data = response.json()
-        for course in data['courses']:
-            if course.get('instructor'):
-                self.assertNotIn('email', course['instructor'],
-                    "Instructor email should not be exposed to anonymous users")
+        for course in data["courses"]:
+            if course.get("instructor"):
+                self.assertNotIn(
+                    "email",
+                    course["instructor"],
+                    "Instructor email should not be exposed to anonymous users",
+                )
 ```
 
 ---
@@ -493,7 +508,7 @@ class SecurityQueryTests(TestCase):
    ```python
    enrollment = WagtailCourseEnrollment.objects.filter(
        user=request.user,  # Properly scoped
-       course=course
+       course=course,
    ).first()
    ```
 
@@ -518,7 +533,7 @@ class SecurityQueryTests(TestCase):
 2. ⚠️ **Input Validation**
    ```python
    # Current (basic type conversion)
-   page_size = int(request.GET.get('page_size', 9))
+   page_size = int(request.GET.get("page_size", 9))
 
    # Recommended (validated)
    page_size = get_validated_page_size(request, default=9, max_size=100)
@@ -558,8 +573,9 @@ class SecurityQueryTests(TestCase):
    ```python
    from apps.api.mixins import RateLimitMixin
 
+
    class BlogListView(RateLimitMixin, APIView):
-       rate_limit = '100/hour'  # Prevent scraping
+       rate_limit = "100/hour"  # Prevent scraping
    ```
 
 2. **API Response Caching**
