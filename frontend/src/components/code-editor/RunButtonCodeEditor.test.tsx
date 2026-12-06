@@ -48,7 +48,7 @@ describe('RunButtonCodeEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Run' }))
 
     const message = await screen.findByText('Please log in to run code.')
-    expect(message.className).toContain('text-red')
+    expect(message.className).toContain('text-danger')
     // Not by colour alone: the panel is titled as an error and the run is announced as failed.
     expect(screen.getByText('Error')).toBeTruthy()
     expect(screen.getByText('Run failed')).toBeTruthy()
@@ -61,7 +61,7 @@ describe('RunButtonCodeEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Run' }))
 
     const trace = await screen.findByText(/NameError/)
-    expect(trace.className).toContain('text-red')
+    expect(trace.className).toContain('text-danger')
   })
 
   it('says so when the code prints nothing', async () => {

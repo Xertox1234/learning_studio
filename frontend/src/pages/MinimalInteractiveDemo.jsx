@@ -24,10 +24,10 @@ Let's start learning Python together!`,
         {/* Header */}
         <div className="text-center mb-12">
           <h1 className="text-4xl font-bold mb-4">Minimal Interactive Code Editors</h1>
-          <p className="text-xl text-muted-foreground mb-6">
+          <p className="text-xl text-muted mb-6">
             Ultra-minimal CodeMirror components designed for Wagtail lesson integration
           </p>
-          <div className="text-sm text-muted-foreground">
+          <div className="text-sm text-muted">
             These components look identical to ReadOnlyCodeBlock but add subtle interactivity
           </div>
         </div>
@@ -39,17 +39,17 @@ Let's start learning Python together!`,
           <section>
             <div className="mb-8">
               <div className="flex items-center space-x-2 mb-4">
-                <Code className="h-6 w-6 text-primary" />
+                <Code className="h-6 w-6 text-accent" />
                 <h2 className="text-2xl font-bold">1. ReadOnlyCodeBlock (Baseline)</h2>
               </div>
-              <p className="text-muted-foreground">
+              <p className="text-muted">
                 Current read-only code display - the visual standard our interactive components match
               </p>
             </div>
             
-            <div className="bg-card border rounded-lg p-6">
+            <div className="bg-panel border rounded-lg p-6">
               <div className="flex items-center space-x-2 mb-4">
-                <Code className="h-5 w-5 text-primary" />
+                <Code className="h-5 w-5 text-accent" />
                 <h3 className="text-lg font-semibold">{runButtonExample.title}</h3>
               </div>
               
@@ -59,7 +59,7 @@ Let's start learning Python together!`,
                 showLineNumbers={true}
               />
               
-              <div className="mt-4 text-sm text-muted-foreground">
+              <div className="mt-4 text-sm text-muted">
                 ↑ Pure read-only display - no interactivity
               </div>
             </div>
@@ -69,17 +69,17 @@ Let's start learning Python together!`,
           <section>
             <div className="mb-8">
               <div className="flex items-center space-x-2 mb-4">
-                <Play className="h-6 w-6 text-primary" />
+                <Play className="h-6 w-6 text-accent" />
                 <h2 className="text-2xl font-bold">2. RunButtonCodeEditor</h2>
               </div>
-              <p className="text-muted-foreground">
+              <p className="text-muted">
                 Identical visual appearance with a subtle floating button: it shows the author's expected output, or really runs Python when there is none
               </p>
             </div>
             
-            <div className="bg-card border rounded-lg p-6">
+            <div className="bg-panel border rounded-lg p-6">
               <div className="flex items-center space-x-2 mb-4">
-                <Play className="h-5 w-5 text-primary" />
+                <Play className="h-5 w-5 text-accent" />
                 <h3 className="text-lg font-semibold">Interactive Code Example</h3>
               </div>
               
@@ -92,7 +92,7 @@ Let's start learning Python together!`,
                 showLineNumbers={true}
               />
               
-              <div className="mt-4 text-sm text-muted-foreground">
+              <div className="mt-4 text-sm text-muted">
                 ↑ Click "Show output" to see the author's expected output; "Explanation" opens the author's note
               </div>
             </div>
@@ -102,7 +102,7 @@ Let's start learning Python together!`,
           <section className="border-t pt-12">
             <div className="mb-8">
               <h2 className="text-2xl font-bold mb-4">Visual Comparison</h2>
-              <p className="text-muted-foreground">
+              <p className="text-muted">
                 All components maintain the same visual baseline with minimal additional UI elements
               </p>
             </div>
@@ -110,7 +110,7 @@ Let's start learning Python together!`,
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <h3 className="text-lg font-semibold mb-3">Before Interaction</h3>
-                <div className="text-sm text-muted-foreground mb-4">
+                <div className="text-sm text-muted mb-4">
                   Components look identical to ReadOnlyCodeBlock
                 </div>
                 <ReadOnlyCodeBlock
@@ -122,7 +122,7 @@ Let's start learning Python together!`,
               
               <div>
                 <h3 className="text-lg font-semibold mb-3">After Interaction</h3>
-                <div className="text-sm text-muted-foreground mb-4">
+                <div className="text-sm text-muted mb-4">
                   Subtle interactive elements appear only when needed
                 </div>
                 <RunButtonCodeEditor
@@ -136,19 +136,19 @@ Let's start learning Python together!`,
           </section>
 
           {/* Integration Notes */}
-          <section className="bg-muted/30 rounded-lg p-8">
+          <section className="bg-wash rounded-lg p-8">
             <h2 className="text-2xl font-bold mb-4">Integration with Wagtail Lessons</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
               <div>
                 <h3 className="font-semibold mb-2">New Content Block Types</h3>
-                <ul className="space-y-1 text-muted-foreground">
+                <ul className="space-y-1 text-muted">
                   <li>• <code>runnable_code_example</code> → RunButtonCodeEditor</li>
                   <li>• <code>fill_blank_code</code>, <code>multiple_choice_code</code>, <code>tap_build_code</code> → the step player's puzzle cards</li>
                 </ul>
               </div>
               <div>
                 <h3 className="font-semibold mb-2">Design Principles</h3>
-                <ul className="space-y-1 text-muted-foreground">
+                <ul className="space-y-1 text-muted">
                   <li>• Ultra-minimal visual footprint</li>
                   <li>• Identical styling to ReadOnlyCodeBlock</li>
                   <li>• Progressive disclosure of functionality</li>

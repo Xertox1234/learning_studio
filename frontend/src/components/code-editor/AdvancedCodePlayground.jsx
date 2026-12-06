@@ -13,6 +13,7 @@ const AdvancedCodePlayground = ({
   const [code, setCode] = useState(initialCode)
   const [language, setLanguage] = useState(initialLanguage)
   const [output, setOutput] = useState('')
+  const [outputFailed, setOutputFailed] = useState(false)
   const [isRunning, setIsRunning] = useState(false)
   const [settings, setSettings] = useState({
     theme: 'dark',
@@ -34,7 +35,7 @@ const AdvancedCodePlayground = ({
         type: 'comment',
         position,
         content: config.content || 'Add your comment here...',
-        color: config.color || '#3b82f6'
+        color: config.color || 'accent'
       })
     },
     note: {
@@ -44,7 +45,7 @@ const AdvancedCodePlayground = ({
         type: 'note',
         position,
         content: config.content || 'Note',
-        color: config.color || '#f59e0b'
+        color: config.color || 'muted'
       })
     },
     breakpoint: {
@@ -62,6 +63,7 @@ const AdvancedCodePlayground = ({
   const executeCode = useCallback(async () => {
     setIsRunning(true)
     setOutput('Running...')
+    setOutputFailed(false)
     
     try {
       // runCode sends the login cookie and the CSRF token, maps the API's
@@ -74,6 +76,7 @@ const AdvancedCodePlayground = ({
         .filter(Boolean)
         .join('\n')
       setOutput(shown || (result.success ? '(no output)' : 'The code did not run.'))
+      setOutputFailed(!result.success)
 
       try {
         onExecute(code, result)
@@ -175,12 +178,12 @@ const AdvancedCodePlayground = ({
   return (
     <div className={`advanced-code-playground ${className}`}>
       {/* Toolbar */}
-      <div className="toolbar bg-slate-100 dark:bg-slate-800 p-3 border-b flex justify-between items-center">
+      <div className="toolbar bg-panel p-3 border-b border-edge flex flex-wrap gap-2 justify-between items-center">
         <div className="flex items-center space-x-2">
           <button
             onClick={executeCode}
             disabled={isRunning}
-            className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
+            className="flex items-center space-x-2 px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover active:bg-go-press disabled:opacity-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <Play className="w-4 h-4" />
             <span>{isRunning ? 'Running...' : 'Run'}</span>
@@ -188,7 +191,7 @@ const AdvancedCodePlayground = ({
           
           <button
             onClick={saveCode}
-            className="flex items-center space-x-2 px-3 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+            className="flex items-center space-x-2 px-3 py-2 text-default hover:bg-wash hover:text-strong rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <Save className="w-4 h-4" />
             <span>Save</span>
@@ -197,7 +200,7 @@ const AdvancedCodePlayground = ({
           <div className="flex items-center space-x-1">
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="flex items-center space-x-2 px-3 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+              className="flex items-center space-x-2 px-3 py-2 text-default hover:bg-wash hover:text-strong rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <Upload className="w-4 h-4" />
               <span>Load</span>
@@ -205,7 +208,7 @@ const AdvancedCodePlayground = ({
             
             <button
               onClick={downloadCode}
-              className="flex items-center space-x-2 px-3 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+              className="flex items-center space-x-2 px-3 py-2 text-default hover:bg-wash hover:text-strong rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <Download className="w-4 h-4" />
               <span>Download</span>
@@ -217,7 +220,7 @@ const AdvancedCodePlayground = ({
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
-            className="px-3 py-1 border border-slate-300 dark:border-slate-600 rounded-sm bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100"
+            className="px-3 py-1 border border-chip-edge rounded-sm bg-chip text-strong"
           >
             <option value="python">Python</option>
             <option value="javascript">JavaScript</option>
@@ -225,13 +228,13 @@ const AdvancedCodePlayground = ({
           
           <button
             onClick={() => setSettings(prev => ({ ...prev, showOutput: !prev.showOutput }))}
-            className="flex items-center space-x-2 px-3 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+            className="flex items-center space-x-2 px-3 py-2 text-default hover:bg-wash hover:text-strong rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {settings.showOutput ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             <span>Output</span>
           </button>
           
-          <button className="flex items-center space-x-2 px-3 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors">
+          <button className="flex items-center space-x-2 px-3 py-2 text-default hover:bg-wash hover:text-strong rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
             <Settings className="w-4 h-4" />
           </button>
         </div>
@@ -257,12 +260,12 @@ const AdvancedCodePlayground = ({
         
         {/* Output Panel */}
         {settings.showOutput && (
-          <div className="output-section lg:w-1/3 border-t lg:border-t-0 lg:border-l border-slate-300 dark:border-slate-600">
-            <div className="output-header bg-slate-50 dark:bg-slate-900 p-2 border-b border-slate-300 dark:border-slate-600 flex items-center">
-              <Terminal className="w-4 h-4 mr-2 text-slate-600 dark:text-slate-400" />
-              <span className="text-sm font-medium text-slate-900 dark:text-slate-100">Output</span>
+          <div className="output-section lg:w-1/3 border-t lg:border-t-0 lg:border-l border-edge">
+            <div className="output-header bg-wash p-2 border-b border-edge flex items-center">
+              <Terminal className="w-4 h-4 mr-2 text-default" />
+              <span className="text-sm font-medium text-strong">Output</span>
             </div>
-            <div className="output-content p-4 h-full overflow-auto bg-slate-900 text-green-400 font-mono text-sm">
+            <div className={`output-content p-4 h-full overflow-auto bg-code font-mono text-sm ${outputFailed ? 'text-danger' : 'text-success'}`}>
               <pre className="whitespace-pre-wrap">{output || 'No output yet. Run your code to see results.'}</pre>
             </div>
           </div>
@@ -270,18 +273,18 @@ const AdvancedCodePlayground = ({
       </div>
 
       {/* Settings Panel (Hidden by default, can be toggled) */}
-      <div className="settings-panel bg-slate-50 dark:bg-slate-900 p-4 border-t hidden">
-        <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-4">Settings</h3>
+      <div className="settings-panel bg-wash p-4 border-t hidden">
+        <h3 className="text-lg font-semibold text-strong mb-4">Settings</h3>
         
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-sm font-medium text-default mb-1">
               Theme
             </label>
             <select
               value={settings.theme}
               onChange={(e) => setSettings(prev => ({ ...prev, theme: e.target.value }))}
-              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-sm bg-white dark:bg-slate-700"
+              className="w-full px-3 py-2 border border-chip-edge rounded-sm bg-chip text-strong"
             >
               <option value="light">Light</option>
               <option value="dark">Dark</option>
@@ -289,7 +292,7 @@ const AdvancedCodePlayground = ({
           </div>
           
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block text-sm font-medium text-default mb-1">
               Font Size
             </label>
             <input
@@ -300,7 +303,7 @@ const AdvancedCodePlayground = ({
               onChange={(e) => setSettings(prev => ({ ...prev, fontSize: parseInt(e.target.value) }))}
               className="w-full"
             />
-            <span className="text-xs text-slate-500">{settings.fontSize}px</span>
+            <span className="text-xs text-muted">{settings.fontSize}px</span>
           </div>
           
           <div>
@@ -311,7 +314,7 @@ const AdvancedCodePlayground = ({
                 onChange={(e) => setSettings(prev => ({ ...prev, wordWrap: e.target.checked }))}
                 className="rounded-sm"
               />
-              <span className="text-sm text-slate-700 dark:text-slate-300">Word Wrap</span>
+              <span className="text-sm text-default">Word Wrap</span>
             </label>
           </div>
           
@@ -323,7 +326,7 @@ const AdvancedCodePlayground = ({
                 onChange={(e) => setSettings(prev => ({ ...prev, autoSave: e.target.checked }))}
                 className="rounded-sm"
               />
-              <span className="text-sm text-slate-700 dark:text-slate-300">Auto Save</span>
+              <span className="text-sm text-default">Auto Save</span>
             </label>
           </div>
         </div>

@@ -6,9 +6,9 @@ import { java } from '@codemirror/lang-java'
 import { cpp } from '@codemirror/lang-cpp'
 import { html } from '@codemirror/lang-html'
 import { css } from '@codemirror/lang-css'
-import { oneDark } from '@codemirror/theme-one-dark'
 import { EditorView } from '@codemirror/view'
 import { useTheme } from '../../contexts/ThemeContext'
+import { tokenEditorTheme } from './tokenTheme'
 
 /**
  * ReadOnlyCodeBlock - A CodeMirror 6 component for displaying syntax-highlighted code
@@ -19,6 +19,7 @@ const ReadOnlyCodeBlock = ({
   language = 'text',
   className = '',
   showLineNumbers = true,
+  theme: _theme = undefined, // the page theme decides; a theme prop would override the token theme
   ...props 
 }) => {
   const { theme } = useTheme()
@@ -45,55 +46,29 @@ const ReadOnlyCodeBlock = ({
 
   // Create extensions with theme-aware styling
   const extensions = useMemo(() => {
-    const customTheme = EditorView.theme({
+    const layoutTheme = EditorView.theme({
       "&": {
-        backgroundColor: isDark ? "#1e1e1e" : "#f8f9fa",
-        border: isDark ? "1px solid #374151" : "1px solid #e5e7eb",
+        border: "1px solid var(--t-edge)",
         borderRadius: "8px",
-        fontSize: "14px",
-        fontFamily: "'Consolas', 'Monaco', 'Courier New', monospace"
+        fontSize: "14px"
       },
       ".cm-content": {
-        backgroundColor: isDark ? "#1e1e1e" : "#f8f9fa",
-        color: isDark ? "#d4d4d4" : "#1f2937",
         padding: "16px",
         cursor: "default",
         minHeight: "auto"
       },
-      ".cm-editor": {
-        backgroundColor: isDark ? "#1e1e1e" : "#f8f9fa"
-      },
-      ".cm-focused": {
-        outline: "none"
-      },
-      ".cm-scroller": {
-        backgroundColor: isDark ? "#1e1e1e" : "#f8f9fa",
-        fontFamily: "'Consolas', 'Monaco', 'Courier New', monospace"
-      },
-      ".cm-gutters": {
-        backgroundColor: isDark ? "#262626" : "#f3f4f6",
-        borderRight: isDark ? "1px solid #374151" : "1px solid #e5e7eb",
-        color: isDark ? "#6b7280" : "#9ca3af"
-      },
       ".cm-lineNumbers": {
-        color: isDark ? "#6b7280" : "#9ca3af",
         fontSize: "13px"
       },
-      ".cm-activeLine": {
-        backgroundColor: "transparent" // Remove active line highlighting
-      },
-      ".cm-activeLineGutter": {
-        backgroundColor: "transparent" // Remove active line gutter highlighting
-      },
-      ".cm-selectionBackground": {
-        backgroundColor: isDark ? "#264f78" : "#add6ff" // Selection color
+      ".cm-gutters": {
+        borderRight: "1px solid var(--t-edge)"
       }
-    }, { dark: isDark })
+    })
 
     return [
       languageExtension,
-      isDark ? oneDark : [], // Use oneDark theme in dark mode
-      customTheme,
+      tokenEditorTheme(isDark),
+      layoutTheme,
       EditorView.editable.of(false), // Make read-only
       EditorView.lineWrapping, // Enable line wrapping
       ...(showLineNumbers ? [] : [EditorView.theme({ ".cm-gutters": { display: "none" } })])
@@ -105,7 +80,7 @@ const ReadOnlyCodeBlock = ({
       <CodeMirror
         value={code.trim()}
         extensions={extensions}
-        theme={isDark ? 'dark' : 'light'}
+        theme="none"
         basicSetup={{
           lineNumbers: showLineNumbers,
           foldGutter: false,

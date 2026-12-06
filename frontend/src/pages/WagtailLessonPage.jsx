@@ -48,7 +48,6 @@ function CodeExampleBlock({ content }) {
           code={code}
           language={language}
           showLineNumbers={true}
-          theme="light"
         />
       </div>
       

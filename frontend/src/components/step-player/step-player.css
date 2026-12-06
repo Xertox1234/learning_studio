@@ -109,7 +109,8 @@
   border-color: var(--pz-faint);
 }
 .sp-option:active:not(:disabled) {
-  background: var(--pz-muted);
+  background: var(--t-wash-strong);
+  border-color: var(--t-edge-strong);
 }
 .sp-option:focus-visible {
   outline: 2px solid var(--pz-ring);

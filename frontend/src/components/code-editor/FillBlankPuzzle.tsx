@@ -211,7 +211,7 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
       )}
 
       <div className="bg-wash p-4 rounded-b-lg border-t flex justify-between items-center">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={runCheck}
@@ -225,7 +225,7 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
             type="button"
             onClick={run}
             disabled={!solved || running}
-            className="flex items-center gap-2 px-4 py-2 bg-chip border border-chip-edge text-strong rounded-lg hover:bg-wash-strong disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="flex items-center gap-2 whitespace-nowrap px-4 py-2 bg-chip border border-chip-edge text-strong rounded-lg hover:bg-wash-strong disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <Play className="w-4 h-4" aria-hidden />
             {running ? 'Running…' : 'Run Code'}
