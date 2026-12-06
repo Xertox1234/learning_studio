@@ -4,3 +4,24 @@ django_settings_module = "learning_community.settings.development"
 [tool.mypy]
 python_version = "3.13"
 plugins = ["mypy_django_plugin.main"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+# Migrations are generated; the rest holds no Python of ours.
+extend-exclude = ["migrations", "venv", "frontend", "static", "staticfiles", "docker", ".worktrees", ".claude"]
+
+[tool.ruff.lint]
+# The rule families the old pre-commit file meant to run: pycodestyle,
+# pyflakes, import order, bugbear, comprehensions and bandit.
+select = ["E", "W", "F", "I", "B", "C4", "S"]
+# Line length is the formatter's job; what it leaves long is a string or a comment.
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert, and create users with fixed passwords.
+"**/tests/**" = ["S"]
+"**/tests.py" = ["S"]
+"e2e-tests/**" = ["S"]
+# Settings modules build on each other with star imports.
+"learning_community/settings/*.py" = ["F403", "F405"]
