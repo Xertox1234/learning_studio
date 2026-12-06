@@ -113,6 +113,24 @@ jobs:
       - name: The API answers through nginx
         run: curl -ksS --fail -o /dev/null https://localhost/api/v1/lessons/
 
+      - name: The app's cache is the shared Redis
+        # Rate limits and the sign-in lockout count in the cache; with one
+        # cache per process, each gunicorn worker would count on its own.
+        # Two separate processes: the second reads what the first wrote.
+        run: |
+          docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c "
+          from django.core.cache import cache
+          backend = type(cache).__module__ + '.' + type(cache).__name__
+          assert backend == 'django_redis.cache.RedisCache', backend
+          cache.set('ci-shared-cache-check', 42, 120)
+          "
+          docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c "
+          from django.core.cache import cache
+          assert cache.get('ci-shared-cache-check') == 42, 'the second process did not see the value'
+          cache.delete('ci-shared-cache-check')
+          print('The cache is shared through Redis.')
+          "
+
       - name: The app can run code through the Docker proxy
         run: |
           docker compose -f docker-compose.prod.yml exec -T web python manage.py shell -c "

@@ -5,7 +5,7 @@ Tests cache decorators, key building, and invalidation functions.
 
 import hashlib
 import json
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -272,62 +272,82 @@ class CacheMethodDecoratorTests(TestCase):
         self.assertEqual(service.call_count, 2)
 
 
+REDIS_ONLY = "django-redis only: run with --settings=learning_community.settings.test_redis"
+
+
 class CacheInvalidationTests(TestCase):
-    """Test cache invalidation functions."""
+    """Invalidation deletes the matching keys and nothing else."""
 
-    def setUp(self):
+    def setUp(self) -> None:
+        cache.clear()
+        # State that other parts of the site keep in the same cache.
+        cache.set("login-lockout:failures:user:1", 3, 300)
+        cache.set("rl:some-rate-limit-key", 2, 300)
+
+    def tearDown(self) -> None:
         cache.clear()
 
-    def tearDown(self):
-        cache.clear()
+    def assert_other_state_kept(self) -> None:
+        self.assertEqual(cache.get("login-lockout:failures:user:1"), 3)
+        self.assertEqual(cache.get("rl:some-rate-limit-key"), 2)
 
-    def test_invalidate_cache_pattern(self):
-        """Test invalidating cache by pattern."""
-        # Set some cache values
+    def test_without_pattern_deletion_nothing_is_cleared(self) -> None:
+        # Local memory cannot delete by pattern; it used to clear the whole
+        # cache, rate limits and sign-in lockouts included.
+        if hasattr(cache, "delete_pattern"):
+            self.skipTest("this cache can delete by pattern")
+        key = CacheKeyBuilder.build_user_key(5, "progress")
+        cache.set(key, "data", 300)
+        invalidate_user_cache(5, "progress")
+        invalidate_model_cache("courses")
+        invalidate_cache("api_cache:*")
+        self.assertEqual(cache.get(key), "data")
+        self.assert_other_state_kept()
+
+    def test_invalidate_cache_pattern(self) -> None:
+        if not hasattr(cache, "delete_pattern"):
+            self.skipTest(REDIS_ONLY)
         cache.set("api_cache:1:courses:list:abc123", "value1", 300)
         cache.set("api_cache:1:courses:detail:xyz789", "value2", 300)
         cache.set("api_cache:1:lessons:list:def456", "value3", 300)
+        invalidate_cache("api_cache:1:courses:*")
+        self.assertIsNone(cache.get("api_cache:1:courses:list:abc123"))
+        self.assertIsNone(cache.get("api_cache:1:courses:detail:xyz789"))
+        self.assertEqual(cache.get("api_cache:1:lessons:list:def456"), "value3")
+        self.assert_other_state_kept()
 
-        # Verify they're set
-        self.assertIsNotNone(cache.get("api_cache:1:courses:list:abc123"))
-        self.assertIsNotNone(cache.get("api_cache:1:courses:detail:xyz789"))
-        self.assertIsNotNone(cache.get("api_cache:1:lessons:list:def456"))
+    def test_invalidate_user_cache(self) -> None:
+        if not hasattr(cache, "delete_pattern"):
+            self.skipTest(REDIS_ONLY)
+        own = CacheKeyBuilder.build_user_key(1, "progress")
+        own_with_params = CacheKeyBuilder.build_user_key(1, "progress", page=2)
+        other_user = CacheKeyBuilder.build_user_key(12, "progress")
+        own_other_part = CacheKeyBuilder.build_user_key(1, "submissions")
+        for key in (own, own_with_params, other_user, own_other_part):
+            cache.set(key, "data", 300)
+        invalidate_user_cache(1, "progress")
+        self.assertIsNone(cache.get(own))
+        self.assertIsNone(cache.get(own_with_params))
+        self.assertEqual(cache.get(other_user), "data")
+        self.assertEqual(cache.get(own_other_part), "data")
+        invalidate_user_cache(1)
+        self.assertIsNone(cache.get(own_other_part))
+        self.assertEqual(cache.get(other_user), "data")
+        self.assert_other_state_kept()
 
-        # Invalidate courses pattern
-        with patch("apps.api.cache.strategies.cache._cache") as mock_cache:
-            mock_cache.delete_pattern = Mock(return_value=2)
-            invalidate_cache("api_cache:1:courses:*")
-            mock_cache.delete_pattern.assert_called_once_with("api_cache:1:courses:*")
-
-    def test_invalidate_user_cache(self):
-        """Test invalidating user-specific cache."""
-        user_id = 123
-
-        # Set user cache
-        key = CacheKeyBuilder.build_user_key(user_id, "progress")
-        cache.set(key, "user_data", 300)
-        self.assertIsNotNone(cache.get(key))
-
-        # Invalidate user cache
-        with patch("apps.api.cache.strategies.cache._cache") as mock_cache:
-            mock_cache.delete_pattern = Mock(return_value=1)
-            invalidate_user_cache(user_id, "progress")
-            # Verify delete_pattern was called
-            self.assertTrue(mock_cache.delete_pattern.called)
-
-    def test_invalidate_model_cache(self):
-        """Test invalidating model-specific cache."""
-        # Set model cache
-        key = CacheKeyBuilder.build("courses", "list")
-        cache.set(key, "model_data", 300)
-        self.assertIsNotNone(cache.get(key))
-
-        # Invalidate model cache
-        with patch("apps.api.cache.strategies.cache._cache") as mock_cache:
-            mock_cache.delete_pattern = Mock(return_value=1)
-            invalidate_model_cache("courses")
-            # Verify delete_pattern was called
-            self.assertTrue(mock_cache.delete_pattern.called)
+    def test_invalidate_model_cache(self) -> None:
+        if not hasattr(cache, "delete_pattern"):
+            self.skipTest(REDIS_ONLY)
+        listing = CacheKeyBuilder.build("courses", "list")
+        published = CacheKeyBuilder.build("courses", "published", page=1)
+        lessons = CacheKeyBuilder.build("lessons", "list")
+        for key in (listing, published, lessons):
+            cache.set(key, "data", 300)
+        invalidate_model_cache("courses")
+        self.assertIsNone(cache.get(listing))
+        self.assertIsNone(cache.get(published))
+        self.assertEqual(cache.get(lessons), "data")
+        self.assert_other_state_kept()
 
 
 class CacheTimeoutTests(TestCase):
