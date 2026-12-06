@@ -68,38 +68,41 @@ class Command(BaseCommand):
         user, created = User.objects.get_or_create(
             username="benchmark_user", defaults={"email": "benchmark@test.com"}
         )
-        # The benchmark signs in with force_login, so its user needs no
-        # password. One left by an older run may still have the password this
-        # file once gave it, which anyone could read, so it is taken away too.
-        if user.has_usable_password():
-            user.set_unusable_password()
-            user.save()
+        # A user this run created is deleted however the run ends, so a failed
+        # run does not leave it behind for the next run to reuse and keep.
+        try:
+            # The benchmark signs in with force_login, so its user needs no
+            # password. One left by an older run may still have the password
+            # this file once gave it, which anyone could read, so it is taken
+            # away too.
+            if user.has_usable_password():
+                user.set_unusable_password()
+                user.save()
 
-        # Run benchmarks
-        results = []
+            # Run benchmarks
+            results = []
 
-        # Benchmark 1: Course list endpoint
-        results.append(
-            self._benchmark_endpoint(client, "GET", "/api/v1/courses/", iterations, verbose)
-        )
+            # Benchmark 1: Course list endpoint
+            results.append(
+                self._benchmark_endpoint(client, "GET", "/api/v1/courses/", iterations, verbose)
+            )
 
-        # Benchmark 2: Categories endpoint
-        results.append(
-            self._benchmark_endpoint(client, "GET", "/api/v1/categories/", iterations, verbose)
-        )
+            # Benchmark 2: Categories endpoint
+            results.append(
+                self._benchmark_endpoint(client, "GET", "/api/v1/categories/", iterations, verbose)
+            )
 
-        # Benchmark 3: User profile endpoint (authenticated)
-        client.force_login(user)
-        results.append(
-            self._benchmark_endpoint(client, "GET", "/api/v1/auth/user/", iterations, verbose)
-        )
+            # Benchmark 3: User profile endpoint (authenticated)
+            client.force_login(user)
+            results.append(
+                self._benchmark_endpoint(client, "GET", "/api/v1/auth/user/", iterations, verbose)
+            )
 
-        # Print results
-        self._print_results(results)
-
-        # Cleanup
-        if created:
-            user.delete()
+            # Print results
+            self._print_results(results)
+        finally:
+            if created:
+                user.delete()
 
     def _benchmark_endpoint(self, client, method, url, iterations, verbose):
         """Benchmark a single endpoint."""
