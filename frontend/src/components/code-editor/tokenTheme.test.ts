@@ -14,6 +14,11 @@ describe('tokenEditorTheme', () => {
     expect(spec).not.toContain('#')
   })
 
+  it('uses the mono font', () => {
+    const scroller = tokenThemeSpec['.cm-scroller'] as { fontFamily: string }
+    expect(scroller.fontFamily).toBe('var(--font-mono)')
+  })
+
   it('keeps a visible focus outline on the focused editor', () => {
     const rule = tokenThemeSpec['&.cm-focused'] as { outline: string; outlineOffset?: string }
     expect(rule.outline).not.toBe('none')

@@ -20,7 +20,7 @@
   --pz-faint: var(--t-edge-strong);
   --pz-line: 1.7;
   --pz-code-size: 15px;
-  --pz-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  --pz-mono: var(--font-mono);
 }
 
 /* iOS zooms into inputs whose font is below 16px. */

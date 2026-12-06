@@ -20,6 +20,11 @@
  * which is what lets one data-theme switch restyle the page.
  */
 @theme inline {
+  /* Fonts (loaded in index.html) */
+  --font-sans: 'Instrument Sans', system-ui, sans-serif;
+  --font-heading: Manrope, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
   /* Surfaces */
   --color-canvas: var(--t-canvas);
   --color-panel: var(--t-panel);
@@ -69,6 +74,12 @@
 @layer base {
   * {
     @apply border-edge;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
   }
 
   body {
