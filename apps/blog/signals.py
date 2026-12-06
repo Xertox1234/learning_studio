@@ -20,7 +20,9 @@ def recount_course_progress(lesson: LessonPage) -> None:
         return  # the course itself is being deleted, and its enrolments with it
     if course is None:
         return
-    for enrollment in WagtailCourseEnrollment.objects.filter(course_id=course.id).select_related('course'):
+    for enrollment in WagtailCourseEnrollment.objects.filter(course_id=course.id).select_related(
+        "course"
+    ):
         enrollment.update_progress()
 
 
