@@ -6,6 +6,7 @@ from pathlib import Path
 from django.conf import settings
 from django.test import SimpleTestCase
 
+from apps.api.content_serializers.common import ALLOWED_IFRAME_HOSTS
 from learning_community.settings.content_security_policy import (
     CDN_SCRIPTS,
     CDN_STYLESHEETS,
@@ -53,6 +54,12 @@ class ProductionPolicyTests(SimpleTestCase):
             "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/fonts/",
             self.directives["font-src"],
         )
+
+    def test_frame_src_matches_the_rich_text_iframe_hosts(self) -> None:
+        # The API's sanitiser keeps iframes for these hosts; the CSP must let
+        # the same players load, and no others.
+        allowed = {f"https://{host}" for host in ALLOWED_IFRAME_HOSTS}
+        self.assertEqual(set(self.directives["frame-src"]) - {"'self'"}, allowed)
 
     def test_connect_src_adds_the_given_origins(self) -> None:
         self.assertEqual(self.directives["connect-src"], ("'self'", "https://app.example.com"))
