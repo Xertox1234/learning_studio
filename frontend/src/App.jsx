@@ -23,6 +23,7 @@ import StepBasedExercisePage from './pages/StepBasedExercisePage'
 import CodeMirrorDemoPage from './pages/CodeMirrorDemoPage'
 import MinimalInteractiveDemo from './pages/MinimalInteractiveDemo'
 import TestPage from './pages/TestPage'
+import PuzzlePrototypePage from './prototype/puzzle/PuzzlePrototypePage'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { AuthProvider } from './contexts/AuthContext'
 import { Toaster } from 'react-hot-toast'
@@ -81,6 +82,8 @@ function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/test" element={<TestPage />} />
+              {/* Prototype of the rebuilt puzzle cards; no login needed. */}
+              <Route path="/puzzle-prototype" element={<PuzzlePrototypePage />} />
               
               {/* Protected routes with Layout */}
               <Route path="/" element={
