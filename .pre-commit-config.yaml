@@ -48,7 +48,10 @@ repos:
       - id: trailing-whitespace
         # Two trailing spaces are a line break in Markdown.
         args: [--markdown-linebreak-ext=md]
-        exclude: ^(static|templates|docs|frontend)/
+        # Not Python: this hook also strips inside multi-line strings, which
+        # changes their value (a model's help_text, seed content). black
+        # already strips trailing whitespace from code and leaves strings alone.
+        exclude: ^(static|templates|docs|frontend)/|\.py$
       - id: end-of-file-fixer
         exclude: ^(static|templates|docs|frontend)/
       - id: check-yaml
@@ -71,7 +74,9 @@ repos:
         # E203: black puts spaces around slice colons.
         # E501: black sets the line length; what it leaves long is a string or
         # a comment it will not split.
-        args: [--max-line-length=100, "--extend-ignore=E203,E501"]
+        # W291, W293: trailing whitespace. black removes it from code, so what
+        # is left is inside a multi-line string, where it is part of the value.
+        args: [--max-line-length=100, "--extend-ignore=E203,E501,W291,W293"]
         additional_dependencies:
           - flake8-bugbear
           - flake8-comprehensions
