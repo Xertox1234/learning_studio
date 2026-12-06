@@ -23,9 +23,18 @@ interface Found {
   n: string
 }
 
+/**
+ * The distinct placeholders, in order of first use. A placeholder used twice is
+ * one blank shown in two places (both widgets read the same answer).
+ */
 function findPlaceholders(template: string, kind: Placeholder): Found[] {
   const re = new RegExp(`\\{\\{${kind}_(\\d+)\\}\\}`, 'g')
-  return [...template.matchAll(re)].map((m) => ({ id: `${kind}_${m[1]}`, n: m[1] }))
+  const seen = new Map<string, Found>()
+  for (const m of template.matchAll(re)) {
+    const id = `${kind}_${m[1]}`
+    if (!seen.has(id)) seen.set(id, { id, n: m[1] })
+  }
+  return [...seen.values()]
 }
 
 function isMissing(v: unknown): boolean {

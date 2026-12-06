@@ -133,6 +133,10 @@ class SlotWidget extends WidgetType {
       // Rebuild the chips inside the slot. This is the slot's own DOM; CodeMirror's
       // widget element (the span) stays the same.
       const locked = store.isLocked()
+      // A rebuild while a chip has focus (Backspace, Remove) must not drop focus.
+      if (refocus === null && document.activeElement?.parentElement === slot) {
+        refocus = Array.prototype.indexOf.call(slot.querySelectorAll('.pz-chip'), document.activeElement)
+      }
       const chips: HTMLButtonElement[] = []
       slot.replaceChildren()
       placed.forEach((tokenId, index) => {

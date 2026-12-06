@@ -219,3 +219,30 @@ describe('fromExercise', () => {
     expect(s.template).toBe('x = {{BLANK_1}}')
   })
 })
+
+describe('a placeholder used twice', () => {
+  it('becomes one blank, so the bank holds no spare token', () => {
+    const s = spec(
+      fromMultipleChoiceBlock({
+        template: '{{CHOICE_1}} a():\n{{CHOICE_1}} b():',
+        choices: { '1': ['def', 'func'] },
+        solutions: { '1': 'def' },
+      }),
+    )
+    expect(s.blanks).toEqual([{ id: 'CHOICE_1', kind: 'slot', size: 1, position: 1 }])
+    expect(texts(s)).toEqual(['def', 'func'])
+  })
+
+  it('counts typed blanks once', () => {
+    const s = spec(
+      fromFillBlankBlock({
+        template: '{{BLANK_1}} = 5\nprint({{BLANK_1}}, {{BLANK_2}})',
+        solutions: { '1': 'x', '2': 'y' },
+      }),
+    )
+    expect(s.blanks.map((b) => [b.id, b.position])).toEqual([
+      ['BLANK_1', 1],
+      ['BLANK_2', 2],
+    ])
+  })
+})

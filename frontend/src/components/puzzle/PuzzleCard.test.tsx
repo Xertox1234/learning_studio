@@ -58,7 +58,46 @@ describe('PuzzleCard', () => {
   })
 })
 
+describe('PuzzleCard keyboard', () => {
+  it('Backspace outside the card leaves the pieces alone', () => {
+    render(
+      <>
+        <button type="button">Elsewhere</button>
+        <Card s={loop} />
+      </>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Place i' }))
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' })
+    elsewhere.focus()
+    fireEvent.keyDown(elsewhere, { key: 'Backspace' })
+    expect(screen.getByRole('button', { name: 'Remove i' })).toBeTruthy()
+  })
+
+  it('Backspace on a chip removes the last piece and keeps focus in the slot', () => {
+    render(<Card s={loop} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Place i' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Place in' }))
+    const chip = screen.getByRole('button', { name: 'Remove i' })
+    chip.focus()
+    fireEvent.keyDown(chip, { key: 'Backspace' })
+    expect(screen.queryByRole('button', { name: 'Remove in' })).toBeNull()
+    const slot = screen.getByRole('group', { name: /^Slot 1/ })
+    expect(slot.contains(document.activeElement)).toBe(true)
+  })
+})
+
 describe('usePuzzle', () => {
+  it('keeps the answers when given an equal spec in a new object', () => {
+    const make = () =>
+      spec(fromFillBlankBlock({ template: 'x = {{BLANK_1}}', solutions: { '1': 'a' } }))
+    const { result, rerender } = renderHook(({ s }) => usePuzzle(s), {
+      initialProps: { s: make() },
+    })
+    act(() => result.current.store.setText('BLANK_1', 'a'))
+    rerender({ s: make() })
+    expect(result.current.store.getSnapshot().text.BLANK_1).toBe('a')
+  })
+
   it('check() marks the blanks and returns results keyed by the bare number', () => {
     const s = spec(
       fromFillBlankBlock({ template: '{{BLANK_1}} {{BLANK_2}}', solutions: { '1': 'a', '2': 'b' } }),

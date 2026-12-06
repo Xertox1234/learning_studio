@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useSyncExternalStore, type KeyboardEvent } from 'react'
 import { RotateCcw, Undo2 } from 'lucide-react'
 import PuzzleCode from './PuzzleCode'
 import ResultPreview from './ResultPreview'
@@ -41,20 +41,17 @@ export default function PuzzleCard({ puzzle, spec, isDark, onEnter }: Props) {
   const nothingPlaced = store.usedTokenIds().size === 0
   const showPreview = locked && (spec.language === 'html' || spec.language === 'css')
 
-  // Backspace outside a text field takes back the last piece.
-  useEffect(() => {
-    if (!hasSlots || locked) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Backspace' || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return
-      e.preventDefault()
-      store.removeLast()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [hasSlots, locked, store])
+  // Backspace inside the card, outside a text field, takes back the last piece.
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!hasSlots || locked || e.defaultPrevented) return
+    if (e.key !== 'Backspace' || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return
+    e.preventDefault()
+    store.removeLast()
+  }
 
   return (
-    <div className={`pz-vars pz-puzzle ${showPreview ? 'pz-with-preview' : ''}`}>
+    // The handler only catches Backspace bubbling up from the card's own buttons.
+    <div className={`pz-vars pz-puzzle ${showPreview ? 'pz-with-preview' : ''}`} onKeyDown={onKeyDown}>
       <div className="pz-workspace">
         <div className={`pz-panel ${locked ? 'pz-locked' : ''}`}>
           <div className="pz-panel-bar">

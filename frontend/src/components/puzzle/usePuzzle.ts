@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useSyncExternalStore } from 'react'
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import { grade } from './grade'
 import { PuzzleStore } from './puzzleStore'
 import type { PuzzleSpec } from './types'
@@ -14,9 +14,21 @@ export interface Puzzle {
   check: () => Record<string, boolean>
 }
 
-/** One store per spec, plus the status React needs to draw the card and its footer. */
-export function usePuzzle(spec: PuzzleSpec): Puzzle {
-  const store = useMemo(() => new PuzzleStore(spec), [spec])
+/**
+ * One store per puzzle, plus the status React needs to draw the card and its footer.
+ * The store is state, not a memo, and is rebuilt only when the spec's content
+ * changes, so a caller that re-parses its block on every render keeps the answers.
+ */
+export function usePuzzle(input: PuzzleSpec): Puzzle {
+  const key = useMemo(() => JSON.stringify(input), [input])
+  const [current, setCurrent] = useState(() => ({ key, spec: input, store: new PuzzleStore(input) }))
+  let { spec, store } = current
+  if (current.key !== key) {
+    // A different puzzle: start fresh (React's "adjust state during render" pattern).
+    const next = { key, spec: input, store: new PuzzleStore(input) }
+    setCurrent(next)
+    ;({ spec, store } = next)
+  }
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot)
 
   const marks = Object.values(snap.marks)
