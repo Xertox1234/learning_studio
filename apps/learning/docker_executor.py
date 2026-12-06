@@ -5,7 +5,9 @@ Provides secure, isolated code execution using Docker containers.
 
 import json
 import logging
+import re
 import subprocess
+import threading
 import tempfile
 import time
 import uuid
@@ -17,6 +19,25 @@ from django.conf import settings
 from django.core.cache import cache
 
 logger = logging.getLogger(__name__)
+
+# Every run's container is named with this prefix and a UUID; the sweep
+# selects on the whole name, so another project's `code-executor-web-1` on
+# the same host is left alone.
+CONTAINER_PREFIX = "code-executor-"
+CONTAINER_NAME = re.compile(
+    r"^/?code-executor-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+)
+# A run lasts at most 60 seconds plus the wait margin, so a container this
+# old belongs to no run in flight.
+STALE_AFTER_SECONDS = 600
+# A container still running is given longer: its age is read against this
+# host's clock, which can differ from the Docker daemon's.
+RUNNING_STALE_AFTER_SECONDS = 3600
+SWEEP_EVERY_SECONDS = 600
+# One pass tries only so many removals, and stops after a few failures.
+SWEEP_MAX_REMOVALS = 20
+SWEEP_MAX_FAILURES = 3
+SWEEP_CACHE_KEY = "code_execution:container_sweep"
 
 
 class DockerCodeExecutor:
@@ -83,9 +104,23 @@ class DockerCodeExecutor:
         Returns:
             Dictionary containing execution results
         """
+        result = self._execute(code, test_cases, time_limit, memory_limit)
+        # A system error means Docker itself is failing; a sweep would too.
+        if result.get('error_type') != 'system':
+            self._sweep_if_due()
+        return result
+
+    def _execute(
+        self,
+        code: str,
+        test_cases: Optional[List[Dict]],
+        time_limit: int,
+        memory_limit: str,
+    ) -> Dict[str, Any]:
+        """Run the code; `execute_code` adds the sweep of old containers."""
         execution_id = str(uuid.uuid4())
         logger.info(f"Starting code execution {execution_id}")
-        
+
         try:
             # Ensure the executor image exists
             if not self.build_executor_image():
@@ -160,7 +195,7 @@ class DockerCodeExecutor:
                 # it exits, before its output is read below. The finally block
                 # removes it.
                 remove=False,
-                name=f"code-executor-{execution_id}"
+                name=f"{CONTAINER_PREFIX}{execution_id}"
             )
             
             # Wait for container to complete with timeout
@@ -228,8 +263,8 @@ class DockerCodeExecutor:
                 except docker.errors.NotFound:
                     pass
                 except Exception as e:
-                    # Nothing else removes it, so a failure here leaves the
-                    # container on the host.
+                    # It stays on the host until a later run's sweep
+                    # (cleanup_old_containers) removes it.
                     logger.error(f"Could not remove container {container.name}: {e}")
     
     def _parse_memory_limit(self, memory_limit: str) -> int:
@@ -256,32 +291,92 @@ class DockerCodeExecutor:
             logger.error(f"Failed to get Docker system info: {e}")
             return {'error': str(e)}
     
-    def cleanup_old_containers(self, max_age_hours: int = 1):
-        """Clean up old containers and images."""
+    def cleanup_old_containers(
+        self,
+        max_age_seconds: int = STALE_AFTER_SECONDS,
+        limit: Optional[int] = None,
+    ) -> int:
+        """
+        Remove executor containers older than `max_age_seconds`.
+
+        A run removes its own container. One is left behind when that removal
+        fails or the web worker dies mid-run. Tries at most `limit` removals,
+        stops after a few failures, and returns the number removed. Raises if
+        Docker cannot list the containers.
+        """
+        # sparse: one API call, and `Created` is in epoch seconds. The default
+        # inspects each container, and fails when a run removes its own
+        # container meanwhile.
+        containers = self.client.containers.list(
+            all=True,
+            filters={'name': CONTAINER_PREFIX},
+            sparse=True,
+        )
+
+        now = time.time()
+        removed_count = 0
+        attempts = 0
+        failures = 0
+        for container in containers:
+            if limit is not None and attempts >= limit:
+                break
+            if failures >= SWEEP_MAX_FAILURES:
+                break
+            # Docker's name filter matches anywhere in the name.
+            names = container.attrs.get('Names') or []
+            if not any(CONTAINER_NAME.match(name) for name in names):
+                continue
+            running = container.attrs.get('State') == 'running'
+            max_age = max(max_age_seconds, RUNNING_STALE_AFTER_SECONDS) if running else max_age_seconds
+            if now - container.attrs['Created'] < max_age:
+                continue
+            attempts += 1
+            try:
+                container.remove(force=True)
+                removed_count += 1
+            except docker.errors.NotFound:
+                pass
+            except Exception as e:
+                failures += 1
+                logger.warning(f"Failed to remove container {container.id}: {e}")
+
+        if removed_count:
+            logger.warning(f"Removed {removed_count} leftover executor containers")
+        return removed_count
+
+    def _sweep_if_due(self) -> None:
+        """
+        Start a sweep of old containers if none ran in the last interval.
+
+        The sweep runs in a thread, so the learner's result does not wait for
+        it. Never raises.
+        """
         try:
-            # Remove old containers
-            containers = self.client.containers.list(
-                all=True,
-                filters={'name': 'code-executor-'}
+            # cache.add sets the key only if it is absent. With a shared cache
+            # (Redis) that is one sweep per interval across the web workers;
+            # with the local-memory cache, one per worker.
+            if not cache.add(SWEEP_CACHE_KEY, 1, SWEEP_EVERY_SECONDS):
+                return
+            self._sweep_thread = threading.Thread(
+                target=self._sweep, name='executor-container-sweep', daemon=True,
             )
-            
-            removed_count = 0
-            for container in containers:
-                try:
-                    # Check container age
-                    created_time = container.attrs['Created']
-                    # ... age calculation and removal logic
-                    container.remove(force=True)
-                    removed_count += 1
-                except Exception as e:
-                    logger.warning(f"Failed to remove container {container.id}: {e}")
-            
-            logger.info(f"Cleaned up {removed_count} old containers")
-            return removed_count
-            
+            self._sweep_thread.start()
         except Exception as e:
-            logger.error(f"Failed to cleanup containers: {e}")
-            return 0
+            logger.warning(f"Could not start the executor container sweep: {e}")
+
+    def _sweep(self) -> None:
+        try:
+            removed = self.cleanup_old_containers(limit=SWEEP_MAX_REMOVALS)
+            # A full pass suggests a backlog: let the next run continue it.
+            retry_soon = removed >= SWEEP_MAX_REMOVALS
+        except Exception as e:
+            logger.warning(f"Executor container sweep failed: {e}")
+            retry_soon = True
+        if retry_soon:
+            try:
+                cache.delete(SWEEP_CACHE_KEY)
+            except Exception:
+                pass
 
 
 class CachedCodeExecutor:
