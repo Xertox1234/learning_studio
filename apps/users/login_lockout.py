@@ -1,0 +1,109 @@
+"""
+Account lockout: too many failed sign-ins for one account lock it for a while.
+
+The login route is also limited per client address (LOGIN_ATTEMPTS). That
+limit does nothing against guesses at one account spread over many
+addresses; this one counts failures per account, wherever they come from.
+
+A failure counts against the account the identifier names (by primary key,
+so its email and its username share one count) or, when no account has that
+identifier, against the identifier itself. Unknown identifiers lock the same
+way known ones do, so a lockout does not tell anyone whether an account
+exists.
+
+State lives in the default cache, like the rate limits.
+"""
+
+import logging
+import time
+from typing import Any, Optional
+
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.db.models import Case, Q, When
+
+logger = logging.getLogger(__name__)
+
+# Failures within the window that lock the account, and for how long.
+LOCKOUT_THRESHOLD = 10
+LOCKOUT_WINDOW_SECONDS = 15 * 60
+LOCKOUT_DURATION_SECONDS = 60 * 60
+
+_FAILURES_KEY = "login-lockout:failures:{}"
+_LOCKED_KEY = "login-lockout:locked:{}"
+
+
+def account_key(user: Optional[Any], identifier: str) -> str:
+    """The key failures are counted under: the account's, else the identifier's."""
+    if user is not None:
+        return f"user:{user.pk}"
+    return f"identifier:{identifier.strip().lower()}"
+
+
+def find_account(identifier: str) -> Optional[Any]:
+    """
+    The account an email or username names, or None.
+
+    One account's email can equal another's username: the email match wins,
+    so the login backend and the API always mean the same account.
+    """
+    User = get_user_model()
+    return (
+        User.objects.filter(Q(email__iexact=identifier) | Q(username__iexact=identifier))
+        .annotate(email_match=Case(When(email__iexact=identifier, then=0), default=1))
+        .order_by("email_match", "pk")
+        .first()
+    )
+
+
+def account_key_for_identifier(identifier: str) -> str:
+    """account_key for an identifier, looking the account up as the login backend does."""
+    return account_key(find_account(identifier), identifier)
+
+
+def seconds_locked(key: str) -> int:
+    """Seconds left on the lock for this key; 0 when it is not locked."""
+    locked_until = cache.get(_LOCKED_KEY.format(key))
+    if locked_until is None:
+        return 0
+    return max(int(locked_until - time.time()), 1)
+
+
+def record_failure(key: str) -> None:
+    """Count a failed sign-in; lock the key when the count reaches the threshold."""
+    failures_key = _FAILURES_KEY.format(key)
+    # The window starts at the first failure. add() is a no-op when the key
+    # exists, and incr() keeps its expiry, so concurrent failures all count.
+    cache.add(failures_key, 0, LOCKOUT_WINDOW_SECONDS)
+    try:
+        failures = cache.incr(failures_key)
+    except ValueError:
+        # The count expired between add() and incr(): start a new window.
+        cache.set(failures_key, 1, LOCKOUT_WINDOW_SECONDS)
+        failures = 1
+
+    if failures >= LOCKOUT_THRESHOLD:
+        cache.set(
+            _LOCKED_KEY.format(key),
+            time.time() + LOCKOUT_DURATION_SECONDS,
+            LOCKOUT_DURATION_SECONDS,
+        )
+        cache.delete(failures_key)
+        # The identifier of an unknown account is whatever was typed, often
+        # an email address: name only accounts that exist.
+        logger.warning(
+            "Sign-in locked for %s seconds after %s failures: %s",
+            LOCKOUT_DURATION_SECONDS,
+            failures,
+            key if key.startswith("user:") else "an identifier with no account",
+        )
+
+
+def clear_failures(key: str) -> None:
+    """Forget the failures counted so far (after a successful sign-in)."""
+    cache.delete(_FAILURES_KEY.format(key))
+
+
+def unlock(key: str) -> None:
+    """Lift a lock and its count, for an administrator."""
+    cache.delete_many([_LOCKED_KEY.format(key), _FAILURES_KEY.format(key)])
