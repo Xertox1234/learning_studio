@@ -214,6 +214,17 @@ describe('fromExercise', () => {
     expect(s.explanation).toBe('')
   })
 
+  it('trims stored answers, as the grader trims what the learner types', () => {
+    const s = spec(
+      fromExercise({
+        template: 'x = {{BLANK_1}}',
+        solutions: { '1': 'print ' },
+        alternativeSolutions: { '1': [' echo', '   ', 'print'] },
+      }),
+    )
+    expect(s.expected.BLANK_1).toEqual({ kind: 'text', accepted: ['print', 'echo'] })
+  })
+
   it('falls back to template_code', () => {
     const s = spec(fromExercise({ template_code: 'x = {{BLANK_1}}', solutions: { '1': '1' } }))
     expect(s.template).toBe('x = {{BLANK_1}}')

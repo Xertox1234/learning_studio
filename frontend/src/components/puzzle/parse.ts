@@ -124,8 +124,11 @@ function textPuzzle(
   const expected: Record<string, Expected> = {}
   for (const f of found) {
     const sol = solutions?.[f.n]
-    if (isMissing(sol)) return noAnswer(f.id)
-    const accepted = [...new Set([String(sol), ...asList(alternatives?.[f.n])])]
+    // Trimmed like the learner's answer, so a stored stray space can't make one unreachable.
+    if (isMissing(sol) || String(sol).trim() === '') return noAnswer(f.id)
+    const accepted = [
+      ...new Set([String(sol), ...asList(alternatives?.[f.n])].map((a) => a.trim()).filter((a) => a !== '')),
+    ]
     expected[f.id] = { kind: 'text', accepted }
   }
   return buildSpec(template, language(rawLanguage), found, expected, [], explanation(found))

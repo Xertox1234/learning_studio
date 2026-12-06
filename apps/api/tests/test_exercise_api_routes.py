@@ -194,8 +194,9 @@ class WagtailRouteTests(TestCase):
         return self.client.get(f'/api/v1/wagtail/step-exercises/{slug}/').json()['steps'][0]
 
     def test_step_reply_carries_the_steps_alternative_solutions(self) -> None:
-        self.add_step_page('with-alternatives', alternative_solutions='{"1": ["append ", "extend"]}')
-        self.assertEqual(self.step('with-alternatives')['alternative_solutions'], {'1': ['append ', 'extend']})
+        # Spaces are trimmed, as the learner's answer is; an empty answer is dropped.
+        self.add_step_page('with-alternatives', alternative_solutions='{"1": [" append ", "extend", "  "]}')
+        self.assertEqual(self.step('with-alternatives')['alternative_solutions'], {'1': ['append', 'extend']})
 
     def test_step_alternatives_that_are_missing_or_malformed_are_empty(self) -> None:
         for position, stored in enumerate(('', 'not json', '["append"]', '{"1": 5}', '{"1": [5, "x"]}')):

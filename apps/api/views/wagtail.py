@@ -1307,7 +1307,8 @@ def _step_alternatives(stored: Any) -> dict[str, list[str]]:
         if isinstance(answers, str):
             answers = [answers]
         if isinstance(answers, list):
-            kept = [answer for answer in answers if isinstance(answer, str)]
+            # Trimmed, as the learner's answer is; an empty answer is dropped.
+            kept = [answer.strip() for answer in answers if isinstance(answer, str) and answer.strip()]
             if kept:
                 alternatives[str(key)] = kept
     return alternatives
