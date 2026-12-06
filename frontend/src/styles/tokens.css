@@ -8,14 +8,16 @@
  * pass src/styles/tokens.test.ts (WCAG AA).
  *
  * Internal names vs labels: frost = Light, midnight = Dark, graphite = Ultra Dark.
- * public/theme-init.js sets data-theme before first paint; frost is also the
- * fallback when no attribute is set (script blocked).
+ * public/theme-init.js sets data-theme on <html> before first paint; frost is
+ * also the fallback when no attribute is set (script blocked). The selectors
+ * are not tied to <html>, so an element with its own data-theme (a swatch or
+ * preview) shows that theme's tokens inside it.
  *
  * Utilities are mapped in index.css (`@theme inline`): ok -> success,
  * warn -> danger, text -> default, text-strong -> strong.
  */
 
-html[data-theme="frost"],
+[data-theme="frost"],
 html:not([data-theme]) {
   --t-canvas: #f3f6fa;
   --t-panel: #f9fbfd; /* derived */
@@ -65,10 +67,10 @@ html:not([data-theme]) {
   --t-go-rim: rgba(255, 255, 255, 0.6);
 }
 
-html[data-theme="graphite"] {
+[data-theme="graphite"] {
   --t-canvas: #0a0b0e;
   --t-panel: #111317; /* derived */
-  --t-panel-raised: #171a1f; /* derived */
+  --t-panel-raised: #16181d; /* derived */
   --t-footer: #08090b;
   --t-text-strong: #eef1f5;
   --t-text: #b4bcc8;
@@ -114,7 +116,7 @@ html[data-theme="graphite"] {
   --t-go-rim: rgba(190, 224, 255, 0.6);
 }
 
-html[data-theme="midnight"] {
+[data-theme="midnight"] {
   --t-canvas: #071530;
   --t-panel: #0a1a38; /* derived */
   --t-panel-raised: #0e2042; /* derived */

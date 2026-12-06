@@ -98,6 +98,16 @@ describe('tokens.css', () => {
     expect(Object.keys(TOKENS).sort()).toEqual([...THEME_NAMES])
   })
 
+  it('scopes each theme by attribute alone, so a nested data-theme works', () => {
+    for (const theme of THEME_NAMES) {
+      const selectors = [...CSS.matchAll(/([^{}]+)\{/g)]
+        .map((m) => m[1])
+        .filter((sel) => sel.includes(`[data-theme="${theme}"]`))
+        .flatMap((sel) => sel.split(',').map((x) => x.trim()))
+      expect(selectors, theme).toContain(`[data-theme="${theme}"]`)
+    }
+  })
+
   it('defines the same --t-* names in every theme', () => {
     const names = THEME_NAMES.map((t) => Object.keys(TOKENS[t]).sort())
     expect(names[1]).toEqual(names[0])
@@ -165,8 +175,8 @@ describe('tokens.css', () => {
       }
     })
 
-    it('text and muted on panel-raised are at least 4.5:1', () => {
-      for (const role of ['text-strong', 'text', 'muted', 'accent', 'ok', 'warn']) {
+    it('every text role on panel-raised is at least 4.5:1', () => {
+      for (const role of TEXT_ROLES) {
         const bg = solid(theme, 'panel-raised')
         expect(ratio(over(parse(TOKENS[theme][role]), bg), bg), role).toBeGreaterThanOrEqual(4.5)
       }

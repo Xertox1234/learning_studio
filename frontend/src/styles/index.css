@@ -87,11 +87,11 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    @apply bg-wash-strong rounded-md;
+    @apply bg-edge-strong rounded-md;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-edge-strong;
+    background-color: var(--t-muted);
   }
 
   /* Tailwind 4's preflight no longer sets this (v3 did). */
