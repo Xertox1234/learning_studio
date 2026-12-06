@@ -10,15 +10,19 @@ from django.db import models
 from django.urls import reverse
 from django.utils import timezone
 from django import forms
+from django.forms.utils import ErrorList
+from typing import Any
 import json
 import logging
 
+from wagtail.admin.forms import WagtailAdminPageForm
 from wagtail.admin.panels import FieldPanel, MultiFieldPanel, InlinePanel
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page, Orderable
 from wagtail.search import index
 from wagtail.snippets.models import register_snippet
 from wagtail import blocks
+from wagtail.blocks import StreamBlockValidationError
 from wagtail.images.blocks import ImageChooserBlock
 from modelcluster.fields import ParentalKey, ParentalManyToManyField
 from modelcluster.contrib.taggit import ClusterTaggableManager
@@ -768,6 +772,23 @@ class CoursePage(Page):
         super().save(*args, **kwargs)
 
 
+class LessonPageForm(WagtailAdminPageForm):
+    """Every published lesson ends with a quiz; a draft may leave it for later."""
+
+    FINAL_QUIZ_ERROR = 'A lesson must end with a quiz. Add a Quiz block as the last block before publishing.'
+
+    def clean(self) -> dict[str, Any]:
+        cleaned_data = super().clean()
+        content = cleaned_data.get('content')
+        # Without content the field has already failed its own validation.
+        if not self.is_deferred_validation and content:
+            if content[-1].block_type != 'quiz':
+                self.add_error('content', StreamBlockValidationError(
+                    non_block_errors=ErrorList([ValidationError(self.FINAL_QUIZ_ERROR)])
+                ))
+        return cleaned_data
+
+
 class LessonPage(Page):
     """
     Individual lesson page with interactive content and exercises.
@@ -939,6 +960,8 @@ class LessonPage(Page):
         FieldPanel('content'),
         FieldPanel('resources'),
     ]
+
+    base_form_class = LessonPageForm
 
     # Parent page rules
     parent_page_types = ['blog.CoursePage']
@@ -1663,6 +1686,46 @@ class WagtailCourseEnrollment(models.Model):
             self.completed_at = timezone.now()
             self.progress_percentage = 100
             self.save()
+
+    def update_progress(self) -> tuple[int, int]:
+        """Set progress_percentage to the share of the course's live lessons finished.
+
+        Returns the number of lessons finished and the number in the course.
+        """
+        lessons = LessonPage.objects.live().public().child_of(self.course)
+        total = lessons.count()
+        done = WagtailLessonProgress.objects.filter(user=self.user, lesson__in=lessons).count()
+        self.progress_percentage = done * 100 // total if total else 0
+        self.save(update_fields=['progress_percentage', 'last_activity'])
+        return done, total
+
+
+class WagtailLessonProgress(models.Model):
+    """A learner finished a Wagtail lesson: they reached the end of its step player.
+
+    Kept apart from WagtailCourseEnrollment so that unenrolling keeps it.
+    """
+    user = models.ForeignKey(
+        'users.User',
+        on_delete=models.CASCADE,
+        related_name='wagtail_lesson_progress',
+    )
+    lesson = models.ForeignKey(
+        LessonPage,
+        on_delete=models.CASCADE,
+        related_name='progress_records',
+    )
+    completed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'lesson'], name='wgtl_lesson_progress_unique'),
+        ]
+        verbose_name = 'Wagtail lesson progress'
+        verbose_name_plural = 'Wagtail lesson progress'
+
+    def __str__(self) -> str:
+        return f"{self.user} finished {self.lesson}"
 
 
 logger = logging.getLogger(__name__)

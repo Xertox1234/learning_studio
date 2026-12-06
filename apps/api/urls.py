@@ -97,6 +97,8 @@ urlpatterns = [
     path('v1/learning/courses/<slug:course_slug>/', wagtail.course_detail, name='course-detail'),
     path('v1/learning/courses/<slug:course_slug>/exercises/', wagtail.course_exercises, name='course-exercises'),
     path('v1/learning/courses/<slug:course_slug>/lessons/<slug:lesson_slug>/', wagtail.lesson_detail, name='lesson-detail'),
+    path('v1/learning/courses/<slug:course_slug>/lessons/<slug:lesson_slug>/progress/', wagtail.lesson_progress, name='lesson-progress'),
+    path('v1/learning/courses/<slug:course_slug>/lessons/<slug:lesson_slug>/complete/', wagtail.complete_lesson, name='complete-lesson'),
     path('v1/learning/courses/<slug:course_slug>/lessons/<slug:lesson_slug>/exercises/<slug:exercise_slug>/', wagtail.exercise_detail, name='exercise-detail'),
     
     # Wagtail Exercise API endpoints

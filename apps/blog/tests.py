@@ -1,3 +1,73 @@
-from django.test import TestCase
+"""The lesson editor's publish rule: every lesson ends with a quiz."""
 
-# Create your tests here.
+from __future__ import annotations
+
+from typing import Any
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from wagtail.models import Page
+from wagtail.test.utils.form_data import nested_form_data, rich_text, streamfield
+
+from apps.blog.models import CoursePage, LessonPage, SkillLevel
+
+User = get_user_model()
+
+QUIZ = ('quiz', {
+    'question': 'Which keyword defines a function?',
+    'options': streamfield([('item', 'function'), ('item', 'def')]),
+    'correct_answer': '1',
+    'explanation': rich_text(''),
+})
+TEXT = ('text', rich_text('<p>Read this.</p>'))
+FINAL_QUIZ_ERROR = 'A lesson must end with a quiz.'
+
+
+class FinalQuizRuleTests(TestCase):
+
+    def setUp(self) -> None:
+        root = Page.objects.filter(depth=1).first() or Page.add_root(title='Root', slug='root')
+        self.editor = User.objects.create_superuser(username='editor', email='editor@example.com', password='testpass123')
+        skill = SkillLevel.objects.create(name='Beginner', slug='beginner-final-quiz', order=1)
+        self.course = root.add_child(instance=CoursePage(
+            title='Course', slug='course', course_code='C1', short_description='s',
+            detailed_description='d', difficulty_level='beginner', estimated_duration=1,
+            is_free=True, instructor=self.editor, skill_level=skill, live=True,
+        ))
+
+    def form(self, content: list[tuple[str, Any]], *, draft: bool) -> Any:
+        form_class = LessonPage.get_edit_handler().get_form_class()
+        data = nested_form_data({
+            'title': 'Loops', 'slug': 'loops', 'lesson_number': '1',
+            'estimated_duration': '5 minutes', 'intro': rich_text('<p>Intro</p>'),
+            'lesson_objectives': streamfield([]), 'lesson_prerequisites': rich_text(''),
+            'content': streamfield(content), 'resources': streamfield([]),
+        })
+        form = form_class(data, instance=LessonPage(), parent_page=self.course, for_user=self.editor)
+        if draft:
+            form.defer_required_fields()
+        return form
+
+    def content_errors(self, form: Any) -> str:
+        # A StreamField reports its own errors as a StreamBlockValidationError.
+        messages: list[str] = []
+        for error in form.errors.as_data().get('content', []):
+            messages.extend(str(message) for message in getattr(error, 'non_block_errors', []))
+        return ' '.join(messages)
+
+    def test_publishing_a_lesson_that_ends_with_a_quiz(self) -> None:
+        form = self.form([TEXT, QUIZ], draft=False)
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_publishing_a_lesson_that_does_not_end_with_a_quiz(self) -> None:
+        for content in ([TEXT], [QUIZ, TEXT]):
+            with self.subTest(blocks=[name for name, _ in content]):
+                form = self.form(content, draft=False)
+                self.assertFalse(form.is_valid())
+                self.assertIn(FINAL_QUIZ_ERROR, self.content_errors(form))
+        # Wagtail already refuses to publish a lesson with no content at all.
+        self.assertFalse(self.form([], draft=False).is_valid())
+
+    def test_a_draft_may_leave_the_quiz_for_later(self) -> None:
+        form = self.form([TEXT], draft=True)
+        self.assertTrue(form.is_valid(), form.errors)

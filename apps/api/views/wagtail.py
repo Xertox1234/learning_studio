@@ -795,6 +795,55 @@ def _lesson_link(lesson: Optional[Any]) -> Optional[dict[str, str]]:
     return {'slug': lesson.slug, 'title': lesson.title} if lesson else None
 
 
+
+def _live_lesson(course_slug: str, lesson_slug: str) -> Any:
+    """A live, public lesson of a live, public course, or a 404."""
+    from apps.blog.models import CoursePage, LessonPage
+
+    course = get_object_or_404(CoursePage.objects.live().public(), slug=course_slug)
+    return get_object_or_404(LessonPage.objects.live().public().child_of(course), slug=lesson_slug)
+
+
+@api_view(['GET'])
+@permission_classes([permissions.IsAuthenticated])
+def lesson_progress(request: Request, course_slug: str, lesson_slug: str) -> Response:
+    """Whether the learner has finished this lesson."""
+    from apps.blog.models import WagtailLessonProgress
+
+    lesson = _live_lesson(course_slug, lesson_slug)
+    record = WagtailLessonProgress.objects.filter(user=request.user, lesson=lesson).first()
+    return Response({
+        'completed': record is not None,
+        'completed_at': record.completed_at.isoformat() if record else None,
+    })
+
+
+@api_view(['POST'])
+@permission_classes([permissions.IsAuthenticated])
+def complete_lesson(request: Request, course_slug: str, lesson_slug: str) -> Response:
+    """Record that the learner finished this lesson, and enrol them in its course.
+
+    The lesson page calls this when the learner reaches the end of its step
+    player. Finishing again keeps the first record.
+    """
+    from apps.blog.models import WagtailCourseEnrollment, WagtailLessonProgress
+
+    lesson = _live_lesson(course_slug, lesson_slug)
+    record, created = WagtailLessonProgress.objects.get_or_create(user=request.user, lesson=lesson)
+    enrollment, _ = WagtailCourseEnrollment.objects.get_or_create(
+        user=request.user, course=lesson.get_parent().specific,
+    )
+    done, total = enrollment.update_progress()
+    return Response({
+        'completed': True,
+        'completed_at': record.completed_at.isoformat(),
+        'course_progress': {
+            'completed_lessons': done,
+            'total_lessons': total,
+            'progress_percentage': enrollment.progress_percentage,
+        },
+    }, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Response:
@@ -1398,6 +1447,8 @@ def wagtail_course_enroll(request: Request, course_slug: str) -> Response:
             user=request.user,
             course=course
         )
+        # Lessons finished before enrolling (or before unenrolling) still count.
+        enrollment.update_progress()
 
         if created:
             return Response({
