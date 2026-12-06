@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useId, useRef } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useTheme } from '../../contexts/ThemeContext'
 
@@ -19,6 +19,8 @@ const SlideOutDrawer = ({
   const { theme } = useTheme()
   const isDark = theme === 'dark'
   const contentRef = useRef(null)
+  // A page can show several drawers; each needs its own id.
+  const contentId = useId()
   const [maxHeight, setMaxHeight] = useState(0)
   const [isAnimating, setIsAnimating] = useState(false)
 
@@ -58,7 +60,7 @@ const SlideOutDrawer = ({
             : 'bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300'
         } ${headerClassName}`}
         aria-expanded={isOpen}
-        aria-controls="drawer-content"
+        aria-controls={contentId}
       >
         <span>{title}</span>
         <div className="flex items-center space-x-2">
@@ -86,7 +88,7 @@ const SlideOutDrawer = ({
           maxHeight: isOpen ? `${maxHeight}px` : '0px',
           opacity: isOpen ? 1 : 0
         }}
-        id="drawer-content"
+        id={contentId}
         aria-hidden={!isOpen}
       >
         <div

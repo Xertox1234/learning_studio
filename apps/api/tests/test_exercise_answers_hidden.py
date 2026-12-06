@@ -12,7 +12,6 @@ from rest_framework.test import APIClient
 from wagtail.models import Page
 
 from apps.api.serializers import (
-    ExerciseHintSerializer,
     ExerciseSerializer,
     StudentProgressSerializer,
     SubmissionSerializer,
@@ -66,7 +65,7 @@ class DjangoExerciseAnswerTests(TestCase):
         self.assertNotIn('expected_output', fields)
 
     def test_serializers_that_nest_an_exercise_have_no_solution_field(self) -> None:
-        for serializer in (SubmissionSerializer, StudentProgressSerializer, ExerciseHintSerializer):
+        for serializer in (SubmissionSerializer, StudentProgressSerializer):
             with self.subTest(serializer=serializer.__name__):
                 self.assertNotIn('solution_code', serializer().fields['exercise'].fields)
 

@@ -1,0 +1,55 @@
+name: Docker image
+
+'on':
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    # No path filter: if this check is made required, it has to report on
+    # every pull request.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: Build ${{ matrix.dockerfile }} with the React app inside
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      matrix:
+        dockerfile: [Dockerfile.prod, Dockerfile]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image
+        # The React app is not in git. The image builds it, and nothing else
+        # in CI would notice if that stopped working.
+        run: docker build --file "${{ matrix.dockerfile }}" --tag learning-studio:ci .
+
+      - name: Check the React app is in the image
+        # Runs a shell, not Django: no settings, database or secrets needed.
+        run: |
+          docker run --rm --entrypoint sh learning-studio:ci -ec '
+            test -s /app/static/react/index.html
+            # The script the page loads, e.g. /static/react/assets/main-abc123.js
+            script=$(grep -o "/static/react/assets/[^\"]*\.js" /app/static/react/index.html | head -n 1)
+            test -n "$script"
+            # collectstatic must have put that file where /static/ is served from.
+            test -s "/app/staticfiles/${script#/static/}"
+            echo "Found ${script} in the collected static files."
+          '
+
+      - name: Check .env and .git are not in the image
+        run: |
+          docker run --rm --entrypoint sh learning-studio:ci -ec '
+            test ! -e /app/.env
+            test ! -e /app/.git
+          '

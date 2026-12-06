@@ -3,9 +3,14 @@ Code execution views for running and evaluating code submissions.
 """
 
 import logging
+from typing import Any
+
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import F, Value
+from django.db.models.functions import Coalesce, Greatest
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django_ratelimit.decorators import ratelimit
 from rest_framework import status, permissions
@@ -15,7 +20,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.learning.models import Exercise
-from apps.learning.exercise_models import Submission
+from apps.learning.exercise_models import StudentProgress, Submission
 from apps.learning.services import AI_UNAVAILABLE, learning_ai
 from ..serializers import (
     CodeExecutionRequestSerializer, CodeExecutionResponseSerializer,
@@ -33,6 +38,36 @@ logger = logging.getLogger(__name__)
 def _storable(text: object, limit: int = MAX_STORED_OUTPUT) -> str:
     """Text that PostgreSQL will accept: no NUL characters, bounded length."""
     return str(text or '').replace('\x00', '')[:limit]
+
+
+def _record_attempt(user: Any, exercise: Exercise, submission: Submission) -> None:
+    """
+    Add one saved submission to the learner's progress on the exercise.
+
+    The submission is already saved and graded, so a failure here is logged
+    and the learner still gets their result.
+    """
+    now = timezone.now()
+    try:
+        score = max(0, min(100, int(submission.score or 0)))
+        progress, _ = StudentProgress.objects.get_or_create(user=user, exercise=exercise)
+        changes: dict[str, Any] = {
+            'started': True,
+            'started_at': Coalesce(F('started_at'), Value(now)),
+            # F() so that two submissions sent close together both count.
+            'total_attempts': F('total_attempts') + 1,
+            'best_score': Greatest(F('best_score'), Value(score)),
+            # update() does not touch an auto_now field.
+            'last_attempt_at': now,
+        }
+        if submission.status == 'passed':
+            changes['completed'] = True
+            changes['completed_at'] = Coalesce(F('completed_at'), Value(now))
+        StudentProgress.objects.filter(pk=progress.pk).update(**changes)
+    except Exception:
+        logger.exception(
+            "Could not record progress: user_id=%s exercise_id=%s", user.id, exercise.id
+        )
 
 
 def _execution_unavailable() -> Response:
@@ -297,6 +332,8 @@ def submit_exercise_code(request, exercise_id):
                 'success': False,
                 'error': 'Another submission for this exercise is being saved. Please submit again.'
             }, status=status.HTTP_409_CONFLICT)
+
+        _record_attempt(request.user, exercise, submission)
 
         # Learners must not read the answers to hidden test cases: for those,
         # send back only whether the case passed. The executor returns one
