@@ -36,6 +36,11 @@ function Card({ s }: { s: PuzzleSpec }) {
   return <PuzzleCard puzzle={puzzle} spec={s} isDark={false} onEnter={() => {}} />
 }
 
+function ShortcutCard({ s }: { s: PuzzleSpec }) {
+  const puzzle = usePuzzle(s)
+  return <PuzzleCard puzzle={puzzle} spec={s} isDark={false} onEnter={() => {}} shortcuts />
+}
+
 describe('PuzzleCard', () => {
   it('places a tapped token in the slot and keeps focus on the used token', () => {
     render(<Card s={loop} />)
@@ -227,5 +232,33 @@ describe('ResultPreview', () => {
     const s = spec(fromFillBlankBlock({ template: 'x = {{BLANK_1}}', solutions: { '1': '1' } }))
     const { container } = render(<ResultPreview spec={s} store={new PuzzleStore(s)} />)
     expect(container.innerHTML).toBe('')
+  })
+
+  describe('shortcuts', () => {
+    const mixed: PuzzleSpec = {
+      ...loop,
+      template: '{{BLANK_1}}\nfor {{SLOT_2}}:\n    print(i)',
+      blanks: [{ id: 'BLANK_1', kind: 'text', size: 4, position: 1 }, { ...loop.blanks[0], position: 2 }],
+      expected: { ...loop.expected, BLANK_1: { kind: 'text', accepted: ['x'] } },
+    }
+
+    it('Esc in a typed gap focuses the first available piece', () => {
+      render(<ShortcutCard s={mixed} />)
+      fireEvent.click(screen.getAllByRole('button', { name: /^Place / })[0])
+      const field = document.querySelector<HTMLInputElement>('.pz-field')!
+      field.focus()
+      fireEvent.keyDown(field, { key: 'Escape' })
+      const second = screen.getAllByRole('button', { name: /^Place / })[0]
+      expect(document.activeElement).toBe(second)
+    })
+
+    it('Esc does nothing without shortcuts', () => {
+      const { unmount } = render(<Card s={mixed} />)
+      const field = document.querySelector<HTMLInputElement>('.pz-field')!
+      field.focus()
+      fireEvent.keyDown(field, { key: 'Escape' })
+      expect(document.activeElement).toBe(field)
+      unmount()
+    })
   })
 })

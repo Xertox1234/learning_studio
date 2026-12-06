@@ -17,7 +17,7 @@ interface Props {
   onEnter: () => void
   /** Called after Start over has emptied the puzzle, with the state from just before. */
   onStartOver?: (before: PuzzleState) => void
-  /** Card-wide keyboard shortcuts (Task 5). Off unless the wrapper turns them on. */
+  /** Number keys, Esc and the key legend. Off unless the wrapper turns them on. */
   shortcuts?: boolean
 }
 
@@ -36,7 +36,14 @@ const FILE_NAME: Record<PuzzleLanguage, string> = {
  * once an HTML or CSS answer is correct. The footer (Check /
  * Continue) belongs to the wrapper, so lessons and exercise pages can differ.
  */
-export default function PuzzleCard({ puzzle, spec, isDark, onEnter, onStartOver }: Props) {
+export default function PuzzleCard({
+  puzzle,
+  spec,
+  isDark,
+  onEnter,
+  onStartOver,
+  shortcuts = false,
+}: Props) {
   const { store, status } = puzzle
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const locked = status === 'correct'
@@ -54,6 +61,19 @@ export default function PuzzleCard({ puzzle, spec, isDark, onEnter, onStartOver 
 
   // Backspace inside the card, outside a text field, takes back the last piece.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    // Esc in a typed gap moves to the first piece still in the bank.
+    if (shortcuts && hasSlots && e.key === 'Escape' && !e.defaultPrevented) {
+      if (e.target instanceof Element && e.target.closest('.pz-field')) {
+        const piece = e.currentTarget.querySelector<HTMLButtonElement>(
+          '.pz-token:not([aria-disabled="true"])',
+        )
+        if (piece) {
+          e.preventDefault()
+          piece.focus()
+        }
+      }
+      return
+    }
     if (!hasSlots || locked || e.defaultPrevented) return
     if (e.key !== 'Backspace' || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return
     e.preventDefault()
@@ -76,7 +96,7 @@ export default function PuzzleCard({ puzzle, spec, isDark, onEnter, onStartOver 
         </div>
         {showPreview && <ResultPreview spec={spec} store={store} />}
       </div>
-      {hasSlots && <TokenBank store={store} locked={locked} />}
+      {hasSlots && <TokenBank store={store} locked={locked} shortcuts={shortcuts} />}
     </div>
   )
 }
