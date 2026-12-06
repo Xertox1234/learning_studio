@@ -1,5 +1,5 @@
 ---
-status: pending
+status: complete
 priority: p2
 issue_id: "031"
 tags: [docker, code-execution, claude-code, sandbox, developer-setup]
@@ -40,9 +40,13 @@ Fill-in-the-blank, tap-to-build and quiz puzzles are checked in the browser and 
 2. **Allow a filtered socket instead.** Run a Docker socket proxy locally, as `docker-compose.prod.yml` does with `tecnativa/docker-socket-proxy`, allow only that proxy in the sandbox, and point the app at it with `DOCKER_HOST`. The proxy can refuse everything except containers and images. It still has to allow creating containers, so check whether it can also refuse host-folder mounts before relying on it.
 3. **Leave the sandbox as it is.** Keep starting the server outside the sandbox, with approval, for the checks that need Docker. No setup, but it needs a person each time.
 
+## Resolution (2026-12-06)
+
+Option 1 was chosen. The owner approved adding the Docker Desktop socket to `sandbox.network.allowUnixSockets` in `~/.claude/settings.json`. That file is per person and not in this repository, so each developer who wants this makes the same edit. The cost described under option 1 was accepted.
+
 ## Acceptance Criteria
 
-- [ ] One option is chosen and written into `CLAUDE.md` next to the existing `security.E002` note.
-- [ ] From a sandboxed command, `docker info` answers.
-- [ ] `manage.py check` passes from a sandboxed command with the development settings and no silenced checks.
-- [ ] With the server started inside the sandbox, "Run" on a coding exercise returns the program's output.
+- [x] One option is chosen and written into `CLAUDE.md` next to the existing `security.E002` note.
+- [x] From a sandboxed command, `docker info` answers.
+- [x] `manage.py check` passes from a sandboxed command with the development settings and no silenced checks.
+- [x] With the server started inside the sandbox, the run endpoint (`POST /api/v1/execute/`) returns the program's output: `print(6 * 7)` answered `42`.
