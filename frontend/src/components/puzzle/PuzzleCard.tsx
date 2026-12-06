@@ -1,8 +1,10 @@
 import { useSyncExternalStore, type KeyboardEvent } from 'react'
-import { RotateCcw, Undo2 } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
+import OutputStrip from './OutputStrip'
 import PuzzleCode from './PuzzleCode'
 import ResultPreview from './ResultPreview'
 import TokenBank from './TokenBank'
+import type { PuzzleState } from './puzzleStore'
 import type { Puzzle } from './usePuzzle'
 import type { PuzzleLanguage, PuzzleSpec } from './types'
 import { isTyping } from './isTyping'
@@ -13,6 +15,10 @@ interface Props {
   isDark: boolean
   /** Enter in a typed blank: the wrapper decides whether that checks or continues. */
   onEnter: () => void
+  /** Called after Start over has emptied the puzzle, with the state from just before. */
+  onStartOver?: (before: PuzzleState) => void
+  /** Card-wide keyboard shortcuts (Task 5). Off unless the wrapper turns them on. */
+  shortcuts?: boolean
 }
 
 const FILE_NAME: Record<PuzzleLanguage, string> = {
@@ -25,17 +31,26 @@ const FILE_NAME: Record<PuzzleLanguage, string> = {
 }
 
 /**
- * The code with its blanks, the Remove/Reset tools and the token bank for slots,
- * and a preview once an HTML or CSS answer is correct. The footer (Check /
+ * The code with its blanks under a file bar holding Start over, the author's
+ * expected output when there is one, the token bank for slots, and a preview
+ * once an HTML or CSS answer is correct. The footer (Check /
  * Continue) belongs to the wrapper, so lessons and exercise pages can differ.
  */
-export default function PuzzleCard({ puzzle, spec, isDark, onEnter }: Props) {
+export default function PuzzleCard({ puzzle, spec, isDark, onEnter, onStartOver }: Props) {
   const { store, status } = puzzle
-  useSyncExternalStore(store.subscribe, store.getSnapshot)
+  const snap = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const locked = status === 'correct'
   const hasSlots = spec.blanks.some((b) => b.kind === 'slot')
-  const nothingPlaced = store.usedTokenIds().size === 0
+  // Empty: no piece placed and nothing typed, so Start over has nothing to clear.
+  const empty =
+    store.usedTokenIds().size === 0 && Object.values(snap.text).every((t) => t === '')
   const showPreview = locked && (spec.language === 'html' || spec.language === 'css')
+
+  const startOver = () => {
+    const before = store.snapshot()
+    store.reset()
+    onStartOver?.(before)
+  }
 
   // Backspace inside the card, outside a text field, takes back the last piece.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -52,29 +67,12 @@ export default function PuzzleCard({ puzzle, spec, isDark, onEnter }: Props) {
         <div className={`pz-panel ${locked ? 'pz-locked' : ''}`}>
           <div className="pz-panel-bar">
             <span className="pz-file">{FILE_NAME[spec.language]}</span>
+            <button type="button" className="pz-startover" onClick={startOver} disabled={empty || locked}>
+              <RotateCcw aria-hidden /> Start over
+            </button>
           </div>
           <PuzzleCode spec={spec} store={store} isDark={isDark} onEnter={onEnter} />
-          {hasSlots && (
-            <div className="pz-panel-tools">
-              <button
-                type="button"
-                className="pz-tool"
-                aria-label="Remove last piece"
-                onClick={() => store.removeLast()}
-                disabled={nothingPlaced || locked}
-              >
-                <Undo2 aria-hidden /> Remove
-              </button>
-              <button
-                type="button"
-                className="pz-tool"
-                onClick={() => store.reset()}
-                disabled={nothingPlaced || locked}
-              >
-                <RotateCcw aria-hidden /> Reset
-              </button>
-            </div>
-          )}
+          <OutputStrip text={spec.expectedOutput} />
         </div>
         {showPreview && <ResultPreview spec={spec} store={store} />}
       </div>

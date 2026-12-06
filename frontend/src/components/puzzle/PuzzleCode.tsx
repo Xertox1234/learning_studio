@@ -9,6 +9,7 @@ import { java } from '@codemirror/lang-java'
 import { cpp } from '@codemirror/lang-cpp'
 import { tokenHighlighting } from '../code-editor/tokenTheme'
 import { blankFields } from './blankFields'
+import { wrongLines } from './wrongLines'
 import type { PuzzleStore } from './puzzleStore'
 import type { PuzzleLanguage, PuzzleSpec } from './types'
 import './puzzle.css'
@@ -73,6 +74,7 @@ export default function PuzzleCode({ spec, store, onEnter }: Props) {
           lineNumbers(),
           layout,
           blankFields(store, { onEnter: () => onEnterRef.current() }),
+          wrongLines(store),
         ],
       }),
     })

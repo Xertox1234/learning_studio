@@ -1,10 +1,11 @@
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import PuzzleCard from './PuzzleCard'
 import ResultPreview from './ResultPreview'
 import { usePuzzle } from './usePuzzle'
 import { fromFillBlankBlock, fromTapBuildBlock } from './parse'
 import { PuzzleStore } from './puzzleStore'
+import type { PuzzleState } from './puzzleStore'
 import type { ParseResult, PuzzleSpec } from './types'
 
 beforeAll(() => {
@@ -46,15 +47,84 @@ describe('PuzzleCard', () => {
     expect(document.activeElement).toBe(token)
   })
 
-  it('Remove takes back the latest token and Reset clears all', () => {
+  it('Backspace takes back the latest token and Start over clears all', () => {
     render(<Card s={loop} />)
     fireEvent.click(screen.getByRole('button', { name: 'Place i' }))
     fireEvent.click(screen.getByRole('button', { name: 'Place in' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Remove last piece' }))
+    const chip = screen.getByRole('button', { name: 'Remove in' })
+    fireEvent.keyDown(chip, { key: 'Backspace' })
     expect(screen.queryByRole('button', { name: 'Remove in' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Remove i' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
     expect(screen.queryByRole('button', { name: 'Remove i' })).toBeNull()
+  })
+})
+
+function CheckCard({ s, onStartOver }: { s: PuzzleSpec; onStartOver?: (before: PuzzleState) => void }) {
+  const puzzle = usePuzzle(s)
+  return (
+    <>
+      <PuzzleCard puzzle={puzzle} spec={s} isDark={false} onEnter={() => {}} onStartOver={onStartOver} />
+      <button type="button" onClick={() => puzzle.check()}>
+        Check
+      </button>
+    </>
+  )
+}
+
+describe('PuzzleCard file bar', () => {
+  it('Start over sits in the file bar', () => {
+    render(<Card s={loop} />)
+    const bar = screen.getByText('main.py').parentElement!
+    expect(bar.contains(screen.getByRole('button', { name: 'Start over' }))).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Remove last piece' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull()
+  })
+
+  it('Start over is disabled when empty and after correct', () => {
+    render(<CheckCard s={loop} />)
+    const startOver = screen.getByRole('button', { name: 'Start over' }) as HTMLButtonElement
+    expect(startOver.disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Place i' }))
+    expect(startOver.disabled).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Place in' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Place range(3)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    expect(startOver.disabled).toBe(true)
+  })
+
+  it('Start over reports the state before', () => {
+    const onStartOver = vi.fn()
+    render(<CheckCard s={loop} onStartOver={onStartOver} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Place i' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Place in' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    expect(onStartOver).toHaveBeenCalledTimes(1)
+    const before = onStartOver.mock.calls[0][0] as PuzzleState
+    const ids = ['i', ' in '].map((t) => loop.tokens.find((k) => k.text === t)!.id)
+    expect(before.slots.SLOT_1).toEqual(ids)
+    expect(screen.queryByRole('button', { name: 'Remove i' })).toBeNull()
+  })
+})
+
+describe('PuzzleCard output strip', () => {
+  it('output strip shows expected output', () => {
+    const { container } = render(<Card s={{ ...loop, expectedOutput: '3' }} />)
+    expect(screen.getByText('It should print')).toBeTruthy()
+    expect(container.querySelector('pre')!.textContent).toBe('3')
+  })
+
+  it('shows no output strip without expected output', () => {
+    const { container } = render(<Card s={loop} />)
+    expect(screen.queryByText('It should print')).toBeNull()
+    expect(container.querySelector('pre')).toBeNull()
+  })
+
+  it('output strip shows text literally', () => {
+    const { container } = render(<Card s={{ ...loop, expectedOutput: '<b>x</b>' }} />)
+    const pre = container.querySelector('pre')!
+    expect(pre.textContent).toBe('<b>x</b>')
+    expect(pre.querySelector('b')).toBeNull()
   })
 })
 
