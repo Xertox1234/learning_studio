@@ -43,11 +43,17 @@ The app moves from two themes (light, dark) to three: **frost** (light), **graph
 
 ## The tokens
 
-**Source of values.** The `colors:` frontmatter of `DESIGN.md` on branch `design/lit-instruments-record` (PR #58) has `<theme>-<role>` values for all three themes. The cook run changed some of them afterwards. These overrides win:
+**Source of values.** The `colors:` frontmatter of `DESIGN.md` on branch `design/lit-instruments-record` (PR #58) has `<theme>-<role>` values for all three themes. The cook run's final boards (`/Volumes/U34Bolt/learning_studio/cook/boards/r15`, the same as the live canvas) win where they differ. A script diffed every `--var` in the boards' `.t-blue`/`.t-light`/`.t-dark` blocks (later override blocks included) against DESIGN.md; the complete list of differences is below, plus the new `footer` and `go` roles:
 
 | Role | frost | graphite | midnight |
 |---|---|---|---|
 | `muted` | as DESIGN.md | as DESIGN.md | `#9cb5d8` (was `#86a1c6`) |
+| `code` | as DESIGN.md | as DESIGN.md | `#0c1d3d` (was `#040d20`) |
+| `band-tint` (new; verdict band wash) | `#dff1ff` | `transparent` | `rgba(170,205,255,.11)` |
+| `spot` (new; hero/spotlight glow) | `rgba(31,95,209,.10)` | `rgba(180,200,230,.07)` | `rgba(120,180,255,.18)` |
+| `shelf-spot` (new; verdict band spot) | `rgba(31,95,209,.10)` | `rgba(190,210,240,.09)` | `rgba(120,180,255,.16)` |
+| `node` (new; trace nodes) | `rgba(31,95,209,.35)` | `rgba(220,228,240,.35)` | `rgba(170,205,255,.4)` |
+| `lattice` (new; background lattice) | `rgba(16,42,84,.05)` | `rgba(220,228,240,.035)` | `rgba(170,205,255,.05)` |
 | `footer` (new) | `#e7edf6` | `#08090b` (78% canvas, 22% black) | `#051025` (78% canvas, 22% black) |
 | `go` (new, the Check button and the main call to action) | `#1f5fbf` | `#1f5fbf` | `#1f5fbf` |
 | `go-press` | `#184d9e` | `#184d9e` | `#184d9e` |
@@ -55,7 +61,7 @@ The app moves from two themes (light, dark) to three: **frost** (light), **graph
 | `on-go` | `#ffffff` | `#ffffff` | `#ffffff` |
 | `go-rim` | `rgba(255,255,255,.6)` | `rgba(190,224,255,.6)` | `rgba(190,224,255,.78)` |
 
-The footer hexes are the cook's `color-mix(in srgb, var(--canvas) 78%, #000)` worked out. `go` was only cooked for midnight; using it in all three is the builder's call (white on `#1f5fbf` is about 6:1). Check each against its canvas.
+The footer hexes are the cook's `color-mix(in srgb, var(--canvas) 78%, #000)` worked out. `go` was only cooked for midnight; frost and graphite reuse it (white on `#1f5fbf` is about 6:1) subject to the swatch-sheet gate below.
 
 **Names (my call, after the builder check).** The forum's `@theme inline` (`src/forum/forum.css`) already registers global utilities named `surface`, `surface-2`, `surface-3`, `ok`, `warn`, `error`, `primary`, `secondary`, `tertiary`, `line`, `line-2`, `ink`, `ink-2`, `ink-3`, `on-primary`, `on-error`, `on-clay` and its palette names (abyss, berry, bloom, clay, ground, leaf, orchid, pollen, sky). The app's utilities must not reuse any of them, so the forum keeps working untouched until phase 2. Therefore:
 - CSS variables are namespaced `--t-<role>` (for example `--t-canvas`), so they cannot collide with the forum's or shadcn's variables.
@@ -73,18 +79,23 @@ Add them as roles derived from the same values: for example `success-wash` is `o
 **Mechanics.**
 - `frontend/src/styles/tokens.css` holds three blocks: `html[data-theme="frost"]`, `[data-theme="graphite"]` and `[data-theme="midnight"]`, each setting `--canvas`, `--text` and so on.
 - An `@theme inline` block in `index.css` maps every role to a utility name, for example `--color-panel: var(--t-panel)`.
-- `tailwind.config.js` keeps fonts and animations for now. Its `primary` and `dark` colour scales go.
+- `tailwind.config.js` keeps fonts and animations for now. Its `primary` and `dark` colour scales go (they are its only colours).
+- `@custom-variant dark` stays in `index.css`: the forum's `dark:` classes need it until phase 2. The guard forbids `dark:` outside `src/forum`.
 - The shadcn variables (`--background`, `--primary`, and so on) and the puzzle's `--pz-*` variables are re-pointed at the new roles, or replaced at their call sites. `--pz-*` may stay as local aliases inside `puzzle.css` as long as they only reference role tokens.
-- **Code editors.** The CodeMirror themes picked in JS with `theme === 'dark'` become one CodeMirror theme whose colours are `var(--code)`, `var(--syntax-keyword)` and so on, so the editors follow the theme with no JS branch. Components then stop needing `useTheme()` for colour.
+- **Code editors.** The CodeMirror themes picked in JS with `theme === 'dark'` become one CodeMirror theme whose colours are `var(--code)`, `var(--syntax-keyword)` and so on, so the colours follow the theme with no JS branch. CodeMirror's own base styles still need its `dark` flag, so the editors keep one small `theme !== 'frost'` check for that flag only.
 - **Confetti and other canvas or JS colours** read token values with `getComputedStyle(document.documentElement)` at the moment they draw.
+
+## Gate before the page sweep
+
+Build the token file first and render a swatch sheet: every role in all three themes, the text roles on `canvas`, `panel` and `code` with their contrast ratios, and the new colours (`go` in frost and graphite, `panel`, `panel-raised`, the status washes). The owner approves it before any page is converted. These colours are new and the owner approves colours by looking at them.
 
 ## Theme switching and saving
 
 - `<html data-theme="…">` is the single source of the current theme. While the forum still reads `.dark`, graphite and midnight also set `class="dark"`. That shim goes in forum phase 2.
-- **No flash.** A small inline script in `frontend/index.html`, before the app loads, reads `localStorage.theme` and sets the attribute. Old saved values map over: `light` → frost, `dark` → midnight. With nothing saved, use `prefers-color-scheme`: dark → midnight, light → frost.
+- **No flash.** A small blocking script, `frontend/public/theme-init.js`, loaded with a plain `<script src>` in the `<head>` of `frontend/index.html` before the app. It must be an external file, not inline: production's CSP (`learning_community/settings/production.py`) has `script-src 'self'` with no `unsafe-inline`. It reads `localStorage.theme` and sets the attribute. Old saved values map over: `light` → frost, `dark` → midnight. With nothing saved, use `prefers-color-scheme`: dark → midnight, light → frost.
 - **ThemeContext** exposes `theme` (`'frost' | 'graphite' | 'midnight'`) and `setTheme`. `toggleTheme` goes; the Navbar toggle becomes a three-way choice. It shows a small swatch per theme and a "Saved to your profile" note when signed in, following the avatar-menu design in the Claude Design canvas artifact `75ffd74d-9d62-47e7-b3b1-7bc1916071a1`, board `project/Frame.dc.html` (and `FramePhone.dc.html` for the phone sheet): a "Theme" radio group with a mini swatch per theme and the note "Saved to your profile". This project changes only the control, not the Navbar's look. Convert the context to TypeScript (`ThemeContext.tsx`).
 - **Backend.**
-  - Add `UserProfile.theme`: a `CharField` with choices frost, graphite and midnight plus a blank "not chosen" value, default blank, plus its migration (my call after the builder check: a midnight default would override a learner who chose frost while signed out).
+  - Add `UserProfile.theme`: a `CharField` with choices frost, graphite and midnight plus a blank "not chosen" value, default blank, plus its migration. Profiles are created by a `post_save` signal on `User` (`apps/users/models.py`), but users created before the signal existed may lack one, so the read and write paths use `get_or_create` (my call after the builder check: a midnight default would override a learner who chose frost while signed out).
   - Return it in the current-user response (`/api/v1/auth/user/`), and let the learner change it with an authenticated `PATCH`. Use the existing `UserProfileViewSet` if its permissions already limit learners to their own profile (`IsOwnerOrAdmin`); otherwise add a small endpoint that reads and writes only `theme` for the signed-in user.
   - Add tests: owner can set it, another user can't, a bad value gets 400, signed out gets 401 or 403.
 - **Precedence.** On sign-in, a chosen profile value wins and is written to `localStorage`; a blank profile value is filled from the current local theme. Changing the theme while signed in writes both. Signed-out learners keep `localStorage` only.
