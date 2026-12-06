@@ -8,28 +8,19 @@
   --pz-muted: var(--t-wash);
   --pz-muted-fg: var(--t-muted);
   --pz-border: var(--t-edge);
+  --pz-control-edge: var(--t-chip-edge);
   --pz-primary: var(--t-accent);
   --pz-ring: var(--t-focus);
-  --pz-ok: #15803d;
-  --pz-ok-bg: #dcfce7;
-  --pz-bad: #b91c1c;
-  --pz-bad-bg: #fee2e2;
-  --pz-code-bg: #f8fafc;
-  --pz-field-bg: hsl(198 93% 60% / 0.14);
-  --pz-faint: #94a3b8;
+  --pz-ok: var(--t-ok);
+  --pz-ok-bg: var(--t-success-wash);
+  --pz-bad: var(--t-warn);
+  --pz-bad-bg: var(--t-danger-wash);
+  --pz-code-bg: var(--t-code);
+  --pz-field-bg: var(--t-wash-strong);
+  --pz-faint: var(--t-edge-strong);
   --pz-line: 1.7;
   --pz-code-size: 15px;
   --pz-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
-}
-
-.dark .pz-vars {
-  --pz-ok: #4ade80;
-  --pz-ok-bg: #052e16;
-  --pz-bad: #f87171;
-  --pz-bad-bg: #450a0a;
-  --pz-code-bg: #0b1220;
-  --pz-field-bg: hsl(198 93% 60% / 0.18);
-  --pz-faint: #475569;
 }
 
 /* iOS zooms into inputs whose font is below 16px. */
@@ -209,7 +200,7 @@
   font-family: var(--pz-mono);
   font-size: var(--pz-code-size);
   white-space: pre;
-  border: 1.5px solid var(--pz-border);
+  border: 1.5px solid var(--pz-control-edge);
   border-bottom-width: 3px;
   border-radius: 10px;
   background: var(--pz-bg);
@@ -241,7 +232,9 @@
   width: 100%;
   min-height: 140px;
   border: 0;
-  background: #fff;
+  /* The learner's page is shown as a browser would: dark text on white. */
+  color-scheme: light;
+  background: Canvas;
 }
 
 @media (prefers-reduced-motion: reduce) {

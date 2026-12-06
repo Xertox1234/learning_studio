@@ -79,15 +79,15 @@ const MultipleChoiceQuiz = ({
   return (
     <div className={`multiple-choice-quiz ${className}`}>
       {/* Quiz Header */}
-      <div className="quiz-header bg-slate-100 dark:bg-slate-800 p-4 rounded-t-lg border-b">
+      <div className="quiz-header bg-wash p-4 rounded-t-lg border-b">
         <div className="flex justify-between items-center">
           <div>
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+            <h3 className="text-lg font-semibold text-strong">
               {quizData?.title || 'Knowledge Check'}
             </h3>
             {quizData?.description && (
               <div
-                className="text-sm text-slate-600 dark:text-slate-400 mt-1 prose prose-sm dark:prose-invert max-w-none"
+                className="text-sm text-muted mt-1 prose prose-sm max-w-none"
                 dangerouslySetInnerHTML={{ __html: sanitizeHTML(quizData.description, { mode: 'rich' }) }}
               />
             )}
@@ -97,13 +97,13 @@ const MultipleChoiceQuiz = ({
           {isValidated && (
             <div className="text-right">
               <div className={`text-2xl font-bold ${
-                score >= 80 ? 'text-green-600 dark:text-green-400' :
-                score >= 60 ? 'text-yellow-600 dark:text-yellow-400' :
-                'text-red-600 dark:text-red-400'
+                score >= 80 ? 'text-success ' :
+                score >= 60 ? 'text-strong ' :
+                'text-danger '
               }`}>
                 {score}%
               </div>
-              <div className="text-xs text-slate-600 dark:text-slate-400">
+              <div className="text-xs text-muted">
                 {Object.values(validationResults).filter(v => v).length}/{totalQuestions} correct
               </div>
             </div>
@@ -112,7 +112,7 @@ const MultipleChoiceQuiz = ({
       </div>
 
       {/* Questions */}
-      <div className="quiz-questions p-6 space-y-6 bg-white dark:bg-slate-900">
+      <div className="quiz-questions p-6 space-y-6 bg-panel">
         {questions.map((question, qIndex) => {
           const isAnswered = selectedAnswers[question.id] !== undefined
           const isCorrect = validationResults[question.id]
@@ -123,27 +123,27 @@ const MultipleChoiceQuiz = ({
               className={`question-card p-4 rounded-lg border-2 transition-all ${
                 isValidated
                   ? isCorrect
-                    ? 'border-green-500 bg-green-50 dark:bg-green-900/20'
-                    : 'border-red-500 bg-red-50 dark:bg-red-900/20'
-                  : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'
+                    ? 'border-success bg-success-wash '
+                    : 'border-danger bg-danger-wash '
+                  : 'border-edge bg-wash '
               }`}
             >
               {/* Question Text */}
               <div className="flex items-start space-x-3 mb-3">
-                <div className="shrink-0 w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center text-sm font-bold">
+                <div className="shrink-0 w-6 h-6 rounded-full bg-go text-on-go flex items-center justify-center text-sm font-bold">
                   {qIndex + 1}
                 </div>
                 <div className="flex-1">
-                  <p className="text-base font-medium text-slate-900 dark:text-slate-100">
+                  <p className="text-base font-medium text-strong">
                     {question.question}
                   </p>
                 </div>
                 {isValidated && (
                   <div className="shrink-0">
                     {isCorrect ? (
-                      <CheckCircle className="w-6 h-6 text-green-600 dark:text-green-400" />
+                      <CheckCircle className="w-6 h-6 text-success" />
                     ) : (
-                      <XCircle className="w-6 h-6 text-red-600 dark:text-red-400" />
+                      <XCircle className="w-6 h-6 text-danger" />
                     )}
                   </div>
                 )}
@@ -163,13 +163,13 @@ const MultipleChoiceQuiz = ({
                       className={`flex items-center space-x-3 p-3 rounded-lg cursor-pointer transition-all ${
                         isValidated
                           ? showCorrect
-                            ? 'bg-green-100 dark:bg-green-900/30 border-2 border-green-500'
+                            ? 'bg-success-wash border-2 border-success'
                             : showIncorrect
-                            ? 'bg-red-100 dark:bg-red-900/30 border-2 border-red-500'
-                            : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700'
+                            ? 'bg-danger-wash border-2 border-danger'
+                            : 'bg-chip border border-chip-edge'
                           : isSelected
-                          ? 'bg-blue-100 dark:bg-blue-900/30 border-2 border-blue-500'
-                          : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
+                          ? 'bg-info-wash border-2 border-accent'
+                          : 'bg-chip border border-chip-edge hover:bg-wash-strong'
                       } ${isValidated ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                     >
                       <input
@@ -179,22 +179,22 @@ const MultipleChoiceQuiz = ({
                         checked={isSelected}
                         onChange={() => handleAnswerSelect(question.id, optionIndex)}
                         disabled={isValidated}
-                        className="w-4 h-4 text-blue-600 focus:ring-blue-500"
+                        className="w-4 h-4 text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                       />
                       <span className={`flex-1 text-sm ${
                         isValidated && showCorrect
-                          ? 'font-semibold text-green-800 dark:text-green-200'
+                          ? 'font-semibold text-success '
                           : isValidated && showIncorrect
-                          ? 'font-semibold text-red-800 dark:text-red-200'
-                          : 'text-slate-700 dark:text-slate-300'
+                          ? 'font-semibold text-danger '
+                          : 'text-default '
                       }`}>
                         {option}
                       </span>
                       {showCorrect && (
-                        <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400" />
+                        <CheckCircle className="w-4 h-4 text-success" />
                       )}
                       {showIncorrect && (
-                        <XCircle className="w-4 h-4 text-red-600 dark:text-red-400" />
+                        <XCircle className="w-4 h-4 text-danger" />
                       )}
                     </label>
                   )
@@ -203,8 +203,8 @@ const MultipleChoiceQuiz = ({
 
               {/* Explanation (if validated and incorrect) */}
               {isValidated && !isCorrect && question.explanation && (
-                <div className="mt-3 ml-9 p-3 bg-blue-50 dark:bg-blue-900/20 border-l-4 border-blue-500 rounded-sm">
-                  <p className="text-sm text-blue-800 dark:text-blue-200">
+                <div className="mt-3 ml-9 p-3 bg-info-wash border-l-4 border-accent rounded-sm">
+                  <p className="text-sm text-accent">
                     <span className="font-semibold">Explanation: </span>
                     {question.explanation}
                   </p>
@@ -216,8 +216,8 @@ const MultipleChoiceQuiz = ({
       </div>
 
       {/* Action Buttons */}
-      <div className="quiz-actions bg-slate-100 dark:bg-slate-800 p-4 rounded-b-lg border-t flex justify-between items-center">
-        <div className="text-sm text-slate-600 dark:text-slate-400">
+      <div className="quiz-actions bg-wash p-4 rounded-b-lg border-t flex justify-between items-center">
+        <div className="text-sm text-muted">
           {allQuestionsAnswered ? (
             isValidated ? (
               <span className="flex items-center space-x-2">
@@ -236,7 +236,7 @@ const MultipleChoiceQuiz = ({
           {isValidated ? (
             <button
               onClick={resetQuiz}
-              className="flex items-center space-x-2 px-4 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+              className="flex items-center space-x-2 px-4 py-2 text-muted hover:text-strong transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
               <span>Retry Quiz</span>
@@ -245,7 +245,7 @@ const MultipleChoiceQuiz = ({
             <button
               onClick={validateAnswers}
               disabled={!allQuestionsAnswered}
-              className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="flex items-center space-x-2 px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               <Send className="w-4 h-4" />
               <span>Submit Quiz</span>

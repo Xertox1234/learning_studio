@@ -27,7 +27,7 @@ const ExerciseTimer = memo(({ startTime, className = '' }) => {
 
   return (
     <div
-      className={`flex items-center space-x-2 text-sm text-slate-600 dark:text-slate-400 ${className}`}
+      className={`flex items-center space-x-2 text-sm text-muted ${className}`}
       role="timer"
       aria-label={`Time elapsed: ${formatTime(elapsed)}`}
       aria-live="polite"

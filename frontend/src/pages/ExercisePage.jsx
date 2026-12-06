@@ -143,7 +143,7 @@ print(f"The area is: {result}")`,
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent"></div>
         </div>
       </div>
     )
@@ -153,9 +153,9 @@ print(f"The area is: {result}")`,
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="text-center">
-          <XCircle className="mx-auto h-16 w-16 text-red-500 mb-4" />
+          <XCircle className="mx-auto h-16 w-16 text-danger mb-4" />
           <h2 className="text-2xl font-semibold mb-2">Exercise Not Found</h2>
-          <p className="text-muted-foreground">The exercise you're looking for doesn't exist.</p>
+          <p className="text-muted">The exercise you're looking for doesn't exist.</p>
         </div>
       </div>
     )
@@ -165,13 +165,13 @@ print(f"The area is: {result}")`,
     <div className="container mx-auto px-4 py-8">
       {/* Header */}
       <div className="mb-6">
-        <div className="flex items-center space-x-2 text-sm text-muted-foreground mb-2">
+        <div className="flex items-center space-x-2 text-sm text-muted mb-2">
           <span>Exercise</span>
           <span>•</span>
           <span>#{exerciseId}</span>
         </div>
-        <h1 className="text-3xl font-bold text-foreground mb-2">{exercise.title}</h1>
-        <p className="text-muted-foreground text-lg">{exercise.description}</p>
+        <h1 className="text-3xl font-bold text-strong mb-2">{exercise.title}</h1>
+        <p className="text-muted text-lg">{exercise.description}</p>
       </div>
 
       {/* Exercise Content */}
@@ -186,7 +186,7 @@ print(f"The area is: {result}")`,
               className="h-full"
             />
           ) : (
-            <div className="bg-card rounded-lg p-6">
+            <div className="bg-panel border border-edge rounded-lg p-6">
               <InteractiveCodeEditor
                 value={exercise.template || '# Start coding here...'}
                 language={exercise.language || 'python'}
@@ -199,9 +199,9 @@ print(f"The area is: {result}")`,
         {/* Sidebar */}
         <div className="space-y-6">
           {/* Instructions */}
-          <div className="bg-card p-6 rounded-lg">
+          <div className="bg-panel border border-edge p-6 rounded-lg">
             <h3 className="font-semibold text-lg mb-3">Instructions</h3>
-            <div className="space-y-2 text-sm text-muted-foreground">
+            <div className="space-y-2 text-sm text-muted">
               <p>Complete the missing parts of the code by filling in the blanks.</p>
               <p>Click "Validate" to check your answers.</p>
               <p>Click "Run Code" to test your solution.</p>
@@ -210,7 +210,7 @@ print(f"The area is: {result}")`,
 
           {/* Results */}
           {results && (
-            <div className="bg-card p-6 rounded-lg">
+            <div className="bg-panel border border-edge p-6 rounded-lg">
               <h3 className="font-semibold text-lg mb-3">Results</h3>
               
               {/* Validation Results */}
@@ -221,9 +221,9 @@ print(f"The area is: {result}")`,
                     {Object.entries(results.validation).map(([key, isCorrect]) => (
                       <div key={key} className="flex items-center space-x-2">
                         {isCorrect ? (
-                          <CheckCircle className="h-4 w-4 text-green-500" />
+                          <CheckCircle className="h-4 w-4 text-success" />
                         ) : (
-                          <XCircle className="h-4 w-4 text-red-500" />
+                          <XCircle className="h-4 w-4 text-danger" />
                         )}
                         <span className="text-sm">
                           {key}: {results.answers?.[key] || '(empty)'}
@@ -238,12 +238,12 @@ print(f"The area is: {result}")`,
               {results.output && (
                 <div className="mb-4">
                   <h4 className="text-sm font-medium mb-2">Code Output:</h4>
-                  <div className="bg-gray-100 dark:bg-gray-800 p-3 rounded-lg">
-                    <pre className="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
+                  <div className="bg-wash p-3 rounded-lg">
+                    <pre className="text-sm text-strong whitespace-pre-wrap">
                       {results.output}
                     </pre>
                     {results.execution_time && (
-                      <div className="text-xs text-gray-500 mt-2">
+                      <div className="text-xs text-muted mt-2">
                         Execution time: {results.execution_time}
                       </div>
                     )}
@@ -255,8 +255,8 @@ print(f"The area is: {result}")`,
               {results.message && (
                 <div className={`p-3 rounded-lg ${
                   results.success 
-                    ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-200'
-                    : 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-200'
+                    ? 'bg-success-wash text-success '
+                    : 'bg-danger-wash text-danger '
                 }`}>
                   <div className="flex items-center space-x-2">
                     {results.success ? (
@@ -274,7 +274,7 @@ print(f"The area is: {result}")`,
 
               {/* Error Display */}
               {results.error && (
-                <div className="bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-200 p-3 rounded-lg">
+                <div className="bg-danger-wash text-danger p-3 rounded-lg">
                   <div className="flex items-center space-x-2">
                     <XCircle className="h-4 w-4" />
                     <span className="text-sm font-medium">Error:</span>
@@ -287,11 +287,11 @@ print(f"The area is: {result}")`,
 
           {/* Hints */}
           {exercise.hints && exercise.hints.length > 0 && (
-            <div className="bg-yellow-50 dark:bg-yellow-900/20 p-6 rounded-lg border border-yellow-200 dark:border-yellow-800">
-              <h3 className="font-semibold text-lg mb-3 text-yellow-800 dark:text-yellow-200">
+            <div className="bg-wash p-6 rounded-lg border border-edge">
+              <h3 className="font-semibold text-lg mb-3 text-default">
                 Hints
               </h3>
-              <ul className="space-y-2 text-sm text-yellow-700 dark:text-yellow-300">
+              <ul className="space-y-2 text-sm text-default">
                 {exercise.hints.map((hint, index) => (
                   <li key={index} className="flex items-start space-x-2">
                     <span className="font-medium">{index + 1}.</span>

@@ -80,7 +80,7 @@ export default function FillBlankPuzzle({ exerciseData, onSubmit = noop, onValid
           onValidate={onValidate}
         />
       ) : (
-        <p role="alert" className="p-4 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/20 rounded-b-lg">
+        <p role="alert" className="p-4 text-sm text-danger bg-danger-wash rounded-b-lg">
           This exercise can&apos;t be shown: {parsed.error}
         </p>
       )}
@@ -90,13 +90,13 @@ export default function FillBlankPuzzle({ exerciseData, onSubmit = noop, onValid
 
 function Header({ exerciseData, startTime }: { exerciseData: ExerciseData; startTime: number }) {
   return (
-    <div className="bg-slate-100 dark:bg-slate-800 p-4 rounded-t-lg border-b flex justify-between items-start gap-4">
+    <div className="bg-wash p-4 rounded-t-lg border-b flex justify-between items-start gap-4">
       <div className="flex-1">
-        <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+        <h3 className="text-lg font-semibold text-strong">
           {exerciseData?.title || 'Fill in the Blanks'}
         </h3>
         <div
-          className="text-sm text-slate-600 dark:text-slate-400 mt-1 prose prose-sm dark:prose-invert max-w-none"
+          className="text-sm text-muted mt-1 prose prose-sm max-w-none"
           dangerouslySetInnerHTML={{
             __html: sanitizeRich(exerciseData?.description || 'Complete the code by filling in the missing parts'),
           }}
@@ -177,18 +177,18 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
 
   return (
     <>
-      <div className="p-4 bg-white dark:bg-slate-900">
+      <div className="p-4 bg-panel">
         <PuzzleCard puzzle={puzzle} spec={spec} isDark={theme !== 'frost'} onEnter={runCheck} />
       </div>
 
       <div role="status" aria-live="polite" className="empty:hidden px-4 pb-2 text-sm">
         {status === 'incorrect' && (
-          <p className="flex items-center gap-2 text-red-700 dark:text-red-300">
+          <p className="flex items-center gap-2 text-danger">
             <XCircle className="w-4 h-4" aria-hidden /> Not quite: change the marked blanks and check again.
           </p>
         )}
         {solved && (
-          <p className="flex items-center gap-2 text-green-700 dark:text-green-300">
+          <p className="flex items-center gap-2 text-success">
             <CheckCircle className="w-4 h-4" aria-hidden />
             {exerciseData?.success_message || 'All answers are correct!'} Run the code to see what it does.
           </p>
@@ -196,13 +196,13 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
       </div>
 
       {output && (
-        <div className="bg-slate-50 dark:bg-slate-900 p-4 border-t">
-          <h4 className="text-sm font-medium text-slate-900 dark:text-slate-100 mb-2">Output:</h4>
+        <div className="bg-wash p-4 border-t">
+          <h4 className="text-sm font-medium text-strong mb-2">Output:</h4>
           <div
             className={`p-3 rounded font-mono text-sm whitespace-pre-wrap ${
               output.success
-                ? 'bg-green-50 dark:bg-green-900/20 text-green-900 dark:text-green-100 border border-green-200 dark:border-green-800'
-                : 'bg-red-50 dark:bg-red-900/20 text-red-900 dark:text-red-100 border border-red-200 dark:border-red-800'
+                ? 'bg-success-wash text-success border border-success '
+                : 'bg-danger-wash text-danger border border-danger '
             }`}
           >
             {output.error ? `Error: ${output.error}` : output.output || '(no output)'}
@@ -210,13 +210,13 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
         </div>
       )}
 
-      <div className="bg-slate-100 dark:bg-slate-800 p-4 rounded-b-lg border-t flex justify-between items-center">
+      <div className="bg-wash p-4 rounded-b-lg border-t flex justify-between items-center">
         <div className="flex gap-2">
           <button
             type="button"
             onClick={runCheck}
             disabled={!canCheck}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <CheckCircle className="w-4 h-4" aria-hidden />
             Check
@@ -225,7 +225,7 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
             type="button"
             onClick={run}
             disabled={!solved || running}
-            className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <Play className="w-4 h-4" aria-hidden />
             {running ? 'Running…' : 'Run Code'}
@@ -240,7 +240,7 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
             onRestart()
           }}
           disabled={solved}
-          className="flex items-center gap-2 px-4 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 disabled:opacity-50 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 text-muted hover:text-strong disabled:opacity-50 transition-colors"
         >
           <RotateCcw className="w-4 h-4" aria-hidden />
           Reset

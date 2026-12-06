@@ -53,7 +53,7 @@
   background: var(--pz-primary);
 }
 .sp-seg-now {
-  background: hsl(198 93% 60% / 0.45);
+  background: var(--t-ring);
 }
 
 /* Card -------------------------------------------------------------------- */
@@ -96,7 +96,7 @@
   gap: 12px;
   min-height: 52px;
   padding: 10px 16px;
-  border: 2px solid var(--pz-border);
+  border: 2px solid var(--pz-control-edge);
   border-radius: 10px;
   background: var(--pz-bg);
   color: inherit;
@@ -205,7 +205,7 @@
   border: 0;
   border-radius: 10px;
   background: var(--pz-primary);
-  color: #04202e;
+  color: var(--t-on-accent);
   font-weight: 700;
   cursor: pointer;
 }
