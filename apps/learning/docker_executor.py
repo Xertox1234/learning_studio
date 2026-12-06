@@ -381,6 +381,14 @@ class DockerCodeExecutor:
                 logger.warning(f"Could not clear the executor sweep marker: {e}")
 
 
+# Keys DockerCodeExecutor adds that belong to one container run.
+RUN_METADATA_KEYS = ("execution_id", "total_execution_time")
+
+
+def _without_run_metadata(result: Dict[str, Any]) -> Dict[str, Any]:
+    return {key: value for key, value in result.items() if key not in RUN_METADATA_KEYS}
+
+
 class CachedCodeExecutor:
     """Wrapper around DockerCodeExecutor with caching support."""
 
@@ -404,16 +412,20 @@ class CachedCodeExecutor:
 
             if cached_result:
                 logger.info("Using cached result for code execution")
-                cached_result["from_cache"] = True
-                return cached_result
+                # Strip on the way out too: entries cached before these keys
+                # were left out may still hold another run's metadata.
+                hit = _without_run_metadata(cached_result)
+                hit["from_cache"] = True
+                return hit
 
         result = self.executor.execute_code(
             code, test_cases, time_limit=time_limit, memory_limit=memory_limit
         )
 
-        # Cache successful results
+        # Cache successful results, without what describes this one run: a hit
+        # answers another request, often another user's.
         if use_cache and result.get("success"):
-            cache.set(cache_key, result, self.cache_timeout)
+            cache.set(cache_key, _without_run_metadata(result), self.cache_timeout)
 
         result["from_cache"] = False
         return result
