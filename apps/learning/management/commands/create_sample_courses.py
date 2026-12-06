@@ -1208,12 +1208,13 @@ print(f"Top student: {get_top_student(students)}")""",
         # Enroll users in random courses
         for user in demo_users:
             # Each user enrolls in 2-4 random courses
-            user_courses = random.sample(courses, random.randint(2, 4))
+            # Sample data: nothing here needs an unpredictable number.
+            user_courses = random.sample(courses, random.randint(2, 4))  # nosec B311
             for course in user_courses:
                 enrollment, created = CourseEnrollment.objects.get_or_create(
                     user=user,
                     course=course,
-                    defaults={"progress_percentage": random.randint(0, 100)},
+                    defaults={"progress_percentage": random.randint(0, 100)},  # nosec B311
                 )
                 if created:
                     self.stdout.write(f"  Enrolled {user.username} in {course.title}")

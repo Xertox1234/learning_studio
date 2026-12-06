@@ -249,7 +249,9 @@ class CodeExecutor:
 
             with redirect_stdout(stdout_capture), redirect_stderr(stderr_capture):
                 try:
-                    exec(code, safe_env)
+                    exec(
+                        code, safe_env
+                    )  # nosec B102  # running the learner's code is this container's job
                 except (CodeExecutionError, MemoryError):
                     # The time limit or the memory limit: report it as such
                     # below, not as an ordinary error in the learner's code.
@@ -315,7 +317,7 @@ class CodeExecutor:
                 # captured by the main run; printed again here it would land
                 # in front of the JSON result and make it unreadable.
                 with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
-                    exec(code, test_env)
+                    exec(code, test_env)  # nosec B102  # the learner's code again, for the tests
 
                 # Run the test case
                 test_code = test_case.get("test_code", "")
@@ -324,7 +326,7 @@ class CodeExecutor:
                 # Capture test output
                 test_stdout = StringIO()
                 with redirect_stdout(test_stdout):
-                    exec(test_code, test_env)
+                    exec(test_code, test_env)  # nosec B102  # the exercise author's test code
 
                 actual_output = test_stdout.getvalue().strip()
                 expected_output = expected_output.strip()

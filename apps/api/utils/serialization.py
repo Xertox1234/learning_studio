@@ -139,7 +139,7 @@ def get_image_renditions(image, renditions=None):
             "width": image.width,
             "height": image.height,
         }
-    except Exception:
-        pass
+    except Exception as e:
+        logger.warning(f"Error getting the original image: {str(e)}")
 
     return result if result["renditions"] else None

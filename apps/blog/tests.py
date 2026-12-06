@@ -1,3 +1,8 @@
+from io import StringIO
+
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import TestCase
 from wagtail.models import Site
 
@@ -22,3 +27,19 @@ class CodePlaygroundPageTemplateTests(TestCase):
         # The page once loaded a React bundle by a file name that changes
         # with every build.
         self.assertNotIn("react/assets/", html)
+
+
+class SeedCommandsNeedASuperuserTests(TestCase):
+    """The seed commands never create a superuser: its password would be in the source."""
+
+    def test_commands_stop_without_a_superuser(self) -> None:
+        User = get_user_model()
+        for name in (
+            "create_sample_wagtail_content",
+            "create_step_based_exercise",
+            "create_interactive_python_course",
+        ):
+            with self.subTest(command=name):
+                with self.assertRaisesMessage(CommandError, "No superuser exists"):
+                    call_command(name, stdout=StringIO())
+                self.assertFalse(User.objects.exists())

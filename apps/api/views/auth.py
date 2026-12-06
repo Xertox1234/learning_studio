@@ -17,6 +17,7 @@ References:
 - todos/003-move-jwt-to-httponly-cookies.md
 """
 
+import logging
 from typing import cast
 
 from django.conf import settings
@@ -29,6 +30,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.api.authentication import JWTCookieAuthentication
+
+logger = logging.getLogger(__name__)
 
 
 class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -160,7 +163,8 @@ class CookieTokenObtainPairView(TokenObtainPairView):
                     response.data["user"] = user_data
                     response.data["success"] = True
                 except Exception:
-                    pass  # If we can't get user, just return without user data
+                    # The login itself succeeded: answer without the user data.
+                    logger.exception("Could not add the user's details to a login response")
 
         return super().finalize_response(request, response, *args, **kwargs)
 

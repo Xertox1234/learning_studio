@@ -55,7 +55,7 @@ class CacheKeyBuilder:
         # Add sorted parameters for consistency
         if params:
             param_str = json.dumps(params, sort_keys=True, default=str)
-            param_hash = hashlib.md5(param_str.encode()).hexdigest()[:8]
+            param_hash = hashlib.md5(param_str.encode(), usedforsecurity=False).hexdigest()[:8]
             key_parts.append(param_hash)
 
         return ":".join(key_parts)
