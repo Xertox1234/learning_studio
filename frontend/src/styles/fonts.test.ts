@@ -6,12 +6,12 @@ const html = readFileSync(resolve(__dirname, '../../index.html'), 'utf8')
 const css = readFileSync(resolve(__dirname, 'index.css'), 'utf8')
 
 describe('app fonts', () => {
-  it('loads the Blog board fonts and not Cascadia', () => {
+  it('loads the Blog board fonts and keeps Inter and Cascadia for the forum', () => {
     expect(html).toContain('family=Manrope:wght@500;600')
     expect(html).toContain('family=Instrument+Sans:wght@400;500;600')
     expect(html).toContain('family=JetBrains+Mono:wght@400;500')
     expect(html).toContain('display=swap')
-    expect(html).not.toMatch(/Cascadia/)
+    expect(html).toContain('family=Cascadia+Code')
   })
 
   it('defines the three theme fonts', () => {
@@ -24,10 +24,10 @@ describe('app fonts', () => {
     expect(html).toMatch(/family=Inter:wght@[^&]*600/)
   })
 
-  it('pins the forum to the default stacks', () => {
+  it('pins the forum to its Inter and Cascadia stacks', () => {
     const forum = readFileSync(resolve(__dirname, '../forum/forum.css'), 'utf8')
-    expect(forum).toMatch(/\.forum-root\s*\{[^}]*--font-sans:[^;]*-apple-system/)
-    expect(forum).toMatch(/\.forum-root\s*\{[^}]*--font-mono:[^;]*ui-monospace, SFMono-Regular/)
+    expect(forum).toMatch(/\.forum-root\s*\{[^}]*--font-sans:\s*Inter, system-ui, sans-serif;/)
+    expect(forum).toMatch(/\.forum-root\s*\{[^}]*--font-mono:\s*'Cascadia Code', 'Fira Code', monospace;/)
   })
 
   it('sets headings in the heading font', () => {
