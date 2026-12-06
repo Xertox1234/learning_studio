@@ -29,7 +29,7 @@ class LessonDetailTests(TestCase):
         )
 
         def course(slug: str) -> CoursePage:
-            return root.add_child(
+            page: CoursePage = root.add_child(
                 instance=CoursePage(
                     title=f"Course {slug}",
                     slug=slug,
@@ -44,6 +44,7 @@ class LessonDetailTests(TestCase):
                     live=True,
                 )
             )
+            return page
 
         def lesson(parent: CoursePage, slug: str, number: int, **extra: Any) -> LessonPage:
             fields: dict[str, Any] = {
@@ -55,7 +56,8 @@ class LessonDetailTests(TestCase):
                 "live": True,
             }
             fields.update(extra)
-            return parent.add_child(instance=LessonPage(**fields))
+            page: LessonPage = parent.add_child(instance=LessonPage(**fields))
+            return page
 
         self.course = course("python-basics")
         other = course("other-course")

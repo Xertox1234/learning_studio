@@ -36,7 +36,7 @@ class LessonProgressTests(TestCase):
         )
 
         def course(slug: str) -> CoursePage:
-            return root.add_child(
+            page: CoursePage = root.add_child(
                 instance=CoursePage(
                     title=f"Course {slug}",
                     slug=slug,
@@ -51,9 +51,10 @@ class LessonProgressTests(TestCase):
                     live=True,
                 )
             )
+            return page
 
         def lesson(parent: CoursePage, slug: str, number: int, live: bool = True) -> LessonPage:
-            return parent.add_child(
+            page: LessonPage = parent.add_child(
                 instance=LessonPage(
                     title=f"Lesson {slug}",
                     slug=slug,
@@ -63,6 +64,7 @@ class LessonProgressTests(TestCase):
                     live=live,
                 )
             )
+            return page
 
         self.course = course("python-basics")
         other = course("other-course")
