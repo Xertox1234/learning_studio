@@ -18,6 +18,8 @@ Security Focus:
 """
 
 import io
+import sys
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -25,11 +27,13 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import models
 from django.test import TestCase
 from PIL import Image
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.test import APIClient
 
+from apps.api.validators import ImageUploadValidator
 from apps.learning.models import Category, Course
 from apps.users.models import Achievement, ProgrammingLanguage
+from apps.users.validators import validate_mime_type
 
 User = get_user_model()
 
@@ -419,8 +423,61 @@ class MIMETypeValidationTests(ImageUploadTestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-        # All serializers now use ImageUploadValidator with MIME validation
-        # If python-magic is installed, it validates; if not, gracefully degrades
+    def test_upload_refused_when_detection_raises(self):
+        """A failure inside type detection refuses the upload: it is not skipped."""
+        with patch("magic.from_buffer", side_effect=RuntimeError("libmagic failed")):
+            with self.assertLogs("apps.users.validators", level="ERROR"):
+                response = self.client.post(
+                    "/api/v1/users/upload_avatar/",
+                    {"avatar": self.create_test_image(format="JPEG")},
+                    format="multipart",
+                )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_upload_refused_when_magic_cannot_be_imported(self):
+        """Without python-magic or libmagic the upload is refused: it is not skipped."""
+        with patch.dict(sys.modules, {"magic": None}):
+            with self.assertLogs("apps.users.validators", level="ERROR"):
+                response = self.client.post(
+                    "/api/v1/users/upload_avatar/",
+                    {"avatar": self.create_test_image(format="JPEG")},
+                    format="multipart",
+                )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_model_validator_refuses_when_detection_raises(self):
+        with patch("magic.from_buffer", side_effect=RuntimeError("libmagic failed")):
+            with self.assertLogs("apps.users.validators", level="ERROR"):
+                with self.assertRaises(ValidationError):
+                    validate_mime_type(self.create_test_image(format="JPEG"))
+
+    def test_model_validator_refuses_when_magic_cannot_be_imported(self):
+        with patch.dict(sys.modules, {"magic": None}):
+            with self.assertLogs("apps.users.validators", level="ERROR"):
+                with self.assertRaises(ValidationError):
+                    validate_mime_type(self.create_test_image(format="JPEG"))
+
+    def test_api_validator_refuses_when_detection_raises(self):
+        with patch("magic.from_buffer", side_effect=RuntimeError("libmagic failed")):
+            with self.assertLogs("apps.api.validators", level="ERROR"):
+                with self.assertRaises(serializers.ValidationError):
+                    ImageUploadValidator()(self.create_test_image(format="JPEG"))
+
+    def test_api_validator_refuses_when_magic_cannot_be_imported(self):
+        with patch.dict(sys.modules, {"magic": None}):
+            with self.assertLogs("apps.api.validators", level="ERROR"):
+                with self.assertRaises(serializers.ValidationError):
+                    ImageUploadValidator()(self.create_test_image(format="JPEG"))
+
+    def test_api_validator_accepts_a_real_image(self):
+        ImageUploadValidator()(self.create_test_image(format="PNG"))
+
+    def test_model_validator_accepts_a_real_image(self):
+        validate_mime_type(self.create_test_image(format="PNG"))
+
+    def test_model_validator_refuses_a_non_image(self):
+        with self.assertRaises(ValidationError):
+            validate_mime_type(SimpleUploadedFile("note.jpg", b"just some text, not an image"))
 
 
 class DimensionValidationTests(ImageUploadTestCase):
