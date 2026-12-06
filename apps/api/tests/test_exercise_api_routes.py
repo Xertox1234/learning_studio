@@ -215,7 +215,9 @@ class WagtailRouteTests(TestCase):
         self.root = root
         self.client = APIClient()
 
-    def add_step_page(self, slug: str, progressive_hints: str) -> None:
+    def add_step_page(
+        self, slug: str, progressive_hints: str = "", alternative_solutions: str = ""
+    ) -> None:
         self.root.add_child(
             instance=StepBasedExercisePage(
                 title=slug,
@@ -231,6 +233,7 @@ class WagtailRouteTests(TestCase):
                             "exercise_type": "fill_blank",
                             "template": "items.{{BLANK_1}}(1)",
                             "solutions": '{"1": "append"}',
+                            "alternative_solutions": alternative_solutions,
                             "points": 10,
                             "success_message": "Done",
                             "hint": "One word.",
@@ -240,6 +243,29 @@ class WagtailRouteTests(TestCase):
                 ],
             )
         )
+
+    def step(self, slug: str) -> dict[str, Any]:
+        return self.client.get(f"/api/v1/wagtail/step-exercises/{slug}/").json()["steps"][0]
+
+    def test_step_reply_carries_the_steps_alternative_solutions(self) -> None:
+        # Spaces are trimmed, as the learner's answer is; an empty answer is dropped.
+        self.add_step_page(
+            "with-alternatives", alternative_solutions='{"1": [" append ", "extend", "  "]}'
+        )
+        self.assertEqual(
+            self.step("with-alternatives")["alternative_solutions"], {"1": ["append", "extend"]}
+        )
+
+    def test_step_alternatives_that_are_missing_or_malformed_are_empty(self) -> None:
+        for position, stored in enumerate(
+            ("", "not json", '["append"]', '{"1": 5}', '{"1": [5, "x"]}')
+        ):
+            with self.subTest(stored=stored):
+                self.add_step_page(f"bad-alternatives-{position}", alternative_solutions=stored)
+                expected = {"1": ["x"]} if stored == '{"1": [5, "x"]}' else {}
+                self.assertEqual(
+                    self.step(f"bad-alternatives-{position}")["alternative_solutions"], expected
+                )
 
     def test_step_reply_carries_the_steps_progressive_hints(self) -> None:
         hints = [

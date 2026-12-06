@@ -12,7 +12,9 @@ from rest_framework import permissions, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.request import Request
 from rest_framework.response import Response
+from wagtail.rich_text import expand_db_html
 
+from apps.api.content_serializers.common import sanitize_rich_text
 from apps.api.content_serializers.streamfield import serialize_streamfield
 from apps.api.request_user import signed_in_user
 
@@ -880,9 +882,122 @@ def course_exercises(request: Request, course_slug: str) -> Response:
         )
 
 
+def _lesson_link(lesson: Optional[Any]) -> Optional[dict[str, str]]:
+    return {"slug": lesson.slug, "title": lesson.title} if lesson else None
+
+
+def _live_lesson(course_slug: str, lesson_slug: str) -> Any:
+    """A live, public lesson of a live, public course, or a 404."""
+    from apps.blog.models import CoursePage, LessonPage
+
+    course = get_object_or_404(CoursePage.objects.live().public(), slug=course_slug)
+    return get_object_or_404(LessonPage.objects.live().public().child_of(course), slug=lesson_slug)
+
+
+@api_view(["GET"])
+@permission_classes([permissions.IsAuthenticated])
+def lesson_progress(request: Request, course_slug: str, lesson_slug: str) -> Response:
+    """Whether the learner has finished this lesson."""
+    from apps.blog.models import WagtailLessonProgress
+
+    lesson = _live_lesson(course_slug, lesson_slug)
+    record = WagtailLessonProgress.objects.filter(user=request.user, lesson=lesson).first()
+    return Response(
+        {
+            "completed": record is not None,
+            "completed_at": record.completed_at.isoformat() if record else None,
+        }
+    )
+
+
+@api_view(["POST"])
+@permission_classes([permissions.IsAuthenticated])
+def complete_lesson(request: Request, course_slug: str, lesson_slug: str) -> Response:
+    """Record that the learner finished this lesson, and enrol them in its course.
+
+    The lesson page calls this when the learner reaches the end of its step
+    player. Finishing again keeps the first record.
+
+    Completion is reported by the browser: quizzes and puzzles are graded
+    there, so nothing here checks that the final quiz was passed, and a
+    learner could call this for lessons they never opened. Server-side
+    grading of the final quiz would be needed to prevent that.
+    """
+    from apps.blog.models import WagtailCourseEnrollment, WagtailLessonProgress
+
+    lesson = _live_lesson(course_slug, lesson_slug)
+    record, created = WagtailLessonProgress.objects.get_or_create(user=request.user, lesson=lesson)
+    enrollment, _ = WagtailCourseEnrollment.objects.get_or_create(
+        user=request.user,
+        course=lesson.get_parent().specific,
+    )
+    done, total = enrollment.update_progress()
+    return Response(
+        {
+            "completed": True,
+            "completed_at": record.completed_at.isoformat(),
+            "course_progress": {
+                "completed_lessons": done,
+                "total_lessons": total,
+                "progress_percentage": enrollment.progress_percentage,
+            },
+        },
+        status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+    )
+
+
+@api_view(["GET"])
+@permission_classes([permissions.AllowAny])
 def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Response:
-    """Get detailed information about a specific lesson."""
-    return Response({"error": "Not implemented yet"}, status=501)
+    """One live lesson of a live course, with its content and its neighbours.
+
+    Readable by visitors, like the course and exercise pages: quiz and puzzle
+    answers are checked in the browser, so they are public anyway.
+    """
+    from apps.blog.models import CoursePage, LessonPage
+
+    course = get_object_or_404(CoursePage.objects.live().public(), slug=course_slug)
+    # The course's live lessons, in order and without their content, give the
+    # neighbours; then the one lesson is read whole.
+    lessons = list(
+        LessonPage.objects.live()
+        .public()
+        .child_of(course)
+        .defer("intro", "content", "lesson_objectives", "lesson_prerequisites", "resources")
+        .order_by("lesson_number", "path")
+    )
+    index = next((i for i, item in enumerate(lessons) if item.slug == lesson_slug), None)
+    if index is None:
+        raise Http404("No such lesson in this course.")
+    lesson = LessonPage.objects.get(pk=lessons[index].pk)
+
+    return Response(
+        {
+            "id": lesson.id,
+            "title": lesson.title,
+            "slug": lesson.slug,
+            "lesson_number": lesson.lesson_number,
+            "estimated_duration": lesson.estimated_duration,
+            # A RichTextField holds Wagtail's stored format; expand its page links and embeds first.
+            "intro": sanitize_rich_text(expand_db_html(lesson.intro or "")),
+            "objectives": [str(block.value) for block in lesson.lesson_objectives],
+            "content": serialize_streamfield(lesson.content, request),
+            "resources": [
+                {
+                    "title": block.value.get("title", ""),
+                    "url": block.value.get("url", ""),
+                    "description": block.value.get("description") or "",
+                    "type": block.value.get("type", ""),
+                }
+                for block in lesson.resources
+            ],
+            "course": {"id": course.id, "slug": course.slug, "title": course.title},
+            "navigation": {
+                "previous": _lesson_link(lessons[index - 1] if index > 0 else None),
+                "next": _lesson_link(lessons[index + 1] if index + 1 < len(lessons) else None),
+            },
+        }
+    )
 
 
 def nested_exercise_detail(
@@ -1302,6 +1417,31 @@ def _whole_number(value: Any, least: int, default: int) -> int:
     return max(value, least)
 
 
+def _step_alternatives(stored: Any) -> dict[str, list[str]]:
+    """A step's other accepted answers: JSON text of lists keyed by blank number.
+
+    Anything that is not that shape is left out rather than breaking the step.
+    """
+    try:
+        parsed = json.loads(stored) if isinstance(stored, str) and stored.strip() else stored
+    except ValueError:
+        return {}
+    if not isinstance(parsed, dict):
+        return {}
+    alternatives: dict[str, list[str]] = {}
+    for key, answers in parsed.items():
+        if isinstance(answers, str):
+            answers = [answers]
+        if isinstance(answers, list):
+            # Trimmed, as the learner's answer is; an empty answer is dropped.
+            kept = [
+                answer.strip() for answer in answers if isinstance(answer, str) and answer.strip()
+            ]
+            if kept:
+                alternatives[str(key)] = kept
+    return alternatives
+
+
 def _step_hints(stored: Any) -> list[dict[str, Any]]:
     """
     A step's progressive hints in the shape ProgressiveHintPanel.jsx needs.
@@ -1378,6 +1518,10 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
                             step_data["solutions"] = {}
                     else:
                         step_data["solutions"] = {}
+
+                    step_data["alternative_solutions"] = _step_alternatives(
+                        block.value.get("alternative_solutions")
+                    )
 
                     step_data["progressive_hints"] = _step_hints(
                         block.value.get("progressive_hints")
@@ -1467,6 +1611,8 @@ def wagtail_course_enroll(request: Request, course_slug: str) -> Response:
         enrollment, created = WagtailCourseEnrollment.objects.get_or_create(
             user=signed_in_user(request), course=course
         )
+        # Lessons finished before enrolling (or before unenrolling) still count.
+        enrollment.update_progress()
 
         if created:
             return Response(
