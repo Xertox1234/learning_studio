@@ -284,11 +284,7 @@ export default function WagtailLessonPage() {
   const fetchLesson = async () => {
     try {
       setLoading(true)
-      console.log('Fetching lesson:', { courseSlug, lessonSlug })
-      console.log('API URL will be:', `/courses/${courseSlug}/lessons/${lessonSlug}/`)
-      
-      const response = await api.get(`/courses/${courseSlug}/lessons/${lessonSlug}/`)
-      console.log('Lesson response:', response)
+      const response = await api.get(`/learning/courses/${courseSlug}/lessons/${lessonSlug}/`)
       const lessonData = response.data
       setLesson(lessonData)
       setError(null)
@@ -359,8 +355,9 @@ export default function WagtailLessonPage() {
 
   // The learner reached the end of the step player. Every quiz and puzzle had to be
   // answered correctly to get there, so this is also when a final assessment is passed.
+  // It does not mark the lesson complete: the progress routes look lessons up in
+  // apps.learning, not these Wagtail pages, so that stays on the button.
   const handleLessonFinished = () => {
-    if (isAuthenticated && !completed) handleMarkComplete()
     const isAssessment = /Final Assessment|Quiz/.test(lesson?.title ?? '')
     const hasQuiz = (lesson?.content ?? []).some((block) => block.type === 'quiz')
     if (isAssessment && hasQuiz) setTimeout(() => setShowCourseComplete(true), 1000)
@@ -428,7 +425,10 @@ export default function WagtailLessonPage() {
           </div>
 
           {lesson.intro && (
-            <p className="text-lg text-muted-foreground">{lesson.intro}</p>
+            <div
+              className="prose prose-lg dark:prose-invert max-w-none text-muted-foreground"
+              dangerouslySetInnerHTML={{ __html: sanitizeHTML(lesson.intro, { mode: 'rich' }) }}
+            />
           )}
         </div>
 
