@@ -1202,9 +1202,14 @@ print(f"Top student: {get_top_student(students)}")""",
                     "last_name": f"{i}",
                 },
             )
-            if created:
-                user.set_password("student123")
+            # No password anyone can read here; give one with
+            # 'manage.py changepassword' to sign in as a demo student. A
+            # student from an older run still has the password this file
+            # once gave them, which is public, so that one is taken away.
+            if created or user.check_password("student123"):  # nosec B106
+                user.set_unusable_password()
                 user.save()
+                self.stdout.write(f"Demo user {user.username} has no password set")
             demo_users.append(user)
 
         # Enroll users in random courses
