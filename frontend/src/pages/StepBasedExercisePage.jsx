@@ -5,7 +5,7 @@ import { sanitizeHTML } from '../utils/sanitize'
 import FillBlankPuzzle from '../components/code-editor/FillBlankPuzzle'
 import RunButtonCodeEditor from '../components/code-editor/RunButtonCodeEditor'
 import MultipleChoiceQuiz from '../components/code-editor/MultipleChoiceQuiz'
-import ProgressiveHintPanel from '../components/code-editor/ProgressiveHintPanel'
+import AuthorHints from '../components/code-editor/AuthorHints'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
 import {
   BookOpen,
@@ -227,9 +227,10 @@ const StepBasedExercisePage = () => {
       }
     }
 
-    // Fill-in-the-blank and quiz steps show hints only through the hint
-    // panel, so a step with just the plain hint gets it as the panel's one
-    // level. A code step shows its plain hint under the code.
+    // A quiz step shows hints only through AuthorHints, so a step with just
+    // the plain hint gets it as the one hint there. Fill-in-the-blank steps
+    // use the generated puzzle hints instead. A code step shows its plain hint
+    // under the code.
     const isCodeStep = !['fill_blank', 'quiz', 'multiple_choice'].includes(step.exercise_type)
     if (progressiveHints.length === 0 && !isCodeStep && step.hint) {
       progressiveHints = [{
@@ -261,6 +262,7 @@ const StepBasedExercisePage = () => {
             // A new step starts with fresh answers, timer and hints.
             key={stepIndex}
             exerciseData={stepData}
+            hintTarget={{ pageId: exercise.id, puzzleKey: `step-${stepIndex}` }}
             onSubmit={(code, executionResult, answers) =>
               handleStepSubmit(stepIndex, code, executionResult, answers)
             }
@@ -343,7 +345,7 @@ const StepBasedExercisePage = () => {
             {/* Hints (below code or description): the levelled ones if the step has them */}
             {progressiveHints.length > 0 && (
               <div className="mt-4">
-                <ProgressiveHintPanel key={stepIndex} exerciseData={{ progressiveHints }} />
+                <AuthorHints key={stepIndex} hints={progressiveHints} />
               </div>
             )}
             {progressiveHints.length === 0 && step.hint && (

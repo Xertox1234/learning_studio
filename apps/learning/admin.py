@@ -2,6 +2,8 @@
 Admin configuration for Learning Management models.
 """
 
+from typing import Any
+
 from django.contrib import admin
 from django.utils.html import format_html
 
@@ -15,6 +17,7 @@ from .models import (
     LearningPath,
     LearningPathCourse,
     Lesson,
+    PuzzleHintUse,
     StudySession,
     UserProgress,
 )
@@ -513,3 +516,20 @@ class SubmissionAdmin(admin.ModelAdmin):
                 submission.generate_ai_feedback()
                 count += 1
         self.message_user(request, f"Generated AI feedback for {count} submissions.")
+
+
+@admin.register(PuzzleHintUse)
+class PuzzleHintUseAdmin(admin.ModelAdmin):
+    """Read-only list of the hints learners asked for."""
+
+    list_display = ["user", "page", "puzzle_key", "level", "created_at"]
+    list_filter = ["level"]
+    search_fields = ["user__username", "puzzle_key"]
+    list_select_related = ["user", "page"]
+    readonly_fields = ["user", "page", "puzzle_key", "level", "created_at"]
+
+    def has_add_permission(self, request: Any) -> bool:
+        return False
+
+    def has_change_permission(self, request: Any, obj: Any = None) -> bool:
+        return False

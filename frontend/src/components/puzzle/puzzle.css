@@ -169,6 +169,13 @@
   outline-offset: 1px;
 }
 
+/* The gap a hint points at; cleared by the next change. */
+.pz-field.pz-hinted,
+.pz-slot.pz-hinted {
+  outline: 2px solid var(--pz-ring);
+  outline-offset: 2px;
+}
+
 .pz-field.pz-correct,
 .pz-slot.pz-correct .pz-chip {
   --pz-underline: var(--pz-ok);
@@ -241,5 +248,40 @@
 @media (prefers-reduced-motion: reduce) {
   .pz-token:active:not(.pz-token-used) {
     transform: none;
+  }
+}
+
+/* Hint: a quiet pill beside Check. Free, so it never looks like a warning. */
+.pz-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--pz-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pz-fg);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pz-hint:hover {
+  background: var(--pz-muted);
+}
+.pz-hint:focus-visible {
+  outline: 2px solid var(--pz-ring);
+  outline-offset: 2px;
+}
+.pz-hint-kbd {
+  font-family: var(--pz-mono);
+  font-size: 0.7rem;
+  color: var(--pz-muted-fg);
+}
+@media (max-width: 640px), (pointer: coarse) {
+  .pz-hint-kbd {
+    display: none;
   }
 }

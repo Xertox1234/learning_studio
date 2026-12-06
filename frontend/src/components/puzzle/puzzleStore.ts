@@ -14,6 +14,8 @@ export interface PuzzleState {
   marks: Readonly<Record<string, Mark>>
   /** Token ids in the order they were placed, so Remove takes back the latest. */
   history: readonly number[]
+  /** The gap a hint is pointing at, ringed until the next change of any kind. */
+  hinted: string | null
 }
 
 type Listener = () => void
@@ -37,7 +39,7 @@ export class PuzzleStore {
       if (b.kind === 'text') text[b.id] = ''
       else slots[b.id] = []
     }
-    return { text, slots, marks: {}, history: [] }
+    return { text, slots, marks: {}, history: [], hinted: null }
   }
 
   /** Every blank was checked and is correct: the answer is final. */
@@ -55,8 +57,9 @@ export class PuzzleStore {
     }
   }
 
-  private set(next: PuzzleState): void {
-    this.state = next
+  /** Every change clears the hint ring unless it is the one setting it. */
+  private set(next: PuzzleState, hinted: string | null = null): void {
+    this.state = { ...next, hinted }
     for (const l of this.listeners) l()
   }
 
@@ -114,6 +117,33 @@ export class PuzzleStore {
       const index = ids.indexOf(tokenId)
       if (index !== -1) return this.removeAt(slotId, index)
     }
+  }
+
+  /** Hint: replace a typed gap's text. */
+  fillText(id: string, value: string): void {
+    this.setText(id, value)
+  }
+
+  /**
+   * Hint: make a slot hold exactly these tokens. Whatever it held goes back to
+   * the bank, and a token taken from another slot leaves that slot, so no
+   * token is ever in two places.
+   */
+  fillSlot(id: string, tokenIds: readonly number[]): void {
+    if (this.isLocked()) return
+    const moving = new Set(tokenIds)
+    const leaving = new Set(this.state.slots[id] ?? [])
+    const slots: Record<string, readonly number[]> = {}
+    for (const [slotId, ids] of Object.entries(this.state.slots)) {
+      slots[slotId] = slotId === id ? [...tokenIds] : ids.filter((t) => !moving.has(t))
+    }
+    const kept = this.state.history.filter((t) => !moving.has(t) && !leaving.has(t))
+    this.set({ ...this.state, slots, marks: {}, history: [...kept, ...tokenIds] })
+  }
+
+  /** Ring a gap (or clear the ring with null) without touching any answer. */
+  setHinted(id: string | null): void {
+    this.set(this.state, id)
   }
 
   setMarks(marks: Record<string, Mark>): void {

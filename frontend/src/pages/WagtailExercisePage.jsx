@@ -139,6 +139,7 @@ const WagtailExercisePage = () => {
         body = (
           <FillBlankPuzzle
             exerciseData={exercise}
+            hintTarget={{ pageId: exercise.id, puzzleKey: '' }}
             onSubmit={handleExerciseSubmit}
             onValidate={handleValidation}
             className={fullscreen ? 'h-dvh' : 'min-h-[500px]'}

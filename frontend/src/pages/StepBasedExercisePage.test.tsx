@@ -6,14 +6,16 @@ import StepBasedExercisePage from './StepBasedExercisePage'
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true }) }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
 vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
-  default: ({ exerciseData, onValidate, onSubmit }: {
+  default: ({ exerciseData, onValidate, onSubmit, hintTarget }: {
     exerciseData: { title: string; alternativeSolutions?: unknown }
+    hintTarget?: unknown
     onValidate: (r: Record<string, boolean>, a: Record<string, string>) => void
     onSubmit: (code: string, result: object, a: Record<string, string>) => void
   }) => (
     <div>
       <p>Showing {exerciseData.title}</p>
       <p>Alternatives {JSON.stringify(exerciseData.alternativeSolutions)}</p>
+      <p>Target {JSON.stringify(hintTarget)}</p>
       <button onClick={() => onValidate({ '1': true }, { '1': 'x' })}>mock check</button>
       <button onClick={() => onSubmit('x', { output: 'ok', success: true }, { '1': 'x' })}>mock run</button>
     </div>
@@ -61,6 +63,12 @@ describe('StepBasedExercisePage', () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     await show()
     expect(screen.getByText(`Alternatives {"1":["'x'"]}`)).toBeTruthy()
+  })
+
+  it('records hints against the exercise and the step', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    await show()
+    expect(screen.getByText('Target {"pageId":1,"puzzleKey":"step-0"}')).toBeTruthy()
   })
 
   it('counts a step once when the learner checks and then runs it', async () => {

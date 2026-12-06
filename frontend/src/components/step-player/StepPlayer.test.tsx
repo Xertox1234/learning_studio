@@ -1,7 +1,10 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
+import { api } from '../../utils/api'
 import StepPlayer from './StepPlayer'
 import { lessonCards, type LessonBlock } from './lessonCards'
+
+vi.mock('../../utils/api', () => ({ api: { post: vi.fn(() => Promise.resolve()) } }))
 
 beforeAll(() => {
   const emptyRect = (): DOMRect => new DOMRect(0, 0, 0, 0)
@@ -107,5 +110,30 @@ describe('StepPlayer', () => {
     expect(next.hasAttribute('disabled')).toBe(false)
     fireEvent.click(next)
     expect(screen.getByRole('heading', { name: 'Lesson complete' })).toBeTruthy()
+  })
+
+  it('offers hints on a puzzle card, records them and still asks for Check', () => {
+    const puzzle: LessonBlock = { ...blocks[2]!, id: 'blk-9' }
+    render(
+      <StepPlayer cards={lessonCards([puzzle])} renderReading={renderReading} onExit={() => {}} pageId={41} />,
+    )
+    const status = screen.getByRole('status')
+    expect(status.textContent).toBe('')
+    fireEvent.click(button(/^Hint · 3 left/))
+    expect(status.textContent).toContain('Line 2: a 4-character answer.')
+    expect(screen.getByText('Hints are free. The third shows the answer.')).toBeTruthy()
+    fireEvent.click(button(/^Hint · 2 left/))
+    const show = button(/^Show answer/)
+    show.focus()
+    fireEvent.click(show)
+    expect(screen.queryByRole('button', { name: /^(Hint|Show answer)/ })).toBeNull()
+    const check = button(/^Check/) as HTMLButtonElement
+    expect(document.activeElement).toBe(check)
+    expect(check.disabled).toBe(false)
+    fireEvent.click(check)
+    expect(status.textContent).toContain('Correct')
+    expect(vi.mocked(api.post).mock.calls.map((c) => c[1])).toEqual(
+      [1, 2, 3].map((level) => ({ page_id: 41, puzzle_key: 'blk-9', level })),
+    )
   })
 })

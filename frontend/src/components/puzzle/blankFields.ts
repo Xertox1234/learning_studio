@@ -25,9 +25,10 @@ export interface FieldContext {
 
 const cleanups = new WeakMap<HTMLElement, () => void>()
 
-function markClass(el: HTMLElement, mark: Mark | undefined): void {
+function markClass(el: HTMLElement, mark: Mark | undefined, hinted: boolean): void {
   el.classList.toggle('pz-correct', mark === 'correct')
   el.classList.toggle('pz-incorrect', mark === 'incorrect')
+  el.classList.toggle('pz-hinted', hinted)
 }
 
 class TextFieldWidget extends WidgetType {
@@ -62,12 +63,18 @@ class TextFieldWidget extends WidgetType {
       input.style.width = `${Math.max(input.value.length, def.size) + 1}ch`
     }
 
+    // A hint that starts pointing at this gap brings focus here, so a keyboard
+    // or screen-reader user lands where the hint said.
+    let wasHinted = false
     const sync = (): void => {
       const s = store.getSnapshot()
+      const hinted = s.hinted === def.id
+      if (hinted && !wasHinted) input.focus()
+      wasHinted = hinted
       const value = s.text[def.id] ?? ''
       if (input.value !== value) input.value = value
       input.readOnly = store.isLocked()
-      markClass(input, s.marks[def.id])
+      markClass(input, s.marks[def.id], s.hinted === def.id)
       input.setAttribute('aria-invalid', s.marks[def.id] === 'incorrect' ? 'true' : 'false')
       fit()
     }
@@ -128,7 +135,7 @@ class SlotWidget extends WidgetType {
         `Slot ${def.position}: ${texts.length ? texts.join(', ') : 'empty'}` +
           (empty > 0 && texts.length ? `, ${empty} more` : ''),
       )
-      markClass(slot, s.marks[def.id])
+      markClass(slot, s.marks[def.id], s.hinted === def.id)
 
       // Rebuild the chips inside the slot. This is the slot's own DOM; CodeMirror's
       // widget element (the span) stays the same.

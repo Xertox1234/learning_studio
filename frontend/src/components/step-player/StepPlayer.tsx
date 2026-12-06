@@ -16,6 +16,8 @@ interface Props {
   /** Called once, when the learner reaches the end. */
   onComplete?: () => void
   isDark?: boolean
+  /** The lesson page's id, so hints used on its puzzles can be recorded. */
+  pageId?: number
 }
 
 function Progress({ index, total }: { index: number; total: number }) {
@@ -61,7 +63,7 @@ function BrokenStep({ error, onNext }: { error: string; onNext: () => void }) {
 }
 
 /** A lesson shown one card at a time, with a progress bar and a Check / Continue footer. */
-export default function StepPlayer({ cards, renderReading, onExit, onComplete, isDark = false }: Props) {
+export default function StepPlayer({ cards, renderReading, onExit, onComplete, isDark = false, pageId }: Props) {
   const [index, setIndex] = useState(0)
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, cards.length)), [cards.length])
   const stage = useRef<HTMLDivElement>(null)
@@ -118,7 +120,16 @@ export default function StepPlayer({ cards, renderReading, onExit, onComplete, i
   } else if (card.kind === 'broken') {
     body = <BrokenStep key={index} error={card.error} onNext={next} />
   } else if (card.parsed.ok) {
-    body = <PuzzleStep key={index} spec={card.parsed.spec} title={card.title} isDark={isDark} onNext={next} />
+    body = (
+      <PuzzleStep
+        key={index}
+        spec={card.parsed.spec}
+        title={card.title}
+        isDark={isDark}
+        onNext={next}
+        hintTarget={pageId === undefined ? undefined : { pageId, puzzleKey: card.block.id ?? '' }}
+      />
+    )
   } else {
     body = <BrokenStep key={index} error={card.parsed.error} onNext={next} />
   }

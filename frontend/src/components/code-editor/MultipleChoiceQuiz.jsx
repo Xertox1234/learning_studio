@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react'
 import { CheckCircle, XCircle, RotateCcw, Send } from 'lucide-react'
-import ProgressiveHintPanel from './ProgressiveHintPanel'
+import AuthorHints from './AuthorHints'
 import { sanitizeHTML } from '../../utils/sanitize'
 
 const MultipleChoiceQuiz = ({
@@ -12,8 +12,6 @@ const MultipleChoiceQuiz = ({
   const [isValidated, setIsValidated] = useState(false)
   const [validationResults, setValidationResults] = useState({})
   const [score, setScore] = useState(0)
-  const [timeSpent, setTimeSpent] = useState(0)
-  const [wrongAttempts, setWrongAttempts] = useState(0)
 
   // Parse quiz questions from quizData
   const questions = quizData?.questions || []
@@ -49,11 +47,6 @@ const MultipleChoiceQuiz = ({
     setScore(calculatedScore)
     setIsValidated(true)
 
-    // Track wrong attempts
-    if (calculatedScore < 100) {
-      setWrongAttempts(prev => prev + 1)
-    }
-
     // Call parent submit handler
     onSubmit({
       answers: selectedAnswers,
@@ -70,7 +63,6 @@ const MultipleChoiceQuiz = ({
     setIsValidated(false)
     setValidationResults({})
     setScore(0)
-    setTimeSpent(0)
   }, [])
 
   // Check if all questions are answered
@@ -256,13 +248,7 @@ const MultipleChoiceQuiz = ({
 
       {/* Progressive Hints for Quiz */}
       {quizData?.progressiveHints?.length > 0 && (
-        <ProgressiveHintPanel
-          exerciseData={quizData}
-          currentAnswers={selectedAnswers}
-          timeSpent={timeSpent}
-          wrongAttempts={wrongAttempts}
-          onHintRequested={() => {}}
-        />
+        <AuthorHints hints={quizData.progressiveHints} />
       )}
     </div>
   )

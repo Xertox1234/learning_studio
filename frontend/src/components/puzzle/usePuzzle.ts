@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import { grade } from './grade'
+import { nextHint } from './hints'
 import { PuzzleStore } from './puzzleStore'
+import { recordHint, type HintTarget } from './recordHint'
 import type { PuzzleSpec } from './types'
 
 export type PuzzleStatus = 'answering' | 'correct' | 'incorrect'
@@ -12,6 +14,25 @@ export interface Puzzle {
   complete: boolean
   /** Mark every blank; returns `{ "1": true, "2": false }`, keyed by the bare number. */
   check: () => Record<string, boolean>
+  /** Hints not yet used on this puzzle: 3, 2, 1, 0. Starting over does not give them back. */
+  hintsLeft: number
+  /** What the last hint said, for the live region; '' before any. */
+  hintMessage: string
+  /** Use the next hint. Does nothing once the puzzle is correct or no hints are left. */
+  hint: () => void
+}
+
+interface Current {
+  key: string
+  spec: PuzzleSpec
+  store: PuzzleStore
+  /** Hints used; kept with the store so both start fresh for a new puzzle. */
+  used: number
+  message: string
+}
+
+function fresh(key: string, spec: PuzzleSpec): Current {
+  return { key, spec, store: new PuzzleStore(spec), used: 0, message: '' }
 }
 
 /**
@@ -19,16 +40,16 @@ export interface Puzzle {
  * The store is state, not a memo, and is rebuilt only when the spec's content
  * changes, so a caller that re-parses its block on every render keeps the answers.
  */
-export function usePuzzle(input: PuzzleSpec): Puzzle {
+export function usePuzzle(input: PuzzleSpec, target?: HintTarget): Puzzle {
   const key = useMemo(() => JSON.stringify(input), [input])
-  const [current, setCurrent] = useState(() => ({ key, spec: input, store: new PuzzleStore(input) }))
-  let { spec, store } = current
+  const [stored, setCurrent] = useState(() => fresh(key, input))
+  let current = stored
   if (current.key !== key) {
     // A different puzzle: start fresh (React's "adjust state during render" pattern).
-    const next = { key, spec: input, store: new PuzzleStore(input) }
-    setCurrent(next)
-    ;({ spec, store } = next)
+    current = fresh(key, input)
+    setCurrent(current)
   }
+  const { spec, store, used, message } = current
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot)
 
   const marks = Object.values(snap.marks)
@@ -43,5 +64,26 @@ export function usePuzzle(input: PuzzleSpec): Puzzle {
     )
   }, [spec, store])
 
-  return { store, status, complete: store.isComplete(), check }
+  const pageId = target?.pageId
+  const puzzleKey = target?.puzzleKey
+  const hint = useCallback(() => {
+    if (store.isLocked()) return
+    const next = nextHint(spec, store, used)
+    if (!next) return
+    next.apply(store)
+    setCurrent((c) => (c.store === store ? { ...c, used: c.used + 1, message: next.message } : c))
+    if (pageId !== undefined && puzzleKey !== undefined) {
+      recordHint({ pageId, puzzleKey }, next.level)
+    }
+  }, [spec, store, used, pageId, puzzleKey])
+
+  return {
+    store,
+    status,
+    complete: store.isComplete(),
+    check,
+    hintsLeft: 3 - used,
+    hintMessage: message,
+    hint,
+  }
 }

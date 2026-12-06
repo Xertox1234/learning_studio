@@ -3,7 +3,6 @@ export { default as InteractiveCodeEditor } from './InteractiveCodeEditor.jsx'
 export { default as FillBlankPuzzle } from './FillBlankPuzzle'
 export { default as AdvancedCodePlayground } from './AdvancedCodePlayground.jsx'
 export { default as EditableCodePlayground } from './EditableCodePlayground.jsx'
-export { default as ProgressiveHintPanel } from './ProgressiveHintPanel.jsx'
 export { default as ReadOnlyCodeBlock } from './ReadOnlyCodeBlock.jsx'
 
 // Minimal Interactive Components for Wagtail Lessons

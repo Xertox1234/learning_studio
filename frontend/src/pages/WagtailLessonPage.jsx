@@ -473,6 +473,7 @@ export default function WagtailLessonPage() {
             onExit={() => navigate(`/courses/${courseSlug}`)}
             onComplete={handleLessonFinished}
             isDark={theme !== 'frost'}
+            pageId={lesson.id}
           />
         </div>
 
