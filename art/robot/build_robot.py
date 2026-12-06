@@ -22,7 +22,7 @@ from typing import Any
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 PARAMS: dict[str, float] = {
     # Head: an egg tapering to a rounded chin.
@@ -73,6 +73,8 @@ def clear_scene() -> None:
         bpy.data.images,
         bpy.data.lights,
         bpy.data.cameras,
+        bpy.data.armatures,
+        bpy.data.actions,
     ):
         for block in list(coll):
             coll.remove(block)
@@ -681,6 +683,166 @@ def build_rig(
     return rig
 
 
+# --------------------------------------------------------------------------
+# Animation clips
+
+# A pose turns bones about world axes, in degrees, from the rest pose:
+#   X  positive nods the head forward; negative swings an arm forward
+#   Y  negative raises the left arm (+x side), positive raises the right
+#   Z  positive turns toward the robot's left
+# Each clip is a list of (frame, pose, lift): bones a pose leaves out are at
+# rest, and lift raises the whole robot off the floor (metres). 24 frames
+# is one second. The big head blocks arms raised straight up, so gestures
+# go out to the side or forward.
+Pose = dict[str, list[tuple[str, float]]]
+FPS = 24
+
+_WAVE_UP: Pose = {"upper_arm.R": [("Y", 78)], "head": [("Y", -6), ("Z", -6)]}
+_THINK: Pose = {
+    "head": [("Z", 14), ("Y", 9), ("X", -7)],
+    "upper_arm.R": [("X", -35), ("Y", 10)],
+    "forearm.R": [("X", -75)],
+    "chest": [("Z", 4)],
+}
+_POINT: Pose = {
+    "upper_arm.L": [("X", -62), ("Y", -18)],
+    "forearm.L": [("X", -18)],
+    "head": [("Z", 10), ("X", 4)],
+    "chest": [("Z", 6)],
+}
+# Facing away, one arm up and out at an angle, looking up at what it shows.
+_POINT_UP: Pose = {
+    "root": [("Z", 180)],
+    "upper_arm.R": [("Y", 82)],
+    "forearm.R": [("Y", 26)],
+    "head": [("X", -12), ("Y", -5)],
+}
+_ARMS_OUT: Pose = {"upper_arm.L": [("Y", -55)], "upper_arm.R": [("Y", 55)], "head": [("X", -6)]}
+
+CLIPS: dict[str, list[tuple[int, Pose, float]]] = {
+    # A slow sway that loops: the last key equals the first.
+    "idle": [
+        (1, {}, 0.0),
+        (
+            37,
+            {
+                "chest": [("X", 1.5)],
+                "head": [("Y", 2.5), ("X", -1.5)],
+                "upper_arm.L": [("Y", -4)],
+                "upper_arm.R": [("Y", 4)],
+            },
+            0.0,
+        ),
+        (73, {}, 0.0),
+    ],
+    "wave": [
+        (1, {}, 0.0),
+        (10, {**_WAVE_UP, "forearm.R": [("Y", 45)]}, 0.0),
+        (16, {**_WAVE_UP, "forearm.R": [("Y", 70)]}, 0.0),
+        (22, {**_WAVE_UP, "forearm.R": [("Y", 25)]}, 0.0),
+        (28, {**_WAVE_UP, "forearm.R": [("Y", 70)]}, 0.0),
+        (34, {**_WAVE_UP, "forearm.R": [("Y", 25)]}, 0.0),
+        (40, {**_WAVE_UP, "forearm.R": [("Y", 45)]}, 0.0),
+        (49, {}, 0.0),
+    ],
+    "think": [
+        (1, {}, 0.0),
+        (14, _THINK, 0.0),
+        (46, {**_THINK, "head": [("Z", 16), ("Y", 11), ("X", -9)]}, 0.0),
+        (61, {}, 0.0),
+    ],
+    "point": [
+        (1, {}, 0.0),
+        (10, _POINT, 0.0),
+        (36, {**_POINT, "forearm.L": [("X", -12)]}, 0.0),
+        (49, {}, 0.0),
+    ],
+    "nod": [
+        (1, {}, 0.0),
+        (8, {"head": [("X", 14)]}, 0.0),
+        (15, {"head": [("X", -3)]}, 0.0),
+        (22, {"head": [("X", 12)]}, 0.0),
+        (31, {}, 0.0),
+    ],
+    "turn_point_up": [
+        (1, {}, 0.0),
+        (13, {"root": [("Z", 90)], "upper_arm.R": [("Y", 30)]}, 0.0),
+        (25, _POINT_UP, 0.0),
+        (37, {**_POINT_UP, "forearm.R": [("Y", 36)]}, 0.0),
+        (49, _POINT_UP, 0.0),
+        (61, {"root": [("Z", 90)], "upper_arm.R": [("Y", 30)]}, 0.0),
+        (73, {}, 0.0),
+    ],
+    "happy_hop": [
+        (1, {}, 0.0),
+        (6, {"chest": [("X", 5)], "head": [("X", 5)]}, 0.0),
+        (13, _ARMS_OUT, 0.045),
+        (20, {"chest": [("X", 3)]}, 0.0),
+        (25, _ARMS_OUT, 0.02),
+        (30, {}, 0.0),
+        (37, {}, 0.0),
+    ],
+}
+WORLD_AXES = {"X": Vector((1, 0, 0)), "Y": Vector((0, 1, 0)), "Z": Vector((0, 0, 1))}
+
+
+def pose_rotation(bone: bpy.types.Bone, turns: list[tuple[str, float]]) -> Quaternion:
+    """The pose-bone rotation that applies the world-axis turns in order."""
+    to_local = bone.matrix_local.to_3x3().inverted()
+    rotation = Quaternion()
+    for axis, degrees in turns:
+        rotation = Quaternion(to_local @ WORLD_AXES[axis], math.radians(degrees)) @ rotation
+    return rotation
+
+
+def build_clips(rig: bpy.types.Object) -> list[str]:
+    """Key every clip as its own Action, stashed on a muted NLA track.
+
+    The glTF exporter writes one animation per stashed Action, by name.
+    """
+    anim = rig.animation_data_create()
+    for name, keys in CLIPS.items():
+        anim.action = bpy.data.actions.new(name)
+        # Key every bone, so a clip never inherits a pose from another one.
+        bones = [bone.name for bone in rig.data.bones]
+        previous: dict[str, Quaternion] = {}
+        for frame, pose, lift in keys:
+            for bone_name in bones:
+                pb = rig.pose.bones[bone_name]
+                pb.rotation_mode = "QUATERNION"
+                rotation = pose_rotation(pb.bone, pose.get(bone_name, []))
+                if bone_name in previous and rotation.dot(previous[bone_name]) < 0:
+                    rotation.negate()  # keep to the short way round
+                previous[bone_name] = rotation
+                pb.rotation_quaternion = rotation
+                pb.keyframe_insert("rotation_quaternion", frame=frame)
+            # The root bone points up, so its local y is the world's up.
+            root = rig.pose.bones["root"]
+            root.location = (0.0, lift, 0.0)
+            root.keyframe_insert("location", frame=frame)
+        action = anim.action
+        anim.action = None
+        track = anim.nla_tracks.new()
+        track.name = name
+        track.strips.new(name, 1, action)
+        track.mute = True
+    for pb in rig.pose.bones:
+        pb.rotation_quaternion = Quaternion()
+        pb.location = (0.0, 0.0, 0.0)
+    return list(CLIPS)
+
+
+def show_clip(name: str | None, frame: int = 1) -> None:
+    """Pose the robot at a frame of one clip (``None`` for the rest pose)."""
+    rig = bpy.data.objects["RobotRig"]
+    rig.animation_data.action = bpy.data.actions[name] if name else None
+    if name is None:
+        for pb in rig.pose.bones:
+            pb.rotation_quaternion = Quaternion()
+            pb.location = (0.0, 0.0, 0.0)
+    bpy.context.scene.frame_set(frame)
+
+
 def export_glb(path: str, subdivision: int = 1) -> str:
     """Export the robot (not the stage) as one GLB, with its animations."""
     robot = bpy.data.collections["Robot"]
@@ -820,10 +982,12 @@ def build(params: dict[str, float] | None = None) -> dict[str, Any]:
         "eye_glow"
     ]
     parts = build_body(p, mats, root, coll)
-    build_rig(p, {"Head": head, **parts}, root, coll)
+    rig = build_rig(p, {"Head": head, **parts}, root, coll)
+    clips = build_clips(rig)
     build_stage(mats, (0.42, 0.42, 0.44))
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
+    scene.render.fps = FPS
     # World-only reflections: ray tracing mirrors the lit floor and the body
     # in the gloss, which turns the black armour into chrome.
     scene.eevee.use_raytracing = False
@@ -840,6 +1004,7 @@ def build(params: dict[str, float] | None = None) -> dict[str, Any]:
     return {
         "parts": sorted([head.name, screen.name, *parts]),
         "triangles": tris,
+        "clips": clips,
         "screen_uv_aspect": screen["uv_aspect"],
     }
 

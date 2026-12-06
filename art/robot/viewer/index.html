@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tutor robot clip viewer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0b0e; color: #e8eaf0; font: 14px system-ui, sans-serif; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; padding: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: #0a0b0ecc; }
+  button { background: #1b2030; color: inherit; border: 1px solid #2f3750; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #0b7285; border-color: #22b8cf; }
+  #status { margin-left: auto; opacity: .75; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="bar"><span id="status">Loading…</span></div>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const status = document.getElementById("status");
+const bar = document.getElementById("bar");
+window.__viewer = { ready: false, clips: [], error: null, playing: null };
+try {
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(new URLSearchParams(location.search).get("bg") || "#0a0b0e");
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.6;
+  const rim = new THREE.DirectionalLight(0xbfdcff, 2.5);
+  rim.position.set(-1.5, 1.5, -2);
+  scene.add(rim);
+  const camera = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 0.05, 20);
+  camera.position.set(0.7, 0.5, 2.0);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 0.38, 0);
+  controls.update();
+
+  const gltf = await new GLTFLoader().loadAsync("robot.glb");
+  scene.add(gltf.scene);
+  const mixer = new THREE.AnimationMixer(gltf.scene);
+  const actions = Object.fromEntries(gltf.animations.map(c => [c.name, mixer.clipAction(c)]));
+  let current = null;
+  const buttons = {};
+  function play(name) {
+    const next = actions[name];
+    if (current && current !== next) current.fadeOut(0.25);
+    next.reset().fadeIn(0.25).play();
+    current = next;
+    window.__viewer.playing = name;
+    for (const [n, b] of Object.entries(buttons)) b.setAttribute("aria-pressed", String(n === name));
+  }
+  for (const name of Object.keys(actions).sort()) {
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.onclick = () => play(name);
+    bar.insertBefore(b, status);
+    buttons[name] = b;
+  }
+  let meshes = 0, tris = 0, bones = 0;
+  gltf.scene.traverse(o => {
+    if (o.isBone) bones++;
+    if (o.isMesh) { meshes++; tris += o.geometry.index.count / 3; }
+  });
+  Object.assign(window.__viewer, { ready: true, clips: Object.keys(actions).sort(), meshes, tris, bones, play, mixer, scene });
+  status.textContent = `${meshes} parts · ${tris} triangles · ${bones} bones · ${gltf.animations.length} clips`;
+  play("idle");
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => { mixer.update(clock.getDelta()); renderer.render(scene, camera); });
+  addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+} catch (e) {
+  window.__viewer.error = String(e && e.stack || e);
+  status.textContent = "Error: " + e;
+}
+</script>
+</body>
+</html>
