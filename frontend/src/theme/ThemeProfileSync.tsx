@@ -15,6 +15,9 @@ export default function ThemeProfileSync() {
   // The user id we already reconciled, and the value the server holds for them.
   const syncedFor = useRef<number | string | null>(null)
   const serverTheme = useRef<ThemeName | null>(null)
+  // Saves are numbered so a slow, superseded one cannot change what we believe the server holds.
+  const latestRequest = useRef(0)
+  const inFlight = useRef<ThemeName | null>(null)
 
   const userId = user?.id ?? null
   const profileTheme = user?.theme
@@ -24,28 +27,42 @@ export default function ThemeProfileSync() {
     if (userId === null) {
       syncedFor.current = null
       serverTheme.current = null
+      inFlight.current = null
+      latestRequest.current += 1
       return
     }
 
     const save = (value: ThemeName) => {
-      serverTheme.current = value
-      // A failed save is silent and is not retried until the next pick; the local theme stays.
-      axios.patch('/auth/theme/', { theme: value }).catch(() => {})
+      const request = ++latestRequest.current
+      inFlight.current = value
+      // serverTheme moves only when the latest save succeeds. A failure is silent and leaves it as it
+      // was, so the next pick is sent again; the local theme stays either way.
+      axios
+        .patch('/auth/theme/', { theme: value })
+        .then(() => {
+          if (request !== latestRequest.current) return
+          serverTheme.current = value
+          inFlight.current = null
+        })
+        .catch(() => {
+          if (request === latestRequest.current) inFlight.current = null
+        })
     }
 
     if (syncedFor.current !== userId) {
+      // A user object without a theme is "not loaded": leave both sides alone and wait for the real one.
+      if (profileTheme !== '' && !isThemeName(profileTheme)) return
       syncedFor.current = userId
       if (isThemeName(profileTheme)) {
         serverTheme.current = profileTheme
         if (profileTheme !== theme) setTheme(profileTheme)
-      } else if (profileTheme === '') {
+      } else {
         save(theme)
       }
-      // Anything else (a user object without a theme) is "not loaded": leave both sides alone.
       return
     }
 
-    if (theme !== serverTheme.current) save(theme)
+    if (theme !== serverTheme.current && theme !== inFlight.current) save(theme)
   }, [loading, userId, profileTheme, theme, setTheme])
 
   return null

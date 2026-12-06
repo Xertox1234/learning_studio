@@ -118,4 +118,53 @@ describe('ThemeProfileSync', () => {
     expect(toast).not.toHaveBeenCalled()
     expect(patch).toHaveBeenCalledTimes(1)
   })
+
+  it('reconciles when the theme arrives on a later user object for the same user', async () => {
+    mockUser = { id: 1 }
+    const view = mount('frost')
+    await act(async () => {})
+    mockUser = { id: 1, theme: 'graphite' }
+    view.rerender(
+      <ThemeProvider>
+        <ThemeProfileSync />
+        <Probe />
+      </ThemeProvider>,
+    )
+    await waitFor(() => expect(api.theme).toBe('graphite'))
+    expect(patch).not.toHaveBeenCalled()
+  })
+
+  it('a failed save does not advance the known server theme', async () => {
+    patch.mockRejectedValueOnce(new Error('network'))
+    mockUser = { id: 1, theme: 'midnight' }
+    mount('midnight')
+    act(() => api.setTheme('frost'))
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1))
+    await act(async () => {})
+    // The server still holds midnight, so going back to it needs no save...
+    act(() => api.setTheme('midnight'))
+    await act(async () => {})
+    expect(patch).toHaveBeenCalledTimes(1)
+    // ...and picking frost again is sent again.
+    act(() => api.setTheme('frost'))
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(2))
+    expect(patch).toHaveBeenLastCalledWith('/auth/theme/', { theme: 'frost' })
+  })
+
+  it('ignores the result of a superseded save', async () => {
+    let failFirst: (e: Error) => void = () => {}
+    patch.mockImplementationOnce(() => new Promise((_, rej) => { failFirst = rej }))
+    mockUser = { id: 1, theme: 'midnight' }
+    mount('midnight')
+    act(() => api.setTheme('frost'))
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1))
+    act(() => api.setTheme('graphite'))
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(2))
+    await act(async () => { failFirst(new Error('late')) })
+    // graphite was saved by the latest request; picking it again changes nothing.
+    act(() => api.setTheme('frost'))
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(3))
+    act(() => api.setTheme('graphite'))
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(4))
+  })
 })
