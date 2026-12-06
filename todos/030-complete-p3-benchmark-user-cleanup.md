@@ -1,5 +1,5 @@
 ---
-status: pending
+status: complete
 priority: p3
 issue_id: "030"
 tags: [management-command, cleanup, testing]
@@ -23,6 +23,6 @@ Wrap everything after the user is fetched in `try:` / `finally:` and delete the 
 
 ## Acceptance Criteria
 
-- [ ] With `_benchmark_endpoint` patched to raise, the command still deletes a `benchmark_user` it created. Add this test to `apps/api/tests/test_commands.py`.
-- [ ] A user that existed before the run is still kept (`test_benchmark_uses_existing_user` passes).
-- [ ] The backend tests, `mypy` and `pre-commit run --all-files` pass.
+- [x] With `_benchmark_endpoint` patched to raise, the command still deletes a `benchmark_user` it created. Add this test to `apps/api/tests/test_commands.py`.
+- [x] A user that existed before the run is still kept (`test_benchmark_uses_existing_user` passes, and so does a new test for a failed run).
+- [x] The backend tests, `mypy` and `pre-commit run --all-files` pass.

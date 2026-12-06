@@ -198,6 +198,34 @@ class BenchmarkCommandTests(TestCase):
         user.delete()
 
     @patch("apps.api.management.commands.benchmark.Client")
+    def test_failed_run_still_deletes_the_user_it_created(self, mock_client_class: Mock) -> None:
+        """A run that raises part way still deletes a benchmark_user it created."""
+        User.objects.filter(username="benchmark_user").delete()
+
+        with patch(
+            "apps.api.management.commands.benchmark.Command._benchmark_endpoint",
+            side_effect=RuntimeError("endpoint failed"),
+        ):
+            with self.assertRaises(RuntimeError):
+                call_command("benchmark", iterations=1, stdout=io.StringIO())
+
+        self.assertFalse(User.objects.filter(username="benchmark_user").exists())
+
+    @patch("apps.api.management.commands.benchmark.Client")
+    def test_failed_run_keeps_a_user_that_existed_before(self, mock_client_class: Mock) -> None:
+        """A run that raises does not delete a benchmark_user it found."""
+        user = User.objects.create_user(username="benchmark_user", email="benchmark@test.com")
+
+        with patch(
+            "apps.api.management.commands.benchmark.Command._benchmark_endpoint",
+            side_effect=RuntimeError("endpoint failed"),
+        ):
+            with self.assertRaises(RuntimeError):
+                call_command("benchmark", iterations=1, stdout=io.StringIO())
+
+        self.assertTrue(User.objects.filter(pk=user.pk).exists())
+
+    @patch("apps.api.management.commands.benchmark.Client")
     def test_benchmark_endpoint_method(self, mock_client_class):
         """Test _benchmark_endpoint method."""
         from apps.api.management.commands.benchmark import Command
