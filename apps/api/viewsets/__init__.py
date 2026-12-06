@@ -2,43 +2,65 @@
 ViewSet modules for REST API.
 """
 
-from .user import UserViewSet, UserProfileViewSet
-from .learning import (
-    CategoryViewSet, CourseViewSet, LessonViewSet,
-    CourseEnrollmentViewSet, UserProgressViewSet,
-    LearningPathViewSet, CourseReviewViewSet
+from .community import (
+    CodeReviewViewSet,
+    DiscussionReplyViewSet,
+    DiscussionViewSet,
+    LearningBuddyViewSet,
+    LearningSessionViewSet,
+    NotificationViewSet,
+    PeerReviewViewSet,
+    StudyGroupPostViewSet,
+    StudyGroupViewSet,
 )
 from .exercises import (
-    ProgrammingLanguageViewSet, ExerciseTypeViewSet,
-    ExerciseViewSet, SubmissionViewSet, TestCaseViewSet,
-    StudentProgressViewSet, ExerciseHintViewSet
+    ExerciseHintViewSet,
+    ExerciseTypeViewSet,
+    ExerciseViewSet,
+    ProgrammingLanguageViewSet,
+    StudentProgressViewSet,
+    SubmissionViewSet,
+    TestCaseViewSet,
 )
-from .community import (
-    DiscussionViewSet, DiscussionReplyViewSet,
-    StudyGroupViewSet, StudyGroupPostViewSet,
-    PeerReviewViewSet, CodeReviewViewSet,
-    LearningBuddyViewSet, LearningSessionViewSet,
-    NotificationViewSet
+from .learning import (
+    CategoryViewSet,
+    CourseEnrollmentViewSet,
+    CourseReviewViewSet,
+    CourseViewSet,
+    LearningPathViewSet,
+    LessonViewSet,
+    UserProgressViewSet,
 )
+from .user import UserProfileViewSet, UserViewSet
 
 __all__ = [
     # User ViewSets
-    'UserViewSet', 'UserProfileViewSet',
-    
+    "UserViewSet",
+    "UserProfileViewSet",
     # Learning ViewSets
-    'CategoryViewSet', 'CourseViewSet', 'LessonViewSet',
-    'CourseEnrollmentViewSet', 'UserProgressViewSet',
-    'LearningPathViewSet', 'CourseReviewViewSet',
-    
+    "CategoryViewSet",
+    "CourseViewSet",
+    "LessonViewSet",
+    "CourseEnrollmentViewSet",
+    "UserProgressViewSet",
+    "LearningPathViewSet",
+    "CourseReviewViewSet",
     # Exercise ViewSets
-    'ProgrammingLanguageViewSet', 'ExerciseTypeViewSet',
-    'ExerciseViewSet', 'SubmissionViewSet', 'TestCaseViewSet',
-    'StudentProgressViewSet', 'ExerciseHintViewSet',
-    
+    "ProgrammingLanguageViewSet",
+    "ExerciseTypeViewSet",
+    "ExerciseViewSet",
+    "SubmissionViewSet",
+    "TestCaseViewSet",
+    "StudentProgressViewSet",
+    "ExerciseHintViewSet",
     # Community ViewSets
-    'DiscussionViewSet', 'DiscussionReplyViewSet',
-    'StudyGroupViewSet', 'StudyGroupPostViewSet',
-    'PeerReviewViewSet', 'CodeReviewViewSet',
-    'LearningBuddyViewSet', 'LearningSessionViewSet',
-    'NotificationViewSet'
+    "DiscussionViewSet",
+    "DiscussionReplyViewSet",
+    "StudyGroupViewSet",
+    "StudyGroupPostViewSet",
+    "PeerReviewViewSet",
+    "CodeReviewViewSet",
+    "LearningBuddyViewSet",
+    "LearningSessionViewSet",
+    "NotificationViewSet",
 ]
