@@ -111,7 +111,12 @@ CONTENT_SECURITY_POLICY = {
         'default-src': ("'self'",),
         'script-src': ("'self'",),
         'style-src': ("'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'),
-        'img-src': ("'self'", 'data:', 'blob:'),
+        # Every image the site serves is its own (static, media, renditions).
+        # The one outside host is Gravatar, which the Wagtail admin uses for a
+        # user with no uploaded avatar. The forum shows no outside image while
+        # WAGTAILFORUM_ALLOW_EMBED_BLOCKS and WAGTAILFORUM_LINK_PREVIEW_FETCHER
+        # are unset; turning embeds on needs the providers' thumbnail hosts here.
+        'img-src': ("'self'", 'data:', 'blob:', 'https://www.gravatar.com'),
         'font-src': ("'self'", 'data:', 'https://fonts.gstatic.com'),
         'connect-src': ("'self'",) + tuple(CORS_ALLOWED_ORIGINS),
         # Forum video embeds: the only two player hosts the forum renders.
