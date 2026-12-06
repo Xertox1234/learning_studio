@@ -120,9 +120,11 @@ class Command(BaseCommand):
             },
         )
         if created:
-            instructor.set_password("instructor123")
+            # A staff account: it gets no password here, because one written
+            # in this file would be public. Set one with "changepassword".
+            instructor.set_unusable_password()
             instructor.save()
-            self.stdout.write("Created instructor user: instructor")
+            self.stdout.write("Created instructor user: instructor (no password set)")
         return instructor
 
     def create_courses(self, categories, instructor):

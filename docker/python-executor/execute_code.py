@@ -249,9 +249,8 @@ class CodeExecutor:
 
             with redirect_stdout(stdout_capture), redirect_stderr(stderr_capture):
                 try:
-                    exec(
-                        code, safe_env
-                    )  # nosec B102  # running the learner's code is this container's job
+                    # Running the learner's code is this container's job.
+                    exec(code, safe_env)  # nosec B102
                 except (CodeExecutionError, MemoryError):
                     # The time limit or the memory limit: report it as such
                     # below, not as an ordinary error in the learner's code.
