@@ -1,4 +1,8 @@
 import { describe, it, expect } from 'vitest'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, dirname } from 'node:path'
 import { findColourViolations } from './check-colours.mjs'
 
 const reasons = (src, file = 'x.jsx') =>
@@ -78,5 +82,51 @@ describe('findColourViolations: allowed', () => {
 
   it('does not treat :// as a comment start', () => {
     expect(reasons('const u = "http://x"; const c = "#fff"')).toEqual(['literal'])
+  })
+})
+
+describe('review fixes', () => {
+  it('flags muted backgrounds and borders, not text', () => {
+    expect(reasons(cls('text-muted'))).toEqual([])
+    expect(reasons(cls('bg-muted'))).toEqual(['legacy-name'])
+    expect(reasons(cls('border-muted'))).toEqual(['legacy-name'])
+    expect(reasons(cls('border-t-muted'))).toEqual(['legacy-name'])
+    expect(reasons(cls('border-s-muted'))).toEqual(['legacy-name'])
+    expect(reasons(cls('border-e-gray-200'))).toEqual(['palette'])
+  })
+  it.each(['oklch(0.5 0.1 200)', 'oklab(0.5 0 0)', 'lab(50% 0 0)', 'lch(50% 0 0)', 'hwb(200 10% 10%)', 'color-mix(in srgb, red, blue)'])(
+    'flags %s as literal',
+    (c) => {
+      expect(reasons(`a { color: ${c} }`, 'x.css')).toEqual(['literal'])
+    },
+  )
+  it('exempts url(#id)', () => {
+    expect(reasons('<path fill="url(#fade)" />')).toEqual([])
+    expect(reasons("<path fill=\"url('#abc123')\" />")).toEqual([])
+  })
+})
+
+describe('CLI', () => {
+  const script = join(import.meta.dirname, 'check-colours.mjs')
+  const run = (args, cwd) => spawnSync('node', [script, ...args], { cwd, encoding: 'utf8' })
+  it('prints file:line findings and exits 1; exits 0 when clean', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cc-'))
+    writeFileSync(join(dir, 'a.jsx'), 'x\n<p className="text-white" />\n')
+    writeFileSync(join(dir, 'b.jsx'), '<p className="text-sm" />\n')
+    const bad = run([join(dir, 'a.jsx')], dir)
+    expect(bad.status).toBe(1)
+    expect(bad.stdout).toMatch(/a\.jsx:2: text-white \(palette\)/)
+    expect(bad.stdout).toMatch(/1 colour violation/)
+    expect(run([join(dir, 'b.jsx')], dir).status).toBe(0)
+    rmSync(dir, { recursive: true })
+  })
+  it('exits 2 for a missing path, and skips the forum from the repo root', () => {
+    const miss = run(['/nonexistent-xyz'], tmpdir())
+    expect(miss.status).toBe(2)
+    expect(miss.stderr).toMatch(/path not found/)
+    const root = join(dirname(script), '..', '..')
+    const out = run([], root)
+    expect(out.stdout).not.toMatch(/src\/forum\//)
+    expect(out.stdout).toMatch(/colour violation/)
   })
 })
