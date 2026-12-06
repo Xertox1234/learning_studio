@@ -146,7 +146,7 @@ print(f"Area: {circle_area}")`,
               />
               
               <div className="mt-4 text-sm text-muted-foreground">
-                ↑ Click "Run" button to see mock output and optional AI explanation
+                ↑ Click "Show output" to see the author's expected output; "Explanation" opens the author's note
               </div>
             </div>
           </section>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
 import { python } from '@codemirror/lang-python'
 import { javascript } from '@codemirror/lang-javascript'
@@ -8,30 +8,58 @@ import { html } from '@codemirror/lang-html'
 import { css } from '@codemirror/lang-css'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { EditorView } from '@codemirror/view'
-import { Play, Sparkles } from 'lucide-react'
+import { Eye, Lightbulb, Play } from 'lucide-react'
 import { useTheme } from '../../contexts/ThemeContext'
 import SlideOutDrawer from './SlideOutDrawer'
+import { executeCode } from '../../utils/api'
 
 /**
- * RunButtonCodeEditor - A minimal interactive code editor that looks identical to ReadOnlyCodeBlock
- * but includes a floating Run button and shows mock output when executed
+ * RunButtonCodeEditor - a read-only code block, styled like ReadOnlyCodeBlock,
+ * with one button.
+ *
+ * - With authored output (`mockOutput`), the button shows that text, labelled
+ *   as expected output. Nothing is run.
+ * - Without it, Python code is really run through the execute API and the
+ *   reply is shown, errors included.
+ * - Without it, code in another language, or no code, gets no button: the
+ *   server only runs Python.
+ *
+ * It never invents output. `aiExplanation` is the author's text and is shown
+ * only when there is some.
  */
-const RunButtonCodeEditor = ({ 
-  code = '', 
+const RunButtonCodeEditor = ({
+  code = '',
   language = 'python',
-  title = '',
+  title: _title = '',
   mockOutput = '',
   aiExplanation = '',
   className = '',
   showLineNumbers = true,
-  ...props 
+  ...props
 }) => {
   const { theme } = useTheme()
   const isDark = theme === 'dark'
   const [showOutput, setShowOutput] = useState(false)
-  const [showAiHelp, setShowAiHelp] = useState(false)
-  const [isRunning, setIsRunning] = useState(false)
-  
+  const [showExplanation, setShowExplanation] = useState(false)
+  // A result or a run in progress belongs to the code it was made for. The
+  // lesson page can hand this component different code without remounting it.
+  const [result, setResult] = useState(null)
+  const [runningKey, setRunningKey] = useState(null)
+
+  const shownCode = (code || '').trim()
+  const normalizedLang = (language || '').toLowerCase()
+  const authoredOutput = typeof mockOutput === 'string' && mockOutput.trim() ? mockOutput : ''
+  const explanation = typeof aiExplanation === 'string' ? aiExplanation.trim() : ''
+  const canRun = !authoredOutput && normalizedLang === 'python' && shownCode.length > 0
+  const contentKey = `${normalizedLang}\u0000${shownCode}\u0000${authoredOutput}`
+  const currentKey = useRef(contentKey)
+  useEffect(() => {
+    currentKey.current = contentKey
+  }, [contentKey])
+
+  const isRunning = runningKey === contentKey
+  const shownResult = result && result.key === contentKey ? result : null
+
   // Language extensions mapping (same as ReadOnlyCodeBlock)
   const languageExtensions = useMemo(() => ({
     python: python(),
@@ -47,9 +75,8 @@ const RunButtonCodeEditor = ({
 
   // Get the appropriate language extension
   const languageExtension = useMemo(() => {
-    const normalizedLang = language.toLowerCase()
     return languageExtensions[normalizedLang] || languageExtensions.text
-  }, [language, languageExtensions])
+  }, [normalizedLang, languageExtensions])
 
   // Create extensions with theme-aware styling (identical to ReadOnlyCodeBlock)
   const extensions = useMemo(() => {
@@ -108,51 +135,38 @@ const RunButtonCodeEditor = ({
     ].filter(Boolean)
   }, [languageExtension, isDark, showLineNumbers])
 
-  // Generate mock output based on language and code
-  const generateMockOutput = () => {
-    if (mockOutput) return mockOutput
-
-    switch (language.toLowerCase()) {
-      case 'python':
-        return `Welcome to Python Learning Studio!
-Let's start learning Python together!`
-      case 'javascript':
-      case 'js':
-        return `Welcome to Python Learning Studio!
-Let's start learning Python together!`
-      case 'java':
-        return `Welcome to Python Learning Studio!
-Let's start learning Python together!`
-      default:
-        return `Output:
-Program executed successfully!`
-    }
-  }
-
-  // Handle run button click
   const handleRun = async () => {
-    setIsRunning(true)
-    
-    // Simulate execution delay
-    await new Promise(resolve => setTimeout(resolve, 800))
-    
-    setIsRunning(false)
+    const key = contentKey
+    if (authoredOutput) {
+      setResult({ key, text: authoredOutput, failed: false })
+      setShowOutput(true)
+      return
+    }
+    if (!canRun || isRunning) return
+
+    setRunningKey(key)
+    const reply = await executeCode(shownCode, 'python')
+    setRunningKey(running => (running === key ? null : running))
+    // The code changed while this ran: the reply is for something else.
+    if (currentKey.current !== key) return
+    setResult({
+      key,
+      text: reply.error || reply.output || '',
+      failed: !reply.success
+    })
     setShowOutput(true)
   }
 
-  // Default AI explanation
-  const getAiExplanation = () => {
-    if (aiExplanation) return aiExplanation
-    
-    return "This code demonstrates a simple example in " + language + ". The program outputs text to the console, which is a fundamental concept in programming. Click 'Run' to see the expected output!"
-  }
+  const showsButton = Boolean(authoredOutput) || canRun
+  const buttonLabel = authoredOutput ? 'Show output' : isRunning ? 'Running...' : 'Run'
+  const ButtonIcon = authoredOutput ? Eye : Play
 
   return (
     <div className={`run-button-code-editor relative ${className}`}>
       {/* CodeMirror Editor - identical styling to ReadOnlyCodeBlock */}
       <div className="relative">
         <CodeMirror
-          value={code.trim()}
+          value={shownCode}
           extensions={extensions}
           theme={isDark ? 'dark' : 'light'}
           basicSetup={{
@@ -170,70 +184,80 @@ Program executed successfully!`
           readOnly={true}
           {...props}
         />
-        
-        {/* Floating Run Button */}
-        <button
-          onClick={handleRun}
-          disabled={isRunning}
-          className={`absolute bottom-2 right-2 flex items-center space-x-1 px-2 py-1 text-xs font-medium rounded transition-all duration-200 ${
-            isRunning 
-              ? 'bg-gray-400 text-gray-200 cursor-not-allowed' 
-              : isDark
-                ? 'bg-green-600 hover:bg-green-700 text-white shadow-lg hover:shadow-xl'
+
+        {showsButton && (
+          <button
+            type="button"
+            onClick={handleRun}
+            disabled={isRunning}
+            className={`absolute bottom-2 right-2 flex items-center space-x-1 px-2 py-1 text-xs font-medium rounded transition-all duration-200 ${
+              isRunning
+                ? 'bg-gray-400 text-gray-200 cursor-not-allowed'
                 : 'bg-green-600 hover:bg-green-700 text-white shadow-lg hover:shadow-xl'
-          }`}
-          title="Run code"
-        >
-          <Play className={`h-3 w-3 ${isRunning ? 'animate-pulse' : ''}`} />
-          <span>{isRunning ? 'Running...' : 'Run'}</span>
-        </button>
+            }`}
+            title={authoredOutput ? 'Show the expected output' : 'Run code'}
+          >
+            <ButtonIcon className={`h-3 w-3 ${isRunning ? 'animate-pulse' : ''}`} aria-hidden="true" />
+            <span>{buttonLabel}</span>
+          </button>
+        )}
       </div>
 
-      {/* Output Drawer */}
-      {showOutput && (
-        <SlideOutDrawer
-          isOpen={showOutput}
-          onToggle={() => setShowOutput(!showOutput)}
-          title="Output"
-          className="mt-4"
-        >
-          <pre className={`text-sm font-mono p-3 rounded ${
-            isDark ? 'bg-gray-900 text-green-400' : 'bg-white text-green-600'
-          }`}>
-            {generateMockOutput()}
-          </pre>
-          
-          {/* AI Assistance Button */}
-          <div className="mt-3 flex justify-end">
+      {/* Always in the page, so a screen reader announces the result when it arrives */}
+      <div aria-live="polite">
+        {shownResult && showOutput && (
+          <SlideOutDrawer
+            isOpen={showOutput}
+            onToggle={() => setShowOutput(!showOutput)}
+            title={authoredOutput ? 'Expected output' : 'Output'}
+            className="mt-4"
+          >
+            {shownResult.text ? (
+              <pre className={`text-sm font-mono p-3 rounded whitespace-pre-wrap ${
+                shownResult.failed
+                  ? isDark ? 'bg-gray-900 text-red-400' : 'bg-white text-red-700'
+                  : isDark ? 'bg-gray-900 text-green-400' : 'bg-white text-green-700'
+              }`}>
+                {shownResult.text}
+              </pre>
+            ) : (
+              <p className={`text-sm p-3 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                {shownResult.failed
+                  ? 'The code could not be run.'
+                  : 'The code ran and printed nothing.'}
+              </p>
+            )}
+          </SlideOutDrawer>
+        )}
+      </div>
+
+      {/* The author's explanation: there whether or not the code has been run */}
+      {explanation && (
+        <div className="mt-2">
+          <div className="flex justify-end">
             <button
-              onClick={() => setShowAiHelp(!showAiHelp)}
+              type="button"
+              onClick={() => setShowExplanation(!showExplanation)}
+              aria-expanded={showExplanation}
               className={`flex items-center space-x-1 px-2 py-1 text-xs rounded transition-colors ${
-                isDark 
-                  ? 'text-blue-400 hover:text-blue-300 hover:bg-gray-700' 
-                  : 'text-blue-600 hover:text-blue-800 hover:bg-blue-50'
+                isDark
+                  ? 'text-blue-400 hover:text-blue-300 hover:bg-gray-700'
+                  : 'text-blue-700 hover:text-blue-900 hover:bg-blue-50'
               }`}
             >
-              <Sparkles className="h-3 w-3" />
-              <span>AI Help</span>
+              <Lightbulb className="h-3 w-3" aria-hidden="true" />
+              <span>Explanation</span>
             </button>
           </div>
-        </SlideOutDrawer>
-      )}
-
-      {/* AI Assistance Panel */}
-      {showAiHelp && showOutput && (
-        <div className={`mt-2 p-4 rounded-lg border ${
-          isDark 
-            ? 'bg-blue-950/30 border-blue-800/50 text-blue-100' 
-            : 'bg-blue-50 border-blue-200 text-blue-800'
-        }`}>
-          <div className="flex items-start space-x-2">
-            <Sparkles className="h-4 w-4 mt-0.5 shrink-0" />
-            <div>
-              <h4 className="text-sm font-medium mb-1">AI Explanation</h4>
-              <p className="text-xs leading-relaxed">{getAiExplanation()}</p>
+          {showExplanation && (
+            <div className={`mt-2 p-4 rounded-lg border ${
+              isDark
+                ? 'bg-blue-950/30 border-blue-800/50 text-blue-100'
+                : 'bg-blue-50 border-blue-200 text-blue-800'
+            }`}>
+              <p className="text-xs leading-relaxed whitespace-pre-wrap">{explanation}</p>
             </div>
-          </div>
+          )}
         </div>
       )}
     </div>
