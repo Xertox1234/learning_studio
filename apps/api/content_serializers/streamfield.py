@@ -86,7 +86,8 @@ def serialize_streamfield(stream_value: Any, request: HttpRequest) -> List[Dict[
             val = val or {}
             entry['value'] = {
                 'question': val.get('question', ''),
-                'options': val.get('options', []),
+                # A ListBlock gives a ListValue, which JSON cannot encode.
+                'options': [str(option) for option in val.get('options', [])],
                 'correct_answer': val.get('correct_answer', 0),
                 'explanation': sanitize_rich_text(str(val.get('explanation', ''))),
             }

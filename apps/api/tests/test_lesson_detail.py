@@ -51,6 +51,10 @@ class LessonDetailTests(TestCase):
             intro='<p>Loops <script>alert(1)</script>repeat.</p>',
             content=[
                 ('text', '<p>Read this.</p>'),
+                ('quiz', {
+                    'question': 'Which keyword?', 'options': ['function', 'def'],
+                    'correct_answer': 1, 'explanation': '<p>def</p>',
+                }),
                 ('tap_build_code', {
                     'template': 'for {{SLOT_1}}:', 'solutions': '{"1": ["i", " in ", "range(3)"]}',
                     'distractors': '[" of "]', 'explanation': 'Counts to two.',
@@ -92,8 +96,10 @@ class LessonDetailTests(TestCase):
                 'next': {'slug': 'third', 'title': 'Lesson third'},
             },
         )
-        self.assertEqual([block['type'] for block in body['content']], ['text', 'tap_build_code'])
-        self.assertEqual(body['content'][1]['value']['solutions'], {'1': ['i', ' in ', 'range(3)']})
+        self.assertEqual([block['type'] for block in body['content']], ['text', 'quiz', 'tap_build_code'])
+        # A quiz's options are a ListBlock; they must reach JSON as a plain list.
+        self.assertEqual(body['content'][1]['value']['options'], ['function', 'def'])
+        self.assertEqual(body['content'][2]['value']['solutions'], {'1': ['i', ' in ', 'range(3)']})
 
     def test_intro_is_sanitised(self) -> None:
         intro = self.get('python-basics', 'second').json()['intro']
