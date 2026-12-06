@@ -144,7 +144,7 @@ export default function StepPlayer({ cards, renderReading, onExit, onComplete, i
   return (
     <div className="pz-vars sp-player">
       <header className="sp-header">
-        <button type="button" className="sp-icon-btn" onClick={onExit} aria-label="Leave the lesson. Your progress is saved">
+        <button type="button" className="sp-icon-btn" onClick={onExit} aria-label="Leave the lesson">
           <X aria-hidden />
         </button>
         {(courseTitle || lessonTitle) && (

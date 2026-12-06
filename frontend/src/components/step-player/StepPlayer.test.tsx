@@ -173,9 +173,9 @@ describe('StepPlayer', () => {
       expect(screen.getByText('2/5').getAttribute('aria-hidden')).toBe('true')
     })
 
-    it('close button says progress is saved', () => {
+    it('close button is named Leave the lesson', () => {
       header()
-      expect(screen.getByRole('button', { name: 'Leave the lesson. Your progress is saved' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Leave the lesson' })).toBeTruthy()
     })
 
     it('trace marks done, current and future', () => {
