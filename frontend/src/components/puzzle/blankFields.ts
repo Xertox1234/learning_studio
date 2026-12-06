@@ -117,9 +117,18 @@ class TextFieldWidget extends WidgetType {
       }
     })
 
-    cleanups.set(input, store.subscribe(sync))
+    // The wrapper carries the 44px touch hit area (puzzle.css). A tap on it,
+    // outside the input itself, puts focus in the input.
+    const wrap = document.createElement('span')
+    wrap.className = 'pz-field-wrap'
+    wrap.append(input)
+    wrap.addEventListener('click', (e) => {
+      if (e.target !== input) input.focus()
+    })
+
+    cleanups.set(wrap, store.subscribe(sync))
     sync()
-    return input
+    return wrap
   }
 
   destroy(dom: HTMLElement): void {

@@ -19,7 +19,7 @@
    .filled.armed        -> .pz-chip.pz-armed
    .gap-empty           -> .pz-hole (warn outline only in a .pz-incorrect slot)
    .fresh               -> .pz-fresh .pz-hole
-   .idx input           -> .pz-field
+   .idx input           -> .pz-field (in .pz-field-wrap, the board's label.idx)
    .out / .out-h        -> .pz-out / .pz-out-h (.out-long/.out-short -> .pz-out-long/.pz-out-short)
    Pieces wrapper       -> .pz-bank-wrap; #bank-label -> .pz-bank-label
    .bank-row            -> grid row 1 of .pz-bank-wrap (label left, touch hint right)
@@ -67,7 +67,11 @@
   container: lesson / inline-size;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+}
+/* In a lesson the whole player is the one container, so the code, the header
+   and the band all switch to phone at the same width. */
+.sp-player .pz-puzzle {
+  container: none;
 }
 /* Focusable from script only (tabIndex -1): no ring unless the keyboard put it there. */
 .pz-puzzle:focus {
@@ -196,7 +200,6 @@
    height, so a line with a field is exactly as tall as one without. */
 
 .pz-field {
-  /* Above a chip's hit area reaching in from the next line. */
   position: relative;
   z-index: 1;
   box-sizing: content-box;
@@ -214,6 +217,25 @@
   text-align: center;
   caret-color: var(--t-accent);
   outline: none;
+}
+/* The field's wrapper: inline, so it adds nothing to the line. It sits above a
+   chip's hit area reaching in from the next line. */
+.pz-field-wrap {
+  position: relative;
+  z-index: 1;
+}
+/* On touch, a 44px tall hit area centred on the field; a tap on it focuses
+   the input (blankFields.ts). */
+@media (pointer: coarse) {
+  .pz-field-wrap::after {
+    content: '';
+    position: absolute;
+    left: -4px;
+    right: -4px;
+    top: 50%;
+    height: 44px;
+    margin-top: -22px;
+  }
 }
 .pz-field:focus-visible {
   outline: 2px solid var(--t-focus);
@@ -281,11 +303,19 @@
   white-space: pre;
   cursor: pointer;
 }
-/* 44px tall hit area; it reaches into the neighbouring lines' leading. */
+/* Hit area. With a mouse it fills the chip's own line, so a click never lands
+   on the chip above or below. On touch it is 44px tall and overlaps the next
+   line a little; there a first tap only arms the chip, so nothing is removed
+   by a stray tap. */
 .pz-chip::after {
   content: '';
   position: absolute;
-  inset: -9px -4px;
+  inset: -3px -4px;
+}
+@media (pointer: coarse) {
+  .pz-chip::after {
+    inset: -9px -4px;
+  }
 }
 .pz-chip svg {
   width: 12px;
@@ -373,7 +403,9 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 10px 12px;
-  margin-top: 4px;
+  /* The board's 14px column gap plus 4px; a margin, not the card's gap, so the
+     phone rule below can change it from inside the container. */
+  margin-top: 18px;
 }
 .pz-bank-label {
   grid-row: 1;
@@ -599,8 +631,10 @@
   .pz-hole {
     vertical-align: -6px;
   }
-  .pz-chip::after {
-    inset: -11px -4px;
+  @media (pointer: coarse) {
+    .pz-chip::after {
+      inset: -11px -4px;
+    }
   }
 
   .pz-out {
@@ -634,12 +668,9 @@
     overflow: auto;
   }
 
-  .pz-puzzle {
-    gap: 12px;
-  }
   .pz-bank-wrap {
     gap: 8px 12px;
-    margin-top: 0;
+    margin-top: 12px;
   }
   .pz-bank {
     display: grid;

@@ -142,6 +142,32 @@ describe('PuzzleCode wrong lines and chips', () => {
     expect(gutter[0].textContent).toBe('2')
   })
 
+  it('a typed field sits in a wrapper that keeps its element and focus across store updates', () => {
+    const store = new PuzzleStore(greet)
+    render(<PuzzleCode spec={greet} store={store} isDark={false} onEnter={() => {}} />)
+    const field = screen.getByRole('textbox', { name: 'Blank 1 of 1' }) as HTMLInputElement
+    const wrap = field.parentElement as HTMLElement
+    expect(wrap.classList.contains('pz-field-wrap')).toBe(true)
+    field.focus()
+    fireEvent.input(field, { target: { value: 'na' } })
+    act(() => store.setText('BLANK_1', 'nam'))
+    expect(screen.getByRole('textbox', { name: 'Blank 1 of 1' })).toBe(field)
+    expect(field.parentElement).toBe(wrap)
+    expect(field.value).toBe('nam')
+    expect(document.activeElement).toBe(field)
+  })
+
+  it('a click on the field wrapper (its touch hit area) focuses the field', () => {
+    const store = new PuzzleStore(greet)
+    render(<PuzzleCode spec={greet} store={store} isDark={false} onEnter={() => {}} />)
+    const field = screen.getByRole('textbox', { name: 'Blank 1 of 1' }) as HTMLInputElement
+    const wrap = field.parentElement as HTMLElement
+    expect(wrap.classList.contains('pz-field-wrap')).toBe(true)
+    expect(document.activeElement).not.toBe(field)
+    fireEvent.click(wrap)
+    expect(document.activeElement).toBe(field)
+  })
+
   it('clearing a wrong line keeps the typed field and its focus', () => {
     const store = new PuzzleStore(greet)
     const { container } = render(<PuzzleCode spec={greet} store={store} isDark={false} onEnter={() => {}} />)
