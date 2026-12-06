@@ -1,4 +1,4 @@
-import { useMemo, useState, useSyncExternalStore, type ComponentType } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from 'react'
 import { CheckCircle, Play, RotateCcw, XCircle } from 'lucide-react'
 import { PuzzleCard, fromExercise, usePuzzle, type PuzzleSpec } from '../puzzle'
 import ProgressiveHintPanel from './ProgressiveHintPanel'
@@ -125,6 +125,15 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
   const [wrongAttempts, setWrongAttempts] = useState(0)
   const [running, setRunning] = useState(false)
   const [output, setOutput] = useState<ExecutionResult | null>(null)
+  // A run that finishes after the learner has left (the next step, another
+  // exercise) must not report to a page that has moved on.
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
 
   // Keyed by the bare blank number ("1"), as the pages' callbacks expect.
   const answers = (): Record<string, string> =>
@@ -155,10 +164,12 @@ function Exercise({ spec, exerciseData, startTime, onRestart, onSubmit, onValida
     setOutput(null)
     let result: ExecutionResult
     try {
-      result = await executeCode(code, spec.language)
+      // The exercise's own language: the parser falls back to Python for colouring only.
+      result = await executeCode(code, exerciseData?.programming_language || exerciseData?.language || 'python')
     } catch (error) {
       result = { output: '', success: false, error: error instanceof Error ? error.message : 'Unexpected error' }
     }
+    if (!mounted.current) return
     setOutput(result)
     setRunning(false)
     onSubmit(code, result, answers())

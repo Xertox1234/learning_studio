@@ -1,0 +1,67 @@
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import StepBasedExercisePage from './StepBasedExercisePage'
+
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true }) }))
+vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }))
+vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
+  default: ({ exerciseData, onValidate, onSubmit }: {
+    exerciseData: { title: string }
+    onValidate: (r: Record<string, boolean>, a: Record<string, string>) => void
+    onSubmit: (code: string, result: object, a: Record<string, string>) => void
+  }) => (
+    <div>
+      <p>Showing {exerciseData.title}</p>
+      <button onClick={() => onValidate({ '1': true }, { '1': 'x' })}>mock check</button>
+      <button onClick={() => onSubmit('x', { output: 'ok', success: true }, { '1': 'x' })}>mock run</button>
+    </div>
+  ),
+}))
+
+const step = (n: number) => ({
+  title: `Step ${n}`, description: '<p>Do it.</p>', exercise_type: 'fill_blank', points: 5,
+  template: '{{BLANK_1}}', solutions: { '1': 'x' }, hints: [],
+})
+
+const show = async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => ({
+    ok: true,
+    json: async () => ({
+      id: 1, title: 'Steps', slug: 'steps', description: '<p>Two steps.</p>', difficulty: 'easy',
+      require_sequential: true, total_points: 10, steps: [step(1), step(2)],
+    }),
+  })))
+  render(
+    <MemoryRouter initialEntries={['/step-exercises/steps']}>
+      <Routes>
+        <Route path="/step-exercises/:exerciseSlug" element={<StepBasedExercisePage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+  await screen.findByText('Showing Step 1')
+}
+
+describe('StepBasedExercisePage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('stays on a fill-blank step after a correct check, so the learner can run it', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    await show()
+    fireEvent.click(screen.getByRole('button', { name: 'mock check' }))
+    await act(() => new Promise((r) => setTimeout(r, 1700)))
+    expect(screen.getByText('Showing Step 1')).toBeTruthy()
+  })
+
+  it('counts a step once when the learner checks and then runs it', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    await show()
+    fireEvent.click(screen.getByRole('button', { name: 'mock check' }))
+    fireEvent.click(screen.getByRole('button', { name: 'mock run' }))
+    expect(screen.getAllByText(/5 \/ 10/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/10 \/ 10/)).toBeNull()
+  })
+})

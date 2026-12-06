@@ -128,6 +128,29 @@ describe('FillBlankPuzzle', () => {
     await waitFor(() => expect(executeCode).toHaveBeenCalledWith('let x = 1', 'javascript'))
   })
 
+  it('drops a run that finishes after the exercise has gone', async () => {
+    let finish: (value: object) => void = () => {}
+    vi.mocked(executeCode).mockReturnValue(new Promise((resolve) => { finish = resolve }))
+    const onSubmit = vi.fn()
+    const { unmount } = render(<FillBlankPuzzle exerciseData={exercise()} onSubmit={onSubmit} />)
+    type('"Alice"')
+    fireEvent.click(button(/^check/i))
+    fireEvent.click(button(/^run/i))
+    unmount()
+    finish({ output: 'Alice\n', success: true })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('asks the server to run the exercise in its own language, even one the editor does not colour', async () => {
+    vi.mocked(executeCode).mockResolvedValue({ output: '', success: false, error: 'Unsupported language' })
+    render(<FillBlankPuzzle exerciseData={exercise({ programming_language: 'sql', template: 'SELECT {{BLANK_1}};', solutions: { '1': '1' } })} />)
+    type('1')
+    fireEvent.click(button(/^check/i))
+    fireEvent.click(button(/^run/i))
+    await waitFor(() => expect(executeCode).toHaveBeenCalledWith('SELECT 1;', 'sql'))
+  })
+
   it('says so when the exercise data cannot be read', () => {
     render(<FillBlankPuzzle exerciseData={exercise({ solutions: {} })} />)
     expect(screen.getByRole('alert').textContent).toMatch(/can't be shown/i)

@@ -101,8 +101,8 @@ const StepBasedExercisePage = () => {
         [stepIndex]: true
       }))
       
-      // Add points to total
-      setTotalPoints(prev => prev + step.points)
+      // A step earns its points once, whether it was checked, run or both.
+      if (!stepCompletion[stepIndex]) setTotalPoints(prev => prev + step.points)
       
       // Check if all steps are completed
       const allCompleted = Object.keys(stepCompletion).every(
@@ -139,15 +139,11 @@ const StepBasedExercisePage = () => {
         return updated
       })
 
-      // Add points to total
-      setTotalPoints(prev => prev + step.points)
-      
-      // Auto-advance to next step if not the last one
-      if (stepIndex < exercise.steps.length - 1 && exercise.require_sequential) {
-        setTimeout(() => {
-          setCurrentStep(stepIndex + 1)
-        }, 1500)
-      }
+      // A step earns its points once, whether it was checked, run or both.
+      if (!stepCompletion[stepIndex]) setTotalPoints(prev => prev + step.points)
+
+      // No auto-advance: once the blanks are right the learner can still run
+      // the code, and moves on with Next.
       
       // Check if all steps are completed
       const allCompleted = Object.keys(stepCompletion).every(
