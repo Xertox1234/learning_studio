@@ -13,7 +13,7 @@ vi.mock('./contexts/AuthContext', () => ({
 }))
 vi.mock('./contexts/ThemeContext', () => ({
   ThemeProvider: ({ children }) => children,
-  useTheme: () => ({ theme: 'light', toggleTheme: () => {} }),
+  useTheme: () => ({ theme: 'frost', setTheme: () => {} }),
 }))
 vi.mock('./components/common/Layout', async () => {
   const { Outlet } = await import('react-router-dom')

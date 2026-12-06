@@ -19,7 +19,7 @@ import clsx from 'clsx'
 function TextBlock({ content }) {
   return (
     <div
-      className="prose prose-lg dark:prose-invert max-w-none mb-6"
+      className="prose prose-lg max-w-none mb-6"
       dangerouslySetInnerHTML={{ __html: sanitizeHTML(content, { mode: 'rich' }) }}
     />
   )
@@ -35,10 +35,10 @@ function CodeExampleBlock({ content }) {
   const { title, language, code, explanation } = content
   
   return (
-    <div className="bg-card border rounded-lg p-6 mb-6">
+    <div className="bg-panel border border-edge rounded-lg p-6 mb-6">
       {title && (
         <div className="flex items-center space-x-2 mb-4">
-          <Code className="h-5 w-5 text-primary" />
+          <Code className="h-5 w-5 text-accent" />
           <h3 className="text-lg font-semibold">{title}</h3>
         </div>
       )}
@@ -48,13 +48,12 @@ function CodeExampleBlock({ content }) {
           code={code}
           language={language}
           showLineNumbers={true}
-          theme="light"
         />
       </div>
       
       {explanation && (
         <div
-          className="prose dark:prose-invert text-sm"
+          className="prose text-sm"
           dangerouslySetInnerHTML={{ __html: sanitizeHTML(explanation, { mode: 'rich' }) }}
         />
       )}
@@ -66,23 +65,23 @@ function VideoBlock({ content }) {
   const { title, video_url, description } = content
   
   return (
-    <div className="bg-card border rounded-lg p-6 mb-6">
+    <div className="bg-panel border border-edge rounded-lg p-6 mb-6">
       {title && (
         <div className="flex items-center space-x-2 mb-4">
-          <Video className="h-5 w-5 text-primary" />
+          <Video className="h-5 w-5 text-accent" />
           <h3 className="text-lg font-semibold">{title}</h3>
         </div>
       )}
       
-      <div className="aspect-video bg-muted rounded-lg flex items-center justify-center mb-4">
+      <div className="aspect-video bg-wash rounded-lg flex items-center justify-center mb-4">
         <div className="text-center">
-          <PlayCircle className="h-16 w-16 text-muted-foreground mx-auto mb-2" />
-          <p className="text-muted-foreground">Video Player</p>
+          <PlayCircle className="h-16 w-16 text-muted mx-auto mb-2" />
+          <p className="text-muted">Video Player</p>
           <a 
             href={video_url} 
             target="_blank" 
             rel="noopener noreferrer"
-            className="text-primary hover:underline text-sm mt-2 inline-block"
+            className="text-accent hover:underline text-sm mt-2 inline-block"
           >
             Watch Video →
           </a>
@@ -91,7 +90,7 @@ function VideoBlock({ content }) {
       
       {description && (
         <div
-          className="prose dark:prose-invert text-sm"
+          className="prose text-sm"
           dangerouslySetInnerHTML={{ __html: sanitizeHTML(description, { mode: 'rich' }) }}
         />
       )}
@@ -105,13 +104,13 @@ function CalloutBlock({ content }) {
   const getCalloutStyles = (type) => {
     switch (type) {
       case 'warning':
-        return 'border-yellow-200 bg-yellow-50 dark:bg-yellow-950/20 text-yellow-800 dark:text-yellow-200'
+        return 'border-edge-strong bg-wash-strong text-strong'
       case 'error':
-        return 'border-red-200 bg-red-50 dark:bg-red-950/20 text-red-800 dark:text-red-200'
+        return 'border-edge-strong bg-danger-wash text-danger'
       case 'success':
-        return 'border-green-200 bg-green-50 dark:bg-green-950/20 text-green-800 dark:text-green-200'
+        return 'border-edge-strong bg-success-wash text-success'
       default:
-        return 'border-blue-200 bg-blue-50 dark:bg-blue-950/20 text-blue-800 dark:text-blue-200'
+        return 'border-edge-strong bg-info-wash text-accent'
     }
   }
   
@@ -148,10 +147,10 @@ function RunnableCodeExampleBlock({ content }) {
   const { title, language, code, mock_output, ai_explanation } = content
   
   return (
-    <div className="bg-card border rounded-lg p-6 mb-6">
+    <div className="bg-panel border border-edge rounded-lg p-6 mb-6">
       {title && (
         <div className="flex items-center space-x-2 mb-4">
-          <PlayCircle className="h-5 w-5 text-primary" />
+          <PlayCircle className="h-5 w-5 text-accent" />
           <h3 className="text-lg font-semibold">{title}</h3>
         </div>
       )}
@@ -174,14 +173,14 @@ function InteractiveExerciseBlock({ content }) {
   const { title, instructions, starter_code, hints } = content
   
   return (
-    <div className="bg-card border rounded-lg p-6 mb-6">
+    <div className="bg-panel border border-edge rounded-lg p-6 mb-6">
       <div className="flex items-center space-x-2 mb-4">
-        <Target className="h-5 w-5 text-primary" />
+        <Target className="h-5 w-5 text-accent" />
         <h3 className="text-lg font-semibold">{title}</h3>
       </div>
       
       <div
-        className="prose dark:prose-invert mb-4"
+        className="prose mb-4"
         dangerouslySetInnerHTML={{ __html: sanitizeHTML(instructions, { mode: 'rich' }) }}
       />
       
@@ -201,14 +200,14 @@ function InteractiveExerciseBlock({ content }) {
       </button>
       
       {hints && hints.length > 0 && (
-        <div className="mt-4 pt-4 border-t">
+        <div className="mt-4 pt-4 border-t border-edge">
           <details className="group">
-            <summary className="cursor-pointer font-medium text-muted-foreground hover:text-foreground">
+            <summary className="cursor-pointer font-medium text-muted hover:text-strong">
               View Hints ({hints.length})
             </summary>
             <div className="mt-3 space-y-2">
               {hints.map((hint, index) => (
-                <div key={index} className="text-sm text-muted-foreground bg-muted p-3 rounded-sm">
+                <div key={index} className="text-sm text-muted bg-wash p-3 rounded-sm">
                   <strong>Hint {index + 1}:</strong> {hint}
                 </div>
               ))}
@@ -226,9 +225,9 @@ function LessonContent({ content }) {
   if (!content || content.length === 0) {
     return (
       <div className="text-center py-12">
-        <BookOpen className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+        <BookOpen className="h-16 w-16 text-muted mx-auto mb-4" />
         <h3 className="text-lg font-medium mb-2">Content Coming Soon</h3>
-        <p className="text-muted-foreground">This lesson content is being developed.</p>
+        <p className="text-muted">This lesson content is being developed.</p>
       </div>
     )
   }
@@ -253,8 +252,8 @@ function LessonContent({ content }) {
             return <CalloutBlock key={index} content={block.value} />
           default:
             return (
-              <div key={index} className="bg-muted p-4 rounded-lg">
-                <p className="text-sm text-muted-foreground">
+              <div key={index} className="bg-wash p-4 rounded-lg">
+                <p className="text-sm text-muted">
                   Unsupported content type: {block.type}
                 </p>
               </div>
@@ -364,12 +363,12 @@ export default function WagtailLessonPage() {
     return (
       <div className="container-custom py-8">
         <div className="animate-pulse max-w-4xl mx-auto">
-          <div className="h-6 bg-muted rounded-sm w-32 mb-4"></div>
-          <div className="h-8 bg-muted rounded-sm w-3/4 mb-4"></div>
-          <div className="h-4 bg-muted rounded-sm w-1/2 mb-8"></div>
+          <div className="h-6 bg-wash rounded-sm w-32 mb-4"></div>
+          <div className="h-8 bg-wash rounded-sm w-3/4 mb-4"></div>
+          <div className="h-4 bg-wash rounded-sm w-1/2 mb-8"></div>
           <div className="space-y-6">
             {[...Array(5)].map((_, i) => (
-              <div key={i} className="h-32 bg-muted rounded-sm"></div>
+              <div key={i} className="h-32 bg-wash rounded-sm"></div>
             ))}
           </div>
         </div>
@@ -381,9 +380,9 @@ export default function WagtailLessonPage() {
     return (
       <div className="container-custom py-8">
         <div className="max-w-4xl mx-auto text-center">
-          <AlertCircle className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+          <AlertCircle className="h-16 w-16 text-muted mx-auto mb-4" />
           <h1 className="text-2xl font-bold mb-2">Error Loading Lesson</h1>
-          <p className="text-muted-foreground mb-6">{error}</p>
+          <p className="text-muted mb-6">{error}</p>
           <Link to={`/courses/${courseSlug}`} className="btn-primary">
             Back to Course
           </Link>
@@ -396,36 +395,36 @@ export default function WagtailLessonPage() {
     <div className="container-custom py-8">
       <div className="max-w-4xl mx-auto">
         {/* Breadcrumb Navigation */}
-        <nav className="flex items-center space-x-2 text-sm text-muted-foreground mb-6">
-          <Link to={`/courses/${lesson.course.slug}`} className="hover:text-primary transition-colors">
+        <nav className="flex items-center space-x-2 text-sm text-muted mb-6">
+          <Link to={`/courses/${lesson.course.slug}`} className="hover:text-accent transition-colors">
             {lesson.course.title}
           </Link>
           <ChevronRight className="h-4 w-4" />
-          <span className="text-foreground">{lesson.title}</span>
+          <span className="text-strong">{lesson.title}</span>
         </nav>
 
         {/* Lesson Header */}
         <div className="mb-8">
           <div className="flex items-center space-x-3 mb-4">
-            <div className="w-8 h-8 bg-primary/10 text-primary rounded-full flex items-center justify-center text-sm font-medium">
+            <div className="w-8 h-8 bg-wash text-accent rounded-full flex items-center justify-center text-sm font-medium">
               {lesson.lesson_number}
             </div>
             <div>
               <h1 className="text-3xl font-bold">{lesson.title}</h1>
               {lesson.estimated_duration && (
-                <div className="flex items-center space-x-2 text-muted-foreground mt-2">
+                <div className="flex items-center space-x-2 text-muted mt-2">
                   <Clock className="h-4 w-4" />
                   <span>{lesson.estimated_duration}</span>
                 </div>
               )}
               {completed && (
-                <div className="flex items-center space-x-2 text-green-600 dark:text-green-400 mt-2 font-medium">
+                <div className="flex items-center space-x-2 text-success mt-2 font-medium">
                   <CheckCircle className="h-4 w-4" aria-hidden="true" />
                   <span>Completed</span>
                 </div>
               )}
               {saveFailed && (
-                <p role="alert" className="text-sm text-red-600 dark:text-red-400 mt-2">
+                <p role="alert" className="text-sm text-danger mt-2">
                   Couldn&apos;t save your progress.{' '}
                   <button type="button" onClick={saveProgress} className="underline font-medium">
                     Try again
@@ -433,8 +432,8 @@ export default function WagtailLessonPage() {
                 </p>
               )}
               {finished && !isAuthenticated && (
-                <p className="text-sm text-muted-foreground mt-2">
-                  <Link to="/login" className="text-primary underline font-medium">Sign in</Link> to save your progress.
+                <p className="text-sm text-muted mt-2">
+                  <Link to="/login" className="text-accent underline font-medium">Sign in</Link> to save your progress.
                 </p>
               )}
             </div>
@@ -442,7 +441,7 @@ export default function WagtailLessonPage() {
 
           {lesson.intro && (
             <div
-              className="prose prose-lg dark:prose-invert max-w-none text-muted-foreground"
+              className="prose prose-lg max-w-none text-muted"
               dangerouslySetInnerHTML={{ __html: sanitizeHTML(lesson.intro, { mode: 'rich' }) }}
             />
           )}
@@ -450,7 +449,7 @@ export default function WagtailLessonPage() {
 
         {/* Learning Objectives */}
         {lesson.objectives && lesson.objectives.length > 0 && (
-          <div className="bg-card border rounded-lg p-6 mb-8">
+          <div className="bg-panel border border-edge rounded-lg p-6 mb-8">
             <h2 className="text-xl font-semibold mb-4 flex items-center space-x-2">
               <Target className="h-5 w-5" />
               <span>Learning Objectives</span>
@@ -458,7 +457,7 @@ export default function WagtailLessonPage() {
             <ul className="space-y-2">
               {lesson.objectives.map((objective, index) => (
                 <li key={index} className="flex items-start space-x-2">
-                  <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 shrink-0" />
+                  <CheckCircle className="h-5 w-5 text-success mt-0.5 shrink-0" />
                   <span>{objective}</span>
                 </li>
               ))}
@@ -473,14 +472,14 @@ export default function WagtailLessonPage() {
             renderReading={(blocks) => <LessonContent content={blocks} />}
             onExit={() => navigate(`/courses/${courseSlug}`)}
             onComplete={handleLessonFinished}
-            isDark={theme === 'dark'}
+            isDark={theme !== 'frost'}
             pageId={lesson.id}
           />
         </div>
 
         {/* Resources */}
         {lesson.resources && lesson.resources.length > 0 && (
-          <div className="bg-card border rounded-lg p-6 mb-8">
+          <div className="bg-panel border border-edge rounded-lg p-6 mb-8">
             <h2 className="text-xl font-semibold mb-4 flex items-center space-x-2">
               <FileText className="h-5 w-5" />
               <span>Additional Resources</span>
@@ -498,12 +497,12 @@ export default function WagtailLessonPage() {
                       href={resource.url} 
                       target="_blank" 
                       rel="noopener noreferrer"
-                      className="font-medium text-primary hover:underline"
+                      className="font-medium text-accent hover:underline"
                     >
                       {resource.title}
                     </a>
                     {resource.description && (
-                      <p className="text-sm text-muted-foreground mt-1">{resource.description}</p>
+                      <p className="text-sm text-muted mt-1">{resource.description}</p>
                     )}
                   </div>
                 </div>

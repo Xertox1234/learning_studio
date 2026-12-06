@@ -20,7 +20,7 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{ padding: '20px', backgroundColor: '#fee', border: '1px solid #f00' }}>
+        <div style={{ padding: '20px', backgroundColor: 'var(--t-danger-wash)', border: '1px solid var(--t-edge-strong)' }}>
           <h2>React Error Caught!</h2>
           <details style={{ whiteSpace: 'pre-wrap' }}>
             <summary>Error Details</summary>
@@ -53,11 +53,11 @@ function App() {
   return (
     <ErrorBoundary>
       <div style={{ padding: '20px', fontFamily: 'Arial, sans-serif' }}>
-        <h1 style={{ color: '#4CAF50' }}>✅ React App Debug Mode</h1>
+        <h1 style={{ color: 'var(--t-ok)' }}>✅ React App Debug Mode</h1>
         <p>Current time: {new Date().toLocaleString()}</p>
         <p>If you can see this, React is working!</p>
         
-        <div style={{ marginTop: '20px', padding: '15px', backgroundColor: '#f0f0f0', borderRadius: '5px' }}>
+        <div style={{ marginTop: '20px', padding: '15px', backgroundColor: 'var(--t-panel)', borderRadius: '5px' }}>
           <h3>System Check:</h3>
           <ul>
             <li>React: ✅ Working</li>
@@ -68,7 +68,7 @@ function App() {
         
         <div style={{ marginTop: '20px' }}>
           <h3>Debug Info:</h3>
-          <pre style={{ backgroundColor: '#000', color: '#0f0', padding: '10px', fontSize: '12px' }}>
+          <pre style={{ backgroundColor: 'var(--t-code)', color: 'var(--t-code-plain)', padding: '10px', fontSize: '12px' }}>
             User Agent: {navigator.userAgent}
             {'\n'}Location: {window.location.href}
             {'\n'}Timestamp: {Date.now()}

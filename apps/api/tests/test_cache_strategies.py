@@ -3,6 +3,8 @@ Tests for cache strategies module.
 Tests cache decorators, key building, and invalidation functions.
 """
 
+import hashlib
+import json
 from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
@@ -52,6 +54,17 @@ class CacheKeyBuilderTests(TestCase):
         self.assertEqual(key1, key2)
         # Different parameters should produce different key
         self.assertNotEqual(key1, key3)
+
+    def test_params_are_keyed_by_the_full_sha256_digest(self):
+        """The parameter part of the key is a whole SHA-256 digest, not a short prefix."""
+        key = CacheKeyBuilder.build("courses", "list", page=1)
+        param_hash = key.rsplit(":", 1)[1]
+
+        self.assertEqual(len(param_hash), 64)
+        self.assertEqual(
+            param_hash,
+            hashlib.sha256(json.dumps({"page": 1}, sort_keys=True).encode()).hexdigest(),
+        )
 
     def test_build_user_key(self):
         """Test building user-specific cache key."""

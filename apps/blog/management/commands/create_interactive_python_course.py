@@ -35,23 +35,26 @@ class Command(BaseCommand):
                 "then run this command again."
             )
 
-        # Ensure skill levels and objectives exist
-        self.create_prerequisites()
-
-        # Get or create learning index page
+        # Get or create learning index page, under the home page
         learning_index = LearningIndexPage.objects.first()
         if not learning_index:
-            # Get home page (assuming it exists)
             home_page = Page.objects.filter(depth=2).first()
-            if home_page:
-                learning_index = LearningIndexPage(
-                    title="Learning Center",
-                    slug="learning",
-                    intro="<p>Welcome to our interactive learning platform!</p>",
+            if not home_page:
+                raise CommandError(
+                    "No home page exists to put the course under. Create one with "
+                    "'manage.py create_wagtail_site', then run this command again."
                 )
-                home_page.add_child(instance=learning_index)
-                learning_index.save_revision().publish()
-                self.stdout.write(self.style.SUCCESS("Created Learning Index page"))
+            learning_index = LearningIndexPage(
+                title="Learning Center",
+                slug="learning",
+                intro="<p>Welcome to our interactive learning platform!</p>",
+            )
+            home_page.add_child(instance=learning_index)
+            learning_index.save_revision().publish()
+            self.stdout.write(self.style.SUCCESS("Created Learning Index page"))
+
+        # Ensure skill levels and objectives exist
+        self.create_prerequisites()
 
         # Create the course
         course = self.create_course(learning_index, instructor)

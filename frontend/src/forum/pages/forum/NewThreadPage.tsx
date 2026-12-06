@@ -601,16 +601,18 @@ export default function NewThreadPage() {
               Forum
             </Link>
           </li>
-          <li aria-hidden="true">/</li>
-          <li>
-            <Link
-              to={category ? categoryPath(category) : '/forum'}
-              viewTransition
-              className="hover:text-primary"
-            >
-              {category?.name}
-            </Link>
-          </li>
+          {/* The board crumb appears once a board is known: arriving without one
+              (the picker below) used to render an empty link between two slashes. */}
+          {category && (
+            <>
+              <li aria-hidden="true">/</li>
+              <li>
+                <Link to={categoryPath(category)} viewTransition className="hover:text-primary">
+                  {category.name}
+                </Link>
+              </li>
+            </>
+          )}
           <li aria-hidden="true">/</li>
           <li aria-current="page" className="text-ink-2">
             New Thread
@@ -706,7 +708,7 @@ export default function NewThreadPage() {
             type="text"
             value={tagsInput}
             onChange={(e) => setTagsInput(e.target.value)}
-            placeholder="monstera, root rot, propagation"
+            placeholder="loops, django, debugging"
             aria-describedby="thread-tags-hint"
             className="w-full px-4 py-2 font-mono text-sm border border-line rounded-sm focus:ring-2 focus:ring-secondary focus:border-transparent bg-surface-2/60 text-ink placeholder:text-ink-3"
           />

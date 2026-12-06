@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import ConfettiExplosion from 'react-confetti-explosion'
 import { Trophy, Award, CheckCircle } from 'lucide-react'
-import { useTheme } from '../../contexts/ThemeContext'
 
 /**
  * ConfettiCelebration - Celebratory component with confetti animation
@@ -17,8 +16,6 @@ const ConfettiCelebration = ({
   autoHideDelay = 5000,
   className = ""
 }) => {
-  const { theme } = useTheme()
-  const isDark = theme === 'dark'
   const [showConfetti, setShowConfetti] = useState(false)
   const [showModal, setShowModal] = useState(false)
 
@@ -51,45 +48,52 @@ const ConfettiCelebration = ({
   const getCelebrationIcon = () => {
     switch (type) {
       case 'course':
-        return <Trophy className="h-16 w-16 text-yellow-500" />
+        return <Trophy className="h-16 w-16 text-syntax-number" />
       case 'quiz':
-        return <Award className="h-16 w-16 text-blue-500" />
+        return <Award className="h-16 w-16 text-accent" />
       case 'lesson':
-        return <CheckCircle className="h-16 w-16 text-green-500" />
+        return <CheckCircle className="h-16 w-16 text-success" />
       default:
-        return <Trophy className="h-16 w-16 text-yellow-500" />
+        return <Trophy className="h-16 w-16 text-syntax-number" />
     }
   }
 
-  // Get celebration colors based on type
+  // Get celebration colors based on type. The palette is read from the theme
+  // roles when the burst is drawn, so it follows Light, Dark and Ultra Dark.
   const getConfettiProps = () => {
+    const root = getComputedStyle(document.documentElement)
+    const role = (name) => root.getPropertyValue(`--t-${name}`).trim()
+    const accent = role('accent')
+    const success = role('ok')
+    const go = role('go')
+    const gold = role('syntax-number')
     switch (type) {
       case 'course':
         return {
           particleCount: 200,
           spread: 180,
-          colors: ['#FFD700', '#FFA500', '#FF6347', '#32CD32', '#1E90FF'],
+          colors: [gold, accent, success, go],
           duration: 3000,
         }
       case 'quiz':
         return {
           particleCount: 150,
           spread: 160,
-          colors: ['#4169E1', '#00CED1', '#32CD32', '#FFD700'],
+          colors: [go, accent, success, gold],
           duration: 2500,
         }
       case 'lesson':
         return {
           particleCount: 100,
           spread: 120,
-          colors: ['#32CD32', '#90EE90', '#98FB98', '#00FF00'],
+          colors: [success, accent, go],
           duration: 2000,
         }
       default:
         return {
           particleCount: 200,
           spread: 180,
-          colors: ['#FFD700', '#FFA500', '#FF6347', '#32CD32', '#1E90FF'],
+          colors: [gold, accent, success, go],
           duration: 3000,
         }
     }
@@ -117,18 +121,14 @@ const ConfettiCelebration = ({
             <div 
               className={`fixed inset-0 transition-opacity duration-300 ${
                 showModal ? 'opacity-75' : 'opacity-0'
-              } ${isDark ? 'bg-black' : 'bg-gray-500'}`}
+              } bg-footer`}
               onClick={() => !autoHide && setShowModal(false)}
             />
             
             {/* Modal panel */}
             <div className={`relative transform overflow-hidden rounded-2xl shadow-2xl transition-all duration-500 ${
               showModal ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
-            } ${
-              isDark 
-                ? 'bg-gray-800 border border-gray-600' 
-                : 'bg-white border border-gray-200'
-            } px-8 py-10 text-center max-w-md w-full mx-4`}>
+            } bg-panel-raised border border-edge-strong px-8 py-10 text-center max-w-md w-full mx-4`}>
               
               {/* Celebration Icon */}
               <div className="mx-auto mb-6 animate-bounce">
@@ -136,16 +136,12 @@ const ConfettiCelebration = ({
               </div>
 
               {/* Title */}
-              <h2 className={`text-3xl font-bold mb-4 ${
-                isDark ? 'text-white' : 'text-gray-900'
-              }`}>
+              <h2 className="text-3xl font-bold mb-4 text-strong">
                 {title}
               </h2>
 
               {/* Message */}
-              <p className={`text-lg mb-8 leading-relaxed ${
-                isDark ? 'text-gray-300' : 'text-gray-600'
-              }`}>
+              <p className="text-lg mb-8 leading-relaxed text-default">
                 {message}
               </p>
 
@@ -157,11 +153,7 @@ const ConfettiCelebration = ({
                       setShowModal(false)
                       setTimeout(() => onComplete(), 300)
                     }}
-                    className={`px-6 py-3 rounded-lg font-medium transition-all duration-200 ${
-                      isDark
-                        ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                        : 'bg-blue-600 hover:bg-blue-700 text-white'
-                    } transform hover:scale-105 shadow-lg hover:shadow-xl`}
+                    className={`px-6 py-3 rounded-lg font-medium transition-all duration-200 bg-go hover:bg-go-hover active:bg-go-press text-on-go transform hover:scale-105 shadow-lg hover:shadow-xl`}
                   >
                     Continue Learning
                   </button>
@@ -173,11 +165,7 @@ const ConfettiCelebration = ({
                       // Could trigger certificate download or sharing
                       console.log('Certificate action triggered')
                     }}
-                    className={`px-6 py-3 rounded-lg font-medium transition-all duration-200 ${
-                      isDark
-                        ? 'bg-yellow-600 hover:bg-yellow-700 text-white border border-yellow-500'
-                        : 'bg-yellow-500 hover:bg-yellow-600 text-white border border-yellow-400'
-                    } transform hover:scale-105 shadow-lg hover:shadow-xl`}
+                    className={`px-6 py-3 rounded-lg font-medium transition-all duration-200 bg-wash hover:bg-wash-strong text-strong border border-chip-edge transform hover:scale-105 shadow-lg hover:shadow-xl`}
                   >
                     View Certificate
                   </button>
@@ -187,19 +175,15 @@ const ConfettiCelebration = ({
               {/* Progress indicator for auto-hide */}
               {autoHide && (
                 <div className="mt-6">
-                  <div className={`w-full h-1 rounded-full overflow-hidden ${
-                    isDark ? 'bg-gray-600' : 'bg-gray-200'
-                  }`}>
+                  <div className="w-full h-1 rounded-full overflow-hidden bg-wash-strong">
                     <div 
-                      className="h-full bg-linear-to-r from-blue-500 to-purple-600 animate-pulse"
+                      className="h-full bg-go animate-pulse"
                       style={{
                         animation: `shrink ${autoHideDelay}ms linear`,
                       }}
                     />
                   </div>
-                  <p className={`text-xs mt-2 ${
-                    isDark ? 'text-gray-400' : 'text-gray-500'
-                  }`}>
+                  <p className="text-xs mt-2 text-muted">
                     This will close automatically...
                   </p>
                 </div>

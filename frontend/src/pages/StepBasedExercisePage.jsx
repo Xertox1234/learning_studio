@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { useTheme } from '../contexts/ThemeContext'
 import { sanitizeHTML } from '../utils/sanitize'
 import FillBlankPuzzle from '../components/code-editor/FillBlankPuzzle'
 import RunButtonCodeEditor from '../components/code-editor/RunButtonCodeEditor'
@@ -29,7 +28,6 @@ const StepBasedExercisePage = () => {
   const { exerciseSlug } = useParams()
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
-  const { theme } = useTheme()
   
   const [exercise, setExercise] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -312,7 +310,7 @@ const StepBasedExercisePage = () => {
           <div className="p-6">
             {/* Description */}
             <div className="mb-4">
-              <div className="prose dark:prose-invert max-w-none"
+              <div className="prose max-w-none"
                    dangerouslySetInnerHTML={{ __html: sanitizeHTML(step.description, { mode: 'rich' }) }} />
             </div>
 
@@ -335,7 +333,7 @@ const StepBasedExercisePage = () => {
                       onClick={() => {
                         setStepCompletion(prev => ({ ...prev, [currentStep]: true }))
                       }}
-                      className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                      className="px-6 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover transition-colors"
                     >
                       ✓ I understand, continue
                     </button>
@@ -351,10 +349,10 @@ const StepBasedExercisePage = () => {
               </div>
             )}
             {progressiveHints.length === 0 && step.hint && (
-              <div className="mt-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800">
+              <div className="mt-4 p-4 bg-wash rounded-lg border border-edge">
                 <div className="flex items-start space-x-2">
-                  <Lightbulb className="w-5 h-5 text-yellow-600 dark:text-yellow-400 mt-1" />
-                  <p className="text-sm text-yellow-700 dark:text-yellow-300 whitespace-pre-line">{step.hint}</p>
+                  <Lightbulb className="w-5 h-5 text-accent mt-1" />
+                  <p className="text-sm text-default whitespace-pre-line">{step.hint}</p>
                 </div>
               </div>
             )}
@@ -370,7 +368,7 @@ const StepBasedExercisePage = () => {
                       setCurrentStep(currentStep + 1)
                     }
                   }}
-                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  className="px-6 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover transition-colors"
                 >
                   Continue →
                 </button>
@@ -384,12 +382,12 @@ const StepBasedExercisePage = () => {
   // Loading state
   if (loading) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
+      <div className="min-h-dvh bg-canvas">
         <div className="container mx-auto px-4 py-8">
           <div className="flex items-center justify-center h-96">
             <div className="flex flex-col items-center space-y-4">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-              <p className="text-slate-600 dark:text-slate-400">Loading exercise...</p>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent"></div>
+              <p className="text-muted">Loading exercise...</p>
             </div>
           </div>
         </div>
@@ -400,19 +398,19 @@ const StepBasedExercisePage = () => {
   // Error state
   if (error || !exercise) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
+      <div className="min-h-dvh bg-canvas">
         <div className="container mx-auto px-4 py-8">
           <div className="max-w-2xl mx-auto text-center">
-            <XCircle className="mx-auto h-16 w-16 text-red-500 mb-4" />
-            <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-4">
+            <XCircle className="mx-auto h-16 w-16 text-danger mb-4" />
+            <h1 className="text-3xl font-bold text-strong mb-4">
               Exercise Not Found
             </h1>
-            <p className="text-slate-600 dark:text-slate-400 mb-8">
+            <p className="text-muted mb-8">
               {error || "The exercise you are looking for does not exist or could not be loaded."}
             </p>
             <Link
               to="/exercises"
-              className="inline-flex items-center px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+              className="inline-flex items-center px-6 py-3 bg-go text-on-go font-medium rounded-lg hover:bg-go-hover transition-colors"
             >
               <ChevronLeft className="w-4 h-4 mr-2" />
               Back to Exercises
@@ -430,57 +428,57 @@ const StepBasedExercisePage = () => {
   const allStepsCompleted = Object.values(stepCompletion).every(completed => completed)
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
+    <div className="min-h-dvh bg-canvas">
       <div className="container mx-auto px-4 py-8">
         {/* Confetti Celebration */}
         {showCelebration && <ConfettiCelebration />}
         
         {/* Breadcrumb Navigation */}
-        <div className="flex items-center space-x-2 text-sm text-slate-600 dark:text-slate-400 mb-6">
-          <Link to="/exercises" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+        <div className="flex items-center space-x-2 text-sm text-muted mb-6">
+          <Link to="/exercises" className="hover:text-accent transition-colors">
             Exercises
           </Link>
           <span>•</span>
-          <span className="text-slate-900 dark:text-white font-medium">{exercise.title}</span>
+          <span className="text-strong font-medium">{exercise.title}</span>
         </div>
 
         {/* Header Section */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg p-8 mb-8">
+        <div className="bg-panel rounded-2xl shadow-lg p-8 mb-8 border border-edge">
           <div className="flex flex-col lg:flex-row lg:justify-between lg:items-start gap-6">
             <div className="flex-1">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-lg bg-indigo-100 dark:bg-indigo-900/20">
-                  <StepForward className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                <div className="p-2 rounded-lg bg-info-wash">
+                  <StepForward className="w-5 h-5 text-accent" />
                 </div>
-                <span className="px-3 py-1 bg-indigo-100 text-indigo-800 dark:bg-indigo-900/20 dark:text-indigo-300 rounded-full text-sm font-medium">
+                <span className="px-3 py-1 bg-info-wash text-accent rounded-full text-sm font-medium">
                   Multi-Step Exercise
                 </span>
                 <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                  exercise.difficulty === 'easy' ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300' :
-                  exercise.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300' :
-                  'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300'
+                  exercise.difficulty === 'easy' ? 'bg-success-wash text-success' :
+                  exercise.difficulty === 'medium' ? 'bg-wash-strong text-strong' :
+                  'bg-danger-wash text-danger'
                 }`}>
                   {exercise.difficulty.charAt(0).toUpperCase() + exercise.difficulty.slice(1)}
                 </span>
               </div>
               
-              <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-4">
+              <h1 className="text-3xl font-bold text-strong mb-4">
                 {exercise.title}
               </h1>
               
               {/* Progress Bar */}
               <div className="mb-4">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm text-slate-600 dark:text-slate-400">
+                  <span className="text-sm text-muted">
                     Step {currentStep + 1} of {exercise.steps.length}
                   </span>
-                  <span className="text-sm font-medium text-slate-900 dark:text-white">
+                  <span className="text-sm font-medium text-strong">
                     {totalPoints} / {exercise.total_points} points
                   </span>
                 </div>
-                <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2">
+                <div className="w-full bg-wash-strong rounded-full h-2">
                   <div 
-                    className="bg-linear-to-r from-blue-500 to-indigo-600 h-2 rounded-full transition-all duration-300"
+                    className="bg-go h-2 rounded-full transition-all duration-300"
                     style={{ width: `${((currentStep + 1) / exercise.steps.length) * 100}%` }}
                   />
                 </div>
@@ -488,34 +486,34 @@ const StepBasedExercisePage = () => {
             </div>
             
             {/* Exercise Stats */}
-            <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-6 lg:w-80">
+            <div className="bg-wash rounded-xl p-6 lg:w-80">
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <Trophy className="w-5 h-5 text-yellow-500" />
-                    <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Total Points</span>
+                    <Trophy className="w-5 h-5 text-accent" />
+                    <span className="text-sm font-medium text-default">Total Points</span>
                   </div>
-                  <span className="text-lg font-bold text-slate-900 dark:text-white">{exercise.total_points}</span>
+                  <span className="text-lg font-bold text-strong">{exercise.total_points}</span>
                 </div>
                 
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <Clock className="w-5 h-5 text-blue-500" />
-                    <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Est. Time</span>
+                    <Clock className="w-5 h-5 text-accent" />
+                    <span className="text-sm font-medium text-default">Est. Time</span>
                   </div>
-                  <span className="text-lg font-bold text-slate-900 dark:text-white">{exercise.estimated_time}m</span>
+                  <span className="text-lg font-bold text-strong">{exercise.estimated_time}m</span>
                 </div>
                 
                 {exercise.require_sequential && (
-                  <div className="flex items-center space-x-2 text-indigo-600 dark:text-indigo-400">
+                  <div className="flex items-center space-x-2 text-accent">
                     <Lock className="w-4 h-4" />
                     <span className="text-sm font-medium">Sequential completion required</span>
                   </div>
                 )}
                 
                 {allStepsCompleted && (
-                  <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-600">
-                    <div className="flex items-center space-x-2 text-green-600 dark:text-green-400">
+                  <div className="mt-4 pt-4 border-t border-edge">
+                    <div className="flex items-center space-x-2 text-success">
                       <Award className="w-5 h-5" />
                       <span className="font-medium">All Steps Completed!</span>
                     </div>
@@ -527,7 +525,7 @@ const StepBasedExercisePage = () => {
         </div>
 
         {/* Step Navigation Tabs */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg p-4 mb-8">
+        <div className="bg-panel rounded-2xl shadow-lg p-4 mb-8 border border-edge">
           <div className="flex space-x-2 overflow-x-auto">
             {exercise.steps.map((step, index) => {
               const isCompleted = stepCompletion[index]
@@ -545,12 +543,12 @@ const StepBasedExercisePage = () => {
                   className={`
                     flex items-center px-4 py-2 rounded-lg font-medium transition-all
                     ${isCurrent 
-                      ? 'bg-blue-600 text-white shadow-lg' 
+                      ? 'bg-go text-on-go shadow-lg' 
                       : isCompleted
-                        ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300 hover:bg-green-200 dark:hover:bg-green-900/30'
+                        ? 'bg-success-wash text-success'
                         : isLocked
-                          ? 'bg-slate-100 text-slate-400 dark:bg-slate-700 dark:text-slate-500 cursor-not-allowed'
-                          : 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+                          ? 'bg-wash-strong text-muted cursor-not-allowed'
+                          : 'bg-chip border border-chip-edge text-strong hover:bg-wash-strong'
                     }
                   `}
                 >
@@ -572,17 +570,17 @@ const StepBasedExercisePage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Main Content */}
           <div className="lg:col-span-2">
-            <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg overflow-hidden">
-              <div className="p-6 border-b border-slate-200 dark:border-slate-700">
-                <h2 className="text-xl font-semibold text-slate-900 dark:text-white flex items-center">
-                  <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 mr-3">
+            <div className="bg-panel rounded-2xl shadow-lg overflow-hidden border border-edge">
+              <div className="p-6 border-b border-edge">
+                <h2 className="text-xl font-semibold text-strong flex items-center">
+                  <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-info-wash text-accent mr-3">
                     {currentStep + 1}
                   </span>
                   {currentStepData.title}
                 </h2>
                 {currentStepData.points && (
-                  <div className="mt-2 flex items-center text-sm text-slate-600 dark:text-slate-400">
-                    <Trophy className="w-4 h-4 mr-1 text-yellow-500" />
+                  <div className="mt-2 flex items-center text-sm text-muted">
+                    <Trophy className="w-4 h-4 mr-1 text-accent" />
                     {currentStepData.points} points
                   </div>
                 )}
@@ -592,14 +590,14 @@ const StepBasedExercisePage = () => {
               
               {/* Success Message */}
               {stepCompletion[currentStep] && (
-                <div className="p-6 bg-green-50 dark:bg-green-900/20 border-t border-green-200 dark:border-green-800">
+                <div className="p-6 bg-success-wash border-t border-success">
                   <div className="flex items-center space-x-3">
-                    <CheckCircle className="w-6 h-6 text-green-600 dark:text-green-400" />
+                    <CheckCircle className="w-6 h-6 text-success" />
                     <div>
-                      <p className="font-medium text-green-800 dark:text-green-200">
+                      <p className="font-medium text-success">
                         {currentStepData.success_message || "Great job! You've completed this step."}
                       </p>
-                      <p className="text-sm text-green-700 dark:text-green-300 mt-1">
+                      <p className="text-sm text-success mt-1">
                         You earned {currentStepData.points} points!
                       </p>
                     </div>
@@ -616,8 +614,8 @@ const StepBasedExercisePage = () => {
                 className={`
                   inline-flex items-center px-6 py-3 font-medium rounded-lg transition-all
                   ${isFirstStep
-                    ? 'bg-slate-200 text-slate-400 dark:bg-slate-700 dark:text-slate-500 cursor-not-allowed'
-                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-lg hover:shadow-xl border border-slate-200 dark:border-slate-600'
+                    ? 'bg-wash-strong text-muted cursor-not-allowed'
+                    : 'bg-chip border border-chip-edge text-strong hover:bg-wash-strong'
                   }
                 `}
               >
@@ -632,8 +630,8 @@ const StepBasedExercisePage = () => {
                   className={`
                     inline-flex items-center px-6 py-3 font-medium rounded-lg transition-all
                     ${canNavigateNext
-                      ? 'bg-blue-600 text-white shadow-lg hover:shadow-xl hover:bg-blue-700'
-                      : 'bg-slate-200 text-slate-400 dark:bg-slate-700 dark:text-slate-500 cursor-not-allowed'
+                      ? 'bg-go text-on-go shadow-lg hover:shadow-xl hover:bg-go-hover'
+                      : 'bg-wash-strong text-muted cursor-not-allowed'
                     }
                   `}
                 >
@@ -643,7 +641,7 @@ const StepBasedExercisePage = () => {
               ) : allStepsCompleted ? (
                 <Link
                   to="/exercises"
-                  className="inline-flex items-center px-6 py-3 bg-green-600 text-white font-medium rounded-lg shadow-lg hover:shadow-xl hover:bg-green-700 transition-all"
+                  className="inline-flex items-center px-6 py-3 bg-go text-on-go font-medium rounded-lg shadow-lg hover:shadow-xl hover:bg-go-hover transition-all"
                 >
                   Complete Exercise
                   <Award className="w-4 h-4 ml-2" />
@@ -651,7 +649,7 @@ const StepBasedExercisePage = () => {
               ) : (
                 <button
                   disabled
-                  className="inline-flex items-center px-6 py-3 bg-slate-200 text-slate-400 dark:bg-slate-700 dark:text-slate-500 font-medium rounded-lg cursor-not-allowed"
+                  className="inline-flex items-center px-6 py-3 bg-wash-strong text-muted font-medium rounded-lg cursor-not-allowed"
                 >
                   Complete All Steps
                   <Lock className="w-4 h-4 ml-2" />
@@ -664,8 +662,8 @@ const StepBasedExercisePage = () => {
           <div className="space-y-6">
             {/* General Hints */}
             {exercise.general_hints && exercise.general_hints.length > 0 && (
-              <div className="bg-yellow-50 dark:bg-yellow-900/20 rounded-2xl shadow-lg p-6 border border-yellow-200 dark:border-yellow-800">
-                <h3 className="text-lg font-semibold text-yellow-800 dark:text-yellow-200 mb-4 flex items-center">
+              <div className="bg-wash rounded-2xl shadow-lg p-6 border border-edge">
+                <h3 className="text-lg font-semibold text-default mb-4 flex items-center">
                   <Lightbulb className="w-5 h-5 mr-2" />
                   General Hints
                 </h3>
@@ -673,7 +671,7 @@ const StepBasedExercisePage = () => {
                   {exercise.general_hints
                     .filter(hint => hint.show_after_step <= currentStep)
                     .map((hint, index) => (
-                      <div key={index} className="text-sm text-yellow-700 dark:text-yellow-300">
+                      <div key={index} className="text-sm text-default">
                         <div dangerouslySetInnerHTML={{ __html: sanitizeHTML(hint.hint_text, { mode: 'rich' }) }} />
                       </div>
                     ))}
@@ -682,35 +680,35 @@ const StepBasedExercisePage = () => {
             )}
 
             {/* Step Progress Summary */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg p-6">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+            <div className="bg-panel rounded-2xl shadow-lg p-6 border border-edge">
+              <h3 className="text-lg font-semibold text-strong mb-4">
                 Progress Summary
               </h3>
               <div className="space-y-2">
                 {exercise.steps.map((step, index) => (
                   <div 
                     key={index}
-                    className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-700/50"
+                    className="flex items-center justify-between p-2 rounded-lg bg-wash"
                   >
                     <div className="flex items-center space-x-2">
                       {stepCompletion[index] ? (
-                        <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400" />
+                        <CheckCircle className="w-4 h-4 text-success" />
                       ) : (
-                        <div className="w-4 h-4 rounded-full border-2 border-slate-300 dark:border-slate-500" />
+                        <div className="w-4 h-4 rounded-full border-2 border-edge-strong" />
                       )}
-                      <span className="text-sm text-slate-700 dark:text-slate-300">
+                      <span className="text-sm text-default">
                         Step {index + 1}
                       </span>
                     </div>
-                    <span className="text-sm font-medium text-slate-900 dark:text-white">
+                    <span className="text-sm font-medium text-strong">
                       {stepCompletion[index] ? step.points : 0} / {step.points}
                     </span>
                   </div>
                 ))}
-                <div className="pt-2 mt-2 border-t border-slate-200 dark:border-slate-600">
+                <div className="pt-2 mt-2 border-t border-edge">
                   <div className="flex items-center justify-between">
-                    <span className="font-medium text-slate-900 dark:text-white">Total</span>
-                    <span className="font-bold text-lg text-blue-600 dark:text-blue-400">
+                    <span className="font-medium text-strong">Total</span>
+                    <span className="font-bold text-lg text-accent">
                       {totalPoints} / {exercise.total_points}
                     </span>
                   </div>

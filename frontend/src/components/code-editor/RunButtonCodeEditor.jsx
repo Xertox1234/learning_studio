@@ -6,10 +6,10 @@ import { java } from '@codemirror/lang-java'
 import { cpp } from '@codemirror/lang-cpp'
 import { html } from '@codemirror/lang-html'
 import { css } from '@codemirror/lang-css'
-import { oneDark } from '@codemirror/theme-one-dark'
 import { EditorView } from '@codemirror/view'
 import { Eye, Lightbulb, Play } from 'lucide-react'
 import { useTheme } from '../../contexts/ThemeContext'
+import { tokenEditorTheme } from './tokenTheme'
 import SlideOutDrawer from './SlideOutDrawer'
 import { executeCode } from '../../utils/api'
 
@@ -35,10 +35,11 @@ const RunButtonCodeEditor = ({
   aiExplanation = '',
   className = '',
   showLineNumbers = true,
+  theme: _theme = undefined, // the page theme decides; a theme prop would override the token theme
   ...props
 }) => {
   const { theme } = useTheme()
-  const isDark = theme === 'dark'
+  const isDark = theme !== 'frost'
   const [showOutput, setShowOutput] = useState(false)
   const [explanationKey, setExplanationKey] = useState(null)
   // A result or a run in progress belongs to the code it was made for. The
@@ -89,55 +90,29 @@ const RunButtonCodeEditor = ({
 
   // Create extensions with theme-aware styling (identical to ReadOnlyCodeBlock)
   const extensions = useMemo(() => {
-    const customTheme = EditorView.theme({
+    const layoutTheme = EditorView.theme({
       "&": {
-        backgroundColor: isDark ? "#1e1e1e" : "#f8f9fa",
-        border: isDark ? "1px solid #374151" : "1px solid #e5e7eb",
+        border: "1px solid var(--t-edge)",
         borderRadius: "8px",
-        fontSize: "14px",
-        fontFamily: "'Consolas', 'Monaco', 'Courier New', monospace"
+        fontSize: "14px"
       },
       ".cm-content": {
-        backgroundColor: isDark ? "#1e1e1e" : "#f8f9fa",
-        color: isDark ? "#d4d4d4" : "#1f2937",
         padding: "16px",
         cursor: "default",
         minHeight: "auto"
       },
-      ".cm-editor": {
-        backgroundColor: isDark ? "#1e1e1e" : "#f8f9fa"
-      },
-      ".cm-focused": {
-        outline: "none"
-      },
-      ".cm-scroller": {
-        backgroundColor: isDark ? "#1e1e1e" : "#f8f9fa",
-        fontFamily: "'Consolas', 'Monaco', 'Courier New', monospace"
-      },
-      ".cm-gutters": {
-        backgroundColor: isDark ? "#262626" : "#f3f4f6",
-        borderRight: isDark ? "1px solid #374151" : "1px solid #e5e7eb",
-        color: isDark ? "#6b7280" : "#9ca3af"
-      },
       ".cm-lineNumbers": {
-        color: isDark ? "#6b7280" : "#9ca3af",
         fontSize: "13px"
       },
-      ".cm-activeLine": {
-        backgroundColor: "transparent"
-      },
-      ".cm-activeLineGutter": {
-        backgroundColor: "transparent"
-      },
-      ".cm-selectionBackground": {
-        backgroundColor: isDark ? "#264f78" : "#add6ff"
+      ".cm-gutters": {
+        borderRight: "1px solid var(--t-edge)"
       }
-    }, { dark: isDark })
+    })
 
     return [
       languageExtension,
-      isDark ? oneDark : [],
-      customTheme,
+      tokenEditorTheme(isDark),
+      layoutTheme,
       EditorView.editable.of(false), // Make read-only
       EditorView.lineWrapping,
       ...(showLineNumbers ? [] : [EditorView.theme({ ".cm-gutters": { display: "none" } })])
@@ -186,7 +161,7 @@ const RunButtonCodeEditor = ({
         <CodeMirror
           value={shownCode}
           extensions={extensions}
-          theme={isDark ? 'dark' : 'light'}
+          theme="none"
           basicSetup={{
             lineNumbers: showLineNumbers,
             foldGutter: false,
@@ -210,10 +185,10 @@ const RunButtonCodeEditor = ({
             // Not `disabled`: that can throw keyboard focus off the button
             // mid-run. handleRun ignores a click while a run is in progress.
             aria-disabled={isRunning}
-            className={`absolute bottom-2 right-2 flex items-center space-x-1 px-2 py-1 text-xs font-medium rounded transition-all duration-200 ${
+            className={`absolute bottom-2 right-2 flex items-center space-x-1 px-2 py-1 text-xs font-medium rounded transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
               isRunning
-                ? 'bg-gray-600 text-white cursor-not-allowed'
-                : 'bg-green-700 hover:bg-green-800 text-white shadow-lg hover:shadow-xl'
+                ? 'bg-wash-strong text-muted border border-chip-edge cursor-not-allowed'
+                : 'bg-go text-on-go hover:bg-go-hover active:bg-go-press'
             }`}
             title={authoredOutput ? 'Show the expected output' : 'Run code'}
           >
@@ -241,15 +216,13 @@ const RunButtonCodeEditor = ({
             className="mt-4"
           >
             {shownResult.text ? (
-              <pre className={`text-sm font-mono p-3 rounded whitespace-pre-wrap ${
-                shownResult.failed
-                  ? isDark ? 'bg-gray-900 text-red-400' : 'bg-white text-red-700'
-                  : isDark ? 'bg-gray-900 text-green-400' : 'bg-white text-green-700'
+              <pre className={`text-sm font-mono p-3 rounded whitespace-pre-wrap bg-code ${
+                shownResult.failed ? 'text-danger' : 'text-success'
               }`}>
                 {shownResult.text}
               </pre>
             ) : (
-              <p className={`text-sm p-3 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+              <p className="text-sm p-3 text-default">
                 {shownResult.failed
                   ? 'The code could not be run.'
                   : 'The code ran and printed nothing.'}
@@ -267,22 +240,14 @@ const RunButtonCodeEditor = ({
               type="button"
               onClick={() => setExplanationKey(showExplanation ? null : contentKey)}
               aria-expanded={showExplanation}
-              className={`flex items-center space-x-1 px-2 py-1 text-xs rounded transition-colors ${
-                isDark
-                  ? 'text-blue-400 hover:text-blue-300 hover:bg-gray-700'
-                  : 'text-blue-700 hover:text-blue-900 hover:bg-blue-50'
-              }`}
+              className="flex items-center space-x-1 px-2 py-1 text-xs rounded transition-colors text-accent hover:bg-wash-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <Lightbulb className="h-3 w-3" aria-hidden="true" />
               <span>Explanation</span>
             </button>
           </div>
           {showExplanation && (
-            <div className={`mt-2 p-4 rounded-lg border ${
-              isDark
-                ? 'bg-blue-950/30 border-blue-800/50 text-blue-100'
-                : 'bg-blue-50 border-blue-200 text-blue-800'
-            }`}>
+            <div className="mt-2 p-4 rounded-lg border bg-info-wash border-edge text-default">
               <p className="text-xs leading-relaxed whitespace-pre-wrap">{explanation}</p>
             </div>
           )}

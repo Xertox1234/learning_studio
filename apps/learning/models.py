@@ -3,10 +3,11 @@ Learning management models for Python Learning Studio.
 These models handle courses, lessons, progress tracking, and AI-enhanced content.
 """
 
+from typing import Any
+
 from django.contrib.auth import get_user_model
 from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models
-from django.urls import reverse
 from django.utils import timezone
 
 from apps.users.validators import (
@@ -50,9 +51,6 @@ class Category(models.Model):
         if self.parent:
             return f"{self.parent.name} > {self.name}"
         return self.name
-
-    def get_absolute_url(self):
-        return reverse("category", kwargs={"slug": self.slug})
 
 
 class Course(models.Model):
@@ -206,9 +204,6 @@ class Course(models.Model):
             self.banner_image.delete(save=False)
         super().delete(*args, **kwargs)
 
-    def get_absolute_url(self):
-        return reverse("course_detail", kwargs={"slug": self.slug})
-
     def update_statistics(self):
         """Update course statistics."""
         self.total_lessons = self.lessons.count()
@@ -249,16 +244,18 @@ class Course(models.Model):
         """Template compatibility property for total_enrollments."""
         return self.total_enrollments
 
-    def get_user_progress(self, user):
-        """Get user's progress in this course."""
+    def get_user_progress(self, user: Any) -> int | None:
+        """The user's progress in this course, or None when not enrolled."""
         if not user.is_authenticated:
             return None
 
+        # Only "not enrolled" means no progress. Any other error (the database
+        # being down, say) is raised rather than shown as an empty course.
         try:
             enrollment = self.enrollments.get(user=user)
-            return enrollment.progress_percentage
-        except Exception:
+        except CourseEnrollment.DoesNotExist:
             return None
+        return enrollment.progress_percentage
 
     def is_user_enrolled(self, user):
         """Check if user is enrolled in this course."""
@@ -369,11 +366,6 @@ class Lesson(models.Model):
 
     def __str__(self):
         return f"{self.course.title} - {self.title}"
-
-    def get_absolute_url(self):
-        return reverse(
-            "lesson_detail", kwargs={"course_slug": self.course.slug, "lesson_slug": self.slug}
-        )
 
     def get_next_lesson(self):
         """Get the next lesson in the course."""
@@ -639,9 +631,6 @@ class LearningPath(models.Model):
 
     def __str__(self):
         return self.title
-
-    def get_absolute_url(self):
-        return reverse("learning_path", kwargs={"slug": self.slug})
 
 
 class LearningPathCourse(models.Model):

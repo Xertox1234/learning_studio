@@ -215,3 +215,17 @@ class SeedCommandsNeedASuperuserTests(TestCase):
                 with self.assertRaisesMessage(CommandError, "No superuser exists"):
                     call_command(name, stdout=StringIO())
                 self.assertFalse(User.objects.exists())
+
+
+class InteractiveCourseNeedsAHomePageTests(TestCase):
+    """create_interactive_python_course puts the course under the home page."""
+
+    def test_command_stops_without_a_home_page(self) -> None:
+        User.objects.create_superuser("admin", "admin@example.com", "x-unused-pass-0")
+        Site.objects.all().delete()
+        Page.objects.filter(depth__gte=2).delete()
+
+        with self.assertRaisesMessage(CommandError, "No home page exists"):
+            call_command("create_interactive_python_course", stdout=StringIO())
+        self.assertFalse(CoursePage.objects.exists())
+        self.assertFalse(SkillLevel.objects.filter(slug="beginner").exists())

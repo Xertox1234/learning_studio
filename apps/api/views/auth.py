@@ -22,9 +22,10 @@ from typing import cast
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
+from django.utils.decorators import method_decorator
+from django_ratelimit.decorators import ratelimit
 from rest_framework import status
 from rest_framework.response import Response
-from rest_framework.views import APIView
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
@@ -85,6 +86,18 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         return super().validate(attrs)
 
 
+# Limited by client address (read through NUM_PROXIES, see
+# RATELIMIT_IP_META_KEY), before the password is checked, so every
+# attempt counts and a limited answer is the same for any email.
+@method_decorator(
+    ratelimit(
+        key="ip",
+        rate=settings.RATE_LIMIT_SETTINGS["LOGIN_ATTEMPTS"],
+        method="POST",
+        block=True,
+    ),
+    name="post",
+)
 class CookieTokenObtainPairView(TokenObtainPairView):
     """
     JWT token obtain view that sets httpOnly cookies.
@@ -151,6 +164,8 @@ class CookieTokenObtainPairView(TokenObtainPairView):
                     user_id = token.get("user_id")
                     from django.contrib.auth import get_user_model
 
+                    from apps.api.auth_views import _profile_theme
+
                     User = get_user_model()
                     user = User.objects.get(id=user_id)
                     user_data = {
@@ -159,6 +174,7 @@ class CookieTokenObtainPairView(TokenObtainPairView):
                         "email": user.email,
                         "first_name": user.first_name,
                         "last_name": user.last_name,
+                        "theme": _profile_theme(user),
                     }
                     response.data["user"] = user_data
                     response.data["success"] = True
@@ -263,34 +279,3 @@ class CookieTokenRefreshView(TokenRefreshView):
                 del response.data["refresh"]
 
         return super().finalize_response(request, response, *args, **kwargs)
-
-
-class LogoutView(APIView):
-    """
-    Logout endpoint that clears JWT cookies.
-
-    This view handles logout by:
-    1. Deleting both access and refresh token cookies
-    2. Setting cookie values to empty string
-    3. Setting max_age to 0 (immediate expiration)
-
-    Note: This is a client-side logout. For server-side token revocation,
-    enable token blacklisting in SIMPLE_JWT settings.
-    """
-
-    def post(self, request):
-        response = Response({"detail": "Successfully logged out"}, status=status.HTTP_200_OK)
-
-        # Delete access token cookie
-        response.delete_cookie(
-            key=settings.SIMPLE_JWT["AUTH_COOKIE"],
-            path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"],
-        )
-
-        # Delete refresh token cookie
-        response.delete_cookie(
-            key=settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH"],
-            path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"],
-        )
-
-        return response

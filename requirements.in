@@ -51,7 +51,5 @@ sentry-sdk
 # Content, images and text
 pillow
 python-magic
-markdown
-pygments
 bleach[css]
 beautifulsoup4

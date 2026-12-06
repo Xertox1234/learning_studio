@@ -4,6 +4,7 @@ Tests benchmark and warm_cache commands.
 """
 
 import io
+from typing import Any
 from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
@@ -146,6 +147,27 @@ class BenchmarkCommandTests(TestCase):
         self.assertFalse(User.objects.filter(username="benchmark_user").exists())
 
     @patch("apps.api.management.commands.benchmark.Client")
+    def test_benchmark_user_it_creates_has_no_usable_password(
+        self, mock_client_class: Mock
+    ) -> None:
+        """The benchmark signs in with force_login; the user it creates has no password."""
+        User.objects.filter(username="benchmark_user").delete()
+
+        signed_in: list[Any] = []
+        mock_client = Mock()
+        mock_client_class.return_value = mock_client
+        mock_client.get.return_value = Mock(status_code=200)
+        mock_client.force_login.side_effect = signed_in.append
+
+        with patch("apps.api.management.commands.benchmark.connection") as mock_conn:
+            mock_conn.queries = []
+            call_command("benchmark", iterations=1, stdout=io.StringIO())
+
+        self.assertEqual(len(signed_in), 1)
+        self.assertEqual(signed_in[0].username, "benchmark_user")
+        self.assertFalse(signed_in[0].has_usable_password())
+
+    @patch("apps.api.management.commands.benchmark.Client")
     def test_benchmark_uses_existing_user(self, mock_client_class):
         """Test that benchmark uses existing user if available."""
         # Create user beforehand
@@ -168,6 +190,9 @@ class BenchmarkCommandTests(TestCase):
 
         # User should still exist (not deleted)
         self.assertTrue(User.objects.filter(username="benchmark_user").exists())
+        # ...without the password an older version of the command gave it
+        user.refresh_from_db()
+        self.assertFalse(user.has_usable_password())
 
         # Cleanup
         user.delete()

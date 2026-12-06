@@ -13,7 +13,7 @@ const CSS_SAMPLE =
   '<h1>Heading</h1><p>A paragraph with <a href="#">a link</a>.</p><button>Button</button>'
 
 const BASE =
-  '<!doctype html><meta charset="utf-8"><style>body{font:16px/1.5 system-ui,sans-serif;margin:16px;color:#111}</style>'
+  '<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light"><style>body{font:16px/1.5 system-ui,sans-serif;margin:16px;color:CanvasText}</style>'
 
 /**
  * What an HTML or CSS answer looks like, in an iframe with an empty sandbox: no

@@ -1,14 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import { EditorView, lineNumbers } from '@codemirror/view'
-import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language'
-import { oneDarkHighlightStyle } from '@codemirror/theme-one-dark'
 import { python } from '@codemirror/lang-python'
 import { javascript } from '@codemirror/lang-javascript'
 import { html } from '@codemirror/lang-html'
 import { css } from '@codemirror/lang-css'
 import { java } from '@codemirror/lang-java'
 import { cpp } from '@codemirror/lang-cpp'
+import { tokenHighlighting } from '../code-editor/tokenTheme'
 import { blankFields } from './blankFields'
 import type { PuzzleStore } from './puzzleStore'
 import type { PuzzleLanguage, PuzzleSpec } from './types'
@@ -17,7 +16,8 @@ import './puzzle.css'
 interface Props {
   spec: PuzzleSpec
   store: PuzzleStore
-  isDark: boolean
+  /** Kept for callers; colours come from role tokens and need no flag. */
+  isDark?: boolean
   onEnter: () => void
 }
 
@@ -29,9 +29,6 @@ const LANGUAGE: Record<PuzzleLanguage, () => Extension> = {
   java,
   cpp,
 }
-
-const highlighting = (isDark: boolean): Extension =>
-  syntaxHighlighting(isDark ? oneDarkHighlightStyle : defaultHighlightStyle)
 
 // Layout only; colours come from CSS variables in puzzle.css so light and dark
 // switch without touching the editor.
@@ -47,16 +44,14 @@ const layout = EditorView.theme({
 
 /**
  * A read-only code view whose placeholders are live fields. The editor is created
- * once per puzzle; theme and language changes go through Compartments instead of
+ * once per puzzle; language changes go through a Compartment instead of
  * a rebuild, so the fields (and focus inside them) survive.
  */
-export default function PuzzleCode({ spec, store, isDark, onEnter }: Props) {
+export default function PuzzleCode({ spec, store, onEnter }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
-  const themeSlot = useRef(new Compartment())
   const languageSlot = useRef(new Compartment())
   const onEnterRef = useRef(onEnter)
-  const isDarkAtCreate = useRef(isDark)
   const languageAtCreate = useRef(spec.language)
   const { template, language } = spec
 
@@ -74,7 +69,7 @@ export default function PuzzleCode({ spec, store, isDark, onEnter }: Props) {
           EditorState.readOnly.of(true),
           EditorView.editable.of(false),
           languageSlot.current.of(LANGUAGE[languageAtCreate.current]()),
-          themeSlot.current.of(highlighting(isDarkAtCreate.current)),
+          tokenHighlighting,
           lineNumbers(),
           layout,
           blankFields(store, { onEnter: () => onEnterRef.current() }),
@@ -87,10 +82,6 @@ export default function PuzzleCode({ spec, store, isDark, onEnter }: Props) {
       view.current = null
     }
   }, [template, store])
-
-  useEffect(() => {
-    view.current?.dispatch({ effects: themeSlot.current.reconfigure(highlighting(isDark)) })
-  }, [isDark])
 
   useEffect(() => {
     view.current?.dispatch({ effects: languageSlot.current.reconfigure(LANGUAGE[language]()) })

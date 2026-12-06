@@ -234,8 +234,6 @@ laces==0.1.2
 llm==0.38
     # via
     #   wagtail-ai
-markdown==3.11.4
-    # via -r requirements.in
 markdown-it-py==4.2.0
     # via
     #   rich
@@ -303,7 +301,6 @@ pydantic-core==2.50.4
     #   pydantic
 pygments==2.21.0
     # via
-    #   -r requirements.in
     #   rich
 pyjwt==2.15.1
     # via

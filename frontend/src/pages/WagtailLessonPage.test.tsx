@@ -6,7 +6,7 @@ import { api } from '../utils/api'
 
 const auth = vi.hoisted(() => ({ isAuthenticated: true }))
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }))
-vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light' }) }))
+vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
 vi.mock('../utils/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }))
 
 const LESSON_URL = '/learning/courses/python/lessons/loops/'

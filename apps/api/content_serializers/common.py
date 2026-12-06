@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from typing import Any, Dict, Optional
+from urllib.parse import urlsplit
 
 import bleach
 from django.http import HttpRequest
@@ -46,11 +47,48 @@ ALLOWED_ATTRIBUTES = {
     "code": ["class"],
     "pre": ["class"],
     "img": ["src", "alt", "title", "width", "height"],
-    # Allow safe iframes (actual origin restrictions are enforced by CSP)
-    "iframe": ["src", "width", "height", "allow", "allowfullscreen", "frameborder"],
+    "iframe": lambda tag, name, value: _allow_iframe_attribute(name, value),
 }
 
 ALLOWED_PROTOCOLS = list(bleach.sanitizer.ALLOWED_PROTOCOLS) + ["data"]
+
+# Video players an iframe may load: the hosts Wagtail's oEmbed finder returns
+# for YouTube and Vimeo, plus YouTube's no-cookie host. Matched exactly, never
+# as a suffix. The production CSP's frame-src is a second guard, not the only
+# one: development sends no CSP, and other API clients may not apply it.
+ALLOWED_IFRAME_HOSTS = frozenset(
+    {
+        "www.youtube.com",
+        "www.youtube-nocookie.com",
+        "player.vimeo.com",
+    }
+)
+_IFRAME_ATTRIBUTES = frozenset({"width", "height", "allow", "allowfullscreen", "frameborder"})
+
+
+def is_allowed_iframe_src(src: str) -> bool:
+    """Return True if an iframe may load ``src``: https, an allowed host, no
+    port and no user info."""
+    try:
+        parsed = urlsplit(src.strip())
+        port = parsed.port
+    except ValueError:
+        return False
+    return (
+        parsed.scheme == "https"
+        and parsed.hostname in ALLOWED_IFRAME_HOSTS
+        and port is None
+        and parsed.username is None
+        and parsed.password is None
+    )
+
+
+def _allow_iframe_attribute(name: str, value: str) -> bool:
+    # bleach drops an attribute this returns False for; an iframe whose src is
+    # dropped stays as an empty frame that loads nothing.
+    if name == "src":
+        return is_allowed_iframe_src(value)
+    return name in _IFRAME_ATTRIBUTES
 
 
 def sanitize_rich_text(html: Optional[str]) -> str:

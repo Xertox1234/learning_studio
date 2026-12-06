@@ -10,7 +10,6 @@ from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-from django.urls import reverse
 from django.utils import timezone
 
 from .validators import (
@@ -131,9 +130,6 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
 
     def __str__(self):
         return self.username
-
-    def get_absolute_url(self):
-        return reverse("users:profile", kwargs={"username": self.username})
 
     def get_full_display_name(self):
         """Return full name if available, otherwise username."""
@@ -320,6 +316,15 @@ class UserProfile(models.Model):
     """
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
+
+    THEME_CHOICES = [
+        ("frost", "Frost"),
+        ("graphite", "Graphite"),
+        ("midnight", "Midnight"),
+    ]
+
+    # Interface theme; blank means the learner has not chosen one yet
+    theme = models.CharField(max_length=10, choices=THEME_CHOICES, blank=True, default="")
 
     # Programming skills
     programming_languages = models.ManyToManyField("users.ProgrammingLanguage", blank=True)

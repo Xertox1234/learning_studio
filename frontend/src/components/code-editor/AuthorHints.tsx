@@ -27,7 +27,7 @@ export default function AuthorHints({ hints }: { hints: readonly AuthorHint[] })
   if (hints.length === 0) return null
 
   return (
-    <section className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4">
+    <section className="rounded-lg border border-edge bg-panel p-4">
       {/* Always rendered, so screen readers announce the first hint too. */}
       <ol className="space-y-3 mb-3 empty:mb-0" aria-live="polite">
           {hints.slice(0, shown).map((hint, i) => (
@@ -35,14 +35,14 @@ export default function AuthorHints({ hints }: { hints: readonly AuthorHint[] })
               key={i}
               ref={i === shown - 1 ? lastItem : undefined}
               tabIndex={-1}
-              className="text-sm text-slate-700 dark:text-slate-300 focus:outline-none"
+              className="text-sm text-default focus:outline-none"
             >
-              {hint.title && <h4 className="font-semibold text-slate-900 dark:text-slate-100 mb-1">{hint.title}</h4>}
+              {hint.title && <h4 className="font-semibold text-strong mb-1">{hint.title}</h4>}
               {hint.plain ? (
                 <p className="whitespace-pre-wrap">{hint.content}</p>
               ) : (
                 <div
-                  className="prose prose-sm dark:prose-invert max-w-none"
+                  className="prose prose-sm max-w-none text-default [&_a]:text-accent [&_a]:underline"
                   dangerouslySetInnerHTML={{ __html: sanitizeRich(hint.content) }}
                 />
               )}
@@ -58,7 +58,7 @@ export default function AuthorHints({ hints }: { hints: readonly AuthorHint[] })
             }
             setShown((n) => n + 1)
           }}
-          className="inline-flex items-center gap-2 rounded-full border border-slate-300 dark:border-slate-600 px-4 py-2 text-sm font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+          className="inline-flex items-center gap-2 rounded-full border border-chip-edge bg-chip px-4 py-2 text-sm font-semibold text-strong hover:bg-wash-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
         >
           <Lightbulb className="w-4 h-4" aria-hidden />
           Show a hint

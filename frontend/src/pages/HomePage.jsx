@@ -32,15 +32,15 @@ export default function HomePage() {
     })
   }
   return (
-    <div className="min-h-screen">
+    <div>
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-linear-to-br from-primary/10 via-primary/5 to-background py-20 lg:py-32">
+      <section className="relative overflow-hidden bg-linear-to-br from-wash-strong via-wash to-canvas py-20 lg:py-32">
         <div className="container-custom">
           <div className="max-w-3xl">
-            <h1 className="text-5xl lg:text-6xl font-bold mb-6 bg-linear-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+            <h1 className="text-5xl lg:text-6xl font-bold mb-6 text-head">
               {homepageData?.hero_title || "Master Python with AI-Powered Learning"}
             </h1>
-            <p className="text-xl text-muted-foreground mb-8">
+            <p className="text-xl text-muted mb-8">
               {homepageData?.hero_subtitle || "Join thousands mastering Python through interactive lessons, real-time code execution, and AI-powered assistance."}
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
@@ -57,15 +57,15 @@ export default function HomePage() {
 
       {/* Stats Section */}
       {homepageData?.stats && homepageData.stats.length > 0 && (
-        <section className="py-16 bg-muted/30">
+        <section className="py-16 bg-wash">
           <div className="container-custom">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
               {homepageData.stats.map((stat, index) => (
                 <div key={index} className="space-y-2">
-                  <div className="text-3xl font-bold text-primary">{stat.number}</div>
+                  <div className="text-3xl font-bold text-accent">{stat.number}</div>
                   <div className="text-sm font-medium">{stat.label}</div>
                   {stat.description && (
-                    <div className="text-xs text-muted-foreground">{stat.description}</div>
+                    <div className="text-xs text-muted">{stat.description}</div>
                   )}
                 </div>
               ))}
@@ -77,7 +77,7 @@ export default function HomePage() {
       {/* Features */}
       <section className="py-20">
         <div className="container-custom">
-          <h2 className="text-3xl font-bold text-center mb-12">
+          <h2 className="text-3xl font-bold text-center mb-12 text-head">
             {homepageData?.features_title || "Why Choose Python Learning Studio?"}
           </h2>
           <div className="grid md:grid-cols-3 gap-8">
@@ -85,31 +85,31 @@ export default function HomePage() {
               homepageData.features.map((feature, index) => (
                 <div key={index} className="card-modern p-6">
                   <div className="text-4xl mb-4">{feature.icon || '⭐'}</div>
-                  <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
-                  <p className="text-muted-foreground">{feature.description}</p>
+                  <h3 className="text-xl font-semibold mb-2 text-strong">{feature.title}</h3>
+                  <p className="text-muted">{feature.description}</p>
                 </div>
               ))
             ) : (
               // Fallback features
               <>
                 <div className="card-modern p-6">
-                  <Code2 className="h-12 w-12 text-primary mb-4" />
-                  <h3 className="text-xl font-semibold mb-2">Interactive Coding</h3>
-                  <p className="text-muted-foreground">
+                  <Code2 className="h-12 w-12 text-accent mb-4" />
+                  <h3 className="text-xl font-semibold mb-2 text-strong">Interactive Coding</h3>
+                  <p className="text-muted">
                     Write and run Python code directly in your browser with our advanced code editor.
                   </p>
                 </div>
                 <div className="card-modern p-6">
-                  <Zap className="h-12 w-12 text-primary mb-4" />
-                  <h3 className="text-xl font-semibold mb-2">AI-Powered Learning</h3>
-                  <p className="text-muted-foreground">
+                  <Zap className="h-12 w-12 text-accent mb-4" />
+                  <h3 className="text-xl font-semibold mb-2 text-strong">AI-Powered Learning</h3>
+                  <p className="text-muted">
                     Get instant feedback and personalized hints from our AI tutor as you code.
                   </p>
                 </div>
                 <div className="card-modern p-6">
-                  <Users className="h-12 w-12 text-primary mb-4" />
-                  <h3 className="text-xl font-semibold mb-2">Community Support</h3>
-                  <p className="text-muted-foreground">
+                  <Users className="h-12 w-12 text-accent mb-4" />
+                  <h3 className="text-xl font-semibold mb-2 text-strong">Community Support</h3>
+                  <p className="text-muted">
                     Join thousands of learners in our active forum to share knowledge and get help.
                   </p>
                 </div>
@@ -121,28 +121,28 @@ export default function HomePage() {
 
       {/* Recent Blog Posts */}
       {homepageData?.recent_posts && homepageData.recent_posts.length > 0 && (
-        <section className="py-20 bg-muted/30">
+        <section className="py-20 bg-wash">
           <div className="container-custom">
             <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold mb-4">Latest from Our Blog</h2>
-              <p className="text-lg text-muted-foreground">
+              <h2 className="text-3xl font-bold mb-4 text-head">Latest from Our Blog</h2>
+              <p className="text-lg text-muted">
                 Stay updated with the latest Python tutorials and AI-powered learning insights
               </p>
             </div>
             
             <div className="grid md:grid-cols-3 gap-8">
               {homepageData.recent_posts.map((post) => (
-                <article key={post.id} className="bg-card rounded-lg border hover:shadow-lg transition-shadow">
+                <article key={post.id} className="bg-panel rounded-lg border border-edge hover:shadow-lg transition-shadow">
                   <div className="p-6">
-                    <h3 className="text-xl font-semibold mb-3 hover:text-primary transition-colors">
+                    <h3 className="text-xl font-semibold mb-3 hover:text-accent transition-colors">
                       <Link to={`/blog/${post.slug}`}>
                         {post.title}
                       </Link>
                     </h3>
-                    <p className="text-muted-foreground mb-4 line-clamp-3">
+                    <p className="text-muted mb-4 line-clamp-3">
                       {post.intro}
                     </p>
-                    <div className="flex items-center justify-between text-sm text-muted-foreground mb-4">
+                    <div className="flex items-center justify-between text-sm text-muted mb-4">
                       {post.date && (
                         <div className="flex items-center space-x-1">
                           <Calendar className="h-4 w-4" />
@@ -158,13 +158,13 @@ export default function HomePage() {
                     </div>
                     <div className="flex items-center justify-between">
                       {post.ai_generated && (
-                        <span className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 rounded-sm">
+                        <span className="px-2 py-1 text-xs font-medium bg-info-wash text-accent rounded-sm">
                           AI Enhanced
                         </span>
                       )}
                       <Link
                         to={`/blog/${post.slug}`}
-                        className="text-primary hover:text-primary/80 text-sm font-medium flex items-center space-x-1"
+                        className="text-accent hover:underline text-sm font-medium flex items-center space-x-1"
                       >
                         <span>Read more</span>
                         <ArrowRight className="h-4 w-4" />
@@ -189,17 +189,17 @@ export default function HomePage() {
       )}
 
       {/* Call to Action */}
-      <section className="py-20 bg-primary text-primary-foreground">
+      <section className="py-20 bg-go text-on-go">
         <div className="container-custom text-center">
           <h2 className="text-3xl font-bold mb-4">Ready to Start Your Python Journey?</h2>
           <p className="text-xl mb-8 opacity-90">
             Join our community of learners and start building amazing things with Python today.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link to="/register" className="btn-secondary bg-white text-primary hover:bg-white/90">
+            <Link to="/register" className="btn-secondary bg-panel-raised text-strong hover:bg-panel">
               Get Started Free
             </Link>
-            <Link to="/courses" className="btn-outline border-white text-white hover:bg-white hover:text-primary">
+            <Link to="/courses" className="border border-current text-on-go px-4 py-2 rounded-md font-medium transition-colors hover:bg-go-hover">
               Explore Courses
             </Link>
           </div>

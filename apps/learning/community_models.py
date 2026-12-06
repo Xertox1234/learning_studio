@@ -6,7 +6,6 @@ These models support discussions, user interactions, and collaborative learning 
 from django.contrib.auth import get_user_model
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.urls import reverse
 from django.utils import timezone
 
 User = get_user_model()
@@ -85,9 +84,6 @@ class Discussion(models.Model):
 
     def __str__(self):
         return self.title
-
-    def get_absolute_url(self):
-        return reverse("learning:discussion_detail", kwargs={"slug": self.slug})
 
     def update_last_activity(self):
         """Update last activity timestamp."""
@@ -204,9 +200,6 @@ class StudyGroup(models.Model):
 
     def __str__(self):
         return self.name
-
-    def get_absolute_url(self):
-        return reverse("learning:study_group_detail", kwargs={"pk": self.pk})
 
     @property
     def member_count(self):

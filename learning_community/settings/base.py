@@ -475,6 +475,10 @@ CACHES: dict[str, Any] = {
 RATELIMIT_ENABLE = config("RATELIMIT_ENABLE", default=True, cast=bool)
 RATELIMIT_USE_CACHE = "default"
 RATELIMIT_VIEW = "apps.api.mixins.ratelimited"
+# key="ip" reads the client address through NUM_PROXIES, as the DRF
+# throttles do. Left unset it reads REMOTE_ADDR, which behind the production
+# proxy is the proxy's address, so everyone would share one counter.
+RATELIMIT_IP_META_KEY = "apps.api.client_address.client_ip"
 
 # Rate limiting settings
 RATE_LIMIT_SETTINGS = {

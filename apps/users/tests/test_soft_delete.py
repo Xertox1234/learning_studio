@@ -5,17 +5,35 @@ Tests soft delete, anonymization, restoration, and manager filtering.
 Related: Todo #024 - Implement Soft Delete Infrastructure
 """
 
+import io
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase, TransactionTestCase
+from django.core.files.storage import default_storage
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
+from PIL import Image
 
 from apps.learning.tests.concurrency_utils import db_thread
 
 User = get_user_model()
 
+# Avatars go to memory, not to MEDIA_ROOT, so a test run leaves no files
+# behind and a test can ask the storage whether a file is gone.
+IN_MEMORY_STORAGE = {
+    "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
 
+
+def make_avatar() -> SimpleUploadedFile:
+    image_io = io.BytesIO()
+    Image.new("RGB", (100, 100), color="red").save(image_io, format="JPEG")
+    return SimpleUploadedFile("test_avatar.jpg", image_io.getvalue(), content_type="image/jpeg")
+
+
+@override_settings(STORAGES=IN_MEMORY_STORAGE)
 class SoftDeleteBasicTests(TestCase):
     """Basic soft delete functionality tests."""
 
@@ -82,32 +100,18 @@ class SoftDeleteBasicTests(TestCase):
         self.assertFalse(self.user.accepts_mentees)
         self.assertFalse(self.user.email_notifications)
 
-    def test_soft_delete_deletes_avatar(self):
-        """Soft delete should delete avatar file."""
-        import io
-
-        from django.core.files.uploadedfile import SimpleUploadedFile
-        from PIL import Image
-
-        # Create test image
-        image = Image.new("RGB", (100, 100), color="red")
-        image_io = io.BytesIO()
-        image.save(image_io, format="JPEG")
-        image_io.seek(0)
-
-        self.user.avatar = SimpleUploadedFile(
-            "test_avatar.jpg", image_io.read(), content_type="image/jpeg"
-        )
+    def test_soft_delete_deletes_avatar(self) -> None:
+        """Soft delete clears the avatar field and removes the file from storage."""
+        self.user.avatar = make_avatar()
         self.user.save()
+        avatar_name = self.user.avatar.name
+        self.assertTrue(default_storage.exists(avatar_name))
 
-        self.assertTrue(self.user.avatar)
-
-        # Soft delete
         self.user.soft_delete()
         self.user.refresh_from_db()
 
-        # Avatar should be cleared
         self.assertFalse(self.user.avatar)
+        self.assertFalse(default_storage.exists(avatar_name))
 
     def test_soft_delete_prevents_duplicate_emails(self):
         """Anonymized emails should be unique to prevent constraint violations."""
@@ -233,6 +237,7 @@ class SoftDeleteRestorationTests(TestCase):
         self.assertFalse(active_user.is_deleted)
 
 
+@override_settings(STORAGES=IN_MEMORY_STORAGE)
 class HardDeleteTests(TestCase):
     """Tests for permanent hard delete."""
 
@@ -256,31 +261,17 @@ class HardDeleteTests(TestCase):
         with self.assertRaises(User.DoesNotExist):
             User.objects.all_with_deleted().get(pk=user_id)
 
-    def test_hard_delete_removes_avatar_file(self):
-        """hard_delete() should delete avatar file from filesystem."""
-        import io
-
-        from django.core.files.uploadedfile import SimpleUploadedFile
-        from PIL import Image
-
-        # Create test image
-        image = Image.new("RGB", (100, 100), color="red")
-        image_io = io.BytesIO()
-        image.save(image_io, format="JPEG")
-        image_io.seek(0)
-
-        self.user.avatar = SimpleUploadedFile(
-            "test_avatar.jpg", image_io.read(), content_type="image/jpeg"
-        )
+    def test_hard_delete_removes_avatar_file(self) -> None:
+        """hard_delete() removes the user and the avatar file from storage."""
+        self.user.avatar = make_avatar()
         self.user.save()
+        avatar_name = self.user.avatar.name
+        self.assertTrue(default_storage.exists(avatar_name))
 
-        self.assertTrue(self.user.avatar)
-
-        # Hard delete
         self.user.hard_delete()
 
-        # User should be gone
         self.assertEqual(User.objects.all_with_deleted().count(), 0)
+        self.assertFalse(default_storage.exists(avatar_name))
 
 
 class SoftDeleteConcurrencyTests(TransactionTestCase):

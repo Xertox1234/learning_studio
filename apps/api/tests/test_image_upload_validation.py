@@ -23,9 +23,10 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import models
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from PIL import Image
 from rest_framework import serializers, status
 from rest_framework.test import APIClient
@@ -37,7 +38,24 @@ from apps.users.validators import check_image_type_detection, validate_mime_type
 
 User = get_user_model()
 
+# Uploads go to memory, not to MEDIA_ROOT, so a test run leaves no files
+# behind and a test can ask the storage what it holds.
+IN_MEMORY_STORAGE = {
+    "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
 
+
+def stored_files(path: str = "") -> set[str]:
+    """Every file name in the default storage, folders walked."""
+    folders, files = default_storage.listdir(path)
+    names = {f"{path}{name}" for name in files}
+    for folder in folders:
+        names |= stored_files(f"{path}{folder}/")
+    return names
+
+
+@override_settings(STORAGES=IN_MEMORY_STORAGE)
 class ImageUploadTestCase(TestCase):
     """Base test case with helper methods for image upload testing."""
 
@@ -229,23 +247,57 @@ class AvatarUploadTests(ImageUploadTestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("avatar", response.data)
 
-    def test_old_avatar_deleted_on_update(self):
-        """Test that old avatar is deleted when uploading new one."""
-        # Upload first avatar
-        avatar1 = self.create_test_image(format="JPEG")
-        self.client.post("/api/v1/users/upload_avatar/", {"avatar": avatar1}, format="multipart")
-
-        # Upload second avatar
-        avatar2 = self.create_test_image(format="PNG")
+    def test_valid_avatar_upload_is_stored(self) -> None:
+        """The uploaded file ends up in storage under the name saved on the user."""
         response = self.client.post(
-            "/api/v1/users/upload_avatar/", {"avatar": avatar2}, format="multipart"
+            "/api/v1/users/upload_avatar/",
+            {"avatar": self.create_test_image(format="JPEG")},
+            format="multipart",
         )
-
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-        # Verify old avatar was deleted (file cleanup tested at model level)
         self.user.refresh_from_db()
-        self.assertIsNotNone(self.user.avatar)
+        self.assertTrue(self.user.avatar.name)
+        self.assertTrue(default_storage.exists(self.user.avatar.name))
+
+    def test_rejected_avatar_is_not_stored(self) -> None:
+        """A refused upload leaves nothing in storage and no avatar on the user."""
+        before = stored_files()
+        response = self.client.post(
+            "/api/v1/users/upload_avatar/",
+            {"avatar": self.create_test_image(size=(40, 40))},
+            format="multipart",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.avatar)
+        self.assertEqual(stored_files(), before)
+
+    def test_old_avatar_deleted_on_update(self) -> None:
+        """Uploading a new avatar removes the old file from storage."""
+        response = self.client.post(
+            "/api/v1/users/upload_avatar/",
+            {"avatar": self.create_test_image(format="JPEG")},
+            format="multipart",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        old_name = self.user.avatar.name
+        self.assertTrue(default_storage.exists(old_name))
+
+        response = self.client.post(
+            "/api/v1/users/upload_avatar/",
+            {"avatar": self.create_test_image(format="PNG")},
+            format="multipart",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        self.user.refresh_from_db()
+        new_name = self.user.avatar.name
+        self.assertNotEqual(new_name, old_name)
+        self.assertTrue(default_storage.exists(new_name))
+        self.assertFalse(default_storage.exists(old_name))
 
 
 class AchievementIconUploadTests(ImageUploadTestCase):
