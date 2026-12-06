@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { fireEvent, render, screen } from '@testing-library/react'
 import { api } from '../../utils/api'
 import StepPlayer from './StepPlayer'
-import { lessonCards, type LessonBlock } from './lessonCards'
+import { lessonCards, type LessonBlock, type LessonCard } from './lessonCards'
 
 vi.mock('../../utils/api', () => ({ api: { post: vi.fn(() => Promise.resolve()) } }))
 
@@ -152,10 +152,13 @@ describe('StepPlayer', () => {
   })
 
   describe('header', () => {
-    const five: LessonBlock[] = Array.from({ length: 5 }, (_, i) => ({ type: 'text', value: `<p>Card ${i}</p>` }))
+    const five: LessonCard[] = Array.from({ length: 5 }, (_, i) => ({
+      kind: 'reading',
+      blocks: [{ type: 'text', value: `<p>Card ${i}</p>` }],
+    }))
     const header = (extra: { courseTitle?: string; lessonTitle?: string } = {}) => {
       const view = render(
-        <StepPlayer cards={lessonCards(five)} renderReading={renderReading} onExit={() => {}} {...extra} />,
+        <StepPlayer cards={five} renderReading={renderReading} onExit={() => {}} {...extra} />,
       )
       fireEvent.click(button(/^Continue/))
       return view
