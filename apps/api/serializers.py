@@ -6,20 +6,35 @@ Handles serialization/deserialization of all model data.
 from typing import Any, Optional, cast
 
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Count, Q
 from rest_framework import serializers
 
 from apps.learning.exercise_models import ProgrammingLanguage as ExerciseProgrammingLanguage
-from apps.learning.models import *
-
-# This replaces the ProgrammingLanguage that the star import above brought in.
-from apps.users.models import (  # type: ignore[assignment]
-    Achievement,
-    ProgrammingLanguage,
-    UserFollow,
-    UserProfile,
+from apps.learning.models import (
+    Category,
+    CodeReview,
+    Course,
+    CourseEnrollment,
+    CourseReview,
+    Discussion,
+    DiscussionReply,
+    Exercise,
+    ExerciseHint,
+    ExerciseType,
+    LearningBuddy,
+    LearningPath,
+    LearningSession,
+    Lesson,
+    Notification,
+    PeerReview,
+    StudentProgress,
+    StudyGroup,
+    StudyGroupPost,
+    Submission,
+    TestCase,
+    UserProgress,
 )
+from apps.users.models import Achievement, ProgrammingLanguage, UserProfile
 
 from .validators import ImageUploadValidator
 

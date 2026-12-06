@@ -193,7 +193,7 @@ def sanitize_embed_code(html: Optional[str]) -> str:
             # Check for obviously dangerous patterns
             dangerous_patterns = ["javascript:", "data:", "file:", "vbscript:"]
             if any(pattern in src.lower() for pattern in dangerous_patterns):
-                logger.error(f"EMBED_BLOCKED: Dangerous protocol detected in URL")
+                logger.error("EMBED_BLOCKED: Dangerous protocol detected in URL")
                 iframe.decompose()
                 iframes_removed += 1
             # If URL seems safe, preserve it but log the error for investigation

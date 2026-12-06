@@ -12,7 +12,7 @@ from . import auth_views
 from .views import code_execution, progress, wagtail
 
 # 🔒 SECURITY: Cookie-based JWT authentication (CVE-2024-JWT-003)
-from .views.auth import CookieTokenObtainPairView, CookieTokenRefreshView, LogoutView
+from .views.auth import CookieTokenObtainPairView, CookieTokenRefreshView
 
 # Import from new modular structure
 from .viewsets import community, exercises, learning, user

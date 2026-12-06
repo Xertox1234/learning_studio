@@ -7,11 +7,9 @@ import json
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
-from django.utils.text import slugify
 from wagtail.models import Page
 
 from apps.blog.models import (
-    BlogCategory,
     CoursePage,
     LearningIndexPage,
     LearningObjective,
@@ -36,7 +34,7 @@ class Command(BaseCommand):
                 email="instructor@pythonlearning.studio",
                 password="instructor123",
             )
-            self.stdout.write(self.style.SUCCESS(f"Created instructor user"))
+            self.stdout.write(self.style.SUCCESS("Created instructor user"))
 
         # Ensure skill levels and objectives exist
         self.create_prerequisites()
@@ -67,7 +65,7 @@ class Command(BaseCommand):
         self.create_final_quiz(course)
 
         self.stdout.write(
-            self.style.SUCCESS(f"Interactive Python Fundamentals course created successfully!")
+            self.style.SUCCESS("Interactive Python Fundamentals course created successfully!")
         )
         self.stdout.write(self.style.SUCCESS(f"Course URL: /learning/courses/{course.slug}/"))
 

@@ -25,7 +25,6 @@ class Command(BaseCommand):
         Returns a JSON string of hints array.
         """
         step_title = step_data.get("title", "")
-        step_desc = step_data.get("description", "")
         step_type = step_data.get("exercise_type", "fill_blank")
         template = step_data.get("template", "")
 
@@ -34,7 +33,7 @@ class Command(BaseCommand):
         if isinstance(solutions, str):
             try:
                 solutions = json.loads(solutions)
-            except:
+            except Exception:
                 solutions = {}
 
         # Don't add hints to quiz steps

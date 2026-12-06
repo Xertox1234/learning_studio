@@ -100,7 +100,6 @@ class SoftDeleteBasicTests(TestCase):
         )
         self.user.save()
 
-        avatar_path = self.user.avatar.path
         self.assertTrue(self.user.avatar)
 
         # Soft delete
@@ -166,7 +165,6 @@ class UserManagerFilteringTests(TestCase):
 
     def test_get_raises_does_not_exist_for_deleted_users(self):
         """User.objects.get() should raise DoesNotExist for deleted users."""
-        from django.contrib.auth.models import User as DjangoUser
 
         with self.assertRaises(User.DoesNotExist):
             User.objects.get(username="deleted")
@@ -487,7 +485,6 @@ class SoftDeleteGDPRComplianceTests(TestCase):
         )
 
         original_email = user.email
-        original_name = f"{user.first_name} {user.last_name}"
 
         user.soft_delete()
         user.refresh_from_db()

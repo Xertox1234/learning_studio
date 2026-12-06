@@ -2,6 +2,10 @@
 Development settings for Python Learning Studio.
 """
 
+import logging
+import os
+import sys
+
 from .base import *
 
 # SECURITY WARNING: don't run with debug turned on in production!
@@ -10,8 +14,6 @@ DEBUG = True
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0"]
 
 # Check if we're running tests
-import sys
-
 TESTING = "test" in sys.argv
 
 # Development-specific apps (exclude debug_toolbar during tests)
@@ -42,10 +44,7 @@ else:
 # Database: PostgreSQL, configured in base.py (DB_NAME defaults to
 # `learning_studio` on the local server).
 
-import logging
-
 # Cache for development (Redis with fallback to local memory)
-import os
 
 logger = logging.getLogger(__name__)
 REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/1")
@@ -111,8 +110,6 @@ LOGGING["handlers"]["console"]["level"] = "DEBUG"
 LOGGING["loggers"]["django"]["level"] = "DEBUG"
 
 # Create logs directory if it doesn't exist
-import os
-
 os.makedirs(BASE_DIR / "logs", exist_ok=True)
 
 # CORS settings for development

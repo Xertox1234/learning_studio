@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 import bleach
-from django.conf import settings
 from django.http import HttpRequest
 
 try:

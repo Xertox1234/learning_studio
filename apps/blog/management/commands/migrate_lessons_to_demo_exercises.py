@@ -6,7 +6,6 @@ This creates simple code-to-run exercises (like the demo) from lesson content.
 import json
 
 from django.core.management.base import BaseCommand
-from django.db import transaction
 
 from apps.blog.models import CoursePage, ExercisePage, LessonPage
 

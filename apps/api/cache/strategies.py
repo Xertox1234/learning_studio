@@ -13,12 +13,11 @@ import functools
 import hashlib
 import json
 import logging
-from typing import Any, Callable, Optional, Union
+from typing import Any, Callable, Optional
 
 from django.conf import settings
 from django.core.cache import cache
 from django.db.models import QuerySet
-from django.http import JsonResponse
 from rest_framework.response import Response
 
 logger = logging.getLogger(__name__)
@@ -302,7 +301,7 @@ def invalidate_cache(*patterns: str):
                 logger.info(f"Invalidated {deleted} cache keys matching: {pattern}")
         else:
             # For other backends, clear all (less efficient)
-            logger.warning(f"Cache backend doesn't support pattern deletion, clearing all")
+            logger.warning("Cache backend doesn't support pattern deletion, clearing all")
             cache.clear()
     except Exception as e:
         logger.error(f"Error invalidating cache: {e}")

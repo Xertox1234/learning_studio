@@ -7,4 +7,4 @@ class UsersConfig(AppConfig):
     verbose_name = "Users"
 
     def ready(self):
-        import apps.users.models  # Ensure signal handlers are loaded
+        import apps.users.models  # noqa: F401  (loads the signal handlers)

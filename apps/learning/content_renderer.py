@@ -5,15 +5,12 @@ Handles structured content blocks with syntax highlighting and interactive eleme
 
 import json
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
-from django.template.loader import render_to_string
 from django.utils.safestring import mark_safe
 
 try:
     import markdown
-    from markdown.extensions.codehilite import CodeHiliteExtension
-    from markdown.extensions.fenced_code import FencedCodeExtension
 
     MARKDOWN_AVAILABLE = True
 except ImportError:
@@ -168,12 +165,10 @@ class ContentBlockRenderer:
         code = block.get("content", "")
         language = block.get("language", "python")
         exercise_type = block.get("exercise_type", "fill_blank")
-        expected_output = block.get("expected_output", "")
         blanks = block.get("blanks", [])
         instructions = block.get("instructions", {})
 
         # Create unique ID for this interactive code block
-        import json
         import uuid
 
         block_id = f"interactive-code-{uuid.uuid4().hex[:8]}"
@@ -431,7 +426,7 @@ class ContentBlockRenderer:
         except ClassNotFound:
             try:
                 lexer = guess_lexer(code)
-            except:
+            except Exception:
                 # Fallback to plain text
                 return f'<pre class="code-block"><code>{code}</code></pre>'
 

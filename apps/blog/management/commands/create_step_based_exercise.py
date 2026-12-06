@@ -6,7 +6,6 @@ import json
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
-from wagtail.models import Page
 
 from apps.blog.models import LessonPage, StepBasedExercisePage
 
@@ -164,5 +163,5 @@ class Command(BaseCommand):
             self.style.SUCCESS(f"Successfully created step-based exercise: {exercise.title}")
         )
         self.stdout.write(f"URL: /step-exercises/{exercise.slug}")
-        self.stdout.write(f"Total steps: 5")
+        self.stdout.write("Total steps: 5")
         self.stdout.write(f"Total points: {exercise.total_points}")

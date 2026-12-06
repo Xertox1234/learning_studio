@@ -9,7 +9,7 @@ import logging
 from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
-from django.core.checks import Error, run_checks
+from django.core.checks import Error
 from django.test import TestCase, override_settings
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -149,7 +149,6 @@ print(result)
         When CODE_EXECUTION_REQUIRE_DOCKER=False, should warn administrators.
         """
         # Even if Docker is available, should warn about the setting
-        from django.core.checks import Warning as CheckWarning
 
         warnings = check_docker_availability(app_configs=None)
 

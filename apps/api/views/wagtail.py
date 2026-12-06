@@ -15,7 +15,6 @@ from rest_framework.response import Response
 
 from apps.api.content_serializers.streamfield import serialize_streamfield
 from apps.api.request_user import signed_in_user
-from apps.api.utils import get_featured_image_url, serialize_tags
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +24,7 @@ logger = logging.getLogger(__name__)
 def blog_index(request: Request) -> Response:
     """Get blog posts for React frontend."""
     try:
-        from apps.blog.models import BlogCategory, BlogPage
+        from apps.blog.models import BlogPage
 
         # Get query parameters
         category_slug = request.GET.get("category")
@@ -531,7 +530,7 @@ def learning_index(request: Request) -> Response:
 def courses_list(request: Request) -> Response:
     """Get list of Wagtail courses with filtering and pagination."""
     try:
-        from apps.blog.models import BlogCategory, CoursePage, SkillLevel
+        from apps.blog.models import CoursePage
 
         # Get query parameters
         skill_level_slug = request.GET.get("skill_level")
@@ -543,7 +542,7 @@ def courses_list(request: Request) -> Response:
         page_size = int(request.GET.get("page_size", 12))
 
         # Start with base queryset with optimized prefetch
-        from django.db.models import Count, IntegerField, OuterRef, Q, Subquery
+        from django.db.models import Count, IntegerField, OuterRef, Subquery
         from django.db.models.functions import Coalesce
         from wagtail.models import Page
 

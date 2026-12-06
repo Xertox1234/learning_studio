@@ -8,9 +8,7 @@ import json
 import os
 import resource
 import signal
-import subprocess
 import sys
-import tempfile
 import time
 import traceback
 from contextlib import redirect_stderr, redirect_stdout

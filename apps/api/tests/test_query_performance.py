@@ -5,8 +5,6 @@ These tests verify that our API endpoints use prefetch_related and select_relate
 appropriately to avoid N+1 query problems.
 """
 
-from datetime import datetime
-
 from django.contrib.auth import get_user_model
 from django.db import connection, reset_queries
 from django.test import TestCase, override_settings

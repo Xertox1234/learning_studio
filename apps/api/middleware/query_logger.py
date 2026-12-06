@@ -80,7 +80,7 @@ class QueryLoggingMiddleware(MiddlewareMixin):
         # Detect potential N+1 queries
         similar_queries = self._detect_similar_queries(queries)
         if similar_queries:
-            log_message += f"\n⚠️  POTENTIAL N+1 QUERIES DETECTED:\n"
+            log_message += "\n⚠️  POTENTIAL N+1 QUERIES DETECTED:\n"
             for pattern, count in similar_queries.items():
                 if count > self.N_PLUS_1_THRESHOLD:
                     log_message += f"   {count}x: {pattern[:150]}...\n"

@@ -29,7 +29,7 @@ class SecurityRegressionTest(TestCase):
         violations = []
         apps_dir = os.path.join(os.path.dirname(__file__), "..", "..")
 
-        for root, dirs, files in os.walk(apps_dir):
+        for root, _dirs, files in os.walk(apps_dir):
             # Skip migrations, __pycache__, tests, and venv
             if "__pycache__" in root or "migrations" in root or "venv" in root or "tests" in root:
                 continue
@@ -64,7 +64,7 @@ class SecurityRegressionTest(TestCase):
         self.assertEqual(
             violations,
             [],
-            f"Found .extra() usage (SQL injection risk) in:\n" + "\n".join(violations),
+            "Found .extra() usage (SQL injection risk) in:\n" + "\n".join(violations),
         )
 
     def test_no_mutable_defaults_in_models(self):
@@ -89,7 +89,7 @@ class SecurityRegressionTest(TestCase):
         self.assertEqual(
             violations,
             [],
-            f"Found mutable defaults (should be callables):\n" + "\n".join(violations),
+            "Found mutable defaults (should be callables):\n" + "\n".join(violations),
         )
 
     def test_jsonfield_uses_callable_defaults(self):
@@ -115,7 +115,7 @@ class SecurityRegressionTest(TestCase):
                                 )
 
         self.assertEqual(
-            violations, [], f"Found JSONField mutable defaults:\n" + "\n".join(violations)
+            violations, [], "Found JSONField mutable defaults:\n" + "\n".join(violations)
         )
 
     def test_no_csrf_exempt_on_authenticated_views(self):
@@ -128,7 +128,7 @@ class SecurityRegressionTest(TestCase):
         violations = []
         apps_dir = os.path.join(os.path.dirname(__file__), "..", "..")
 
-        for root, dirs, files in os.walk(apps_dir):
+        for root, _dirs, files in os.walk(apps_dir):
             if "__pycache__" in root or "migrations" in root or "venv" in root:
                 continue
 
@@ -165,7 +165,7 @@ class SecurityRegressionTest(TestCase):
         # This test catches the common mistake of using it with authentication
         if violations:
             self.fail(
-                f"Found @csrf_exempt on authenticated views:\n"
+                "Found @csrf_exempt on authenticated views:\n"
                 + "\n".join(violations)
                 + "\n\nAuthenticated views should use CSRF protection!"
             )
@@ -287,7 +287,7 @@ class SecurityRegressionTest(TestCase):
 
         violations = []
 
-        for root, dirs, files in os.walk(settings_dir):
+        for root, _dirs, files in os.walk(settings_dir):
             for file in files:
                 if file.endswith(".py") and not file.startswith("__"):
                     filepath = os.path.join(root, file)
@@ -328,7 +328,7 @@ class SecurityRegressionTest(TestCase):
         # This test may have false positives, so we just warn
         if violations:
             # Don't fail test, but log warning
-            print(f"\nWarning: Potential hardcoded secrets:\n" + "\n".join(violations))
+            print("\nWarning: Potential hardcoded secrets:\n" + "\n".join(violations))
 
     def test_sensitive_model_fields_use_set_null(self):
         """

@@ -336,7 +336,7 @@ def validate_mime_type(image):
     except ValidationError:
         # Re-raise our ValidationError
         raise
-    except Exception as e:
+    except Exception:
         # Any other exception in MIME detection
         # Don't fail the upload, but log it
         pass  # Fail gracefully, other validators will catch issues

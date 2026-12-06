@@ -98,7 +98,7 @@ if settings.DEBUG:
 
     # Django Debug Toolbar
     try:
-        import debug_toolbar
+        import debug_toolbar  # noqa: F401  (only checks that it is installed)
 
         urlpatterns = [
             path("__debug__/", include("debug_toolbar.urls")),
