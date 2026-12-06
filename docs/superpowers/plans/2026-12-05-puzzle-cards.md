@@ -328,7 +328,7 @@ Behaviour: Check grades with the shared grader, so the any-quoted-string rule go
 
 ---
 
-## Open questions for the user (decide before Milestone 2)
+## Decided (2026-12-05)
 
-1. **Lesson split.** This plan makes every `quiz` and puzzle block its own card, and groups the other blocks into reading cards that break at headings. Is that the split you want, or should authors place explicit card breaks?
-2. **Old editors.** Milestones 2 and 3 delete `MinimalFillBlankEditor`, `MinimalMultipleChoiceBlanks` and `FillInBlankExercise`. Fine to delete, or keep them for a release?
+1. **Lesson split:** automatic. Every `quiz` and puzzle block is its own card; other blocks group into reading cards that break at headings. No author-placed card breaks.
+2. **Old editors:** delete them. Milestone 2 removes `MinimalFillBlankEditor` and `MinimalMultipleChoiceBlanks`; Milestone 3 removes `FillInBlankExercise`.
