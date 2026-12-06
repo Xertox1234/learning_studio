@@ -115,6 +115,8 @@ export default function StepPlayer({ cards, renderReading, onExit, onComplete, i
     body = <ReadingStep key={index} blocks={card.blocks} render={renderReading} onNext={next} />
   } else if (card.kind === 'quiz') {
     body = <QuizStep key={index} value={(card.block.value ?? {}) as QuizValue} onNext={next} />
+  } else if (card.kind === 'broken') {
+    body = <BrokenStep key={index} error={card.error} onNext={next} />
   } else if (card.parsed.ok) {
     body = <PuzzleStep key={index} spec={card.parsed.spec} title={card.title} isDark={isDark} onNext={next} />
   } else {

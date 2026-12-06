@@ -8,7 +8,7 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase
 from rest_framework.test import APIClient
-from wagtail.models import Page
+from wagtail.models import Page, Site
 
 from apps.blog.models import CoursePage, LessonPage, SkillLevel
 
@@ -105,6 +105,16 @@ class LessonDetailTests(TestCase):
         intro = self.get('python-basics', 'second').json()['intro']
         self.assertIn('Loops', intro)
         self.assertNotIn('<script', intro)
+
+    def test_intro_links_are_expanded(self) -> None:
+        # Wagtail stores an internal link by page id; the reply must carry its URL.
+        home = Site.objects.get(is_default_site=True).root_page
+        second = LessonPage.objects.get(slug='second')
+        second.intro = f'<p>See <a linktype="page" id="{home.id}">home</a>.</p>'
+        second.save_revision().publish()
+        intro = self.get('python-basics', 'second').json()['intro']
+        self.assertIn('href="/"', intro)
+        self.assertNotIn('linktype', intro)
 
     def test_learner_reads_a_lesson(self) -> None:
         self.client.force_authenticate(self.learner)

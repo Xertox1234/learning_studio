@@ -17,6 +17,8 @@ export type LessonCard =
   | { kind: 'reading'; blocks: LessonBlock[] }
   | { kind: 'quiz'; block: LessonBlock }
   | { kind: 'puzzle'; block: LessonBlock; parsed: ParseResult; title: string }
+  // A quiz no option can pass; the player shows the error and lets the learner on.
+  | { kind: 'broken'; error: string }
 
 type BlockValue = Record<string, unknown>
 
@@ -26,6 +28,20 @@ const PARSERS: Record<string, (v: BlockValue) => ParseResult> = {
   multiple_choice_code: (v) =>
     fromMultipleChoiceBlock(v as unknown as Parameters<typeof fromMultipleChoiceBlock>[0]),
   tap_build_code: (v) => fromTapBuildBlock(v as unknown as Parameters<typeof fromTapBuildBlock>[0]),
+}
+
+const BROKEN_QUIZ = "This quiz can't be shown: its correct answer isn't one of its options."
+
+// A quiz is answerable when correct_answer indexes one of its options.
+function isAnswerable(value: BlockValue): boolean {
+  const { options, correct_answer: answer } = value
+  return (
+    Array.isArray(options) &&
+    typeof answer === 'number' &&
+    Number.isInteger(answer) &&
+    answer >= 0 &&
+    answer < options.length
+  )
 }
 
 function valueOf(block: LessonBlock): BlockValue {
@@ -54,7 +70,7 @@ export function lessonCards(blocks: readonly LessonBlock[]): LessonCard[] {
       })
     } else if (block.type === 'quiz') {
       flush()
-      cards.push({ kind: 'quiz', block })
+      cards.push(isAnswerable(valueOf(block)) ? { kind: 'quiz', block } : { kind: 'broken', error: BROKEN_QUIZ })
     } else {
       if (block.type === 'heading') flush()
       reading.push(block)

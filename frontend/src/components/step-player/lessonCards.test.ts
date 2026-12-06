@@ -3,7 +3,7 @@ import { lessonCards, type LessonBlock } from './lessonCards'
 
 const text = (v = 'Some text'): LessonBlock => ({ type: 'text', value: `<p>${v}</p>` })
 const heading = (v = 'A heading'): LessonBlock => ({ type: 'heading', value: v })
-const quiz: LessonBlock = { type: 'quiz', value: { question: 'Q?', options: [] } }
+const quiz: LessonBlock = { type: 'quiz', value: { question: 'Q?', options: ['a', 'b'], correct_answer: 1 } }
 const code: LessonBlock = { type: 'code_example', value: { code: 'print(1)' } }
 
 const shape = (blocks: LessonBlock[]) =>
@@ -60,5 +60,22 @@ describe('lessonCards', () => {
     const [card] = lessonCards([{ type: 'tap_build_code', value: null }])
     if (card.kind !== 'puzzle') throw new Error('expected a puzzle card')
     expect(card.parsed).toEqual({ ok: false, error: 'This puzzle has no blanks.' })
+  })
+
+  // A quiz no option can pass would leave the learner with no way on.
+  it('turns a quiz whose answer is not one of its options into a broken card', () => {
+    const quizWith = (value: unknown): LessonBlock => ({ type: 'quiz', value })
+    const message = "This quiz can't be shown: its correct answer isn't one of its options."
+    for (const value of [
+      { question: 'Q?', options: [], correct_answer: 0 },
+      { question: 'Q?', options: ['a', 'b'], correct_answer: 2 },
+      { question: 'Q?', options: ['a', 'b'], correct_answer: -1 },
+      { question: 'Q?', options: ['a', 'b'], correct_answer: '1' },
+      { question: 'Q?', options: 'a,b', correct_answer: 0 },
+      null,
+    ]) {
+      expect(lessonCards([quizWith(value)])).toEqual([{ kind: 'broken', error: message }])
+    }
+    expect(shape([quizWith({ question: 'Q?', options: ['a', 'b'], correct_answer: 0 })])).toEqual(['quiz'])
   })
 })

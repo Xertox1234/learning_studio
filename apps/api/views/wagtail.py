@@ -14,6 +14,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.api.content_serializers.common import sanitize_rich_text
+from wagtail.rich_text import expand_db_html
 from apps.api.content_serializers.streamfield import serialize_streamfield
 from apps.api.utils import serialize_tags, get_featured_image_url
 
@@ -823,7 +824,8 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
         'slug': lesson.slug,
         'lesson_number': lesson.lesson_number,
         'estimated_duration': lesson.estimated_duration,
-        'intro': sanitize_rich_text(str(lesson.intro or '')),
+        # A RichTextField holds Wagtail's stored format; expand its page links and embeds first.
+        'intro': sanitize_rich_text(expand_db_html(lesson.intro or '')),
         'objectives': [str(block.value) for block in lesson.lesson_objectives],
         'content': serialize_streamfield(lesson.content, request),
         'resources': [

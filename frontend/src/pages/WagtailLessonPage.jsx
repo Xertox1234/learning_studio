@@ -6,7 +6,6 @@ import {
   User, Calendar, Target, PlayCircle
 } from 'lucide-react'
 import { api } from '../utils/api'
-import { useAuth } from '../contexts/AuthContext'
 import { ReadOnlyCodeBlock, RunButtonCodeEditor } from '../components/code-editor'
 import StepPlayer from '../components/step-player/StepPlayer'
 import { lessonCards } from '../components/step-player/lessonCards'
@@ -267,19 +266,17 @@ function LessonContent({ content }) {
 
 export default function WagtailLessonPage() {
   const { courseSlug, lessonSlug } = useParams()
-  const { isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const [lesson, setLesson] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [completed, setCompleted] = useState(false)
   const [showCourseComplete, setShowCourseComplete] = useState(false)
   const { theme } = useTheme()
   const cards = useMemo(() => lessonCards(lesson?.content ?? []), [lesson])
 
   useEffect(() => {
     fetchLesson()
-  }, [courseSlug, lessonSlug, isAuthenticated])
+  }, [courseSlug, lessonSlug])
 
   const fetchLesson = async () => {
     try {
@@ -288,22 +285,6 @@ export default function WagtailLessonPage() {
       const lessonData = response.data
       setLesson(lessonData)
       setError(null)
-      
-      // Fetch progress if user is authenticated
-      if (isAuthenticated && lessonData.id) {
-        try {
-          const progressResponse = await api.get(`/lessons/${lessonData.id}/progress/`)
-          console.log('Lesson progress:', progressResponse.data)
-          
-          // Set completed state based on existing progress
-          if (progressResponse.data.completed) {
-            setCompleted(true)
-          }
-        } catch (progressErr) {
-          console.log('No existing progress found or error fetching progress:', progressErr)
-          // It's okay if progress doesn't exist yet
-        }
-      }
     } catch (err) {
       console.error('Error fetching lesson:', err)
       console.error('Error details:', {
@@ -329,34 +310,11 @@ export default function WagtailLessonPage() {
     setShowCourseComplete(false)
   }
 
-  const handleMarkComplete = async () => {
-    if (!isAuthenticated || !lesson) return
-    
-    try {
-      setCompleted(true)
-      
-      // Call the progress tracking API
-      const response = await api.post(`/lessons/${lesson.id}/complete/`, {
-        time_spent: 0 // Could track actual time if needed
-      })
-      
-      console.log('Lesson marked complete:', response.data)
-      
-      // Optionally show a success message
-      if (response.data.success) {
-        const courseProgress = response.data.course_progress
-        console.log(`Course progress: ${courseProgress.completed_lessons}/${courseProgress.total_lessons} lessons completed (${courseProgress.progress_percentage}%)`)
-      }
-    } catch (err) {
-      console.error('Error marking lesson complete:', err)
-      // Still show as completed in UI even if API fails
-    }
-  }
-
   // The learner reached the end of the step player. Every quiz and puzzle had to be
   // answered correctly to get there, so this is also when a final assessment is passed.
-  // It does not mark the lesson complete: the progress routes look lessons up in
-  // apps.learning, not these Wagtail pages, so that stays on the button.
+  // It does not mark the lesson complete, and the page has no Mark Complete button:
+  // the progress routes look lessons up in apps.learning, whose ids are not these
+  // Wagtail pages' ids, so either would read or write another lesson's record.
   const handleLessonFinished = () => {
     const isAssessment = /Final Assessment|Quiz/.test(lesson?.title ?? '')
     const hasQuiz = (lesson?.content ?? []).some((block) => block.type === 'quiz')
@@ -494,37 +452,6 @@ export default function WagtailLessonPage() {
             </div>
           </div>
         )}
-
-        {/* Lesson Completion */}
-        <div className="bg-card border rounded-lg p-6 mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-semibold mb-1">Mark as Complete</h3>
-              <p className="text-sm text-muted-foreground">
-                {completed ? 'Great job! You\'ve completed this lesson.' : 'Click when you\'ve finished studying this lesson.'}
-              </p>
-            </div>
-            <button 
-              onClick={handleMarkComplete}
-              disabled={completed}
-              className={clsx(
-                'px-6 py-2 rounded-lg font-medium transition-colors',
-                completed 
-                  ? 'bg-green-600 text-white cursor-default' 
-                  : 'bg-primary text-primary-foreground hover:bg-primary/90'
-              )}
-            >
-              {completed ? (
-                <>
-                  <CheckCircle className="h-4 w-4 inline mr-2" />
-                  Completed
-                </>
-              ) : (
-                'Mark Complete'
-              )}
-            </button>
-          </div>
-        </div>
 
         {/* Navigation */}
         <div className="flex justify-between items-center">
