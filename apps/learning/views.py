@@ -130,11 +130,6 @@ def exercises_list_view(request):
     return render(request, "learning/exercises_list.html", context)
 
 
-def code_playground_view(request):
-    """Code playground view."""
-    return render(request, "learning/code_playground.html")
-
-
 @csrf_exempt  # Exempt ONLY for deprecation message - endpoint doesn't execute code
 def execute_code_view(request):
     """

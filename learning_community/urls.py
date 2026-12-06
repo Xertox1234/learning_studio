@@ -24,7 +24,7 @@ from django.urls import include, path
 # from apps.learning.views import (
 #     home_view, course_list_view, course_detail_view,
 #     lesson_detail_view, exercises_list_view, exercise_detail_view, my_courses_view,
-#     enroll_course, submit_exercise, code_playground_view, test_exercise_interface_view
+#     enroll_course, submit_exercise, test_exercise_interface_view
 # )
 # from apps.users.views import dashboard_view
 from apps.frontend.views import forum_home_view, react_login_view, react_register_view
@@ -62,7 +62,6 @@ urlpatterns = [
     # path('exercises/<int:exercise_id>/submit/', submit_exercise, name='submit_exercise'),
     # path('my-courses/', my_courses_view, name='my_courses'),
     # path('enroll/<int:course_id>/', enroll_course, name='enroll_course'),
-    # path('code-playground/', code_playground_view, name='code_playground'),
     # Test/Demo routes (keep for debugging if needed)
     path(
         "playground/",
@@ -76,8 +75,6 @@ urlpatterns = [
     ),
     path("test-editor/", lambda request: render(request, "test-editor.html"), name="test_editor"),
     path("simple-test/", lambda request: render(request, "simple-test.html"), name="simple_test"),
-    # PWA support
-    path("offline/", lambda request: render(request, "offline.html"), name="offline"),
     # Wagtail CMS (now at /admin/)
     path("admin/", include("wagtail.admin.urls")),
     path("documents/", include("wagtail.documents.urls")),
