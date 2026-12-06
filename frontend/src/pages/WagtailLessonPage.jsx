@@ -1,13 +1,15 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import {
   ChevronLeft, ChevronRight, Clock, BookOpen, CheckCircle,
   ArrowLeft, Code, FileText, Video, AlertCircle, Info,
-  User, Calendar, Target, PlayCircle, Award
+  User, Calendar, Target, PlayCircle
 } from 'lucide-react'
 import { api } from '../utils/api'
-import { useAuth } from '../contexts/AuthContext'
-import { ReadOnlyCodeBlock, RunButtonCodeEditor, MinimalFillBlankEditor, MinimalMultipleChoiceBlanks } from '../components/code-editor'
+import { ReadOnlyCodeBlock, RunButtonCodeEditor } from '../components/code-editor'
+import StepPlayer from '../components/step-player/StepPlayer'
+import { lessonCards } from '../components/step-player/lessonCards'
+import { useTheme } from '../contexts/ThemeContext'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
 import { sanitizeHTML } from '../utils/sanitize'
 import clsx from 'clsx'
@@ -167,58 +169,6 @@ function RunnableCodeExampleBlock({ content }) {
   )
 }
 
-function FillBlankCodeBlock({ content }) {
-  const { title, template, solutions, alternative_solutions, ai_hints, language } = content
-  
-  return (
-    <div className="bg-card border rounded-lg p-6 mb-6">
-      {title && (
-        <div className="flex items-center space-x-2 mb-4">
-          <Target className="h-5 w-5 text-primary" />
-          <h3 className="text-lg font-semibold">{title}</h3>
-        </div>
-      )}
-      
-      <div className="mb-4">
-        <MinimalFillBlankEditor
-          template={template}
-          solutions={solutions || {}}
-          alternativeSolutions={alternative_solutions || {}}
-          aiHints={ai_hints || {}}
-          language={language || 'python'}
-          showLineNumbers={true}
-        />
-      </div>
-    </div>
-  )
-}
-
-function MultipleChoiceCodeBlock({ content }) {
-  const { title, template, choices, solutions, ai_explanations, language } = content
-  
-  return (
-    <div className="bg-card border rounded-lg p-6 mb-6">
-      {title && (
-        <div className="flex items-center space-x-2 mb-4">
-          <Award className="h-5 w-5 text-primary" />
-          <h3 className="text-lg font-semibold">{title}</h3>
-        </div>
-      )}
-      
-      <div className="mb-4">
-        <MinimalMultipleChoiceBlanks
-          template={template}
-          choices={choices || {}}
-          solutions={solutions || {}}
-          aiExplanations={ai_explanations || {}}
-          language={language || 'python'}
-          showLineNumbers={true}
-        />
-      </div>
-    </div>
-  )
-}
-
 function InteractiveExerciseBlock({ content }) {
   const { title, instructions, starter_code, hints } = content
   
@@ -269,93 +219,9 @@ function InteractiveExerciseBlock({ content }) {
   )
 }
 
-function QuizBlock({ content, onQuizComplete = null }) {
-  const { question, options, explanation, correct_answer } = content
-  const [selectedAnswer, setSelectedAnswer] = useState(null)
-  const [showExplanation, setShowExplanation] = useState(false)
-  const [showConfetti, setShowConfetti] = useState(false)
-  
-  const handleSubmit = () => {
-    if (selectedAnswer !== null) {
-      setShowExplanation(true)
-      
-      // Check if answer is correct and trigger confetti
-      if (selectedAnswer === correct_answer) {
-        setShowConfetti(true)
-        if (onQuizComplete) {
-          onQuizComplete(true) // Pass success status
-        }
-      } else if (onQuizComplete) {
-        onQuizComplete(false) // Pass failure status
-      }
-    }
-  }
-  
-  const handleConfettiComplete = () => {
-    setShowConfetti(false)
-  }
-  
-  return (
-    <div className="bg-card border rounded-lg p-6 mb-6">
-      <div className="flex items-center space-x-2 mb-4">
-        <Award className="h-5 w-5 text-primary" />
-        <h3 className="text-lg font-semibold">Knowledge Check</h3>
-      </div>
-      
-      <div className="mb-4">
-        <h4 className="font-medium mb-3">{question}</h4>
-        
-        <div className="space-y-2">
-          {options.map((option, index) => (
-            <label key={index} className="flex items-center space-x-3 cursor-pointer">
-              <input
-                type="radio"
-                name="quiz-option"
-                value={index}
-                checked={selectedAnswer === index}
-                onChange={(e) => setSelectedAnswer(parseInt(e.target.value))}
-                className="form-radio"
-                disabled={showExplanation}
-              />
-              <span>{option}</span>
-            </label>
-          ))}
-        </div>
-      </div>
-      
-      {!showExplanation ? (
-        <button 
-          onClick={handleSubmit}
-          disabled={selectedAnswer === null}
-          className="btn-primary disabled:opacity-50"
-        >
-          Submit Answer
-        </button>
-      ) : (
-        <div className="bg-muted p-4 rounded-lg">
-          <h5 className="font-medium mb-2">Explanation:</h5>
-          <div
-            className="prose prose-sm dark:prose-invert max-w-none"
-            dangerouslySetInnerHTML={{ __html: sanitizeHTML(explanation, { mode: 'rich' }) }}
-          />
-        </div>
-      )}
-      
-      {/* Confetti Celebration for Correct Answers */}
-      <ConfettiCelebration
-        isVisible={showConfetti}
-        onComplete={handleConfettiComplete}
-        title="Correct! 🎉"
-        message="Great job! You got that question right!"
-        type="quiz"
-        autoHide={true}
-        autoHideDelay={3000}
-      />
-    </div>
-  )
-}
-
-function LessonContent({ content, onQuizComplete = null }) {
+// Renders the blocks of one reading card. Quiz and puzzle blocks never reach it:
+// lessonCards gives them cards of their own in the step player.
+function LessonContent({ content }) {
   if (!content || content.length === 0) {
     return (
       <div className="text-center py-12">
@@ -378,22 +244,12 @@ function LessonContent({ content, onQuizComplete = null }) {
             return <CodeExampleBlock key={index} content={block.value} />
           case 'runnable_code_example':
             return <RunnableCodeExampleBlock key={index} content={block.value} />
-          case 'fill_blank_code':
-            return <FillBlankCodeBlock key={index} content={block.value} />
-          case 'multiple_choice_code':
-            return <MultipleChoiceCodeBlock key={index} content={block.value} />
           case 'interactive_exercise':
             return <InteractiveExerciseBlock key={index} content={block.value} />
           case 'video':
             return <VideoBlock key={index} content={block.value} />
           case 'callout':
             return <CalloutBlock key={index} content={block.value} />
-          case 'quiz':
-            return <QuizBlock 
-              key={index} 
-              content={block.value} 
-              onQuizComplete={(isCorrect) => onQuizComplete && onQuizComplete(index, isCorrect)}
-            />
           default:
             return (
               <div key={index} className="bg-muted p-4 rounded-lg">
@@ -410,46 +266,25 @@ function LessonContent({ content, onQuizComplete = null }) {
 
 export default function WagtailLessonPage() {
   const { courseSlug, lessonSlug } = useParams()
-  const { user, isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const [lesson, setLesson] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [completed, setCompleted] = useState(false)
-  const [quizResults, setQuizResults] = useState({})
   const [showCourseComplete, setShowCourseComplete] = useState(false)
+  const { theme } = useTheme()
+  const cards = useMemo(() => lessonCards(lesson?.content ?? []), [lesson])
 
   useEffect(() => {
     fetchLesson()
-  }, [courseSlug, lessonSlug, isAuthenticated])
+  }, [courseSlug, lessonSlug])
 
   const fetchLesson = async () => {
     try {
       setLoading(true)
-      console.log('Fetching lesson:', { courseSlug, lessonSlug })
-      console.log('API URL will be:', `/courses/${courseSlug}/lessons/${lessonSlug}/`)
-      
-      const response = await api.get(`/courses/${courseSlug}/lessons/${lessonSlug}/`)
-      console.log('Lesson response:', response)
+      const response = await api.get(`/learning/courses/${courseSlug}/lessons/${lessonSlug}/`)
       const lessonData = response.data
       setLesson(lessonData)
       setError(null)
-      
-      // Fetch progress if user is authenticated
-      if (isAuthenticated && lessonData.id) {
-        try {
-          const progressResponse = await api.get(`/lessons/${lessonData.id}/progress/`)
-          console.log('Lesson progress:', progressResponse.data)
-          
-          // Set completed state based on existing progress
-          if (progressResponse.data.completed) {
-            setCompleted(true)
-          }
-        } catch (progressErr) {
-          console.log('No existing progress found or error fetching progress:', progressErr)
-          // It's okay if progress doesn't exist yet
-        }
-      }
     } catch (err) {
       console.error('Error fetching lesson:', err)
       console.error('Error details:', {
@@ -471,55 +306,19 @@ export default function WagtailLessonPage() {
     }
   }
 
-  // Handle individual quiz completion
-  const handleQuizComplete = useCallback((quizIndex, isCorrect) => {
-    setQuizResults(prev => {
-      const newResults = { ...prev, [quizIndex]: isCorrect }
-      
-      // Check if this is the final lesson and all quizzes are completed correctly
-      if (lesson && lesson.title.includes('Final Assessment') || lesson.title.includes('Quiz')) {
-        const totalQuizzes = lesson.content.filter(block => block.type === 'quiz').length
-        const completedQuizzes = Object.keys(newResults).length
-        const allCorrect = Object.values(newResults).every(result => result === true)
-        
-        if (completedQuizzes === totalQuizzes && allCorrect && totalQuizzes > 0) {
-          // Trigger course completion confetti after a short delay
-          setTimeout(() => {
-            setShowCourseComplete(true)
-          }, 1000)
-        }
-      }
-      
-      return newResults
-    })
-  }, [lesson])
-
   const handleCourseCompleteConfetti = () => {
     setShowCourseComplete(false)
   }
 
-  const handleMarkComplete = async () => {
-    if (!isAuthenticated || !lesson) return
-    
-    try {
-      setCompleted(true)
-      
-      // Call the progress tracking API
-      const response = await api.post(`/lessons/${lesson.id}/complete/`, {
-        time_spent: 0 // Could track actual time if needed
-      })
-      
-      console.log('Lesson marked complete:', response.data)
-      
-      // Optionally show a success message
-      if (response.data.success) {
-        const courseProgress = response.data.course_progress
-        console.log(`Course progress: ${courseProgress.completed_lessons}/${courseProgress.total_lessons} lessons completed (${courseProgress.progress_percentage}%)`)
-      }
-    } catch (err) {
-      console.error('Error marking lesson complete:', err)
-      // Still show as completed in UI even if API fails
-    }
+  // The learner reached the end of the step player. Every quiz and puzzle had to be
+  // answered correctly to get there, so this is also when a final assessment is passed.
+  // It does not mark the lesson complete, and the page has no Mark Complete button:
+  // the progress routes look lessons up in apps.learning, whose ids are not these
+  // Wagtail pages' ids, so either would read or write another lesson's record.
+  const handleLessonFinished = () => {
+    const isAssessment = /Final Assessment|Quiz/.test(lesson?.title ?? '')
+    const hasQuiz = (lesson?.content ?? []).some((block) => block.type === 'quiz')
+    if (isAssessment && hasQuiz) setTimeout(() => setShowCourseComplete(true), 1000)
   }
 
   if (loading) {
@@ -584,7 +383,10 @@ export default function WagtailLessonPage() {
           </div>
 
           {lesson.intro && (
-            <p className="text-lg text-muted-foreground">{lesson.intro}</p>
+            <div
+              className="prose prose-lg dark:prose-invert max-w-none text-muted-foreground"
+              dangerouslySetInnerHTML={{ __html: sanitizeHTML(lesson.intro, { mode: 'rich' }) }}
+            />
           )}
         </div>
 
@@ -608,7 +410,13 @@ export default function WagtailLessonPage() {
 
         {/* Main Content */}
         <div className="mb-8">
-          <LessonContent content={lesson.content} onQuizComplete={handleQuizComplete} />
+          <StepPlayer
+            cards={cards}
+            renderReading={(blocks) => <LessonContent content={blocks} />}
+            onExit={() => navigate(`/courses/${courseSlug}`)}
+            onComplete={handleLessonFinished}
+            isDark={theme === 'dark'}
+          />
         </div>
 
         {/* Resources */}
@@ -644,37 +452,6 @@ export default function WagtailLessonPage() {
             </div>
           </div>
         )}
-
-        {/* Lesson Completion */}
-        <div className="bg-card border rounded-lg p-6 mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-semibold mb-1">Mark as Complete</h3>
-              <p className="text-sm text-muted-foreground">
-                {completed ? 'Great job! You\'ve completed this lesson.' : 'Click when you\'ve finished studying this lesson.'}
-              </p>
-            </div>
-            <button 
-              onClick={handleMarkComplete}
-              disabled={completed}
-              className={clsx(
-                'px-6 py-2 rounded-lg font-medium transition-colors',
-                completed 
-                  ? 'bg-green-600 text-white cursor-default' 
-                  : 'bg-primary text-primary-foreground hover:bg-primary/90'
-              )}
-            >
-              {completed ? (
-                <>
-                  <CheckCircle className="h-4 w-4 inline mr-2" />
-                  Completed
-                </>
-              ) : (
-                'Mark Complete'
-              )}
-            </button>
-          </div>
-        </div>
 
         {/* Navigation */}
         <div className="flex justify-between items-center">

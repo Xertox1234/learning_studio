@@ -1,0 +1,93 @@
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { sanitizeRich } from '../../utils/sanitize'
+import StepFooter, { type Primary, type StepStatus } from './StepFooter'
+
+export interface QuizValue {
+  question?: string
+  options?: unknown[]
+  correct_answer?: number
+  /** Rich text, already cleaned by the API; sanitised again here. */
+  explanation?: string
+}
+
+interface Props {
+  value: QuizValue
+  onNext: () => void
+}
+
+/** The lesson `quiz` block as a card: options as radios, digits 1–9 pick one. */
+export default function QuizStep({ value, onNext }: Props) {
+  const questionId = useId()
+  const options = useMemo(() => (value.options ?? []).map(String), [value.options])
+  const correct = value.correct_answer ?? 0
+  const [selected, setSelected] = useState<number | null>(null)
+  const [checked, setChecked] = useState(false)
+  const status: StepStatus = !checked ? 'answering' : selected === correct ? 'correct' : 'incorrect'
+
+  const choose = useCallback((i: number) => {
+    setSelected(i)
+    setChecked(false)
+  }, [])
+
+  const primary: Primary = useMemo(
+    () =>
+      status === 'correct'
+        ? { label: 'Continue', enabled: true, run: onNext }
+        : { label: 'Check', enabled: selected !== null && status !== 'incorrect', run: () => setChecked(true) },
+    [status, selected, onNext],
+  )
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || status === 'correct') return
+      const target = e.target as HTMLElement | null
+      if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return
+      const n = Number(e.key)
+      if (Number.isInteger(n) && n >= 1 && n <= Math.min(9, options.length)) choose(n - 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [status, options.length, choose])
+
+  const explanation = value.explanation ? (
+    <div
+      className="sp-rich"
+      dangerouslySetInnerHTML={{ __html: sanitizeRich(value.explanation) }}
+    />
+  ) : null
+
+  return (
+    <>
+      <section className="sp-card">
+        <p className="sp-question" id={questionId}>
+          {value.question}
+        </p>
+        <div className="sp-options" role="radiogroup" aria-labelledby={questionId}>
+          {options.map((opt, i) => {
+            const isSel = selected === i
+            const mark = checked && isSel ? (i === correct ? 'pz-correct' : 'pz-incorrect') : ''
+            return (
+              <button
+                key={`${i}-${opt}`}
+                type="button"
+                role="radio"
+                aria-checked={isSel}
+                disabled={status === 'correct'}
+                className={`sp-option ${isSel ? 'sp-option-on' : ''} ${mark}`}
+                onClick={() => choose(i)}
+              >
+                <span className="sp-option-text">{opt}</span>
+                {i < 9 && (
+                  <span className="sp-option-key" aria-hidden>
+                    {i + 1}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      </section>
+      <StepFooter status={status} explanation={explanation} primary={primary} />
+    </>
+  )
+}

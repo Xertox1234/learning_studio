@@ -90,7 +90,8 @@ def serialize_streamfield(stream_value: Any, request: HttpRequest) -> List[Dict[
             val = val or {}
             entry["value"] = {
                 "question": val.get("question", ""),
-                "options": val.get("options", []),
+                # A ListBlock gives a ListValue, which JSON cannot encode.
+                "options": [str(option) for option in val.get("options", [])],
                 "correct_answer": val.get("correct_answer", 0),
                 "explanation": sanitize_rich_text(str(val.get("explanation", ""))),
             }
@@ -134,6 +135,16 @@ def serialize_streamfield(stream_value: Any, request: HttpRequest) -> List[Dict[
                 "ai_hints": _parse_json_maybe(val.get("ai_hints", {}), {}),
                 "choices": _parse_json_maybe(val.get("choices", {}), {}),
                 "ai_explanations": _parse_json_maybe(val.get("ai_explanations", {}), {}),
+            }
+        elif btype == "tap_build_code":
+            val = val or {}
+            entry["value"] = {
+                "title": val.get("title", ""),
+                "language": val.get("language") or "python",
+                "template": val.get("template", ""),
+                "solutions": _parse_json_maybe(val.get("solutions", {}), {}),
+                "distractors": _parse_json_maybe(val.get("distractors") or "[]", []),
+                "explanation": val.get("explanation") or "",
             }
         else:
             # Fallback: stringify

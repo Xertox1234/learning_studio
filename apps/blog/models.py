@@ -1094,7 +1094,61 @@ class LessonPage(Page):
                         ),
                     ],
                     icon="list-ol",
-                    help_text="Multiple choice coding exercise with dropdowns",
+                    help_text="Multiple choice coding exercise: learners tap one of the choices into each gap",
+                ),
+            ),
+            (
+                "tap_build_code",
+                blocks.StructBlock(
+                    [
+                        (
+                            "title",
+                            blocks.CharBlock(
+                                required=False, help_text="Optional title for the exercise"
+                            ),
+                        ),
+                        (
+                            "language",
+                            blocks.ChoiceBlock(
+                                choices=[
+                                    ("python", "Python"),
+                                    ("javascript", "JavaScript"),
+                                    ("html", "HTML"),
+                                    ("css", "CSS"),
+                                    ("java", "Java"),
+                                    ("cpp", "C++"),
+                                ],
+                                default="python",
+                            ),
+                        ),
+                        (
+                            "template",
+                            blocks.TextBlock(
+                                help_text="Code with {{SLOT_1}}, {{SLOT_2}} where the learner builds code from tokens"
+                            ),
+                        ),
+                        (
+                            "solutions",
+                            blocks.TextBlock(
+                                help_text='JSON: {"1": ["i", " in ", "range(3)"]}. Tokens are exact text, spaces included'
+                            ),
+                        ),
+                        (
+                            "distractors",
+                            blocks.TextBlock(
+                                required=False,
+                                help_text='JSON array of extra tokens: [" of ", "range(2)"]',
+                            ),
+                        ),
+                        (
+                            "explanation",
+                            blocks.TextBlock(
+                                required=False, help_text="Shown after a correct answer"
+                            ),
+                        ),
+                    ],
+                    icon="code",
+                    help_text="Tap-to-build puzzle: learners tap tokens in order to fill each slot",
                 ),
             ),
         ],
