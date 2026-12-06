@@ -6,8 +6,10 @@ from typing import Optional
 from django.db.models import (
     BooleanField, Count, Exists, IntegerField, Max, OuterRef, Prefetch, Q, QuerySet, Value,
 )
+from django.db import IntegrityError, transaction
 from rest_framework import viewsets, permissions
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import Serializer
@@ -149,15 +151,29 @@ class TestCaseViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class StudentProgressViewSet(viewsets.ModelViewSet):
-    """ViewSet for StudentProgress model."""
+    """
+    A learner's own progress records.
+
+    The submit endpoint keeps the counters; a learner writes only notes,
+    bookmark and time spent, and cannot delete the record.
+    """
     serializer_class = StudentProgressSerializer
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrReadOnly]
+    http_method_names = ['get', 'post', 'put', 'patch', 'head', 'options']
 
     def get_queryset(self) -> QuerySet[StudentProgress]:
         return StudentProgress.objects.filter(user=self.request.user).select_related('exercise')
 
     def perform_create(self, serializer: Serializer) -> None:
-        serializer.save(user=self.request.user)
+        # The serializer checks for an existing row, but a submission can
+        # create it between that check and this insert.
+        try:
+            with transaction.atomic():
+                serializer.save(user=self.request.user)
+        except IntegrityError:
+            raise ValidationError(
+                {'exercise_id': 'You already have a progress record for this exercise.'}
+            )
 
 
 class ExerciseHintViewSet(viewsets.ReadOnlyModelViewSet):

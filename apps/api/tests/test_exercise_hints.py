@@ -7,17 +7,20 @@ A hint's text is sent only once the learner has failed its exercise
 rows, and a learner cannot write the counters on their progress record.
 """
 
+from importlib import import_module
 from typing import Any
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.db import connection
+from django.apps import apps as django_apps
+from django.db import IntegrityError, connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from rest_framework.test import APIClient
 
+from apps.api.serializers import StudentProgressSerializer
 from apps.api.tests.test_code_execution_endpoints import EXECUTOR, fake_executor
 from apps.api.tests.test_exercise_submission_endpoint import (
     SUBMIT,
@@ -94,11 +97,10 @@ class ExerciseHintTests(TestCase):
                 self.assertIn(SECRET, self.client.get(path).content.decode())
         self.assertTrue(self.read_hint()['is_unlocked'])
 
-    def test_passed_submissions_do_not_unlock(self) -> None:
+    def test_passing_the_exercise_unlocks_its_hints(self) -> None:
         self.executor.execute_code.return_value = run_result(True, True)
         self.submit()
-        self.submit()
-        self.assert_locked()
+        self.assertEqual(self.read_hint()['content'], SECRET)
 
     def test_another_learners_failures_do_not_unlock(self) -> None:
         other = User.objects.create_user(
@@ -151,12 +153,51 @@ class ExerciseHintTests(TestCase):
         self.assertEqual(missing.status_code, 400)
 
         elsewhere = make_exercise(slug='elsewhere')
-        self.client.patch(
+        moved = self.client.patch(
             f'/api/v1/exercise-progress/{progress.pk}/',
             {'exercise_id': elsewhere.pk}, format='json',
         )
+        self.assertEqual(moved.status_code, 400)
         progress.refresh_from_db()
         self.assertEqual(progress.exercise, self.exercise)
+
+    def test_a_create_that_loses_the_race_is_a_400(self) -> None:
+        def insert_first(**kwargs: Any) -> None:
+            StudentProgress.objects.create(exercise=self.exercise, user=self.learner)
+            raise IntegrityError
+
+        with patch('apps.api.serializers.StudentProgressSerializer.save', side_effect=insert_first):
+            response = self.client.post(
+                '/api/v1/exercise-progress/', {'exercise_id': self.exercise.pk}, format='json'
+            )
+        self.assertEqual(response.status_code, 400)
+
+    def test_a_learner_cannot_delete_their_record(self) -> None:
+        progress = StudentProgress.objects.create(exercise=self.exercise, user=self.learner)
+        response = self.client.delete(f'/api/v1/exercise-progress/{progress.pk}/')
+        self.assertEqual(response.status_code, 405)
+        self.assertTrue(StudentProgress.objects.filter(pk=progress.pk).exists())
+
+    def test_saving_notes_leaves_the_servers_fields_alone(self) -> None:
+        progress = StudentProgress.objects.create(exercise=self.exercise, user=self.learner)
+        before = StudentProgress.objects.get(pk=progress.pk).last_attempt_at
+        # An attempt recorded after the request loaded its copy of the row.
+        real_update = StudentProgressSerializer.update
+
+        def update_after_attempt(serializer: Any, instance: Any, data: Any) -> Any:
+            StudentProgress.objects.filter(pk=instance.pk).update(total_attempts=3, completed=True)
+            return real_update(serializer, instance, data)
+
+        with patch.object(StudentProgressSerializer, 'update', update_after_attempt):
+            response = self.client.put(
+                f'/api/v1/exercise-progress/{progress.pk}/',
+                {'personal_notes': 'mine', 'bookmarked': True}, format='json',
+            )
+        self.assertEqual(response.status_code, 200)
+        progress.refresh_from_db()
+        self.assertEqual((progress.personal_notes, progress.bookmarked), ('mine', True))
+        self.assertEqual((progress.total_attempts, progress.completed), (3, True))
+        self.assertEqual(progress.last_attempt_at, before)
 
     def test_staff_read_every_hint(self) -> None:
         staff = User.objects.create_user(
@@ -248,3 +289,39 @@ class SubmissionProgressTests(TestCase):
             response = self.submit(True, True)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Submission.objects.count(), 1)
+
+
+class RebuildProgressMigrationTests(TestCase):
+    """Migration 0006 starts every progress row from the submissions that exist."""
+
+    def test_rows_are_rebuilt_from_submissions(self) -> None:
+        rebuild = import_module('apps.learning.migrations.0006_rebuild_student_progress').rebuild
+        exercise = make_exercise()
+        other = make_exercise(slug='other')
+        learner = User.objects.create_user(
+            username='learner', email='learner@example.com', password='testpass123'
+        )
+        for attempt, (state, score) in enumerate(
+            [('failed', 50), ('passed', 100), ('pending', 0)], start=1
+        ):
+            Submission.objects.create(
+                exercise=exercise, user=learner, code='x', status=state, score=score,
+                attempt_number=attempt,
+            )
+        # Written by a client, with no submission behind it.
+        StudentProgress.objects.create(
+            exercise=other, user=learner, total_attempts=99, best_score=100,
+            completed=True, bookmarked=True,
+        )
+
+        rebuild(django_apps, None)
+
+        made = StudentProgress.objects.get(user=learner, exercise=exercise)
+        self.assertEqual(
+            (made.started, made.total_attempts, made.best_score, made.completed),
+            (True, 2, 100, True),
+        )
+        self.assertIsNotNone(made.completed_at)
+        reset = StudentProgress.objects.get(user=learner, exercise=other)
+        self.assertEqual((reset.total_attempts, reset.best_score, reset.completed), (0, 0, False))
+        self.assertTrue(reset.bookmarked)

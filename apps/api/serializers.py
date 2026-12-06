@@ -8,7 +8,7 @@ from typing import Any
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db.models import Count
+from django.db.models import Count, Q
 from apps.learning.models import *
 from apps.learning.exercise_models import ProgrammingLanguage as ExerciseProgrammingLanguage
 from apps.users.models import UserProfile, Achievement, UserFollow, ProgrammingLanguage
@@ -627,11 +627,31 @@ class StudentProgressSerializer(serializers.ModelSerializer):
             'last_attempt_at', 'created_at',
         ]
 
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        if self.instance is not None:
+            # Only needed to create a row; see validate.
+            self.fields['exercise_id'].required = False
+
+    def update(self, instance: StudentProgress, validated_data: dict[str, Any]) -> StudentProgress:
+        # Write only what the learner sent. A plain save() would write every
+        # column from this copy, undoing an attempt the submit endpoint
+        # recorded meanwhile, and would move `last_attempt_at` (auto_now).
+        for name, value in validated_data.items():
+            setattr(instance, name, value)
+        if validated_data:
+            instance.save(update_fields=list(validated_data))
+        return instance
+
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         if self.instance is not None:
             # A row stays with its exercise; moving it would carry the
             # recorded score and completion to another one.
-            attrs.pop('exercise_id', None)
+            sent = attrs.pop('exercise_id', None)
+            if sent is not None and sent != self.instance.exercise_id:
+                raise serializers.ValidationError(
+                    {'exercise_id': 'A progress record cannot be moved to another exercise.'}
+                )
             return attrs
         exercise_id = attrs.get('exercise_id')
         if not Exercise.objects.filter(pk=exercise_id, is_published=True).exists():
@@ -655,8 +675,8 @@ class ExerciseHintSerializer(serializers.ModelSerializer):
     A hint, with its text only once the learner has unlocked it.
 
     A hint unlocks after `unlock_after_attempts` failed submissions to its
-    exercise. The count comes from the learner's `Submission` rows, which
-    only the submit endpoint creates.
+    exercise, or once the learner has passed it. Both come from the
+    learner's `Submission` rows, which only the submit endpoint creates.
     """
     content = serializers.SerializerMethodField()
     is_unlocked = serializers.SerializerMethodField()
@@ -670,23 +690,27 @@ class ExerciseHintSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
-    def _failed_attempts(self, exercise_id: int) -> int:
-        """The learner's failed submissions to one exercise; one query per request."""
-        counts = self.context.get('_failed_attempts')
+    def _attempts(self, exercise_id: int) -> tuple[int, int]:
+        """The learner's (failed, passed) submissions to one exercise; one query per request."""
+        counts = self.context.get('_hint_attempts')
         if counts is None:
             request = self.context.get('request')
             counts = {}
             if request and request.user.is_authenticated:
-                counts = dict(
+                rows = (
                     Submission.objects
-                    .filter(user=request.user, status__in=FAILED_SUBMISSION_STATUSES)
+                    .filter(user=request.user)
                     .order_by()
                     .values('exercise_id')
-                    .annotate(failed=Count('id'))
-                    .values_list('exercise_id', 'failed')
+                    .annotate(
+                        failed=Count('id', filter=Q(status__in=FAILED_SUBMISSION_STATUSES)),
+                        passed=Count('id', filter=Q(status='passed')),
+                    )
+                    .values_list('exercise_id', 'failed', 'passed')
                 )
-            self.context['_failed_attempts'] = counts
-        return counts.get(exercise_id, 0)
+                counts = {exercise: (failed, passed) for exercise, failed, passed in rows}
+            self.context['_hint_attempts'] = counts
+        return counts.get(exercise_id, (0, 0))
 
     def get_is_unlocked(self, obj: ExerciseHint) -> bool:
         request = self.context.get('request')
@@ -694,7 +718,8 @@ class ExerciseHintSerializer(serializers.ModelSerializer):
             return False
         if request.user.is_staff:
             return True
-        return self._failed_attempts(obj.exercise_id) >= obj.unlock_after_attempts
+        failed, passed = self._attempts(obj.exercise_id)
+        return passed > 0 or failed >= obj.unlock_after_attempts
 
     def get_content(self, obj: ExerciseHint) -> str | None:
         return obj.content if self.get_is_unlocked(obj) else None
