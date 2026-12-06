@@ -143,7 +143,7 @@ const WagtailExercisePage = () => {
             exerciseData={exercise}
             onSubmit={handleExerciseSubmit}
             onValidate={handleValidation}
-            className={fullscreen ? 'h-screen' : 'min-h-[500px]'}
+            className={fullscreen ? 'h-dvh' : 'min-h-[500px]'}
           />
         )
         break
@@ -209,7 +209,7 @@ const WagtailExercisePage = () => {
     }
 
     return fullscreen ? (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900">{body}</div>
+      <div className="min-h-dvh bg-slate-50 dark:bg-slate-900">{body}</div>
     ) : (
       <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg overflow-hidden">{body}</div>
     )
@@ -218,7 +218,7 @@ const WagtailExercisePage = () => {
   // Loading state
   if (loading) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
+      <div className="min-h-dvh bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
         <div className="container mx-auto px-4 py-8">
           <div className="flex items-center justify-center h-96">
             <div className="flex flex-col items-center space-y-4">
@@ -234,7 +234,7 @@ const WagtailExercisePage = () => {
   // Error state
   if (error || !exercise) {
     return (
-      <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
+      <div className="min-h-dvh bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
         <div className="container mx-auto px-4 py-8">
           <div className="max-w-2xl mx-auto text-center">
             <XCircle className="mx-auto h-16 w-16 text-red-500 mb-4" />
@@ -269,7 +269,7 @@ const WagtailExercisePage = () => {
 
   // Standard layout with consistent design
   return (
-    <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
+    <div className="min-h-dvh bg-linear-to-br from-blue-50 via-white to-purple-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
       <div className="container mx-auto px-4 py-8">
         {/* Confetti Celebration */}
         {showCelebration && <ConfettiCelebration />}

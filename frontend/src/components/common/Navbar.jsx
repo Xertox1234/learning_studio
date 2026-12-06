@@ -92,7 +92,7 @@ export default function Navbar() {
                       : 'text-default hover:bg-wash'
                   )}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="hidden h-4 w-4 2xl:inline-block" />
                   <span>{item.name}</span>
                 </Link>
               )
@@ -102,7 +102,7 @@ export default function Navbar() {
           {/* Right side */}
           <div className="flex items-center space-x-4">
             {/* Theme picker (desktop; the phone gets it in the menu below) */}
-            <div className="hidden xl:block">
+            <div className="hidden shrink-0 xl:block">
               <ThemePicker signedIn={Boolean(user)} compact />
             </div>
 

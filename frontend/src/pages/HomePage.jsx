@@ -32,7 +32,7 @@ export default function HomePage() {
     })
   }
   return (
-    <div className="min-h-screen">
+    <div>
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-linear-to-br from-wash-strong via-wash to-canvas py-20 lg:py-32">
         <div className="container-custom">
