@@ -25,8 +25,8 @@ def react_app_view(request, path=''):
 
 
 def built_react_app() -> HttpResponse:
-    """The built React app from static/react/, with asset paths made static URLs."""
-    react_html_path = os.path.join(settings.BASE_DIR, 'static', 'react', 'index.html')
+    """The built React app from settings.REACT_BUILD_DIR, with asset paths made static URLs."""
+    react_html_path = os.path.join(settings.REACT_BUILD_DIR, 'index.html')
 
     if os.path.exists(react_html_path):
         with open(react_html_path, 'r', encoding='utf-8') as f:

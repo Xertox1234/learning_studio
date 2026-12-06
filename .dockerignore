@@ -1,0 +1,41 @@
+# Kept out of the Docker build context, so `COPY . /app/` cannot put them in
+# an image.
+
+# Secrets: pass these to the container at run time instead.
+.env
+.env.*
+!.env.example
+
+# Version control and tooling
+.git
+.github
+.claude
+.worktrees
+.vscode
+.idea
+
+# Dependencies: each image installs its own
+.venv
+venv
+**/node_modules
+**/__pycache__
+*.pyc
+
+# Built or generated here, rebuilt in the image. static/react in particular:
+# the image builds the React app itself, so a stale local build never ships.
+static/react
+staticfiles
+
+# Local data and logs
+*.sqlite3
+media
+logs
+*.log
+
+# Test output
+test-results
+playwright-report
+.playwright-mcp
+mypy_api_output.txt
+
+.DS_Store

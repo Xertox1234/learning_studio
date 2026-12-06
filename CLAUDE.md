@@ -14,7 +14,7 @@ Size the process to the task. A typo, a doc edit or a config change needs no pla
 
 Review: before calling a change to application code done, run one review pass on the diff with the built-in `/code-review`, fix the findings that are real, and re-run the tests they touch. That is one pass, not a loop; review the fixes again only if they were large. Docs, comments, config and this file need no review. A change to authentication, permissions, code execution or HTML sanitising gets the pass however small it is.
 
-CI runs on pull requests to `main` and on pushes to it (`.github/workflows/backend-ci.yml` and `frontend-ci.yml`): Django system checks, the missing-migration check and the backend tests on PostgreSQL; and for `frontend/`, the type-check, ESLint, Vitest and a production build. Run the same checks locally for the code you touch, and report what you ran. Two things CI does not cover: `mypy`, which is not clean yet, and Python lint (`.pre-commit-config.yaml` exists but its hooks are not installed and have never been run over the tree).
+CI runs on pull requests to `main` and on pushes to it (`.github/workflows/backend-ci.yml` and `frontend-ci.yml`): Django system checks, the missing-migration check and the backend tests on PostgreSQL; for `frontend/`, the type-check, ESLint, Vitest and a production build; and a build of both Docker images (`docker-image.yml`), which checks that the React app ends up inside. Run the same checks locally for the code you touch, and report what you ran. Two things CI does not cover: `mypy`, which is not clean yet, and Python lint (`.pre-commit-config.yaml` exists but its hooks are not installed and have never been run over the tree).
 
 `manage.py check` and `manage.py test` fail with `security.E002` unless the Docker daemon is running. The tests mock the code executor, so start Docker rather than setting `CODE_EXECUTION_REQUIRE_DOCKER=False`, which makes two tests fail.
 
@@ -37,6 +37,7 @@ createdb learning_studio
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py create_wagtail_site       # home and blog pages
 .venv/bin/python manage.py seed_default_forum        # forum index page and three starter boards; safe to rerun
+(cd frontend && npm ci && npm run build)             # the React app Django serves; see "The React build" below
 
 # Frontend
 cd frontend
@@ -54,6 +55,7 @@ A fresh database has no users. Create one with `manage.py createsuperuser`; the 
 - **Settings module.** `manage.py` defaults to `learning_community.settings`, a package whose `__init__.py` defines nothing, so a command run without `DJANGO_SETTINGS_MODULE=learning_community.settings.development` does not get the development settings. The other command lines above leave the prefix out only to stay readable.
 - **PostgreSQL only.** SQLite is refused at startup by the check `forum_host.E001`. Development uses a database named `learning_studio` on the local socket as your OS user; override with `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`.
 - **Environment.** `SECRET_KEY` is required and lives in `.env`, which is never committed; settings refuse to start without it or with the placeholder value. `OPENAI_API_KEY` is optional. `NUM_PROXIES` is the number of reverse proxies in front of the app (0 in development, 1 in production), because rate limits read the client address through them.
+- **The React build is not in git.** `npm run build` writes it to `static/react/` (`settings.REACT_BUILD_DIR`), and `Dockerfile` and `Dockerfile.prod` each build their own copy. Django serves that build at `/login/`, `/register/` and `/forum/` even with `DEBUG` on, so without it those pages answer 503 or fall back to the bare Wagtail forum page; rebuild after pulling frontend changes if you browse through port 8000. Backend tests do not need it: they use a stand-in (`BuiltAppTestCase` in `apps/frontend/tests.py`).
 - **Two frontends.** New UI goes in `frontend/src/`, written as `.ts` or `.tsx`. The root `package.json` and `webpack.config.js` build older bundles into `static/js/dist` for Django templates; change those only to maintain them.
 - **Pinned tool choices.** Tailwind 4 runs through `@tailwindcss/vite`, so there is no PostCSS config to add. ESLint uses the flat config in `frontend/eslint.config.js`. TypeScript stays on 6 until typescript-eslint supports 7.
 - **Code execution needs Docker and has no fallback.** Do not add a non-Docker path.
