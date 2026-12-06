@@ -180,6 +180,54 @@ describe('tokens.css', () => {
     })
   })
 
+  // The lesson card (Task 8): text on the shelf band (band-tint over canvas),
+  // code on a wrong line (line-wrong over code), pieces on chips, and the
+  // gap outlines against the code panel.
+  describe.each(THEME_NAMES)('lesson card, %s', (theme) => {
+    const on = (fg: string, bg: RGBA) => ratio(over(parse(TOKENS[theme][fg]), bg), bg)
+    const band = () => solid(theme, 'band-tint')
+    const wrongLine = () => solid(theme, 'line-wrong', solid(theme, 'code'))
+
+    it.each(['text', 'text-strong', 'muted', 'warn', 'ok', 'accent'])('%s on the band is at least 4.5:1', (role) => {
+      expect(on(role, band())).toBeGreaterThanOrEqual(4.5)
+    })
+
+    it('text-strong on the hint and undo pills (wash over the band) is at least 4.5:1', () => {
+      expect(on('text-strong', solid(theme, 'wash', band()))).toBeGreaterThanOrEqual(4.5)
+    })
+
+    it.each([
+      'code-plain',
+      'warn',
+      'syntax-keyword',
+      'syntax-string',
+      'syntax-function',
+      'syntax-number',
+    ])('%s on a wrong line is at least 4.5:1', (role) => {
+      expect(on(role, wrongLine())).toBeGreaterThanOrEqual(4.5)
+    })
+
+    it('code on a chip in the code, and a piece in the bank, are at least 4.5:1', () => {
+      expect(on('code-plain', solid(theme, 'chip', solid(theme, 'code')))).toBeGreaterThanOrEqual(4.5)
+      expect(on('text-strong', solid(theme, 'chip'))).toBeGreaterThanOrEqual(4.5)
+      expect(on('muted', solid(theme, 'chip'))).toBeGreaterThanOrEqual(4.5)
+    })
+
+    it.each([
+      ['accent', 'code'],
+      ['edge-strong', 'code'],
+      ['chip-edge', 'code'],
+      ['focus', 'line-wrong'],
+    ])('the %s outline is at least 3:1 on %s', (role, surface) => {
+      const bg = surface === 'line-wrong' ? wrongLine() : solid(theme, surface)
+      expect(on(role, bg)).toBeGreaterThanOrEqual(3)
+    })
+
+    it('a warn gap outline on a wrong line is at least 3:1', () => {
+      expect(on('warn', wrongLine())).toBeGreaterThanOrEqual(3)
+    })
+  })
+
   it('never tints a surface rose in the dark themes (danger-wash is the neutral wash-strong)', () => {
     for (const theme of ['graphite', 'midnight'] as const) {
       expect(TOKENS[theme]['danger-wash']).toBe(TOKENS[theme]['wash-strong'])

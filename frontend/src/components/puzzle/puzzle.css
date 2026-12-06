@@ -1,6 +1,35 @@
-/* Puzzle module. Colours come from the site's tokens in styles/index.css.
-   The variables live on .pz-vars, which the puzzle card and the step player
-   both carry, so the module works on its own or inside a page. */
+/* Puzzle module: the code instrument, its blanks and the piece bank.
+
+   The look comes from the approved boards (cook r13: Blue on desktop; Phone,
+   PhoneArmed and PhoneUndo at 600px or less). Every colour is a role token
+   from styles/tokens.css. The --pz-* variables live on .pz-vars, which the
+   puzzle card and the step player both carry, so the module works on its own
+   (exercise pages) or inside a lesson.
+
+   Board class          -> here
+   .lesson (container)  -> .pz-puzzle (and .sp-player, step-player.css)
+   code panel <div>     -> .pz-panel
+   .fbar                -> .pz-panel-bar (.pz-file for the file name)
+   .restart             -> .pz-startover
+   .code-body           -> .pz-code (CodeMirror: .cm-content, .cm-line)
+   .ln                  -> .cm-lineNumbers .cm-gutterElement
+   .cl with --warn-bg   -> .cm-line.pz-line-wrong + .cm-gutterElement.pz-gutter-wrong
+   .slot.filled         -> .pz-chip (inside .pz-slot)
+   .filled .okm / .rmm  -> .pz-okm / .pz-rmm
+   .filled.armed        -> .pz-chip.pz-armed
+   .gap-empty           -> .pz-hole (warn outline only in a .pz-incorrect slot)
+   .fresh               -> .pz-fresh .pz-hole
+   .idx input           -> .pz-field
+   .out / .out-h        -> .pz-out / .pz-out-h (.out-long/.out-short -> .pz-out-long/.pz-out-short)
+   Pieces wrapper       -> .pz-bank-wrap; #bank-label -> .pz-bank-label
+   .bank-row            -> grid row 1 of .pz-bank-wrap (label left, touch hint right)
+   .bank / button       -> .pz-bank / .pz-token
+   .placed              -> .pz-token-used
+   .key / .tried        -> .pz-key / .pz-tried
+   .keys                -> .pz-keys
+   .touch-hint          -> .pz-touch-hint
+   Hint pill            -> .pz-hint
+   .undo-timer          -> .pz-undo-timer (inside .sp-undo, styled in step-player.css) */
 
 .pz-vars {
   --pz-bg: var(--t-canvas);
@@ -18,16 +47,10 @@
   --pz-code-bg: var(--t-code);
   --pz-field-bg: var(--t-wash-strong);
   --pz-faint: var(--t-edge-strong);
-  --pz-line: 1.7;
+  /* A length, not a ratio: a blank inside a line must not change its height. */
+  --pz-line: 32px;
   --pz-code-size: 15px;
   --pz-mono: var(--font-mono);
-}
-
-/* iOS zooms into inputs whose font is below 16px. */
-@media (max-width: 640px) {
-  .pz-vars {
-    --pz-code-size: 16px;
-  }
 }
 
 .pz-inline-code {
@@ -38,7 +61,25 @@
   background: var(--pz-muted);
 }
 
-/* Code panel -------------------------------------------------------------- */
+/* Card root ---------------------------------------------------------------- */
+
+.pz-puzzle {
+  container: lesson / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+/* Focusable from script only (tabIndex -1): no ring unless the keyboard put it there. */
+.pz-puzzle:focus {
+  outline: none;
+}
+.pz-puzzle:focus-visible {
+  outline: 2px solid var(--t-focus);
+  outline-offset: 4px;
+  border-radius: 16px;
+}
+
+/* Code panel ---------------------------------------------------------------- */
 
 .pz-workspace {
   display: grid;
@@ -51,140 +92,244 @@
 }
 
 .pz-panel {
-  border: 1px solid var(--pz-border);
-  border-radius: 12px;
+  margin-top: 6px;
+  border-radius: 16px;
   background: var(--pz-code-bg);
+  box-shadow:
+    inset 0 1px 0 var(--t-rim),
+    inset 0 0 0 1px var(--t-edge);
   overflow: hidden;
   min-width: 0;
 }
 .pz-panel-bar {
   display: flex;
   align-items: center;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--pz-border);
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 28px;
+  border-bottom: 1px solid var(--t-edge);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--t-muted);
 }
 .pz-file {
   font-family: var(--pz-mono);
-  font-size: 0.8rem;
-  color: var(--pz-muted-fg);
 }
-.pz-panel-tools {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-  padding: 6px 8px;
-  border-top: 1px solid var(--pz-border);
-}
-.pz-tool {
+
+.pz-startover {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 8px;
+  height: 20px;
+  padding: 0;
   border: 0;
-  background: transparent;
-  color: var(--pz-muted-fg);
-  font-size: 0.875rem;
+  background: none;
+  color: var(--t-muted);
+  font: inherit;
   cursor: pointer;
 }
-.pz-tool:hover:not(:disabled) {
-  background: var(--pz-muted);
-  color: var(--pz-fg);
+/* 44px hit area around the 20px text button. */
+.pz-startover::after {
+  content: '';
+  position: absolute;
+  inset: -12px -8px;
 }
-.pz-tool:disabled {
-  opacity: 0.4;
+.pz-startover svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.pz-startover:hover:not(:disabled) {
+  color: var(--t-text-strong);
+}
+.pz-startover:disabled {
+  opacity: 0.5;
   cursor: default;
 }
-.pz-tool svg {
-  width: 16px;
-  height: 16px;
+.pz-startover:focus {
+  outline: none;
 }
+.pz-startover:focus-visible {
+  outline: 2px solid var(--t-focus);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+/* Code body. CodeMirror's own theme (PuzzleCode.tsx) sets padding and the
+   gutter colour on two-class selectors; these use four so they win whatever
+   order the styles load in. */
 
 .pz-code {
   font-family: var(--pz-mono);
   font-size: var(--pz-code-size);
+  color: var(--t-code-plain);
+}
+.pz-panel .pz-code .cm-editor .cm-content {
+  padding: 16px 0 18px;
+}
+.pz-panel .pz-code .cm-editor .cm-line {
+  padding: 0 28px 0 0;
+}
+.pz-panel .pz-code .cm-editor .cm-gutters {
+  /* CodeMirror keeps the gutter sticky; opaque, so code scrolling sideways passes under it. */
+  background: var(--t-code);
+  color: var(--t-line-number);
+}
+.pz-panel .pz-code .cm-lineNumbers .cm-gutterElement {
+  box-sizing: border-box;
+  min-width: 56px;
+  padding: 0 20px 0 0;
+  text-align: right;
 }
 
-/* Fields inside the code. They share the code's font and line height and add
-   no vertical padding, so a line with a field is as tall as one without. */
-
-.pz-field,
-.pz-slot {
-  font: inherit;
-  line-height: inherit;
-  vertical-align: baseline;
+/* A line holding a blank the last check found wrong. */
+.pz-panel .pz-code .cm-editor .cm-line.pz-line-wrong {
+  background: var(--t-line-wrong);
 }
+.pz-panel .pz-code .cm-lineNumbers .cm-gutterElement.pz-gutter-wrong {
+  background: var(--t-line-wrong);
+  color: var(--t-warn);
+}
+
+/* Fields inside the code. Each has a fixed height inside the fixed line
+   height, so a line with a field is exactly as tall as one without. */
 
 .pz-field {
+  /* Above a chip's hit area reaching in from the next line. */
+  position: relative;
+  z-index: 1;
   box-sizing: content-box;
-  padding: 0 2px;
-  margin: 0 1px;
+  height: 26px;
+  margin: 0 2px;
+  padding: 0 4px;
+  vertical-align: 1px;
   border: 0;
-  border-radius: 3px 3px 0 0;
-  /* The underline is a shadow, not a border, so it adds no height to the line. */
-  box-shadow: inset 0 -2px 0 var(--pz-underline, var(--pz-primary));
-  background: var(--pz-field-bg);
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--t-edge-strong);
   color: inherit;
-  caret-color: var(--pz-primary);
+  font: inherit;
+  line-height: 26px;
+  text-align: center;
+  caret-color: var(--t-accent);
   outline: none;
 }
 .pz-field:focus-visible {
-  outline: 2px solid var(--pz-ring);
-  outline-offset: 1px;
+  outline: 2px solid var(--t-focus);
+  outline-offset: 3px;
+}
+.pz-field.pz-correct {
+  box-shadow: inset 0 0 0 1.5px var(--t-ok);
+}
+.pz-field.pz-incorrect {
+  box-shadow: inset 0 0 0 1.5px var(--t-warn);
 }
 
 .pz-slot {
   display: inline;
-  margin: 0 1px;
+  margin: 0;
+  font: inherit;
+  border-radius: 7px;
 }
+.pz-slot:focus {
+  outline: none;
+}
+.pz-slot:focus-visible {
+  outline: 2px solid var(--t-focus);
+  outline-offset: 2px;
+}
+
+/* An empty gap: an outlined box, accent while it waits for a piece. */
 .pz-hole {
   display: inline-block;
-  width: 3ch;
-  height: 1.15em;
-  vertical-align: -0.2em;
+  width: 7ch;
+  height: 26px;
   margin: 0 1px;
-  border: 1.5px dashed var(--pz-faint);
-  border-radius: 4px;
+  vertical-align: -7px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1.5px var(--t-accent);
 }
+/* The gap a wrong piece came back from. */
+.pz-slot.pz-incorrect .pz-hole {
+  box-shadow: inset 0 0 0 1.5px var(--t-warn);
+}
+/* Just started over: quieter until the next placement, typing or check. */
+.pz-fresh .pz-hole {
+  box-shadow: inset 0 0 0 1.5px var(--t-edge-strong);
+}
+
+/* A placed piece. */
 .pz-chip {
-  font: inherit;
-  line-height: inherit;
-  white-space: pre;
-  padding: 0 2px;
-  margin: 0;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  margin: 0 1px;
+  padding: 0 8px;
+  vertical-align: 1px;
   border: 0;
-  border-radius: 3px 3px 0 0;
-  box-shadow: inset 0 -2px 0 var(--pz-underline, var(--pz-primary));
-  background: var(--pz-field-bg);
+  border-radius: 7px;
+  background: var(--t-chip);
+  box-shadow:
+    inset 0 1px 0 var(--t-rim),
+    inset 0 0 0 1px var(--t-chip-edge);
   color: inherit;
+  font: inherit;
+  line-height: 26px;
+  white-space: pre;
   cursor: pointer;
 }
-.pz-chip:hover {
-  text-decoration: line-through;
-  text-decoration-color: var(--pz-muted-fg);
+/* 44px tall hit area; it reaches into the neighbouring lines' leading. */
+.pz-chip::after {
+  content: '';
+  position: absolute;
+  inset: -9px -4px;
+}
+.pz-chip svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.pz-rmm {
+  color: var(--t-muted);
+}
+.pz-okm {
+  color: var(--t-ok);
+}
+.pz-chip:hover .pz-rmm,
+.pz-chip:focus-visible .pz-rmm,
+.pz-chip.pz-armed .pz-rmm {
+  color: var(--t-text-strong);
+}
+.pz-chip:focus {
+  outline: none;
 }
 .pz-chip:focus-visible {
-  outline: 2px solid var(--pz-ring);
-  outline-offset: 1px;
+  outline: 2px solid var(--t-focus);
+  outline-offset: 3px;
+}
+.pz-chip:disabled {
+  cursor: default;
+}
+/* Touch: the first tap arms the chip, the second takes it out. */
+.pz-chip.pz-armed {
+  box-shadow:
+    inset 0 1px 0 var(--t-rim),
+    inset 0 0 0 1.5px var(--t-focus);
+}
+.pz-slot.pz-incorrect .pz-chip {
+  box-shadow:
+    inset 0 1px 0 var(--t-rim),
+    inset 0 0 0 1.5px var(--t-warn);
 }
 
 /* The gap a hint points at; cleared by the next change. */
 .pz-field.pz-hinted,
 .pz-slot.pz-hinted {
-  outline: 2px solid var(--pz-ring);
+  outline: 2px solid var(--t-focus);
   outline-offset: 2px;
-}
-
-.pz-field.pz-correct,
-.pz-slot.pz-correct .pz-chip {
-  --pz-underline: var(--pz-ok);
-  background: var(--pz-ok-bg);
-}
-.pz-field.pz-incorrect,
-.pz-slot.pz-incorrect .pz-chip {
-  --pz-underline: var(--pz-bad);
-  background: var(--pz-bad-bg);
 }
 
 .pz-locked .pz-field,
@@ -192,45 +337,170 @@
   pointer-events: none;
 }
 
-/* Token bank -------------------------------------------------------------- */
+/* Expected output ------------------------------------------------------------ */
 
+.pz-out {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 28px 14px;
+  border-top: 1px solid var(--t-edge);
+  font-size: 13px;
+  line-height: 20px;
+}
+.pz-out-h {
+  flex: none;
+  color: var(--t-muted);
+}
+.pz-out-short {
+  display: none;
+}
+.pz-out pre {
+  margin: 0;
+  font: 400 14px/22px var(--pz-mono);
+  color: var(--t-text-strong);
+  /* Never wraps (the blank-editor phone rule): it scrolls sideways like the code. */
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* Token bank --------------------------------------------------------------- */
+
+/* A grid, so the touch hint shares the "Pieces" row (PhoneArmed's .bank-row). */
+.pz-bank-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px 12px;
+  margin-top: 4px;
+}
+.pz-bank-label {
+  grid-row: 1;
+  grid-column: 1;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--t-muted);
+}
+.pz-touch-hint {
+  grid-row: 1;
+  grid-column: 2;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: right;
+  color: var(--t-text-strong);
+}
+.pz-touch-hint code {
+  font-family: var(--pz-mono);
+  font-size: 13px;
+}
 .pz-bank {
+  grid-row: 2;
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 20px;
 }
+.pz-keys {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--t-muted);
+}
+
 .pz-token {
-  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 44px;
-  padding: 0 14px;
-  font-family: var(--pz-mono);
-  font-size: var(--pz-code-size);
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--t-chip);
+  box-shadow:
+    inset 0 1px 0 var(--t-rim),
+    inset 0 0 0 1px var(--t-chip-edge);
+  color: var(--t-text-strong);
+  font: 500 15px/20px var(--pz-mono);
   white-space: pre;
-  border: 1.5px solid var(--pz-control-edge);
-  border-bottom-width: 3px;
-  border-radius: 10px;
-  background: var(--pz-bg);
-  color: inherit;
   cursor: pointer;
-  transition: transform 80ms ease, opacity 120ms ease;
+  transition: transform 80ms ease;
 }
-.pz-token:hover:not(.pz-token-used) {
-  background: var(--t-wash-strong);
-  border-color: var(--pz-faint);
+@media (hover: hover) {
+  .pz-token:hover:not([aria-disabled='true']) {
+    background: var(--t-wash-strong);
+  }
 }
-.pz-token:active:not(.pz-token-used) {
-  transform: translateY(2px);
-  border-bottom-width: 1.5px;
+.pz-token:active:not([aria-disabled='true']) {
+  transform: translateY(1px);
+}
+.pz-token:focus {
+  outline: none;
 }
 .pz-token:focus-visible {
-  outline: 2px solid var(--pz-ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--t-focus);
+  outline-offset: 3px;
 }
+/* A placed piece keeps its place as a dashed outline. */
 .pz-token-used {
-  opacity: 0.3;
-  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+  color: var(--t-muted);
+  outline: 1px dashed var(--t-edge-strong);
+  outline-offset: -1px;
   cursor: default;
+}
+/* A piece the last check sent back: dimmed, with a small "tried" tag. */
+.pz-token:has(.pz-tried) {
+  color: var(--t-muted);
+  box-shadow: inset 0 0 0 1px var(--t-edge);
+}
+.pz-tried {
+  margin-left: 8px;
+  font: 500 12px/1 var(--font-sans);
+  color: var(--t-muted);
+}
+/* Number key badge. */
+.pz-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--t-edge-strong);
+  font: 500 11px/1 var(--font-sans);
+  color: var(--t-text);
+}
+/* While a typed gap has focus the number keys type, so the badges step back. */
+.pz-puzzle:has(.pz-field:focus) .pz-key {
+  visibility: hidden;
+}
+
+/* Keyboard help: no badges or legend without a keyboard. The touch hint shows
+   only where a tap arms a chip (coarse pointers), and is never hidden there:
+   it is a live region. */
+@media (hover: none), (pointer: coarse) {
+  .pz-key,
+  .pz-keys {
+    display: none;
+  }
+}
+.pz-touch-hint {
+  display: none;
+}
+@media (pointer: coarse) {
+  .pz-touch-hint {
+    display: block;
+  }
+  /* iOS zooms into inputs under 16px, also on a landscape phone wider than 600px. */
+  .pz-field {
+    font-size: 16px;
+  }
 }
 
 /* Preview */
@@ -245,43 +515,146 @@
   background: Canvas;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pz-token:active:not(.pz-token-used) {
-    transform: none;
-  }
-}
-
 /* Hint: a quiet pill beside Check. Free, so it never looks like a warning. */
 .pz-hint {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--pz-border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--pz-fg);
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 600;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--t-wash);
+  box-shadow: inset 0 0 0 1px var(--t-ring);
+  color: var(--t-text-strong);
+  font: 500 15px/20px var(--font-sans);
   white-space: nowrap;
   cursor: pointer;
 }
-.pz-hint:hover {
-  background: var(--pz-muted);
+@media (hover: hover) {
+  .pz-hint:hover {
+    background: var(--t-wash-strong);
+  }
+}
+.pz-hint:focus {
+  outline: none;
 }
 .pz-hint:focus-visible {
-  outline: 2px solid var(--pz-ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--t-focus);
+  outline-offset: 3px;
 }
 .pz-hint-kbd {
   font-family: var(--pz-mono);
   font-size: 0.7rem;
-  color: var(--pz-muted-fg);
+  color: var(--t-muted);
 }
-@media (max-width: 640px), (pointer: coarse) {
+@media (hover: none), (pointer: coarse) {
   .pz-hint-kbd {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pz-token:active:not([aria-disabled='true']) {
+    transform: none;
+  }
+}
+
+/* Phone (the card 600px wide or less) ---------------------------------------- */
+
+@container lesson (max-width: 600px) {
+  .pz-panel {
+    margin-top: 0;
+  }
+  .pz-panel-bar {
+    padding: 8px 16px;
+    font-size: 12px;
+    line-height: 18px;
+  }
+  .pz-code {
+    --pz-line: 28px;
+    --pz-code-size: 13px;
+  }
+  .pz-panel .pz-code .cm-editor .cm-content {
+    padding: 8px 0 10px;
+  }
+  .pz-panel .pz-code .cm-editor .cm-line {
+    padding-right: 14px;
+  }
+  .pz-panel .pz-code .cm-lineNumbers .cm-gutterElement {
+    min-width: 36px;
+    padding-right: 12px;
+  }
+  /* 22px boxes in a 28px line; blank inputs stay at 16px so iOS doesn't zoom. */
+  .pz-field {
+    height: 22px;
+    line-height: 22px;
+    font-size: 16px;
+  }
+  .pz-chip,
+  .pz-hole {
+    height: 22px;
+    line-height: 22px;
+  }
+  .pz-hole {
+    vertical-align: -6px;
+  }
+  .pz-chip::after {
+    inset: -11px -4px;
+  }
+
+  .pz-out {
+    gap: 2px;
+    padding: 10px 16px 12px;
+    font-size: 12px;
+  }
+  .pz-out-h {
+    font-size: 12px;
+    line-height: 16px;
+  }
+  /* The long label stays for screen readers; the short one is aria-hidden. */
+  .pz-out-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .pz-out-short {
+    display: inline;
+  }
+  .pz-out pre {
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--t-head);
+    /* Four lines, then it scrolls. */
+    max-height: 80px;
+    overflow: auto;
+  }
+
+  .pz-puzzle {
+    gap: 12px;
+  }
+  .pz-bank-wrap {
+    gap: 8px 12px;
+    margin-top: 0;
+  }
+  .pz-bank {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pz-token {
+    padding: 0 10px;
+    font-size: 14px;
+    /* A long piece wraps inside its chip rather than being cut off. */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .pz-key,
+  .pz-keys {
     display: none;
   }
 }
