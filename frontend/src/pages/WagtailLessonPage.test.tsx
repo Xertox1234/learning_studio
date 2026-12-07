@@ -26,11 +26,21 @@ const POINTS = { earned: 6, possible: 10 }
 const POSITION_URL = `${LESSON_URL}position/`
 const NO_POSITION = { card_index: null, card_key: null }
 
-const show = async ({ completed = false, content = lesson.content, position = NO_POSITION as unknown } = {}) => {
+const show = async ({
+  completed = false,
+  content = lesson.content as unknown[],
+  position = NO_POSITION as unknown,
+  cardPoints = {} as Record<string, number>,
+} = {}) => {
   vi.mocked(api.get).mockImplementation(async (url: string) => {
     if (url === LESSON_URL) return ok({ ...lesson, content })
     if (url === POSITION_URL) return ok(position)
-    return ok({ completed, completed_at: completed ? '2026-12-05T10:00:00Z' : null, points: completed ? POINTS : null })
+    return ok({
+      completed,
+      completed_at: completed ? '2026-12-05T10:00:00Z' : null,
+      points: completed ? POINTS : null,
+      card_points: cardPoints,
+    })
   })
   vi.mocked(api.post).mockResolvedValue(ok({ completed: true, points: POINTS }))
   vi.mocked(api.put).mockResolvedValue(ok(null))
@@ -93,6 +103,18 @@ describe('WagtailLessonPage', () => {
   it('shows a lesson the learner finished before as completed', async () => {
     await show({ completed: true })
     expect(await screen.findByText('Completed, 6 of 10 points')).toBeTruthy()
+  })
+
+  it('tells the tutor chat what a card is worth after an earlier visit', async () => {
+    const quiz = {
+      type: 'quiz',
+      id: 'quiz-1',
+      value: { question: 'Which keyword?', options: ['for', 'def'], correct_answer: 0, explanation: '' },
+    }
+    await show({ content: [quiz], cardPoints: { 'quiz-1': 6 } })
+    fireEvent.click(screen.getByRole('button', { name: /start/i }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask the tutor' }))
+    expect(await screen.findByText('This card is now worth 6 of 10 points.')).toBeTruthy()
   })
 
   it('reads and records no progress for a visitor', async () => {

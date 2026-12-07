@@ -21,8 +21,13 @@ interface Props {
   pageId?: number
   /** Fill the screen: the bars span its width and the card sits in the middle. */
   fullScreen?: boolean
-  /** The learner's points for this lesson are already fixed, so tutor help costs nothing. */
-  pointsSettled?: boolean
+  /**
+   * The learner's points for this lesson are already fixed, so tutor help costs
+   * nothing. null while that is not known yet.
+   */
+  pointsSettled?: boolean | null
+  /** What tutor help has left each card worth, by block id, as the server last said. */
+  cardPoints?: Record<string, number>
   /** A first card before the lesson's own, e.g. its title and objectives. */
   opening?: ReactNode
   /** Shown on the completion screen, above its button, e.g. a link to the next lesson. */
@@ -104,6 +109,7 @@ export default function StepPlayer({
   pageId,
   fullScreen = false,
   pointsSettled = false,
+  cardPoints,
   opening,
   closing,
   courseTitle,
@@ -215,11 +221,16 @@ export default function StepPlayer({
 
   // The card the tutor is asked about: its block id, as the server knows it.
   const cardBlock = !card ? undefined : card.kind === 'reading' ? card.blocks[0] : card.kind === 'broken' ? undefined : card.block
-  const scored = card?.kind === 'quiz' || card?.kind === 'puzzle'
+  // The server scores a quiz or puzzle only by its block id (lesson_points.scoring_keys).
+  const scored = (card?.kind === 'quiz' || card?.kind === 'puzzle') && Boolean(cardBlock?.id)
   const chat =
     pageId === undefined
       ? undefined
-      : { pageId, cardKey: cardBlock?.id ?? '', costsPoints: scored && !pointsSettled }
+      : {
+          pageId,
+          cardKey: cardBlock?.id ?? '',
+          costsPoints: !scored ? false : pointsSettled === null ? null : !pointsSettled,
+        }
 
   return (
     <div className={playerClass}>
@@ -256,7 +267,9 @@ export default function StepPlayer({
         </p>
       </header>
       <div className="sp-stage" ref={stage} tabIndex={-1} role="group" aria-label="Lesson card">
-        <StepTutorProvider chat={chat}>{body}</StepTutorProvider>
+        <StepTutorProvider chat={chat} knownWorth={cardPoints}>
+          {body}
+        </StepTutorProvider>
       </div>
     </div>
   )

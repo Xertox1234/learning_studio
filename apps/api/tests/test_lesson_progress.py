@@ -103,7 +103,8 @@ class LessonProgressTests(LessonFixtures):
         response = self.progress("first")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
-            response.json(), {"completed": False, "completed_at": None, "points": None}
+            response.json(),
+            {"completed": False, "completed_at": None, "points": None, "card_points": {}},
         )
 
     def test_finishing_a_lesson_records_it_and_enrols_the_learner(self) -> None:
