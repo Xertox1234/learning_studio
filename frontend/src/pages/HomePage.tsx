@@ -309,7 +309,7 @@ export default function HomePage() {
               </div>
               <p>Not a language, a skill. Work with an AI the way professionals do: ask, read, test and fix.</p>
               <code className="lp-card__code">
-                {tint('# Ask for a draft.\n# Read every line.\n# Then prove it works.')}
+                {tint('# Ask: total of prices\ntotal = sum(prices)\nassert total == 12')}
               </code>
             </article>
           </div>

@@ -293,9 +293,7 @@
   left: -108px;
   bottom: -34px;
   width: 200px;
-  /* Only what is left of the pane or below it shows: the pane is see-through,
-     and the robot must read as behind it. */
-  clip-path: polygon(-60px -60px, 116px -60px, 116px calc(100% - 42px), 160% calc(100% - 42px), 160% 130%, -60px 130%);
+  /* Not clipped at the pane's edge: the part behind the pane shows softly through its frosted glass. */
 }
 
 .lp-peek .tutor-avatar {
