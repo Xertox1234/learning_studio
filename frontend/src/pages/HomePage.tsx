@@ -292,7 +292,7 @@ export default function HomePage() {
                   Browse courses
                 </Link>
               </div>
-              {!user && <p className="lp-terms">Your first three days are free. After that, keep learning with a subscription. <span className="lp-nowrap">Sign up today.</span></p>}
+              {!user && <p className="lp-terms">Your first three days are free, no card needed. After that, keep learning with a subscription. <span className="lp-nowrap">Sign up today.</span></p>}
             </div>
             <div className="lp-hero__art lp-pool" data-shot="hero-art">
               <Optional>
@@ -662,7 +662,7 @@ export default function HomePage() {
               Browse courses
             </Link>
           </div>
-          {!user && <p className="lp-terms">Your first three days are free. After that, keep learning with a subscription. <span className="lp-nowrap">Sign up today.</span></p>}
+          {!user && <p className="lp-terms">Your first three days are free, no card needed. After that, keep learning with a subscription. <span className="lp-nowrap">Sign up today.</span></p>}
         </div>
       </section>
     </div>
