@@ -404,7 +404,7 @@ BACK = {
         "yaw": 154,
         "distance": 1.5,
         "lens": 43,
-        "cam_height": 0.22,
+        "cam_height": 0.32,
         "target": (0, 0, 0.55),
         "shift": (0.02, 0.0),
     },
