@@ -121,7 +121,12 @@ class ThemeInAuthResponsesTests(TestCase):
     def test_register_carries_a_blank_theme(self) -> None:
         response = APIClient().post(
             "/api/v1/auth/register/",
-            {"username": "newbie", "email": "newbie@example.com", "password": "Str0ng-pass-123!"},
+            {
+                "username": "newbie",
+                "email": "newbie@example.com",
+                "password": "Str0ng-pass-123!",
+                "accepted_terms": True,
+            },
             format="json",
         )
         self.assertEqual(response.status_code, 200, response.data)

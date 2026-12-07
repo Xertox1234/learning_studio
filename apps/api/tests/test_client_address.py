@@ -78,7 +78,9 @@ class IpRateLimitBehindProxyTests(TestCase):
     def register_from(self, forwarded: str) -> int:
         response = APIClient().post(
             reverse("api:auth-register"),
-            {},
+            # Consent given, so the request reaches the rate limit; the view
+            # then refuses it for its missing fields.
+            {"accepted_terms": True},
             format="json",
             REMOTE_ADDR=PROXY,
             HTTP_X_FORWARDED_FOR=forwarded,

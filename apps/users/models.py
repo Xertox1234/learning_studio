@@ -96,6 +96,11 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
     accepts_mentees = models.BooleanField(default=False)
     email_notifications = models.BooleanField(default=True)
 
+    # Set at sign-up from apps.users.consent.LEGAL_POLICY_VERSION; NULL for
+    # accounts that predate the consent step.
+    policy_version_accepted = models.CharField(max_length=20, null=True, blank=True)
+    policy_accepted_at = models.DateTimeField(null=True, blank=True)
+
     # Soft delete fields
     is_deleted = models.BooleanField(
         default=False,

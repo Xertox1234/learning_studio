@@ -11,6 +11,7 @@ export default function RegisterPage() {
     first_name: '',
     last_name: ''
   })
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -28,6 +29,13 @@ export default function RegisterPage() {
     e.preventDefault()
     setLoading(true)
     setError('')
+
+    // The server refuses a sign-up without this; say so before asking it.
+    if (!acceptedTerms) {
+      setError('Please accept the Terms of Service and Privacy Policy to create an account')
+      setLoading(false)
+      return
+    }
 
     // Basic validation
     if (formData.password !== formData.password2) {
@@ -48,7 +56,8 @@ export default function RegisterPage() {
         email: formData.email,
         password: formData.password,
         first_name: formData.first_name,
-        last_name: formData.last_name
+        last_name: formData.last_name,
+        accepted_terms: acceptedTerms
       })
       
       if (result.success) {
@@ -205,6 +214,28 @@ export default function RegisterPage() {
               </div>
             </div>
 
+            <div className="flex items-start gap-3">
+              <input
+                id="accepted_terms"
+                name="accepted_terms"
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--t-accent)]"
+              />
+              <label htmlFor="accepted_terms" className="text-sm text-default">
+                I agree to the{' '}
+                <Link to="/terms" target="_blank" rel="noopener" className="text-accent underline">
+                  Terms of Service
+                </Link>{' '}
+                and the{' '}
+                <Link to="/privacy" target="_blank" rel="noopener" className="text-accent underline">
+                  Privacy Policy
+                </Link>
+                .
+              </label>
+            </div>
+
             <div>
               <button
                 type="submit"
@@ -214,17 +245,6 @@ export default function RegisterPage() {
                 {loading ? 'Creating account...' : 'Create account'}
               </button>
             </div>
-            <p className="text-center text-sm text-muted">
-              Read our{' '}
-              <Link to="/terms" className="text-accent underline">
-                Terms of Service
-              </Link>{' '}
-              and{' '}
-              <Link to="/privacy" className="text-accent underline">
-                Privacy Policy
-              </Link>
-              .
-            </p>
           </form>
         </div>
       </div>

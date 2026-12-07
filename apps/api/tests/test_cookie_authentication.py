@@ -208,6 +208,7 @@ class CookieAuthenticationTests(TestCase):
                 "password": "newpass123",
                 "first_name": "New",
                 "last_name": "User",
+                "accepted_terms": True,
             },
             format="json",
         )
@@ -426,6 +427,7 @@ class CookieAuthenticationIntegrationTests(TestCase):
                 "username": "newuser",
                 "email": "new@example.com",
                 "password": "newpass123",
+                "accepted_terms": True,
             },
             format="json",
         )  # the register view reads a JSON body
