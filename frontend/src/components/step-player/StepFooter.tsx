@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode, type Ref } from 'react'
+import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react'
 import { Check } from 'lucide-react'
 
 export type StepStatus = 'answering' | 'correct' | 'incorrect' | 'reading'
@@ -7,6 +7,11 @@ export interface Primary {
   label: string
   enabled: boolean
   run: () => void
+  /**
+   * Given, a primary that is not enabled stays focusable (`aria-disabled`, not
+   * `disabled`) and pressing it, or Mod+Enter, calls this instead of `run`.
+   */
+  blocked?: () => void
 }
 
 interface Props {
@@ -34,6 +39,8 @@ interface Props {
   undoButtonRef?: Ref<HTMLButtonElement>
   /** The check is running: the primary button shows "Checking…". */
   checking?: boolean
+  /** Why the primary can't run yet, e.g. "Fill every gap first.". Wins over everything else. */
+  reason?: ReactNode
 }
 
 export interface Undo {
@@ -115,7 +122,10 @@ export default function StepFooter({
   undo,
   undoButtonRef,
   checking = false,
+  reason,
 }: Props) {
+  const nextId = useId()
+  const blocked = !primary.enabled && primary.blocked !== undefined
   const primaryRef = useRef(primary)
   useEffect(() => {
     primaryRef.current = primary
@@ -125,7 +135,9 @@ export default function StepFooter({
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.key !== 'Enter' || e.defaultPrevented) return
       e.preventDefault()
-      if (primaryRef.current.enabled) primaryRef.current.run()
+      const p = primaryRef.current
+      if (p.enabled) p.run()
+      else p.blocked?.()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -135,7 +147,7 @@ export default function StepFooter({
     <footer className={`sp-footer sp-footer-${status}`}>
       <div className="sp-footer-inner">
         <div className="sp-verdict" role="status" aria-live="polite">
-          {notice ? (
+          {reason ? null : notice ? (
             <RestartIcon />
           ) : status === 'correct' ? (
             <Check aria-hidden focusable="false" className="sp-vicon sp-verdict-icon" />
@@ -143,7 +155,9 @@ export default function StepFooter({
             <WavyIcon />
           ) : null}
           <div className="sp-vbody">
-            {notice ? (
+            {reason ? (
+              <p className="sp-next sp-verdict-body">{reason}</p>
+            ) : notice ? (
               <>
                 <p className="sp-vhead sp-verdict-title">{notice.head}</p>
                 {notice.explain ? <p className="sp-explain sp-verdict-body">{notice.explain}</p> : null}
@@ -165,7 +179,7 @@ export default function StepFooter({
                     <p className="sp-vhead sp-verdict-title">
                       Not quite{score ? <> <span className="sp-score">· {score}</span></> : null}
                     </p>
-                    <p className="sp-next sp-verdict-body">
+                    <p id={nextId} className="sp-next sp-verdict-body">
                       {detail ?? 'The marked parts need another look. Change them and check again.'}
                     </p>
                   </>
@@ -196,8 +210,13 @@ export default function StepFooter({
             ref={primaryButtonRef}
             type="button"
             className={`sp-primary ${checking ? 'is-running' : ''}`}
-            disabled={!primary.enabled}
-            onClick={primary.run}
+            disabled={!primary.enabled && !blocked}
+            aria-disabled={blocked || undefined}
+            // After "Not quite", the line under it says what to do before checking again.
+            aria-describedby={
+              blocked && !reason && !notice && status === 'incorrect' && !message ? nextId : undefined
+            }
+            onClick={blocked ? primary.blocked : primary.run}
           >
             <span className="chk-label">{checking ? 'Checking…' : primary.label}</span>
             <kbd className="sp-kbd" aria-hidden>

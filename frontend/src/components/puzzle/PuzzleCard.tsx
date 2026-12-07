@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { RotateCcw } from 'lucide-react'
 import OutputStrip from './OutputStrip'
 import PuzzleCode from './PuzzleCode'
@@ -56,11 +56,25 @@ export default function PuzzleCard({
     store.usedTokenIds().size === 0 && Object.values(snap.text).every((t) => t === '')
   const showPreview = locked && (spec.language === 'html' || spec.language === 'css')
 
+  const root = useRef<HTMLDivElement>(null)
+  const startOverButton = useRef<HTMLButtonElement>(null)
+  // Start over disables itself (the puzzle is empty), so focus on it would drop to the page.
+  const refocus = useRef(false)
   const startOver = () => {
+    refocus.current = document.activeElement === startOverButton.current
     const before = store.snapshot()
     store.reset()
     onStartOver?.(before)
   }
+  // After the reset render, when the pieces are back in the bank. It runs before
+  // the wrapper's effects, so a wrapper can still move focus on (lessons: to Undo).
+  useEffect(() => {
+    if (!refocus.current) return
+    refocus.current = false
+    const card = root.current
+    const piece = card?.querySelector<HTMLElement>('.pz-token:not([aria-disabled="true"])')
+    ;(piece ?? card)?.focus()
+  })
 
   // Backspace inside the card, outside a text field, takes back the last piece.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -88,6 +102,7 @@ export default function PuzzleCard({
     <div
       className={`pz-vars pz-puzzle ${showPreview ? 'pz-with-preview' : ''} ${fresh ? 'pz-fresh' : ''}`}
       onKeyDown={onKeyDown}
+      ref={root}
       // Focusable from script only: where focus lands when a control it was on goes away.
       tabIndex={-1}
     >
@@ -95,7 +110,13 @@ export default function PuzzleCard({
         <div className={`pz-panel ${locked ? 'pz-locked' : ''}`}>
           <div className="pz-panel-bar">
             <span className="pz-file">{FILE_NAME[spec.language]}</span>
-            <button type="button" className="pz-startover" onClick={startOver} disabled={empty || locked}>
+            <button
+              ref={startOverButton}
+              type="button"
+              className="pz-startover"
+              onClick={startOver}
+              disabled={empty || locked}
+            >
               <RotateCcw aria-hidden /> Start over
             </button>
           </div>

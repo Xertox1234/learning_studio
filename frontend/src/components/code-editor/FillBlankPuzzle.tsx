@@ -9,6 +9,7 @@ import {
   type HintTarget,
   type PuzzleSpec,
 } from '../puzzle'
+import type { PuzzleState } from '../puzzle/puzzleStore'
 import ExerciseTimerJs from './ExerciseTimer'
 import AIFloatingAssistantJs from '../ai/AIFloatingAssistant'
 import AIErrorBoundary from '../ai/AIErrorBoundary'
@@ -135,7 +136,11 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
   const { theme } = useTheme()
   const puzzle = usePuzzle(spec, hintTarget)
   const { store, status, complete, check, hintsLeft, hintMessage } = puzzle
-  useSyncExternalStore(store.subscribe, store.getSnapshot)
+  const snap = useSyncExternalStore(store.subscribe, store.getSnapshot)
+  // Start over: "Started over" in the live region until the next change (a hint included).
+  const [startedOver, setStartedOver] = useState<{ after: PuzzleState; hintsLeft: number } | null>(null)
+  const justStartedOver =
+    startedOver !== null && snap === startedOver.after && hintsLeft === startedOver.hintsLeft
 
   // Hints left at the last Check, so a hint asked for after a wrong check
   // replaces the "Not quite" line instead of hiding behind it.
@@ -175,7 +180,10 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
   const canCheck = complete && status === 'answering'
   const solved = status === 'correct'
   const hintIsNewer = hintsAtCheck === null || hintsLeft < hintsAtCheck
-  const showHint = Boolean(hintMessage) && (status === 'answering' || (status === 'incorrect' && hintIsNewer))
+  const showHint =
+    !justStartedOver &&
+    Boolean(hintMessage) &&
+    (status === 'answering' || (status === 'incorrect' && hintIsNewer))
   const showNote = !solved && (hintsLeft < 3 || wrongOnce)
 
   // Also what Enter in a blank does; Enter never runs code.
@@ -213,7 +221,9 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
           spec={spec}
           isDark={theme !== 'frost'}
           onEnter={runCheck}
+          shortcuts
           onStartOver={() => {
+            setStartedOver({ after: store.getSnapshot(), hintsLeft })
             setOutput(null)
             onRestart()
           }}
@@ -221,6 +231,7 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
       </div>
 
       <div role="status" aria-live="polite" className="px-4 pb-2 empty:pb-0 text-sm">
+        {justStartedOver && <p className="text-default">Started over</p>}
         {showHint && <p className="text-default">{hintMessage}</p>}
         {status === 'incorrect' && !showHint && (
           <p className="flex items-center gap-2 text-danger">

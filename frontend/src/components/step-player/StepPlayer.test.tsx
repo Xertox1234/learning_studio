@@ -90,9 +90,10 @@ describe('StepPlayer', () => {
     // Puzzle: Check waits for the blank.
     expect(progress().getAttribute('aria-valuenow')).toBe('2')
     expect(screen.getByRole('heading', { name: 'Greet' })).toBeTruthy()
-    expect(button(/^Check/).hasAttribute('disabled')).toBe(true)
+    // Not disabled: it keeps its colour and says why when pressed.
+    expect(button(/^Check/).getAttribute('aria-disabled')).toBe('true')
     fireEvent.input(screen.getByRole('textbox', { name: 'Blank 1 of 1' }), { target: { value: 'name' } })
-    expect(button(/^Check/).hasAttribute('disabled')).toBe(false)
+    expect(button(/^Check/).hasAttribute('aria-disabled')).toBe(false)
     fireEvent.click(button(/^Check/))
     expect(screen.getByText('Correct')).toBeTruthy()
     fireEvent.click(button(/^Continue/))

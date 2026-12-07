@@ -22,6 +22,8 @@ import StepFooter, { type Notice, type Primary } from './StepFooter'
 
 /** How long "Checking…" shows before the verdict; none under reduced motion. */
 export const CHECK_DELAY_MS = 600
+/** What Check says when pressed before every gap is filled. */
+export const FILL_FIRST = 'Fill every gap first.'
 /** How long Undo stays after Start over. */
 export const UNDO_MS = 6000
 
@@ -124,7 +126,8 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
   }, [hintsLeft])
 
   const runCheck = useCallback(() => {
-    if (timerRef.current.check) return
+    // Every path here (button, Enter in a blank, Mod+Enter) is gated, but never start on a gap.
+    if (timerRef.current.check || !store.isComplete() || store.isLocked()) return
     const finish = () => {
       timerRef.current.check = 0
       setChecking(false)
@@ -267,16 +270,31 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
   const detail =
     returned.length > 0 ? backInPieces(returned) : 'Change the marked parts and check again.'
 
+  // Check pressed before every gap is filled: the reason shows until the next change.
+  const [blockedAt, setBlockedAt] = useState<{ snap: PuzzleState; hintsLeft: number } | null>(null)
+  const showReason =
+    blockedAt !== null && snap === blockedAt.snap && hintsLeft === blockedAt.hintsLeft
   const primary: Primary = useMemo(
     () =>
       status === 'correct'
         ? { label: 'Continue', enabled: true, run: onNext }
-        : { label: 'Check', enabled: complete && status === 'answering', run: runCheck },
-    [status, complete, onNext, runCheck],
+        : {
+            label: 'Check',
+            enabled: complete && status === 'answering',
+            run: runCheck,
+            // After "Not quite" the verdict already says what to do, so pressing adds nothing.
+            blocked: () => {
+              if (status === 'answering' && !store.isComplete()) {
+                setBlockedAt({ snap: store.getSnapshot(), hintsLeft: hintsNow.current })
+              }
+            },
+          },
+    [status, complete, onNext, runCheck, store],
   )
 
   const onEnter = useCallback(() => {
     if (primary.enabled) primary.run()
+    else primary.blocked?.()
   }, [primary])
 
   const hintIsNewer = hintsAtCheck === null || hintsLeft < hintsAtCheck
@@ -311,6 +329,7 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
         undo={undo}
         undoButtonRef={undoButton}
         checking={checking}
+        reason={showReason ? FILL_FIRST : undefined}
       />
     </>
   )

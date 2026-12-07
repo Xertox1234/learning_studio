@@ -270,6 +270,16 @@ describe('PuzzleStep check flow', () => {
     expect(button('Undo').classList.contains('is-paused')).toBe(false)
   })
 
+  it('focus moves from Start over to Undo, unpaused', () => {
+    renderStep(slots)
+    place('nums')
+    const startOver = button(/Start over/)
+    startOver.focus()
+    fireEvent.click(startOver)
+    expect(document.activeElement).toBe(button('Undo'))
+    expect(button('Undo').classList.contains('is-paused')).toBe(false)
+  })
+
   it('the Undo window waits after the learner re-focuses Undo, then runs out the rest', () => {
     renderStep(slots)
     place('nums')
@@ -386,5 +396,93 @@ describe('PuzzleStep check flow', () => {
     check()
     unmount()
     expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('PuzzleStep Check before the answer is complete', () => {
+  const REASON = 'Fill every gap first.'
+  const primary = () => document.querySelector('.sp-primary') as HTMLButtonElement
+
+  it('is aria-disabled, not disabled, and stays focusable', () => {
+    renderStep(slots)
+    const c = primary()
+    expect(c.getAttribute('aria-disabled')).toBe('true')
+    expect(c.disabled).toBe(false)
+    c.focus()
+    expect(document.activeElement).toBe(c)
+  })
+
+  it('pressing it does not check and shows the reason', () => {
+    renderStep(slots)
+    place('nums')
+    check()
+    expect(primary().textContent).not.toContain('Checking')
+    act(() => {
+      vi.advanceTimersByTime(CHECK_DELAY_MS * 2)
+    })
+    expect(primary().textContent).not.toContain('Checking')
+    expect(verdict().textContent).toContain(REASON)
+    expect(verdict().textContent).not.toContain('Not quite')
+    expect(document.querySelectorAll('.pz-correct, .pz-incorrect').length).toBe(0)
+  })
+
+  it('Mod+Enter on an incomplete answer shows the reason', () => {
+    renderStep(slots)
+    fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true })
+    act(() => {
+      vi.advanceTimersByTime(CHECK_DELAY_MS * 2)
+    })
+    expect(verdict().textContent).toContain(REASON)
+    expect(verdict().textContent).not.toContain('Not quite')
+  })
+
+  it('Enter in an empty typed blank shows the reason', () => {
+    renderStep(typed)
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Blank 1 of 1' }), { key: 'Enter' })
+    act(() => {
+      vi.advanceTimersByTime(CHECK_DELAY_MS * 2)
+    })
+    expect(verdict().textContent).toContain(REASON)
+    expect(verdict().textContent).not.toContain('Correct')
+  })
+
+  it('the reason goes at the next change, and Check works once complete', () => {
+    reducedMotion(true)
+    renderStep(slots)
+    check()
+    expect(verdict().textContent).toContain(REASON)
+    place('nums')
+    expect(verdict().textContent).not.toContain(REASON)
+    place('len')
+    place('x')
+    expect(primary().getAttribute('aria-disabled')).toBeNull()
+    check()
+    expect(head()).toBe('Correct')
+  })
+
+  it('the reason shows over the Started over notice', () => {
+    renderStep(slots)
+    place('nums')
+    fireEvent.click(button(/Start over/))
+    expect(head()).toBe('Started over')
+    check()
+    expect(verdict().textContent).toContain(REASON)
+  })
+
+  it('after a wrong check it points at the line under Not quite and does nothing', () => {
+    reducedMotion(true)
+    renderStep(typed)
+    const field = screen.getByRole('textbox', { name: 'Blank 1 of 1' }) as HTMLInputElement
+    field.value = '2'
+    fireEvent.input(field)
+    check()
+    expect(head()).toBe('Not quite · 0 of 1 right')
+    const c = primary()
+    expect(c.getAttribute('aria-disabled')).toBe('true')
+    const why = document.getElementById(c.getAttribute('aria-describedby') ?? '')
+    expect(why?.textContent).toBe('Change the marked parts and check again.')
+    check()
+    expect(head()).toBe('Not quite · 0 of 1 right')
+    expect(verdict().textContent).not.toContain(REASON)
   })
 })

@@ -484,11 +484,11 @@
     box-shadow 120ms linear;
 }
 @media (hover: hover) {
-  .sp-primary:hover:not(:disabled) {
+  .sp-primary:hover:not(:disabled, [aria-disabled='true']) {
     background: var(--t-go-hover);
   }
 }
-.sp-primary:active:not(:disabled) {
+.sp-primary:active:not(:disabled, [aria-disabled='true']) {
   transform: translateY(1px) scale(0.97);
   background: var(--t-go-press);
   box-shadow:
@@ -496,11 +496,16 @@
     inset 0 2px 5px var(--t-shadow);
   transition-duration: 40ms;
 }
-/* Not greyed (r08, r13): the primary keeps its colour while it waits. */
+/* Not greyed (r08, r13): the primary keeps its colour while it waits. A puzzle's
+   Check is aria-disabled instead, so it stays focusable and says why when pressed. */
 .sp-primary:disabled {
   cursor: not-allowed;
 }
-.sp-primary:disabled .sp-kbd {
+.sp-primary[aria-disabled='true'] {
+  cursor: default;
+}
+.sp-primary:disabled .sp-kbd,
+.sp-primary[aria-disabled='true'] .sp-kbd {
   display: none;
 }
 .sp-primary:focus {
@@ -588,7 +593,7 @@
     animation-duration: 0.2s;
   }
   .sp-primary,
-  .sp-primary:active:not(:disabled) {
+  .sp-primary:active:not(:disabled, [aria-disabled='true']) {
     transform: none;
   }
   .sp-primary.is-running::before {

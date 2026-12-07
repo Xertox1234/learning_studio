@@ -98,6 +98,26 @@ describe('PuzzleCard file bar', () => {
     expect(startOver.disabled).toBe(true)
   })
 
+  it('focus on Start over moves to the first piece still in the bank', () => {
+    render(<Card s={loop} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Place i' }))
+    const startOver = screen.getByRole('button', { name: 'Start over' })
+    startOver.focus()
+    fireEvent.click(startOver)
+    const active = document.activeElement as HTMLElement
+    expect(active.classList.contains('pz-token')).toBe(true)
+    expect(active.getAttribute('aria-disabled')).toBe('false')
+  })
+
+  it('focus elsewhere stays put on Start over', () => {
+    render(<Card s={loop} />)
+    const piece = screen.getByRole('button', { name: 'Place i' })
+    piece.focus()
+    fireEvent.click(piece)
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    expect(document.activeElement).toBe(piece)
+  })
+
   it('Start over reports the state before', () => {
     const onStartOver = vi.fn()
     render(<CheckCard s={loop} onStartOver={onStartOver} />)
