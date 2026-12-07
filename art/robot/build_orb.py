@@ -52,6 +52,9 @@ P: dict[str, Any] = {
     "jacket": None,  # a name from JACKETS to dress him in a hoodie; None leaves him bare
     "hood": "down",  # "up" puts the parka's hood over his head
     "fist": False,  # True folds the fingers over the palm
+    "torso_depth": 0.97,  # front-to-back thickness of the torso, as a fraction of its width
+    "boot_scale": 1.0,  # width and length of the boots
+    "forearm_scale": 1.0,  # thickness of the forearms
 }
 
 # Hoodie colourways: (cloth, trim) in linear RGB.
@@ -447,7 +450,7 @@ def build_torso(root: bpy.types.Object, mat: bpy.types.Material) -> bpy.types.Ob
     ]
     profile = [(r * a, bot + h * t) for a, t in shape]
     under(
-        lathe("OrbTorso", profile, None, 48, scale=(1.0, 0.97, 1.0)), torso
+        lathe("OrbTorso", profile, None, 48, scale=(1.0, P["torso_depth"], 1.0)), torso
     ).data.materials.append(mat)
     neck = [
         (0.0, top - 0.012),
@@ -872,7 +875,10 @@ def build_leg(
         (0.035, 0.092),
         (0.0, 0.096),
     ]
-    boot = lathe(f"OrbBoot.{side}", toe, None, 64, scale=(1.04, 1.22, 1.0), square=3.0, smooth=3)
+    k = P["boot_scale"]
+    boot = lathe(
+        f"OrbBoot.{side}", toe, None, 64, scale=(1.04 * k, 1.22 * k, 1.0), square=3.0, smooth=3
+    )
     for vert in boot.data.vertices:
         forward = min(max((-vert.co.y + 0.01) / 0.075, 0.0), 1.0)
         vert.co.z *= 1.0 - 0.44 * forward
@@ -933,7 +939,7 @@ def build_arm(
             f"OrbForearm.{side}",
             (sx, 0, elbow_z - 0.004),
             (sx, 0, wrist_z + 0.008),
-            (0.022, 0.030, 0.033, 0.032, 0.027),
+            tuple(r * P["forearm_scale"] for r in (0.022, 0.030, 0.033, 0.032, 0.027)),
             None,
         ),
         elbow,
