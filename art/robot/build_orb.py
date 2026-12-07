@@ -685,7 +685,7 @@ def build_jacket(torso: bpy.types.Object, head: bpy.types.Object) -> None:
     # nearly as wide as the head that hangs down his back almost to the floor.
     bag = (
         ball(
-            "OrbHoodBag", 0.250, None, (0, 0.150, top - 0.215), scale=(1.0, 0.44, 0.72), segments=48
+            "OrbHoodBag", 0.285, None, (0, 0.155, top - 0.215), scale=(1.0, 0.40, 0.66), segments=48
         )
         if parka
         else ball("OrbHoodBag", 0.058, None, (0, 0.090, top - 0.026), scale=(1.35, 0.62, 1.0))
@@ -694,16 +694,17 @@ def build_jacket(torso: bpy.types.Object, head: bpy.types.Object) -> None:
     if parka:
         # The rim is the hood's opening, head-sized: it lies across his shoulders and upper
         # back, and the sack hangs below it. Only its outward-facing side grows fur.
-        major, scale = 0.225, (1.0, 0.66, 1.0)
-        place = Matrix.Translation((0, 0.125, top - 0.030)) @ Matrix.Rotation(
+        # It is the same size as the rim of the worn hood, squashed front to back.
+        major, scale = 0.290, (1.0, 0.56, 1.0)
+        place = Matrix.Translation((0, 0.140, top - 0.035)) @ Matrix.Rotation(
             math.radians(-18), 4, "X"
         )
         ruff = lathe(
-            "OrbHoodFur", arc((major, 0.0), 0.030, 0, 360, 10), None, 64, scale, place, smooth=2
+            "OrbHoodFur", arc((major, 0.0), 0.034, 0, 360, 10), None, 64, scale, place, smooth=2
         )
         back = (place @ Matrix.Diagonal((*scale, 1.0))).inverted()
         under(ruff, torso).data.materials.append(main)
-        grow_fur(ruff, back, lambda v: math.hypot(v.x, v.y) > major + 0.012, fur_mat, 16000, 0.046)
+        grow_fur(ruff, back, lambda v: math.hypot(v.x, v.y) > major + 0.012, fur_mat, 22000, 0.066)
 
 
 def build_hips(root: bpy.types.Object, mat: bpy.types.Material) -> None:
