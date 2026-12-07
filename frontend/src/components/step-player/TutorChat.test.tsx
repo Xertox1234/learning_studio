@@ -107,6 +107,8 @@ describe('the tutor chat above the robot', () => {
     await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
     expect((await screen.findByRole('alert')).textContent).toBe('The tutor is resting.')
     expect((screen.getByLabelText('Your question') as HTMLInputElement).value).toBe('Help')
+    // Sending again must not show the question twice.
+    expect(screen.getByRole('log').textContent).not.toContain('Help')
   })
 
   it('does not send an empty question', async () => {

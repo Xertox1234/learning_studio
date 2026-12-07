@@ -212,18 +212,23 @@ def complete(messages: list[dict[str, str]], user_ref: str) -> Any:
         max_retries=0,
     )
     models = list(settings.TUTOR_MODELS)
-    return client.chat.completions.create(
+    # The SDK's types describe OpenAI's own models and message shapes.
+    create: Any = client.chat.completions.create
+    return create(
         model=models[0],
-        messages=messages,  # type: ignore[arg-type]
+        messages=messages,
         # No temperature: with require_parameters, the first model's
         # providers refuse a request that sets one.
-        max_tokens=300,
-        response_format={"type": "json_schema", "json_schema": REPLY_SCHEMA},  # type: ignore[arg-type]
+        max_tokens=400,
+        response_format={"type": "json_schema", "json_schema": REPLY_SCHEMA},
         extra_body={
             "models": models,
             # Only providers that enforce the schema and do not keep the text.
             "provider": {"data_collection": "deny", "require_parameters": True},
             "user": user_ref,
+            # A hint needs no hidden reasoning, and with it on, the reasoning
+            # used up max_tokens and left no reply at all.
+            "reasoning": {"enabled": False},
         },
     )
 
@@ -271,7 +276,11 @@ def answer(page: LessonPage, card_key: str, history: list[TutorExchange], messag
     except OpenAIError as error:
         logger.warning("Tutor call failed: %s", type(error).__name__)
         raise TutorUnavailable("The model could not be reached.") from error
-    reply = parse_reply(response)
+    try:
+        reply = parse_reply(response)
+    except TutorUnavailable as error:
+        logger.warning("Tutor reply unusable: %s", error)
+        raise
     if reply.flagged:
         logger.warning("Tutor reply held a long code block (page %s)", page.pk)
     return reply

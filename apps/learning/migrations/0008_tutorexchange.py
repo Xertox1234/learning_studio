@@ -5,12 +5,16 @@ from django.conf import settings
 from django.db import migrations, models
 
 
+# The setting is optional; this is Wagtail's own default.
+PAGE_MODEL = getattr(settings, "WAGTAIL_PAGE_MODEL", "wagtailcore.Page")
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
         ('learning', '0007_puzzlehintuse'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
-        migrations.swappable_dependency(settings.WAGTAIL_PAGE_MODEL),
+        migrations.swappable_dependency(PAGE_MODEL),
     ]
 
     operations = [
@@ -27,7 +31,7 @@ class Migration(migrations.Migration):
                 ('cost_usd', models.DecimalField(decimal_places=6, default=0, max_digits=10)),
                 ('flagged', models.BooleanField(default=False)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('page', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='+', to=settings.WAGTAIL_PAGE_MODEL)),
+                ('page', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='+', to=PAGE_MODEL)),
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='tutor_exchanges', to=settings.AUTH_USER_MODEL)),
             ],
             options={

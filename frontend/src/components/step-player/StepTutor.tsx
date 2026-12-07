@@ -96,15 +96,16 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
       counter.current += 1
       setChatMood({ expression, gesture, beat: counter.current, turn: latest.current.turn })
     }
-    const say = (from: ChatEntry['from'], words: string): void => {
+    const say = (from: ChatEntry['from'], words: string): number => {
       counter.current += 1
       const id = counter.current
       setEntries((list) => [...list, { id, from, text: words }])
+      return id
     }
     setDraft('')
     setError('')
     setPending(true)
-    say('learner', text)
+    const asked = say('learner', text)
     show('thinking', 'think')
     void askTutor({ pageId, cardKey }, text).then((answer) => {
       setPending(false)
@@ -114,8 +115,11 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
         show(answer.expression, answer.gesture)
       } else {
         setError(answer.error)
-        // Hand the question back, unless the learner has started another.
-        if (!latest.current.draft) setDraft(text)
+        // Hand the question back to send again, unless the learner has started another.
+        if (!latest.current.draft) {
+          setDraft(text)
+          setEntries((list) => list.filter((entry) => entry.id !== asked))
+        }
         show('worried')
       }
     })
