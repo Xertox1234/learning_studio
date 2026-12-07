@@ -134,10 +134,17 @@ class TutorTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(
             response.json(),
-            {"say": "Try the loop variable.", "emotion": "happy", "gesture": "point", "remaining": 2},
+            {
+                "say": "Try the loop variable.",
+                "emotion": "happy",
+                "gesture": "point",
+                "remaining": 2,
+            },
         )
         row = TutorExchange.objects.get()
-        self.assertEqual((row.user, row.page_id, row.card_key), (self.learner, self.lesson.pk, "q1"))
+        self.assertEqual(
+            (row.user, row.page_id, row.card_key), (self.learner, self.lesson.pk, "q1")
+        )
         self.assertEqual((row.question, row.reply), ("Help me", "Try the loop variable."))
         self.assertEqual(row.cost_usd, Decimal("0.000161"))
 

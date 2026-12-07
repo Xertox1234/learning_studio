@@ -194,7 +194,7 @@ export default function StepPlayer({
         </button>
         <Progress index={Math.min(index, total)} total={total} />
       </header>
-      <div className="sp-stage" ref={stage} tabIndex={-1} aria-label="Lesson card">
+      <div className="sp-stage" ref={stage} tabIndex={-1} role="group" aria-label="Lesson card">
         <StepTutorProvider chat={chat}>{body}</StepTutorProvider>
       </div>
     </div>

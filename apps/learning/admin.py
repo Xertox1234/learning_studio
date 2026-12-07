@@ -18,8 +18,8 @@ from .models import (
     LearningPathCourse,
     Lesson,
     PuzzleHintUse,
-    TutorExchange,
     StudySession,
+    TutorExchange,
     UserProgress,
 )
 

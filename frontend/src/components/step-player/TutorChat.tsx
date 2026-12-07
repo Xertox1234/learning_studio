@@ -57,16 +57,28 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
     setOpen(next)
   }
 
+  // Escape closes the panel from anywhere on the page: it stays open from card
+  // to card and must never trap a view of the card behind it.
+  const panel = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onEscape = (event: globalThis.KeyboardEvent): void => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      moveFocus.current = panel.current?.contains(document.activeElement) ?? false
+      setOpen(false)
+    }
+    document.addEventListener('keydown', onEscape)
+    return () => document.removeEventListener('keydown', onEscape)
+  }, [open, setOpen])
+
   const onSubmit = (event: FormEvent): void => {
     event.preventDefault()
+    // Send turns itself off while the tutor thinks; focus must not stay on it.
+    input.current?.focus()
     send()
   }
 
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape') {
-      event.stopPropagation()
-      toggle(false)
-    }
     // Mod+Enter is Check / Continue everywhere else on the page; here it sends.
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
       event.preventDefault()
@@ -88,8 +100,7 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
         <span className="sr-only">Ask the tutor</span>
       </button>
       {open && (
-        // The key handler on the panel is how Escape closes it from any control inside.
-        <section id={panelId} className="sp-chat" role="dialog" aria-label="Tutor chat" onKeyDown={onKeyDown}>
+        <section ref={panel} id={panelId} className="sp-chat" role="dialog" aria-label="Tutor chat" onKeyDown={onKeyDown}>
           <header className="sp-chat-head">
             <h2 className="sp-chat-title">Ask the tutor</h2>
             <button type="button" className="sp-icon-btn sp-chat-close" onClick={() => toggle(false)} aria-label="Close the tutor chat">

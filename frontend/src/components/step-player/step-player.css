@@ -211,7 +211,9 @@
   display: flex;
   flex-direction: column;
   width: min(360px, calc(100vw - 32px));
-  max-height: min(460px, calc(100dvh - 200px));
+  /* Never shorter than its own controls, even on a short or zoomed screen. */
+  max-height: max(220px, min(460px, calc(100dvh - 200px)));
+  overflow: auto;
   border: 1px solid var(--pz-border);
   border-radius: 14px;
   background: var(--pz-bg);
@@ -233,8 +235,8 @@
   margin: 0;
 }
 .sp-chat-log {
-  flex: 1;
-  min-height: 120px;
+  flex: 1 1 120px;
+  min-height: 56px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -302,6 +304,10 @@
   color: inherit;
   /* 16px keeps iOS from zooming the page on focus. */
   font-size: 1rem;
+}
+.sp-chat-input::placeholder {
+  color: var(--pz-muted-fg);
+  opacity: 1;
 }
 .sp-chat-input:focus-visible {
   outline: 2px solid var(--pz-ring);

@@ -77,7 +77,8 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
   const [entries, setEntries] = useState<ChatEntry[]>([])
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  // An error belongs to the card it happened on; the next card starts clean.
+  const [failure, setFailure] = useState({ text: '', cardKey: '' })
   const [remaining, setRemaining] = useState<number | null>(null)
   const [chatMood, setChatMood] = useState<ChatMood | null>(null)
   const counter = useRef(0)
@@ -106,7 +107,7 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
       return id
     }
     setDraft('')
-    setError('')
+    setFailure({ text: '', cardKey })
     setPending(true)
     const asked = say('learner', text)
     show('thinking', 'think')
@@ -118,7 +119,7 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
         setRemaining(answer.remaining)
         show(answer.expression, answer.gesture)
       } else {
-        setError(answer.error)
+        setFailure({ text: answer.error, cardKey })
         // Hand the question back to send again, unless the learner has started another.
         if (!latest.current.draft) {
           setDraft(text)
@@ -128,6 +129,11 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
       }
     })
   }, [draft, pageId, cardKey])
+
+  const error = failure.cardKey === cardKey ? failure.text : ''
+  // With the panel closed, a reply or failure that arrives is still spoken.
+  const lastEntry = entries.at(-1)
+  const unheard = open ? '' : error || (lastEntry?.from === 'tutor' ? `Tutor: ${lastEntry.text}` : '')
 
   const chat = useMemo<TutorChatState | null>(
     () =>
@@ -157,6 +163,11 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
   return (
     <TutorStageContext.Provider value={stage}>
       {children}
+      {pageId !== undefined ? (
+        <p className="sr-only sp-tutor-heard" aria-live="polite">
+          {unheard}
+        </p>
+      ) : null}
       {createPortal(
         <TutorAvatar
           framing="bust"

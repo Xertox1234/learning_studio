@@ -179,7 +179,9 @@ def _as_reply_json(exchange: TutorExchange) -> str:
     )
 
 
-def build_messages(context: str, history: list[TutorExchange], message: str) -> list[dict[str, str]]:
+def build_messages(
+    context: str, history: list[TutorExchange], message: str
+) -> list[dict[str, str]]:
     """The conversation for the model. `history` is oldest first."""
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -272,7 +274,9 @@ def parse_reply(response: Any) -> TutorReply:
     )
 
 
-def answer(page: LessonPage, card_key: str, history: list[TutorExchange], message: str, user_id: int) -> TutorReply:
+def answer(
+    page: LessonPage, card_key: str, history: list[TutorExchange], message: str, user_id: int
+) -> TutorReply:
     """Ask the model. Raises UnknownCard or TutorUnavailable."""
     messages = build_messages(card_context(page, card_key), history, message)
     try:

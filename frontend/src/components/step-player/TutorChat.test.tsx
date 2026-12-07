@@ -138,6 +138,45 @@ describe('the tutor chat above the robot', () => {
     expect(ask).toHaveBeenLastCalledWith({ pageId: 7, cardKey: 'card-2' }, 'More')
   })
 
+  it('closes on Escape from the card too, and leaves focus where it was', async () => {
+    render(lesson())
+    const user = await openChat()
+    const check = screen.getByRole('button', { name: /Check/ })
+    check.focus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(check)
+  })
+
+  it('keeps focus in the question box after Send is pressed', async () => {
+    render(lesson())
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Help')
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('Your question'))
+  })
+
+  it('speaks a reply that arrives after the panel was closed', async () => {
+    let finish: (answer: TutorAnswer) => void = () => {}
+    ask.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    render(lesson())
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
+    await user.keyboard('{Escape}')
+    finish(reply({ say: 'Try the loop.' }))
+    await waitFor(() => expect(document.querySelector('.sp-tutor-heard')?.textContent).toBe('Tutor: Try the loop.'))
+  })
+
+  it('drops an error when the learner moves to another card', async () => {
+    ask.mockResolvedValue({ ok: false, error: 'The tutor is resting.' })
+    const { rerender } = render(lesson('card-1', 'a'))
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
+    await screen.findByRole('alert')
+    rerender(lesson('card-2', 'b'))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('says when few messages are left', async () => {
     ask.mockResolvedValue(reply({ remaining: 1 }))
     render(lesson())

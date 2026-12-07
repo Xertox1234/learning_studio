@@ -71,7 +71,9 @@ def ask_tutor(request: Request) -> Response:
     try:
         reply = tutor.answer(page, data["card_key"], history, data["message"], user.pk)
     except tutor.UnknownCard:
-        raise serializers.ValidationError({"card_key": "This is not a card of the lesson."}) from None
+        raise serializers.ValidationError(
+            {"card_key": "This is not a card of the lesson."}
+        ) from None
     except tutor.TutorUnavailable:
         return Response(
             {"error": "The tutor can't answer right now. Try again in a moment."},
