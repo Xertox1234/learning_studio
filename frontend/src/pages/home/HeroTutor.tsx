@@ -47,7 +47,7 @@ export default function HeroTutor({ activity }: Props) {
     return () => {
       own.forEach((id) => window.clearTimeout(id))
       // Stop a glance that is under way, and let the next one start.
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- the timers of whatever glance is running at cleanup
+      // the timers of whatever glance is running at cleanup
       timers.current.forEach((id) => window.clearTimeout(id))
       timers.current = []
       busy.current = false
