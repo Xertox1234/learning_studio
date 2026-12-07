@@ -629,27 +629,37 @@ def build_jacket(torso: bpy.types.Object) -> None:
     ).data.materials.append(main)
     # The parka's hood is a big pouch that hangs half-way down his back.
     bag = (
-        ball("OrbHoodBag", 0.084, None, (0, 0.100, top - 0.088), scale=(1.42, 0.70, 1.22))
+        ball("OrbHoodBag", 0.100, None, (0, 0.112, top - 0.105), scale=(1.40, 0.72, 1.24))
         if parka
         else ball("OrbHoodBag", 0.058, None, (0, 0.090, top - 0.026), scale=(1.35, 0.62, 1.0))
     )
     under(bag, torso).data.materials.append(main)
-    if parka:  # fur round the hood's edge
-        ruff = lathe(
-            "OrbHoodFur",
-            arc((0.098, 0.0), 0.028, 0, 360, 10),
-            None,
-            48,
-            scale=(1.0, 1.42, 1.0),
-            matrix=Matrix.Translation((0, 0.046, top + 0.012))
-            @ Matrix.Rotation(math.radians(-9), 4, "X"),
-            smooth=2,
+    if parka:  # the hood's rim, with fur along its outer edge only
+        major, scale = 0.112, (1.0, 1.46, 1.0)
+        place = Matrix.Translation((0, 0.052, top + 0.012)) @ Matrix.Rotation(
+            math.radians(-9), 4, "X"
         )
-        under(ruff, torso).data.materials.append(cloth("OrbFur", (0.300, 0.190, 0.100), 300.0))
-        fur = ruff.modifiers.new("Fur", "PARTICLE_SYSTEM").particle_system.settings
+        ruff = lathe(
+            "OrbHoodFur", arc((major, 0.0), 0.026, 0, 360, 10), None, 48, scale, place, smooth=2
+        )
+        # Only the outward-facing half of the rim grows fur; the inside stays cloth.
+        back = (place @ Matrix.Diagonal((*scale, 1.0))).inverted()
+        outside = ruff.vertex_groups.new(name="Outside")
+        for vert in ruff.data.vertices:
+            local = back @ vert.co
+            reach = math.hypot(local.x, local.y)
+            # A narrow band on the outer edge, open at the front where the hood parts.
+            if reach > major + 0.015 and local.y > -0.62 * reach:
+                outside.add([vert.index], 1.0, "REPLACE")
+        under(ruff, torso).data.materials.append(main)
+        ruff.data.materials.append(cloth("OrbFur", (0.300, 0.190, 0.100), 300.0))
+        system = ruff.modifiers.new("Fur", "PARTICLE_SYSTEM").particle_system
+        system.vertex_group_density = "Outside"
+        fur = system.settings
+        fur.material = 2
         fur.type = "HAIR"
-        fur.count = int(9000 * P["detail"])
-        fur.hair_length = 0.050
+        fur.count = int(7000 * P["detail"])
+        fur.hair_length = 0.040
         fur.length_random = 0.5
         fur.child_type = "INTERPOLATED"
         fur.rendered_child_count = 10
