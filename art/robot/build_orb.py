@@ -873,7 +873,7 @@ def build_arm(
     under(ball(f"OrbElbowBall.{side}", 0.012, None, (sx, 0, elbow_z)), elbow).data.materials.append(
         mat
     )
-    wrist_z = elbow_z - 0.112
+    wrist_z = elbow_z - 0.100
     # Forearm: a fat rounded sleeve.
     under(
         limb(
