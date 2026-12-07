@@ -20,7 +20,6 @@ import './home/landing.css'
 
 // The real lesson editor (CodeMirror and the robot come with it), loaded after the page.
 const HeroLesson = lazy(() => import('./home/HeroLesson'))
-const HeroTutor = lazy(() => import('./home/HeroTutor'))
 
 /**
  * The demo is an extra. If its code fails to load (a deploy swapped the files, the
@@ -248,8 +247,6 @@ const TUTOR_POINTS = [
 export default function HomePage() {
   const { user } = useAuth()
   const [posts, setPosts] = useState<HomePost[]>([])
-  // Counts what the visitor does in the hero's editor, so the robot can look over.
-  const [activity, setActivity] = useState(0)
 
   // The words on this page live here, not in the CMS. Only blog posts are read
   // from it, and the page is complete without them.
@@ -298,11 +295,8 @@ export default function HomePage() {
             </div>
             <div className="lp-hero__art lp-pool" data-shot="hero-art">
               <Optional>
-                <Suspense fallback={null}>
-                  <HeroTutor activity={activity} />
-                </Suspense>
                 <Suspense fallback={<div className="lp-demo lp-demo--loading" aria-hidden="true" />}>
-                  <HeroLesson onActivity={() => setActivity((n) => n + 1)} />
+                  <HeroLesson />
                 </Suspense>
               </Optional>
               <p className="lp-hero__try">Try it here: pick a piece, then press Check.</p>

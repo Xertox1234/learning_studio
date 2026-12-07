@@ -281,26 +281,10 @@
 
 /* ---------- The demo pane ---------- */
 
-/* The robot stands behind the editor and leans out past its bottom-left corner. */
 .lp-hero__art {
   position: relative;
   --lp-pool-x: 58%;
   --lp-pool-y: 40%;
-}
-
-.lp-peek {
-  position: absolute;
-  left: -108px;
-  bottom: -34px;
-  width: 200px;
-  /* Not clipped at the pane's edge: the part behind the pane shows softly through its frosted glass. */
-}
-
-.lp-peek .tutor-avatar {
-  max-width: none;
-  background: none;
-  transform: rotate(-10deg);
-  transform-origin: 70% 100%;
 }
 
 .lp-demo {
@@ -308,10 +292,7 @@
   border-radius: 24px;
   border: 1px solid var(--lp-glass-edge);
   background: var(--lp-pane-tint);
-  /* The second shadow falls to the left, onto the robot behind the pane. */
-  box-shadow:
-    0 40px 70px -36px var(--lp-glass-shadow),
-    -22px 10px 34px -14px var(--lp-glass-shadow);
+  box-shadow: 0 40px 70px -36px var(--lp-glass-shadow);
   -webkit-backdrop-filter: blur(26px) saturate(140%);
   backdrop-filter: blur(26px) saturate(140%);
 }
@@ -1257,30 +1238,9 @@
     flex: 1 1 100%;
   }
 
-  .lp-hero__grid {
-    gap: 108px;
-  }
-
-  /* The robot stands above the pane on a phone, so the invitation goes below it. */
   .lp-hero__try {
     right: auto;
     left: 12px;
-  }
-
-  /* No room beside the pane on a phone: the robot peeks over its top-left corner. */
-  .lp-peek {
-    left: auto;
-    right: 14px;
-    bottom: auto;
-    top: -116px;
-    width: 156px;
-    /* The pane is see-through: only what is above the pane's edge shows. */
-    clip-path: inset(-30px -30px calc(100% - 117px) -30px);
-  }
-
-  .lp-peek .tutor-avatar {
-    transform: rotate(5deg);
-    transform-origin: 30% 100%;
   }
 
   .lp-msg {

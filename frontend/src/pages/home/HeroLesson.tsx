@@ -49,14 +49,9 @@ const SAMPLES: Sample[] = [
 /**
  * The lesson editor itself, on the landing page: the same card, piece bank,
  * Hint and Check footer a lesson uses, with sample puzzles a visitor can solve.
- * The tutor robot stands beside it (HeroTutor), not in its footer. Nothing is saved or sent.
+ * Nothing is saved or sent.
  */
-interface Props {
-  /** The visitor clicked or typed in the editor. */
-  onActivity?: () => void
-}
-
-export default function HeroLesson({ onActivity }: Props) {
+export default function HeroLesson() {
   const [active, setActive] = useState(0)
   const baseId = useId()
   const current = SAMPLES[active]
@@ -77,7 +72,7 @@ export default function HeroLesson({ onActivity }: Props) {
   }
 
   return (
-    <div className="lp-demo" onPointerDownCapture={onActivity} onKeyDownCapture={onActivity}>
+    <div className="lp-demo">
       <div className="lp-demo__tabs" role="tablist" aria-label="Try a lesson card" onKeyDown={onKeyDown}>
         {SAMPLES.map((s, i) => (
           <button
