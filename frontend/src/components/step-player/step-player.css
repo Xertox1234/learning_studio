@@ -1,59 +1,168 @@
-/* Step player. Uses the --pz-* variables from puzzle/puzzle.css (.pz-vars). */
+/* Step player: header, card column and the shelf band under every card.
+
+   The look comes from the approved boards (cook r13: Blue on desktop; Phone,
+   PhoneArmed and PhoneUndo at 600px or less), with the r13 Check press, sweep
+   and reduced-motion rules. Every colour is a role token from
+   styles/tokens.css; the --pz-* variables come from puzzle/puzzle.css.
+
+   Board class              -> here
+   .lesson (container)      -> .sp-player
+   .hdr                     -> .sp-header
+   close button             -> .sp-icon-btn
+   .crumbs (two spans)      -> .sp-crumbs: .sp-crumb (course), .sp-crumb-now (lesson); .sp-crumb-sep hidden
+   .trace                   -> .sp-progress
+   trace dots + line spans  -> .sp-dot / .sp-dot-done / .sp-dot-now; the lines are each dot's ::before
+   .count-long/.count-short -> .sp-count-long / .sp-count-short (in .sp-count)
+   .stage > section         -> .sp-stage > .sp-card
+   .title                   -> .sp-card-title
+   .band                    -> .sp-footer (.sp-footer-<status>)
+   .band-in                 -> .sp-footer-inner
+   .verdict                 -> .sp-verdict (the one live region)
+   verdict <svg>            -> .sp-vicon (.sp-vicon-wavy, .sp-vicon-restart, .sp-verdict-icon)
+   verdict text wrapper     -> .sp-vbody
+   .vhead / .score          -> .sp-vhead / .sp-score
+   .explain / .next         -> .sp-explain / .sp-next
+   .actions                 -> .sp-actions
+   .check                   -> .sp-primary (.is-running, .chk-label)
+   .check .kbd-hint         -> .sp-kbd
+   .undo / .undo-timer      -> .sp-undo (.is-paused) / .pz-undo-timer */
 
 .sp-player {
-  color: var(--pz-fg);
+  container: lesson / inline-size;
+  overflow-x: clip;
+  color: var(--t-text);
 }
 
 /* Header ------------------------------------------------------------------ */
 
 .sp-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding: 4px 0 12px;
+  gap: 20px 28px;
+  padding: 18px 32px;
+  border-bottom: 1px solid var(--t-edge);
 }
 .sp-icon-btn {
-  display: inline-grid;
+  display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
   flex: none;
-  border-radius: 999px;
-  color: var(--pz-muted-fg);
-  background: transparent;
+  padding: 0;
   border: 0;
+  border-radius: 9999px;
+  background: var(--t-wash);
+  box-shadow: inset 0 0 0 1px var(--t-edge);
+  color: var(--t-text-strong);
   cursor: pointer;
 }
-.sp-icon-btn:hover {
-  background: var(--pz-muted);
-  color: var(--pz-fg);
+@media (hover: hover) {
+  .sp-icon-btn:hover {
+    background: var(--t-wash-strong);
+  }
+}
+.sp-icon-btn:focus {
+  outline: none;
 }
 .sp-icon-btn:focus-visible {
-  outline: 2px solid var(--pz-ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--t-focus);
+  outline-offset: 3px;
 }
 .sp-icon-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
-.sp-progress {
-  flex: 1;
+/* Course (muted) over lesson (bold), no separator. */
+.sp-crumbs {
   display: flex;
-  gap: 4px;
+  flex-direction: column;
+  min-width: 150px;
+  margin: 0;
 }
-.sp-seg {
+.sp-crumb {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--t-muted);
+}
+.sp-crumb-now {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--t-text-strong);
+}
+.sp-crumb-sep {
+  display: none;
+}
+
+/* The trace: dots joined by lines. Every dot after the first grows to fill
+   its share of the row; its ::before is the line in from the previous dot and
+   its ::after is the dot itself. */
+.sp-progress {
+  flex: 1 1 260px;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+}
+.sp-dot {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 16px;
+}
+.sp-dot + .sp-dot {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.sp-dot::after {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1.5px var(--t-edge-strong);
+}
+.sp-dot-done::after {
+  background: var(--t-accent);
+  box-shadow: 0 0 10px var(--t-glow);
+}
+.sp-dot-now::after {
+  width: 16px;
+  height: 16px;
+  background: var(--t-canvas);
+  box-shadow:
+    inset 0 0 0 2px var(--t-accent),
+    0 0 0 4px var(--t-wash-strong);
+}
+.sp-dot + .sp-dot::before {
+  content: '';
   flex: 1;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--pz-muted);
-  transition: background-color 200ms ease;
+  height: 1px;
+  background: var(--t-edge-strong);
+  opacity: 0.6;
 }
-.sp-seg-done {
-  background: var(--pz-primary);
+.sp-dot + .sp-dot-done::before {
+  height: 2px;
+  background: var(--t-accent);
+  opacity: 1;
 }
-.sp-seg-now {
-  background: var(--t-ring);
+.sp-dot + .sp-dot-now::before {
+  height: 2px;
+  background: linear-gradient(90deg, var(--t-accent), var(--t-edge-strong));
+  opacity: 1;
+}
+
+.sp-count {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--t-muted);
+  white-space: nowrap;
+}
+.sp-count-short {
+  display: none;
 }
 
 /* Card -------------------------------------------------------------------- */
@@ -61,26 +170,57 @@
 .sp-stage {
   outline: none;
 }
+/* As on the boards, the lesson fills the viewport so the band rests at its
+   bottom even on a short card (board .lesson: min-height 100dvh). The card
+   keeps its 780px column with computed side margins, not auto ones, so it
+   still stretches in the flex column. */
+.sp-player:has(> .sp-stage) {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.sp-player > .sp-stage {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.sp-stage > .sp-footer {
+  margin-top: auto;
+}
 .sp-card {
+  box-sizing: content-box;
+  max-width: 780px;
   min-height: 40vh;
-  padding: 8px 0 24px;
+  margin: 0 max(0px, calc((100% - 828px) / 2));
+  padding: 28px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 .sp-card-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  margin: 8px 0 16px;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 36px;
+  line-height: 44px;
+  letter-spacing: -0.015em;
+  color: var(--t-head);
+  text-wrap: balance;
 }
 .sp-notice {
+  margin: 0;
   padding: 16px;
-  border: 1px solid var(--pz-border);
-  border-radius: 10px;
-  background: var(--pz-muted);
-  color: var(--pz-muted-fg);
+  border-radius: 12px;
+  background: var(--t-wash);
+  box-shadow: inset 0 0 0 1px var(--t-edge);
+  color: var(--t-muted);
 }
 .sp-question {
   font-size: 1.125rem;
   font-weight: 600;
-  margin: 8px 0 16px;
+  margin: 0;
+  color: var(--t-text-strong);
 }
 
 /* Quiz options */
@@ -96,70 +236,99 @@
   gap: 12px;
   min-height: 52px;
   padding: 10px 16px;
-  border: 2px solid var(--pz-control-edge);
-  border-radius: 10px;
-  background: var(--pz-bg);
-  color: inherit;
+  border: 0;
+  border-radius: 12px;
+  background: var(--t-chip);
+  box-shadow:
+    inset 0 1px 0 var(--t-rim),
+    inset 0 0 0 1px var(--t-chip-edge);
+  color: var(--t-text-strong);
   text-align: left;
   cursor: pointer;
-  transition: border-color 120ms ease, background-color 120ms ease;
+  transition: background-color 120ms ease;
 }
-.sp-option:hover:not(:disabled) {
-  background: var(--t-wash-strong);
-  border-color: var(--pz-faint);
+@media (hover: hover) {
+  .sp-option:hover:not(:disabled) {
+    background: var(--t-wash-strong);
+  }
 }
-.sp-option:active:not(:disabled) {
-  background: var(--t-wash-strong);
-  border-color: var(--t-edge-strong);
+.sp-option:focus {
+  outline: none;
 }
 .sp-option:focus-visible {
-  outline: 2px solid var(--pz-ring);
-  outline-offset: 2px;
+  outline: 2px solid var(--t-focus);
+  outline-offset: 3px;
 }
 .sp-option-on {
-  border-color: var(--pz-primary);
-  background: var(--pz-field-bg);
+  background: var(--t-wash-strong);
+  box-shadow: inset 0 0 0 2px var(--t-accent);
 }
 .sp-option.pz-correct {
-  border-color: var(--pz-ok);
-  background: var(--pz-ok-bg);
+  background: var(--t-success-wash);
+  box-shadow: inset 0 0 0 2px var(--t-ok);
 }
 .sp-option.pz-incorrect {
-  border-color: var(--pz-bad);
-  background: var(--pz-bad-bg);
+  background: var(--t-danger-wash);
+  box-shadow: inset 0 0 0 2px var(--t-warn);
 }
 .sp-option-key {
   flex: none;
-  font-size: 0.75rem;
-  color: var(--pz-muted-fg);
-  border: 1px solid var(--pz-border);
-  border-radius: 4px;
   padding: 0 6px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--t-edge-strong);
+  font-size: 0.75rem;
+  color: var(--t-muted);
 }
 
-/* Footer ------------------------------------------------------------------ */
+/* Shelf band -------------------------------------------------------------- */
 
+/* Sticky at the bottom of the viewport; slides in when a card mounts. Plain
+   canvas while answering, tinted for a check's verdict (Blue board). */
 .sp-footer {
   position: sticky;
   bottom: 0;
   z-index: 10;
-  border-top: 1px solid var(--pz-border);
-  background: var(--pz-bg);
-  transition: background-color 160ms ease;
+  isolation: isolate;
+  border-top: 1px solid var(--t-edge);
+  background: var(--t-canvas);
+  box-shadow:
+    inset 0 1px 0 var(--t-rim),
+    0 -18px 40px -24px var(--t-shelf-shadow);
+  color: var(--t-text);
+  animation: shelf-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+.sp-footer-incorrect,
 .sp-footer-correct {
-  background: linear-gradient(var(--pz-ok-bg), var(--pz-ok-bg)), var(--pz-bg);
-  border-top-color: var(--pz-ok);
+  border-top-color: var(--t-band-edge);
+  background: linear-gradient(var(--t-band-tint), var(--t-band-tint)), var(--t-canvas);
 }
-.sp-footer-incorrect {
-  background: linear-gradient(var(--pz-bad-bg), var(--pz-bad-bg)), var(--pz-bg);
-  border-top-color: var(--pz-bad);
+/* A notice such as "Started over" is not a verdict (PhoneUndo board). */
+.sp-footer:has(.sp-vicon-restart) {
+  border-top-color: var(--t-edge);
+  background: var(--t-canvas);
 }
+@keyframes shelf-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes shelf-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 .sp-footer-inner {
+  box-sizing: content-box;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 20px 24px max(20px, calc(env(safe-area-inset-bottom) + 10px));
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  padding: 14px 0 calc(14px + env(safe-area-inset-bottom));
+  justify-content: space-between;
+  gap: 16px 32px;
 }
 /* The tutor robot stands a little above the bar's top edge. */
 .sp-tutor-slot {
@@ -352,95 +521,239 @@
   }
 }
 .sp-verdict {
-  flex: 1;
+  flex: 1 1 340px;
+  min-width: 0;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.sp-vicon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  color: var(--t-warn);
+}
+.sp-vicon-restart {
+  color: var(--t-muted);
+}
+.sp-footer-correct .sp-vicon {
+  color: var(--t-ok);
+}
+.sp-vbody {
   min-width: 0;
 }
-.sp-footer-correct .sp-verdict,
-.sp-footer-incorrect .sp-verdict {
-  animation: sp-rise 180ms ease-out;
-}
-.sp-verdict-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 700;
+.sp-vhead {
   margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 28px;
+  color: var(--t-text-strong);
 }
-.sp-footer-correct .sp-verdict-title {
-  color: var(--pz-ok);
+.sp-footer-incorrect .sp-vhead {
+  color: var(--t-warn);
 }
-.sp-footer-incorrect .sp-verdict-title {
-  color: var(--pz-bad);
+.sp-footer-correct .sp-vhead {
+  color: var(--t-ok);
 }
-.sp-verdict-icon {
-  width: 18px;
-  height: 18px;
+.sp-footer:has(.sp-vicon-restart) .sp-vhead {
+  color: var(--t-text-strong);
 }
-.sp-verdict-body {
+.sp-score {
+  font-weight: 500;
+  color: var(--t-muted);
+}
+.sp-explain {
   margin: 2px 0 0;
-  font-size: 0.925rem;
+  color: var(--t-text);
+}
+.sp-next {
+  margin: 2px 0 0;
+  color: var(--t-text-strong);
 }
 .sp-verdict-body p {
   margin: 0;
 }
-.sp-note {
-  margin: 4px 0 0;
-  font-size: 0.8rem;
-  color: var(--pz-muted-fg);
-}
+.sp-explain code,
+.sp-next code,
 .sp-rich code {
   font-family: var(--pz-mono);
-  font-size: 0.92em;
+  font-size: 14px;
+  color: var(--t-text-strong);
+}
+.sp-note {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--t-muted);
 }
 
-.sp-primary {
-  display: inline-flex;
+.sp-actions {
+  display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 0 22px;
+  gap: 12px;
+}
+/* The board's Hint pill carries no key badge; H is in the key legend. */
+.sp-actions .pz-hint-kbd {
+  display: none;
+}
+
+/* Undo: the hint pill's look, with a 2px accent line that drains over its 6s. */
+.sp-undo {
+  position: relative;
+  overflow: hidden;
+  min-height: 44px;
+  padding: 0 18px;
   border: 0;
-  border-radius: 10px;
-  background: var(--t-go);
-  color: var(--t-on-go);
-  font-weight: 700;
+  border-radius: 9999px;
+  background: var(--t-wash);
+  box-shadow: inset 0 0 0 1px var(--t-ring);
+  color: var(--t-text-strong);
+  font: 500 15px/44px var(--font-sans);
   cursor: pointer;
 }
-.sp-primary:hover:not(:disabled) {
-  background: var(--t-go-hover);
+@media (hover: hover) {
+  .sp-undo:hover {
+    background: var(--t-wash-strong);
+  }
 }
-.sp-primary:active:not(:disabled) {
+.sp-undo:focus {
+  outline: none;
+}
+.sp-undo:focus-visible {
+  outline: 2px solid var(--t-focus);
+  outline-offset: 3px;
+}
+.pz-undo-timer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--t-accent);
+  opacity: 0.7;
+  transform-origin: left;
+  animation: undo-drain 6s linear both;
+}
+.sp-undo.is-paused .pz-undo-timer {
+  animation-play-state: paused;
+}
+@keyframes undo-drain {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Check / Continue: a deep-blue pill with a light rim (r13). It presses down,
+   then a light sweep crosses it once while "Checking…" shows. */
+.sp-primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 124px;
+  height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--t-go);
+  box-shadow:
+    inset 0 0 0 1.5px var(--t-go-rim),
+    0 6px 18px -8px var(--t-go);
+  color: var(--t-on-go);
+  font: 600 15px/44px var(--font-sans);
+  cursor: pointer;
+  transition:
+    transform 90ms cubic-bezier(0.3, 0, 0.2, 1),
+    background-color 120ms linear,
+    box-shadow 120ms linear;
+}
+@media (hover: hover) {
+  .sp-primary:hover:not(:disabled, [aria-disabled='true']) {
+    background: var(--t-go-hover);
+  }
+}
+.sp-primary:active:not(:disabled, [aria-disabled='true']) {
+  transform: translateY(1px) scale(0.97);
   background: var(--t-go-press);
+  box-shadow:
+    inset 0 0 0 1.5px var(--t-on-go),
+    inset 0 2px 5px var(--t-shadow);
+  transition-duration: 40ms;
 }
+/* Not greyed (r08, r13): the primary keeps its colour while it waits. A puzzle's
+   Check is aria-disabled instead, so it stays focusable and says why when pressed. */
 .sp-primary:disabled {
-  background: var(--pz-muted);
-  color: var(--pz-muted-fg);
+  cursor: not-allowed;
+}
+.sp-primary[aria-disabled='true'] {
   cursor: default;
 }
+.sp-primary:disabled .sp-kbd,
+.sp-primary[aria-disabled='true'] .sp-kbd {
+  display: none;
+}
+.sp-primary:focus {
+  outline: none;
+}
 .sp-primary:focus-visible {
-  outline: 2px solid var(--pz-fg);
-  outline-offset: 2px;
+  outline: 2px solid var(--t-focus);
+  outline-offset: 3px;
 }
+.sp-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, var(--t-go-rim) 45%, var(--t-go-rim) 55%, transparent);
+  opacity: 0.5;
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+.sp-primary.is-running::before {
+  animation: chk-run 620ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes chk-run {
+  to {
+    transform: translateX(110%);
+  }
+}
+.sp-primary.is-running .sp-kbd {
+  visibility: hidden;
+}
+
 .sp-kbd {
-  font-family: var(--pz-mono);
-  font-size: 0.7rem;
-  opacity: 0.65;
+  position: relative;
+  isolation: isolate;
+  padding: 0 6px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--t-go-rim);
+  color: var(--t-on-go);
+  font: 500 12px/18px var(--pz-mono);
 }
-@media (max-width: 640px) {
+.sp-kbd::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--t-on-go);
+  opacity: 0.16;
+}
+@media (hover: none), (pointer: coarse) {
   .sp-kbd {
     display: none;
-  }
-  .sp-primary {
-    min-width: 120px;
-    justify-content: center;
   }
 }
 
 /* Finished */
 
 .sp-finished {
-  display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
@@ -449,31 +762,141 @@
 .sp-finished-mark {
   font-family: var(--pz-mono);
   font-size: 2.5rem;
-  color: var(--pz-primary);
+  color: var(--t-accent);
   margin: 0;
 }
 .sp-finished-title {
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 600;
   margin: 0;
+  color: var(--t-head);
 }
 .sp-finished-body {
-  color: var(--pz-muted-fg);
+  color: var(--t-muted);
   margin: 0 0 16px;
 }
 
-@keyframes sp-rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
+@media (prefers-reduced-motion: reduce) {
+  .sp-footer {
+    animation-name: shelf-fade;
+    animation-duration: 0.2s;
+  }
+  .sp-primary,
+  .sp-primary:active:not(:disabled, [aria-disabled='true']) {
+    transform: none;
+  }
+  .sp-primary.is-running::before {
+    animation: none;
+    transform: none;
+    background: var(--t-go-rim);
+    opacity: 0.2;
+  }
+  .pz-undo-timer {
+    animation: none;
+    transform: scaleX(0.6);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  @keyframes sp-rise {
-    from {
-      opacity: 0;
-    }
+/* Phone (the lesson 600px wide or less) -------------------------------------- */
+
+@container lesson (max-width: 600px) {
+  .sp-header {
+    flex-wrap: nowrap;
+    gap: 14px;
+    padding: 8px 16px;
+  }
+  .sp-crumbs {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 30%;
+  }
+  /* Only the lesson title shows; the course stays for screen readers. */
+  .sp-crumb:not(.sp-crumb-now):not(:only-child) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sp-crumb {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sp-progress {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  /* "N/M" on screen; the long form stays for screen readers (the short one is aria-hidden). */
+  .sp-count-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sp-count-short {
+    display: inline;
+  }
+
+  .sp-card {
+    gap: 12px;
+  }
+  .sp-card-title {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .sp-footer {
+    border-radius: 20px 20px 0 0;
+    box-shadow:
+      inset 0 1px 0 var(--t-rim),
+      0 -10px 28px var(--t-shelf-shadow);
+  }
+  .sp-footer-inner {
+    padding: 14px 24px max(18px, calc(env(safe-area-inset-bottom) + 10px));
+    gap: 16px 8px;
+  }
+  .sp-verdict {
+    flex-basis: 100%;
+    display: block;
+  }
+  .sp-vicon {
+    float: left;
+    width: 20px;
+    height: 20px;
+    margin: 3px 8px 0 0;
+  }
+  .sp-vhead {
+    font-size: 17px;
+    line-height: 24px;
+  }
+  .sp-explain {
+    font-size: 14px;
+    line-height: 21px;
+  }
+  .sp-explain code {
+    font-size: 13px;
+  }
+  .sp-actions {
+    width: 100%;
+  }
+  .sp-actions button {
+    font-size: 15px;
+  }
+  /* Undo and Hint keep their width; Check takes what is left, so three pills fit. */
+  .sp-actions > button:not(.sp-primary) {
+    flex: none;
+    white-space: nowrap;
+  }
+  .sp-actions .sp-primary {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .sp-kbd {
+    display: none;
   }
 }
 

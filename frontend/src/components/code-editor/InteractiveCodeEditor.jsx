@@ -115,7 +115,7 @@ class BlankWidget extends WidgetType {
       border: 2px solid var(--t-chip-edge);
       color: var(--t-text-strong);
       border-radius: 4px;
-      font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+      font-family: var(--font-mono);
       font-size: 14px;
       padding: 4px 8px;
       min-width: 120px;

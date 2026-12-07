@@ -25,6 +25,15 @@ interface Props {
   opening?: ReactNode
   /** Shown on the completion screen, above its button, e.g. a link to the next lesson. */
   closing?: ReactNode
+  /** The card to open at, e.g. where the learner left off. */
+  initialIndex?: number
+  /** Called each time the learner moves to another card (not on the first one shown). */
+  onIndexChange?: (index: number) => void
+  /** True when the learner's place is stored, so leaving now loses nothing. */
+  progressSaved?: boolean
+  /** Shown as crumbs in the header; both are optional. */
+  courseTitle?: string
+  lessonTitle?: string
 }
 
 function Progress({ index, total }: { index: number; total: number }) {
@@ -39,7 +48,11 @@ function Progress({ index, total }: { index: number; total: number }) {
       aria-valuetext={index < total ? `Card ${index + 1} of ${total}` : 'Finished'}
     >
       {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={i < index ? 'sp-seg sp-seg-done' : i === index ? 'sp-seg sp-seg-now' : 'sp-seg'} />
+        <span
+          key={i}
+          aria-hidden
+          className={i < index ? 'sp-dot sp-dot-done' : i === index ? 'sp-dot sp-dot-now' : 'sp-dot'}
+        />
       ))}
     </div>
   )
@@ -90,12 +103,21 @@ export default function StepPlayer({
   fullScreen = false,
   opening,
   closing,
+  courseTitle,
+  lessonTitle,
+  initialIndex = 0,
+  onIndexChange,
+  progressSaved = false,
 }: Props) {
   // The opening card, when there is one, is step 0 and the lesson's cards follow it.
+  // initialIndex and onIndexChange count the lesson's own cards, so a saved place
+  // means the same card whether or not an opening card is shown.
   const lead = opening ? 1 : 0
   const total = cards.length + lead
   const playerClass = fullScreen ? 'pz-vars sp-player sp-player-full' : 'pz-vars sp-player'
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(() =>
+    initialIndex > 0 && cards.length > 0 ? Math.min(initialIndex, cards.length - 1) + lead : 0,
+  )
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, total)), [total])
   const stage = useRef<HTMLDivElement>(null)
   const finished = cards.length > 0 && index >= total
@@ -108,15 +130,21 @@ export default function StepPlayer({
     if (finished) onCompleteRef.current?.()
   }, [finished])
 
-  // A new card takes focus, so keyboard and screen-reader users start at its top.
-  const first = useRef(true)
+  const onIndexChangeRef = useRef(onIndexChange)
   useEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
+    onIndexChangeRef.current = onIndexChange
+  }, [onIndexChange])
+
+  // A new card takes focus, so keyboard and screen-reader users start at its top.
+  // Compared with the last card handled, not a first-run flag, which StrictMode's
+  // second effect run would defeat: the card shown on mount is never reported.
+  const shown = useRef(index)
+  useEffect(() => {
+    if (shown.current === index) return
+    shown.current = index
     stage.current?.focus()
-  }, [index])
+    if (index >= lead) onIndexChangeRef.current?.(index - lead)
+  }, [index, lead])
 
   if (cards.length === 0) {
     return (
@@ -189,10 +217,36 @@ export default function StepPlayer({
   return (
     <div className={playerClass}>
       <header className="sp-header">
-        <button type="button" className="sp-icon-btn" onClick={onExit} aria-label="Leave the lesson">
+        <button
+          type="button"
+          className="sp-icon-btn"
+          onClick={onExit}
+          aria-label={progressSaved ? 'Leave the lesson. Your progress is saved' : 'Leave the lesson'}
+        >
           <X aria-hidden />
         </button>
+        {(courseTitle || lessonTitle) && (
+          <p className="sp-crumbs">
+            {courseTitle && <span className="sp-crumb">{courseTitle}</span>}
+            {courseTitle && lessonTitle && (
+              <span className="sp-crumb-sep" aria-hidden>
+                {'\u203A'}
+              </span>
+            )}
+            {lessonTitle && <span className="sp-crumb sp-crumb-now">{lessonTitle}</span>}
+          </p>
+        )}
         <Progress index={Math.min(index, total)} total={total} />
+        <p className="sp-count">
+          {finished ? (
+            'Finished'
+          ) : (
+            <>
+              <span className="sp-count-long">{`Card ${index + 1} of ${total}`}</span>
+              <span className="sp-count-short" aria-hidden>{`${index + 1}/${total}`}</span>
+            </>
+          )}
+        </p>
       </header>
       <div className="sp-stage" ref={stage} tabIndex={-1} role="group" aria-label="Lesson card">
         <StepTutorProvider chat={chat}>{body}</StepTutorProvider>

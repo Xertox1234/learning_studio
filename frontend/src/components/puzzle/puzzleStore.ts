@@ -16,6 +16,10 @@ export interface PuzzleState {
   history: readonly number[]
   /** The gap a hint is pointing at, ringed until the next change of any kind. */
   hinted: string | null
+  /** Token ids that came back from a wrong slot, so the bank can mark them as tried. */
+  tried: readonly number[]
+  /** A placed token picked up and waiting for a tap on where to move it. */
+  armed: { slot: string; index: number } | null
 }
 
 type Listener = () => void
@@ -39,7 +43,7 @@ export class PuzzleStore {
       if (b.kind === 'text') text[b.id] = ''
       else slots[b.id] = []
     }
-    return { text, slots, marks: {}, history: [], hinted: null }
+    return { text, slots, marks: {}, history: [], hinted: null, tried: [], armed: null }
   }
 
   /** Every blank was checked and is correct: the answer is final. */
@@ -57,9 +61,13 @@ export class PuzzleStore {
     }
   }
 
-  /** Every change clears the hint ring unless it is the one setting it. */
-  private set(next: PuzzleState, hinted: string | null = null): void {
-    this.state = { ...next, hinted }
+  /** Every change clears the hint ring and the armed token unless it is the one setting them. */
+  private set(
+    next: PuzzleState,
+    hinted: string | null = null,
+    armed: PuzzleState['armed'] = null,
+  ): void {
+    this.state = { ...next, hinted, armed }
     for (const l of this.listeners) l()
   }
 
@@ -147,7 +155,59 @@ export class PuzzleStore {
   }
 
   setMarks(marks: Record<string, Mark>): void {
-    this.set({ ...this.state, marks })
+    const values = Object.values(marks)
+    const allCorrect = values.length > 0 && values.every((m) => m === 'correct')
+    this.set({ ...this.state, marks, tried: allCorrect ? [] : this.state.tried })
+  }
+
+  /**
+   * Empty every slot marked incorrect and return its token ids in slot order.
+   * They join `tried`; the marks stay until the next edit. Typed blanks are untouched.
+   */
+  returnIncorrect(): number[] {
+    if (this.isLocked()) return []
+    const returned: number[] = []
+    const slots: Record<string, readonly number[]> = { ...this.state.slots }
+    for (const b of this.blanks) {
+      if (b.kind !== 'slot' || this.state.marks[b.id] !== 'incorrect') continue
+      returned.push(...(slots[b.id] ?? []))
+      slots[b.id] = []
+    }
+    if (returned.length === 0) return []
+    const gone = new Set(returned)
+    this.set({
+      ...this.state,
+      slots,
+      history: this.state.history.filter((id) => !gone.has(id)),
+      tried: [...this.state.tried.filter((id) => !gone.has(id)), ...returned],
+    })
+    return returned
+  }
+
+  /** Pick up a placed token. Does nothing once the answer is locked. */
+  arm(slot: string, index: number): void {
+    if (this.isLocked()) return
+    this.set(this.state, this.state.hinted, { slot, index })
+  }
+
+  disarm(): void {
+    if (this.state.armed === null) return
+    this.set(this.state, this.state.hinted)
+  }
+
+  /** The current state object; states are never mutated, so it is safe to keep. */
+  snapshot(): PuzzleState {
+    return this.state
+  }
+
+  /**
+   * Put back the answer from a state taken with snapshot(): pieces, typing, marks
+   * and tried tags. The armed token and the hint ring are transient and are cleared.
+   * Ignored once the answer is locked.
+   */
+  restore(state: PuzzleState): void {
+    if (this.isLocked()) return
+    this.set(state)
   }
 
   reset(): void {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from 'react'
-import { CheckCircle, Play, RotateCcw, XCircle } from 'lucide-react'
+import { CheckCircle, Play, XCircle } from 'lucide-react'
 import {
   HINT_NOTE,
   HintButton,
@@ -9,6 +9,7 @@ import {
   type HintTarget,
   type PuzzleSpec,
 } from '../puzzle'
+import type { PuzzleState } from '../puzzle/puzzleStore'
 import ExerciseTimerJs from './ExerciseTimer'
 import AIFloatingAssistantJs from '../ai/AIFloatingAssistant'
 import AIErrorBoundary from '../ai/AIErrorBoundary'
@@ -79,7 +80,7 @@ export default function FillBlankPuzzle({
       }),
     [exerciseData],
   )
-  // The timer's clock; Reset starts it again.
+  // The timer's clock; Start over starts it again.
   const [startTime, setStartTime] = useState(Date.now)
 
   return (
@@ -135,7 +136,11 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
   const { theme } = useTheme()
   const puzzle = usePuzzle(spec, hintTarget)
   const { store, status, complete, check, hintsLeft, hintMessage } = puzzle
-  useSyncExternalStore(store.subscribe, store.getSnapshot)
+  const snap = useSyncExternalStore(store.subscribe, store.getSnapshot)
+  // Start over: "Started over" in the live region until the next change (a hint included).
+  const [startedOver, setStartedOver] = useState<{ after: PuzzleState; hintsLeft: number } | null>(null)
+  const justStartedOver =
+    startedOver !== null && snap === startedOver.after && hintsLeft === startedOver.hintsLeft
 
   // Hints left at the last Check, so a hint asked for after a wrong check
   // replaces the "Not quite" line instead of hiding behind it.
@@ -175,7 +180,10 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
   const canCheck = complete && status === 'answering'
   const solved = status === 'correct'
   const hintIsNewer = hintsAtCheck === null || hintsLeft < hintsAtCheck
-  const showHint = Boolean(hintMessage) && (status === 'answering' || (status === 'incorrect' && hintIsNewer))
+  const showHint =
+    !justStartedOver &&
+    Boolean(hintMessage) &&
+    (status === 'answering' || (status === 'incorrect' && hintIsNewer))
   const showNote = !solved && (hintsLeft < 3 || wrongOnce)
 
   // Also what Enter in a blank does; Enter never runs code.
@@ -208,10 +216,22 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
   return (
     <>
       <div className="p-4 bg-panel">
-        <PuzzleCard puzzle={puzzle} spec={spec} isDark={theme !== 'frost'} onEnter={runCheck} />
+        <PuzzleCard
+          puzzle={puzzle}
+          spec={spec}
+          isDark={theme !== 'frost'}
+          onEnter={runCheck}
+          shortcuts
+          onStartOver={() => {
+            setStartedOver({ after: store.getSnapshot(), hintsLeft })
+            setOutput(null)
+            onRestart()
+          }}
+        />
       </div>
 
       <div role="status" aria-live="polite" className="px-4 pb-2 empty:pb-0 text-sm">
+        {justStartedOver && <p className="text-default">Started over</p>}
         {showHint && <p className="text-default">{hintMessage}</p>}
         {status === 'incorrect' && !showHint && (
           <p className="flex items-center gap-2 text-danger">
@@ -265,19 +285,6 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
           </button>
           <HintButton puzzle={puzzle} onAnswerShown={() => (focusCheck.current = true)} />
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            store.reset()
-            setOutput(null)
-            onRestart()
-          }}
-          disabled={solved}
-          className="flex items-center gap-2 px-4 py-2 text-muted hover:text-strong disabled:opacity-50 transition-colors"
-        >
-          <RotateCcw className="w-4 h-4" aria-hidden />
-          Reset
-        </button>
       </div>
 
       <AIErrorBoundary>

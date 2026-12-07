@@ -1,5 +1,5 @@
 {% extends "account/base_entrance.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% load account socialaccount %}
 
 {% block head_title %}{% trans "Sign Up" %}{% endblock %}
@@ -19,6 +19,7 @@
                id="{{ form.username.id_for_label }}"
                class="form-control {% if form.username.errors %}is-invalid{% endif %}"
                placeholder="Choose a unique username"
+               autofocus
                value="{{ form.username.value|default:'' }}"
                required>
         {% if form.username.errors %}
@@ -64,8 +65,10 @@
                    id="{{ form.password1.id_for_label }}"
                    class="form-control {% if form.password1.errors %}is-invalid{% endif %}"
                    placeholder="Create a strong password"
+                   data-password-strength
                    required>
-            <button class="btn btn-outline-secondary" type="button" id="togglePassword1">
+            <button class="btn btn-outline-secondary" type="button" id="togglePassword1"
+                    data-password-toggle="{{ form.password1.id_for_label }}" aria-label="{% trans "Show password" %}">
                 <i class="bi bi-eye" id="togglePasswordIcon1"></i>
             </button>
         </div>
@@ -87,7 +90,8 @@
                    class="form-control {% if form.password2.errors %}is-invalid{% endif %}"
                    placeholder="Confirm your password"
                    required>
-            <button class="btn btn-outline-secondary" type="button" id="togglePassword2">
+            <button class="btn btn-outline-secondary" type="button" id="togglePassword2"
+                    data-password-toggle="{{ form.password2.id_for_label }}" aria-label="{% trans "Show password" %}">
                 <i class="bi bi-eye" id="togglePasswordIcon2"></i>
             </button>
         </div>
@@ -175,68 +179,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Password visibility toggles
-    function setupPasswordToggle(buttonId, inputId, iconId) {
-        const toggleButton = document.getElementById(buttonId);
-        const passwordInput = document.getElementById(inputId);
-        const toggleIcon = document.getElementById(iconId);
-
-        if (toggleButton && passwordInput && toggleIcon) {
-            toggleButton.addEventListener('click', function() {
-                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
-                passwordInput.setAttribute('type', type);
-                
-                if (type === 'password') {
-                    toggleIcon.className = 'bi bi-eye';
-                } else {
-                    toggleIcon.className = 'bi bi-eye-slash';
-                }
-            });
-        }
-    }
-
-    setupPasswordToggle('togglePassword1', '{{ form.password1.id_for_label }}', 'togglePasswordIcon1');
-    setupPasswordToggle('togglePassword2', '{{ form.password2.id_for_label }}', 'togglePasswordIcon2');
-
-    // Password strength indicator
-    const password1Input = document.getElementById('{{ form.password1.id_for_label }}');
-    if (password1Input) {
-        password1Input.addEventListener('input', function() {
-            const password = this.value;
-            
-            // Length check
-            const lengthReq = document.getElementById('length-req');
-            if (password.length >= 8) {
-                lengthReq.innerHTML = '<i class="bi bi-check-circle text-success me-2"></i>At least 8 characters long';
-            } else {
-                lengthReq.innerHTML = '<i class="bi bi-circle text-muted me-2"></i>At least 8 characters long';
-            }
-
-            // Uppercase/lowercase check
-            const uppercaseReq = document.getElementById('uppercase-req');
-            if (/[a-z]/.test(password) && /[A-Z]/.test(password)) {
-                uppercaseReq.innerHTML = '<i class="bi bi-check-circle text-success me-2"></i>Contains uppercase and lowercase letters';
-            } else {
-                uppercaseReq.innerHTML = '<i class="bi bi-circle text-muted me-2"></i>Contains uppercase and lowercase letters';
-            }
-
-            // Number check
-            const numberReq = document.getElementById('number-req');
-            if (/\d/.test(password)) {
-                numberReq.innerHTML = '<i class="bi bi-check-circle text-success me-2"></i>Contains at least one number';
-            } else {
-                numberReq.innerHTML = '<i class="bi bi-circle text-muted me-2"></i>Contains at least one number';
-            }
-        });
-    }
-
-    // Focus first input
-    const firstInput = document.querySelector('input[type="text"]');
-    if (firstInput) {
-        firstInput.focus();
-    }
-});
-</script>
+<script src="{% static 'js/account-forms.js' %}"></script>
 {% endblock %}

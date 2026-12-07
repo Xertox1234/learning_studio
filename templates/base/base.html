@@ -94,7 +94,7 @@
     {% block extra_css %}{% endblock %}
     
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}"{% if user.is_authenticated %} data-user-id="{{ user.id }}"{% endif %}>
 
     <!-- Skip to main content link for keyboard users (WCAG 2.4.1) -->
     <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -147,10 +147,6 @@
     
     <!-- Badge Celebrations System -->
     {% if user.is_authenticated %}
-        <script>
-            // Pass user ID to JavaScript for WebSocket connections
-            window.userId = {{ user.id }};
-        </script>
         <script src="{% static 'js/badge-celebrations.js' %}"></script>
     {% endif %}
     
@@ -159,70 +155,8 @@
     <!-- HTMX for dynamic interactions -->
     <script src="https://unpkg.com/htmx.org@1.9.8"></script>
     
-    <!-- Initialize application -->
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // Initialize tooltips
-            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-            tooltipTriggerList.map(function (tooltipTriggerEl) {
-                return new bootstrap.Tooltip(tooltipTriggerEl);
-            });
-            
-            // Initialize popovers
-            const popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
-            popoverTriggerList.map(function (popoverTriggerEl) {
-                return new bootstrap.Popover(popoverTriggerEl);
-            });
-            
-            {% block ready_js %}{% endblock %}
-        });
-        
-        // Theme Switcher Functionality
-        function toggleTheme() {
-            const darkCSS = document.getElementById('bootstrap-css');
-            const lightCSS = document.getElementById('bootstrap-light-css');
-            const themeIcon = document.getElementById('theme-icon');
-            const stored = localStorage.getItem('theme') || 'dark';
-            // React stores frost/midnight/graphite; 'light' is the older Django value.
-            const currentTheme = (stored === 'light' || stored === 'frost') ? 'light' : 'dark';
-            
-            if (currentTheme === 'dark') {
-                // Switch to light theme
-                darkCSS.disabled = true;
-                lightCSS.disabled = false;
-                themeIcon.className = 'bi bi-sun-fill';
-                localStorage.setItem('theme', 'frost');
-                document.body.setAttribute('data-bs-theme', 'light');
-            } else {
-                // Switch to dark theme
-                darkCSS.disabled = false;
-                lightCSS.disabled = true;
-                themeIcon.className = 'bi bi-moon-fill';
-                localStorage.setItem('theme', 'midnight');
-                document.body.setAttribute('data-bs-theme', 'dark');
-            }
-        }
-        
-        // Initialize theme on page load
-        document.addEventListener('DOMContentLoaded', function() {
-            const savedTheme = localStorage.getItem('theme') || 'dark';
-            const darkCSS = document.getElementById('bootstrap-css');
-            const lightCSS = document.getElementById('bootstrap-light-css');
-            const themeIcon = document.getElementById('theme-icon');
-            
-            if (savedTheme === 'light' || savedTheme === 'frost') {
-                darkCSS.disabled = true;
-                lightCSS.disabled = false;
-                themeIcon.className = 'bi bi-sun-fill';
-                document.body.setAttribute('data-bs-theme', 'light');
-            } else {
-                darkCSS.disabled = false;
-                lightCSS.disabled = true;
-                themeIcon.className = 'bi bi-moon-fill';
-                document.body.setAttribute('data-bs-theme', 'dark');
-            }
-        });
-    </script>
+    <!-- Tooltips, theme toggle, back-to-top: no inline script under the CSP -->
+    <script src="{% static 'js/site-shell.js' %}"></script>
     
     <!-- Just-in-Time Loading -->
     <script src="{% static 'js/infinite-scroll.js' %}"></script>

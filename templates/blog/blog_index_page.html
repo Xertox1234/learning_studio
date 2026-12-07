@@ -186,21 +186,3 @@
     </div>
 </section>
 {% endblock %}
-
-{% block extra_js %}
-<script>
-// Smooth scrolling for category filter
-document.addEventListener('DOMContentLoaded', function() {
-    const categoryLinks = document.querySelectorAll('a[href*="?category="]');
-    categoryLinks.forEach(link => {
-        link.addEventListener('click', function(e) {
-            // Add smooth transition effect
-            document.body.style.opacity = '0.8';
-            setTimeout(() => {
-                document.body.style.opacity = '1';
-            }, 200);
-        });
-    });
-});
-</script>
-{% endblock %}

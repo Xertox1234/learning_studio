@@ -8,10 +8,13 @@ Security Issue: CVE-2024-IDOR-001
 OWASP: API1:2023 - Broken Object Level Authorization (BOLA)
 """
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
 
+from apps.api.tests.test_lesson_position import LessonPositionCase
+from apps.blog.models import LessonPage, WagtailLessonPosition
 from apps.users.models import UserProfile
 
 User = get_user_model()
@@ -244,3 +247,78 @@ class UserProfilePermissionTests(APITestCase):
         self.assertLessEqual(
             accessible_count, 1, f"User should only access 1 profile, got {accessible_count}"
         )
+
+
+class LessonPositionPermissionTests(LessonPositionCase):
+    """A learner's saved lesson position is theirs alone.
+
+    The position routes take no user and no row id: the row is always the
+    signed-in learner's, so these check that another learner reads and writes
+    only their own, that a `user` in the body is ignored, and that visitors
+    are refused.
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.other = User.objects.create_user(
+            username="other_learner", email="other@test.com", password="testpass123"
+        )
+        self.as_learner()
+        self.put("first", 4, "mine")
+
+    def test_other_learner_does_not_see_the_position(self) -> None:
+        self.as_learner(self.other)
+        response = self.client.get(self.url("first"))
+        self.assertEqual(response.json(), {"card_index": None, "card_key": None})
+
+    def test_other_learner_cannot_overwrite_it(self) -> None:
+        self.as_learner(self.other)
+        self.client.put(
+            self.url("first"),
+            {"card_index": 0, "card_key": "theirs", "user": self.learner.pk},
+            format="json",
+        )
+        mine = WagtailLessonPosition.objects.get(user=self.learner)
+        self.assertEqual((mine.card_index, mine.card_key), (4, "mine"))
+        self.assertEqual(WagtailLessonPosition.objects.get(user=self.other).card_key, "theirs")
+
+    def test_other_learner_cannot_delete_it(self) -> None:
+        self.as_learner(self.other)
+        self.client.delete(self.url("first"))
+        self.assertTrue(WagtailLessonPosition.objects.filter(user=self.learner).exists())
+
+    def test_import_cannot_write_to_another_account(self) -> None:
+        self.as_learner(self.other)
+        lesson = LessonPage.objects.get(slug="first")
+        self.client.post(
+            "/api/v1/learning/lesson-positions/import/",
+            {"user": self.learner.pk, "positions": [{"lesson": lesson.pk, "card_index": 9}]},
+            format="json",
+        )
+        self.assertEqual(WagtailLessonPosition.objects.get(user=self.learner).card_index, 4)
+        self.assertEqual(WagtailLessonPosition.objects.get(user=self.other).card_index, 9)
+
+    def test_visitors_are_refused(self) -> None:
+        self.client.force_authenticate(None)
+        lesson = LessonPage.objects.get(slug="first")
+        responses = [
+            self.client.get(self.url("first")),
+            self.put("first", 1),
+            self.client.delete(self.url("first")),
+            self.client.post(
+                "/api/v1/learning/lesson-positions/import/",
+                {"positions": [{"lesson": lesson.pk, "card_index": 1}]},
+                format="json",
+            ),
+        ]
+        # 401, not 403: the step player renews the session on a 401 and retries.
+        for response in responses:
+            self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(WagtailLessonPosition.objects.count(), 1)
+
+    def test_an_expired_session_is_a_401(self) -> None:
+        """What the step player's token renewal keys on."""
+        self.client.force_authenticate(None)
+        self.client.cookies[settings.SIMPLE_JWT["AUTH_COOKIE"]] = "expired.or.invalid"
+        self.assertEqual(self.put("first", 1).status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(WagtailLessonPosition.objects.get().card_index, 4)

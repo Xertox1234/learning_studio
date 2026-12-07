@@ -119,18 +119,6 @@
 <button class="btn btn-primary position-fixed bottom-0 start-0 m-3 rounded-circle" 
         id="backToTop" 
         style="display: none; z-index: 1040;"
-        onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+        aria-label="Back to top">
     <i class="bi bi-arrow-up"></i>
 </button>
-
-<script>
-// Show/hide back to top button
-window.addEventListener('scroll', function() {
-    const backToTop = document.getElementById('backToTop');
-    if (window.pageYOffset > 300) {
-        backToTop.style.display = 'block';
-    } else {
-        backToTop.style.display = 'none';
-    }
-});
-</script>

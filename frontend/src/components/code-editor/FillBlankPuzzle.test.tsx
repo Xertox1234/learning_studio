@@ -1,11 +1,17 @@
 import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import FillBlankPuzzle from './FillBlankPuzzle'
 import { api, executeCode } from '../../utils/api'
+import { fromExercise, fromTapBuildBlock } from '../puzzle'
 
 vi.mock('../../utils/api', () => ({ executeCode: vi.fn(), api: { post: vi.fn(() => Promise.resolve()) } }))
 vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
 vi.mock('../ai/AIFloatingAssistant', () => ({ default: () => null }))
+// The real parser, wrapped so a test can hand the page a puzzle with tap slots.
+vi.mock('../puzzle', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../puzzle')>()
+  return { ...actual, fromExercise: vi.fn(actual.fromExercise) }
+})
 
 beforeAll(() => {
   // CodeMirror measures text ranges, which jsdom does not lay out.
@@ -117,11 +123,67 @@ describe('FillBlankPuzzle', () => {
     expect(screen.getByRole('status').className).not.toMatch(/hidden/)
   })
 
-  it('Reset does not give hints back', () => {
+  it('Start over does not give hints back', () => {
     render(<FillBlankPuzzle exerciseData={exercise()} />)
     fireEvent.click(button(/^Hint · 3 left/))
-    fireEvent.click(button(/^reset/i))
+    type('"Bob"')
+    fireEvent.click(button(/^start over/i))
     expect(button(/^Hint · 2 left/)).toBeTruthy()
+  })
+
+  it('Start over keeps focus on the card and says "Started over" until the next change', () => {
+    render(<FillBlankPuzzle exerciseData={exercise()} />)
+    type('"Bob"')
+    const startOver = button(/^start over/i)
+    startOver.focus()
+    fireEvent.click(startOver)
+    // No pieces on this card, so the card itself takes the focus.
+    expect(document.activeElement).toBe(document.querySelector('.pz-puzzle'))
+    expect(screen.getByRole('status').textContent).toContain('Started over')
+    type('"A"')
+    expect(screen.getByRole('status').textContent).not.toContain('Started over')
+  })
+
+  it('"Started over" shows in place of a hint already given', () => {
+    render(<FillBlankPuzzle exerciseData={exercise()} />)
+    fireEvent.click(button(/^Hint · 3 left/))
+    type('"Bob"')
+    fireEvent.click(button(/^start over/i))
+    const status = screen.getByRole('status').textContent
+    expect(status).toContain('Started over')
+    expect(status).not.toContain(HINT)
+  })
+
+  it('has no footer Reset button of its own', () => {
+    render(<FillBlankPuzzle exerciseData={exercise()} />)
+    expect(screen.queryByRole('button', { name: /^reset/i })).toBeNull()
+  })
+
+  it('Start over restarts the timer', () => {
+    // Only the clock and its interval, so nothing else waits on fake time.
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    try {
+      render(<FillBlankPuzzle exerciseData={exercise()} />)
+      type('"Bob"')
+      act(() => {
+        vi.advanceTimersByTime(65_000)
+      })
+      expect(screen.getByRole('timer').getAttribute('aria-label')).toBe('Time elapsed: 01:05')
+      fireEvent.click(button(/^start over/i))
+      expect(screen.getByRole('timer').getAttribute('aria-label')).toBe('Time elapsed: 00:00')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('has Start over disabled once solved, so a finished run stays on screen', async () => {
+    vi.mocked(executeCode).mockResolvedValue({ output: 'Alice\n', success: true })
+    render(<FillBlankPuzzle exerciseData={exercise()} />)
+    type('"Alice"')
+    fireEvent.click(button(/^check/i))
+    fireEvent.click(button(/^run/i))
+    expect(await screen.findByText('Alice')).toBeTruthy()
+    expect(button(/^start over/i).disabled).toBe(true)
   })
 
   it("no longer shows the author's levelled hint panel", () => {
@@ -171,5 +233,29 @@ describe('FillBlankPuzzle', () => {
   it('says so when the exercise data cannot be read', () => {
     render(<FillBlankPuzzle exerciseData={exercise({ solutions: {} })} />)
     expect(screen.getByRole('alert').textContent).toMatch(/can't be shown/i)
+  })
+})
+
+describe('FillBlankPuzzle shortcuts', () => {
+  it('number keys place pieces and the key legend shows', async () => {
+    const actual = (await vi.importActual<typeof import('../puzzle')>('../puzzle')).fromExercise
+    // No exercise data makes slots today; a future one gets the keys with no extra work.
+    vi.mocked(fromExercise).mockImplementation(() =>
+      fromTapBuildBlock({ template: 'print({{SLOT_1}})', solutions: { '1': ['name'] }, distractors: ['age'] }),
+    )
+    try {
+      render(<FillBlankPuzzle exerciseData={exercise()} />)
+      expect(document.querySelector('.pz-keys')?.textContent).toMatch(/^Press 1 to 2/)
+      fireEvent.keyDown(window, { key: '1' })
+      expect(document.querySelectorAll('.pz-token-used').length).toBe(1)
+    } finally {
+      vi.mocked(fromExercise).mockImplementation(actual)
+    }
+  })
+
+  it('H asks for one hint, not two', () => {
+    render(<FillBlankPuzzle exerciseData={exercise()} />)
+    fireEvent.keyDown(window, { key: 'h' })
+    expect(button(/^Hint · 2 left/)).toBeTruthy()
   })
 })
