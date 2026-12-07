@@ -6,7 +6,7 @@ import { TutorAvatar } from '../components/tutor'
 import { api } from '../utils/api'
 import trophyCup from '../assets/landing/trophy-cup.webp'
 import trophyMedal from '../assets/landing/trophy-medal.webp'
-// Glass icons drawn as one set (generated images), in the trophies' style.
+// Frosted-glass icons drawn as one set (generated images).
 import iconBook from '../assets/landing/icons/book.webp'
 import iconBookmark from '../assets/landing/icons/bookmark.webp'
 import iconBulb from '../assets/landing/icons/bulb.webp'
@@ -297,7 +297,7 @@ export default function HomePage() {
             <ol className="lp-rows">
               {STEPS.map(({ icon, title, text }) => (
                 <li className="lp-row lp-glass" key={title}>
-                  <img className="lp-icon" src={icon} alt="" width="48" height="48" loading="lazy" />
+                  <img className="lp-icon" src={icon} alt="" width="60" height="60" loading="lazy" />
                   <div>
                     <h3>{title}</h3>
                     <p>{text}</p>
@@ -412,7 +412,7 @@ export default function HomePage() {
             <ul className="lp-points lp-glass">
               {TUTOR_POINTS.map(({ icon, title, text }) => (
                 <li key={title}>
-                  <img className="lp-icon" src={icon} alt="" width="44" height="44" loading="lazy" />
+                  <img className="lp-icon" src={icon} alt="" width="56" height="56" loading="lazy" />
                   <div>
                     <h3>{title}</h3>
                     <p>{text}</p>
