@@ -1697,11 +1697,11 @@ export default function ThreadDetailPage() {
       data-testid="thread-page"
     >
       <PageMeta
-        title={`${thread.title} · Python Learning Studio`}
-        description={`${thread.title} — a discussion in ${thread.category.name} on the Python Learning Studio community forum.`}
+        title={`${thread.title} · Learning Studio`}
+        description={`${thread.title} — a discussion in ${thread.category.name} on the Learning Studio community forum.`}
         og={{
           title: thread.title,
-          description: `A discussion in ${thread.category.name} on Python Learning Studio.`,
+          description: `A discussion in ${thread.category.name} on Learning Studio.`,
           // Canonical topic URL — drop any ?query/#hash; the SPA is client-only.
           url: `${window.location.origin}${window.location.pathname}`,
           type: 'article',

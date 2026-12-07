@@ -272,12 +272,12 @@ export default function SearchPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <PageMeta
-        title={query ? `Search: ${query} · Python Learning Studio` : 'Forum Search · Python Learning Studio'}
-        description="Search across Python Learning Studio community threads and posts."
+        title={query ? `Search: ${query} · Learning Studio` : 'Forum Search · Learning Studio'}
+        description="Search across Learning Studio community threads and posts."
       />
       {/* Header */}
       <div className="mb-8">
-        <p className="gt-label mb-2">Python Learning Studio · Community</p>
+        <p className="gt-label mb-2">Learning Studio · Community</p>
         <h1 className="gt-h1 text-ink mb-2">Forum Search</h1>
         <p className="text-ink-2">Search across threads and posts</p>
       </div>

@@ -39,7 +39,7 @@ export default function Footer() {
           <div className="md:col-span-2">
             <Link to="/" className="flex items-center space-x-2 mb-4">
               <Code2 className="h-8 w-8 text-accent" />
-              <span className="text-xl font-bold">Python Learning Studio</span>
+              <span className="text-xl font-bold">Learning Studio</span>
             </Link>
             <p className="text-sm text-muted mb-4">
               Learn Python through AI-powered interactive coding exercises and a supportive community.
@@ -75,7 +75,7 @@ export default function Footer() {
         <div className="mt-12 pt-8 border-t border-edge">
           <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
             <p className="text-sm text-muted">
-              © {currentYear} Python Learning Studio. All rights reserved.
+              © {currentYear} Learning Studio. All rights reserved.
             </p>
             <div className="flex space-x-6">
               <Link to="/privacy" className="text-sm text-muted hover:text-strong transition-colors">

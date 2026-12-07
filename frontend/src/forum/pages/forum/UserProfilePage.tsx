@@ -209,7 +209,7 @@ export default function UserProfilePage() {
   if (error || !profile) {
     return (
       <div className="max-w-3xl mx-auto p-6">
-        <title>Profile not found · Python Learning Studio</title>
+        <title>Profile not found · Learning Studio</title>
         <p className="text-ink-3">{error || 'Profile not found.'}</p>
         <Link to="/forum" className="text-primary hover:underline">
           ← Back to the forum
@@ -222,7 +222,7 @@ export default function UserProfilePage() {
 
   return (
     <div className="max-w-3xl mx-auto p-6">
-      <title>{`${name} · Python Learning Studio`}</title>
+      <title>{`${name} · Learning Studio`}</title>
 
       {/* Header — identity card: specimen avatar beside the collector's label lines. */}
       <Card className="mb-8 p-6">

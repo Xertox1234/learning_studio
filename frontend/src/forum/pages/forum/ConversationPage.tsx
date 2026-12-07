@@ -542,7 +542,7 @@ export default function ConversationPage() {
   if (error) {
     return (
       <div className="max-w-3xl mx-auto p-6">
-        <title>Messages · Python Learning Studio</title>
+        <title>Messages · Learning Studio</title>
         <ForumErrorState title="Error loading conversation" message={error} onRetry={load} />
         <Link to="/messages" className="mt-4 inline-block text-primary hover:underline">
           ← Back to messages
@@ -555,7 +555,7 @@ export default function ConversationPage() {
 
   return (
     <div className="max-w-3xl mx-auto p-6">
-      <title>{`${name} · Messages · Python Learning Studio`}</title>
+      <title>{`${name} · Messages · Learning Studio`}</title>
 
       <Link to="/messages" className="gt-label mb-4 inline-block hover:text-primary">
         ← Messages

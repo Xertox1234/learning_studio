@@ -73,7 +73,7 @@ export default function Navbar() {
           <div className="flex items-center">
             <Link to="/" className="flex items-center space-x-2">
               <Code2 className="h-8 w-8 text-accent" />
-              <span className="text-xl font-bold whitespace-nowrap text-head">Python Learning Studio</span>
+              <span className="text-xl font-bold whitespace-nowrap text-head">Learning Studio</span>
             </Link>
           </div>
 
