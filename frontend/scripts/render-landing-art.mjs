@@ -74,9 +74,9 @@ function clothHeight(x, y, aspect) {
   const d2 = y - (0.24 + 0.1 * Math.sin(X * 1.5 + 1.2))
   const second = 0.07 * Math.exp(-(d2 * d2) / (0.16 * 0.16))
   const swell = 0.035 * Math.sin(X * 2.6 + y * 3.3) + 0.02 * Math.sin(X * 5.1 - y * 4.0 + 2.0)
-  // a tight crease beside the main ridge, where the cloth is pinched
+  // a second, narrower fold beside the main ridge
   const d3 = d + 0.085 + 0.02 * Math.sin(X * 3.1)
-  const crease = 0.045 * Math.exp(-Math.abs(d3) / 0.02) * smooth(0.15, 0.5, x) * (1 - smooth(0.7, 0.95, x))
+  const crease = 0.05 * Math.exp(-(d3 * d3) / (0.045 * 0.045)) * smooth(0.15, 0.5, x) * (1 - smooth(0.7, 0.95, x))
   return main + second + swell + crease
 }
 

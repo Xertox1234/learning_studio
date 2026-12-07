@@ -13,7 +13,7 @@
   position: relative;
   isolation: isolate;
   overflow: clip;
-  background: var(--lp-bg-0);
+  background: var(--lp-bg-1);
   color: var(--t-text);
   font-family: var(--font-sans);
 }
@@ -44,12 +44,26 @@
   border-radius: 10px;
 }
 
-/* A pool of light. Each section places its own. */
-.lp-pool {
+/* The ground: one smooth mesh of blue light from the top of the page to the
+   bottom, so every pane has light behind it. Sizes are parts of the whole page. */
+.lp-mesh {
   position: absolute;
-  border-radius: 50%;
+  inset: 0;
+  z-index: -1;
   pointer-events: none;
-  filter: blur(80px);
+  background:
+    radial-gradient(48% 6.5% at 92% 1%, var(--lp-mesh-cyan) 0%, transparent 72%),
+    radial-gradient(66% 10% at 40% 8%, var(--lp-mesh-blue) 0%, transparent 74%),
+    radial-gradient(50% 8% at 4% 16%, var(--lp-mesh-deep) 0%, transparent 72%),
+    radial-gradient(62% 9% at 76% 27%, var(--lp-mesh-blue) 0%, transparent 74%),
+    radial-gradient(56% 8% at 14% 34%, var(--lp-mesh-deep) 0%, transparent 72%),
+    radial-gradient(34% 5% at 58% 39%, var(--lp-mesh-cyan-soft) 0%, transparent 72%),
+    radial-gradient(58% 8% at 72% 48%, var(--lp-mesh-blue) 0%, transparent 74%),
+    radial-gradient(52% 8% at 18% 56%, var(--lp-mesh-deep) 0%, transparent 72%),
+    radial-gradient(58% 9% at 30% 64%, var(--lp-mesh-blue) 0%, transparent 74%),
+    radial-gradient(36% 6% at 88% 69%, var(--lp-mesh-cyan-soft) 0%, transparent 72%),
+    radial-gradient(62% 8% at 56% 78%, var(--lp-mesh-blue) 0%, transparent 74%),
+    radial-gradient(70% 9% at 50% 91%, var(--lp-mesh-deep) 0%, transparent 72%);
 }
 
 /* ---------- Glass ----------
@@ -149,52 +163,27 @@
   background: url('../../assets/landing/cloth.webp') 50% 40% / cover no-repeat;
   transform: scaleX(-1);
   mix-blend-mode: screen;
-  opacity: 0.9;
+  opacity: 1;
   pointer-events: none;
   -webkit-mask-image: linear-gradient(180deg, var(--lp-mask) 0%, var(--lp-mask) 55%, transparent 100%);
   mask-image: linear-gradient(180deg, var(--lp-mask) 0%, var(--lp-mask) 55%, transparent 100%);
 }
 
-/* One large frosted panel holds the headline and the lesson. */
+/* One large pane of clear glass holds the headline and the lesson; the cloth
+   behind it shows through. */
 .lp-stage {
-  padding: 60px 56px;
+  padding: 56px;
   border-radius: 32px;
-  -webkit-backdrop-filter: blur(34px) saturate(150%);
-  backdrop-filter: blur(34px) saturate(150%);
-}
-
-/* The ground: a smooth mesh of blue light that runs on below the hero. */
-.lp-light {
-  position: absolute;
-  inset: 0 0 -320px;
-  background:
-    radial-gradient(52% 46% at 90% 6%, var(--lp-mesh-cyan) 0%, transparent 72%),
-    radial-gradient(
-      64% 60% at 42% 40%,
-      var(--lp-mesh-blue) 0%,
-      transparent 74%
-    ),
-    radial-gradient(46% 44% at 4% 78%, var(--lp-mesh-deep) 0%, transparent 72%),
-    radial-gradient(40% 36% at 96% 70%, var(--lp-mesh-deep) 0%, transparent 72%);
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(
-    180deg,
-    var(--lp-mask) 0%,
-    var(--lp-mask) 58%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    180deg,
-    var(--lp-mask) 0%,
-    var(--lp-mask) 58%,
-    transparent 100%
-  );
+  background: var(--lp-stage-tint);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
 }
 
 .lp-hero__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
-  gap: 64px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 110px;
   align-items: center;
 }
 
@@ -220,11 +209,33 @@
 
 /* ---------- The demo pane ---------- */
 
+/* The robot stands behind the editor and leans out past its bottom-left corner. */
+.lp-hero__art {
+  position: relative;
+}
+
+.lp-peek {
+  position: absolute;
+  left: -92px;
+  bottom: -14px;
+  width: 176px;
+  transform: rotate(-9deg);
+  transform-origin: 70% 100%;
+}
+
+.lp-peek .tutor-avatar {
+  max-width: none;
+  background: none;
+}
+
 .lp-demo {
+  position: relative;
   border-radius: 24px;
   border: 1px solid var(--lp-glass-edge);
-  background: var(--t-canvas);
+  background: var(--lp-pane-tint);
   box-shadow: 0 40px 70px -36px var(--lp-glass-shadow);
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
 }
 
 .lp-demo__tabs {
@@ -287,6 +298,10 @@
   box-shadow: none;
 }
 
+.lp-live .sp-footer-answering {
+  background: none;
+}
+
 .lp-live .sp-footer-inner {
   max-width: none;
   padding: 16px 22px;
@@ -296,7 +311,7 @@
 
 .lp-section {
   position: relative;
-  padding: 88px 0;
+  padding: 72px 0;
 }
 
 .lp-head {
@@ -341,33 +356,6 @@
 }
 
 /* Languages */
-
-.lp-languages .lp-pool--a {
-  width: 760px;
-  height: 620px;
-  right: 2%;
-  top: 22%;
-  background: var(--lp-mesh-blue);
-  opacity: 0.6;
-}
-
-.lp-languages .lp-pool--b {
-  width: 560px;
-  height: 480px;
-  left: -6%;
-  bottom: 4%;
-  background: var(--lp-glow-deep);
-  opacity: 0.8;
-}
-
-.lp-languages .lp-pool--c {
-  width: 300px;
-  height: 260px;
-  right: 30%;
-  top: 46%;
-  background: var(--lp-mesh-cyan);
-  opacity: 0.28;
-}
 
 .lp-cards {
   position: relative;
@@ -434,32 +422,6 @@
 
 .lp-steps__stage {
   position: relative;
-}
-
-.lp-steps .lp-pool--a {
-  width: 520px;
-  height: 420px;
-  left: 6%;
-  top: 0;
-  background: var(--lp-mesh-blue);
-  opacity: 0.6;
-}
-
-.lp-steps .lp-pool--b {
-  width: 420px;
-  height: 380px;
-  right: -4%;
-  bottom: -6%;
-  background: var(--lp-mesh-cyan);
-  opacity: 0.3;
-}
-
-.lp-steps .lp-pool--c {
-  width: 300px;
-  height: 300px;
-  left: 40%;
-  top: 44%;
-  background: var(--lp-glow-deep);
 }
 
 .lp-rows {
@@ -533,15 +495,6 @@
 
 /* Tutor: the robot stands in front of the chat pane; the points are a plain list. */
 
-.lp-tutor .lp-pool--a {
-  width: 620px;
-  height: 520px;
-  left: 4%;
-  top: 30%;
-  background: var(--lp-mesh-blue);
-  opacity: 0.6;
-}
-
 .lp-tutor__stage {
   display: grid;
   grid-template-columns: 290px minmax(0, 1.1fr) minmax(0, 0.9fr);
@@ -585,7 +538,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 26px 26px 26px 66px;
+  padding: 26px 26px 26px 60px;
   border-radius: 28px;
 }
 
@@ -682,20 +635,6 @@
   padding-top: 24px;
 }
 
-.lp-blog::before {
-  content: "";
-  position: absolute;
-  left: 20%;
-  top: 10%;
-  width: 60%;
-  height: 80%;
-  border-radius: 50%;
-  background: var(--lp-glow-deep);
-  opacity: 0.5;
-  filter: blur(90px);
-  pointer-events: none;
-}
-
 .lp-blog__top {
   display: flex;
   align-items: flex-end;
@@ -788,7 +727,7 @@
 
 .lp-cta {
   position: relative;
-  padding: 170px 0 190px;
+  padding: 130px 0 150px;
 }
 
 /* The cloth fades in from the page above it and out into the footer below. */
@@ -876,24 +815,6 @@
   background: var(--lp-glass-solid);
 }
 
-/* The five languages, as a row of lit marks above the closing line. */
-.lp-marks {
-  display: flex;
-  gap: 10px;
-  margin: 0 0 30px;
-  padding: 0;
-  list-style: none;
-}
-
-.lp-marks .lp-tile {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  font-size: 16px;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-}
-
 /* ---------- Smaller screens ---------- */
 
 @media (max-width: 1100px) {
@@ -974,7 +895,24 @@
   }
 
   .lp-hero__grid {
-    gap: 40px;
+    gap: 96px;
+  }
+
+  /* No room beside the pane on a phone: the robot peeks over its top-left corner. */
+  .lp-peek {
+    left: 4px;
+    bottom: auto;
+    top: -78px;
+    width: 104px;
+    transform: rotate(-6deg);
+  }
+
+  .lp-live .sp-card {
+    padding: 14px 12px 16px;
+  }
+
+  .lp-live .sp-footer-inner {
+    padding: 14px 12px;
   }
 
   .lp-demo__tabs {

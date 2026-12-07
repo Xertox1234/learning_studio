@@ -3,7 +3,6 @@ import type { KeyboardEvent } from 'react'
 import { fromTapBuildBlock } from '../../components/puzzle'
 import type { PuzzleSpec } from '../../components/puzzle'
 import PuzzleStep from '../../components/step-player/PuzzleStep'
-import { StepTutorProvider } from '../../components/step-player/StepTutor'
 import '../../components/step-player/step-player.css'
 
 interface Sample {
@@ -14,12 +13,7 @@ interface Sample {
 }
 
 /** A sample card, written the way a lesson's tap-to-build block is stored. */
-function sample(
-  id: string,
-  name: string,
-  title: string,
-  block: Parameters<typeof fromTapBuildBlock>[0],
-): Sample {
+function sample(id: string, name: string, title: string, block: Parameters<typeof fromTapBuildBlock>[0]): Sample {
   const parsed = fromTapBuildBlock(block)
   if (!parsed.ok) throw new Error(`Landing sample "${id}": ${parsed.error}`)
   return { id, name, title, spec: parsed.spec }
@@ -31,7 +25,7 @@ const SAMPLES: Sample[] = [
     language: 'python',
     template: 'groceries = ["milk", "eggs", "rice"]\nlast = groceries[{{SLOT_1}}]\nprint(last)',
     solutions: { '1': ['-1'] },
-    distractors: ['0', 'len', '3'],
+    distractors: ['0', '3'],
     explanation: 'A negative index counts from the end, so `-1` is always the last item.',
     expected_output: 'rice',
   }),
@@ -39,7 +33,7 @@ const SAMPLES: Sample[] = [
     language: 'javascript',
     template: 'const prices = [4, 9, 12]\nconst total = prices.{{SLOT_1}}((sum, p) => sum + p, 0)\nconsole.log(total)',
     solutions: { '1': ['reduce'] },
-    distractors: ['map', 'filter', 'push'],
+    distractors: ['map', 'filter'],
     explanation: '`reduce` walks the list and keeps a running total as it goes.',
     expected_output: '25',
   }),
@@ -47,17 +41,22 @@ const SAMPLES: Sample[] = [
     language: 'html',
     template: '<form action="/save">\n  <input name="title">\n  <button type={{SLOT_1}}>Save</button>\n</form>',
     solutions: { '1': ['"submit"'] },
-    distractors: ['"reset"', '"link"', '"send"'],
+    distractors: ['"reset"', '"link"'],
     explanation: 'A `submit` button sends the form it sits inside.',
   }),
 ]
 
 /**
  * The lesson editor itself, on the landing page: the same card, piece bank,
- * Hint and Check footer and tutor robot a lesson uses, with sample puzzles a
- * visitor can solve. Nothing is saved or sent.
+ * Hint and Check footer a lesson uses, with sample puzzles a visitor can solve.
+ * The tutor robot stands beside it (HeroTutor), not in its footer. Nothing is saved or sent.
  */
-export default function HeroLesson() {
+interface Props {
+  /** The visitor clicked or typed in the editor. */
+  onActivity?: () => void
+}
+
+export default function HeroLesson({ onActivity }: Props) {
   const [active, setActive] = useState(0)
   const baseId = useId()
   const current = SAMPLES[active]
@@ -72,7 +71,7 @@ export default function HeroLesson() {
   }
 
   return (
-    <div className="lp-demo">
+    <div className="lp-demo" onPointerDownCapture={onActivity} onKeyDownCapture={onActivity}>
       <div className="lp-demo__tabs" role="tablist" aria-label="Try a lesson card" onKeyDown={onKeyDown}>
         {SAMPLES.map((s, i) => (
           <button
@@ -97,15 +96,13 @@ export default function HeroLesson() {
         aria-labelledby={`${baseId}-tab-${active}`}
       >
         <div className="sp-stage">
-          <StepTutorProvider>
-            <PuzzleStep
-              key={current.id}
-              spec={current.spec}
-              title={current.title}
-              isDark
-              onNext={() => setActive((active + 1) % SAMPLES.length)}
-            />
-          </StepTutorProvider>
+          <PuzzleStep
+            key={current.id}
+            spec={current.spec}
+            title={current.title}
+            isDark
+            onNext={() => setActive((active + 1) % SAMPLES.length)}
+          />
         </div>
       </div>
     </div>
