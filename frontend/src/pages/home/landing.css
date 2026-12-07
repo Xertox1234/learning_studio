@@ -581,8 +581,8 @@
 
 .lp-row__bit code.is-picked,
 .lp-pieces code.is-picked {
-  border-color: var(--lp-glass-edge-hi);
-  background: var(--lp-bubble);
+  border-color: var(--lp-glass-rim);
+  background: var(--lp-glass-hi);
 }
 
 /* The adaptive system: three equal panes, each with a small sample of what it tracks. */
@@ -693,7 +693,7 @@
 }
 
 .lp-queue li:first-child {
-  background: var(--lp-bubble);
+  background: var(--lp-glass-hi);
 }
 
 .lp-queue__tag {
@@ -969,7 +969,7 @@
 .lp-chat__code mark {
   padding: 1px 4px;
   border-radius: 5px;
-  background: var(--lp-glass-wash);
+  background: var(--lp-shelf);
   color: inherit;
   outline: 1px solid var(--lp-glass-edge-hi);
 }
@@ -999,7 +999,7 @@
 .lp-msg code {
   padding: 2px 6px;
   border-radius: 6px;
-  background: var(--lp-glass-wash);
+  background: var(--lp-shelf);
   font-size: 13.5px;
   color: var(--t-syntax-function);
 }
@@ -1166,6 +1166,9 @@
 }
 
 .lp-cta__inner {
+  /* The words here sit straight on the light, with no pane, so the pool is dimmer than elsewhere. */
+  --lp-pool-cyan: var(--lp-pool-cyan-dim);
+  --lp-pool-blue: var(--lp-pool-blue-dim);
   --lp-pool-x: 50%;
   --lp-far-x: 50%;
   --lp-far-y: 50%;
@@ -1234,6 +1237,11 @@
 /* ---------- Smaller screens ---------- */
 
 @media (max-width: 1100px) {
+  /* Stacked, the hero words sit over the brightest part of the mesh: the stage is darker here so they stay readable. */
+  .lp-stage {
+    background: var(--lp-glass-tint);
+  }
+
   .lp-hero__grid,
   .lp-steps__grid {
     grid-template-columns: minmax(0, 1fr);
