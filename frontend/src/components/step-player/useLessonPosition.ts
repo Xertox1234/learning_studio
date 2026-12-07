@@ -77,14 +77,17 @@ export function useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, 
     // A guest position not yet moved to the account still counts: the further one wins.
     const guest = readGuestPosition(lesson.id)
     let current = true
+    let unread = false
     fetchAccountPosition(courseSlug, lesson.slug)
       .catch(() => {
         // The server could not be reached, so do not promise that progress is saved.
         if (current) setLastSave({ scope, ok: false })
+        unread = true
         return null
       })
       .then((account) => {
-        if (current) accountStored.current = account !== null
+        // A place that could not be read may still be there.
+        if (current) accountStored.current = unread || account !== null
         if (current) setAccountStart({ scope, index: resumeIndex(cards, further(account, guest)) })
       })
     return () => {

@@ -107,6 +107,14 @@ describe('useLessonPosition', () => {
     expect(put).not.toHaveBeenCalled()
   })
 
+  it('still forgets the account place on the first card when it could not be read', async () => {
+    get.mockRejectedValue(new Error('offline'))
+    const { result } = open(true)
+    await waitFor(() => expect(result.current.ready).toBe(true))
+    act(() => result.current.onIndexChange(0))
+    await waitFor(() => expect(del).toHaveBeenCalledWith('/learning/courses/py/lessons/first/position/'))
+  })
+
   it('saves to the account, and stops claiming it is saved when that fails', async () => {
     get.mockResolvedValue({ data: { card_index: null, card_key: null }, status: 200, statusText: 'OK' })
     const { result } = open(true)
