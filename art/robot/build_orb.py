@@ -34,15 +34,15 @@ P: dict[str, Any] = {
     "eye_w": 5.2,  # half width, degrees
     "eye_h": 9.1,  # half height, degrees
     "neck_z": 0.480,
-    "torso_top": 0.470,
-    "torso_bot": 0.256,
-    "torso_r": 0.113,
+    "torso_top": 0.452,
+    "torso_bot": 0.258,
+    "torso_r": 0.112,
     "hip_z": 0.258,
     "leg_x": 0.073,
     "leg_top_r": 0.044,
     "leg_bot_r": 0.057,
     "shoulder_x": 0.078,
-    "shoulder_z": 0.430,
+    "shoulder_z": 0.416,
     "pad_turn": 84.0,  # degrees the shoulder slabs face forward of sideways (90 = flat to the front)
     "body_rough": 0.20,
     "shell_rough": 0.12,
@@ -410,23 +410,25 @@ def build_torso(root: bpy.types.Object, mat: bpy.types.Material) -> bpy.types.Ob
     top, bot, r = P["torso_top"], P["torso_bot"], P["torso_r"]
     h = top - bot
     torso = empty("OrbTorsoJoint", (0, 0, P["hip_z"] + 0.004), root)
-    # A barrel with a broad upper chest, tapering to the hips; seam two fifths of the way down.
+    # A full, rounded bottom, widest just below the seam, and a dome that slopes in to the neck.
     shape = [
         (0.0, 0.0),
-        (0.46, 0.03),
-        (0.72, 0.12),
-        (0.90, 0.28),
-        (0.985, 0.44),
+        (0.46, 0.008),
+        (0.70, 0.045),
+        (0.84, 0.12),
+        (0.93, 0.23),
+        (0.98, 0.36),
+        (1.0, 0.48),
         (0.992, 0.572),
         (0.992, 0.572),
-        (0.984, 0.578),
-        (0.984, 0.584),
-        (0.992, 0.590),
-        (0.992, 0.590),
-        (1.0, 0.70),
-        (0.93, 0.84),
-        (0.70, 0.955),
-        (0.36, 0.995),
+        (0.983, 0.578),
+        (0.983, 0.584),
+        (0.99, 0.590),
+        (0.99, 0.590),
+        (0.92, 0.68),
+        (0.82, 0.79),
+        (0.68, 0.90),
+        (0.42, 0.975),
         (0.0, 1.0),
     ]
     profile = [(r * a, bot + h * t) for a, t in shape]
@@ -454,7 +456,7 @@ def build_hips(root: bpy.types.Object, mat: bpy.types.Material) -> None:
             pelvis,
             None,
             32,
-            scale=(1.8, 0.9, 1.0),  # wide enough to reach both hip balls
+            scale=(1.9, 0.9, 1.0),  # a belt that reaches both hip balls
             matrix=Matrix.Translation((P.get("hip_sway", 0.0), 0, 0)),
         ),
         root,
@@ -466,11 +468,11 @@ def build_leg(
 ) -> bpy.types.Object:
     x, z = P["leg_x"] * sign + P.get("hip_sway", 0.0), P["hip_z"] - 0.010
     leg = empty(f"OrbLegJoint.{side}", (x, 0, z), root)
-    under(ball(f"OrbHipBall.{side}", 0.014, None, (x, 0, z - 0.007)), leg).data.materials.append(
+    under(ball(f"OrbHipBall.{side}", 0.019, None, (x, 0, z - 0.001)), leg).data.materials.append(
         mat
     )
     r0, r1 = P["leg_top_r"], P["leg_bot_r"]
-    top, bot = z - 0.010, 0.012
+    top, bot = z - 0.016, 0.012
     h = top - bot
     # A bell: a flat cuff at the top that swallows the hip ball, flaring to the floor.
     profile = [
