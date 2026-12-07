@@ -167,6 +167,15 @@ describe('the tutor chat above the robot', () => {
     await waitFor(() => expect(document.querySelector('.sp-tutor-heard')?.textContent).toBe('Tutor: Try the loop.'))
   })
 
+  it('does not repeat a reply that was read in the open panel', async () => {
+    render(lesson())
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
+    await screen.findByText(/Look at the/)
+    await user.keyboard('{Escape}')
+    expect(document.querySelector('.sp-tutor-heard')?.textContent).toBe('')
+  })
+
   it('drops an error when the learner moves to another card', async () => {
     ask.mockResolvedValue({ ok: false, error: 'The tutor is resting.' })
     const { rerender } = render(lesson('card-1', 'a'))

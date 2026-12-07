@@ -81,12 +81,18 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
   const [failure, setFailure] = useState({ text: '', cardKey: '' })
   const [remaining, setRemaining] = useState<number | null>(null)
   const [chatMood, setChatMood] = useState<ChatMood | null>(null)
+  // What arrived while the panel was closed, for a screen reader. Opening the panel clears it.
+  const [unheard, setUnheard] = useState('')
+  const changeOpen = useCallback((next: boolean) => {
+    setOpen(next)
+    setUnheard('')
+  }, [])
   const counter = useRef(0)
   // What a reply needs to know when it arrives, which may be cards later.
-  const latest = useRef({ turn: state.turn, draft })
+  const latest = useRef({ turn: state.turn, draft, open })
   useEffect(() => {
-    latest.current = { turn: state.turn, draft }
-  }, [state.turn, draft])
+    latest.current = { turn: state.turn, draft, open }
+  }, [state.turn, draft, open])
 
   const pageId = target?.pageId
   const cardKey = target?.cardKey
@@ -114,6 +120,7 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
     void askTutor({ pageId, cardKey }, text).then((answer) => {
       busy.current = false
       setPending(false)
+      if (!latest.current.open) setUnheard(answer.ok ? `Tutor: ${answer.say}` : answer.error)
       if (answer.ok) {
         say('tutor', answer.say)
         setRemaining(answer.remaining)
@@ -131,16 +138,13 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
   }, [draft, pageId, cardKey])
 
   const error = failure.cardKey === cardKey ? failure.text : ''
-  // With the panel closed, a reply or failure that arrives is still spoken.
-  const lastEntry = entries.at(-1)
-  const unheard = open ? '' : error || (lastEntry?.from === 'tutor' ? `Tutor: ${lastEntry.text}` : '')
 
   const chat = useMemo<TutorChatState | null>(
     () =>
       pageId === undefined
         ? null
-        : { open, entries, draft, pending, error, remaining, setOpen, setDraft, send },
-    [pageId, open, entries, draft, pending, error, remaining, send],
+        : { open, entries, draft, pending, error, remaining, setOpen: changeOpen, setDraft, send },
+    [pageId, open, entries, draft, pending, error, remaining, changeOpen, send],
   )
   const stage = useMemo(() => ({ node, report, chat }), [node, chat])
 
