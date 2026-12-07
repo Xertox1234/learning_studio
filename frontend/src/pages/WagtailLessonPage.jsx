@@ -273,6 +273,9 @@ export default function WagtailLessonPage() {
   // The slug of the lesson this learner has finished, so the flag resets with the lesson.
   const [completedSlug, setCompletedSlug] = useState(null)
   const completed = lesson !== null && completedSlug === lesson.slug
+  // The points earned on the finished lesson: { earned, possible }, kept with its slug.
+  const [score, setScore] = useState(null)
+  const points = lesson !== null && score?.slug === lesson.slug ? score.points : null
   // The lesson the learner reached the end of, and the one whose progress failed to save.
   const [finishedSlug, setFinishedSlug] = useState(null)
   const [saveFailedSlug, setSaveFailedSlug] = useState(null)
@@ -296,7 +299,9 @@ export default function WagtailLessonPage() {
     api
       .get(`/learning/courses/${courseSlug}/lessons/${lesson.slug}/progress/`)
       .then((response) => {
-        if (current && response.data.completed) setCompletedSlug(lesson.slug)
+        if (!current || !response.data.completed) return
+        setCompletedSlug(lesson.slug)
+        if (response.data.points) setScore({ slug: lesson.slug, points: response.data.points })
       })
       .catch((err) => console.error('Error fetching lesson progress:', err))
     return () => {
@@ -355,8 +360,9 @@ export default function WagtailLessonPage() {
     setSaveFailedSlug(null)
     api
       .post(`/learning/courses/${courseSlug}/lessons/${slug}/complete/`)
-      .then(() => {
+      .then((response) => {
         setCompletedSlug(slug)
+        if (response.data?.points) setScore({ slug, points: response.data.points })
         position.onFinished()
       })
       .catch((err) => {
@@ -425,7 +431,10 @@ export default function WagtailLessonPage() {
         {completed && (
           <div className="flex items-center space-x-2 text-success mt-2 font-medium">
             <CheckCircle className="h-4 w-4" aria-hidden="true" />
-            <span>Completed</span>
+            <span>
+              Completed
+              {points && points.possible > 0 ? `, ${points.earned} of ${points.possible} points` : ''}
+            </span>
           </div>
         )}
       </div>
@@ -467,6 +476,11 @@ export default function WagtailLessonPage() {
             <CheckCircle className="h-4 w-4" aria-hidden="true" />
             <span>Completed</span>
           </div>
+        )}
+        {completed && !saveFailed && points && points.possible > 0 && (
+          <p className="text-strong font-semibold">
+            You earned {points.earned} of {points.possible} points.
+          </p>
         )}
         {saveFailed && (
           <p role="alert" className="text-sm text-danger">
@@ -560,6 +574,7 @@ export default function WagtailLessonPage() {
           onComplete={handleLessonFinished}
           isDark={theme !== 'frost'}
           pageId={lesson.id}
+          pointsSettled={completed}
           courseTitle={lesson.course?.title}
           lessonTitle={lesson.title}
         />

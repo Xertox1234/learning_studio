@@ -22,6 +22,7 @@ const lesson = {
 
 const ok = (data: unknown) => ({ data, status: 200, statusText: 'OK' })
 
+const POINTS = { earned: 6, possible: 10 }
 const POSITION_URL = `${LESSON_URL}position/`
 const NO_POSITION = { card_index: null, card_key: null }
 
@@ -29,9 +30,9 @@ const show = async ({ completed = false, content = lesson.content, position = NO
   vi.mocked(api.get).mockImplementation(async (url: string) => {
     if (url === LESSON_URL) return ok({ ...lesson, content })
     if (url === POSITION_URL) return ok(position)
-    return ok({ completed, completed_at: completed ? '2026-12-05T10:00:00Z' : null })
+    return ok({ completed, completed_at: completed ? '2026-12-05T10:00:00Z' : null, points: completed ? POINTS : null })
   })
-  vi.mocked(api.post).mockResolvedValue(ok({ completed: true }))
+  vi.mocked(api.post).mockResolvedValue(ok({ completed: true, points: POINTS }))
   vi.mocked(api.put).mockResolvedValue(ok(null))
   vi.mocked(api.delete).mockResolvedValue({ data: null, status: 204, statusText: 'No Content' })
   render(
@@ -71,6 +72,7 @@ describe('WagtailLessonPage', () => {
     finish()
 
     await waitFor(() => expect(api.post).toHaveBeenCalledWith(`${LESSON_URL}complete/`))
+    expect(await screen.findByText('You earned 6 of 10 points.')).toBeTruthy()
     expect(await screen.findByText('Completed')).toBeTruthy()
   })
 
@@ -90,7 +92,7 @@ describe('WagtailLessonPage', () => {
 
   it('shows a lesson the learner finished before as completed', async () => {
     await show({ completed: true })
-    expect(await screen.findByText('Completed')).toBeTruthy()
+    expect(await screen.findByText('Completed, 6 of 10 points')).toBeTruthy()
   })
 
   it('reads and records no progress for a visitor', async () => {

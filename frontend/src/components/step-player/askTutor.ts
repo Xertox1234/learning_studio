@@ -6,10 +6,25 @@ import { isExpression, type Expression } from '../tutor/faces'
 export interface TutorTarget {
   pageId: number
   cardKey: string
+  /** A question here takes points off the card: a quiz or puzzle in an unfinished lesson. */
+  costsPoints?: boolean
 }
 
+// The rules live on the server, in apps/api/services/lesson_points.py.
+export const CARD_POINTS = 10
+export const TUTOR_COST = 2
+export const CARD_FLOOR = 4
+
 export type TutorAnswer =
-  | { ok: true; say: string; expression: Expression; gesture?: Gesture; remaining: number | null }
+  | {
+      ok: true
+      say: string
+      expression: Expression
+      gesture?: Gesture
+      remaining: number | null
+      /** What the card is worth after this question, or null where it cost nothing. */
+      cardPoints: number | null
+    }
   | { ok: false; error: string }
 
 const FALLBACK = "The tutor can't answer right now. Try again in a moment."
@@ -40,6 +55,7 @@ export async function askTutor(target: TutorTarget, message: string): Promise<Tu
       expression: isExpression(data.emotion) ? data.emotion : 'neutral',
       gesture: isGesture(data.gesture) ? data.gesture : undefined,
       remaining: typeof data.remaining === 'number' ? data.remaining : null,
+      cardPoints: typeof data.card_points === 'number' ? data.card_points : null,
     }
   } catch {
     return { ok: false, error: FALLBACK }

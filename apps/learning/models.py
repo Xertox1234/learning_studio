@@ -785,6 +785,32 @@ class TutorExchange(models.Model):
         return f"{self.user_id} asked the tutor on page {self.page_id} {self.card_key}".rstrip()
 
 
+class LessonScore(models.Model):
+    """The points a learner earned on a lesson, fixed when they finished it.
+
+    `apps/api/services/lesson_points.py` holds the rules. Help from the
+    tutor after this row exists no longer costs anything.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="lesson_scores")
+    page = models.ForeignKey("wagtailcore.Page", on_delete=models.CASCADE, related_name="+")
+    points = models.PositiveIntegerField()
+    max_points = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "page"], name="lesson_score_unique"),
+            models.CheckConstraint(
+                condition=models.Q(points__lte=models.F("max_points")),
+                name="lesson_score_within_max",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id}: {self.points} of {self.max_points} on page {self.page_id}"
+
+
 # Other code imports the models in the two modules below as
 # apps.learning.models.<Name>.
 from .community_models import (  # noqa: E402,F401

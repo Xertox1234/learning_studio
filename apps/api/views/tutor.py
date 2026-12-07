@@ -16,7 +16,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from wagtail.models import Page
 
-from apps.api.services import tutor
+from apps.api.services import lesson_points, tutor
 from apps.blog.models import LessonPage
 from apps.learning.models import TutorExchange
 from apps.users.models import User
@@ -34,6 +34,14 @@ class TutorQuestionSerializer(serializers.Serializer):
 def _sent_today(user: User) -> int:
     midnight = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
     return TutorExchange.objects.filter(user=user, created_at__gte=midnight).count()
+
+
+def _card_points(user: User, page: LessonPage, card_key: str) -> int | None:
+    """What the card is worth now, or None where the question cost nothing."""
+    if card_key not in lesson_points.scoring_keys(page) or lesson_points.is_settled(user, page):
+        return None
+    asked = TutorExchange.objects.filter(user=user, page=page, card_key=card_key).count()
+    return lesson_points.card_points(asked)
 
 
 @api_view(["POST"])
@@ -98,5 +106,6 @@ def ask_tutor(request: Request) -> Response:
             "emotion": reply.emotion,
             "gesture": reply.gesture,
             "remaining": max(limit - sent - 1, 0),
+            "card_points": _card_points(user, page, data["card_key"]),
         }
     )
