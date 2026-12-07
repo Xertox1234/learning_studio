@@ -17,7 +17,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from wagtail.models import Page
 
-from apps.api.services import tutor
+from apps.api.services import lesson_points, tutor
 from apps.blog.models import LessonPage
 from apps.learning.models import TutorExchange
 from apps.users.models import User
@@ -36,6 +36,13 @@ def _sent_today(user: User) -> int:
     """Every message sent today, answered or not: each one was a call to the model."""
     midnight = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
     return TutorExchange.objects.filter(user=user, created_at__gte=midnight).count()
+
+
+def _card_points(user: User, page: LessonPage, card_key: str) -> int | None:
+    """What the card is worth now, or None where the question cost nothing."""
+    if card_key not in lesson_points.scoring_keys(page) or lesson_points.is_settled(user, page):
+        return None
+    return lesson_points.card_points(lesson_points.questions_by_card(user, page).get(card_key, 0))
 
 
 def _reserve(
@@ -76,7 +83,7 @@ def _history(user: User, page: LessonPage, card_key: str) -> list[TutorExchange]
         status=TutorExchange.Status.ANSWERED,
         flagged=False,
         created_at__gte=timezone.now() - HISTORY_WINDOW,
-    )[: tutor.HISTORY_TURNS]
+    ).exclude(question="")[: tutor.HISTORY_TURNS]
     return list(reversed(recent))
 
 
@@ -156,5 +163,6 @@ def ask_tutor(request: Request) -> Response:
             "emotion": reply.emotion,
             "gesture": reply.gesture,
             "remaining": remaining,
+            "card_points": _card_points(user, page, card_key),
         }
     )

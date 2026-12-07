@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { MessageCircle, Send, X } from 'lucide-react'
+import { CARD_FLOOR, CARD_POINTS, TUTOR_COST } from './askTutor'
 import { remainingNote } from './tutorNotes'
 
 export interface ChatEntry {
@@ -17,6 +18,10 @@ export interface TutorChatState {
   error: string
   /** Messages left today, once the server has said. */
   remaining: number | null
+  /** A question on this card takes points off it. */
+  costsPoints: boolean | null
+  /** What this card is worth after the questions asked on it, once the server has said. */
+  cardPoints: number | null
   setOpen: (open: boolean) => void
   setDraft: (draft: string) => void
   send: () => void
@@ -34,9 +39,10 @@ function withCode(text: string): ReactNode[] {
 
 /** The button on the robot and the chat panel that opens above it. */
 export default function TutorChat({ chat }: { chat: TutorChatState }) {
-  const { open, entries, draft, pending, error, remaining, setOpen, setDraft, send } = chat
+  const { open, entries, draft, pending, error, remaining, costsPoints, cardPoints, setOpen, setDraft, send } = chat
   const panelId = useId()
   const inputId = useId()
+  const costId = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null)
@@ -146,11 +152,23 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
               placeholder="Type your question"
               autoComplete="off"
               enterKeyHint="send"
+              // Read with the box, so the cost is heard before a question is sent.
+              aria-describedby={costId}
             />
             <button type="submit" className="sp-chat-send" disabled={pending || !draft.trim()} aria-label="Send">
               <Send aria-hidden />
             </button>
           </form>
+          {/* Said before the learner sends, so the cost is never a surprise. */}
+          <p id={costId} className="sp-chat-note">
+            {costsPoints === null
+              ? ''
+              : !costsPoints
+              ? 'Questions on this card are free.'
+              : cardPoints !== null
+                ? `This card is now worth ${cardPoints} of ${CARD_POINTS} points.`
+                : `A question takes ${TUTOR_COST} points off this card. It keeps at least ${CARD_FLOOR} of ${CARD_POINTS}.`}
+          </p>
           {/* Mounted with the panel, empty, so the words are read out when they arrive. */}
           <p className="sp-chat-note sp-chat-remaining" role="status">
             {remainingNote(remaining)}

@@ -22,7 +22,7 @@ from rest_framework.test import APIClient
 from wagtail.models import Page, PageViewRestriction
 
 from apps.api.services import tutor
-from apps.blog.models import CoursePage, LessonPage, SkillLevel
+from apps.blog.models import CoursePage, LessonPage, SkillLevel, WagtailLessonProgress
 from apps.learning.models import TutorExchange
 
 User = get_user_model()
@@ -140,6 +140,7 @@ class TutorTests(TestCase):
                 "emotion": "happy",
                 "gesture": "point",
                 "remaining": 2,
+                "card_points": 8,
             },
         )
         row = TutorExchange.objects.get()
@@ -439,9 +440,144 @@ class TutorTests(TestCase):
         self.assertEqual(self.ask().status_code, 404)
         self.complete.assert_not_called()
 
-    def test_prune_deletes_only_old_rows(self) -> None:
-        self.ask(message="old")
+    # Points: a quiz or puzzle card is worth 10, less 2 for each tutor question, never below 4.
+
+    def finish(self) -> Any:
+        return self.client.post("/api/v1/learning/courses/tutor-course/lessons/loops/complete/")
+
+    def progress(self) -> Any:
+        return self.client.get("/api/v1/learning/courses/tutor-course/lessons/loops/progress/")
+
+    def test_a_question_on_a_quiz_card_says_what_the_card_is_now_worth(self) -> None:
+        self.assertEqual(self.ask().json()["card_points"], 8)
+        self.assertEqual(self.ask().json()["card_points"], 6)
+
+    def test_a_card_keeps_at_least_four_points(self) -> None:
+        with override_settings(TUTOR_DAILY_LIMIT=10):
+            worth = [self.ask().json()["card_points"] for _ in range(5)]
+        self.assertEqual(worth, [8, 6, 4, 4, 4])
+
+    def test_questions_on_reading_cards_are_free(self) -> None:
+        for key in ("h1", "x1", ""):
+            self.assertIsNone(self.ask(card_key=key).json()["card_points"])
+        self.assertEqual(self.finish().json()["points"], {"earned": 10, "possible": 10})
+
+    def test_finishing_the_lesson_fixes_the_points(self) -> None:
+        self.ask()
+        self.ask()
+        self.assertIsNone(self.progress().json()["points"])
+        self.assertEqual(self.finish().json()["points"], {"earned": 6, "possible": 10})
+        self.assertEqual(self.progress().json()["points"], {"earned": 6, "possible": 10})
+
+    def test_help_after_finishing_costs_nothing(self) -> None:
+        self.finish()
+        self.assertIsNone(self.ask().json()["card_points"])
+        self.assertEqual(self.finish().json()["points"], {"earned": 10, "possible": 10})
+
+    def test_help_on_a_lesson_finished_before_points_existed_is_free(self) -> None:
+        WagtailLessonProgress.objects.create(user=self.learner, lesson=self.lesson)
+        self.assertIsNone(self.ask().json()["card_points"])
+        # Finishing it again writes the score; the free question must not count.
+        self.assertEqual(self.finish().json()["points"], {"earned": 10, "possible": 10})
+
+    def test_a_lesson_finished_before_points_existed_gets_full_marks(self) -> None:
+        # Help from before that first finish was never announced as costing points.
+        self.ask()
+        WagtailLessonProgress.objects.create(user=self.learner, lesson=self.lesson)
+        self.ask()
+        self.assertEqual(self.finish().json()["points"], {"earned": 10, "possible": 10})
+
+    def test_another_learners_questions_do_not_cost_me(self) -> None:
+        other = User.objects.create_user(username="other2", email="o2@example.com", password="x")
+        TutorExchange.objects.create(
+            user=other, page=self.lesson, card_key="q1", question="q", reply="r", emotion="neutral"
+        )
+        self.assertEqual(self.finish().json()["points"], {"earned": 10, "possible": 10})
+
+    def test_a_quiz_with_no_valid_answer_is_worth_nothing(self) -> None:
+        for block in self.lesson.content:
+            if block.block_type == "quiz":
+                block.value["correct_answer"] = 7
+        self.lesson.save()
+        self.assertEqual(self.finish().json()["points"], {"earned": 0, "possible": 0})
+
+    def test_a_failed_question_costs_no_points(self) -> None:
+        self.complete.side_effect = OpenAIError("down")
+        self.assertEqual(self.ask().status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.complete.side_effect = None
+        self.assertEqual(self.ask().json()["card_points"], 8)
+        self.assertEqual(self.finish().json()["points"], {"earned": 8, "possible": 10})
+
+    @override_settings(TUTOR_DAILY_LIMIT=100)
+    def test_every_kind_of_puzzle_is_scored_and_the_cards_add_up(self) -> None:
+        puzzles = {
+            "f1": ("fill_blank_code", {"template": "print({{BLANK_1}})", "solutions": '{"1": "3"}'}),
+            "m1": (
+                "multiple_choice_code",
+                {
+                    "template": "print({{CHOICE_1}})",
+                    "solutions": '{"1": "3"}',
+                    "choices": '{"1": ["3", "4"]}',
+                },
+            ),
+            "b1": ("tap_build_code", {"template": "print({{SLOT_1}})", "solutions": '{"1": ["3"]}'}),
+        }
+        stream = list(self.lesson.content.raw_data)
+        stream += [{"type": kind, "value": value, "id": key} for key, (kind, value) in puzzles.items()]
+        self.lesson.content = stream
+        self.lesson.save()
+        for key, times in (("q1", 1), ("f1", 2), ("m1", 4), ("b1", 0)):
+            for _ in range(times):
+                self.assertEqual(self.ask(card_key=key).status_code, status.HTTP_200_OK)
+        # quiz 8, fill-in 6, multiple choice 4 (its floor), tap-to-build 10
+        self.assertEqual(self.finish().json()["points"], {"earned": 28, "possible": 40})
+
+    def test_progress_says_what_each_card_is_worth_until_the_lesson_is_finished(self) -> None:
+        self.ask()
+        self.ask()
+        self.ask(card_key="h1")
+        self.assertEqual(self.progress().json()["card_points"], {"q1": 6})
+        self.finish()
+        self.assertEqual(self.progress().json()["card_points"], {})
+
+    def test_finishing_writes_the_record_and_the_score_together(self) -> None:
+        from apps.api.services import lesson_points
+
+        with patch.object(lesson_points, "settle", side_effect=RuntimeError("bug")):
+            with self.assertRaises(RuntimeError):
+                self.finish()
+        self.assertFalse(WagtailLessonProgress.objects.filter(user=self.learner).exists())
+
+    def test_prune_deletes_old_rows_nothing_needs(self) -> None:
+        self.ask(card_key="h1", message="old reading")
+        self.complete.side_effect = OpenAIError("down")
+        self.ask(message="old failure")
+        self.complete.side_effect = None
         TutorExchange.objects.update(created_at=timezone.now() - timedelta(days=91))
-        self.ask(message="new")
+        self.ask(card_key="h1", message="new")
         call_command("prune_tutor_chats", stdout=StringIO())
         self.assertEqual([row.question for row in TutorExchange.objects.all()], ["new"])
+
+    def test_prune_keeps_what_help_cost_on_an_unfinished_lesson_but_not_the_words(self) -> None:
+        self.ask(message="old question")
+        TutorExchange.objects.update(created_at=timezone.now() - timedelta(days=91))
+        call_command("prune_tutor_chats", stdout=StringIO())
+        row = TutorExchange.objects.get()
+        self.assertEqual((row.question, row.reply), ("", ""))
+        # A question asked months later still finds the earlier one counted.
+        self.assertEqual(self.ask().json()["card_points"], 6)
+        self.assertEqual(self.finish().json()["points"], {"earned": 6, "possible": 10})
+
+    def test_help_kept_without_its_words_is_not_sent_as_history(self) -> None:
+        self.ask(message="Earlier question")
+        call_command("prune_tutor_chats", "--days", "0", stdout=StringIO())
+        self.ask(message="Now")
+        learner_lines = [m["content"] for m in self.sent_messages()[3::2]]
+        self.assertEqual(learner_lines, ["Now"])
+
+    def test_prune_deletes_old_help_on_a_finished_lesson(self) -> None:
+        self.ask(message="old question")
+        self.finish()
+        TutorExchange.objects.update(created_at=timezone.now() - timedelta(days=91))
+        call_command("prune_tutor_chats", stdout=StringIO())
+        self.assertFalse(TutorExchange.objects.exists())

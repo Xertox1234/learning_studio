@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('learning', '0008_tutorexchange'),
+        ('learning', '0009_lessonscore'),
     ]
 
     operations = [

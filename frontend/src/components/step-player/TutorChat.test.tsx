@@ -14,7 +14,10 @@ vi.mock('../tutor', async (original) => ({
     return <div data-testid="robot" />
   },
 }))
-vi.mock('./askTutor', () => ({ askTutor: vi.fn() }))
+vi.mock('./askTutor', async (original) => ({
+  ...(await original<typeof import('./askTutor')>()),
+  askTutor: vi.fn(),
+}))
 const ask = vi.mocked(askTutor)
 
 const reply = (fields: Partial<Extract<TutorAnswer, { ok: true }>> = {}): TutorAnswer => ({
@@ -23,14 +26,15 @@ const reply = (fields: Partial<Extract<TutorAnswer, { ok: true }>> = {}): TutorA
   expression: 'wink',
   gesture: 'point',
   remaining: 40,
+  cardPoints: null,
   ...fields,
 })
 const shown = () => avatarProps.mock.calls.at(-1)?.[0]
 
 const check = vi.fn()
-function lesson(cardKey = 'card-1', footerKey = 'a') {
+function lesson(cardKey = 'card-1', footerKey = 'a', costsPoints = false) {
   return (
-    <StepTutorProvider chat={{ pageId: 7, cardKey }}>
+    <StepTutorProvider chat={{ pageId: 7, cardKey, costsPoints }}>
       <StepFooter key={footerKey} status="answering" explanation={null} primary={{ label: 'Check', enabled: true, run: check }} />
     </StepTutorProvider>
   )
@@ -75,7 +79,7 @@ describe('the tutor chat above the robot', () => {
     render(lesson('quiz-9'))
     const user = await openChat()
     await user.type(screen.getByLabelText('Your question'), 'Why a colon?{Enter}')
-    expect(ask).toHaveBeenCalledWith({ pageId: 7, cardKey: 'quiz-9' }, 'Why a colon?')
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ pageId: 7, cardKey: 'quiz-9' }), 'Why a colon?')
     const log = screen.getByRole('log')
     await waitFor(() => expect(log.textContent).toContain('Tutor: Look at the for line.'))
     expect(log.textContent).toContain('You: Why a colon?')
@@ -135,7 +139,7 @@ describe('the tutor chat above the robot', () => {
     rerender(lesson('card-2', 'b'))
     expect(screen.getByRole('log').textContent).toContain('You: Help')
     await user.type(screen.getByLabelText('Your question'), 'More{Enter}')
-    expect(ask).toHaveBeenLastCalledWith({ pageId: 7, cardKey: 'card-2' }, 'More')
+    expect(ask).toHaveBeenLastCalledWith(expect.objectContaining({ pageId: 7, cardKey: 'card-2' }), 'More')
   })
 
   it('closes on Escape from the card too, and leaves focus where it was', async () => {
@@ -184,6 +188,23 @@ describe('the tutor chat above the robot', () => {
     await screen.findByRole('alert')
     rerender(lesson('card-2', 'b'))
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('says what a question costs before it is sent, then what the card is worth', async () => {
+    ask.mockResolvedValue(reply({ cardPoints: 8 }))
+    const { rerender } = render(lesson('quiz-1', 'a', true))
+    const user = await openChat()
+    expect(screen.getByText('A question takes 2 points off this card. It keeps at least 4 of 10.')).toBeTruthy()
+    expect(screen.getByLabelText('Your question').getAttribute('aria-describedby')).toBe(
+      screen.getByText(/A question takes 2 points/).id,
+    )
+    await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
+    expect(await screen.findByText('This card is now worth 8 of 10 points.')).toBeTruthy()
+    // The next quiz starts at full points again; a reading card is free.
+    rerender(lesson('quiz-2', 'b', true))
+    expect(screen.getByText(/A question takes 2 points/)).toBeTruthy()
+    rerender(lesson('text-3', 'c', false))
+    expect(screen.getByText('Questions on this card are free.')).toBeTruthy()
   })
 
   it('says when few messages are left, in a status that was already there to be heard', async () => {

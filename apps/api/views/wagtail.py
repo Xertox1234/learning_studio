@@ -6,6 +6,7 @@ import json
 import logging
 from typing import Any, Optional
 
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import permissions, status
@@ -897,17 +898,24 @@ def _live_lesson(course_slug: str, lesson_slug: str) -> Any:
 @api_view(["GET"])
 @permission_classes([permissions.IsAuthenticated])
 def lesson_progress(request: Request, course_slug: str, lesson_slug: str) -> Response:
-    """Whether the learner has finished this lesson."""
+    """Whether the learner has finished this lesson, and the points they earned."""
+    from apps.api.services import lesson_points
     from apps.blog.models import WagtailLessonProgress
+    from apps.learning.models import LessonScore
 
     lesson = _live_lesson(course_slug, lesson_slug)
-    record = WagtailLessonProgress.objects.filter(
-        user=signed_in_user(request), lesson=lesson
-    ).first()
+    user = signed_in_user(request)
+    record = WagtailLessonProgress.objects.filter(user=user, lesson=lesson).first()
+    score = LessonScore.objects.filter(user=user, page=lesson).first()
     return Response(
         {
             "completed": record is not None,
             "completed_at": record.completed_at.isoformat() if record else None,
+            # None for a lesson finished before points existed.
+            "points": lesson_points.as_json(score),
+            # What tutor help has left each quiz and puzzle card worth, so a
+            # reload still says it. Empty once the lesson is finished.
+            "card_points": lesson_points.card_worth(user, lesson),
         }
     )
 
@@ -921,11 +929,15 @@ def complete_lesson(request: Request, course_slug: str, lesson_slug: str) -> Res
     player. Finishing again keeps the first record. It also forgets the card
     the learner had reached, so the lesson opens at its start next time.
 
+    The lesson's points are fixed here: each quiz and puzzle card is worth
+    its full points less what tutor help on it cost (see lesson_points).
+
     Completion is reported by the browser: quizzes and puzzles are graded
     there, so nothing here checks that the final quiz was passed, and a
     learner could call this for lessons they never opened. Server-side
     grading of the final quiz would be needed to prevent that.
     """
+    from apps.api.services import lesson_points
     from apps.blog.models import (
         WagtailCourseEnrollment,
         WagtailLessonPosition,
@@ -934,18 +946,24 @@ def complete_lesson(request: Request, course_slug: str, lesson_slug: str) -> Res
 
     lesson = _live_lesson(course_slug, lesson_slug)
     user = signed_in_user(request)
-    record, created = WagtailLessonProgress.objects.get_or_create(user=user, lesson=lesson)
-    # A finished lesson starts again at its first card, so the saved place goes.
-    WagtailLessonPosition.objects.filter(user=user, lesson=lesson).delete()
-    enrollment, _ = WagtailCourseEnrollment.objects.get_or_create(
-        user=user,
-        course=lesson.get_parent().specific,
-    )
-    done, total = enrollment.update_progress()
+    # All or nothing: a finished lesson without its score would make later
+    # help free and leave the learner with no points for it.
+    with transaction.atomic():
+        record, created = WagtailLessonProgress.objects.get_or_create(user=user, lesson=lesson)
+        # Fixed now: tutor help on this lesson costs nothing from here on.
+        score = lesson_points.settle(user, lesson, first_finish=created)
+        # A finished lesson starts again at its first card, so the saved place goes.
+        WagtailLessonPosition.objects.filter(user=user, lesson=lesson).delete()
+        enrollment, _ = WagtailCourseEnrollment.objects.get_or_create(
+            user=user,
+            course=lesson.get_parent().specific,
+        )
+        done, total = enrollment.update_progress()
     return Response(
         {
             "completed": True,
             "completed_at": record.completed_at.isoformat(),
+            "points": lesson_points.as_json(score),
             "course_progress": {
                 "completed_lessons": done,
                 "total_lessons": total,

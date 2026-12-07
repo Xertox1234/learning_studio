@@ -17,6 +17,7 @@ from .models import (
     LearningPath,
     LearningPathCourse,
     Lesson,
+    LessonScore,
     PuzzleHintUse,
     StudySession,
     TutorExchange,
@@ -547,6 +548,21 @@ class TutorExchangeAdmin(admin.ModelAdmin):
     list_select_related = ("user", "page")
     search_fields = ("user__username", "question", "reply")
     date_hierarchy = "created_at"
+
+    def has_add_permission(self, request: Any) -> bool:
+        return False
+
+    def has_change_permission(self, request: Any, obj: Any = None) -> bool:
+        return False
+
+
+@admin.register(LessonScore)
+class LessonScoreAdmin(admin.ModelAdmin):
+    """Read only: the points learners earned on lessons."""
+
+    list_display = ("user", "page", "points", "max_points", "created_at")
+    list_select_related = ("user", "page")
+    search_fields = ("user__username",)
 
     def has_add_permission(self, request: Any) -> bool:
         return False
