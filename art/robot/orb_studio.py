@@ -374,7 +374,7 @@ FRONT = {
     "studio": {**_BACKDROP, "rim": 0, "refl": [((-3.8, 2.2, 1.0), (1.2, 4), 110), *_SOFTBOXES]},
     "pose": {
         "root": (0, 0, -6),
-        "head": (-7, 0, 0),
+        "head": (-7, 0.5, 0),
         "shoulder.L": (0, -46, 0),
         "shoulder.R": (0, 42, 0),
         "elbow.L": (-10, 12, 0),
@@ -391,6 +391,7 @@ FRONT = {
 BACK = {
     "studio": {**_BACKDROP, "rim": 1000, "refl": [((-3.8, 2.2, 1.0), (1.2, 4), 300), *_SOFTBOXES]},
     "pose": {
+        "head": (0, -0.7, 0),
         "shoulder.R": (0, 40, 0),
         "elbow.R": (0, 8, 0),
         "hand.R": (0, -50, -60),
