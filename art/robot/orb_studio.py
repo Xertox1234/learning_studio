@@ -450,7 +450,7 @@ CHEST = {
         "target": (0, 0, 0.535),
         "shift": (-0.015, 0.0146),
     },
-    "rim_glow": {"strength": 5.0, "start": 0.50, "low": 0.0, "side": -0.9},
+    "rim_glow": {"strength": 2.5, "start": 0.50, "low": -0.85},
 }
 
 # Reference 3: seen from above and close, mid-stride, the picture rolled. Scored on outline
