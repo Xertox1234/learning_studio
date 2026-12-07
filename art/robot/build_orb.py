@@ -511,6 +511,38 @@ def keep_front(obj: bpy.types.Object, x0: float, x1: float) -> None:
     bm.free()
 
 
+def fur_material() -> bpy.types.Material:
+    """Pale, soft fur: tan at the root, cream at the tip, with a few darker strands."""
+    mat = bpy.data.materials.get("OrbFur") or bpy.data.materials.new("OrbFur")
+    mat.use_nodes = True
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = 0.9
+    if "Sheen Weight" in bsdf.inputs:
+        bsdf.inputs["Sheen Weight"].default_value = 0.4
+    if nodes.get("OrbFurInfo") is None:
+        info = nodes.new("ShaderNodeHairInfo")
+        info.name = "OrbFurInfo"
+        along = nodes.new("ShaderNodeValToRGB")  # root to tip
+        along.color_ramp.elements[0].color = (0.330, 0.200, 0.095, 1)
+        along.color_ramp.elements[1].position = 0.75
+        along.color_ramp.elements[1].color = (0.900, 0.800, 0.640, 1)
+        streak = nodes.new("ShaderNodeValToRGB")  # one strand in six is darker
+        streak.color_ramp.elements[0].position = 0.80
+        streak.color_ramp.elements[0].color = (1, 1, 1, 1)
+        streak.color_ramp.elements[1].position = 0.86
+        streak.color_ramp.elements[1].color = (0.30, 0.24, 0.20, 1)
+        mix = nodes.new("ShaderNodeMixRGB")
+        mix.blend_type = "MULTIPLY"
+        mix.inputs["Fac"].default_value = 1.0
+        links.new(info.outputs["Intercept"], along.inputs["Fac"])
+        links.new(info.outputs["Random"], streak.inputs["Fac"])
+        links.new(along.outputs["Color"], mix.inputs["Color1"])
+        links.new(streak.outputs["Color"], mix.inputs["Color2"])
+        links.new(mix.outputs["Color"], bsdf.inputs["Base Color"])
+    return mat
+
+
 def grow_fur(
     obj: bpy.types.Object,
     to_local: Matrix,
@@ -534,14 +566,15 @@ def grow_fur(
     fur.hair_length = length
     fur.length_random = 0.5
     fur.child_type = "INTERPOLATED"
-    fur.rendered_child_count = 10
     fur.child_percent = 2
-    fur.clump_factor = 0.35
-    fur.roughness_1 = 0.02
-    fur.roughness_endpoint = 0.015
+    fur.rendered_child_count = 16
+    fur.clump_factor = 0.08  # loose, not matted
+    fur.roughness_1 = 0.045  # strands wander: this is what makes it fluffy
+    fur.roughness_1_size = 0.6
+    fur.roughness_endpoint = 0.05
     fur.root_radius = 0.6
-    fur.tip_radius = 0.1
-    fur.radius_scale = 0.002
+    fur.tip_radius = 0.05
+    fur.radius_scale = 0.0016
 
 
 def build_jacket(torso: bpy.types.Object, head: bpy.types.Object) -> None:
@@ -661,7 +694,7 @@ def build_jacket(torso: bpy.types.Object, head: bpy.types.Object) -> None:
     under(
         lathe("OrbHoodRoll", roll, None, 40, scale=(1.0, 1.22, 1.0), matrix=place, smooth=2), torso
     ).data.materials.append(main)
-    fur_mat = cloth("OrbFur", (0.360, 0.230, 0.115), 300.0)
+    fur_mat = fur_material()
     if parka and P.get("hood") == "up":
         # Worn: a shell over the back of the head, open round the face, with a deep fur rim.
         centre = Vector((0, 0, P["head_z"]))
@@ -676,10 +709,23 @@ def build_jacket(torso: bpy.types.Object, head: bpy.types.Object) -> None:
         ).data.materials.append(main)
         place = to_front @ Matrix.Translation((0, 0, edge_a))
         ruff = lathe("OrbHoodFur", arc((edge_r, 0.0), 0.036, 0, 360, 10), None, 64, matrix=place)
-        back = place.inverted()
-        keep = lambda v: math.hypot(v.x, v.y) > edge_r - 0.020  # noqa: E731
+
+        def on_rim(v: Vector) -> bool:
+            """World space: the rim's outer side, with a gap under the chin for the zip."""
+            under_chin = v.z < centre.z and abs(v.x) < 0.070
+            return math.hypot(v.x, v.z - centre.z) > edge_r - 0.020 and not under_chin
+
         under(ruff, head).data.materials.append(main)
-        grow_fur(ruff, back, keep, fur_mat, 26000, 0.070)
+        grow_fur(ruff, Matrix.Identity(4), on_rim, fur_mat, 34000, 0.085)
+        # The zip runs up under his chin, between the two ends of the fur.
+        zip_y = -(edge_a + 0.037)
+        low = centre.z - edge_r
+        under(
+            limb(
+                "OrbHoodZip", (0, zip_y, low - 0.045), (0, zip_y, low + 0.030), (0.006, 0.006), None
+            ),
+            head,
+        ).data.materials.append(trim)
         return
     # The hood, down. The parka's has to look as if it fits over his head, so it is a sack
     # nearly as wide as the head that hangs down his back almost to the floor.
@@ -704,7 +750,7 @@ def build_jacket(torso: bpy.types.Object, head: bpy.types.Object) -> None:
         )
         back = (place @ Matrix.Diagonal((*scale, 1.0))).inverted()
         under(ruff, torso).data.materials.append(main)
-        grow_fur(ruff, back, lambda v: math.hypot(v.x, v.y) > major + 0.012, fur_mat, 22000, 0.066)
+        grow_fur(ruff, back, lambda v: math.hypot(v.x, v.y) > major + 0.012, fur_mat, 28000, 0.078)
 
 
 def build_hips(root: bpy.types.Object, mat: bpy.types.Material) -> None:
