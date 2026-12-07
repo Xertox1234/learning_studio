@@ -18,19 +18,20 @@ References:
 """
 
 import logging
-from typing import cast
+from typing import Any, cast
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.utils.decorators import method_decorator
 from django_ratelimit.decorators import ratelimit
-from rest_framework import status
+from rest_framework import exceptions, status
 from rest_framework.response import Response
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.serializers import PasswordField, TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.api.authentication import JWTCookieAuthentication
+from apps.users import login_lockout
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +46,14 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
     """
 
     username_field = "email"
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        # simplejwt's PasswordField trims spaces, as any DRF CharField does,
+        # but registration stores the password as typed: a password that
+        # starts or ends with a space could never sign in, and each try
+        # would now count towards the lockout.
+        self.fields["password"] = PasswordField(trim_whitespace=False)
 
     def validate(self, attrs):
         """
@@ -64,6 +73,12 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         password = attrs.get("password")
 
         if email and password:
+            # A locked account is told so, before any password is checked.
+            # The backend refuses it as well, for the other sign-in routes.
+            seconds = login_lockout.seconds_locked(login_lockout.account_key_for_identifier(email))
+            if seconds:
+                raise AccountLocked(seconds)
+
             # Use Django's authenticate which handles email-based auth
             user = authenticate(
                 request=self.context.get("request"),
@@ -82,8 +97,26 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
 
                 return data
 
-        # If authentication fails, call parent for proper error handling
-        return super().validate(attrs)
+        # The parent's validate() would call authenticate() a second time,
+        # counting one failed sign-in twice; raise its error directly.
+        raise exceptions.AuthenticationFailed(
+            self.error_messages["no_active_account"], "no_active_account"
+        )
+
+
+class AccountLocked(exceptions.APIException):
+    """429 for a sign-in to an account locked by login_lockout."""
+
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+
+    def __init__(self, seconds: int) -> None:
+        minutes = max((seconds + 59) // 60, 1)
+        text = (
+            "Too many failed sign-in attempts for this account. "
+            f"Try again in {minutes} minute{'s' if minutes != 1 else ''}."
+        )
+        # The login page shows `error`, as for the per-address limit.
+        super().__init__({"error": text, "message": text})
 
 
 # Limited by client address (read through NUM_PROXIES, see
