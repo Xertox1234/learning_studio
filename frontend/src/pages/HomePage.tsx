@@ -198,8 +198,8 @@ const STEPS = [
   },
   {
     icon: iconBookmark,
-    title: 'Pick up where you stopped',
-    text: 'Your place is saved, so you can stop at any card and come back later.',
+    title: 'Pick up where you left off',
+    text: 'Your place is saved, so you can stop at any card.',
     bit: (
       <>
         <span className="lp-meter">
@@ -564,6 +564,11 @@ export default function HomePage() {
               <p className="lp-msg lp-msg--bot">
                 Try <code>groceries[2]</code> or <code>groceries[-1]</code> to count from the end.
               </p>
+              {/* The composer, for show: the real one is in the lesson. */}
+              <div className="lp-chat__ask" aria-hidden="true">
+                <span>Ask about this card</span>
+                <ArrowRight />
+              </div>
             </div>
             <ul className="lp-points lp-glass">
               {TUTOR_POINTS.map(({ icon, title, text }) => (

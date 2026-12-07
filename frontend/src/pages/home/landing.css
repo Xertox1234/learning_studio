@@ -970,6 +970,25 @@
   color: var(--t-syntax-function);
 }
 
+.lp-chat__ask {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding: 12px 14px 12px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--lp-code-edge);
+  background: var(--lp-code);
+  font-size: 15px;
+  color: var(--t-text-strong);
+}
+
+.lp-chat__ask svg {
+  width: 18px;
+  height: 18px;
+  color: var(--lp-neon);
+}
+
 .lp-points {
   display: flex;
   flex-direction: column;
