@@ -44,7 +44,7 @@ P: dict[str, Any] = {
     "shoulder_x": 0.078,
     "shoulder_z": 0.416,
     "pad_turn": 84.0,  # degrees the shoulder slabs face forward of sideways (90 = flat to the front)
-    "body_rough": 0.20,
+    "body_rough": 0.13,
     "shell_rough": 0.12,
     "glass_rough": 0.08,
     "hip_sway": 0.0,  # sideways weight shift of the hips, metres

@@ -389,7 +389,7 @@ FRONT = {
 }
 
 BACK = {
-    "studio": {**_BACKDROP, "rim": 2600, "refl": [((-3.8, 2.2, 1.0), (1.2, 4), 300), *_SOFTBOXES]},
+    "studio": {**_BACKDROP, "rim": 1000, "refl": [((-3.8, 2.2, 1.0), (1.2, 4), 300), *_SOFTBOXES]},
     "pose": {
         "shoulder.R": (0, 40, 0),
         "elbow.R": (0, 8, 0),
