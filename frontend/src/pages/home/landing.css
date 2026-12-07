@@ -562,7 +562,8 @@
   color: var(--t-text-strong);
 }
 
-.lp-row__bit code {
+.lp-row__bit code,
+.lp-pieces code {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -578,13 +579,10 @@
   color: var(--t-head);
 }
 
-.lp-row__bit code.is-picked {
+.lp-row__bit code.is-picked,
+.lp-pieces code.is-picked {
   border-color: var(--lp-glass-edge-hi);
   background: var(--lp-bubble);
-}
-
-.lp-row__bit .lp-meter {
-  width: 56px;
 }
 
 /* The adaptive system: three equal panes, each with a small sample of what it tracks. */
@@ -635,11 +633,23 @@
 
 .lp-meters li {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr) 40px;
-  align-items: center;
-  gap: 14px;
-  font-size: 15px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px 14px;
+  font-size: 15.5px;
   color: var(--t-head);
+}
+
+/* The bar runs the full width under the skill's name and its figure. */
+.lp-meters .lp-meter {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  height: 10px;
+}
+
+.lp-meters .lp-meter__value {
+  grid-row: 1;
+  grid-column: 2;
 }
 
 .lp-meter {
@@ -673,8 +683,8 @@
 
 .lp-queue li {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  column-gap: 14px;
+  grid-template-columns: 60px minmax(0, 1fr);
+  column-gap: 12px;
   align-items: center;
   padding: 12px 14px;
   border-radius: 14px;
@@ -830,6 +840,30 @@
   padding: 4px 12px;
   border: 1px solid var(--lp-glass-edge);
   border-radius: 999px;
+}
+
+/* Practice: exercises get the tall pane with a sample; the other two stack beside it. */
+.lp-practice__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 48px;
+  --lp-pool-x: 40%;
+  --lp-pool-y: 55%;
+}
+
+.lp-practice__grid > :first-child {
+  grid-row: span 2;
+}
+
+.lp-pane__sample {
+  margin-top: 22px;
+}
+
+.lp-pieces {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 /* Practice panes: icon, words, then the link at the foot. */
@@ -1161,6 +1195,17 @@
   color: var(--t-text-strong);
 }
 
+.lp-cta p {
+  text-wrap: balance;
+}
+
+/* The terms sit a step below the line above the buttons, on one line where there is room. */
+.lp-cta .lp-terms {
+  max-width: none;
+  margin-top: 18px;
+  font-size: 15px;
+}
+
 .lp-cta .lp-actions {
   justify-content: center;
 }
@@ -1199,8 +1244,13 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .lp-adapt__grid {
+  .lp-adapt__grid,
+  .lp-practice__grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lp-practice__grid > :first-child {
+    grid-row: auto;
   }
 
   .lp-adapt .lp-head {
@@ -1415,7 +1465,8 @@
     line-height: 20px;
   }
 
-  .lp-adapt__grid {
+  .lp-adapt__grid,
+  .lp-practice__grid {
     gap: 12px;
     margin-top: 32px;
   }
@@ -1470,10 +1521,17 @@
     border-radius: 24px;
   }
 
+  /* On a phone the points are a plain list under the chat, not one more pane in the stack. */
   .lp-points {
     width: 100%;
     margin: 14px 0 0;
-    padding: 4px 18px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .lp-points li {

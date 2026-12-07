@@ -202,10 +202,8 @@ const STEPS = [
     text: 'Your place is saved, so you can stop at any card.',
     bit: (
       <>
-        <span className="lp-meter">
-          <span style={{ width: '66%' }} />
-        </span>
-        <span>Card 4 of 6</span>
+        <span>Card</span>
+        <code className="is-picked">4 of 6</code>
       </>
     ),
   },
@@ -437,14 +435,31 @@ export default function HomePage() {
             <h2 id="lp-practice-title">Practise your way.</h2>
             <p>Lessons teach the idea. These are the places to use it until it sticks.</p>
           </div>
-          <div className="lp-adapt__grid lp-lit">
-            {PRACTICE.map(({ icon, title, text, link }) => (
+          <div className="lp-practice__grid lp-lit">
+            {PRACTICE.map(({ icon, title, text, link }, i) => (
               <article className="lp-pane lp-glass" key={title}>
                 <div className="lp-pane__top">
                   <img className="lp-icon" src={icon} alt="" width="44" height="44" />
                   <h3>{title}</h3>
                 </div>
                 <p>{text}</p>
+                {/* A sample exercise, for show: the real ones are on /exercises. */}
+                {i === 0 && (
+                  <div className="lp-pane__sample" aria-hidden="true">
+                    <pre className="lp-chat__code">
+                      <code>
+                        {tint('prices = [4, 3, 5]\ntotal = ')}
+                        <mark>sum</mark>
+                        {tint('(prices)\nprint(total)')}
+                      </code>
+                    </pre>
+                    <div className="lp-pieces">
+                      <code>len</code>
+                      <code className="is-picked">sum</code>
+                      <code>max</code>
+                    </div>
+                  </div>
+                )}
                 {link && (
                   <Link to={link.to} className="lp-link">
                     {link.label}
