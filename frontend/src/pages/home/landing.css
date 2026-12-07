@@ -1143,7 +1143,9 @@
 .lp-cta .lp-btn--quiet {
   color: var(--t-head);
   border-color: var(--lp-glass-rim);
-  background: var(--lp-btn-quiet);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  background: var(--lp-pane-tint);
 }
 
 /* The section ends in the footer's own colour, so there is no seam. */
@@ -1207,6 +1209,11 @@
   .lp-post > svg {
     grid-column: 2;
     grid-row: 1;
+  }
+
+  /* The heading already says "for beginners"; on a narrow screen the chip only adds a line to every row. */
+  .lp-post--course .lp-post__meta {
+    display: none;
   }
 }
 

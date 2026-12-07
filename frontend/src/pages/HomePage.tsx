@@ -200,7 +200,7 @@ const STEPS = [
   {
     icon: iconBookmark,
     title: 'Pick up where you stopped',
-    text: 'Your place is saved, so ten spare minutes is enough.',
+    text: 'Your place is saved, so you can stop at any card and come back later.',
     bit: (
       <>
         <span className="lp-meter">
@@ -362,7 +362,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="lp-section lp-courses" aria-labelledby="lp-courses-title">
+      <section className="lp-section lp-courses" aria-labelledby="lp-courses-title" data-shot="courses">
         <div className="lp-wrap">
           <div className="lp-blog__top">
             <div className="lp-head">
@@ -430,7 +430,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="lp-section lp-practice" aria-labelledby="lp-practice-title">
+      <section className="lp-section lp-practice" aria-labelledby="lp-practice-title" data-shot="practice">
         <div className="lp-wrap">
           <div className="lp-head">
             <h2 id="lp-practice-title">Practise your way.</h2>
@@ -466,7 +466,7 @@ export default function HomePage() {
           <div className="lp-adapt__grid lp-lit" data-shot="adapt">
             <article className="lp-pane lp-glass">
               <h3>Deep knowledge tracing</h3>
-              <p>Every answer updates what it knows about you, skill by skill.</p>
+              <p>Every answer updates what the course knows about you, skill by skill.</p>
               <ul className="lp-meters" aria-label="Example: mastery by skill">
                 {SKILLS.map((skill) => (
                   <li key={skill.name}>
@@ -576,7 +576,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="lp-section lp-community" aria-labelledby="lp-community-title">
+      <section className="lp-section lp-community" aria-labelledby="lp-community-title" data-shot="community">
         <div className="lp-wrap lp-steps__grid lp-lit">
           <div className="lp-head">
             <h2 id="lp-community-title">Learn with friends, not on your own.</h2>
