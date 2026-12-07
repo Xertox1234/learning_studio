@@ -1,11 +1,19 @@
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Bookmark, BookOpen, Flame, Lightbulb, MessageCircle, Play, Puzzle, Sparkles } from 'lucide-react'
+import { ArrowRight, Flame } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { TutorAvatar } from '../components/tutor'
 import { api } from '../utils/api'
 import trophyCup from '../assets/landing/trophy-cup.webp'
 import trophyMedal from '../assets/landing/trophy-medal.webp'
+// Glass icons drawn as one set (generated images), in the trophies' style.
+import iconBook from '../assets/landing/icons/book.webp'
+import iconBookmark from '../assets/landing/icons/bookmark.webp'
+import iconBulb from '../assets/landing/icons/bulb.webp'
+import iconChat from '../assets/landing/icons/chat.webp'
+import iconPlay from '../assets/landing/icons/play.webp'
+import iconPuzzle from '../assets/landing/icons/puzzle.webp'
+import iconSparkle from '../assets/landing/icons/sparkle.webp'
 import './home/landing.css'
 
 // The real lesson editor (CodeMirror and the robot come with it), loaded after the page.
@@ -114,22 +122,22 @@ const formatDate = (value?: string) => {
 
 const STEPS = [
   {
-    icon: BookOpen,
+    icon: iconBook,
     title: 'Read one short card',
     text: 'One idea at a time, with an example you can see working.',
   },
   {
-    icon: Puzzle,
+    icon: iconPuzzle,
     title: 'Build the answer',
     text: 'Drop the missing pieces into the code, or type them yourself.',
   },
   {
-    icon: Play,
+    icon: iconPlay,
     title: 'Run it for real',
     text: 'Your code runs in a safe sandbox and you see what it prints.',
   },
   {
-    icon: Bookmark,
+    icon: iconBookmark,
     title: 'Pick up where you stopped',
     text: 'Your place is saved, so a lesson fits into ten spare minutes.',
   },
@@ -152,17 +160,17 @@ const UP_NEXT = [
 
 const TUTOR_POINTS = [
   {
-    icon: MessageCircle,
+    icon: iconChat,
     title: 'Ask in your own words',
     text: 'It answers about the code in front of you, in plain language.',
   },
   {
-    icon: Lightbulb,
+    icon: iconBulb,
     title: 'Hints before answers',
     text: 'Each hint gives a little more, so you still get to solve it.',
   },
   {
-    icon: Sparkles,
+    icon: iconSparkle,
     title: 'Practice for real work',
     text: 'Working with a tutor here is how working with AI tools feels later.',
   },
@@ -257,7 +265,7 @@ export default function HomePage() {
             <article className="lp-card lp-glass">
               <div className="lp-card__top">
                 <span className="lp-tile" aria-hidden="true">
-                  <Sparkles />
+                  <img src={iconSparkle} alt="" width="32" height="32" loading="lazy" />
                 </span>
                 <h3>AI-assisted coding</h3>
               </div>
@@ -287,11 +295,9 @@ export default function HomePage() {
           </div>
           <div className="lp-steps__stage" data-shot="steps">
             <ol className="lp-rows">
-              {STEPS.map(({ icon: Icon, title, text }) => (
+              {STEPS.map(({ icon, title, text }) => (
                 <li className="lp-row lp-glass" key={title}>
-                  <span className="lp-tile" aria-hidden="true">
-                    <Icon />
-                  </span>
+                  <img className="lp-icon" src={icon} alt="" width="48" height="48" loading="lazy" />
                   <div>
                     <h3>{title}</h3>
                     <p>{text}</p>
@@ -404,9 +410,9 @@ export default function HomePage() {
               </p>
             </div>
             <ul className="lp-points lp-glass">
-              {TUTOR_POINTS.map(({ icon: Icon, title, text }) => (
+              {TUTOR_POINTS.map(({ icon, title, text }) => (
                 <li key={title}>
-                  <Icon aria-hidden="true" />
+                  <img className="lp-icon" src={icon} alt="" width="44" height="44" loading="lazy" />
                   <div>
                     <h3>{title}</h3>
                     <p>{text}</p>

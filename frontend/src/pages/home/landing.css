@@ -386,10 +386,15 @@
   background: var(--lp-tile-wash);
 }
 
-.lp-tile svg {
-  width: 23px;
-  height: 23px;
-  stroke-width: 2.25;
+.lp-tile img {
+  width: 32px;
+  height: 32px;
+}
+
+/* A glass icon standing on its own, with no box around it. */
+.lp-icon {
+  flex: none;
+  object-fit: contain;
 }
 
 /* Languages */
@@ -792,15 +797,6 @@
   display: flex;
   gap: 16px;
   padding: 22px 0;
-}
-
-.lp-points svg {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin-top: 2px;
-  color: var(--t-head);
-  stroke-width: 2.25;
 }
 
 .lp-points li + li {
