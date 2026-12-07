@@ -457,7 +457,12 @@ CHEST = {
 # Reference 3: seen from above and close, mid-stride, the picture rolled. Scored on outline
 # and on where the eyes land. The reference's leg bends at a knee that Orb's rigid leg lacks.
 TOP = {
-    "studio": FRONT["studio"],
+    # FRONT's softboxes at two fifths of their strength, which the brightness score prefers here.
+    "studio": {
+        **_BACKDROP,
+        "rim": 0,
+        "refl": [(loc, size, energy * 0.4) for loc, size, energy in FRONT["studio"]["refl"]],
+    },
     "pose": {
         "head": (-12, 8, -27),
         "shoulder.L": (0, -20, 0),
@@ -477,7 +482,7 @@ TOP = {
         "shift": (0.045, 0.0),
         "roll": 12,
     },
-    "rim_glow": {"strength": 2.5, "start": 0.60, "low": 0.0, "side": 0.9},
+    "rim_glow": {"strength": 1.2, "start": 0.75, "low": 0.0, "side": 0.9},
 }
 
 
