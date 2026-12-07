@@ -49,6 +49,14 @@ P: dict[str, Any] = {
     "glass_rough": 0.08,
     "hip_sway": 0.0,  # sideways weight shift of the hips, metres
     "detail": 1.0,  # 1 for renders; lower for the web export
+    "jacket": None,  # a name from JACKETS to dress him in a hoodie; None leaves him bare
+}
+
+# Hoodie colourways: (cloth, trim) in linear RGB.
+JACKETS: dict[str, tuple[tuple[float, float, float], tuple[float, float, float]]] = {
+    "teal": ((0.025, 0.230, 0.250), (0.900, 0.260, 0.030)),
+    "orange": ((0.760, 0.200, 0.025), (0.030, 0.045, 0.090)),
+    "pink": ((0.640, 0.150, 0.260), (0.780, 0.780, 0.800)),
 }
 
 
@@ -447,6 +455,141 @@ def build_torso(root: bpy.types.Object, mat: bpy.types.Material) -> bpy.types.Ob
     return torso
 
 
+# --- jacket ----------------------------------------------------------------
+
+
+def cloth(
+    name: str, colour: tuple[float, float, float], weave: float = 1400.0
+) -> bpy.types.Material:
+    """Matte fabric with a fine woven bump."""
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (*colour, 1)
+    bsdf.inputs["Roughness"].default_value = 0.85
+    if "Sheen Weight" in bsdf.inputs:
+        bsdf.inputs["Sheen Weight"].default_value = 0.6
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = 0.0
+    if nodes.get("OrbWeave") is None:
+        noise = nodes.new("ShaderNodeTexNoise")
+        noise.name = "OrbWeave"
+        noise.inputs["Scale"].default_value = weave
+        bump = nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.25
+        links.new(noise.outputs[0], bump.inputs["Height"])
+        links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def jacket_materials() -> tuple[bpy.types.Material, bpy.types.Material]:
+    main, trim = JACKETS[P["jacket"]]
+    return cloth("OrbCloth", main), cloth("OrbClothTrim", trim, weave=2600.0)
+
+
+def radius_at(profile: Profile, z: float) -> float:
+    """The radius of a lathe profile at height z (straight lines between its points)."""
+    for (r0, z0), (r1, z1) in zip(profile, profile[1:]):
+        if min(z0, z1) <= z <= max(z0, z1) and z0 != z1:
+            return r0 + (r1 - r0) * (z - z0) / (z1 - z0)
+    return profile[-1][0]
+
+
+def keep_front(obj: bpy.types.Object, half_width: float) -> None:
+    """Cut a lathed shell down to a patch on the front (-Y), half_width wide each side."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    drop = [v for v in bm.verts if v.co.y > 0 or abs(v.co.x) > half_width]
+    bmesh.ops.delete(bm, geom=drop, context="VERTS")
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
+def build_jacket(torso: bpy.types.Object) -> None:
+    """A zipped hoodie over the torso, hood down. The sleeves are made in build_arm."""
+    main, trim = jacket_materials()
+    top, bot = P["torso_top"], P["torso_bot"]
+    h = top - bot
+    r = P["torso_r"] + 0.015
+    hem = bot - 0.014
+    flat = 0.97  # front-to-back squash, the same as the torso
+    body = [
+        (r * 0.78, hem + 0.008),
+        (r * 0.90, hem),
+        (r * 0.95, hem + 0.006),
+        (r * 0.95, hem + 0.024),
+        (r * 0.95, hem + 0.024),
+        (r * 1.03, hem + 0.034),  # the cloth blouses out over the ribbed hem
+        (r * 1.07, bot + h * 0.26),
+        (r * 1.05, bot + h * 0.50),
+        (r * 0.98, bot + h * 0.72),
+        (r * 0.84, bot + h * 0.88),
+        (r * 0.56, top + 0.004),
+        (0.036, top + 0.011),
+        (0.031, top + 0.016),
+    ]
+    under(lathe("OrbJacket", body, None, 48, scale=(1.0, flat, 1.0)), torso).data.materials.append(
+        main
+    )
+    band = [(r * 0.955, hem + 0.004), (r * 0.965, hem + 0.012), (r * 0.955, hem + 0.022)]
+    under(
+        lathe("OrbJacketHem", band, None, 48, scale=(1.0, flat, 1.0), smooth=2), torso
+    ).data.materials.append(trim)
+    curve = smooth_profile(body, 5)
+
+    def front(x: float, z: float, lift: float = 0.0) -> Vector:
+        rad = radius_at(curve, z) + lift
+        return Vector((x, -math.sqrt(max(rad * rad - x * x, 0.0)) * flat, z))
+
+    # Zip: short straight pieces that follow the front of the cloth.
+    steps = 14
+    z0, z1 = hem + 0.004, top + 0.006
+    for i in range(steps):
+        a = front(0.0, z0 + (z1 - z0) * i / steps, 0.001)
+        b = front(0.0, z0 + (z1 - z0) * (i + 1) / steps, 0.001)
+        under(
+            limb(f"OrbZip{i}", a, b, (0.0034, 0.0034), None, segments=8), torso
+        ).data.materials.append(trim)
+    under(
+        ball("OrbZipPull", 0.006, None, front(0.0, top - 0.010, 0.004), scale=(0.7, 0.5, 1.6)),
+        torso,
+    ).data.materials.append(trim)
+    # Kangaroo pocket: a second skin over the belly.
+    pocket = [
+        (radius_at(curve, z) + 0.004, z)
+        for z in (bot + h * 0.10, bot + h * 0.16, bot + h * 0.30, bot + h * 0.40, bot + h * 0.44)
+    ]
+    pocket[0] = (pocket[0][0] - 0.004, pocket[0][1])
+    pocket[-1] = (pocket[-1][0] - 0.004, pocket[-1][1])
+    patch = lathe("OrbJacketPocket", pocket, None, 48, scale=(1.0, flat, 1.0), smooth=3)
+    keep_front(patch, 0.062)
+    under(patch, torso).data.materials.append(main)
+    # Drawstrings with a knot at each end.
+    for side, sign in (("L", 1), ("R", -1)):
+        a = front(0.020 * sign, top - 0.004, 0.003)
+        b = front(0.027 * sign, top - 0.058, 0.003)
+        under(
+            limb(f"OrbCord.{side}", a, b, (0.0030, 0.0030), None, segments=8), torso
+        ).data.materials.append(trim)
+        under(ball(f"OrbCordEnd.{side}", 0.0055, None, b), torso).data.materials.append(trim)
+    # A round badge on his left chest.
+    spot = front(0.052, bot + h * 0.70, 0.002)
+    turn = Vector((0, -1, 0)).rotation_difference(Vector((spot.x, spot.y, 0)).normalized())
+    badge = ball("OrbBadge", 0.017, None, scale=(1.0, 0.16, 1.0))
+    badge.matrix_world = Matrix.Translation(spot) @ turn.to_matrix().to_4x4()
+    under(badge, torso).data.materials.append(trim)
+    # The hood, down: a roll of cloth round the neck and a soft bag hanging behind.
+    roll = arc((0.066, 0.0), 0.028, 0, 360, 12)
+    place = Matrix.Translation((0, 0.020, top + 0.004)) @ Matrix.Rotation(math.radians(-13), 4, "X")
+    under(
+        lathe("OrbHoodRoll", roll, None, 40, scale=(1.0, 1.22, 1.0), matrix=place, smooth=2), torso
+    ).data.materials.append(main)
+    under(
+        ball("OrbHoodBag", 0.058, None, (0, 0.090, top - 0.026), scale=(1.35, 0.62, 1.0)), torso
+    ).data.materials.append(main)
+
+
 def build_hips(root: bpy.types.Object, mat: bpy.types.Material) -> None:
     z = P["hip_z"]
     pelvis = [(0.0, z - 0.018), (0.026, z - 0.014), (0.036, z), (0.030, z + 0.014), (0.0, z + 0.02)]
@@ -550,6 +693,8 @@ def build_arm(
     basis = Matrix((along.cross(out_dir), along, out_dir)).transposed().to_4x4()
     pad_obj.matrix_world = Matrix.Translation(Vector((sx, 0, sz - 0.032))) @ basis
     under(pad_obj, shoulder).data.materials.append(mat)
+    if P.get("jacket"):
+        pad_obj.hide_render = pad_obj.hide_viewport = True  # the sleeve replaces the slab
     elbow_z = sz - 0.068
     under(
         limb(f"OrbUpperArm.{side}", (sx, 0, sz - 0.006), (sx, 0, elbow_z), (0.013, 0.012), None),
@@ -587,6 +732,38 @@ def build_arm(
     under(
         limb(f"OrbThumb.{side}", thumb_a, thumb_b, (0.0092, 0.0076), None, segments=12), hand
     ).data.materials.append(mat)
+    if P.get("jacket"):
+        main, trim = jacket_materials()
+        under(
+            limb(
+                f"OrbSleeveUpper.{side}",
+                (sx, 0, sz + 0.004),
+                (sx, 0, elbow_z - 0.002),
+                (0.035, 0.037, 0.036),
+                None,
+            ),
+            shoulder,
+        ).data.materials.append(main)
+        under(
+            limb(
+                f"OrbSleeveLower.{side}",
+                (sx, 0, elbow_z + 0.008),
+                (sx, 0, elbow_z - 0.064),
+                (0.036, 0.040, 0.041, 0.038),
+                None,
+            ),
+            elbow,
+        ).data.materials.append(main)
+        under(
+            limb(
+                f"OrbSleeveCuff.{side}",
+                (sx, 0, elbow_z - 0.070),
+                (sx, 0, elbow_z - 0.084),
+                (0.0365, 0.0365),
+                None,
+            ),
+            elbow,
+        ).data.materials.append(trim)
     return {"shoulder": shoulder, "elbow": elbow, "hand": hand}
 
 
@@ -617,6 +794,8 @@ def build(params: dict[str, Any] | None = None) -> dict[str, Any]:
         under(arm["shoulder"], torso)
         for key, obj in arm.items():
             joints[f"{key}.{side}"] = obj
+    if P.get("jacket"):
+        build_jacket(torso)
     bpy.context.view_layer.update()
     return {
         "objects": len([o for o in bpy.data.objects if o.name.startswith("Orb")]),

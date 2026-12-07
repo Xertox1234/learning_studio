@@ -221,6 +221,19 @@ def studio(params: dict[str, Any] | None = None) -> None:
     obj.location = S.get("key_loc", (2.0, -3.5, 2.6))
     _look(obj, (0, 0, 0.6))
 
+    # Fill for matte parts (the jacket). It lights cloth and never shows in the gloss.
+    for old in [o for o in bpy.data.objects if o.name.startswith("ClothFill")]:
+        bpy.data.objects.remove(old, do_unlink=True)
+    if S.get("cloth_fill"):
+        fill = bpy.data.lights.new("ClothFill", "AREA")
+        fill.energy = S["cloth_fill"]
+        fill.shape = "RECTANGLE"
+        fill.size, fill.size_y = 3.0, 3.0
+        obj = _obj("ClothFill", fill)
+        obj.location = S.get("cloth_fill_loc", (1.5, -3.5, 1.3))
+        obj.visible_glossy = False
+        _look(obj, (0, 0, 0.4))
+
     cam = bpy.data.cameras.new("StudioCam")
     scene.camera = _obj("StudioCam", cam)
 
