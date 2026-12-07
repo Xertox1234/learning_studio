@@ -50,6 +50,7 @@ P: dict[str, Any] = {
     "hip_sway": 0.0,  # sideways weight shift of the hips, metres
     "detail": 1.0,  # 1 for renders; lower for the web export
     "jacket": None,  # a name from JACKETS to dress him in a hoodie; None leaves him bare
+    "hood": "down",  # "up" puts the parka's hood over his head
 }
 
 # Hoodie colourways: (cloth, trim) in linear RGB.
@@ -510,7 +511,40 @@ def keep_front(obj: bpy.types.Object, x0: float, x1: float) -> None:
     bm.free()
 
 
-def build_jacket(torso: bpy.types.Object) -> None:
+def grow_fur(
+    obj: bpy.types.Object,
+    to_local: Matrix,
+    where: Any,
+    mat: bpy.types.Material,
+    count: int,
+    length: float,
+) -> None:
+    """Hair on the vertices of obj that `where` accepts (it is given each vertex in local space)."""
+    group = obj.vertex_groups.new(name="Fur")
+    for vert in obj.data.vertices:
+        if where(to_local @ vert.co):
+            group.add([vert.index], 1.0, "REPLACE")
+    obj.data.materials.append(mat)
+    system = obj.modifiers.new("Fur", "PARTICLE_SYSTEM").particle_system
+    system.vertex_group_density = "Fur"
+    fur = system.settings
+    fur.material = len(obj.data.materials)
+    fur.type = "HAIR"
+    fur.count = int(count * P["detail"])
+    fur.hair_length = length
+    fur.length_random = 0.5
+    fur.child_type = "INTERPOLATED"
+    fur.rendered_child_count = 10
+    fur.child_percent = 2
+    fur.clump_factor = 0.35
+    fur.roughness_1 = 0.02
+    fur.roughness_endpoint = 0.015
+    fur.root_radius = 0.6
+    fur.tip_radius = 0.1
+    fur.radius_scale = 0.002
+
+
+def build_jacket(torso: bpy.types.Object, head: bpy.types.Object) -> None:
     """A zipped hoodie over the torso, hood down. The sleeves are made in build_arm."""
     main, trim = jacket_materials()
     parka = P["jacket"] == "parka"
@@ -621,14 +655,34 @@ def build_jacket(torso: bpy.types.Object) -> None:
     under(badge, torso).data.materials.append(
         cloth("OrbClothBadge", (0.020, 0.060, 0.300), 2600.0) if parka else trim
     )
-    # The hood, down: a roll of cloth round the neck and a soft bag hanging behind.
+    # A roll of cloth round the neck: the collar, and the base of the hood.
     roll = arc((0.066, 0.0), 0.028, 0, 360, 12)
     place = Matrix.Translation((0, 0.020, top + 0.004)) @ Matrix.Rotation(math.radians(-13), 4, "X")
     under(
         lathe("OrbHoodRoll", roll, None, 40, scale=(1.0, 1.22, 1.0), matrix=place, smooth=2), torso
     ).data.materials.append(main)
-    # The parka's hood has to look as if it fits over his head, so it is a sack nearly as wide
-    # as the head that hangs down his back almost to the floor.
+    fur_mat = cloth("OrbFur", (0.360, 0.230, 0.115), 300.0)
+    if parka and P.get("hood") == "up":
+        # Worn: a shell over the back of the head, open round the face, with a deep fur rim.
+        centre = Vector((0, 0, P["head_z"]))
+        to_front = align_z(centre, centre + Vector((0, -1, 0)))  # spin axis: back to front
+        r = P["head_r"] + 0.022
+        shell = arc((0.0, 0.0), r, 180, 66, 18)
+        shell[0] = (0.0, -r)
+        edge_r, edge_a = shell[-1][0] + 0.014, shell[-1][1] + 0.034
+        shell.append((edge_r, edge_a))
+        under(
+            lathe("OrbHoodUp", shell, None, 64, matrix=to_front, smooth=2), head
+        ).data.materials.append(main)
+        place = to_front @ Matrix.Translation((0, 0, edge_a))
+        ruff = lathe("OrbHoodFur", arc((edge_r, 0.0), 0.036, 0, 360, 10), None, 64, matrix=place)
+        back = place.inverted()
+        keep = lambda v: math.hypot(v.x, v.y) > edge_r - 0.020  # noqa: E731
+        under(ruff, head).data.materials.append(main)
+        grow_fur(ruff, back, keep, fur_mat, 26000, 0.070)
+        return
+    # The hood, down. The parka's has to look as if it fits over his head, so it is a sack
+    # nearly as wide as the head that hangs down his back almost to the floor.
     bag = (
         ball(
             "OrbHoodBag", 0.250, None, (0, 0.150, top - 0.215), scale=(1.0, 0.44, 0.72), segments=48
@@ -637,9 +691,9 @@ def build_jacket(torso: bpy.types.Object) -> None:
         else ball("OrbHoodBag", 0.058, None, (0, 0.090, top - 0.026), scale=(1.35, 0.62, 1.0))
     )
     under(bag, torso).data.materials.append(main)
-    if parka:  # the hood's rim, with fur along its outer edge only
+    if parka:
         # The rim is the hood's opening, head-sized: it lies across his shoulders and upper
-        # back, and the sack hangs below it.
+        # back, and the sack hangs below it. Only its outward-facing side grows fur.
         major, scale = 0.225, (1.0, 0.66, 1.0)
         place = Matrix.Translation((0, 0.125, top - 0.030)) @ Matrix.Rotation(
             math.radians(-18), 4, "X"
@@ -647,33 +701,9 @@ def build_jacket(torso: bpy.types.Object) -> None:
         ruff = lathe(
             "OrbHoodFur", arc((major, 0.0), 0.030, 0, 360, 10), None, 64, scale, place, smooth=2
         )
-        # Only the outward-facing half of the rim grows fur; the inside stays cloth.
         back = (place @ Matrix.Diagonal((*scale, 1.0))).inverted()
-        outside = ruff.vertex_groups.new(name="Outside")
-        for vert in ruff.data.vertices:
-            local = back @ vert.co
-            reach = math.hypot(local.x, local.y)
-            if reach > major + 0.012:
-                outside.add([vert.index], 1.0, "REPLACE")
         under(ruff, torso).data.materials.append(main)
-        ruff.data.materials.append(cloth("OrbFur", (0.300, 0.190, 0.100), 300.0))
-        system = ruff.modifiers.new("Fur", "PARTICLE_SYSTEM").particle_system
-        system.vertex_group_density = "Outside"
-        fur = system.settings
-        fur.material = 2
-        fur.type = "HAIR"
-        fur.count = int(16000 * P["detail"])
-        fur.hair_length = 0.046
-        fur.length_random = 0.5
-        fur.child_type = "INTERPOLATED"
-        fur.rendered_child_count = 10
-        fur.child_percent = 2
-        fur.clump_factor = 0.35
-        fur.roughness_1 = 0.02
-        fur.roughness_endpoint = 0.015
-        fur.root_radius = 0.6
-        fur.tip_radius = 0.1
-        fur.radius_scale = 0.002
+        grow_fur(ruff, back, lambda v: math.hypot(v.x, v.y) > major + 0.012, fur_mat, 16000, 0.046)
 
 
 def build_hips(root: bpy.types.Object, mat: bpy.types.Material) -> None:
@@ -881,7 +911,7 @@ def build(params: dict[str, Any] | None = None) -> dict[str, Any]:
         for key, obj in arm.items():
             joints[f"{key}.{side}"] = obj
     if P.get("jacket"):
-        build_jacket(torso)
+        build_jacket(torso, head)
     bpy.context.view_layer.update()
     return {
         "objects": len([o for o in bpy.data.objects if o.name.startswith("Orb")]),
