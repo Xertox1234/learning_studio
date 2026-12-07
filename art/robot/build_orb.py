@@ -813,6 +813,19 @@ def build_leg(
             vert.co.z += (-vert.co.y / (r1 * 1.1)) * 0.046 * (1.0 - max(height, 0.0) / 0.08)
     shin.location = (x, 0.006, 0)
     under(shin, leg).data.materials.append(mat)
+    # A raised band round the top of the leg, as on the reference.
+    band = [
+        (r0 * 0.99, top - 0.014),
+        (r0 * 1.035, top - 0.018),
+        (r0 * 1.035, top - 0.026),
+        (r0 * 1.00, top - 0.030),
+    ]
+    ridge = lathe(
+        f"OrbLegBand.{side}", band, None, 40, scale=(1.0, 1.06, 1.0), square=2.3, smooth=3
+    )
+    ridge.data.transform(Matrix.Translation((0, 0, top)) @ shear @ Matrix.Translation((0, 0, -top)))
+    ridge.location = (x, 0.006, 0)
+    under(ridge, leg).data.materials.append(mat)
     foot_x = x + lean * sign * h
     # Boot: a wedge-shaped toe cap, tall at the cuff and sloping down to the front.
     toe = [
@@ -825,10 +838,14 @@ def build_leg(
         (0.035, 0.092),
         (0.0, 0.096),
     ]
-    boot = lathe(f"OrbBoot.{side}", toe, None, 40, scale=(1.04, 1.22, 1.0), square=3.0, smooth=3)
+    boot = lathe(f"OrbBoot.{side}", toe, None, 64, scale=(1.04, 1.22, 1.0), square=3.0, smooth=3)
     for vert in boot.data.vertices:
         forward = min(max((-vert.co.y + 0.01) / 0.075, 0.0), 1.0)
         vert.co.z *= 1.0 - 0.44 * forward
+        # A crease down the middle of the toe splits it into two soft lobes.
+        groove = math.exp(-((vert.co.x / 0.007) ** 2)) * forward
+        vert.co.z *= 1.0 - 0.10 * groove
+        vert.co.y += 0.005 * groove
     boot.location = (foot_x, -0.032, 0)
     under(boot, leg).data.materials.append(mat)
     return leg
@@ -887,19 +904,19 @@ def build_arm(
     ).data.materials.append(mat)
     hand = empty(f"OrbHandJoint.{side}", (sx, 0, wrist_z), elbow)
     under(
-        ball(f"OrbPalm.{side}", 0.028, None, (sx, 0, wrist_z - 0.016), scale=(0.60, 1.0, 1.0)), hand
+        ball(f"OrbPalm.{side}", 0.030, None, (sx, 0, wrist_z - 0.016), scale=(0.60, 1.0, 1.0)), hand
     ).data.materials.append(mat)
     base = Vector((sx, 0, wrist_z - 0.033))
     for i, (offset, splay) in enumerate([(-0.020, 18), (-0.0067, 6), (0.0067, -6), (0.020, -18)]):
         a = base + Vector((0, offset, 0))
         tip = a + Vector((-0.016 * sign, math.sin(math.radians(-splay)) * 0.028, -0.027))
         under(
-            limb(f"OrbFinger{i}.{side}", a, tip, (0.0092, 0.0076), None, segments=12), hand
+            limb(f"OrbFinger{i}.{side}", a, tip, (0.0106, 0.0090), None, segments=12), hand
         ).data.materials.append(mat)
     thumb_a = base + Vector((-0.004 * sign, -0.019, 0.012))
     thumb_b = thumb_a + Vector((-0.014 * sign, -0.015, -0.012))
     under(
-        limb(f"OrbThumb.{side}", thumb_a, thumb_b, (0.0092, 0.0076), None, segments=12), hand
+        limb(f"OrbThumb.{side}", thumb_a, thumb_b, (0.0106, 0.0090), None, segments=12), hand
     ).data.materials.append(mat)
     if P.get("jacket"):
         main, trim = jacket_materials()
