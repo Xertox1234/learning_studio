@@ -137,3 +137,39 @@ describe('StepPlayer', () => {
     )
   })
 })
+
+describe('StepPlayer resuming', () => {
+  const cards = lessonCards(blocks)
+  const open = (props: Partial<Parameters<typeof StepPlayer>[0]> = {}) =>
+    render(<StepPlayer cards={cards} renderReading={renderReading} onExit={() => {}} {...props} />)
+
+  it('opens at the initial card', () => {
+    open({ initialIndex: 1 })
+    expect(progress().getAttribute('aria-valuenow')).toBe('1')
+    expect(screen.getByText('Which keyword defines a function?')).toBeTruthy()
+  })
+
+  it('clamps an initial card past the end to the last card, never the finished screen', () => {
+    const onComplete = vi.fn()
+    open({ initialIndex: 99, onComplete })
+    expect(progress().getAttribute('aria-valuenow')).toBe(String(cards.length - 1))
+    expect(onComplete).not.toHaveBeenCalled()
+  })
+
+  it('reports each card moved to, but not the first one shown', () => {
+    const onIndexChange = vi.fn()
+    open({ initialIndex: 0, onIndexChange })
+    expect(onIndexChange).not.toHaveBeenCalled()
+    fireEvent.click(button(/^Continue/))
+    expect(onIndexChange).toHaveBeenCalledTimes(1)
+    expect(onIndexChange).toHaveBeenLastCalledWith(1)
+  })
+
+  it('says progress is saved on the close button only when it is', () => {
+    const { unmount } = open()
+    expect(button('Leave the lesson')).toBeTruthy()
+    unmount()
+    open({ progressSaved: true })
+    expect(button('Leave the lesson. Your progress is saved')).toBeTruthy()
+  })
+})

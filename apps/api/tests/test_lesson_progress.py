@@ -24,7 +24,8 @@ LESSON = "/api/v1/learning/courses/{course}/lessons/{lesson}/{action}/"
 ENROLL = "/api/v1/learning/courses/{course}/{action}/"
 
 
-class LessonProgressTests(TestCase):
+class LessonFixtures(TestCase):
+    """Two courses and their lessons, and a learner. Holds no tests, so other modules can build on it."""
 
     def setUp(self) -> None:
         cache.clear()
@@ -88,6 +89,9 @@ class LessonProgressTests(TestCase):
 
     def enrolment(self) -> WagtailCourseEnrollment | None:
         return WagtailCourseEnrollment.objects.filter(user=self.learner, course=self.course).first()
+
+
+class LessonProgressTests(LessonFixtures):
 
     def test_a_visitor_has_no_progress(self) -> None:
         self.assertIn(self.progress("first").status_code, (401, 403))

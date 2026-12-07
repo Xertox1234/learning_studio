@@ -74,7 +74,8 @@ describe('lessonCards', () => {
       { question: 'Q?', options: 'a,b', correct_answer: 0 },
       null,
     ]) {
-      expect(lessonCards([quizWith(value)])).toEqual([{ kind: 'broken', error: message }])
+      const block = quizWith(value)
+      expect(lessonCards([block])).toEqual([{ kind: 'broken', error: message, block }])
     }
     expect(shape([quizWith({ question: 'Q?', options: ['a', 'b'], correct_answer: 0 })])).toEqual(['quiz'])
   })
