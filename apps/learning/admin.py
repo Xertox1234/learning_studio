@@ -17,6 +17,7 @@ from .models import (
     LearningPath,
     LearningPathCourse,
     Lesson,
+    LessonScore,
     PuzzleHintUse,
     StudySession,
     TutorExchange,
@@ -540,11 +541,35 @@ class PuzzleHintUseAdmin(admin.ModelAdmin):
 class TutorExchangeAdmin(admin.ModelAdmin):
     """Read only: what learners asked the tutor and what it said."""
 
-    list_display = ("user", "page", "card_key", "emotion", "flagged", "cost_usd", "created_at")
-    list_filter = ("flagged", "created_at")
+    list_display = (
+        "user",
+        "page",
+        "card_key",
+        "status",
+        "emotion",
+        "flagged",
+        "cost_usd",
+        "created_at",
+    )
+    list_filter = ("status", "flagged", "created_at")
     list_select_related = ("user", "page")
     search_fields = ("user__username", "question", "reply")
     date_hierarchy = "created_at"
+
+    def has_add_permission(self, request: Any) -> bool:
+        return False
+
+    def has_change_permission(self, request: Any, obj: Any = None) -> bool:
+        return False
+
+
+@admin.register(LessonScore)
+class LessonScoreAdmin(admin.ModelAdmin):
+    """Read only: the points learners earned on lessons."""
+
+    list_display = ("user", "page", "points", "max_points", "created_at")
+    list_select_related = ("user", "page")
+    search_fields = ("user__username",)
 
     def has_add_permission(self, request: Any) -> bool:
         return False

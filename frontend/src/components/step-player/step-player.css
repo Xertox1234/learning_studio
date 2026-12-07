@@ -515,6 +515,10 @@
   color: var(--pz-muted-fg);
   font-size: 0.8rem;
 }
+/* Kept in the page while empty, so screen readers hear it fill; it takes no room. */
+.sp-chat-remaining:empty {
+  padding: 0;
+}
 @media (prefers-reduced-motion: reduce) {
   .sp-chat {
     animation: none;

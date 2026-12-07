@@ -757,15 +757,28 @@ class TutorExchange(models.Model):
     the learner's daily message limit, what the replies cost, and a count of
     tutor help per card for a later scoring rule. `prune_tutor_chats` deletes
     old rows.
+
+    A row is written, as pending, before the model is called, so every message
+    sent counts toward the daily limit, the ones that failed included. The
+    conversation uses answered rows only; scoring counts answered and pending
+    ones (a question in flight when the lesson is finished), never failed.
     """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting for the model"
+        ANSWERED = "answered", "Answered"
+        FAILED = "failed", "Failed"
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="tutor_exchanges")
     page = models.ForeignKey("wagtailcore.Page", on_delete=models.CASCADE, related_name="+")
     # The lesson block's StreamField id, or empty when the learner was not on a block.
     card_key = models.CharField(max_length=64, blank=True)
     question = models.TextField()
-    reply = models.TextField()
-    emotion = models.CharField(max_length=24)
+    # Empty until the model has answered.
+    reply = models.TextField(blank=True)
+    # Migration 0009 marked the rows from before this field as answered.
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
+    emotion = models.CharField(max_length=24, blank=True)
     gesture = models.CharField(max_length=24, blank=True)
     # The model that answered, as the provider reports it.
     model = models.CharField(max_length=100, blank=True)
@@ -783,6 +796,32 @@ class TutorExchange(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user_id} asked the tutor on page {self.page_id} {self.card_key}".rstrip()
+
+
+class LessonScore(models.Model):
+    """The points a learner earned on a lesson, fixed when they finished it.
+
+    `apps/api/services/lesson_points.py` holds the rules. Help from the
+    tutor after this row exists no longer costs anything.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="lesson_scores")
+    page = models.ForeignKey("wagtailcore.Page", on_delete=models.CASCADE, related_name="+")
+    points = models.PositiveIntegerField()
+    max_points = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "page"], name="lesson_score_unique"),
+            models.CheckConstraint(
+                condition=models.Q(points__lte=models.F("max_points")),
+                name="lesson_score_within_max",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id}: {self.points} of {self.max_points} on page {self.page_id}"
 
 
 # Other code imports the models in the two modules below as

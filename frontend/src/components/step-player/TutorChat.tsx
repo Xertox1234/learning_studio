@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { MessageCircle, Send, X } from 'lucide-react'
+import { CARD_FLOOR, CARD_POINTS, TUTOR_COST } from './askTutor'
+import { remainingNote } from './tutorNotes'
 
 export interface ChatEntry {
   id: number
@@ -16,13 +18,19 @@ export interface TutorChatState {
   error: string
   /** Messages left today, once the server has said. */
   remaining: number | null
+  /** A question on this card takes points off it. */
+  costsPoints: boolean | null
+  /** What this card is worth after the questions asked on it, once the server has said. */
+  cardPoints: number | null
   setOpen: (open: boolean) => void
   setDraft: (draft: string) => void
   send: () => void
 }
 
-/** How few messages are left before the panel says so. */
-const WARN_BELOW = 6
+
+// Where Escape belongs to something else: a code editor uses it to let go of
+// Tab, and a hint or menu closes itself with it.
+const OWNS_ESCAPE = '.cm-editor, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]'
 
 // The tutor writes `code` in backticks. Everything else is shown as plain text.
 function withCode(text: string): ReactNode[] {
@@ -31,9 +39,10 @@ function withCode(text: string): ReactNode[] {
 
 /** The button on the robot and the chat panel that opens above it. */
 export default function TutorChat({ chat }: { chat: TutorChatState }) {
-  const { open, entries, draft, pending, error, remaining, setOpen, setDraft, send } = chat
+  const { open, entries, draft, pending, error, remaining, costsPoints, cardPoints, setOpen, setDraft, send } = chat
   const panelId = useId()
   const inputId = useId()
+  const costId = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null)
@@ -58,13 +67,17 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
   }
 
   // Escape closes the panel from anywhere on the page: it stays open from card
-  // to card and must never trap a view of the card behind it.
+  // to card and must never trap a view of the card behind it. Only where
+  // nothing else that is focused wants Escape for itself.
   const panel = useRef<HTMLElement>(null)
   useEffect(() => {
     if (!open) return
     const onEscape = (event: globalThis.KeyboardEvent): void => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
-      moveFocus.current = panel.current?.contains(document.activeElement) ?? false
+      const inPanel = panel.current?.contains(document.activeElement) ?? false
+      const target = event.target instanceof Element ? event.target : null
+      if (!inPanel && target?.closest(OWNS_ESCAPE)) return
+      moveFocus.current = inPanel
       setOpen(false)
     }
     document.addEventListener('keydown', onEscape)
@@ -139,16 +152,27 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
               placeholder="Type your question"
               autoComplete="off"
               enterKeyHint="send"
+              // Read with the box, so the cost is heard before a question is sent.
+              aria-describedby={costId}
             />
             <button type="submit" className="sp-chat-send" disabled={pending || !draft.trim()} aria-label="Send">
               <Send aria-hidden />
             </button>
           </form>
-          {remaining !== null && remaining < WARN_BELOW && (
-            <p className="sp-chat-note">
-              {remaining === 1 ? '1 tutor message left today' : `${remaining} tutor messages left today`}
-            </p>
-          )}
+          {/* Said before the learner sends, so the cost is never a surprise. */}
+          <p id={costId} className="sp-chat-note">
+            {costsPoints === null
+              ? ''
+              : !costsPoints
+              ? 'Questions on this card are free.'
+              : cardPoints !== null
+                ? `This card is now worth ${cardPoints} of ${CARD_POINTS} points.`
+                : `A question takes ${TUTOR_COST} points off this card. It keeps at least ${CARD_FLOOR} of ${CARD_POINTS}.`}
+          </p>
+          {/* Mounted with the panel, empty, so the words are read out when they arrive. */}
+          <p className="sp-chat-note sp-chat-remaining" role="status">
+            {remainingNote(remaining)}
+          </p>
         </section>
       )}
     </>

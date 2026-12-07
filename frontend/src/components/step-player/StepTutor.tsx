@@ -23,6 +23,7 @@ import {
 import { askTutor, type TutorTarget } from './askTutor'
 import type { StepStatus } from './StepFooter'
 import TutorChat, { type ChatEntry, type TutorChatState } from './TutorChat'
+import { remainingNote } from './tutorNotes'
 
 // The tutor robot in the footer's left corner. Every card draws its own
 // footer, so the robot lives in one DOM node that the player owns and each
@@ -63,7 +64,16 @@ function cueFor(status: StepStatus): TutorCue {
  * Owns the robot for a whole lesson. Footers inside it show the robot. With
  * `chat`, the learner can also ask it about the card they are on.
  */
-export function StepTutorProvider({ children, chat: target }: { children: ReactNode; chat?: TutorTarget }) {
+export function StepTutorProvider({
+  children,
+  chat: target,
+  knownWorth,
+}: {
+  children: ReactNode
+  chat?: TutorTarget
+  /** What cards were worth when the lesson opened, so a reload still says it. */
+  knownWorth?: Record<string, number>
+}) {
   const [node] = useState(() => {
     const element = document.createElement('div')
     element.className = 'sp-tutor'
@@ -80,6 +90,8 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
   // An error belongs to the card it happened on; the next card starts clean.
   const [failure, setFailure] = useState({ text: '', cardKey: '' })
   const [remaining, setRemaining] = useState<number | null>(null)
+  // What each card is worth after the tutor's help on it, as the server reported.
+  const [worth, setWorth] = useState<Record<string, number>>({})
   const [chatMood, setChatMood] = useState<ChatMood | null>(null)
   // What arrived while the panel was closed, for a screen reader. Opening the panel clears it.
   const [unheard, setUnheard] = useState('')
@@ -120,10 +132,16 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
     void askTutor({ pageId, cardKey }, text).then((answer) => {
       busy.current = false
       setPending(false)
-      if (!latest.current.open) setUnheard(answer.ok ? `Tutor: ${answer.say}` : answer.error)
+      if (answer.remaining !== null) setRemaining(answer.remaining)
+      if (!latest.current.open) {
+        // The panel's own note is not on the page to be heard, so the count goes with the words.
+        const words = answer.ok ? `Tutor: ${answer.say}` : answer.error
+        setUnheard([words, remainingNote(answer.remaining)].filter(Boolean).join(' '))
+      }
       if (answer.ok) {
         say('tutor', answer.say)
-        setRemaining(answer.remaining)
+        const points = answer.cardPoints
+        if (points !== null) setWorth((known) => ({ ...known, [cardKey]: points }))
         show(answer.expression, answer.gesture)
       } else {
         setFailure({ text: answer.error, cardKey })
@@ -138,13 +156,29 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
   }, [draft, pageId, cardKey])
 
   const error = failure.cardKey === cardKey ? failure.text : ''
+  // null: not known yet whether the lesson was finished, so the chat says nothing about cost.
+  const costsPoints = target?.costsPoints === undefined ? false : target.costsPoints
+  // A reply in this visit is newer than what the lesson opened with.
+  const cardPoints = cardKey === undefined ? null : (worth[cardKey] ?? knownWorth?.[cardKey] ?? null)
 
   const chat = useMemo<TutorChatState | null>(
     () =>
       pageId === undefined
         ? null
-        : { open, entries, draft, pending, error, remaining, setOpen: changeOpen, setDraft, send },
-    [pageId, open, entries, draft, pending, error, remaining, changeOpen, send],
+        : {
+            open,
+            entries,
+            draft,
+            pending,
+            error,
+            remaining,
+            costsPoints,
+            cardPoints,
+            setOpen: changeOpen,
+            setDraft,
+            send,
+          },
+    [pageId, open, entries, draft, pending, error, remaining, costsPoints, cardPoints, changeOpen, send],
   )
   const stage = useMemo(() => ({ node, report, chat }), [node, chat])
 

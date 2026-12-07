@@ -153,6 +153,51 @@ describe('StepPlayer', () => {
     )
   })
 
+  describe('what a question to the tutor costs', () => {
+    const lesson: LessonBlock[] = [
+      { type: 'text', value: '<p>Functions start with def.</p>', id: 'read-1' },
+      { ...blocks[1]!, id: 'quiz-1' },
+    ]
+    const note = (props: Partial<Parameters<typeof StepPlayer>[0]> = {}, onQuiz = true) => {
+      render(
+        <StepPlayer cards={lessonCards(lesson)} renderReading={renderReading} onExit={() => {}} pageId={41} {...props} />,
+      )
+      if (onQuiz) fireEvent.click(button(/^Continue/))
+      fireEvent.click(button('Ask the tutor'))
+      return screen.getByLabelText('Your question').getAttribute('aria-describedby')
+    }
+    const said = (id: string | null) => document.getElementById(id ?? '')?.textContent
+
+    it('takes points off a quiz card of an unfinished lesson', () => {
+      expect(said(note())).toBe('A question takes 2 points off this card. It keeps at least 4 of 10.')
+    })
+
+    it('is free on a reading card', () => {
+      expect(said(note({}, false))).toBe('Questions on this card are free.')
+    })
+
+    it('is free once the lesson is finished', () => {
+      expect(said(note({ pointsSettled: true }))).toBe('Questions on this card are free.')
+    })
+
+    it('says nothing about cost until it is known whether the lesson was finished', () => {
+      expect(said(note({ pointsSettled: null }))).toBe('')
+    })
+
+    it('is free on a quiz the server cannot score, one with no block id', () => {
+      lesson[1] = { ...blocks[1]! }
+      try {
+        expect(said(note())).toBe('Questions on this card are free.')
+      } finally {
+        lesson[1] = { ...blocks[1]!, id: 'quiz-1' }
+      }
+    })
+
+    it('remembers what the card is worth after a reload', () => {
+      expect(said(note({ cardPoints: { 'quiz-1': 6 } }))).toBe('This card is now worth 6 of 10 points.')
+    })
+  })
+
   it('opens with the page’s own first card and closes with its extras', () => {
     const onComplete = vi.fn()
     render(
