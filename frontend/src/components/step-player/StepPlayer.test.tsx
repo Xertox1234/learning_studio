@@ -136,4 +136,38 @@ describe('StepPlayer', () => {
       [1, 2, 3].map((level) => ({ page_id: 41, puzzle_key: 'blk-9', level })),
     )
   })
+
+  it('opens with the page’s own first card and closes with its extras', () => {
+    const onComplete = vi.fn()
+    render(
+      <StepPlayer
+        cards={lessonCards([{ type: 'text', value: '<p>Read this.</p>' }])}
+        renderReading={renderReading}
+        onExit={() => {}}
+        onComplete={onComplete}
+        fullScreen
+        opening={<p>About this lesson</p>}
+        closing={<a href="/next">Next lesson</a>}
+      />,
+    )
+    expect(screen.getByText('About this lesson')).toBeTruthy()
+    expect(progress().getAttribute('aria-valuetext')).toBe('Card 1 of 2')
+
+    fireEvent.click(button(/start/i))
+    expect(screen.queryByText('About this lesson')).toBeNull()
+    expect(progress().getAttribute('aria-valuetext')).toBe('Card 2 of 2')
+    expect(onComplete).not.toHaveBeenCalled()
+
+    fireEvent.click(button(/continue/i))
+    expect(screen.getByText('Lesson complete')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Next lesson' })).toBeTruthy()
+    expect(onComplete).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives a way out of an empty lesson when it fills the screen', () => {
+    const onExit = vi.fn()
+    render(<StepPlayer cards={[]} renderReading={renderReading} onExit={onExit} fullScreen />)
+    fireEvent.click(button('Back to the course'))
+    expect(onExit).toHaveBeenCalledTimes(1)
+  })
 })

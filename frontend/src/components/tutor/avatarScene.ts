@@ -161,6 +161,8 @@ export async function createAvatarScene(
     renderer.setSize(width, height, false)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
+    // Resizing wipes the picture, and a paused robot has no next frame to restore it.
+    renderer.render(scene, camera)
   }
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)

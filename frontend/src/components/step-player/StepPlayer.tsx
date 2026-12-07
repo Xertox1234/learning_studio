@@ -19,6 +19,12 @@ interface Props {
   isDark?: boolean
   /** The lesson page's id, so hints used on its puzzles can be recorded. */
   pageId?: number
+  /** Fill the screen: the bars span its width and the card sits in the middle. */
+  fullScreen?: boolean
+  /** A first card before the lesson's own, e.g. its title and objectives. */
+  opening?: ReactNode
+  /** Shown on the completion screen, above its button, e.g. a link to the next lesson. */
+  closing?: ReactNode
 }
 
 function Progress({ index, total }: { index: number; total: number }) {
@@ -49,6 +55,16 @@ function ReadingStep({ blocks, render, onNext }: { blocks: LessonBlock[]; render
   )
 }
 
+function OpeningStep({ children, onNext }: { children: ReactNode; onNext: () => void }) {
+  const primary: Primary = useMemo(() => ({ label: 'Start', enabled: true, run: onNext }), [onNext])
+  return (
+    <>
+      <section className="sp-card sp-opening">{children}</section>
+      <StepFooter status="reading" explanation={null} primary={primary} />
+    </>
+  )
+}
+
 function BrokenStep({ error, onNext }: { error: string; onNext: () => void }) {
   const primary: Primary = useMemo(() => ({ label: 'Continue', enabled: true, run: onNext }), [onNext])
   return (
@@ -64,11 +80,25 @@ function BrokenStep({ error, onNext }: { error: string; onNext: () => void }) {
 }
 
 /** A lesson shown one card at a time, with a progress bar and a Check / Continue footer. */
-export default function StepPlayer({ cards, renderReading, onExit, onComplete, isDark = false, pageId }: Props) {
+export default function StepPlayer({
+  cards,
+  renderReading,
+  onExit,
+  onComplete,
+  isDark = false,
+  pageId,
+  fullScreen = false,
+  opening,
+  closing,
+}: Props) {
+  // The opening card, when there is one, is step 0 and the lesson's cards follow it.
+  const lead = opening ? 1 : 0
+  const total = cards.length + lead
+  const playerClass = fullScreen ? 'pz-vars sp-player sp-player-full' : 'pz-vars sp-player'
   const [index, setIndex] = useState(0)
-  const next = useCallback(() => setIndex((i) => Math.min(i + 1, cards.length)), [cards.length])
+  const next = useCallback(() => setIndex((i) => Math.min(i + 1, total)), [total])
   const stage = useRef<HTMLDivElement>(null)
-  const finished = cards.length > 0 && index >= cards.length
+  const finished = cards.length > 0 && index >= total
 
   const onCompleteRef = useRef(onComplete)
   useEffect(() => {
@@ -90,16 +120,32 @@ export default function StepPlayer({ cards, renderReading, onExit, onComplete, i
 
   if (cards.length === 0) {
     return (
-      <div className="pz-vars sp-player">
-        <p className="sp-notice">This lesson has no content yet.</p>
+      <div className={playerClass}>
+        <div className="sp-stage">
+          <section className="sp-card">
+            {opening}
+            <p className="sp-notice">This lesson has no content yet.</p>
+            {fullScreen && (
+              <button type="button" className="sp-primary sp-leave" onClick={onExit}>
+                Back to the course
+              </button>
+            )}
+          </section>
+        </div>
       </div>
     )
   }
 
-  const card = cards[index]
+  const card = cards[index - lead]
 
   let body: ReactNode
-  if (finished || !card) {
+  if (opening && index === 0) {
+    body = (
+      <OpeningStep key="opening" onNext={next}>
+        {opening}
+      </OpeningStep>
+    )
+  } else if (finished || !card) {
     body = (
       <section className="sp-card sp-finished">
         <p className="sp-finished-mark" aria-hidden>
@@ -109,6 +155,7 @@ export default function StepPlayer({ cards, renderReading, onExit, onComplete, i
         <p className="sp-finished-body">
           You worked through all {cards.length} {cards.length === 1 ? 'card' : 'cards'}.
         </p>
+        {closing ? <div className="sp-closing">{closing}</div> : null}
         <button type="button" className="sp-primary" onClick={onExit}>
           Back to the course
         </button>
@@ -136,12 +183,12 @@ export default function StepPlayer({ cards, renderReading, onExit, onComplete, i
   }
 
   return (
-    <div className="pz-vars sp-player">
+    <div className={playerClass}>
       <header className="sp-header">
         <button type="button" className="sp-icon-btn" onClick={onExit} aria-label="Leave the lesson">
           <X aria-hidden />
         </button>
-        <Progress index={Math.min(index, cards.length)} total={cards.length} />
+        <Progress index={Math.min(index, total)} total={total} />
       </header>
       <div className="sp-stage" ref={stage} tabIndex={-1} aria-label="Lesson card">
         <StepTutorProvider>{body}</StepTutorProvider>

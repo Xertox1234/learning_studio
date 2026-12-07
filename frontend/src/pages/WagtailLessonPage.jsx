@@ -359,10 +359,12 @@ export default function WagtailLessonPage() {
       })
   }
 
+  // This page has no site header or footer around it, so it brings its own
+  // <main> and background.
   if (loading) {
     return (
-      <div className="container-custom py-8">
-        <div className="animate-pulse max-w-4xl mx-auto">
+      <main className="min-h-dvh bg-canvas">
+        <div className="container-custom py-8 animate-pulse max-w-4xl mx-auto" role="status" aria-label="Loading lesson">
           <div className="h-6 bg-wash rounded-sm w-32 mb-4"></div>
           <div className="h-8 bg-wash rounded-sm w-3/4 mb-4"></div>
           <div className="h-4 bg-wash rounded-sm w-1/2 mb-8"></div>
@@ -372,14 +374,14 @@ export default function WagtailLessonPage() {
             ))}
           </div>
         </div>
-      </div>
+      </main>
     )
   }
 
   if (error) {
     return (
-      <div className="container-custom py-8">
-        <div className="max-w-4xl mx-auto text-center">
+      <main className="min-h-dvh bg-canvas">
+        <div className="container-custom py-8 max-w-4xl mx-auto text-center">
           <AlertCircle className="h-16 w-16 text-muted mx-auto mb-4" />
           <h1 className="text-2xl font-bold mb-2">Error Loading Lesson</h1>
           <p className="text-muted mb-6">{error}</p>
@@ -387,174 +389,178 @@ export default function WagtailLessonPage() {
             Back to Course
           </Link>
         </div>
-      </div>
+      </main>
     )
   }
 
-  return (
-    <div className="container-custom py-8">
-      <div className="max-w-4xl mx-auto">
-        {/* Breadcrumb Navigation */}
-        <nav className="flex items-center space-x-2 text-sm text-muted mb-6">
-          <Link to={`/courses/${lesson.course.slug}`} className="hover:text-accent transition-colors">
+  const courseUrl = `/courses/${courseSlug}`
+
+  // The first card: what this lesson is. The page's real heading is the
+  // hidden <h1> below, so the title here is not announced twice.
+  const opening = (
+    <div className="space-y-6">
+      <div>
+        <p className="text-sm text-muted mb-2">
+          <Link to={courseUrl} className="hover:text-accent transition-colors">
             {lesson.course.title}
           </Link>
-          <ChevronRight className="h-4 w-4" />
-          <span className="text-strong">{lesson.title}</span>
-        </nav>
-
-        {/* Lesson Header */}
-        <div className="mb-8">
-          <div className="flex items-center space-x-3 mb-4">
-            <div className="w-8 h-8 bg-wash text-accent rounded-full flex items-center justify-center text-sm font-medium">
-              {lesson.lesson_number}
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold">{lesson.title}</h1>
-              {lesson.estimated_duration && (
-                <div className="flex items-center space-x-2 text-muted mt-2">
-                  <Clock className="h-4 w-4" />
-                  <span>{lesson.estimated_duration}</span>
-                </div>
-              )}
-              {completed && (
-                <div className="flex items-center space-x-2 text-success mt-2 font-medium">
-                  <CheckCircle className="h-4 w-4" aria-hidden="true" />
-                  <span>Completed</span>
-                </div>
-              )}
-              {saveFailed && (
-                <p role="alert" className="text-sm text-danger mt-2">
-                  Couldn&apos;t save your progress.{' '}
-                  <button type="button" onClick={saveProgress} className="underline font-medium">
-                    Try again
-                  </button>
-                </p>
-              )}
-              {finished && !isAuthenticated && (
-                <p className="text-sm text-muted mt-2">
-                  <Link to="/login" className="text-accent underline font-medium">Sign in</Link> to save your progress.
-                </p>
-              )}
-            </div>
-          </div>
-
-          {lesson.intro && (
-            <div
-              className="prose prose-lg max-w-none text-muted"
-              dangerouslySetInnerHTML={{ __html: sanitizeHTML(lesson.intro, { mode: 'rich' }) }}
-            />
-          )}
-        </div>
-
-        {/* Learning Objectives */}
-        {lesson.objectives && lesson.objectives.length > 0 && (
-          <div className="bg-panel border border-edge rounded-lg p-6 mb-8">
-            <h2 className="text-xl font-semibold mb-4 flex items-center space-x-2">
-              <Target className="h-5 w-5" />
-              <span>Learning Objectives</span>
-            </h2>
-            <ul className="space-y-2">
-              {lesson.objectives.map((objective, index) => (
-                <li key={index} className="flex items-start space-x-2">
-                  <CheckCircle className="h-5 w-5 text-success mt-0.5 shrink-0" />
-                  <span>{objective}</span>
-                </li>
-              ))}
-            </ul>
+          <span aria-hidden="true"> · </span>
+          Lesson {lesson.lesson_number}
+        </p>
+        <p className="text-3xl font-bold text-strong" aria-hidden="true">
+          {lesson.title}
+        </p>
+        {lesson.estimated_duration && (
+          <div className="flex items-center space-x-2 text-muted mt-2">
+            <Clock className="h-4 w-4" aria-hidden="true" />
+            <span>{lesson.estimated_duration}</span>
           </div>
         )}
-
-        {/* Main Content */}
-        <div className="mb-8">
-          <StepPlayer
-            cards={cards}
-            renderReading={(blocks) => <LessonContent content={blocks} />}
-            onExit={() => navigate(`/courses/${courseSlug}`)}
-            onComplete={handleLessonFinished}
-            isDark={theme !== 'frost'}
-            pageId={lesson.id}
-          />
-        </div>
-
-        {/* Resources */}
-        {lesson.resources && lesson.resources.length > 0 && (
-          <div className="bg-panel border border-edge rounded-lg p-6 mb-8">
-            <h2 className="text-xl font-semibold mb-4 flex items-center space-x-2">
-              <FileText className="h-5 w-5" />
-              <span>Additional Resources</span>
-            </h2>
-            <div className="space-y-3">
-              {lesson.resources.map((resource, index) => (
-                <div key={index} className="flex items-start space-x-3">
-                  <div className="text-2xl">
-                    {resource.type === 'video' ? '🎥' : 
-                     resource.type === 'documentation' ? '📚' : 
-                     resource.type === 'article' ? '📄' : '🔗'}
-                  </div>
-                  <div>
-                    <a 
-                      href={resource.url} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="font-medium text-accent hover:underline"
-                    >
-                      {resource.title}
-                    </a>
-                    {resource.description && (
-                      <p className="text-sm text-muted mt-1">{resource.description}</p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+        {completed && (
+          <div className="flex items-center space-x-2 text-success mt-2 font-medium">
+            <CheckCircle className="h-4 w-4" aria-hidden="true" />
+            <span>Completed</span>
           </div>
         )}
-
-        {/* Navigation */}
-        <div className="flex justify-between items-center">
-          <div>
-            {lesson.navigation?.previous && (
-              <Link 
-                to={`/courses/${courseSlug}/lessons/${lesson.navigation.previous.slug}`}
-                className="btn-secondary flex items-center space-x-2"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                <span>Previous: {lesson.navigation.previous.title}</span>
-              </Link>
-            )}
-          </div>
-          
-          <Link 
-            to={`/courses/${courseSlug}`}
-            className="btn-secondary"
-          >
-            Back to Course
-          </Link>
-          
-          <div>
-            {lesson.navigation?.next && (
-              <Link 
-                to={`/courses/${courseSlug}/lessons/${lesson.navigation.next.slug}`}
-                className="btn-primary flex items-center space-x-2"
-              >
-                <span>Next: {lesson.navigation.next.title}</span>
-                <ChevronRight className="h-4 w-4" />
-              </Link>
-            )}
-          </div>
-        </div>
-        
-        {/* Course Completion Confetti */}
-        <ConfettiCelebration
-          isVisible={showCourseComplete}
-          onComplete={handleCourseCompleteConfetti}
-          title="🎓 Course Complete!"
-          message="Congratulations! You've successfully completed the Interactive Python Fundamentals course!"
-          type="course"
-          autoHide={false}
-        />
       </div>
+
+      {lesson.intro && (
+        <div
+          className="prose prose-lg max-w-none text-muted"
+          dangerouslySetInnerHTML={{ __html: sanitizeHTML(lesson.intro, { mode: 'rich' }) }}
+        />
+      )}
+
+      {lesson.objectives && lesson.objectives.length > 0 && (
+        <div className="bg-panel border border-edge rounded-lg p-6">
+          <h2 className="text-xl font-semibold mb-4 flex items-center space-x-2">
+            <Target className="h-5 w-5" aria-hidden="true" />
+            <span>Learning Objectives</span>
+          </h2>
+          <ul className="space-y-2">
+            {lesson.objectives.map((objective, index) => (
+              <li key={index} className="flex items-start space-x-2">
+                <CheckCircle className="h-5 w-5 text-success mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{objective}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
+  )
+
+  // On the completion screen: whether the lesson was saved, where to go next,
+  // and the lesson's further reading.
+  const closing = (
+    <div className="space-y-6">
+      <div className="text-center space-y-2">
+        {/* Not beside "Couldn't save": the two together read as a contradiction. */}
+        {completed && !saveFailed && (
+          <div className="flex items-center justify-center space-x-2 text-success font-medium">
+            <CheckCircle className="h-4 w-4" aria-hidden="true" />
+            <span>Completed</span>
+          </div>
+        )}
+        {saveFailed && (
+          <p role="alert" className="text-sm text-danger">
+            Couldn&apos;t save your progress.{' '}
+            <button type="button" onClick={saveProgress} className="underline font-medium">
+              Try again
+            </button>
+          </p>
+        )}
+        {finished && !isAuthenticated && (
+          <p className="text-sm text-muted">
+            <Link to="/login" className="text-accent underline font-medium">Sign in</Link> to save your progress.
+          </p>
+        )}
+      </div>
+
+      {(lesson.navigation?.previous || lesson.navigation?.next) && (
+        <nav aria-label="Other lessons" className="flex flex-wrap justify-center gap-3">
+          {lesson.navigation?.previous && (
+            <Link
+              to={`${courseUrl}/lessons/${lesson.navigation.previous.slug}`}
+              className="btn-secondary flex items-center space-x-2"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Previous: {lesson.navigation.previous.title}</span>
+            </Link>
+          )}
+          {lesson.navigation?.next && (
+            <Link
+              to={`${courseUrl}/lessons/${lesson.navigation.next.slug}`}
+              className="btn-primary flex items-center space-x-2"
+            >
+              <span>Next: {lesson.navigation.next.title}</span>
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          )}
+        </nav>
+      )}
+
+      {lesson.resources && lesson.resources.length > 0 && (
+        <div className="bg-panel border border-edge rounded-lg p-6">
+          <h2 className="text-xl font-semibold mb-4 flex items-center space-x-2">
+            <FileText className="h-5 w-5" aria-hidden="true" />
+            <span>Additional Resources</span>
+          </h2>
+          <div className="space-y-3">
+            {lesson.resources.map((resource, index) => (
+              <div key={index} className="flex items-start space-x-3">
+                <div className="text-2xl" aria-hidden="true">
+                  {resource.type === 'video' ? '🎥' :
+                   resource.type === 'documentation' ? '📚' :
+                   resource.type === 'article' ? '📄' : '🔗'}
+                </div>
+                <div>
+                  <a
+                    href={resource.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-accent hover:underline"
+                  >
+                    {resource.title}
+                  </a>
+                  {resource.description && (
+                    <p className="text-sm text-muted mt-1">{resource.description}</p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+
+  return (
+    <main>
+      <h1 className="sr-only">{lesson.title}</h1>
+      <StepPlayer
+        // A new lesson starts again at its opening card.
+        key={lesson.slug}
+        fullScreen
+        opening={opening}
+        closing={closing}
+        cards={cards}
+        renderReading={(blocks) => <LessonContent content={blocks} />}
+        onExit={() => navigate(courseUrl)}
+        onComplete={handleLessonFinished}
+        isDark={theme !== 'frost'}
+        pageId={lesson.id}
+      />
+
+      {/* Course Completion Confetti */}
+      <ConfettiCelebration
+        isVisible={showCourseComplete}
+        onComplete={handleCourseCompleteConfetti}
+        title="🎓 Course Complete!"
+        message="Congratulations! You've successfully completed the Interactive Python Fundamentals course!"
+        type="course"
+        autoHide={false}
+      />
+    </main>
   )
 }
