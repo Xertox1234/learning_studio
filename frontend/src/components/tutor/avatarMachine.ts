@@ -42,3 +42,6 @@ export type AvatarMode = 'live' | 'portrait'
 export function chooseMode(env: { reducedMotion: boolean; webgl: boolean }): AvatarMode {
   return env.webgl && !env.reducedMotion ? 'live' : 'portrait'
 }
+
+/** How much of the robot the picture shows: all of it, or head and chest for small spots. */
+export type Framing = 'full' | 'bust'

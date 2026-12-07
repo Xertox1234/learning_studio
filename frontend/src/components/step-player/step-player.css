@@ -161,6 +161,29 @@
   gap: 16px;
   padding: 14px 0 calc(14px + env(safe-area-inset-bottom));
 }
+/* The tutor robot stands a little above the bar's top edge. */
+.sp-tutor-slot {
+  flex: none;
+  width: 84px;
+  margin: -40px 0 -10px;
+  /* It overhangs the card above; clicks must reach what is under it. */
+  pointer-events: none;
+}
+.sp-tutor-slot:empty {
+  display: none;
+}
+/* Too narrow for the robot, the verdict, a hint button and Check. */
+@media (max-width: 400px) {
+  .sp-tutor-slot {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .sp-tutor-slot {
+    width: 60px;
+    margin: -24px 0 -8px;
+  }
+}
 .sp-verdict {
   flex: 1;
   min-width: 0;

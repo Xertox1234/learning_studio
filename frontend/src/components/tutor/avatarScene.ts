@@ -26,6 +26,7 @@ import {
   type Gesture,
   loops,
   REST_CLIP,
+  type Framing,
 } from './avatarMachine'
 import type { Expression } from './faces'
 import { createFaceScreen } from './faceScreen'
@@ -40,6 +41,13 @@ export interface AvatarScene {
 }
 
 const MAX_PIXEL_RATIO = 1.5
+/** Where the camera stands and what it looks at, in metres. */
+const CAMERA_VIEWS: Record<Framing, { from: [number, number, number]; at: [number, number, number] }> = {
+  full: { from: [0.3, 0.5, 2.55], at: [0, 0.43, 0] },
+  // Close enough that the face reads when the robot is drawn thumb-sized.
+  bust: { from: [0.15, 0.52, 1.5], at: [0, 0.47, 0] },
+}
+
 const FACE_PIXELS_WIDE = 512
 /** Emission above 1 keeps the face bright after tone mapping. */
 const FACE_GLOW = 1.7
@@ -48,7 +56,10 @@ const FACE_GLOW = 1.7
  * Loads the robot onto `canvas` and starts it idling. The canvas is
  * transparent, so the page's own background shows behind the robot.
  */
-export async function createAvatarScene(canvas: HTMLCanvasElement): Promise<AvatarScene> {
+export async function createAvatarScene(
+  canvas: HTMLCanvasElement,
+  framing: Framing = 'full',
+): Promise<AvatarScene> {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO))
   renderer.toneMapping = ACESFilmicToneMapping
@@ -70,8 +81,9 @@ export async function createAvatarScene(canvas: HTMLCanvasElement): Promise<Avat
   }
 
   const camera = new PerspectiveCamera(26, 1, 0.05, 20)
-  camera.position.set(0.3, 0.5, 2.55)
-  camera.lookAt(0, 0.43, 0)
+  const view = CAMERA_VIEWS[framing]
+  camera.position.set(...view.from)
+  camera.lookAt(...view.at)
 
   let gltf
   try {

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { Gesture } from './avatarMachine'
+import type { Framing, Gesture } from './avatarMachine'
 import { type AvatarScene, createAvatarScene } from './avatarScene'
 import type { Expression } from './faces'
 
@@ -14,15 +14,25 @@ interface Props {
   gesture?: GestureRequest
   speaking: number
   paused: boolean
+  /** Changing it builds the scene again. */
+  framing?: Framing
   onReady: () => void
   onError: () => void
 }
 
 /** The live 3D robot. Loaded on demand: this file pulls in three.js. */
-export default function TutorAvatarCanvas({ expression, gesture, speaking, paused, onReady, onError }: Props) {
+export default function TutorAvatarCanvas({
+  expression,
+  gesture,
+  speaking,
+  paused,
+  framing = 'full',
+  onReady,
+  onError,
+}: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<AvatarScene | null>(null)
-  // The scene is created once. It reads the newest props when it is ready,
+  // The scene is created once per framing. It reads the newest props when it is ready,
   // and the effects below pass on every later change.
   const latest = useRef({ expression, gesture, speaking, paused, onReady, onError })
   useEffect(() => {
@@ -39,7 +49,7 @@ export default function TutorAvatarCanvas({ expression, gesture, speaking, pause
     canvas.setAttribute('aria-hidden', 'true')
     host.appendChild(canvas)
     let cancelled = false
-    createAvatarScene(canvas)
+    createAvatarScene(canvas, framing)
       .then((scene) => {
         if (cancelled) {
           scene.dispose()
@@ -62,7 +72,7 @@ export default function TutorAvatarCanvas({ expression, gesture, speaking, pause
       sceneRef.current = null
       canvas.remove()
     }
-  }, [])
+  }, [framing])
 
   useEffect(() => {
     sceneRef.current?.setExpression(expression)

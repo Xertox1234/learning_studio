@@ -4,6 +4,7 @@ import type { LessonBlock, LessonCard } from './lessonCards'
 import PuzzleStep from './PuzzleStep'
 import QuizStep, { type QuizValue } from './QuizStep'
 import StepFooter, { type Primary } from './StepFooter'
+import { StepTutorProvider } from './StepTutor'
 import '../puzzle/puzzle.css'
 import './step-player.css'
 
@@ -143,7 +144,7 @@ export default function StepPlayer({ cards, renderReading, onExit, onComplete, i
         <Progress index={Math.min(index, cards.length)} total={cards.length} />
       </header>
       <div className="sp-stage" ref={stage} tabIndex={-1} aria-label="Lesson card">
-        {body}
+        <StepTutorProvider>{body}</StepTutorProvider>
       </div>
     </div>
   )

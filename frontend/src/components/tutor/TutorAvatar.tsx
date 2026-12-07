@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import portraitUrl from '@/assets/tutor/robot-portrait.webp'
-import { chooseMode } from './avatarMachine'
+import { chooseMode, type Framing } from './avatarMachine'
 import { hasWebGL } from './webglProbe'
 import type { GestureRequest } from './TutorAvatarCanvas'
 import type { Expression } from './faces'
@@ -22,6 +22,10 @@ interface Props {
   speaking?: number
   /** What a screen reader announces for the picture. */
   label?: string
+  /** `bust` shows head and chest, for small spots. */
+  framing?: Framing
+  /** Holds the live robot still, as it stands. */
+  paused?: boolean
   className?: string
 }
 
@@ -35,6 +39,8 @@ export default function TutorAvatar({
   gesture,
   speaking = 0,
   label = 'Tutor robot',
+  framing = 'full',
+  paused = false,
   className,
 }: Props) {
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion)
@@ -83,6 +89,7 @@ export default function TutorAvatar({
       role="img"
       aria-label={label}
       data-mode={mode}
+      data-framing={framing}
     >
       <img
         className="tutor-avatar__portrait"
@@ -98,7 +105,8 @@ export default function TutorAvatar({
               expression={expression}
               gesture={gesture}
               speaking={speaking}
-              paused={!onScreen || !tabVisible}
+              paused={paused || !onScreen || !tabVisible}
+              framing={framing}
               onReady={() => setReady(true)}
               onError={() => {
                 setReady(false)

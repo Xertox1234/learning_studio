@@ -121,4 +121,11 @@ describe('TutorAvatar', () => {
     })
     expect(lastProps().paused).toBe(true)
   })
+
+  it('passes the bust framing on to the live robot', async () => {
+    setEnvironment({ reducedMotion: false, webgl: true })
+    render(<TutorAvatar framing="bust" />)
+    await waitFor(() => expect(lastProps()?.framing).toBe('bust'))
+    expect(screen.getByRole('img').getAttribute('data-framing')).toBe('bust')
+  })
 })
