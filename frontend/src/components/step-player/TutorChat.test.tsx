@@ -195,6 +195,9 @@ describe('the tutor chat above the robot', () => {
     const { rerender } = render(lesson('quiz-1', 'a', true))
     const user = await openChat()
     expect(screen.getByText('A question takes 2 points off this card. It keeps at least 4 of 10.')).toBeTruthy()
+    expect(screen.getByLabelText('Your question').getAttribute('aria-describedby')).toBe(
+      screen.getByText(/A question takes 2 points/).id,
+    )
     await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
     expect(await screen.findByText('This card is now worth 8 of 10 points.')).toBeTruthy()
     // The next quiz starts at full points again; a reading card is free.

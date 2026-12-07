@@ -316,6 +316,14 @@ class TutorTests(TestCase):
     def test_help_on_a_lesson_finished_before_points_existed_is_free(self) -> None:
         WagtailLessonProgress.objects.create(user=self.learner, lesson=self.lesson)
         self.assertIsNone(self.ask().json()["card_points"])
+        # Finishing it again writes the score; the free question must not count.
+        self.assertEqual(self.finish().json()["points"], {"earned": 10, "possible": 10})
+
+    def test_help_before_an_early_finish_still_counts_when_the_score_is_written_later(self) -> None:
+        self.ask()
+        WagtailLessonProgress.objects.create(user=self.learner, lesson=self.lesson)
+        self.ask()
+        self.assertEqual(self.finish().json()["points"], {"earned": 8, "possible": 10})
 
     def test_another_learners_questions_do_not_cost_me(self) -> None:
         other = User.objects.create_user(username="other2", email="o2@example.com", password="x")

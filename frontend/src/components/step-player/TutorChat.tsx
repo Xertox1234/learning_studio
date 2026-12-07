@@ -39,6 +39,7 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
   const { open, entries, draft, pending, error, remaining, costsPoints, cardPoints, setOpen, setDraft, send } = chat
   const panelId = useId()
   const inputId = useId()
+  const costId = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null)
@@ -144,13 +145,15 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
               placeholder="Type your question"
               autoComplete="off"
               enterKeyHint="send"
+              // Read with the box, so the cost is heard before a question is sent.
+              aria-describedby={costId}
             />
             <button type="submit" className="sp-chat-send" disabled={pending || !draft.trim()} aria-label="Send">
               <Send aria-hidden />
             </button>
           </form>
           {/* Said before the learner sends, so the cost is never a surprise. */}
-          <p className="sp-chat-note">
+          <p id={costId} className="sp-chat-note">
             {!costsPoints
               ? 'Questions on this card are free.'
               : cardPoints !== null
