@@ -103,7 +103,7 @@
   mix-blend-mode: screen;
   /* Faint and slightly out of focus mid-page: the weave is at full strength
      only under the hero and in the closing section. */
-  opacity: 0.26;
+  opacity: 0.44;
   filter: blur(1.2px);
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 34%, var(--lp-mask) 66%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 34%, var(--lp-mask) 66%, transparent 100%);
@@ -405,7 +405,8 @@
   font-weight: 800;
   letter-spacing: -0.04em;
   color: var(--lp-on-btn);
-  border: 1px solid var(--lp-glass-edge);
+  border: 1px solid var(--lp-code-edge);
+  background: var(--lp-tile-wash);
 }
 
 .lp-tile svg {
