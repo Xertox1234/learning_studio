@@ -31,6 +31,8 @@ class Command(BaseCommand):
         old = TutorExchange.objects.filter(created_at__lt=cutoff)
         # Help that will still be counted when the lesson is scored: answered,
         # on a quiz or puzzle card, in a lesson the learner has not finished.
+        # Which cards score is read again on every run, so a kept row goes once
+        # its card is no longer a quiz or puzzle, or the lesson is finished.
         unsettled = (
             old.filter(status=TutorExchange.Status.ANSWERED)
             .exclude(card_key="")

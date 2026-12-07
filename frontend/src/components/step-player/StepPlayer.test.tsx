@@ -180,6 +180,19 @@ describe('StepPlayer', () => {
       expect(said(note({ pointsSettled: true }))).toBe('Questions on this card are free.')
     })
 
+    it('says nothing about cost until it is known whether the lesson was finished', () => {
+      expect(said(note({ pointsSettled: null }))).toBe('')
+    })
+
+    it('is free on a quiz the server cannot score, one with no block id', () => {
+      lesson[1] = { ...blocks[1]! }
+      try {
+        expect(said(note())).toBe('Questions on this card are free.')
+      } finally {
+        lesson[1] = { ...blocks[1]!, id: 'quiz-1' }
+      }
+    })
+
     it('remembers what the card is worth after a reload', () => {
       expect(said(note({ cardPoints: { 'quiz-1': 6 } }))).toBe('This card is now worth 6 of 10 points.')
     })

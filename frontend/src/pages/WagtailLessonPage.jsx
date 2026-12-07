@@ -279,6 +279,9 @@ export default function WagtailLessonPage() {
   // What tutor help left each card worth on an earlier visit: { slug, byCard }.
   const [worth, setWorth] = useState(null)
   const cardPoints = lesson !== null && worth?.slug === lesson.slug ? worth.byCard : undefined
+  // The lesson whose progress has been read; until then, whether help costs points is unknown.
+  const [progressSlug, setProgressSlug] = useState(null)
+  const pointsSettled = completed ? true : lesson !== null && progressSlug === lesson.slug ? false : null
   // The lesson the learner reached the end of, and the one whose progress failed to save.
   const [finishedSlug, setFinishedSlug] = useState(null)
   const [saveFailedSlug, setSaveFailedSlug] = useState(null)
@@ -303,6 +306,7 @@ export default function WagtailLessonPage() {
       .get(`/learning/courses/${courseSlug}/lessons/${lesson.slug}/progress/`)
       .then((response) => {
         if (!current) return
+        setProgressSlug(lesson.slug)
         if (response.data.card_points) setWorth({ slug: lesson.slug, byCard: response.data.card_points })
         if (!response.data.completed) return
         setCompletedSlug(lesson.slug)
@@ -579,7 +583,7 @@ export default function WagtailLessonPage() {
           onComplete={handleLessonFinished}
           isDark={theme !== 'frost'}
           pageId={lesson.id}
-          pointsSettled={completed}
+          pointsSettled={pointsSettled}
           cardPoints={cardPoints}
           courseTitle={lesson.course?.title}
           lessonTitle={lesson.title}

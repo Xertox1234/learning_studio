@@ -7,7 +7,7 @@ export interface TutorTarget {
   pageId: number
   cardKey: string
   /** A question here takes points off the card: a quiz or puzzle in an unfinished lesson. */
-  costsPoints?: boolean
+  costsPoints?: boolean | null
 }
 
 // The rules live on the server, in apps/api/services/lesson_points.py.

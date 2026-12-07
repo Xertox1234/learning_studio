@@ -568,6 +568,13 @@ class TutorTests(TestCase):
         self.assertEqual(self.ask().json()["card_points"], 6)
         self.assertEqual(self.finish().json()["points"], {"earned": 6, "possible": 10})
 
+    def test_help_kept_without_its_words_is_not_sent_as_history(self) -> None:
+        self.ask(message="Earlier question")
+        call_command("prune_tutor_chats", "--days", "0", stdout=StringIO())
+        self.ask(message="Now")
+        learner_lines = [m["content"] for m in self.sent_messages()[3::2]]
+        self.assertEqual(learner_lines, ["Now"])
+
     def test_prune_deletes_old_help_on_a_finished_lesson(self) -> None:
         self.ask(message="old question")
         self.finish()

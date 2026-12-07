@@ -156,7 +156,8 @@ export function StepTutorProvider({
   }, [draft, pageId, cardKey])
 
   const error = failure.cardKey === cardKey ? failure.text : ''
-  const costsPoints = target?.costsPoints ?? false
+  // null: not known yet whether the lesson was finished, so the chat says nothing about cost.
+  const costsPoints = target?.costsPoints === undefined ? false : target.costsPoints
   // A reply in this visit is newer than what the lesson opened with.
   const cardPoints = cardKey === undefined ? null : (worth[cardKey] ?? knownWorth?.[cardKey] ?? null)
 

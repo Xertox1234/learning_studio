@@ -83,7 +83,7 @@ def _history(user: User, page: LessonPage, card_key: str) -> list[TutorExchange]
         status=TutorExchange.Status.ANSWERED,
         flagged=False,
         created_at__gte=timezone.now() - HISTORY_WINDOW,
-    )[: tutor.HISTORY_TURNS]
+    ).exclude(question="")[: tutor.HISTORY_TURNS]
     return list(reversed(recent))
 
 

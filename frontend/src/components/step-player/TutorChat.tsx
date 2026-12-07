@@ -19,7 +19,7 @@ export interface TutorChatState {
   /** Messages left today, once the server has said. */
   remaining: number | null
   /** A question on this card takes points off it. */
-  costsPoints: boolean
+  costsPoints: boolean | null
   /** What this card is worth after the questions asked on it, once the server has said. */
   cardPoints: number | null
   setOpen: (open: boolean) => void
@@ -161,7 +161,9 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
           </form>
           {/* Said before the learner sends, so the cost is never a surprise. */}
           <p id={costId} className="sp-chat-note">
-            {!costsPoints
+            {costsPoints === null
+              ? ''
+              : !costsPoints
               ? 'Questions on this card are free.'
               : cardPoints !== null
                 ? `This card is now worth ${cardPoints} of ${CARD_POINTS} points.`
