@@ -26,7 +26,11 @@ export interface LessonPosition {
   ready: boolean
   initialIndex: number
   onIndexChange: (index: number) => void
-  /** Call when the learner reaches the end: a finished lesson opens at its start. */
+  /**
+   * Forget the position: a finished lesson opens at its start. For a signed-in
+   * learner call it once the lesson is recorded as complete, so a failed
+   * completion keeps their place.
+   */
   onFinished: () => void
   /** Whether the card the learner is on has been stored. */
   saved: boolean
@@ -63,6 +67,7 @@ export function useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, 
     () => (scope && lesson && !isAuthenticated ? resumeIndex(cards, readGuestPosition(lesson.id)) : null),
     [scope, lesson, cards, isAuthenticated],
   )
+  const [lastSave, setLastSave] = useState<{ scope: string | null; ok: boolean } | null>(null)
   // A signed-in learner's comes from the server.
   const [accountStart, setAccountStart] = useState<{ scope: string; index: number } | null>(null)
   useEffect(() => {
@@ -71,7 +76,11 @@ export function useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, 
     const guest = readGuestPosition(lesson.id)
     let current = true
     fetchAccountPosition(courseSlug, lesson.slug)
-      .catch(() => null)
+      .catch(() => {
+        // The server could not be reached, so do not promise that progress is saved.
+        if (current) setLastSave({ scope, ok: false })
+        return null
+      })
       .then((account) => {
         if (current) setAccountStart({ scope, index: resumeIndex(cards, further(account, guest)) })
       })
@@ -82,7 +91,6 @@ export function useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, 
 
   // Saved until a save fails; a guest whose browser will not store anything never is.
   const canStore = useMemo(() => isAuthenticated || storageWorks(), [isAuthenticated])
-  const [lastSave, setLastSave] = useState<{ scope: string | null; ok: boolean } | null>(null)
   const saved = lastSave && lastSave.scope === scope ? lastSave.ok : canStore
 
   const saver = useMemo<AccountSaver | null>(

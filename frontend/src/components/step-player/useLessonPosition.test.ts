@@ -6,6 +6,7 @@ import { readGuestPosition, saveGuestPosition } from './lessonPosition'
 import { useLessonPosition } from './useLessonPosition'
 
 vi.mock('../../utils/api', () => ({ api: { get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn() } }))
+vi.mock('../../forum/services/authService', () => ({ refreshAccessToken: vi.fn(() => Promise.resolve(false)) }))
 const get = vi.mocked(api.get)
 const put = vi.mocked(api.put)
 const del = vi.mocked(api.delete)

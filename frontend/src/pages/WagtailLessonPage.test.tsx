@@ -8,6 +8,7 @@ const auth = vi.hoisted(() => ({ isAuthenticated: true, loading: false }))
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
 vi.mock('../utils/api', () => ({ api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }))
+vi.mock('../forum/services/authService', () => ({ refreshAccessToken: vi.fn(() => Promise.resolve(false)) }))
 
 const LESSON_URL = '/learning/courses/python/lessons/loops/'
 
@@ -134,6 +135,34 @@ describe('WagtailLessonPage', () => {
         42: { card_index: 2, card_key: 'three' },
       })
       expect(api.put).not.toHaveBeenCalled()
+    })
+
+    it('forgets a signed-in position only once the lesson is recorded as complete', async () => {
+      await show()
+      vi.mocked(api.post).mockRejectedValueOnce(new Error('Network Error'))
+      finish()
+      await screen.findByRole('button', { name: 'Try again' })
+      expect(api.delete).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      await screen.findByText('Completed')
+      await waitFor(() => expect(api.delete).toHaveBeenCalledWith(POSITION_URL))
+    })
+
+    it('says progress is not saved when the account position cannot be read', async () => {
+      vi.mocked(api.get).mockImplementation(async (url: string) => {
+        if (url === LESSON_URL) return ok(lesson)
+        if (url === POSITION_URL) throw new Error('HTTP error! status: 500')
+        return ok({ completed: false, completed_at: null })
+      })
+      render(
+        <MemoryRouter initialEntries={['/courses/python/lessons/loops']}>
+          <Routes>
+            <Route path="/courses/:courseSlug/lessons/:lessonSlug" element={<WagtailLessonPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+      await screen.findByRole('progressbar', { name: 'Lesson progress' })
+      expect(screen.getByRole('button', { name: 'Leave the lesson' })).toBeTruthy()
     })
 
     it('forgets a visitor position when the lesson is finished', async () => {

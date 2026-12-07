@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from typing import Any
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.db import connection
+from django.db.models.query import QuerySet
 from django.test.utils import CaptureQueriesContext
 
 from apps.api.tests.test_lesson_progress import LessonFixtures
@@ -148,6 +150,35 @@ class ImportLessonPositionsTests(LessonPositionCase):
         self.assertEqual(response.json(), {"moved": []})
         self.assertEqual(self.saved(), {})
 
+    def test_skips_lessons_of_an_unpublished_course(self) -> None:
+        self.as_learner()
+        self.course.unpublish()
+        response = self.send((self.lesson("first").pk, 3, ""))
+        self.assertEqual(response.json(), {"moved": []})
+        self.assertEqual(self.saved(), {})
+
+    def test_never_sets_back_a_position_saved_after_it_was_read(self) -> None:
+        """The further-along check is in the UPDATE, not only in the earlier read."""
+        self.as_learner()
+        first = self.lesson("first").pk
+        self.put("first", 1, "old")
+        original = QuerySet.values_list
+
+        # A PUT lands between the import reading the positions and writing them.
+        def read_then_race(qs: Any, *fields: Any, **kwargs: Any) -> Any:
+            result = original(qs, *fields, **kwargs)
+            if qs.model is WagtailLessonPosition and fields == ("lesson_id", "card_index"):
+                rows = list(result)
+                WagtailLessonPosition.objects.filter(lesson_id=first).update(
+                    card_index=7, card_key="new"
+                )
+                return rows
+            return result
+
+        with mock.patch.object(QuerySet, "values_list", read_then_race):
+            self.send((first, 4, "guest"))
+        self.assertEqual(self.saved(), {first: (7, "new")})
+
     def test_a_lesson_sent_twice_keeps_the_furthest(self) -> None:
         self.as_learner()
         first = self.lesson("first").pk
@@ -182,7 +213,7 @@ class ImportLessonPositionsTests(LessonPositionCase):
             return len(ctx.captured_queries)
 
         self.assertEqual(queries(ids[:1]), queries(ids))
-        self.assertLessEqual(queries(ids), 8)
+        self.assertLessEqual(queries(ids), 10)
 
     def test_only_the_signed_in_learner_gets_rows(self) -> None:
         other = User.objects.create_user(username="other", email="o@example.com", password="x")

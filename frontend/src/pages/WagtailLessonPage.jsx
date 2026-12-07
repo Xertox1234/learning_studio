@@ -345,9 +345,9 @@ export default function WagtailLessonPage() {
     const hasQuiz = (lesson?.content ?? []).some((block) => block.type === 'quiz')
     if (isAssessment && hasQuiz) setTimeout(() => setShowCourseComplete(true), 1000)
     if (!lesson) return
-    position.onFinished()
     setFinishedSlug(lesson.slug)
     if (isAuthenticated) saveProgress()
+    else position.onFinished()
   }
 
   const saveProgress = () => {
@@ -355,7 +355,10 @@ export default function WagtailLessonPage() {
     setSaveFailedSlug(null)
     api
       .post(`/learning/courses/${courseSlug}/lessons/${slug}/complete/`)
-      .then(() => setCompletedSlug(slug))
+      .then(() => {
+        setCompletedSlug(slug)
+        position.onFinished()
+      })
       .catch((err) => {
         console.error('Error recording lesson progress:', err)
         setSaveFailedSlug(slug)

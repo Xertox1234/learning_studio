@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../utils/api'
+import { refreshAccessToken } from '../../forum/services/authService'
 import { lessonCards, type LessonBlock } from './lessonCards'
 import {
   cardKey,
@@ -14,6 +15,8 @@ import {
 } from './lessonPosition'
 
 vi.mock('../../utils/api', () => ({ api: { get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn() } }))
+vi.mock('../../forum/services/authService', () => ({ refreshAccessToken: vi.fn() }))
+const refresh = vi.mocked(refreshAccessToken)
 const put = vi.mocked(api.put)
 const post = vi.mocked(api.post)
 const del = vi.mocked(api.delete)
@@ -34,6 +37,7 @@ beforeEach(() => {
   put.mockReset()
   post.mockReset()
   del.mockReset()
+  refresh.mockReset().mockResolvedValue(true)
 })
 afterEach(() => vi.restoreAllMocks())
 
@@ -86,6 +90,20 @@ describe('guest positions', () => {
     clearGuestPosition(7)
     expect(readGuestPosition(7)).toBeNull()
     expect(readGuestPosition(8)).toEqual({ card_index: 3, card_key: 'q2' })
+  })
+
+  it('drops entries the server would refuse', () => {
+    window.localStorage.setItem(
+      'lessonPositions',
+      JSON.stringify({
+        abc: { card_index: 1, card_key: '' },
+        0: { card_index: 1, card_key: '' },
+        4: { card_index: 1000, card_key: '' },
+        5: { card_index: 1, card_key: 'k'.repeat(65) },
+        6: { card_index: 1, card_key: 'ok' },
+      }),
+    )
+    expect(readGuestPositions()).toEqual({ '6': { card_index: 1, card_key: 'ok' } })
   })
 
   it('ignores garbage in storage', () => {
@@ -163,6 +181,28 @@ describe('createAccountSaver', () => {
 
     second.reject()
     await flush()
+    expect(onResult).toHaveBeenLastCalledWith(false)
+  })
+
+  it('renews an expired session once and sends the save again', async () => {
+    put.mockRejectedValueOnce(new Error('HTTP error! status: 401')).mockResolvedValueOnce({ data: null, status: 200, statusText: 'OK' })
+    const onResult = vi.fn()
+    createAccountSaver('c', 'l', onResult).save({ card_index: 2, card_key: 'b' })
+    await flush()
+    await flush()
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(put).toHaveBeenCalledTimes(2)
+    expect(onResult).toHaveBeenLastCalledWith(true)
+  })
+
+  it('reports failure when the session cannot be renewed', async () => {
+    put.mockRejectedValue(new Error('HTTP error! status: 401'))
+    refresh.mockResolvedValue(false)
+    const onResult = vi.fn()
+    createAccountSaver('c', 'l', onResult).save({ card_index: 2, card_key: 'b' })
+    await flush()
+    await flush()
+    expect(put).toHaveBeenCalledTimes(1)
     expect(onResult).toHaveBeenLastCalledWith(false)
   })
 

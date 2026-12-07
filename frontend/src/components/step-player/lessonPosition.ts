@@ -6,6 +6,7 @@
 // finished lesson opens at its first card.
 
 import { api } from '../../utils/api'
+import { refreshAccessToken } from '../../forum/services/authService'
 import type { LessonCard } from './lessonCards'
 
 export interface SavedPosition {
@@ -55,12 +56,22 @@ function isPosition(value: unknown): value is SavedPosition {
   return typeof index === 'number' && Number.isInteger(index) && index >= 0 && typeof key === 'string'
 }
 
+/** What the server accepts: a lesson page id, an index in range and a short key. */
+function isStorable(id: string, value: unknown): value is SavedPosition {
+  return (
+    /^[1-9][0-9]{0,9}$/.test(id) &&
+    isPosition(value) &&
+    value.card_index <= MAX_CARD_INDEX &&
+    value.card_key.length <= 64
+  )
+}
+
 /** Every guest position in this browser; empty if storage is unreadable. */
 export function readGuestPositions(): GuestPositions {
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}')
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
-    return Object.fromEntries(Object.entries(parsed).filter(([, value]) => isPosition(value)))
+    return Object.fromEntries(Object.entries(parsed).filter(([id, value]) => isStorable(id, value)))
   } catch {
     return {}
   }
@@ -93,12 +104,32 @@ export function clearGuestPosition(lessonId: number): boolean {
 
 // ---- Signed-in learners: the server ----
 
+function isUnauthorized(error: unknown): boolean {
+  if (!(error instanceof Error)) return false
+  const status = (error as Error & { response?: { status?: number } }).response?.status
+  return status === 401 || /status: 401\b/.test(error.message)
+}
+
+/**
+ * The `api` client does not renew an expired access token (it lasts 15
+ * minutes), so a long lesson would stop saving. On a 401, renew the session
+ * once and try again.
+ */
+async function withRenewal<T>(request: () => Promise<T>): Promise<T> {
+  try {
+    return await request()
+  } catch (error) {
+    if (isUnauthorized(error) && (await refreshAccessToken())) return request()
+    throw error
+  }
+}
+
 function positionUrl(courseSlug: string, lessonSlug: string): string {
   return `/learning/courses/${courseSlug}/lessons/${lessonSlug}/position/`
 }
 
 export async function fetchAccountPosition(courseSlug: string, lessonSlug: string): Promise<SavedPosition | null> {
-  const response = await api.get(positionUrl(courseSlug, lessonSlug))
+  const response = await withRenewal(() => api.get(positionUrl(courseSlug, lessonSlug)))
   const data: unknown = response.data
   return isPosition(data) ? data : null
 }
@@ -129,7 +160,7 @@ export function createAccountSaver(
 
   const send = (change: Change): void => {
     sending = true
-    const request = change === 'clear' ? api.delete(url) : api.put(url, change)
+    const request = withRenewal(() => (change === 'clear' ? api.delete(url) : api.put(url, change)))
     request
       .then(
         () => queued === null && onResult(true),
@@ -160,9 +191,11 @@ export async function moveGuestPositionsToAccount(): Promise<void> {
   // The server takes 200 at a time; any others move at the next sign-in.
   const ids = Object.keys(positions).slice(0, 200)
   if (ids.length === 0) return
-  await api.post('/learning/lesson-positions/import/', {
-    positions: ids.map((id) => ({ lesson: Number(id), ...positions[id] })),
-  })
+  await withRenewal(() =>
+    api.post('/learning/lesson-positions/import/', {
+      positions: ids.map((id) => ({ lesson: Number(id), ...positions[id] })),
+    }),
+  )
   // Keep anything saved locally since the request went out.
   const now = readGuestPositions()
   for (const id of ids) if (now[id]?.card_index === positions[id]?.card_index) delete now[id]

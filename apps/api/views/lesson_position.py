@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.db import transaction
+from django.db.models import Case, F, Q, Value, When
 from django.utils import timezone
 from django_ratelimit.decorators import ratelimit
 from rest_framework import permissions, serializers, status
@@ -20,7 +22,7 @@ from rest_framework.response import Response
 
 from apps.api.request_user import signed_in_user
 from apps.api.views.wagtail import _live_lesson
-from apps.blog.models import LessonPage, WagtailLessonPosition, WagtailLessonProgress
+from apps.blog.models import CoursePage, LessonPage, WagtailLessonPosition, WagtailLessonProgress
 
 MAX_IMPORT = 200
 
@@ -85,9 +87,9 @@ def import_lesson_positions(request: Request) -> Response:
     """Move positions a guest saved in this browser to the account they signed in to.
 
     For each lesson the further-along card wins: an account position at or
-    past the guest's one is kept. Lessons that are not live and public, and
-    lessons the account has already finished, are skipped. A constant number
-    of queries, however many positions are sent.
+    past the guest's one is kept. Lessons that are not live and public, or
+    whose course is not, and lessons the account has already finished, are
+    skipped. A constant number of queries, however many positions are sent.
     """
     body = ImportSerializer(data=request.data)
     body.is_valid(raise_exception=True)
@@ -100,9 +102,18 @@ def import_lesson_positions(request: Request) -> Response:
         if seen is None or item["card_index"] > seen["card_index"]:
             wanted[item["lesson"]] = item
 
-    live = set(
-        LessonPage.objects.live().public().filter(pk__in=wanted).values_list("pk", flat=True)
+    # Live, public lessons of live, public courses: what the position route accepts.
+    lesson_paths = dict(
+        LessonPage.objects.live().public().filter(pk__in=wanted).values_list("pk", "path")
     )
+    step = LessonPage.steplen
+    course_paths = set(
+        CoursePage.objects.live()
+        .public()
+        .filter(path__in={path[:-step] for path in lesson_paths.values()})
+        .values_list("path", flat=True)
+    )
+    live = {pk for pk, path in lesson_paths.items() if path[:-step] in course_paths}
     finished = set(
         WagtailLessonProgress.objects.filter(user=user, lesson_id__in=live).values_list(
             "lesson_id", flat=True
@@ -113,25 +124,52 @@ def import_lesson_positions(request: Request) -> Response:
             "lesson_id", "card_index"
         )
     )
-    now = timezone.now()
-    rows = [
-        WagtailLessonPosition(
-            user=user,
-            lesson_id=lesson_id,
-            card_index=item["card_index"],
-            card_key=item["card_key"],
-            updated_at=now,
-        )
+    moving = {
+        lesson_id: item
         for lesson_id, item in wanted.items()
         if lesson_id in live
         and lesson_id not in finished
         and current.get(lesson_id, -1) < item["card_index"]
-    ]
-    if rows:
-        WagtailLessonPosition.objects.bulk_create(
-            rows,
-            update_conflicts=True,
-            unique_fields=["user", "lesson"],
-            update_fields=["card_index", "card_key", "updated_at"],
-        )
-    return Response({"moved": sorted(row.lesson_id for row in rows)}, status=status.HTTP_200_OK)
+    }
+    if moving:
+        now = timezone.now()
+        with transaction.atomic():
+            # Rows the account lacks are created; existing ones are left to the update.
+            WagtailLessonPosition.objects.bulk_create(
+                [
+                    WagtailLessonPosition(
+                        user=user,
+                        lesson_id=lesson_id,
+                        card_index=item["card_index"],
+                        card_key=item["card_key"],
+                        updated_at=now,
+                    )
+                    for lesson_id, item in moving.items()
+                ],
+                ignore_conflicts=True,
+            )
+            # The comparison runs in the UPDATE itself, against each row as it is
+            # then, so a position saved since `current` was read is never set back.
+            further = [
+                (Q(lesson_id=lesson_id, card_index__lt=item["card_index"]), item)
+                for lesson_id, item in moving.items()
+            ]
+            model = WagtailLessonPosition
+            WagtailLessonPosition.objects.filter(user=user, lesson_id__in=moving).update(
+                card_index=Case(
+                    *(When(q, then=Value(item["card_index"])) for q, item in further),
+                    default=F("card_index"),
+                    output_field=model._meta.get_field("card_index"),
+                ),
+                card_key=Case(
+                    *(When(q, then=Value(item["card_key"])) for q, item in further),
+                    default=F("card_key"),
+                    output_field=model._meta.get_field("card_key"),
+                ),
+                updated_at=Case(
+                    *(When(q, then=Value(now)) for q, _ in further),
+                    default=F("updated_at"),
+                    output_field=model._meta.get_field("updated_at"),
+                ),
+            )
+    return Response({"moved": sorted(moving)}, status=status.HTTP_200_OK)
