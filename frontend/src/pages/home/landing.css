@@ -807,15 +807,43 @@
   display: none;
 }
 
-.lp-languages__start {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px 14px;
-  margin-top: 36px;
-  font-size: 18px;
+/* The plain facts under a pair of buttons. */
+.lp-terms {
+  margin-top: 16px;
+  font-size: 15px;
+  line-height: 1.5;
   color: var(--t-text-strong);
+}
+
+/* Courses: the blog list's rows, with the language tile before each title. */
+.lp-post--course h3 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.lp-post--course .lp-tile {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.lp-post--course .lp-post__meta {
+  justify-self: end;
+  padding: 4px 12px;
+  border: 1px solid var(--lp-glass-edge);
+  border-radius: 999px;
+}
+
+/* Practice panes: icon, words, then the link at the foot. */
+.lp-practice .lp-pane .lp-icon {
+  margin-bottom: 18px;
+}
+
+.lp-practice .lp-pane .lp-link {
+  margin-top: auto;
+  padding-top: 14px;
 }
 
 /* Tutor: the robot stands in front of the chat pane; the points are a plain list. */

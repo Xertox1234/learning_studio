@@ -12,6 +12,7 @@ import iconBookmark from '../assets/landing/icons/bookmark.webp'
 import iconBulb from '../assets/landing/icons/bulb.webp'
 import iconChat from '../assets/landing/icons/chat.webp'
 import iconFlame from '../assets/landing/icons/flame.webp'
+import iconPhone from '../assets/landing/icons/phone.webp'
 import iconPlay from '../assets/landing/icons/play.webp'
 import iconPuzzle from '../assets/landing/icons/puzzle.webp'
 import iconSparkle from '../assets/landing/icons/sparkle.webp'
@@ -108,6 +109,45 @@ const LANGUAGES: Language[] = [
     text: 'The structure of every page: headings, links, forms and the parts that hold them.',
     code: '<a href="/courses">\n  Browse courses\n</a>',
   },
+]
+
+// Example courses for the landing page (the real list is on /courses). All for beginners.
+const COURSES = [
+  { mark: 'Py', title: 'Python from zero', text: 'Variables, lists, loops and functions, ending with a small program of your own.' },
+  { mark: '</>', title: 'Your first web page', text: 'Headings, links, images and forms in HTML, built one tag at a time.' },
+  { mark: 'JS', title: 'JavaScript for beginners', text: 'Make a page react: buttons, input, and changing what is on the screen.' },
+  { mark: 'SQL', title: 'Asking questions with SQL', text: 'Find, filter and count rows in a small shop database.' },
+  { mark: 'TS', title: 'TypeScript, step by step', text: 'Add types to the JavaScript you know and catch mistakes early.' },
+  { mark: 'AI', title: 'Coding with an AI assistant', text: 'Ask for a draft, read every line, and test it before you trust it.' },
+]
+
+// Three ways to practise beyond the lesson cards.
+const PRACTICE = [
+  {
+    icon: iconPuzzle,
+    title: 'Exercises',
+    text: 'Short challenges on one skill at a time. Fill the gaps, fix the bug or write it yourself, and get checked at once.',
+    link: { to: '/exercises', label: 'Open exercises' },
+  },
+  {
+    icon: iconPlay,
+    title: 'Playground',
+    text: 'An open editor with nothing to solve. Write anything, run it, and see what it prints.',
+    link: { to: '/playground', label: 'Open the playground' },
+  },
+  {
+    icon: iconPhone,
+    title: 'Mobile app',
+    text: 'Practise on the go. The mobile app is there for the bus, the queue and the sofa.',
+    link: null,
+  },
+]
+
+// The forum's starter boards, as a new install has them.
+const BOARDS = [
+  { title: 'General Discussion', text: 'Introduce yourself and talk about learning to code.' },
+  { title: 'Python Help', text: 'Stuck on an exercise or an error message? Ask here.' },
+  { title: 'Show Your Work', text: 'Share what you have built and get feedback.' },
 ]
 
 /** "2026-12-04" as a local calendar date (new Date(string) would read it as UTC and can show the day before). */
@@ -230,7 +270,7 @@ export default function HomePage() {
 
   const start = user
     ? { to: '/dashboard', label: 'Go to your dashboard' }
-    : { to: '/register', label: 'Start learning free' }
+    : { to: '/register', label: 'Start learning' }
 
   return (
     <div className="landing" data-theme="midnight">
@@ -242,8 +282,8 @@ export default function HomePage() {
             <div>
               <h1 id="lp-title">Learn to code by writing real code.</h1>
               <p className="lp-hero__sub">
-                Short lessons in Python, JavaScript, TypeScript, SQL and HTML. You build each answer yourself, run it
-                for real, and an AI tutor helps when you get stuck.
+                For people who are new to coding and want to learn. Short lessons in Python, JavaScript, TypeScript, SQL
+                and HTML: you build each answer yourself, run it for real, and an AI tutor helps when you get stuck.
               </p>
               <div className="lp-actions">
                 <Link to={start.to} className="lp-btn lp-btn--go">
@@ -254,6 +294,7 @@ export default function HomePage() {
                   Browse courses
                 </Link>
               </div>
+              {!user && <p className="lp-terms">Registration is required for course work. Three-day free trial.</p>}
             </div>
             <div className="lp-hero__art lp-pool" data-shot="hero-art">
               <Optional>
@@ -274,13 +315,13 @@ export default function HomePage() {
         <div className="lp-wrap">
           <div className="lp-head">
             <h2 id="lp-languages-title">
-              Multiple languages.
+              Multiple languages,
               <br />
-              One way to learn them.
+              multiple ways to learn.
             </h2>
             <p>
-              Start with one and add the next when you are ready. Every course uses the same short cards and the same
-              tools, so your second language feels familiar from the first card.
+              Start with one language and add the next when you are ready. Learn with short lesson cards, practice
+              exercises, an open playground and an AI tutor.
             </p>
             <p className="lp-head__start">New to coding? Start with Python.</p>
           </div>
@@ -318,12 +359,39 @@ export default function HomePage() {
             <ArrowRight />
           </p>
           </div>
-          <p className="lp-languages__start">
+        </div>
+      </section>
+
+      <section className="lp-section lp-courses" aria-labelledby="lp-courses-title">
+        <div className="lp-wrap">
+          <div className="lp-blog__top">
+            <div className="lp-head">
+              <h2 id="lp-courses-title">Courses for beginners</h2>
+              <p>Every course starts from nothing and assumes you have never written a line of code.</p>
+            </div>
             <Link to="/courses" className="lp-link">
               See the courses
               <ArrowRight aria-hidden="true" />
             </Link>
-          </p>
+          </div>
+          <div className="lp-posts-wrap lp-lit">
+            <ul className="lp-posts lp-glass">
+              {COURSES.map((course) => (
+                <li className="lp-post lp-post--course" key={course.title}>
+                  <h3>
+                    <span className="lp-tile" aria-hidden="true" data-long={course.mark.length > 2 ? '' : undefined}>
+                      {course.mark}
+                    </span>
+                    <Link to="/courses">{course.title}</Link>
+                  </h3>
+                  <p>{course.text}</p>
+                  <div className="lp-post__meta">Beginner</div>
+                  <ArrowRight aria-hidden="true" />
+                </li>
+              ))}
+            </ul>
+          </div>
+          <p className="lp-adapt__note">Example courses.</p>
         </div>
       </section>
 
@@ -358,6 +426,30 @@ export default function HomePage() {
                 </li>
               ))}
             </ol>
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section lp-practice" aria-labelledby="lp-practice-title">
+        <div className="lp-wrap">
+          <div className="lp-head">
+            <h2 id="lp-practice-title">Practise your way.</h2>
+            <p>Lessons teach the idea. These are the places to use it until it sticks.</p>
+          </div>
+          <div className="lp-adapt__grid lp-lit">
+            {PRACTICE.map(({ icon, title, text, link }) => (
+              <article className="lp-pane lp-glass" key={title}>
+                <img className="lp-icon" src={icon} alt="" width="60" height="60" />
+                <h3>{title}</h3>
+                <p>{text}</p>
+                {link && (
+                  <Link to={link.to} className="lp-link">
+                    {link.label}
+                    <ArrowRight aria-hidden="true" />
+                  </Link>
+                )}
+              </article>
+            ))}
           </div>
         </div>
       </section>
@@ -484,6 +576,35 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="lp-section lp-community" aria-labelledby="lp-community-title">
+        <div className="lp-wrap lp-steps__grid lp-lit">
+          <div className="lp-head">
+            <h2 id="lp-community-title">Learn with friends, not on your own.</h2>
+            <p>
+              The forum is where learners meet. Bring a friend, ask when you are stuck, and get the support you need
+              from people working through the same cards.
+            </p>
+            <div className="lp-actions">
+              <Link to="/forum" className="lp-btn lp-btn--quiet">
+                Visit the forum
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+          <ul className="lp-rows">
+            {BOARDS.map(({ title, text }) => (
+              <li className="lp-row lp-glass" key={title}>
+                <img className="lp-icon" src={iconChat} alt="" width="60" height="60" />
+                <div>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       {posts.length > 0 && (
         <section className="lp-section lp-blog" aria-labelledby="lp-blog-title">
           <div className="lp-wrap">
@@ -531,6 +652,7 @@ export default function HomePage() {
               Browse courses
             </Link>
           </div>
+          {!user && <p className="lp-terms">Registration is required for course work. Three-day free trial.</p>}
         </div>
       </section>
     </div>
