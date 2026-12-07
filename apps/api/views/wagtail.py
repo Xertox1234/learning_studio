@@ -922,7 +922,8 @@ def complete_lesson(request: Request, course_slug: str, lesson_slug: str) -> Res
     """Record that the learner finished this lesson, and enrol them in its course.
 
     The lesson page calls this when the learner reaches the end of its step
-    player. Finishing again keeps the first record.
+    player. Finishing again keeps the first record. It also forgets the card
+    the learner had reached, so the lesson opens at its start next time.
 
     The lesson's points are fixed here: each quiz and puzzle card is worth
     its full points less what tutor help on it cost (see lesson_points).
@@ -933,13 +934,19 @@ def complete_lesson(request: Request, course_slug: str, lesson_slug: str) -> Res
     grading of the final quiz would be needed to prevent that.
     """
     from apps.api.services import lesson_points
-    from apps.blog.models import WagtailCourseEnrollment, WagtailLessonProgress
+    from apps.blog.models import (
+        WagtailCourseEnrollment,
+        WagtailLessonPosition,
+        WagtailLessonProgress,
+    )
 
     lesson = _live_lesson(course_slug, lesson_slug)
     user = signed_in_user(request)
     record, created = WagtailLessonProgress.objects.get_or_create(user=user, lesson=lesson)
     # Fixed now: tutor help on this lesson costs nothing from here on.
     score = lesson_points.settle(user, lesson)
+    # A finished lesson starts again at its first card, so the saved place goes.
+    WagtailLessonPosition.objects.filter(user=user, lesson=lesson).delete()
     enrollment, _ = WagtailCourseEnrollment.objects.get_or_create(
         user=user,
         course=lesson.get_parent().specific,

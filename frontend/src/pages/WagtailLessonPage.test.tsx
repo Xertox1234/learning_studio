@@ -4,17 +4,18 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import WagtailLessonPage from './WagtailLessonPage'
 import { api } from '../utils/api'
 
-const auth = vi.hoisted(() => ({ isAuthenticated: true }))
+const auth = vi.hoisted(() => ({ isAuthenticated: true, loading: false }))
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
-vi.mock('../utils/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }))
+vi.mock('../utils/api', () => ({ api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }))
+vi.mock('../forum/services/authService', () => ({ refreshAccessToken: vi.fn(() => Promise.resolve(false)) }))
 
 const LESSON_URL = '/learning/courses/python/lessons/loops/'
 
 const lesson = {
   id: 42, title: 'Loops', slug: 'loops', lesson_number: 2, estimated_duration: '5 minutes',
   intro: '<p>Intro</p>', objectives: [], resources: [],
-  content: [{ type: 'text', value: '<p>Read this.</p>' }],
+  content: [{ type: 'text', id: 'intro-text', value: '<p>Read this.</p>' }],
   course: { id: 7, slug: 'python', title: 'Python' },
   navigation: { previous: null, next: null },
 }
@@ -22,14 +23,18 @@ const lesson = {
 const ok = (data: unknown) => ({ data, status: 200, statusText: 'OK' })
 
 const POINTS = { earned: 6, possible: 10 }
+const POSITION_URL = `${LESSON_URL}position/`
+const NO_POSITION = { card_index: null, card_key: null }
 
-const show = async ({ completed = false } = {}) => {
-  vi.mocked(api.get).mockImplementation(async (url: string) =>
-    url === LESSON_URL
-      ? ok(lesson)
-      : ok({ completed, completed_at: completed ? '2026-12-05T10:00:00Z' : null, points: completed ? POINTS : null })
-  )
+const show = async ({ completed = false, content = lesson.content, position = NO_POSITION as unknown } = {}) => {
+  vi.mocked(api.get).mockImplementation(async (url: string) => {
+    if (url === LESSON_URL) return ok({ ...lesson, content })
+    if (url === POSITION_URL) return ok(position)
+    return ok({ completed, completed_at: completed ? '2026-12-05T10:00:00Z' : null, points: completed ? POINTS : null })
+  })
   vi.mocked(api.post).mockResolvedValue(ok({ completed: true, points: POINTS }))
+  vi.mocked(api.put).mockResolvedValue(ok(null))
+  vi.mocked(api.delete).mockResolvedValue({ data: null, status: 204, statusText: 'No Content' })
   render(
     <MemoryRouter initialEntries={['/courses/python/lessons/loops']}>
       <Routes>
@@ -38,6 +43,8 @@ const show = async ({ completed = false } = {}) => {
     </MemoryRouter>
   )
   await screen.findByRole('heading', { name: 'Loops' })
+  // The step player appears once the card to open at is known.
+  await screen.findByRole('progressbar', { name: 'Lesson progress' })
 }
 
 // Past the opening card, then past the lesson's one reading card.
@@ -50,12 +57,15 @@ describe('WagtailLessonPage', () => {
   afterEach(() => {
     vi.clearAllMocks()
     auth.isAuthenticated = true
+    window.localStorage.clear()
   })
 
   it('records the lesson when a learner reaches the end', async () => {
     await show()
     await waitFor(() =>
-      expect(vi.mocked(api.get).mock.calls.map(([url]) => url)).toEqual([LESSON_URL, `${LESSON_URL}progress/`])
+      expect(vi.mocked(api.get).mock.calls.map(([url]) => url).sort()).toEqual(
+        [LESSON_URL, `${LESSON_URL}progress/`, POSITION_URL].sort()
+      )
     )
     expect(screen.queryByText('Completed')).toBeNull()
 
@@ -97,5 +107,85 @@ describe('WagtailLessonPage', () => {
     const signIn = screen.getByRole('link', { name: /sign in/i })
     expect(signIn.getAttribute('href')).toBe('/login')
     expect(screen.getByText(/to save your progress/i)).toBeTruthy()
+  })
+  describe('resuming where the learner left off', () => {
+    const content = [
+      { type: 'text', id: 'one', value: '<p>Card one.</p>' },
+      { type: 'heading', id: 'two', value: 'Card two' },
+      { type: 'text', id: 'two-body', value: '<p>Second card.</p>' },
+      { type: 'heading', id: 'three', value: 'Card three' },
+    ]
+    // The bar counts the opening card too, so lesson card N is step N + 1.
+    const at = () => screen.getByRole('progressbar', { name: 'Lesson progress' }).getAttribute('aria-valuenow')
+
+    it('opens a signed-in learner at the card saved on their account, and saves the next one', async () => {
+      await show({ content, position: { card_index: 1, card_key: 'two' } })
+      expect(at()).toBe('2')
+      expect(screen.getByRole('button', { name: 'Leave the lesson. Your progress is saved' })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+      await waitFor(() => expect(api.put).toHaveBeenCalledWith(POSITION_URL, { card_index: 2, card_key: 'three' }))
+    })
+
+    it('starts over when the saved card is no longer in the lesson', async () => {
+      await show({ content, position: { card_index: 2, card_key: 'removed' } })
+      expect(at()).toBe('0')
+    })
+
+    it('opens a visitor at the card saved in this browser, and saves the next one there', async () => {
+      auth.isAuthenticated = false
+      window.localStorage.setItem('lessonPositions', JSON.stringify({ 42: { card_index: 1, card_key: 'two' } }))
+      await show({ content })
+      expect(at()).toBe('2')
+      expect(screen.getByRole('button', { name: 'Leave the lesson. Your progress is saved' })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+      expect(JSON.parse(window.localStorage.getItem('lessonPositions') ?? '{}')).toEqual({
+        42: { card_index: 2, card_key: 'three' },
+      })
+      expect(api.put).not.toHaveBeenCalled()
+    })
+
+    it('forgets a signed-in position only once the lesson is recorded as complete', async () => {
+      await show()
+      vi.mocked(api.post).mockRejectedValueOnce(new Error('Network Error'))
+      finish()
+      await screen.findByRole('button', { name: 'Try again' })
+      expect(api.delete).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      await screen.findByText('Completed')
+      await waitFor(() => expect(api.delete).toHaveBeenCalledWith(POSITION_URL))
+    })
+
+    it('says progress is not saved when the account position cannot be read', async () => {
+      vi.mocked(api.get).mockImplementation(async (url: string) => {
+        if (url === LESSON_URL) return ok(lesson)
+        if (url === POSITION_URL) throw new Error('HTTP error! status: 500')
+        return ok({ completed: false, completed_at: null })
+      })
+      render(
+        <MemoryRouter initialEntries={['/courses/python/lessons/loops']}>
+          <Routes>
+            <Route path="/courses/:courseSlug/lessons/:lessonSlug" element={<WagtailLessonPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+      await screen.findByRole('progressbar', { name: 'Lesson progress' })
+      expect(screen.getByRole('button', { name: 'Leave the lesson' })).toBeTruthy()
+    })
+
+    it('forgets a visitor position when the lesson is finished', async () => {
+      auth.isAuthenticated = false
+      window.localStorage.setItem('lessonPositions', JSON.stringify({ 42: { card_index: 0, card_key: 'one' } }))
+      await show()
+      finish()
+      await screen.findByText('Lesson complete')
+      expect(window.localStorage.getItem('lessonPositions')).toBeNull()
+    })
+  })
+
+  it('passes the course and lesson titles to the player header', async () => {
+    await show()
+    const crumbs = document.querySelector('.sp-crumbs') as HTMLElement
+    expect(crumbs.textContent).toContain('Python')
+    expect(crumbs.textContent).toContain('Loops')
   })
 })

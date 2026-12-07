@@ -284,29 +284,36 @@ def invalidate_cache(*patterns: str):
 
         # Invalidate specific user caches
         invalidate_cache(CacheKeyBuilder.pattern('user', user_id))
+
+    Only django-redis (production's cache) can delete by pattern; it adds the
+    cache's KEY_PREFIX and version itself. On any other backend this does
+    nothing and the entries run out at their timeout. It never clears the
+    whole cache: the cache also holds the rate limits, the sign-in lockout
+    and, in production, the sessions.
     """
+    delete_pattern = getattr(cache, "delete_pattern", None)
+    if delete_pattern is None:
+        logger.debug("The cache backend cannot delete by pattern; nothing invalidated")
+        return
     try:
-        # Check if cache backend has _cache attribute (django-redis)
-        if not hasattr(cache, "_cache"):
-            # For other cache backends or tests, just skip pattern deletion
-            logger.debug(
-                "Cache backend doesn't support _cache attribute, skipping pattern deletion"
-            )
-            return
+        for pattern in patterns:
+            deleted = delete_pattern(pattern)
+            logger.debug("Invalidated %s cache keys matching %s", deleted, pattern)
+    except Exception:
+        # A cache that is down must not fail the save that triggered this.
+        logger.exception("Error invalidating cache")
 
-        cache_backend = cache._cache
 
-        # For Redis cache, use delete_pattern
-        if hasattr(cache_backend, "delete_pattern"):
-            for pattern in patterns:
-                deleted = cache_backend.delete_pattern(pattern)
-                logger.info(f"Invalidated {deleted} cache keys matching: {pattern}")
-        else:
-            # For other backends, clear all (less efficient)
-            logger.warning("Cache backend doesn't support pattern deletion, clearing all")
-            cache.clear()
-    except Exception as e:
-        logger.error(f"Error invalidating cache: {e}")
+def _invalidate_key_and_below(key: str) -> None:
+    """Delete one key and every key under it (key:...), not keys that merely start alike."""
+    if getattr(cache, "delete_pattern", None) is None:
+        return
+    try:
+        cache.delete(key)
+    except Exception:
+        logger.exception("Error invalidating cache")
+        return
+    invalidate_cache(f"{key}:*")
 
 
 def invalidate_user_cache(user_id: int, *parts: Any):
@@ -324,8 +331,8 @@ def invalidate_user_cache(user_id: int, *parts: Any):
         # Invalidate specific user caches
         invalidate_user_cache(user_id, 'progress')
     """
-    pattern = CacheKeyBuilder.build_user_key(user_id, *parts, **{}) + "*"
-    invalidate_cache(pattern)
+    # Not key + "*": for user 1 that would also match user 12's keys.
+    _invalidate_key_and_below(CacheKeyBuilder.build_user_key(user_id, *parts))
 
 
 def invalidate_model_cache(model_name: str, *parts: Any):
@@ -343,8 +350,7 @@ def invalidate_model_cache(model_name: str, *parts: Any):
         # Invalidate course list caches
         invalidate_model_cache('course', 'list')
     """
-    pattern = CacheKeyBuilder.pattern(model_name, *parts)
-    invalidate_cache(pattern)
+    _invalidate_key_and_below(CacheKeyBuilder.build(model_name, *parts))
 
 
 # Predefined timeout constants

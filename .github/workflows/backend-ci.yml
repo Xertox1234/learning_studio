@@ -40,6 +40,16 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      # Production keeps the cache in Redis; see the last step.
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     env:
       DJANGO_SETTINGS_MODULE: learning_community.settings.development
@@ -89,6 +99,22 @@ jobs:
       - name: Run the test suite
         # Baseline when this was added: 286 tests, 1 skipped.
         run: python manage.py test --noinput
+
+      - name: Run the tests that keep state in the cache, on Redis
+        # The suite above uses a local-memory cache. Production's is Redis
+        # (django-redis), which holds the rate limits, the sign-in lockout
+        # and the sessions, so these run again on it.
+        env:
+          REDIS_URL: redis://localhost:6379/15
+        run: >-
+          python manage.py test --noinput
+          --settings=learning_community.settings.test_redis
+          apps.api.tests.test_login_lockout
+          apps.api.tests.test_login_rate_limit
+          apps.api.tests.test_client_address
+          apps.api.tests.test_cache_strategies
+          apps.api.tests.test_code_execution_endpoints
+          apps.api.tests.test_puzzle_hints
 
       # Not run here yet: a check that the requirements locks match their .in
       # files. scripts/compile-requirements.sh constrains to a

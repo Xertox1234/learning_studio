@@ -1,8 +1,9 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { StrictMode } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { api } from '../../utils/api'
 import StepPlayer from './StepPlayer'
-import { lessonCards, type LessonBlock } from './lessonCards'
+import { lessonCards, type LessonBlock, type LessonCard } from './lessonCards'
 
 vi.mock('../../utils/api', () => ({ api: { post: vi.fn(() => Promise.resolve()) } }))
 
@@ -12,6 +13,20 @@ beforeAll(() => {
     Object.assign([], { item: () => null }) as unknown as DOMRectList
   Range.prototype.getClientRects ??= emptyList
   Range.prototype.getBoundingClientRect ??= emptyRect
+})
+
+// Puzzle checks run at once under reduced motion; PuzzleStep.test.tsx covers the delay.
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(prefers-reduced-motion: reduce)',
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
 })
 
 const blocks: LessonBlock[] = [
@@ -76,9 +91,10 @@ describe('StepPlayer', () => {
     // Puzzle: Check waits for the blank.
     expect(progress().getAttribute('aria-valuenow')).toBe('2')
     expect(screen.getByRole('heading', { name: 'Greet' })).toBeTruthy()
-    expect(button(/^Check/).hasAttribute('disabled')).toBe(true)
+    // Not disabled: it keeps its colour and says why when pressed.
+    expect(button(/^Check/).getAttribute('aria-disabled')).toBe('true')
     fireEvent.input(screen.getByRole('textbox', { name: 'Blank 1 of 1' }), { target: { value: 'name' } })
-    expect(button(/^Check/).hasAttribute('disabled')).toBe(false)
+    expect(button(/^Check/).hasAttribute('aria-disabled')).toBe(false)
     fireEvent.click(button(/^Check/))
     expect(screen.getByText('Correct')).toBeTruthy()
     fireEvent.click(button(/^Continue/))
@@ -169,5 +185,114 @@ describe('StepPlayer', () => {
     render(<StepPlayer cards={[]} renderReading={renderReading} onExit={onExit} fullScreen />)
     fireEvent.click(button('Back to the course'))
     expect(onExit).toHaveBeenCalledTimes(1)
+  })
+
+  describe('header', () => {
+    const five: LessonCard[] = Array.from({ length: 5 }, (_, i) => ({
+      kind: 'reading',
+      blocks: [{ type: 'text', value: `<p>Card ${i}</p>` }],
+    }))
+    const header = (extra: { courseTitle?: string; lessonTitle?: string } = {}) => {
+      const view = render(
+        <StepPlayer cards={five} renderReading={renderReading} onExit={() => {}} {...extra} />,
+      )
+      fireEvent.click(button(/^Continue/))
+      return view
+    }
+
+    it('shows crumbs and count', () => {
+      const { container } = header({ courseTitle: 'Python', lessonTitle: 'Loops' })
+      const head = container.querySelector('.sp-header') as HTMLElement
+      expect(head.textContent).toContain('Python')
+      expect(head.textContent).toContain('Loops')
+      expect(screen.getByText('Card 2 of 5')).toBeTruthy()
+      expect(screen.getByText('2/5').getAttribute('aria-hidden')).toBe('true')
+    })
+
+    it('close button is named Leave the lesson', () => {
+      header()
+      expect(screen.getByRole('button', { name: 'Leave the lesson' })).toBeTruthy()
+    })
+
+    it('trace marks done, current and future', () => {
+      const { container } = header()
+      expect(container.querySelectorAll('.sp-dot-done')).toHaveLength(1)
+      expect(container.querySelectorAll('.sp-dot-now')).toHaveLength(1)
+      expect(container.querySelectorAll('.sp-dot:not(.sp-dot-done):not(.sp-dot-now)')).toHaveLength(3)
+      container.querySelectorAll('.sp-dot').forEach((d) => expect(d.getAttribute('aria-hidden')).toBe('true'))
+      expect(progress().getAttribute('aria-valuetext')).toBe('Card 2 of 5')
+      expect(progress().getAttribute('aria-valuenow')).toBe('1')
+    })
+
+    it('has no crumbs without titles', () => {
+      const { container } = header()
+      expect(container.querySelector('.sp-crumbs')).toBeNull()
+    })
+  })
+})
+
+describe('StepPlayer resuming', () => {
+  const cards = lessonCards(blocks)
+  const open = (props: Partial<Parameters<typeof StepPlayer>[0]> = {}) =>
+    render(<StepPlayer cards={cards} renderReading={renderReading} onExit={() => {}} {...props} />)
+
+  it('opens at the initial card', () => {
+    open({ initialIndex: 1 })
+    expect(progress().getAttribute('aria-valuenow')).toBe('1')
+    expect(screen.getByText('Which keyword defines a function?')).toBeTruthy()
+  })
+
+  it('clamps an initial card past the end to the last card, never the finished screen', () => {
+    const onComplete = vi.fn()
+    open({ initialIndex: 99, onComplete })
+    expect(progress().getAttribute('aria-valuenow')).toBe(String(cards.length - 1))
+    expect(onComplete).not.toHaveBeenCalled()
+  })
+
+  it('reports each card moved to, but not the first one shown', () => {
+    const onIndexChange = vi.fn()
+    open({ initialIndex: 0, onIndexChange })
+    expect(onIndexChange).not.toHaveBeenCalled()
+    fireEvent.click(button(/^Continue/))
+    expect(onIndexChange).toHaveBeenCalledTimes(1)
+    expect(onIndexChange).toHaveBeenLastCalledWith(1)
+  })
+
+  it('does not report the first card under StrictMode', () => {
+    const onIndexChange = vi.fn()
+    render(
+      <StrictMode>
+        <StepPlayer cards={cards} renderReading={renderReading} onExit={() => {}} initialIndex={1} onIndexChange={onIndexChange} />
+      </StrictMode>,
+    )
+    expect(onIndexChange).not.toHaveBeenCalled()
+  })
+
+  it('counts saved places in the lesson\u2019s own cards when an opening card leads', () => {
+    const onIndexChange = vi.fn()
+    open({ opening: <p>About this lesson</p>, initialIndex: 1, onIndexChange })
+    // Skips the opening card: lesson card 1 is step 2 of the bar.
+    expect(screen.queryByText('About this lesson')).toBeNull()
+    expect(progress().getAttribute('aria-valuenow')).toBe('2')
+    expect(screen.getByText('Which keyword defines a function?')).toBeTruthy()
+    expect(onIndexChange).not.toHaveBeenCalled()
+  })
+
+  it('shows the opening card first when there is no saved place', () => {
+    const onIndexChange = vi.fn()
+    open({ opening: <p>About this lesson</p>, onIndexChange })
+    expect(screen.getByText('About this lesson')).toBeTruthy()
+    fireEvent.click(button(/start/i))
+    expect(onIndexChange).toHaveBeenLastCalledWith(0)
+    fireEvent.click(button(/^Continue/))
+    expect(onIndexChange).toHaveBeenLastCalledWith(1)
+  })
+
+  it('says progress is saved on the close button only when it is', () => {
+    const { unmount } = open()
+    expect(button('Leave the lesson')).toBeTruthy()
+    unmount()
+    open({ progressSaved: true })
+    expect(button('Leave the lesson. Your progress is saved')).toBeTruthy()
   })
 })

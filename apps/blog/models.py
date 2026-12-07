@@ -1082,6 +1082,13 @@ class LessonPage(Page):
                                 help_text='JSON object with hints: {"1": "hint for blank 1"}',
                             ),
                         ),
+                        (
+                            "expected_output",
+                            blocks.TextBlock(
+                                required=False,
+                                help_text="What the finished code prints. If filled in, learners see it under the code as 'It should print'. Nothing is run.",
+                            ),
+                        ),
                     ],
                     icon="form",
                     help_text="Fill-in-the-blank coding exercise",
@@ -1136,6 +1143,13 @@ class LessonPage(Page):
                                 help_text='JSON object with explanations: {"1": "explanation for choice 1"}',
                             ),
                         ),
+                        (
+                            "expected_output",
+                            blocks.TextBlock(
+                                required=False,
+                                help_text="What the finished code prints. If filled in, learners see it under the code as 'It should print'. Nothing is run.",
+                            ),
+                        ),
                     ],
                     icon="list-ol",
                     help_text="Multiple choice coding exercise: learners tap one of the choices into each gap",
@@ -1188,6 +1202,13 @@ class LessonPage(Page):
                             "explanation",
                             blocks.TextBlock(
                                 required=False, help_text="Shown after a correct answer"
+                            ),
+                        ),
+                        (
+                            "expected_output",
+                            blocks.TextBlock(
+                                required=False,
+                                help_text="What the finished code prints. If filled in, learners see it under the code as 'It should print'. Nothing is run.",
                             ),
                         ),
                     ],
@@ -2138,6 +2159,40 @@ class WagtailLessonProgress(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user} finished {self.lesson}"
+
+
+class WagtailLessonPosition(models.Model):
+    """The card of a lesson's step player a learner last reached, so they can resume there.
+
+    ``card_key`` is the StreamField block id of the card's first block; the
+    step player finds the card by it, so a lesson whose cards were reordered
+    still resumes at the right one. ``card_index`` is the fallback for cards
+    with no id. Finishing the lesson deletes the row.
+    """
+
+    MAX_CARD_INDEX = 999
+
+    user = models.ForeignKey(
+        "users.User",
+        on_delete=models.CASCADE,
+        related_name="wagtail_lesson_positions",
+    )
+    lesson = models.ForeignKey(
+        LessonPage,
+        on_delete=models.CASCADE,
+        related_name="positions",
+    )
+    card_index = models.PositiveSmallIntegerField()
+    card_key = models.CharField(max_length=64, blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "lesson"], name="wgtl_lesson_position_unique"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} at card {self.card_index} of {self.lesson}"
 
 
 logger = logging.getLogger(__name__)
