@@ -1,0 +1,145 @@
+import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { MessageCircle, Send, X } from 'lucide-react'
+
+export interface ChatEntry {
+  id: number
+  from: 'learner' | 'tutor'
+  text: string
+}
+
+/** The conversation with the tutor. The lesson's provider owns it, so it outlives a card. */
+export interface TutorChatState {
+  open: boolean
+  entries: ChatEntry[]
+  draft: string
+  pending: boolean
+  error: string
+  /** Messages left today, once the server has said. */
+  remaining: number | null
+  setOpen: (open: boolean) => void
+  setDraft: (draft: string) => void
+  send: () => void
+}
+
+/** How few messages are left before the panel says so. */
+const WARN_BELOW = 6
+
+// The tutor writes `code` in backticks. Everything else is shown as plain text.
+function withCode(text: string): ReactNode[] {
+  return text.split('`').map((part, i) => (i % 2 === 1 ? <code key={i}>{part}</code> : part))
+}
+
+/** The button on the robot and the chat panel that opens above it. */
+export default function TutorChat({ chat }: { chat: TutorChatState }) {
+  const { open, entries, draft, pending, error, remaining, setOpen, setDraft, send } = chat
+  const panelId = useId()
+  const inputId = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const log = useRef<HTMLDivElement>(null)
+  // Focus follows the learner's own click or key, never a card change that redraws the panel.
+  const moveFocus = useRef(false)
+
+  useEffect(() => {
+    if (!moveFocus.current) return
+    moveFocus.current = false
+    if (open) input.current?.focus()
+    else trigger.current?.focus()
+  }, [open])
+
+  useEffect(() => {
+    const element = log.current
+    if (element) element.scrollTop = element.scrollHeight
+  }, [entries.length, pending, open])
+
+  const toggle = (next: boolean): void => {
+    moveFocus.current = true
+    setOpen(next)
+  }
+
+  const onSubmit = (event: FormEvent): void => {
+    event.preventDefault()
+    send()
+  }
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      event.stopPropagation()
+      toggle(false)
+    }
+    // Mod+Enter is Check / Continue everywhere else on the page; here it sends.
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault()
+      send()
+    }
+  }
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        className="sp-tutor-ask"
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        onClick={() => toggle(!open)}
+      >
+        <MessageCircle aria-hidden className="sp-tutor-ask-icon" />
+        <span className="sr-only">Ask the tutor</span>
+      </button>
+      {open && (
+        // The key handler on the panel is how Escape closes it from any control inside.
+        <section id={panelId} className="sp-chat" role="dialog" aria-label="Tutor chat" onKeyDown={onKeyDown}>
+          <header className="sp-chat-head">
+            <h2 className="sp-chat-title">Ask the tutor</h2>
+            <button type="button" className="sp-icon-btn sp-chat-close" onClick={() => toggle(false)} aria-label="Close the tutor chat">
+              <X aria-hidden />
+            </button>
+          </header>
+          {/* Scrollable, so it takes keyboard focus. */}
+          <div ref={log} className="sp-chat-log" role="log" aria-live="polite" aria-label="Conversation" tabIndex={0}>
+            {entries.length === 0 && (
+              <p className="sp-chat-empty">Stuck on this card? Ask me. I give hints, not answers.</p>
+            )}
+            {entries.map((entry) => (
+              <p key={entry.id} className={`sp-chat-msg sp-chat-${entry.from}`}>
+                <span className="sr-only">{entry.from === 'tutor' ? 'Tutor: ' : 'You: '}</span>
+                {entry.from === 'tutor' ? withCode(entry.text) : entry.text}
+              </p>
+            ))}
+            {pending && <p className="sp-chat-msg sp-chat-tutor sp-chat-pending">Thinking…</p>}
+          </div>
+          {error && (
+            <p className="sp-chat-error" role="alert">
+              {error}
+            </p>
+          )}
+          <form className="sp-chat-form" onSubmit={onSubmit}>
+            <label className="sr-only" htmlFor={inputId}>
+              Your question
+            </label>
+            <input
+              ref={input}
+              id={inputId}
+              className="sp-chat-input"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              maxLength={1000}
+              placeholder="Type your question"
+              autoComplete="off"
+              enterKeyHint="send"
+            />
+            <button type="submit" className="sp-chat-send" disabled={pending || !draft.trim()} aria-label="Send">
+              <Send aria-hidden />
+            </button>
+          </form>
+          {remaining !== null && remaining < WARN_BELOW && (
+            <p className="sp-chat-note">
+              {remaining === 1 ? '1 tutor message left today' : `${remaining} tutor messages left today`}
+            </p>
+          )}
+        </section>
+      )}
+    </>
+  )
+}
