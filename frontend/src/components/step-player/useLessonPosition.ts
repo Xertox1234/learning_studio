@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { LessonCard } from './lessonCards'
 import {
   clearGuestPosition,
@@ -32,7 +32,7 @@ export interface LessonPosition {
    * completion keeps their place.
    */
   onFinished: () => void
-  /** Whether the card the learner is on has been stored. */
+  /** Whether the card the learner is on has been stored; never on the first card, which is not saved. */
   saved: boolean
 }
 
@@ -70,18 +70,24 @@ export function useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, 
   const [lastSave, setLastSave] = useState<{ scope: string | null; ok: boolean } | null>(null)
   // A signed-in learner's comes from the server.
   const [accountStart, setAccountStart] = useState<{ scope: string; index: number } | null>(null)
+  // Whether the account may hold a place for this lesson, so going back to the start knows to delete it.
+  const accountStored = useRef(false)
   useEffect(() => {
     if (!scope || !lesson || !isAuthenticated) return
     // A guest position not yet moved to the account still counts: the further one wins.
     const guest = readGuestPosition(lesson.id)
     let current = true
+    let unread = false
     fetchAccountPosition(courseSlug, lesson.slug)
       .catch(() => {
         // The server could not be reached, so do not promise that progress is saved.
         if (current) setLastSave({ scope, ok: false })
+        unread = true
         return null
       })
       .then((account) => {
+        // A place that could not be read may still be there.
+        if (current) accountStored.current = unread || account !== null
         if (current) setAccountStart({ scope, index: resumeIndex(cards, further(account, guest)) })
       })
     return () => {
@@ -89,9 +95,12 @@ export function useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, 
     }
   }, [scope, lesson, cards, courseSlug, isAuthenticated])
 
+  // The card the learner is on, once they have moved past the one they opened at.
+  const [place, setPlace] = useState<{ scope: string | null; index: number } | null>(null)
+
   // Saved until a save fails; a guest whose browser will not store anything never is.
   const canStore = useMemo(() => isAuthenticated || storageWorks(), [isAuthenticated])
-  const saved = lastSave && lastSave.scope === scope ? lastSave.ok : canStore
+  const storeOk = lastSave && lastSave.scope === scope ? lastSave.ok : canStore
 
   const saver = useMemo<AccountSaver | null>(
     () =>
@@ -104,7 +113,18 @@ export function useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, 
   const onIndexChange = useCallback(
     (index: number) => {
       if (!lesson || index >= cards.length) return
+      setPlace({ scope, index })
+      // The first card is the start: there is nothing to come back to, so nothing is
+      // saved, and a place stored earlier (say, a card since removed) is forgotten.
+      if (index === 0) {
+        // Only a place known to be on the account is deleted, so a fresh start sends nothing.
+        if (saver && accountStored.current) saver.clear()
+        accountStored.current = false
+        clearGuestPosition(lesson.id)
+        return
+      }
       const position = positionAt(cards, index)
+      if (saver) accountStored.current = true
       if (saver) saver.save(position)
       else setLastSave({ scope, ok: saveGuestPosition(lesson.id, position) })
     },
@@ -119,5 +139,8 @@ export function useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, 
 
   const start = guestStart ?? (accountStart && accountStart.scope === scope ? accountStart.index : null)
   const ready = scope !== null && start !== null
+  const at = place && place.scope === scope ? place.index : (start ?? 0)
+  // On the first card nothing is stored, so leaving loses nothing either way.
+  const saved = storeOk && at > 0
   return { ready, initialIndex: start ?? 0, onIndexChange, onFinished, saved }
 }
