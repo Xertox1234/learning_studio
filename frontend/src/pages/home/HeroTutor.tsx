@@ -29,21 +29,29 @@ export default function HeroTutor({ activity }: Props) {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     busy.current = true
     setExpression('glance')
-    timers.current.push(
-      window.setTimeout(() => setExpression('happy'), GLANCE_MS),
-      window.setTimeout(() => {
-        setExpression('neutral')
-        busy.current = false
-      }, GLANCE_MS + SMILE_MS),
-    )
+    const smile = window.setTimeout(() => setExpression('happy'), GLANCE_MS)
+    const rest = window.setTimeout(() => {
+      setExpression('neutral')
+      busy.current = false
+      // This glance is over: forget its timers.
+      timers.current = timers.current.filter((id) => id !== smile && id !== rest)
+    }, GLANCE_MS + SMILE_MS)
+    timers.current.push(smile, rest)
   }, [])
 
   useEffect(() => {
-    const pending = timers.current
+    const own: number[] = []
     for (let i = 0; i < OWN_GLANCES; i += 1) {
-      pending.push(window.setTimeout(beat, FIRST_GLANCE_MS + i * BETWEEN_GLANCES_MS))
+      own.push(window.setTimeout(beat, FIRST_GLANCE_MS + i * BETWEEN_GLANCES_MS))
     }
-    return () => pending.forEach((id) => window.clearTimeout(id))
+    return () => {
+      own.forEach((id) => window.clearTimeout(id))
+      // Stop a glance that is under way, and let the next one start.
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- the timers of whatever glance is running at cleanup
+      timers.current.forEach((id) => window.clearTimeout(id))
+      timers.current = []
+      busy.current = false
+    }
   }, [beat])
 
   useEffect(() => {

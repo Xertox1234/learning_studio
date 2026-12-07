@@ -45,7 +45,7 @@ export function isPublicPath(rawPathname) {
   // a signed-out visitor there was sent to /login, redirected back to
   // /login/, and reloaded forever.
   const pathname = rawPathname.length > 1 ? rawPathname.replace(/\/+$/, '') : rawPathname
-  if (pathname.startsWith('/courses/') && pathname.includes('/lessons/')) return false
+  if (/^\/courses\/[^/]+\/lessons(\/|$)/.test(pathname)) return false
   return (
     pathname === '/' ||
     pathname === '/login' ||

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Bookmark, BookOpen, Flame, Lightbulb, MessageCircle, Play, Puzzle, Sparkles } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
@@ -11,6 +11,22 @@ import './home/landing.css'
 // The real lesson editor (CodeMirror and the robot come with it), loaded after the page.
 const HeroLesson = lazy(() => import('./home/HeroLesson'))
 const HeroTutor = lazy(() => import('./home/HeroTutor'))
+
+/**
+ * The demo is an extra. If its code fails to load (a deploy swapped the files, the
+ * network dropped), the page shows without it instead of the app's error screen.
+ */
+class Optional extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
 
 /** One blog post as `/wagtail/homepage/` returns it. */
 interface HomePost {
@@ -203,12 +219,14 @@ export default function HomePage() {
               </div>
             </div>
             <div className="lp-hero__art lp-pool" data-shot="hero-art">
-              <Suspense fallback={null}>
-                <HeroTutor activity={activity} />
-              </Suspense>
-              <Suspense fallback={<div className="lp-demo lp-demo--loading" aria-hidden="true" />}>
-                <HeroLesson onActivity={() => setActivity((n) => n + 1)} />
-              </Suspense>
+              <Optional>
+                <Suspense fallback={null}>
+                  <HeroTutor activity={activity} />
+                </Suspense>
+                <Suspense fallback={<div className="lp-demo lp-demo--loading" aria-hidden="true" />}>
+                  <HeroLesson onActivity={() => setActivity((n) => n + 1)} />
+                </Suspense>
+              </Optional>
             </div>
           </div>
         </div>

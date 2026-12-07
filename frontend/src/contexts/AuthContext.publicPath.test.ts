@@ -9,7 +9,7 @@ describe('isPublicPath', () => {
     },
   )
 
-  it.each(['/dashboard', '/exercises', '/playground', '/courses/intro/lessons/first', '/blogger', '/coursesx'])(
+  it.each(['/dashboard', '/exercises', '/playground', '/courses/intro/lessons/first', '/courses/intro/lessons', '/blogger', '/coursesx'])(
     'sends a signed-out visitor on %s to the login page',
     (path) => {
       expect(isPublicPath(path)).toBe(false)

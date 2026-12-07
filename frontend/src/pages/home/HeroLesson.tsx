@@ -62,10 +62,16 @@ export default function HeroLesson({ onActivity }: Props) {
   const current = SAMPLES[active]
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
-    if (!step) return
+    const last = SAMPLES.length - 1
+    const targets: Record<string, number> = {
+      ArrowRight: active === last ? 0 : active + 1,
+      ArrowLeft: active === 0 ? last : active - 1,
+      Home: 0,
+      End: last,
+    }
+    const next = targets[event.key]
+    if (next === undefined) return
     event.preventDefault()
-    const next = (active + step + SAMPLES.length) % SAMPLES.length
     setActive(next)
     document.getElementById(`${baseId}-tab-${next}`)?.focus()
   }
