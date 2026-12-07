@@ -11,8 +11,13 @@ export default function Footer() {
   const footerLinks = {
     Learn: [
       { name: 'Courses', href: '/courses' },
-      { name: 'Exercises', href: '/exercises' },
-      { name: 'Playground', href: '/playground' },
+      // Members only: a signed-out visitor would just land on the login page.
+      ...(user
+        ? [
+            { name: 'Exercises', href: '/exercises' },
+            { name: 'Playground', href: '/playground' },
+          ]
+        : []),
     ],
     Community: [
       { name: 'Forum', href: '/forum' },

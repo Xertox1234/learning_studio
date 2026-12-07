@@ -144,11 +144,16 @@ export default function Navbar() {
                             </Link>
                           )
                         })}
-                        <hr className="my-1 border-edge" />
-                        <div className="px-4 py-2">
-                          <p aria-hidden="true" className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Theme</p>
-                          <ThemePicker signedIn />
-                        </div>
+                        {/* The landing page has one fixed look, so a theme chosen there would show no change. */}
+                        {!onLanding && (
+                          <>
+                            <hr className="my-1 border-edge" />
+                            <div className="px-4 py-2">
+                              <p aria-hidden="true" className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Theme</p>
+                              <ThemePicker signedIn />
+                            </div>
+                          </>
+                        )}
                         <hr className="my-1 border-edge" />
                         <button
                           onClick={handleLogout}
