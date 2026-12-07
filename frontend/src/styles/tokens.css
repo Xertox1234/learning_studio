@@ -219,6 +219,7 @@ html:not([data-theme]) {
   --lp-stage-tint: rgba(150, 195, 255, 0.05);
   --lp-shelf: rgba(2, 8, 24, 0.4);
   --lp-glass-solid: rgba(9, 28, 70, 0.72);
+  --lp-glass-opaque: rgba(7, 22, 72, 0.94);
   --lp-glass-edge: rgba(200, 225, 255, 0.3);
   --lp-glass-edge-hi: rgba(170, 220, 255, 0.42);
   --lp-glass-rim: rgba(215, 238, 255, 0.5);
