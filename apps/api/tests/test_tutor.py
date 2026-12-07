@@ -501,6 +501,17 @@ class TutorTests(TestCase):
         self.lesson.save()
         self.assertEqual(self.finish().json()["points"], {"earned": 0, "possible": 0})
 
+    def test_a_question_still_waiting_when_the_lesson_is_finished_costs_points(self) -> None:
+        finished: list[Any] = []
+
+        def finish_while_waiting(*args: Any) -> SimpleNamespace:
+            finished.append(self.finish().json()["points"])
+            return model_reply()
+
+        self.complete.side_effect = finish_while_waiting
+        self.assertEqual(self.ask().status_code, status.HTTP_200_OK)
+        self.assertEqual(finished, [{"earned": 8, "possible": 10}])
+
     def test_a_failed_question_costs_no_points(self) -> None:
         self.complete.side_effect = OpenAIError("down")
         self.assertEqual(self.ask().status_code, status.HTTP_503_SERVICE_UNAVAILABLE)

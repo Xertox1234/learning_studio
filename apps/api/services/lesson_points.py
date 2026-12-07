@@ -50,8 +50,16 @@ def card_points(questions: int) -> int:
 
 
 def questions_by_card(user: User, page: LessonPage) -> dict[str, int]:
-    """How many tutor questions the learner asked on each card and got an answer to."""
-    asked = TutorExchange.objects.filter(user=user, page=page, status=TutorExchange.Status.ANSWERED)
+    """How many tutor questions the learner asked on each card, failed ones left out.
+
+    A question still waiting for its reply counts: a learner who asks and
+    then finishes the lesson before the answer arrives still gets the help.
+    """
+    asked = TutorExchange.objects.filter(
+        user=user,
+        page=page,
+        status__in=[TutorExchange.Status.ANSWERED, TutorExchange.Status.PENDING],
+    )
     rows = asked.values("card_key").annotate(asked=Count("id"))
     return {row["card_key"]: row["asked"] for row in rows}
 

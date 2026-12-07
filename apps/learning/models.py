@@ -759,9 +759,9 @@ class TutorExchange(models.Model):
     old rows.
 
     A row is written, as pending, before the model is called, so every message
-    sent counts toward the daily limit, the ones that failed included. Only
-    answered rows are help the learner got: count those, not all rows, for
-    the conversation and for scoring.
+    sent counts toward the daily limit, the ones that failed included. The
+    conversation uses answered rows only; scoring counts answered and pending
+    ones (a question in flight when the lesson is finished), never failed.
     """
 
     class Status(models.TextChoices):
