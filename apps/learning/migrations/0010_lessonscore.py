@@ -12,7 +12,7 @@ PAGE_MODEL = getattr(settings, "WAGTAIL_PAGE_MODEL", "wagtailcore.Page")
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('learning', '0008_tutorexchange'),
+        ('learning', '0009_tutorexchange_status'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
         migrations.swappable_dependency(PAGE_MODEL),
     ]

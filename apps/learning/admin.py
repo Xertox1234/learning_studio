@@ -541,8 +541,10 @@ class PuzzleHintUseAdmin(admin.ModelAdmin):
 class TutorExchangeAdmin(admin.ModelAdmin):
     """Read only: what learners asked the tutor and what it said."""
 
-    list_display = ("user", "page", "card_key", "emotion", "flagged", "cost_usd", "created_at")
-    list_filter = ("flagged", "created_at")
+    list_display = (
+        "user", "page", "card_key", "status", "emotion", "flagged", "cost_usd", "created_at"
+    )
+    list_filter = ("status", "flagged", "created_at")
     list_select_related = ("user", "page")
     search_fields = ("user__username", "question", "reply")
     date_hierarchy = "created_at"

@@ -23,6 +23,8 @@ interface Props {
   fullScreen?: boolean
   /** The learner's points for this lesson are already fixed, so tutor help costs nothing. */
   pointsSettled?: boolean
+  /** What tutor help has left each card worth, by block id, as the server last said. */
+  cardPoints?: Record<string, number>
   /** A first card before the lesson's own, e.g. its title and objectives. */
   opening?: ReactNode
   /** Shown on the completion screen, above its button, e.g. a link to the next lesson. */
@@ -104,6 +106,7 @@ export default function StepPlayer({
   pageId,
   fullScreen = false,
   pointsSettled = false,
+  cardPoints,
   opening,
   closing,
   courseTitle,
@@ -256,7 +259,9 @@ export default function StepPlayer({
         </p>
       </header>
       <div className="sp-stage" ref={stage} tabIndex={-1} role="group" aria-label="Lesson card">
-        <StepTutorProvider chat={chat}>{body}</StepTutorProvider>
+        <StepTutorProvider chat={chat} knownWorth={cardPoints}>
+          {body}
+        </StepTutorProvider>
       </div>
     </div>
   )

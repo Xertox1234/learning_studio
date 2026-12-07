@@ -6,16 +6,16 @@ block id. The browser sends only where the learner is and what they typed.
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 import json
 import logging
 import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
+from functools import lru_cache
 from typing import Any
 
 from django.conf import settings
+from django.utils.crypto import salted_hmac
 from django.utils.html import strip_tags
 from openai import OpenAI, OpenAIError
 from wagtail.rich_text import RichText
@@ -39,6 +39,10 @@ MAX_CONTEXT = 3000
 HISTORY_TURNS = 6
 # More fenced code lines than this in one reply is an answer, not a hint.
 MAX_CODE_LINES = 6
+# Seconds to wait for the model, OpenRouter's switch to the second model
+# included. Each call holds one of the web server's worker threads
+# (Dockerfile.prod: 3 workers x 2 threads) until it returns.
+TIMEOUT = 15.0
 
 REPLY_SCHEMA: dict[str, Any] = {
     "name": "tutor_reply",
@@ -102,7 +106,15 @@ BLOCK_FIELDS: dict[str, tuple[str, ...]] = {
 
 
 class TutorUnavailable(Exception):
-    """The model could not be reached or did not give a usable reply."""
+    """The model could not be reached or did not give a usable reply.
+
+    `model` and `cost_usd` say what a reply that came back unusable cost.
+    """
+
+    def __init__(self, message: str, model: str = "", cost_usd: Decimal = Decimal(0)) -> None:
+        super().__init__(message)
+        self.model = model
+        self.cost_usd = cost_usd
 
 
 class UnknownCard(Exception):
@@ -203,22 +215,33 @@ def build_messages(
 
 def learner_ref(user_id: int) -> str:
     """A stable name for the learner that says nothing about who they are."""
-    digest = hmac.new(settings.SECRET_KEY.encode(), f"tutor:{user_id}".encode(), hashlib.sha256)
+    digest = salted_hmac(
+        "apps.api.services.tutor.learner_ref", str(user_id), algorithm="sha256"
+    )
     return digest.hexdigest()[:32]
+
+
+def is_set_up() -> bool:
+    """There is a key to call OpenRouter with and a model to ask."""
+    return bool(settings.OPENROUTER_API_KEY) and any(settings.TUTOR_MODELS)
+
+
+def client() -> OpenAI:
+    """One client for the process, so its connections to OpenRouter are reused."""
+    return _client(settings.OPENROUTER_API_KEY)
+
+
+@lru_cache(maxsize=2)
+def _client(api_key: str) -> OpenAI:
+    # Keyed on the key, so a changed setting gets a client of its own.
+    return OpenAI(base_url=OPENROUTER_URL, api_key=api_key, timeout=TIMEOUT, max_retries=0)
 
 
 def complete(messages: list[dict[str, str]], user_ref: str) -> Any:
     """One call to OpenRouter. Tests replace this function."""
-    client = OpenAI(
-        base_url=OPENROUTER_URL,
-        api_key=settings.OPENROUTER_API_KEY,
-        # The call holds a web worker until it returns.
-        timeout=20.0,
-        max_retries=0,
-    )
-    models = list(settings.TUTOR_MODELS)
+    models = [model for model in settings.TUTOR_MODELS if model]
     # The SDK's types describe OpenAI's own models and message shapes.
-    create: Any = client.chat.completions.create
+    create: Any = client().chat.completions.create
     return create(
         model=models[0],
         messages=messages,
@@ -244,22 +267,29 @@ def _code_lines(text: str) -> int:
 
 
 def _cost(response: Any) -> Decimal:
+    """What OpenRouter charged. Its `usage.cost` is not part of the OpenAI format."""
     raw = getattr(getattr(response, "usage", None), "cost", None)
     try:
-        return Decimal(str(raw)).quantize(Decimal("0.000001")) if raw is not None else Decimal(0)
+        if raw is not None:
+            return Decimal(str(raw)).quantize(Decimal("0.000001"))
     except InvalidOperation:
-        return Decimal(0)
+        pass
+    logger.warning("Tutor reply came with no cost; stored as 0")
+    return Decimal(0)
 
 
 def parse_reply(response: Any) -> TutorReply:
     """Check the model's reply against what the robot can say and show."""
+    model = str(getattr(response, "model", ""))[:100]
+    cost = _cost(response)
     try:
+        # A reply cut off at max_tokens is JSON with no end, and fails here.
         data = json.loads(response.choices[0].message.content)
         say = data["say"]
     except (AttributeError, IndexError, KeyError, TypeError, ValueError) as error:
-        raise TutorUnavailable("The reply was not in the agreed shape.") from error
+        raise TutorUnavailable("The reply was not in the agreed shape.", model, cost) from error
     if not isinstance(say, str) or not say.strip():
-        raise TutorUnavailable("The reply was empty.")
+        raise TutorUnavailable("The reply was empty.", model, cost)
 
     emotion = data.get("emotion")
     gesture = data.get("gesture")
@@ -267,17 +297,17 @@ def parse_reply(response: Any) -> TutorReply:
         say=say.strip()[:MAX_SAY],
         emotion=emotion if emotion in EMOTIONS else "neutral",
         gesture=gesture if gesture in GESTURES and gesture != "none" else "",
-        model=str(getattr(response, "model", ""))[:100],
-        cost_usd=_cost(response),
+        model=model,
+        cost_usd=cost,
         flagged=_code_lines(say) > MAX_CODE_LINES,
     )
 
 
 def answer(
-    page: LessonPage, card_key: str, history: list[TutorExchange], message: str, user_id: int
+    page: LessonPage, context: str, history: list[TutorExchange], message: str, user_id: int
 ) -> TutorReply:
-    """Ask the model. Raises UnknownCard or TutorUnavailable."""
-    messages = build_messages(card_context(page, card_key), history, message)
+    """Ask the model about the card `card_context` described. Raises TutorUnavailable."""
+    messages = build_messages(context, history, message)
     try:
         response = complete(messages, learner_ref(user_id))
     except OpenAIError as error:

@@ -6,6 +6,7 @@ import json
 import logging
 from typing import Any, Optional
 
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import permissions, status
@@ -912,6 +913,9 @@ def lesson_progress(request: Request, course_slug: str, lesson_slug: str) -> Res
             "completed_at": record.completed_at.isoformat() if record else None,
             # None for a lesson finished before points existed.
             "points": lesson_points.as_json(score),
+            # What tutor help has left each quiz and puzzle card worth, so a
+            # reload still says it. Empty once the lesson is finished.
+            "card_points": lesson_points.card_worth(user, lesson),
         }
     )
 
@@ -942,16 +946,19 @@ def complete_lesson(request: Request, course_slug: str, lesson_slug: str) -> Res
 
     lesson = _live_lesson(course_slug, lesson_slug)
     user = signed_in_user(request)
-    record, created = WagtailLessonProgress.objects.get_or_create(user=user, lesson=lesson)
-    # Fixed now: tutor help on this lesson costs nothing from here on.
-    score = lesson_points.settle(user, lesson, first_finish=created)
-    # A finished lesson starts again at its first card, so the saved place goes.
-    WagtailLessonPosition.objects.filter(user=user, lesson=lesson).delete()
-    enrollment, _ = WagtailCourseEnrollment.objects.get_or_create(
-        user=user,
-        course=lesson.get_parent().specific,
-    )
-    done, total = enrollment.update_progress()
+    # All or nothing: a finished lesson without its score would make later
+    # help free and leave the learner with no points for it.
+    with transaction.atomic():
+        record, created = WagtailLessonProgress.objects.get_or_create(user=user, lesson=lesson)
+        # Fixed now: tutor help on this lesson costs nothing from here on.
+        score = lesson_points.settle(user, lesson, first_finish=created)
+        # A finished lesson starts again at its first card, so the saved place goes.
+        WagtailLessonPosition.objects.filter(user=user, lesson=lesson).delete()
+        enrollment, _ = WagtailCourseEnrollment.objects.get_or_create(
+            user=user,
+            course=lesson.get_parent().specific,
+        )
+        done, total = enrollment.update_progress()
     return Response(
         {
             "completed": True,

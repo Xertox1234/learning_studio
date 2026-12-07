@@ -50,8 +50,10 @@ def card_points(questions: int) -> int:
 
 
 def questions_by_card(user: User, page: LessonPage) -> dict[str, int]:
-    """How many tutor questions the learner asked on each card."""
-    asked = TutorExchange.objects.filter(user=user, page=page)
+    """How many tutor questions the learner asked on each card and got an answer to."""
+    asked = TutorExchange.objects.filter(
+        user=user, page=page, status=TutorExchange.Status.ANSWERED
+    )
     rows = asked.values("card_key").annotate(asked=Count("id"))
     return {row["card_key"]: row["asked"] for row in rows}
 
@@ -88,6 +90,17 @@ def settle(user: User, page: LessonPage, first_finish: bool = True) -> LessonSco
         },
     )
     return score
+
+
+def card_worth(user: User, page: LessonPage) -> dict[str, int]:
+    """What each quiz or puzzle card the learner asked about is worth now.
+
+    Empty once the lesson is settled: from then on help costs nothing.
+    """
+    if is_settled(user, page):
+        return {}
+    asked = questions_by_card(user, page)
+    return {key: card_points(asked[key]) for key in scoring_keys(page) if asked.get(key)}
 
 
 def as_json(score: LessonScore | None) -> dict[str, int] | None:
