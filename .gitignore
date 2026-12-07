@@ -57,3 +57,6 @@ playwright/.cache/
 
 # TLS certificate and key for the production nginx (docker-compose.prod.yml)
 ssl/
+
+# Impeccable critique reports (one file per run, kept locally)
+.impeccable/critique/
