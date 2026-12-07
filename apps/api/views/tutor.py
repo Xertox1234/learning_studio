@@ -6,6 +6,7 @@ from datetime import timedelta
 from typing import cast
 
 from django.conf import settings
+from django.db import transaction
 from django.http import Http404
 from django.utils import timezone
 from django_ratelimit.decorators import ratelimit
@@ -21,7 +22,7 @@ from apps.blog.models import LessonPage
 from apps.learning.models import TutorExchange
 from apps.users.models import User
 
-# Earlier questions on the same lesson are shown to the model for this long.
+# Earlier questions on the same card are shown to the model for this long.
 HISTORY_WINDOW = timedelta(hours=12)
 
 
@@ -32,8 +33,51 @@ class TutorQuestionSerializer(serializers.Serializer):
 
 
 def _sent_today(user: User) -> int:
+    """Every message sent today, answered or not: each one was a call to the model."""
     midnight = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
     return TutorExchange.objects.filter(user=user, created_at__gte=midnight).count()
+
+
+def _reserve(
+    user: User, page: LessonPage, card_key: str, message: str
+) -> tuple[TutorExchange, int] | None:
+    """Count the message against today's limit, or return None when none are left.
+
+    The learner's row is locked while counting, so two requests at once cannot
+    both take the last message. The lock ends here, before the model is called.
+    Returns the pending row and the messages left after this one.
+    """
+    limit = settings.TUTOR_DAILY_LIMIT
+    with transaction.atomic():
+        User.objects.select_for_update().filter(pk=user.pk).first()
+        sent = _sent_today(user)
+        if sent >= limit:
+            return None
+        exchange = TutorExchange.objects.create(
+            user=user,
+            page=page,
+            card_key=card_key,
+            question=message,
+            status=TutorExchange.Status.PENDING,
+        )
+    return exchange, limit - sent - 1
+
+
+def _history(user: User, page: LessonPage, card_key: str) -> list[TutorExchange]:
+    """The learner's last answered turns on this card, oldest first.
+
+    Replies flagged for holding too much code are left out, so the model is
+    not shown them as an example of how it answers.
+    """
+    recent = TutorExchange.objects.filter(
+        user=user,
+        page=page,
+        card_key=card_key,
+        status=TutorExchange.Status.ANSWERED,
+        flagged=False,
+        created_at__gte=timezone.now() - HISTORY_WINDOW,
+    )[: tutor.HISTORY_TURNS]
+    return list(reversed(recent))
 
 
 @api_view(["POST"])
@@ -44,59 +88,73 @@ def ask_tutor(request: Request) -> Response:
     body.is_valid(raise_exception=True)
     data = body.validated_data
     user = cast(User, request.user)  # IsAuthenticated: never anonymous
+    card_key: str = data["card_key"]
 
     page = Page.objects.live().public().filter(pk=data["page_id"]).specific().first()
     if not isinstance(page, LessonPage):
         raise Http404
 
-    if not settings.OPENROUTER_API_KEY:
+    if not tutor.is_set_up():
         return Response(
             {"error": "The tutor is not set up on this site yet."},
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
 
-    limit = settings.TUTOR_DAILY_LIMIT
-    sent = _sent_today(user)
-    if sent >= limit:
-        return Response(
-            {"error": "You have used all of today's tutor messages. They come back tomorrow."},
-            status=status.HTTP_429_TOO_MANY_REQUESTS,
-        )
-
-    recent = TutorExchange.objects.filter(
-        user=user, page=page, created_at__gte=timezone.now() - HISTORY_WINDOW
-    )[: tutor.HISTORY_TURNS]
-    history = list(reversed(recent))
-
     try:
-        reply = tutor.answer(page, data["card_key"], history, data["message"], user.pk)
+        context = tutor.card_context(page, card_key)
     except tutor.UnknownCard:
         raise serializers.ValidationError(
             {"card_key": "This is not a card of the lesson."}
         ) from None
-    except tutor.TutorUnavailable:
+
+    history = _history(user, page, card_key)
+    reserved = _reserve(user, page, card_key, data["message"])
+    if reserved is None:
         return Response(
-            {"error": "The tutor can't answer right now. Try again in a moment."},
+            {
+                "error": "You have used all of today's tutor messages. They come back tomorrow.",
+                "remaining": 0,
+            },
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+    exchange, remaining = reserved
+
+    try:
+        reply = tutor.answer(page, context, history, data["message"], user.pk)
+    except tutor.TutorUnavailable as error:
+        exchange.status = TutorExchange.Status.FAILED
+        exchange.model = error.model
+        exchange.cost_usd = error.cost_usd
+        exchange.save(update_fields=["status", "model", "cost_usd"])
+        # The message was spent, so the learner is told how many are left.
+        return Response(
+            {
+                "error": "The tutor can't answer right now. Try again in a moment.",
+                "remaining": remaining,
+            },
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
+    except Exception:
+        # A bug, not the model: the row must not wait for ever.
+        exchange.status = TutorExchange.Status.FAILED
+        exchange.save(update_fields=["status"])
+        raise
 
-    TutorExchange.objects.create(
-        user=user,
-        page=page,
-        card_key=data["card_key"],
-        question=data["message"],
-        reply=reply.say,
-        emotion=reply.emotion,
-        gesture=reply.gesture,
-        model=reply.model,
-        cost_usd=reply.cost_usd,
-        flagged=reply.flagged,
+    exchange.status = TutorExchange.Status.ANSWERED
+    exchange.reply = reply.say
+    exchange.emotion = reply.emotion
+    exchange.gesture = reply.gesture
+    exchange.model = reply.model
+    exchange.cost_usd = reply.cost_usd
+    exchange.flagged = reply.flagged
+    exchange.save(
+        update_fields=["status", "reply", "emotion", "gesture", "model", "cost_usd", "flagged"]
     )
     return Response(
         {
             "say": reply.say,
             "emotion": reply.emotion,
             "gesture": reply.gesture,
-            "remaining": max(limit - sent - 1, 0),
+            "remaining": remaining,
         }
     )

@@ -15,6 +15,7 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 from openai import OpenAIError
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -185,18 +186,93 @@ class TutorTests(TestCase):
         self.assertEqual(len(reference), 32)
         self.assertEqual(reference, tutor.learner_ref(self.learner.pk))
         self.assertNotIn("learner", reference)
+        # Derived from SECRET_KEY under a salt of its own, like Django's other signatures.
+        expected = salted_hmac(
+            "apps.api.services.tutor.learner_ref", str(self.learner.pk), algorithm="sha256"
+        ).hexdigest()[:32]
+        self.assertEqual(reference, expected)
 
-    def test_earlier_questions_on_the_lesson_are_sent_as_history(self) -> None:
+    @override_settings(OPENROUTER_API_KEY="k1")
+    def test_one_client_serves_every_request_until_the_key_changes(self) -> None:
+        first = tutor.client()
+        self.assertIs(tutor.client(), first)
+        self.assertEqual(first.api_key, "k1")
+        self.assertEqual(first.timeout, tutor.TIMEOUT)
+        self.assertLessEqual(tutor.TIMEOUT, 15)
+        self.assertEqual(first.max_retries, 0)
+        with self.settings(OPENROUTER_API_KEY="k2"):
+            self.assertEqual(tutor.client().api_key, "k2")
+
+    def test_earlier_questions_on_the_card_are_sent_as_history(self) -> None:
         self.ask(message="First question")
         self.ask(message="Second question")
         contents = [m["content"] for m in self.sent_messages()]
         self.assertIn("First question", contents)
         self.assertEqual(contents[-1], "Second question")
 
+    def test_questions_on_another_card_are_not_sent(self) -> None:
+        self.ask(card_key="h1", message="About the heading")
+        self.ask(card_key="q1", message="About the quiz")
+        self.assertNotIn("About the heading", json.dumps(self.sent_messages()))
+
+    @override_settings(TUTOR_DAILY_LIMIT=100)
+    def test_failed_and_flagged_exchanges_are_not_sent(self) -> None:
+        for question, fields in (
+            ("Failed one", {"status": TutorExchange.Status.FAILED, "reply": ""}),
+            ("Waiting one", {"status": TutorExchange.Status.PENDING, "reply": ""}),
+            (
+                "Flagged one",
+                {
+                    "reply": "```lots of code```",
+                    "flagged": True,
+                    "status": TutorExchange.Status.ANSWERED,
+                },
+            ),
+        ):
+            TutorExchange.objects.create(
+                user=self.learner,
+                page=self.lesson,
+                card_key="q1",
+                question=question,
+                emotion="neutral",
+                **fields,
+            )
+        self.ask()
+        sent = json.dumps(self.sent_messages())
+        for question in ("Failed one", "Waiting one", "Flagged one"):
+            self.assertNotIn(question, sent)
+
+    def test_history_older_than_twelve_hours_is_not_sent(self) -> None:
+        self.ask(message="Morning question")
+        TutorExchange.objects.update(created_at=timezone.now() - timedelta(hours=12, minutes=1))
+        self.ask(message="Evening question")
+        self.assertNotIn("Morning question", json.dumps(self.sent_messages()))
+
+    @override_settings(TUTOR_DAILY_LIMIT=100)
+    def test_history_keeps_the_last_six_turns(self) -> None:
+        for n in range(8):
+            TutorExchange.objects.create(
+                user=self.learner,
+                page=self.lesson,
+                card_key="q1",
+                question=f"Question {n}",
+                reply="r",
+                emotion="neutral",
+                status=TutorExchange.Status.ANSWERED,
+            )
+        self.ask(message="Now")
+        learner_lines = [m["content"] for m in self.sent_messages()[3::2]]
+        self.assertEqual(learner_lines, [f"Question {n}" for n in range(2, 8)] + ["Now"])
+
     def test_another_learners_questions_are_not_sent(self) -> None:
         other = User.objects.create_user(username="other", email="o@example.com", password="x")
         TutorExchange.objects.create(
-            user=other, page=self.lesson, question="Private", reply="r", emotion="neutral"
+            user=other,
+            page=self.lesson,
+            question="Private",
+            reply="r",
+            emotion="neutral",
+            status=TutorExchange.Status.ANSWERED,
         )
         self.ask()
         self.assertNotIn("Private", json.dumps(self.sent_messages()))
@@ -213,12 +289,69 @@ class TutorTests(TestCase):
         self.assertEqual(len(body["say"]), tutor.MAX_SAY)
         self.assertTrue(TutorExchange.objects.get().flagged)
 
-    def test_reply_that_is_not_json_is_a_503_and_is_not_stored(self) -> None:
+    def test_reply_that_is_not_json_is_a_503_kept_as_failed_with_its_cost(self) -> None:
         self.complete.return_value = SimpleNamespace(
-            choices=[SimpleNamespace(message=SimpleNamespace(content="plain words"))]
+            choices=[SimpleNamespace(message=SimpleNamespace(content="plain words"))],
+            model="anthropic/claude-haiku-5.5",
+            usage=SimpleNamespace(cost=0.0002),
         )
         self.assertEqual(self.ask().status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
-        self.assertFalse(TutorExchange.objects.exists())
+        row = TutorExchange.objects.get()
+        self.assertEqual(row.status, TutorExchange.Status.FAILED)
+        self.assertEqual((row.question, row.reply), ("Help me", ""))
+        self.assertEqual(row.cost_usd, Decimal("0.000200"))
+
+    def test_reply_cut_off_at_max_tokens_is_a_503(self) -> None:
+        self.complete.return_value = SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content='{"say": "Try the'))],
+            model="m",
+            usage=SimpleNamespace(cost=0.0001),
+        )
+        self.assertEqual(self.ask().status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertEqual(TutorExchange.objects.get().status, TutorExchange.Status.FAILED)
+
+    def test_failed_attempts_count_toward_the_daily_limit_and_say_so(self) -> None:
+        self.complete.side_effect = OpenAIError("down")
+        left = [self.ask().json()["remaining"] for _ in range(3)]
+        self.assertEqual(left, [2, 1, 0])
+        self.complete.side_effect = None
+        response = self.ask()
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        self.assertEqual(response.json()["remaining"], 0)
+        self.assertEqual(self.complete.call_count, 3)
+
+    def test_an_unexpected_error_does_not_leave_the_question_waiting(self) -> None:
+        self.complete.side_effect = RuntimeError("bug")
+        with self.assertRaises(RuntimeError):
+            self.ask()
+        self.assertEqual(TutorExchange.objects.get().status, TutorExchange.Status.FAILED)
+
+    def test_a_new_row_waits_for_the_model_until_told_otherwise(self) -> None:
+        row = TutorExchange.objects.create(user=self.learner, page=self.lesson, question="q")
+        self.assertEqual(row.status, TutorExchange.Status.PENDING)
+
+    def test_the_message_is_counted_before_the_model_is_called(self) -> None:
+        # Two requests at once each see the other's row, so neither can pass the limit.
+        def while_waiting(*args: Any) -> SimpleNamespace:
+            row = TutorExchange.objects.get()
+            self.assertEqual(row.status, TutorExchange.Status.PENDING)
+            return model_reply()
+
+        self.complete.side_effect = while_waiting
+        self.assertEqual(self.ask().status_code, status.HTTP_200_OK)
+        self.assertEqual(TutorExchange.objects.get().status, TutorExchange.Status.ANSWERED)
+
+    def test_a_question_still_waiting_counts_toward_the_limit(self) -> None:
+        for _ in range(3):
+            TutorExchange.objects.create(
+                user=self.learner,
+                page=self.lesson,
+                question="q",
+                emotion="neutral",
+                status=TutorExchange.Status.PENDING,
+            )
+        self.assertEqual(self.ask().status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        self.complete.assert_not_called()
 
     def test_provider_failure_is_a_503(self) -> None:
         self.complete.side_effect = OpenAIError("down")
@@ -230,6 +363,33 @@ class TutorTests(TestCase):
     def test_no_key_is_a_503_without_a_call(self) -> None:
         self.assertEqual(self.ask().status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
         self.complete.assert_not_called()
+        self.assertFalse(TutorExchange.objects.exists())
+
+    @override_settings(TUTOR_MODELS=[])
+    def test_no_models_is_a_503_without_a_call(self) -> None:
+        self.assertEqual(self.ask().status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        self.complete.assert_not_called()
+        self.assertFalse(TutorExchange.objects.exists())
+
+    @override_settings(TUTOR_DAILY_LIMIT=100)
+    def test_more_than_twelve_questions_a_minute_is_a_429(self) -> None:
+        # One fixed moment, so the requests cannot straddle two rate-limit windows.
+        frozen = patch("django_ratelimit.core.time.time", return_value=1_800_000_000.0)
+        frozen.start()
+        self.addCleanup(frozen.stop)
+        for _ in range(12):
+            self.assertEqual(self.ask().status_code, status.HTTP_200_OK)
+        self.assertEqual(self.ask().status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        self.assertEqual(self.complete.call_count, 12)
+
+    def test_reply_without_a_cost_is_logged(self) -> None:
+        self.complete.return_value = SimpleNamespace(
+            choices=model_reply().choices, model="m", usage=SimpleNamespace()
+        )
+        with self.assertLogs("apps.api.services.tutor", level="WARNING") as logs:
+            self.assertEqual(self.ask().status_code, status.HTTP_200_OK)
+        self.assertIn("no cost", "\n".join(logs.output))
+        self.assertEqual(TutorExchange.objects.get().cost_usd, Decimal(0))
 
     def test_daily_limit(self) -> None:
         for _ in range(3):
@@ -247,6 +407,7 @@ class TutorTests(TestCase):
     def test_unknown_card_is_a_400(self) -> None:
         self.assertEqual(self.ask(card_key="nope").status_code, status.HTTP_400_BAD_REQUEST)
         self.complete.assert_not_called()
+        self.assertFalse(TutorExchange.objects.exists())
 
     def test_message_is_required_and_bounded(self) -> None:
         self.assertEqual(self.ask(message="").status_code, status.HTTP_400_BAD_REQUEST)

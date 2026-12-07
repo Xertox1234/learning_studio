@@ -23,6 +23,7 @@ import {
 import { askTutor, type TutorTarget } from './askTutor'
 import type { StepStatus } from './StepFooter'
 import TutorChat, { type ChatEntry, type TutorChatState } from './TutorChat'
+import { remainingNote } from './tutorNotes'
 
 // The tutor robot in the footer's left corner. Every card draws its own
 // footer, so the robot lives in one DOM node that the player owns and each
@@ -120,10 +121,14 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
     void askTutor({ pageId, cardKey }, text).then((answer) => {
       busy.current = false
       setPending(false)
-      if (!latest.current.open) setUnheard(answer.ok ? `Tutor: ${answer.say}` : answer.error)
+      if (answer.remaining !== null) setRemaining(answer.remaining)
+      if (!latest.current.open) {
+        // The panel's own note is not on the page to be heard, so the count goes with the words.
+        const words = answer.ok ? `Tutor: ${answer.say}` : answer.error
+        setUnheard([words, remainingNote(answer.remaining)].filter(Boolean).join(' '))
+      }
       if (answer.ok) {
         say('tutor', answer.say)
-        setRemaining(answer.remaining)
         show(answer.expression, answer.gesture)
       } else {
         setFailure({ text: answer.error, cardKey })

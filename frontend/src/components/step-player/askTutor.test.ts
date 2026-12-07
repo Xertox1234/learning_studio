@@ -31,7 +31,16 @@ describe('askTutor', () => {
 
   it("passes on the server's own words for a refusal", async () => {
     request.mockResolvedValue(answer(429, { error: "You have used all of today's tutor messages." }))
-    expect(await askTutor(target, 'Help')).toEqual({ ok: false, error: "You have used all of today's tutor messages." })
+    expect(await askTutor(target, 'Help')).toEqual({
+      ok: false,
+      error: "You have used all of today's tutor messages.",
+      remaining: null,
+    })
+  })
+
+  it('says how many messages are left after a failure that used one up', async () => {
+    request.mockResolvedValue(answer(503, { error: "The tutor can't answer right now.", remaining: 4 }))
+    expect(await askTutor(target, 'Help')).toEqual({ ok: false, error: "The tutor can't answer right now.", remaining: 4 })
   })
 
   it('words a rate limit, a lost login and a broken reply itself', async () => {

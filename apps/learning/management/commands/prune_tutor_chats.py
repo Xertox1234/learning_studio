@@ -12,6 +12,8 @@ from apps.learning.models import TutorExchange
 
 
 class Command(BaseCommand):
+    # Nothing in the app runs this: schedule it daily on the server (cron or
+    # the host's scheduler), as CLAUDE.md says under "What the code will not tell you".
     help = "Delete tutor chat rows older than --days (default 90). Run it daily."
 
     def add_arguments(self, parser: CommandParser) -> None:

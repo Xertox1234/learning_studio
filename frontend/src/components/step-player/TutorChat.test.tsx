@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { askTutor, type TutorAnswer } from './askTutor'
@@ -101,7 +101,7 @@ describe('the tutor chat above the robot', () => {
   })
 
   it('shows a failure and hands the question back', async () => {
-    ask.mockResolvedValue({ ok: false, error: 'The tutor is resting.' })
+    ask.mockResolvedValue({ ok: false, error: 'The tutor is resting.', remaining: null })
     render(lesson())
     const user = await openChat()
     await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
@@ -177,7 +177,7 @@ describe('the tutor chat above the robot', () => {
   })
 
   it('drops an error when the learner moves to another card', async () => {
-    ask.mockResolvedValue({ ok: false, error: 'The tutor is resting.' })
+    ask.mockResolvedValue({ ok: false, error: 'The tutor is resting.', remaining: null })
     const { rerender } = render(lesson('card-1', 'a'))
     const user = await openChat()
     await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
@@ -186,11 +186,72 @@ describe('the tutor chat above the robot', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('says when few messages are left', async () => {
+  it('says when few messages are left, in a status that was already there to be heard', async () => {
     ask.mockResolvedValue(reply({ remaining: 1 }))
     render(lesson())
     const user = await openChat()
+    // A live region added together with its words is often not read out.
+    const note = document.querySelector('.sp-chat-remaining')
+    expect(note?.getAttribute('role')).toBe('status')
+    expect(note?.textContent).toBe('')
     await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
-    expect(await screen.findByText('1 tutor message left today')).toBeTruthy()
+    expect(await screen.findByText('1 tutor message left today')).toBe(note)
+  })
+
+  it('counts down the messages left after a failure too', async () => {
+    ask.mockResolvedValue({ ok: false, error: 'The tutor is resting.', remaining: 2 })
+    render(lesson())
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
+    expect(await screen.findByText('2 tutor messages left today')).toBeTruthy()
+  })
+
+  it('says how few messages are left with a reply that arrives while the panel is closed', async () => {
+    let finish: (answer: TutorAnswer) => void = () => {}
+    ask.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    render(lesson())
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
+    await user.keyboard('{Escape}')
+    finish(reply({ say: 'Try the loop.', remaining: 2 }))
+    await waitFor(() =>
+      expect(document.querySelector('.sp-tutor-heard')?.textContent).toBe(
+        'Tutor: Try the loop. 2 tutor messages left today',
+      ),
+    )
+  })
+
+  it('sends a question once when it is submitted twice before the page redraws', async () => {
+    ask.mockReturnValue(new Promise(() => {}))
+    render(lesson())
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Help')
+    const form = screen.getByLabelText('Your question').closest('form')!
+    act(() => {
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(ask).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves Escape to a code editor or another dialog that has focus', async () => {
+    render(
+      <>
+        {lesson()}
+        <div className="cm-editor">
+          <textarea aria-label="Code" />
+        </div>
+        <div role="dialog" aria-label="Hint">
+          <button type="button">Got it</button>
+        </div>
+      </>,
+    )
+    const user = await openChat()
+    for (const name of ['Code', 'Got it']) {
+      const element = name === 'Code' ? screen.getByLabelText('Code') : screen.getByRole('button', { name })
+      element.focus()
+      await user.keyboard('{Escape}')
+      expect(screen.getByRole('dialog', { name: 'Tutor chat' })).toBeTruthy()
+    }
   })
 })

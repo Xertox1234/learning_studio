@@ -61,6 +61,7 @@ A fresh database has no users. Create one with `manage.py createsuperuser`; the 
 - **Pinned tool choices.** Tailwind 4 runs through `@tailwindcss/vite`, so there is no PostCSS config to add. ESLint uses the flat config in `frontend/eslint.config.js`. TypeScript stays on 6 until typescript-eslint supports 7.
 - **Code execution needs Docker and has no fallback.** Do not add a non-Docker path.
 - **User-supplied HTML.** Render it through `sanitizeHTML`, `sanitizeStrict` or `sanitizeRich` from `frontend/src/utils/sanitize.js`; never pass unsanitised content to `dangerouslySetInnerHTML`. The copied forum code uses its own `createSafeMarkup` from `frontend/src/forum/utils/sanitize.ts`; leave that as upstream has it.
+- **Scheduled jobs.** Nothing in the app schedules work, so the server must run these from cron or its host's scheduler: `manage.py prune_tutor_chats` once a day (it deletes tutor chat rows older than 90 days; without it, learners' questions are kept for ever).
 - **Python is type-hinted.** New functions and methods carry annotations; `mypy.ini` holds the configuration.
 
 ## Forum (`wagtail_forum`, shared with `plant_id_community`)
