@@ -54,7 +54,7 @@ class SignupConsentTests(TestCase):
         response = client.post(URL, {**BODY, "accepted_terms": True}, format="json")
         self.assertEqual(response.status_code, 200, response.data)
 
-    def test_the_old_allauth_sign_up_page_creates_no_account(self) -> None:
+    def allauth_sign_up(self, **extra: str) -> int:
         response = self.client.post(
             "/accounts/signup/",
             {
@@ -62,11 +62,26 @@ class SignupConsentTests(TestCase):
                 "username": "sidedoor",
                 "password1": "Str0ng-pass-123!",
                 "password2": "Str0ng-pass-123!",
+                **extra,
             },
         )
+        return int(response.status_code)
+
+    def test_the_allauth_sign_up_page_refuses_without_the_box(self) -> None:
+        self.assertEqual(self.allauth_sign_up(), 200)  # the form again, with its error
         self.assertFalse(User.objects.filter(username="sidedoor").exists())
-        self.assertNotEqual(response.status_code, 500)
-        self.assertEqual(self.client.get("/accounts/signup/").status_code, 200)
+
+    def test_the_allauth_sign_up_page_records_consent(self) -> None:
+        self.assertEqual(self.allauth_sign_up(accepted_terms="on"), 302)
+        user = User.objects.get(username="sidedoor")
+        self.assertEqual(user.policy_version_accepted, LEGAL_POLICY_VERSION)
+        self.assertIsNotNone(user.policy_accepted_at)
+
+    def test_the_allauth_sign_up_page_shows_the_box_and_links(self) -> None:
+        page = self.client.get("/accounts/signup/").content.decode()
+        self.assertIn('name="accepted_terms"', page)
+        self.assertIn('href="/terms/"', page)
+        self.assertIn('href="/privacy/"', page)
 
     def test_an_account_from_before_the_consent_step_has_no_version(self) -> None:
         user = User.objects.create_user(username="old", email="old@example.com", password="x")

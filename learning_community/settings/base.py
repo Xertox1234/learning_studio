@@ -261,9 +261,10 @@ AUTHENTICATION_BACKENDS = [
 
 # Updated Allauth settings (new format)
 ACCOUNT_LOGIN_METHODS = {"email", "username"}
-# Sign-up goes through /api/v1/auth/register/ only, which requires consent to
-# the terms and privacy policy; allauth's own sign-up is closed.
-ACCOUNT_ADAPTER = "apps.users.adapters.ClosedSignupAccountAdapter"
+# Every sign-up needs consent to the terms and privacy policy. The API register
+# view checks it itself; allauth's sign-up page gets the box from this form;
+# social sign-up has no place to ask, so it is closed.
+ACCOUNT_SIGNUP_FORM_CLASS = "apps.users.forms.ConsentSignupForm"
 SOCIALACCOUNT_ADAPTER = "apps.users.adapters.ClosedSignupSocialAccountAdapter"
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = config("ACCOUNT_EMAIL_VERIFICATION", default="mandatory")
