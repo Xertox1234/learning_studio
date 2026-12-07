@@ -194,7 +194,7 @@ html:not([data-theme]) {
   --lp-glass: rgba(86, 140, 255, 0.07);
   --lp-glass-hi: rgba(140, 190, 255, 0.16);
   --lp-glass-tint: rgba(7, 22, 72, 0.22);
-  --lp-btn-quiet: rgba(52, 116, 255, 0.24);
+  --lp-btn-quiet: rgba(84, 144, 255, 0.3);
   --lp-bubble: rgba(150, 200, 255, 0.4);
   --lp-meter-from: #2f7bff;
   --lp-pool-cyan: rgba(56, 204, 255, 0.5);

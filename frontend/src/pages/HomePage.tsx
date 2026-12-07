@@ -201,7 +201,7 @@ export default function HomePage() {
       <section className="lp-hero" aria-labelledby="lp-title" data-shot="flute">
         <div className="lp-hero__cloth" aria-hidden="true" />
         <div className="lp-wrap">
-          <div className="lp-stage lp-glass lp-hero__grid">
+          <div className="lp-stage lp-hero__grid">
             <div>
               <h1 id="lp-title">Learn to code by writing real code.</h1>
               <p className="lp-hero__sub">
