@@ -627,20 +627,25 @@ def build_jacket(torso: bpy.types.Object) -> None:
     under(
         lathe("OrbHoodRoll", roll, None, 40, scale=(1.0, 1.22, 1.0), matrix=place, smooth=2), torso
     ).data.materials.append(main)
-    # The parka's hood is a big pouch that hangs half-way down his back.
+    # The parka's hood has to look as if it fits over his head, so it is a sack nearly as wide
+    # as the head that hangs down his back almost to the floor.
     bag = (
-        ball("OrbHoodBag", 0.100, None, (0, 0.112, top - 0.105), scale=(1.40, 0.72, 1.24))
+        ball(
+            "OrbHoodBag", 0.250, None, (0, 0.150, top - 0.215), scale=(1.0, 0.44, 0.72), segments=48
+        )
         if parka
         else ball("OrbHoodBag", 0.058, None, (0, 0.090, top - 0.026), scale=(1.35, 0.62, 1.0))
     )
     under(bag, torso).data.materials.append(main)
     if parka:  # the hood's rim, with fur along its outer edge only
-        major, scale = 0.112, (1.0, 1.46, 1.0)
-        place = Matrix.Translation((0, 0.052, top + 0.012)) @ Matrix.Rotation(
-            math.radians(-9), 4, "X"
+        # The rim is the hood's opening, head-sized: it lies across his shoulders and upper
+        # back, and the sack hangs below it.
+        major, scale = 0.225, (1.0, 0.66, 1.0)
+        place = Matrix.Translation((0, 0.125, top - 0.030)) @ Matrix.Rotation(
+            math.radians(-18), 4, "X"
         )
         ruff = lathe(
-            "OrbHoodFur", arc((major, 0.0), 0.026, 0, 360, 10), None, 48, scale, place, smooth=2
+            "OrbHoodFur", arc((major, 0.0), 0.030, 0, 360, 10), None, 64, scale, place, smooth=2
         )
         # Only the outward-facing half of the rim grows fur; the inside stays cloth.
         back = (place @ Matrix.Diagonal((*scale, 1.0))).inverted()
@@ -648,8 +653,7 @@ def build_jacket(torso: bpy.types.Object) -> None:
         for vert in ruff.data.vertices:
             local = back @ vert.co
             reach = math.hypot(local.x, local.y)
-            # A narrow band on the outer edge, open at the front where the hood parts.
-            if reach > major + 0.015 and local.y > -0.62 * reach:
+            if reach > major + 0.012:
                 outside.add([vert.index], 1.0, "REPLACE")
         under(ruff, torso).data.materials.append(main)
         ruff.data.materials.append(cloth("OrbFur", (0.300, 0.190, 0.100), 300.0))
@@ -658,8 +662,8 @@ def build_jacket(torso: bpy.types.Object) -> None:
         fur = system.settings
         fur.material = 2
         fur.type = "HAIR"
-        fur.count = int(7000 * P["detail"])
-        fur.hair_length = 0.040
+        fur.count = int(16000 * P["detail"])
+        fur.hair_length = 0.046
         fur.length_random = 0.5
         fur.child_type = "INTERPOLATED"
         fur.rendered_child_count = 10
