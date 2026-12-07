@@ -36,7 +36,11 @@ const show = async ({ completed = false } = {}) => {
   await screen.findByRole('heading', { name: 'Loops' })
 }
 
-const finish = () => fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+// Past the opening card, then past the lesson's one reading card.
+const finish = () => {
+  fireEvent.click(screen.getByRole('button', { name: /start/i }))
+  fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+}
 
 describe('WagtailLessonPage', () => {
   afterEach(() => {
