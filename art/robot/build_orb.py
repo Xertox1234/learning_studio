@@ -51,7 +51,7 @@ P: dict[str, Any] = {
     "detail": 1.0,  # 1 for renders; lower for the web export
     "jacket": None,  # a name from JACKETS to dress him in a hoodie; None leaves him bare
     "hood": "down",  # "up" puts the parka's hood over his head
-    "scarf": False,  # True wraps a red scarf with white fur ends round his neck
+    "scarf": False,  # True wraps a red scarf round his neck
     "fist": False,  # True folds the fingers over the palm
     "torso_depth": 0.97,  # front-to-back thickness of the torso, as a fraction of its width
     "boot_scale": 1.0,  # width and length of the boots
@@ -669,46 +669,46 @@ def grow_fur(
         fur.radius_scale = radius
 
 
-def white_fur() -> tuple[bpy.types.Material, bpy.types.Material]:
-    """White fur for the scarf: (undercoat, guard hairs). Only the root and the odd tip are off-white."""
-    under_coat = _fur_shader(
-        "OrbFurWhite", [(0.0, (0.700, 0.640, 0.560)), (0.35, (0.985, 0.975, 0.955))]
-    )[0]
-    guard = _fur_shader(
-        "OrbFurWhiteGuard",
-        [(0.0, (0.900, 0.870, 0.820)), (0.70, (0.970, 0.955, 0.925)), (1.0, (0.600, 0.520, 0.430))],
-    )[0]
-    return under_coat, guard
-
-
 def build_scarf(torso: bpy.types.Object) -> None:
-    """A red scarf wound once round the neck, two tails down the front, white fur on their ends."""
+    """A chunky red scarf: wound round the neck under the head, one wide tail down the front, fringed."""
     red = cloth("OrbScarf", JACKETS["parka"][0], weave=900.0)
-    fur, guard = white_fur()
-    z = P["torso_top"] - 0.006
-    wrap = lathe(
-        "OrbScarfWrap",
-        arc((0.066, 0.0), 0.029, 0, 360, 12),
-        None,
-        48,
-        scale=(1.0, 1.0, 0.92),
-        matrix=Matrix.Translation((0, 0, z)) @ Matrix.Rotation(math.radians(7), 4, "X"),
-        smooth=2,
-    )
-    under(wrap, torso).data.materials.append(red)
-    knot = Vector((0.028, -0.080, z - 0.012))
-    under(
-        ball("OrbScarfKnot", 0.026, None, knot, scale=(1.0, 0.75, 0.9)), torso
-    ).data.materials.append(red)
-    # The tails hang from the knot: a long one and a short one, each a flat strip.
-    for i, (end, radius) in enumerate(
-        [(Vector((0.050, -0.112, z - 0.150)), 0.030), (Vector((-0.006, -0.116, z - 0.100)), 0.028)]
+    z = P["torso_top"] - 0.008
+    # Two overlapping turns, tilted against each other, so it reads as wound cloth and not a ring.
+    for i, (major, minor, lift, tilt_x, tilt_y) in enumerate(
+        [(0.078, 0.036, 0.0, 6.0, -5.0), (0.074, 0.031, 0.012, -4.0, 7.0)]
     ):
-        tail = limb(f"OrbScarfTail{i}", knot, end, (0.026, radius), None, scale=(0.38, 1.0, 1.0))
+        turn = lathe(
+            f"OrbScarfWrap{i}",
+            arc((major, 0.0), minor, 0, 360, 12),
+            None,
+            48,
+            scale=(1.0, 1.0, 0.85),
+            matrix=Matrix.Translation((0, 0, z + lift))
+            @ Matrix.Rotation(math.radians(tilt_x), 4, "X")
+            @ Matrix.Rotation(math.radians(tilt_y), 4, "Y"),
+            smooth=2,
+        )
+        under(turn, torso).data.materials.append(red)
+    # The tails come out from under the wrap, off-centre: a short one behind a long one.
+    top = Vector((0.040, -0.098, z - 0.004))
+    tails = [
+        (Vector((0.020, -0.004, 0.0)), Vector((0.070, -0.112, z - 0.105)), 0.030),
+        (Vector((0.0, 0.0, 0.0)), Vector((0.036, -0.122, z - 0.165)), 0.034),
+    ]
+    for i, (shift, end, radius) in enumerate(tails):
+        # Flatten the tube front to back, whichever of its own axes that turns out to be.
+        axes = align_z(top + shift, end).to_3x3()
+        thin = 0 if abs((axes @ Vector((1, 0, 0))).y) > abs((axes @ Vector((0, 1, 0))).y) else 1
+        flat = (0.26, 1.0, 1.0) if thin == 0 else (1.0, 0.26, 1.0)
+        tail = limb(f"OrbScarfTail{i}", top + shift, end, (0.030, radius), None, scale=flat)
         under(tail, torso).data.materials.append(red)
-        tuft = ball(f"OrbScarfFur{i}", radius * 1.02, None, end, scale=(1.15, 0.60, 0.62))
-        under(tuft, torso).data.materials.append(red)
-        grow_fur(tuft, Matrix.Identity(4), lambda v: True, fur, 5200, 0.015, guard)
+        # Fringe: a row of short threads along the tail's end.
+        down = (end - (top + shift)).normalized()
+        for k in range(7):
+            x = (k - 3) * radius * 0.27
+            a = end + Vector((x, 0, 0)) + down * 0.004
+            thread = limb(f"OrbScarfFringe{i}.{k}", a, a + down * 0.024, (0.0030, 0.0026), None, 8)
+            under(thread, torso).data.materials.append(red)
 
 
 def build_jacket(torso: bpy.types.Object, head: bpy.types.Object) -> None:
