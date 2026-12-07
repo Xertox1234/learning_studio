@@ -72,7 +72,10 @@ const SKIP = (abs) => {
     rel.startsWith(`src${sep}forum${sep}`) ||
     rel === `src${sep}styles${sep}tokens.css` ||
     // holds exact hex values on purpose (contrast and value tests)
-    rel === `src${sep}styles${sep}tokens.test.ts`
+    rel === `src${sep}styles${sep}tokens.test.ts` ||
+    // pixels painted on the tutor robot's face screen: a 3D texture, the
+    // same in every theme, so it cannot use theme tokens
+    rel === `src${sep}components${sep}tutor${sep}faces.ts`
   )
 }
 

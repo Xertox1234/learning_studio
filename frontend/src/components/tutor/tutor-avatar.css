@@ -1,0 +1,60 @@
+/* The tutor robot's frame. A soft pool of the theme's glow colour sits behind
+   the robot, so its white armour and dark screen both stay readable. */
+
+.tutor-avatar {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  width: 100%;
+  max-width: 360px;
+  background: radial-gradient(ellipse 62% 55% at 50% 46%, var(--t-glow), transparent 72%);
+}
+
+.tutor-avatar__portrait,
+.tutor-avatar__live,
+.tutor-avatar__host,
+.tutor-avatar__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tutor-avatar__portrait {
+  object-fit: contain;
+  transition: opacity 0.3s ease;
+}
+
+/* The still shows the whole robot; the bust view enlarges it around the head. */
+.tutor-avatar[data-framing='bust'] {
+  overflow: hidden;
+  background: none;
+}
+
+.tutor-avatar[data-framing='bust'] .tutor-avatar__portrait {
+  transform: scale(1.4);
+  transform-origin: 50% 30%;
+}
+
+.tutor-avatar__portrait[data-hidden='true'] {
+  opacity: 0;
+}
+
+.tutor-avatar__live {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.tutor-avatar__live[data-ready='true'] {
+  opacity: 1;
+}
+
+.tutor-avatar__canvas {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutor-avatar__portrait,
+  .tutor-avatar__live {
+    transition: none;
+  }
+}

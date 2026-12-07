@@ -1,0 +1,74 @@
+import { act, render } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AvatarScene } from './avatarScene'
+import TutorAvatarCanvas from './TutorAvatarCanvas'
+
+// The real scene needs WebGL. This stand-in lets the test decide when the
+// model has "loaded".
+const scene: AvatarScene = {
+  setExpression: vi.fn(),
+  playGesture: vi.fn(),
+  setSpeaking: vi.fn(),
+  setPaused: vi.fn(),
+  dispose: vi.fn(),
+}
+let finishLoading: (value: AvatarScene) => void
+let failLoading: (reason: Error) => void
+vi.mock('./avatarScene', () => ({
+  createAvatarScene: () =>
+    new Promise<AvatarScene>((resolve, reject) => {
+      finishLoading = resolve
+      failLoading = reject
+    }),
+}))
+
+const base = { expression: 'neutral' as const, speaking: 0, paused: false, onReady: vi.fn(), onError: vi.fn() }
+
+describe('TutorAvatarCanvas', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('plays a gesture that was asked for while the model was loading', async () => {
+    render(<TutorAvatarCanvas {...base} expression="happy" gesture={{ name: 'wave', id: 1 }} />)
+    expect(scene.playGesture).not.toHaveBeenCalled()
+    await act(async () => finishLoading(scene))
+    expect(scene.setExpression).toHaveBeenCalledWith('happy')
+    expect(scene.playGesture).toHaveBeenCalledWith('wave')
+    expect(base.onReady).toHaveBeenCalledOnce()
+  })
+
+  it('plays the same gesture again when its id changes', async () => {
+    const { rerender } = render(<TutorAvatarCanvas {...base} />)
+    await act(async () => finishLoading(scene))
+    rerender(<TutorAvatarCanvas {...base} gesture={{ name: 'nod', id: 1 }} />)
+    rerender(<TutorAvatarCanvas {...base} gesture={{ name: 'nod', id: 1 }} />)
+    rerender(<TutorAvatarCanvas {...base} gesture={{ name: 'nod', id: 2 }} />)
+    expect(scene.playGesture).toHaveBeenCalledTimes(2)
+  })
+
+  it('passes on later changes and tidies up when removed', async () => {
+    const { rerender, unmount } = render(<TutorAvatarCanvas {...base} />)
+    await act(async () => finishLoading(scene))
+    rerender(<TutorAvatarCanvas {...base} expression="worried" speaking={1} paused />)
+    expect(scene.setExpression).toHaveBeenLastCalledWith('worried')
+    expect(scene.setSpeaking).toHaveBeenLastCalledWith(1)
+    expect(scene.setPaused).toHaveBeenLastCalledWith(true)
+    unmount()
+    expect(scene.dispose).toHaveBeenCalledOnce()
+  })
+
+  it('disposes a model that finishes loading after the canvas is gone', async () => {
+    const { unmount } = render(<TutorAvatarCanvas {...base} />)
+    unmount()
+    await act(async () => finishLoading(scene))
+    expect(scene.dispose).toHaveBeenCalledOnce()
+    expect(base.onReady).not.toHaveBeenCalled()
+  })
+
+  it('reports a model that fails to load', async () => {
+    render(<TutorAvatarCanvas {...base} />)
+    await act(async () => failLoading(new Error('no model')))
+    expect(base.onError).toHaveBeenCalledOnce()
+  })
+})

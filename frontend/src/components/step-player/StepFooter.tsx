@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react'
 import { Check } from 'lucide-react'
+import { StepTutorSlot } from './StepTutor'
 
 export type StepStatus = 'answering' | 'correct' | 'incorrect' | 'reading'
 
@@ -105,7 +106,7 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
 const modKey = isMac ? '⌘' : 'Ctrl'
 
 /**
- * The bar under every card: the verdict on the left, Check or Continue on the
+ * The bar under every card: the tutor robot and the verdict on the left, Check or Continue on the
  * right. Mod+Enter runs the primary action from anywhere on the page.
  */
 export default function StepFooter({
@@ -146,6 +147,7 @@ export default function StepFooter({
   return (
     <footer className={`sp-footer sp-footer-${status}`}>
       <div className="sp-footer-inner">
+        <StepTutorSlot status={status} />
         <div className="sp-verdict" role="status" aria-live="polite">
           {reason ? null : notice ? (
             <RestartIcon />

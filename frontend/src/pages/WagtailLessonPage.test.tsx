@@ -46,7 +46,11 @@ const show = async ({ completed = false, content = lesson.content, position = NO
   await screen.findByRole('progressbar', { name: 'Lesson progress' })
 }
 
-const finish = () => fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+// Past the opening card, then past the lesson's one reading card.
+const finish = () => {
+  fireEvent.click(screen.getByRole('button', { name: /start/i }))
+  fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+}
 
 describe('WagtailLessonPage', () => {
   afterEach(() => {
@@ -109,11 +113,12 @@ describe('WagtailLessonPage', () => {
       { type: 'text', id: 'two-body', value: '<p>Second card.</p>' },
       { type: 'heading', id: 'three', value: 'Card three' },
     ]
+    // The bar counts the opening card too, so lesson card N is step N + 1.
     const at = () => screen.getByRole('progressbar', { name: 'Lesson progress' }).getAttribute('aria-valuenow')
 
     it('opens a signed-in learner at the card saved on their account, and saves the next one', async () => {
       await show({ content, position: { card_index: 1, card_key: 'two' } })
-      expect(at()).toBe('1')
+      expect(at()).toBe('2')
       expect(screen.getByRole('button', { name: 'Leave the lesson. Your progress is saved' })).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: /continue/i }))
       await waitFor(() => expect(api.put).toHaveBeenCalledWith(POSITION_URL, { card_index: 2, card_key: 'three' }))
@@ -128,7 +133,7 @@ describe('WagtailLessonPage', () => {
       auth.isAuthenticated = false
       window.localStorage.setItem('lessonPositions', JSON.stringify({ 42: { card_index: 1, card_key: 'two' } }))
       await show({ content })
-      expect(at()).toBe('1')
+      expect(at()).toBe('2')
       expect(screen.getByRole('button', { name: 'Leave the lesson. Your progress is saved' })).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: /continue/i }))
       expect(JSON.parse(window.localStorage.getItem('lessonPositions') ?? '{}')).toEqual({

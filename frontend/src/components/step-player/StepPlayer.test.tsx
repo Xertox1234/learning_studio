@@ -153,6 +153,40 @@ describe('StepPlayer', () => {
     )
   })
 
+  it('opens with the page’s own first card and closes with its extras', () => {
+    const onComplete = vi.fn()
+    render(
+      <StepPlayer
+        cards={lessonCards([{ type: 'text', value: '<p>Read this.</p>' }])}
+        renderReading={renderReading}
+        onExit={() => {}}
+        onComplete={onComplete}
+        fullScreen
+        opening={<p>About this lesson</p>}
+        closing={<a href="/next">Next lesson</a>}
+      />,
+    )
+    expect(screen.getByText('About this lesson')).toBeTruthy()
+    expect(progress().getAttribute('aria-valuetext')).toBe('Card 1 of 2')
+
+    fireEvent.click(button(/start/i))
+    expect(screen.queryByText('About this lesson')).toBeNull()
+    expect(progress().getAttribute('aria-valuetext')).toBe('Card 2 of 2')
+    expect(onComplete).not.toHaveBeenCalled()
+
+    fireEvent.click(button(/continue/i))
+    expect(screen.getByText('Lesson complete')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Next lesson' })).toBeTruthy()
+    expect(onComplete).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives a way out of an empty lesson when it fills the screen', () => {
+    const onExit = vi.fn()
+    render(<StepPlayer cards={[]} renderReading={renderReading} onExit={onExit} fullScreen />)
+    fireEvent.click(button('Back to the course'))
+    expect(onExit).toHaveBeenCalledTimes(1)
+  })
+
   describe('header', () => {
     const five: LessonCard[] = Array.from({ length: 5 }, (_, i) => ({
       kind: 'reading',
@@ -232,6 +266,26 @@ describe('StepPlayer resuming', () => {
       </StrictMode>,
     )
     expect(onIndexChange).not.toHaveBeenCalled()
+  })
+
+  it('counts saved places in the lesson\u2019s own cards when an opening card leads', () => {
+    const onIndexChange = vi.fn()
+    open({ opening: <p>About this lesson</p>, initialIndex: 1, onIndexChange })
+    // Skips the opening card: lesson card 1 is step 2 of the bar.
+    expect(screen.queryByText('About this lesson')).toBeNull()
+    expect(progress().getAttribute('aria-valuenow')).toBe('2')
+    expect(screen.getByText('Which keyword defines a function?')).toBeTruthy()
+    expect(onIndexChange).not.toHaveBeenCalled()
+  })
+
+  it('shows the opening card first when there is no saved place', () => {
+    const onIndexChange = vi.fn()
+    open({ opening: <p>About this lesson</p>, onIndexChange })
+    expect(screen.getByText('About this lesson')).toBeTruthy()
+    fireEvent.click(button(/start/i))
+    expect(onIndexChange).toHaveBeenLastCalledWith(0)
+    fireEvent.click(button(/^Continue/))
+    expect(onIndexChange).toHaveBeenLastCalledWith(1)
   })
 
   it('says progress is saved on the close button only when it is', () => {

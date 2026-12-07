@@ -1,0 +1,121 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import portraitUrl from '@/assets/tutor/robot-portrait.webp'
+import { chooseMode, type Framing } from './avatarMachine'
+import { hasWebGL } from './webglProbe'
+import type { GestureRequest } from './TutorAvatarCanvas'
+import type { Expression } from './faces'
+import './tutor-avatar.css'
+
+const TutorAvatarCanvas = lazy(() => import('./TutorAvatarCanvas'))
+
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+
+function prefersReducedMotion(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia(REDUCED_MOTION).matches
+}
+
+interface Props {
+  expression?: Expression
+  /** Plays a gesture once. Give a new `id` to play the same one again. */
+  gesture?: GestureRequest
+  /** 0 to 1: how strongly the visor pulses while the tutor "speaks". */
+  speaking?: number
+  /** What a screen reader announces for the picture. */
+  label?: string
+  /** `bust` shows head and chest, for small spots. */
+  framing?: Framing
+  /** Holds the live robot still, as it stands. */
+  paused?: boolean
+  className?: string
+}
+
+/**
+ * The tutor robot. It shows a still portrait at once, then swaps in the live
+ * 3D robot when that has loaded. Learners who ask for reduced motion, and
+ * browsers without WebGL, keep the portrait.
+ */
+export default function TutorAvatar({
+  expression = 'neutral',
+  gesture,
+  speaking = 0,
+  label = 'Tutor robot',
+  framing = 'full',
+  paused = false,
+  className,
+}: Props) {
+  const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion)
+  const [webgl, setWebgl] = useState(hasWebGL)
+  const [ready, setReady] = useState(false)
+  const [onScreen, setOnScreen] = useState(true)
+  const [tabVisible, setTabVisible] = useState(() => document.visibilityState !== 'hidden')
+  const rootRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    const query = window.matchMedia(REDUCED_MOTION)
+    const update = (): void => setReducedMotion(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+
+  useEffect(() => {
+    const update = (): void => setTabVisible(document.visibilityState !== 'hidden')
+    document.addEventListener('visibilitychange', update)
+    return () => document.removeEventListener('visibilitychange', update)
+  }, [])
+
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root || typeof IntersectionObserver !== 'function') return
+    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting))
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [])
+
+  const mode = chooseMode({ reducedMotion, webgl })
+  const live = mode === 'live'
+  // A robot that was ready before live mode ended is gone; the next one loads afresh.
+  const [readyFor, setReadyFor] = useState(live)
+  if (readyFor !== live) {
+    setReadyFor(live)
+    if (!live) setReady(false)
+  }
+  const showPortrait = !live || !ready
+
+  return (
+    <div
+      ref={rootRef}
+      className={['tutor-avatar', className].filter(Boolean).join(' ')}
+      role="img"
+      aria-label={label}
+      data-mode={mode}
+      data-framing={framing}
+    >
+      <img
+        className="tutor-avatar__portrait"
+        src={portraitUrl}
+        alt=""
+        aria-hidden="true"
+        data-hidden={showPortrait ? undefined : 'true'}
+      />
+      {live && (
+        <Suspense fallback={null}>
+          <div className="tutor-avatar__live" data-ready={ready ? 'true' : undefined}>
+            <TutorAvatarCanvas
+              expression={expression}
+              gesture={gesture}
+              speaking={speaking}
+              paused={paused || !onScreen || !tabVisible}
+              framing={framing}
+              onReady={() => setReady(true)}
+              onError={() => {
+                setReady(false)
+                setWebgl(false)
+              }}
+            />
+          </div>
+        </Suspense>
+      )}
+    </div>
+  )
+}
