@@ -1,0 +1,631 @@
+"""Build "Orb", the second tutor character: a glossy black toy robot.
+
+Run inside Blender:
+    ns = {"__name__": "orb_build"}
+    exec(compile(open(PATH).read(), PATH, "exec"), ns)
+    ns["build"]()
+
+The first robot lives in build_robot.py and is not touched by this script.
+Everything here is named "Orb..." and sits under one root empty, "Orb".
+The model is 1 unit tall, stands on z = 0 and faces -Y.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Any, Sequence
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+
+Profile = Sequence[tuple[float, float]]
+
+# Proportions, measured from the reference renders (total height = 1).
+P: dict[str, Any] = {
+    "head_r": 0.296,
+    "head_z": 0.770,
+    "open_r": 0.88,  # face opening, as a fraction of the head radius
+    "lip": 0.032,  # lip thickness, same unit
+    "glass_r": 0.93,  # inner glass sphere
+    "eye_az": 27.6,  # degrees left and right of centre
+    "eye_el": 4.2,  # degrees above centre
+    "eye_w": 5.2,  # half width, degrees
+    "eye_h": 9.1,  # half height, degrees
+    "neck_z": 0.480,
+    "torso_top": 0.470,
+    "torso_bot": 0.256,
+    "torso_r": 0.113,
+    "hip_z": 0.258,
+    "leg_x": 0.073,
+    "leg_top_r": 0.044,
+    "leg_bot_r": 0.057,
+    "shoulder_x": 0.083,
+    "shoulder_z": 0.404,
+    "body_rough": 0.20,
+    "hip_sway": 0.0,  # sideways weight shift of the hips, metres
+    "detail": 1.0,  # 1 for renders; lower for the web export
+}
+
+
+def _new_object(
+    name: str, mesh: bpy.types.Mesh, parent: bpy.types.Object | None
+) -> bpy.types.Object:
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    if parent is not None:
+        obj.parent = parent
+    for poly in mesh.polygons:
+        poly.use_smooth = True
+    return obj
+
+
+def smooth_profile(points: Profile, per: int) -> list[tuple[float, float]]:
+    """A Catmull-Rom curve through the points. Repeat a point to make a crease."""
+    if per <= 1 or len(points) < 3:
+        return list(points)
+    pts = [points[0], *points, points[-1]]
+    out: list[tuple[float, float]] = []
+    for i in range(1, len(pts) - 2):
+        p0, p1, p2, p3 = pts[i - 1], pts[i], pts[i + 1], pts[i + 2]
+        if p1 == p2:
+            continue
+        for step in range(per):
+            t = step / per
+            t2, t3 = t * t, t * t * t
+            xy = []
+            for k in range(2):
+                xy.append(
+                    0.5
+                    * (
+                        2 * p1[k]
+                        + (-p0[k] + p2[k]) * t
+                        + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2
+                        + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3
+                    )
+                )
+            out.append((max(xy[0], 0.0), xy[1]))
+    out.append(points[-1])
+    if points[0][0] <= 1e-9:
+        out[0] = points[0]
+    return out
+
+
+def lathe(
+    name: str,
+    profile: Profile,
+    parent: bpy.types.Object | None = None,
+    segments: int = 48,
+    scale: tuple[float, float, float] = (1.0, 1.0, 1.0),
+    matrix: Matrix | None = None,
+    smooth: int = 5,
+    square: float = 2.0,
+) -> bpy.types.Object:
+    """Spin a (radius, height) profile around Z. Radius 0 ends close the shape.
+
+    square = 2 gives a round section; higher values give a rounded square.
+    """
+    detail = P["detail"]
+    segments = max(8, int(round(segments * detail / 4)) * 4)
+    profile = smooth_profile(profile, max(1, round(smooth * detail)))
+    bm = bmesh.new()
+    rings: list[list[bmesh.types.BMVert]] = []
+    for radius, height in profile:
+        if radius <= 1e-9:
+            rings.append([bm.verts.new((0.0, 0.0, height))])
+            continue
+        ring = []
+        for i in range(segments):
+            a = 2 * math.pi * i / segments
+            c, sn = math.cos(a), math.sin(a)
+            m = (abs(c) ** square + abs(sn) ** square) ** (-1.0 / square)
+            ring.append(bm.verts.new((radius * m * c, radius * m * sn, height)))
+        rings.append(ring)
+    for lower, upper in zip(rings, rings[1:]):
+        for i in range(segments):
+            j = (i + 1) % segments
+            if len(lower) == 1 and len(upper) == 1:
+                continue
+            if len(lower) == 1:
+                bm.faces.new((lower[0], upper[j], upper[i]))
+            elif len(upper) == 1:
+                bm.faces.new((lower[i], lower[j], upper[0]))
+            else:
+                bm.faces.new((lower[i], lower[j], upper[j], upper[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    transform = Matrix.Diagonal((*scale, 1.0))
+    if matrix is not None:
+        transform = matrix @ transform
+    mesh.transform(transform)
+    return _new_object(name, mesh, parent)
+
+
+def arc(
+    centre: tuple[float, float], radius: float, start: float, end: float, steps: int
+) -> list[tuple[float, float]]:
+    """Points on a circle in the (radius, height) plane, angles in degrees from +height."""
+    points = []
+    for i in range(steps + 1):
+        a = math.radians(start + (end - start) * i / steps)
+        points.append((centre[0] + radius * math.sin(a), centre[1] + radius * math.cos(a)))
+    return points
+
+
+def ball(
+    name: str,
+    radius: float,
+    parent: bpy.types.Object | None,
+    location: Sequence[float] = (0, 0, 0),
+    scale: tuple[float, float, float] = (1.0, 1.0, 1.0),
+    segments: int = 32,
+) -> bpy.types.Object:
+    profile = arc((0.0, 0.0), radius, 180, 0, segments // 2)
+    profile[0] = (0.0, -radius)
+    profile[-1] = (0.0, radius)
+    obj = lathe(name, profile, parent, segments, scale, smooth=1)
+    obj.location = location
+    return obj
+
+
+def align_z(start: Vector, end: Vector) -> Matrix:
+    """A matrix that moves the Z axis onto the line from start to end."""
+    direction = (end - start).normalized()
+    rotation = Vector((0, 0, 1)).rotation_difference(direction).to_matrix().to_4x4()
+    return Matrix.Translation(start) @ rotation
+
+
+def limb(
+    name: str,
+    start: Sequence[float],
+    end: Sequence[float],
+    radii: Sequence[float],
+    parent: bpy.types.Object | None,
+    segments: int = 24,
+    scale: tuple[float, float, float] = (1.0, 1.0, 1.0),
+) -> bpy.types.Object:
+    """A tube from start to end with rounded ends; radii are spread along its length."""
+    a, b = Vector(start), Vector(end)
+    length = (b - a).length
+    r0, r1 = radii[0], radii[-1]
+    profile: list[tuple[float, float]] = [
+        (0.0, -r0 * 0.85),
+        (r0 * 0.60, -r0 * 0.62),
+        (r0 * 0.93, -r0 * 0.22),
+    ]
+    for i, radius in enumerate(radii):
+        profile.append((radius, length * i / (len(radii) - 1)))
+    profile += [
+        (r1 * 0.93, length + r1 * 0.22),
+        (r1 * 0.60, length + r1 * 0.62),
+        (0.0, length + r1 * 0.85),
+    ]
+    return lathe(name, profile, parent, segments, scale=scale, matrix=align_z(a, b), smooth=4)
+
+
+def empty(
+    name: str, location: Sequence[float], parent: bpy.types.Object | None
+) -> bpy.types.Object:
+    obj = bpy.data.objects.new(name, None)
+    obj.empty_display_size = 0.03
+    bpy.context.scene.collection.objects.link(obj)
+    obj.location = location
+    if parent is not None:
+        under(obj, parent)
+    return obj
+
+
+def under(obj: bpy.types.Object, parent: bpy.types.Object) -> bpy.types.Object:
+    """Parent obj to an empty, keeping the mesh where it was built (world space)."""
+    bpy.context.view_layer.update()
+    obj.parent = parent
+    obj.matrix_parent_inverse = parent.matrix_world.inverted()
+    return obj
+
+
+# --- materials -------------------------------------------------------------
+
+
+def gloss_black(name: str, base: float = 0.004, rough: float = 0.07) -> bpy.types.Material:
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (base, base, base * 1.15, 1)
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = 0.0
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = 1.0 if rough < 0.1 else 0.0
+        bsdf.inputs["Coat Roughness"].default_value = 0.03
+    return mat
+
+
+def eye_material(stripes: int = 14, strength: float = 8.0) -> bpy.types.Material:
+    """Glowing blue oval with dark horizontal scanlines, driven by the UV map."""
+    mat = bpy.data.materials.get("OrbEye") or bpy.data.materials.new("OrbEye")
+    mat.use_nodes = True
+    tree = mat.node_tree
+    tree.nodes.clear()
+    out = tree.nodes.new("ShaderNodeOutputMaterial")
+    emit = tree.nodes.new("ShaderNodeEmission")
+    uv = tree.nodes.new("ShaderNodeUVMap")
+    sep = tree.nodes.new("ShaderNodeSeparateXYZ")
+    tree.links.new(uv.outputs["UV"], sep.inputs[0])
+
+    def math_node(op: str, a: Any, b: Any) -> bpy.types.Node:
+        node = tree.nodes.new("ShaderNodeMath")
+        node.operation = op
+        for socket, value in zip(node.inputs, (a, b)):
+            if isinstance(value, (int, float)):
+                socket.default_value = value
+            else:
+                tree.links.new(value, socket)
+        return node
+
+    # Scanlines: sin(v * stripes * 2pi) pushed to a soft square wave.
+    wave = math_node(
+        "SINE", math_node("MULTIPLY", sep.outputs["Y"], stripes * 2 * math.pi).outputs[0], 0
+    )
+    line = math_node("ADD", math_node("MULTIPLY", wave.outputs[0], 1.1).outputs[0], 0.80)
+    line.use_clamp = True
+    # Oval falloff: 1 at the centre, 0 at the edge of the UV square's circle.
+    du = math_node("SUBTRACT", sep.outputs["X"], 0.5)
+    dv = math_node("SUBTRACT", sep.outputs["Y"], 0.5)
+    dist = math_node(
+        "SQRT",
+        math_node(
+            "ADD",
+            math_node("MULTIPLY", du.outputs[0], du.outputs[0]).outputs[0],
+            math_node("MULTIPLY", dv.outputs[0], dv.outputs[0]).outputs[0],
+        ).outputs[0],
+        0,
+    )
+    core = math_node("SUBTRACT", 1.0, math_node("MULTIPLY", dist.outputs[0], 2.0).outputs[0])
+    core.use_clamp = True
+    ramp = tree.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.0
+    ramp.color_ramp.elements[0].color = (0.03, 0.22, 0.95, 1)
+    ramp.color_ramp.elements[1].position = 0.75
+    ramp.color_ramp.elements[1].color = (0.62, 0.84, 1.0, 1)
+    tree.links.new(core.outputs[0], ramp.inputs["Fac"])
+    glow = math_node("ADD", math_node("MULTIPLY", core.outputs[0], 0.8).outputs[0], 0.2)
+    power = math_node(
+        "MULTIPLY", math_node("MULTIPLY", line.outputs[0], glow.outputs[0]).outputs[0], strength
+    )
+    tree.links.new(ramp.outputs["Color"], emit.inputs["Color"])
+    tree.links.new(power.outputs[0], emit.inputs["Strength"])
+    tree.links.new(emit.outputs[0], out.inputs["Surface"])
+    return mat
+
+
+# --- parts -----------------------------------------------------------------
+
+
+def build_head(
+    root: bpy.types.Object, mat: bpy.types.Material, glass: bpy.types.Material
+) -> bpy.types.Object:
+    R = P["head_r"]
+    head = empty("OrbHeadJoint", (0, 0, P["neck_z"]), root)
+    centre = Vector((0, 0, P["head_z"]))
+    # Lathe axis points forward (-Y).
+    forward = Matrix.Translation(centre) @ Matrix.Rotation(math.radians(90), 4, "X")
+    open_r, lip = P["open_r"], P["lip"]
+    theta0 = math.degrees(math.asin(open_r))
+    shell = [(0.0, -1.0)] + arc((0.0, 0.0), 1.0, 180 - 6, theta0, 30)
+    edge_h = math.cos(math.radians(theta0))
+    # Rounded lip rolling into the opening, then an inner wall going back.
+    shell += [
+        (open_r - lip * 0.35, edge_h + lip * 0.22),
+        (open_r - lip * 0.75, edge_h + lip * 0.12),
+        (open_r - lip, edge_h - lip * 0.25),
+        (open_r - lip * 1.02, edge_h - lip * 1.4),
+        (open_r - lip * 0.9, edge_h - lip * 3.0),
+    ]
+    shell = [(r * R, h * R) for r, h in shell]
+    under(
+        lathe("OrbHeadShell", shell, None, 96, matrix=forward, smooth=3), head
+    ).data.materials.append(mat)
+
+    g = P["glass_r"] * R
+    cap = arc((0.0, 0.0), g, 75, 0, 20)
+    cap[-1] = (0.0, g)
+    under(
+        lathe("OrbFaceGlass", cap, None, 96, matrix=forward, smooth=2), head
+    ).data.materials.append(glass)
+
+    eye_mat = eye_material()
+    for side, sign in (("L", 1), ("R", -1)):
+        under(build_eye(f"OrbEye.{side}", centre, g * 1.004, sign), head).data.materials.append(
+            eye_mat
+        )
+    return head
+
+
+def build_eye(name: str, centre: Vector, radius: float, sign: int) -> bpy.types.Object:
+    """An oval patch lying on the glass sphere, with a 0..1 UV square."""
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    rings, spokes = 6, 28
+    az0, el0 = math.radians(P["eye_az"] * sign), math.radians(P["eye_el"])
+    half_w, half_h = math.radians(P["eye_w"]), math.radians(P["eye_h"])
+
+    def point(u: float, v: float) -> tuple[Vector, tuple[float, float]]:
+        az, el = az0 + u * half_w, el0 + v * half_h
+        position = (
+            Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
+            * radius
+        )
+        return centre + position, (0.5 + u / 2, 0.5 + v / 2)
+
+    grid = [[point(0, 0)]]
+    for ring in range(1, rings + 1):
+        t = ring / rings
+        grid.append(
+            [
+                point(
+                    t * math.cos(2 * math.pi * s / spokes), t * math.sin(2 * math.pi * s / spokes)
+                )
+                for s in range(spokes)
+            ]
+        )
+    verts = [[bm.verts.new(p) for p, _ in ring] for ring in grid]
+    uvs = [[uv for _, uv in ring] for ring in grid]
+
+    def face(indices: list[tuple[int, int]]) -> None:
+        f = bm.faces.new([verts[r][s] for r, s in indices])
+        for loop, (r, s) in zip(f.loops, indices):
+            loop[uv_layer].uv = uvs[r][s]
+
+    for s in range(spokes):
+        n = (s + 1) % spokes
+        face([(0, 0), (1, s), (1, n)])
+        for ring in range(1, rings):
+            face([(ring, s), (ring + 1, s), (ring + 1, n), (ring, n)])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    return _new_object(name, mesh, None)
+
+
+def build_torso(root: bpy.types.Object, mat: bpy.types.Material) -> bpy.types.Object:
+    top, bot, r = P["torso_top"], P["torso_bot"], P["torso_r"]
+    h = top - bot
+    torso = empty("OrbTorsoJoint", (0, 0, P["hip_z"] + 0.004), root)
+    # An egg with a seam two fifths of the way down.
+    shape = [
+        (0.0, 0.0),
+        (0.52, 0.03),
+        (0.80, 0.12),
+        (0.95, 0.28),
+        (1.0, 0.44),
+        (0.992, 0.572),
+        (0.992, 0.572),
+        (0.984, 0.578),
+        (0.984, 0.584),
+        (0.992, 0.590),
+        (0.992, 0.590),
+        (0.94, 0.72),
+        (0.76, 0.88),
+        (0.42, 0.975),
+        (0.0, 1.0),
+    ]
+    profile = [(r * a, bot + h * t) for a, t in shape]
+    under(
+        lathe("OrbTorso", profile, None, 48, scale=(1.0, 0.97, 1.0)), torso
+    ).data.materials.append(mat)
+    neck = [
+        (0.0, top - 0.012),
+        (0.030, top - 0.010),
+        (0.030, top),
+        (0.022, top + 0.006),
+        (0.021, P["neck_z"] + 0.03),
+        (0.0, P["neck_z"] + 0.03),
+    ]
+    under(lathe("OrbNeck", neck, None, 24, smooth=2), torso).data.materials.append(mat)
+    return torso
+
+
+def build_hips(root: bpy.types.Object, mat: bpy.types.Material) -> None:
+    z = P["hip_z"]
+    pelvis = [(0.0, z - 0.018), (0.026, z - 0.014), (0.036, z), (0.030, z + 0.014), (0.0, z + 0.02)]
+    under(
+        lathe(
+            "OrbPelvis",
+            pelvis,
+            None,
+            32,
+            scale=(1.5, 0.9, 1.0),
+            matrix=Matrix.Translation((P.get("hip_sway", 0.0), 0, 0)),
+        ),
+        root,
+    ).data.materials.append(mat)
+
+
+def build_leg(
+    root: bpy.types.Object, mat: bpy.types.Material, side: str, sign: int
+) -> bpy.types.Object:
+    x, z = P["leg_x"] * sign + P.get("hip_sway", 0.0), P["hip_z"] - 0.010
+    leg = empty(f"OrbLegJoint.{side}", (x, 0, z), root)
+    under(ball(f"OrbHipBall.{side}", 0.014, None, (x, 0, z - 0.007)), leg).data.materials.append(
+        mat
+    )
+    r0, r1 = P["leg_top_r"], P["leg_bot_r"]
+    top, bot = z - 0.010, 0.012
+    h = top - bot
+    # A bell: a flat cuff at the top that swallows the hip ball, flaring to the floor.
+    profile = [
+        (0.0, top),
+        (r0 * 0.62, top - 0.001),
+        (r0 * 0.87, top - 0.004),
+        (r0 * 0.975, top - 0.012),
+        (r0, top - 0.026),
+        (r0 + (r1 - r0) * 0.22, bot + h * 0.66),
+        (r0 + (r1 - r0) * 0.55, bot + h * 0.36),
+        (r1, bot + 0.020),
+        (r1 * 0.98, bot + 0.006),
+        (r1 * 0.88, bot - 0.004),
+        (r1 * 0.60, bot - 0.010),
+        (0.0, bot - 0.011),
+    ]
+    shin = lathe(f"OrbLeg.{side}", profile, None, 40, scale=(1.0, 1.06, 1.0), square=2.3)
+    lean = P.get("leg_lean", 0.06)
+    shear = Matrix.Identity(4)
+    shear[0][2] = -lean * sign
+    shin.data.transform(Matrix.Translation((0, 0, top)) @ shear @ Matrix.Translation((0, 0, -top)))
+    # Lift the front of the cuff so the toe cap shows under it; the back stays on the floor.
+    for vert in shin.data.vertices:
+        height = vert.co.z - bot
+        if height < 0.08 and vert.co.y < 0:
+            vert.co.z += (-vert.co.y / (r1 * 1.1)) * 0.046 * (1.0 - max(height, 0.0) / 0.08)
+    shin.location = (x, 0.006, 0)
+    under(shin, leg).data.materials.append(mat)
+    foot_x = x + lean * sign * h
+    # Boot: a wedge-shaped toe cap, tall at the cuff and sloping down to the front.
+    toe = [
+        (0.0, 0.0),
+        (0.044, 0.0),
+        (0.050, 0.005),
+        (0.050, 0.005),
+        (0.052, 0.060),
+        (0.048, 0.080),
+        (0.035, 0.092),
+        (0.0, 0.096),
+    ]
+    boot = lathe(f"OrbBoot.{side}", toe, None, 40, scale=(1.04, 1.22, 1.0), square=3.0, smooth=3)
+    for vert in boot.data.vertices:
+        forward = min(max((-vert.co.y + 0.01) / 0.075, 0.0), 1.0)
+        vert.co.z *= 1.0 - 0.44 * forward
+    boot.location = (foot_x, -0.032, 0)
+    under(boot, leg).data.materials.append(mat)
+    return leg
+
+
+def build_arm(
+    root: bpy.types.Object, mat: bpy.types.Material, side: str, sign: int
+) -> dict[str, bpy.types.Object]:
+    sx, sz = P["shoulder_x"] * sign, P["shoulder_z"]
+    shoulder = empty(f"OrbShoulderJoint.{side}", (sx, 0, sz), root)
+    under(
+        ball(f"OrbShoulderBall.{side}", 0.019, None, (sx, 0, sz)), shoulder
+    ).data.materials.append(mat)
+    # Shoulder pad: a flat rounded plate lying along the top of the arm.
+    pad = [
+        (0.0, -0.007),
+        (0.028, -0.007),
+        (0.033, -0.003),
+        (0.033, 0.003),
+        (0.028, 0.007),
+        (0.0, 0.007),
+    ]
+    pad_obj = lathe(
+        f"OrbShoulderPad.{side}", pad, None, 32, scale=(0.62, 1.12, 1.0), square=6.0, smooth=3
+    )
+    # Built for a hanging arm: the plate stands on edge outside the upper arm.
+    out_dir = Vector(
+        (math.cos(math.radians(50)) * sign, -math.sin(math.radians(50)), 0.0)
+    )  # plate normal
+    along = Vector((0.0, 0.0, 1.0))  # the plate's long side runs down the arm
+    basis = Matrix((along.cross(out_dir), along, out_dir)).transposed().to_4x4()
+    pad_obj.matrix_world = Matrix.Translation(Vector((sx, 0, sz - 0.026)) + out_dir * 0.019) @ basis
+    under(pad_obj, shoulder).data.materials.append(mat)
+    elbow_z = sz - 0.056
+    under(
+        limb(f"OrbUpperArm.{side}", (sx, 0, sz - 0.006), (sx, 0, elbow_z), (0.0165, 0.016), None),
+        shoulder,
+    ).data.materials.append(mat)
+    elbow = empty(f"OrbElbowJoint.{side}", (sx, 0, elbow_z), shoulder)
+    under(ball(f"OrbElbowBall.{side}", 0.012, None, (sx, 0, elbow_z)), elbow).data.materials.append(
+        mat
+    )
+    wrist_z = elbow_z - 0.112
+    # Forearm: a fat rounded sleeve.
+    under(
+        limb(
+            f"OrbForearm.{side}",
+            (sx, 0, elbow_z - 0.004),
+            (sx, 0, wrist_z + 0.008),
+            (0.022, 0.030, 0.033, 0.032, 0.027),
+            None,
+        ),
+        elbow,
+    ).data.materials.append(mat)
+    hand = empty(f"OrbHandJoint.{side}", (sx, 0, wrist_z), elbow)
+    under(
+        ball(f"OrbPalm.{side}", 0.028, None, (sx, 0, wrist_z - 0.016), scale=(0.60, 1.0, 1.0)), hand
+    ).data.materials.append(mat)
+    base = Vector((sx, 0, wrist_z - 0.033))
+    for i, (offset, splay) in enumerate([(-0.020, 18), (-0.0067, 6), (0.0067, -6), (0.020, -18)]):
+        a = base + Vector((0, offset, 0))
+        tip = a + Vector((-0.016 * sign, math.sin(math.radians(-splay)) * 0.028, -0.027))
+        under(
+            limb(f"OrbFinger{i}.{side}", a, tip, (0.0092, 0.0076), None, segments=12), hand
+        ).data.materials.append(mat)
+    thumb_a = base + Vector((-0.004 * sign, -0.019, 0.012))
+    thumb_b = thumb_a + Vector((-0.014 * sign, -0.015, -0.012))
+    under(
+        limb(f"OrbThumb.{side}", thumb_a, thumb_b, (0.0092, 0.0076), None, segments=12), hand
+    ).data.materials.append(mat)
+    return {"shoulder": shoulder, "elbow": elbow, "hand": hand}
+
+
+def clear() -> None:
+    for obj in [o for o in bpy.data.objects if o.name.startswith("Orb")]:
+        bpy.data.objects.remove(obj, do_unlink=True)
+    for mesh in [m for m in bpy.data.meshes if m.users == 0]:
+        bpy.data.meshes.remove(mesh)
+
+
+def build(params: dict[str, Any] | None = None) -> dict[str, Any]:
+    if params:
+        P.update(params)
+    clear()
+    root = bpy.data.objects.new("Orb", None)
+    bpy.context.scene.collection.objects.link(root)
+    body = gloss_black("OrbBody", base=0.006, rough=P["body_rough"])
+    shell = gloss_black("OrbShell", base=0.006, rough=0.12)
+    glass = gloss_black("OrbGlass", base=0.002, rough=0.08)
+    build_hips(root, body)
+    torso = build_torso(root, body)
+    head = build_head(root, shell, glass)
+    under(head, torso)
+    joints: dict[str, bpy.types.Object] = {"torso": torso, "head": head}
+    for side, sign in (("L", 1), ("R", -1)):
+        joints[f"leg.{side}"] = build_leg(root, body, side, sign)
+        arm = build_arm(root, body, side, sign)
+        under(arm["shoulder"], torso)
+        for key, obj in arm.items():
+            joints[f"{key}.{side}"] = obj
+    bpy.context.view_layer.update()
+    return {
+        "objects": len([o for o in bpy.data.objects if o.name.startswith("Orb")]),
+        "joints": sorted(joints),
+    }
+
+
+def pose(angles: dict[str, tuple[float, float, float]]) -> None:
+    """Turn joints. Keys are joint names such as "shoulder.L"; values are XYZ degrees ("move:" keys: metres)."""
+    names = {
+        "torso": "OrbTorsoJoint",
+        "head": "OrbHeadJoint",
+        "root": "Orb",
+    }
+    for key, degrees in angles.items():
+        if key.startswith("move:"):
+            # A slide, not a turn: "move:leg.L" shifts that joint from its rest place (a hip sway).
+            part, side = key[5:].split(".")
+            obj = bpy.data.objects[f"Orb{part.capitalize()}Joint.{side}"]
+            rest = obj.get("rest") or list(obj.location)
+            obj["rest"] = rest
+            obj.location = [r + d for r, d in zip(rest, degrees)]
+            continue
+        if key in names:
+            name = names[key]
+        else:
+            part, side = key.split(".")
+            name = f"Orb{part.capitalize()}Joint.{side}"
+        obj = bpy.data.objects[name]
+        obj.rotation_mode = "XYZ"
+        obj.rotation_euler = [math.radians(d) for d in degrees]
+    bpy.context.view_layer.update()
