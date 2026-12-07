@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
-import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
+import type { KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, BookOpen, Check, MessageCircle, Play, Puzzle, Sparkles, StepForward } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, Play, Puzzle, Sparkles, StepForward } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import portraitUrl from '@/assets/tutor/robot-portrait.webp'
 import { TutorAvatar } from '../components/tutor'
@@ -33,6 +33,8 @@ interface Demo {
   answer: string
   pieces: string[]
   output: string
+  /** What the tutor says once the gap is filled. */
+  note: string
 }
 
 // Each demo is a real, runnable snippet with one gap, shown already solved:
@@ -51,6 +53,7 @@ const DEMOS: Demo[] = [
     answer: '-1',
     pieces: ['-1', '0', 'len', '3'],
     output: 'rice',
+    note: 'Nice. A negative index counts from the end, so -1 is always the last item.',
   },
   {
     id: 'javascript',
@@ -65,6 +68,7 @@ const DEMOS: Demo[] = [
     answer: 'reduce',
     pieces: ['reduce', 'map', 'filter', 'push'],
     output: '25',
+    note: 'Right. reduce walks the list and keeps a running total as it goes.',
   },
   {
     id: 'typescript',
@@ -80,6 +84,7 @@ const DEMOS: Demo[] = [
     answer: 'string',
     pieces: ['string', 'number', 'void', 'boolean'],
     output: 'Hello, Ada!',
+    note: 'Yes. The part after the colon is the type the function promises to return.',
   },
   {
     id: 'sql',
@@ -94,6 +99,7 @@ const DEMOS: Demo[] = [
     answer: '=',
     pieces: ['=', '<', 'LIKE', 'IN'],
     output: '2 rows: Lists, Loops',
+    note: 'Correct. In SQL one equals sign compares; there is no double one.',
   },
   {
     id: 'html',
@@ -109,6 +115,7 @@ const DEMOS: Demo[] = [
     answer: '"submit"',
     pieces: ['"submit"', '"reset"', '"button"', '"text"'],
     output: 'A form with a Save button',
+    note: 'That is it. A submit button sends the form it sits inside.',
   },
 ]
 
@@ -152,14 +159,6 @@ const LANGUAGES: Language[] = [
   },
 ]
 
-function Mark({ children }: { children: ReactNode }) {
-  return (
-    <span className="lp-mark" aria-hidden="true">
-      {children}
-    </span>
-  )
-}
-
 /** A small round picture of the tutor robot's head, for chat headers and notes. */
 function BotFace() {
   return (
@@ -184,7 +183,7 @@ function DemoPane() {
   }
 
   return (
-    <div className="lp-demo lp-glass">
+    <div className="lp-demo">
       <div className="lp-demo__tabs" role="tablist" aria-label="Example lesson in each language" onKeyDown={onKeyDown}>
         {DEMOS.map((d, i) => (
           <button
@@ -247,12 +246,16 @@ function DemoPane() {
           </span>
         </div>
       </div>
+      <div className="lp-note">
+        <BotFace />
+        <p>
+          <span className="lp-note__who">Tutor</span>
+          {demo.note}
+        </p>
+      </div>
     </div>
   )
 }
-
-// Enough ribs to cover the widest hero; the rest are clipped.
-const RIBS = Array.from({ length: 48 }, (_, i) => i)
 
 /** "2026-12-04" as a local calendar date (new Date(string) would read it as UTC and can show the day before). */
 const formatDate = (value?: string) => {
@@ -260,6 +263,30 @@ const formatDate = (value?: string) => {
   if (!y || !m || !d) return ''
   return new Date(y, m - 1, d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
 }
+
+/** Blurred light behind a group of glass panes. */
+function Pools() {
+  return (
+    <>
+      <span className="lp-pool lp-pool--a" aria-hidden="true" />
+      <span className="lp-pool lp-pool--b" aria-hidden="true" />
+      <span className="lp-pool lp-pool--c" aria-hidden="true" />
+    </>
+  )
+}
+
+const STEPS = [
+  { icon: BookOpen, title: 'Read one short card', text: 'One idea at a time, with an example you can see working.' },
+  { icon: Puzzle, title: 'Build the answer', text: 'Drop the missing pieces into the code, or type them yourself.' },
+  { icon: Play, title: 'Run it for real', text: 'Your code runs in a safe sandbox and you see what it prints.' },
+  { icon: StepForward, title: 'Pick up where you stopped', text: 'Your place is saved, so a lesson fits into ten spare minutes.' },
+]
+
+const TUTOR_POINTS = [
+  { title: 'Ask in your own words', text: 'It answers about the code in front of you, in plain language.' },
+  { title: 'Hints before answers', text: 'Each hint gives a little more, so you still get to solve it.' },
+  { title: 'Practice for real work', text: 'Working with a tutor here is how working with AI tools feels later.' },
+]
 
 export default function HomePage() {
   const { user } = useAuth()
@@ -288,26 +315,8 @@ export default function HomePage() {
 
   return (
     <div className="landing" data-theme="midnight">
-      {/* The fold filter for the cloth in the closing section. */}
-      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
-        <filter id="lp-fold" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-          <feTurbulence type="fractalNoise" baseFrequency="0.0018 0.0062" numOctaves="2" seed="7" result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="150" xChannelSelector="R" yChannelSelector="G" result="warp" />
-          <feDiffuseLighting in="noise" surfaceScale="42" diffuseConstant="1.3" result="light" className="lp-fold-light">
-            <feDistantLight azimuth="232" elevation="22" />
-          </feDiffuseLighting>
-          <feComposite in="warp" in2="light" operator="arithmetic" k1="1.7" k2="0" k3="0" k4="0" />
-        </filter>
-      </svg>
-
       <section className="lp-hero" aria-labelledby="lp-title">
-        <div className="lp-flute" data-shot="flute" aria-hidden="true">
-          {RIBS.map((i) => (
-            <span className="lp-rib" key={i} style={{ '--i': i } as CSSProperties}>
-              <span className="lp-rib__light" />
-            </span>
-          ))}
-        </div>
+        <div className="lp-flute" data-shot="flute" aria-hidden="true" />
         <div className="lp-wrap lp-hero__grid">
           <div>
             <h1 id="lp-title">Learn to code by writing real code.</h1>
@@ -315,7 +324,7 @@ export default function HomePage() {
               Short lessons in <strong>Python, JavaScript, TypeScript, SQL and HTML</strong>. You build each answer
               yourself, run it for real, and an AI tutor helps when you get stuck.
             </p>
-            <div className="lp-hero__actions">
+            <div className="lp-actions">
               <Link to={start.to} className="lp-btn lp-btn--go">
                 {start.label}
                 <ArrowRight aria-hidden="true" />
@@ -324,29 +333,15 @@ export default function HomePage() {
                 Browse courses
               </Link>
             </div>
-            <ul className="lp-langs" aria-label="Languages you can learn">
-              {LANGUAGES.map((l) => (
-                <li key={l.name}>
-                  <Mark>{l.mark}</Mark>
-                  {l.name}
-                </li>
-              ))}
-            </ul>
           </div>
-          <div className="lp-hero__art" data-shot="hero-art">
+          <div data-shot="hero-art">
             <DemoPane />
-            <div className="lp-note lp-glass">
-              <BotFace />
-              <p>
-                <span className="lp-note__who">Tutor</span>
-                Nice. A negative index counts from the end, so -1 is always the last item.
-              </p>
-            </div>
           </div>
         </div>
       </section>
 
       <section className="lp-section lp-languages" aria-labelledby="lp-languages-title" data-shot="languages">
+        <Pools />
         {(['a', 'b', 'c'] as const).map((k) => (
           <svg key={k} className={`lp-hex lp-hex--${k}`} viewBox="0 0 200 174" aria-hidden="true" focusable="false">
             <path d="M54 4h92a8 8 0 0 1 7 4l44 75a8 8 0 0 1 0 8l-44 75a8 8 0 0 1-7 4H54a8 8 0 0 1-7-4L3 91a8 8 0 0 1 0-8L47 8a8 8 0 0 1 7-4Z" />
@@ -363,21 +358,25 @@ export default function HomePage() {
           <div className="lp-cards">
             {LANGUAGES.map((l) => (
               <article className="lp-card lp-glass" key={l.name}>
-                <span className="lp-tile" aria-hidden="true">
-                  {l.mark}
-                </span>
-                <h3>{l.name}</h3>
+                <div className="lp-card__top">
+                  <span className="lp-tile" aria-hidden="true">
+                    {l.mark}
+                  </span>
+                  <h3>{l.name}</h3>
+                </div>
                 <p>{l.text}</p>
                 <code className="lp-card__code">{l.code}</code>
               </article>
             ))}
             <article className="lp-card lp-glass">
-              <span className="lp-tile" aria-hidden="true">
-                <Sparkles />
-              </span>
-              <h3>AI-assisted coding</h3>
+              <div className="lp-card__top">
+                <span className="lp-tile" aria-hidden="true">
+                  <Sparkles />
+                </span>
+                <h3>AI-assisted coding</h3>
+              </div>
               <p>Work with an AI the way professionals do: ask well, read what it writes, test it and fix it.</p>
-              <code className="lp-card__code">{'# Ask for a draft.\n# Then prove it works.'}</code>
+              <code className="lp-card__code">{'# Ask for a draft.\n# Read every line.\n# Then prove it works.'}</code>
             </article>
           </div>
         </div>
@@ -391,71 +390,48 @@ export default function HomePage() {
               No long videos and no walls of text. A lesson is a handful of cards, and each one asks you to do
               something small with real code.
             </p>
-            <div className="lp-hero__actions">
+            <div className="lp-actions">
               <Link to="/courses" className="lp-btn lp-btn--quiet">
                 See the courses
                 <ArrowRight aria-hidden="true" />
               </Link>
             </div>
           </div>
-          <div style={{ position: 'relative' }} data-shot="steps">
-            <div className="lp-ink" aria-hidden="true" />
+          <div className="lp-steps__stage" data-shot="steps">
+            <Pools />
             <ol className="lp-rows">
-              <li className="lp-row lp-glass">
-                <span className="lp-tile" aria-hidden="true">
-                  <BookOpen />
-                </span>
-                <div>
-                  <h3>Read one short card</h3>
-                  <p>One idea at a time, with an example you can see working.</p>
-                </div>
-              </li>
-              <li className="lp-row lp-glass">
-                <span className="lp-tile" aria-hidden="true">
-                  <Puzzle />
-                </span>
-                <div>
-                  <h3>Build the answer</h3>
-                  <p>Drop the missing pieces into the code, or type them yourself.</p>
-                </div>
-              </li>
-              <li className="lp-row lp-glass">
-                <span className="lp-tile" aria-hidden="true">
-                  <Play />
-                </span>
-                <div>
-                  <h3>Run it for real</h3>
-                  <p>Your code runs in a safe sandbox and you see what it prints.</p>
-                </div>
-              </li>
-              <li className="lp-row lp-glass">
-                <span className="lp-tile" aria-hidden="true">
-                  <StepForward />
-                </span>
-                <div>
-                  <h3>Pick up where you stopped</h3>
-                  <p>Your place is saved, so a lesson fits into ten spare minutes.</p>
-                </div>
-              </li>
+              {STEPS.map(({ icon: Icon, title, text }) => (
+                <li className="lp-row lp-glass" key={title}>
+                  <span className="lp-tile" aria-hidden="true">
+                    <Icon />
+                  </span>
+                  <div>
+                    <h3>{title}</h3>
+                    <p>{text}</p>
+                  </div>
+                </li>
+              ))}
             </ol>
           </div>
         </div>
       </section>
 
       <section className="lp-section lp-tutor" aria-labelledby="lp-tutor-title">
+        <Pools />
         <div className="lp-wrap">
           <div className="lp-head">
             <h2 id="lp-tutor-title">A tutor that reads your code, not just your question.</h2>
-            <p>Every lesson has an AI tutor beside it. It knows the card you are on and what you have tried.</p>
+            <p>
+              Every lesson has an AI tutor beside it. It knows which card you are on, so you never have to explain
+              where you are.
+            </p>
           </div>
           <div className="lp-tutor__stage" data-shot="tutor">
             <div className="lp-tutor__robot">
               <TutorAvatar expression="happy" label="The tutor robot" />
             </div>
-            <div className="lp-tutor__pane lp-glass">
-            <div className="lp-chat">
+            <div className="lp-chat lp-glass">
               <div className="lp-chat__head">
-                <BotFace />
                 <div>
                   Tutor
                   <span>On the card &ldquo;Indexing a list&rdquo;</span>
@@ -470,36 +446,14 @@ export default function HomePage() {
                 Try <code>groceries[2]</code>, or <code>groceries[-1]</code> to count from the end.
               </p>
             </div>
-            <div className="lp-points">
-              <div className="lp-point lp-glass">
-                <span className="lp-tile" aria-hidden="true">
-                  <MessageCircle />
-                </span>
-                <div>
-                  <h3>Ask in your own words</h3>
-                  <p>It answers about the code in front of you, in plain language.</p>
-                </div>
-              </div>
-              <div className="lp-point lp-glass">
-                <span className="lp-tile" aria-hidden="true">
-                  <Puzzle />
-                </span>
-                <div>
-                  <h3>Hints before answers</h3>
-                  <p>Each hint gives a little more, so you still get to solve it.</p>
-                </div>
-              </div>
-              <div className="lp-point lp-glass">
-                <span className="lp-tile" aria-hidden="true">
-                  <Sparkles />
-                </span>
-                <div>
-                  <h3>Good practice for the real thing</h3>
-                  <p>Working with a tutor here is how working with AI tools feels later.</p>
-                </div>
-              </div>
-            </div>
-            </div>
+            <ul className="lp-points">
+              {TUTOR_POINTS.map((point) => (
+                <li key={point.title}>
+                  <h3>{point.title}</h3>
+                  <p>{point.text}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
@@ -516,34 +470,32 @@ export default function HomePage() {
                 <ArrowRight aria-hidden="true" />
               </Link>
             </div>
-            <div className="lp-posts">
+            <ul className="lp-posts">
               {posts.map((post) => (
-                <article className="lp-post lp-glass" key={post.id}>
+                <li className="lp-post" key={post.id}>
                   <h3>
                     <Link to={`/blog/${post.slug}`}>{post.title}</Link>
                   </h3>
-                  {post.intro && <p>{post.intro}</p>}
+                  <p>{post.intro}</p>
                   <div className="lp-post__meta">
                     {[formatDate(post.date), post.reading_time ? `${post.reading_time} min read` : '']
                       .filter(Boolean)
                       .join(' · ')}
                   </div>
-                </article>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         </section>
       )}
 
       <section className="lp-cta" aria-labelledby="lp-cta-title" data-shot="cta">
-        <div className="lp-cloth" aria-hidden="true">
-          <div className="lp-cloth__weave" />
-          <div className="lp-cloth__fade" />
-        </div>
+        <div className="lp-cloth" aria-hidden="true" />
+        <div className="lp-cta__shade" aria-hidden="true" />
         <div className="lp-wrap lp-cta__inner">
           <h2 id="lp-cta-title">Write your first line today.</h2>
           <p>Pick a language, open the first card, and run something you built in the next few minutes.</p>
-          <div className="lp-hero__actions">
+          <div className="lp-actions">
             <Link to={start.to} className="lp-btn lp-btn--go">
               {start.label}
               <ArrowRight aria-hidden="true" />

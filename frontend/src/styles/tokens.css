@@ -192,6 +192,9 @@ html:not([data-theme]) {
   --lp-veil: rgba(2, 7, 22, 0.72);
   --lp-glass: rgba(86, 140, 255, 0.07);
   --lp-glass-hi: rgba(140, 190, 255, 0.16);
+  --lp-glass-tint: rgba(8, 26, 70, 0.4);
+  --lp-pane-tint: rgba(4, 14, 40, 0.52);
+  --lp-shelf: rgba(2, 8, 24, 0.4);
   --lp-glass-solid: rgba(9, 28, 70, 0.72);
   --lp-glass-edge: rgba(150, 200, 255, 0.2);
   --lp-glass-edge-hi: rgba(170, 220, 255, 0.42);
