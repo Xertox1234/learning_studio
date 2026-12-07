@@ -18,6 +18,12 @@ interface Props {
   isDark?: boolean
   /** The lesson page's id, so hints used on its puzzles can be recorded. */
   pageId?: number
+  /** The card to open at, e.g. where the learner left off. */
+  initialIndex?: number
+  /** Called each time the learner moves to another card (not on the first one shown). */
+  onIndexChange?: (index: number) => void
+  /** True when the learner's place is stored, so leaving now loses nothing. */
+  progressSaved?: boolean
   /** Shown as crumbs in the header; both are optional. */
   courseTitle?: string
   lessonTitle?: string
@@ -70,8 +76,20 @@ function BrokenStep({ error, onNext }: { error: string; onNext: () => void }) {
 }
 
 /** A lesson shown one card at a time, with a progress bar and a Check / Continue footer. */
-export default function StepPlayer({ cards, renderReading, onExit, onComplete, isDark = false, pageId, courseTitle, lessonTitle }: Props) {
-  const [index, setIndex] = useState(0)
+export default function StepPlayer({
+  cards,
+  renderReading,
+  onExit,
+  onComplete,
+  isDark = false,
+  pageId,
+  courseTitle,
+  lessonTitle,
+  initialIndex = 0,
+  onIndexChange,
+  progressSaved = false,
+}: Props) {
+  const [index, setIndex] = useState(() => Math.min(Math.max(0, initialIndex), Math.max(0, cards.length - 1)))
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, cards.length)), [cards.length])
   const stage = useRef<HTMLDivElement>(null)
   const finished = cards.length > 0 && index >= cards.length
@@ -84,14 +102,20 @@ export default function StepPlayer({ cards, renderReading, onExit, onComplete, i
     if (finished) onCompleteRef.current?.()
   }, [finished])
 
-  // A new card takes focus, so keyboard and screen-reader users start at its top.
-  const first = useRef(true)
+  const onIndexChangeRef = useRef(onIndexChange)
   useEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
+    onIndexChangeRef.current = onIndexChange
+  }, [onIndexChange])
+
+  // A new card takes focus, so keyboard and screen-reader users start at its top.
+  // Compared with the last card handled, not a first-run flag, which StrictMode's
+  // second effect run would defeat: the card shown on mount is never reported.
+  const shown = useRef(index)
+  useEffect(() => {
+    if (shown.current === index) return
+    shown.current = index
     stage.current?.focus()
+    onIndexChangeRef.current?.(index)
   }, [index])
 
   if (cards.length === 0) {
@@ -144,7 +168,12 @@ export default function StepPlayer({ cards, renderReading, onExit, onComplete, i
   return (
     <div className="pz-vars sp-player">
       <header className="sp-header">
-        <button type="button" className="sp-icon-btn" onClick={onExit} aria-label="Leave the lesson">
+        <button
+          type="button"
+          className="sp-icon-btn"
+          onClick={onExit}
+          aria-label={progressSaved ? 'Leave the lesson. Your progress is saved' : 'Leave the lesson'}
+        >
           <X aria-hidden />
         </button>
         {(courseTitle || lessonTitle) && (

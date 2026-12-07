@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react'
 import axios from 'axios'
 import { clearDraftsOnSignOut, refreshAccessToken } from '../forum/services/authService'
+import { moveGuestPositionsToAccount } from '../components/step-player/lessonPosition'
 
 const AuthContext = createContext()
 
@@ -109,6 +110,15 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     checkAuth()
   }, [])
+
+  // Lesson positions saved while signed out move to the account on sign-in
+  // (login, registration, or a reload that finds a session). Kept locally if
+  // the request fails, and tried again next time.
+  const userId = user?.id
+  useEffect(() => {
+    if (userId === undefined) return
+    moveGuestPositionsToAccount().catch(() => {})
+  }, [userId])
 
   const checkAuth = async () => {
     try {
