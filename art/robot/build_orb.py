@@ -848,7 +848,9 @@ def build_leg(
         vert.co.z *= 1.0 - 0.10 * groove
         vert.co.y += 0.005 * groove
     boot.location = (foot_x, -0.032, 0)
-    under(boot, leg).data.materials.append(mat)
+    # An ankle, so a pose can tip or turn the boot ("foot.L", "foot.R").
+    foot = empty(f"OrbFootJoint.{side}", (foot_x, 0, 0.060), leg)
+    under(boot, foot).data.materials.append(mat)
     return leg
 
 
