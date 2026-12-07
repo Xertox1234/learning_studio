@@ -38,7 +38,7 @@ const privacy: LegalDocument = {
       body: [
         'We collect only what the service needs to work.',
         [
-          'Your account: your email address, username and password. The password is stored as a one-way hash, never as plain text. We use these to sign you in and to write to you about your account.',
+          'Your account: your email address, username and password. The password is stored as a one-way hash, never as plain text. We use these to sign you in and to write to you about your account. When you sign up we also record which version of this policy and the Terms of Service you accepted, and when.',
           'Your profile, if you fill it in: name, bio, avatar, location, website, GitHub username, LinkedIn address, the languages you prefer, your experience level and your learning goals. All of these are optional.',
           'Your learning record: the courses you enrol in, the lesson cards and exercises you complete, your answers, points, streaks and trophies. We use it to save your place and to choose which card to show you next.',
           'The code you write: code you run in lessons, exercises and the playground is sent to our servers and run in an isolated container. We keep the code you submit as an answer so that you can come back to it.',
