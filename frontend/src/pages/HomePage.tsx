@@ -378,7 +378,6 @@ export default function HomePage() {
                     <Link to="/courses">{course.title}</Link>
                   </h3>
                   <p>{course.text}</p>
-                  <div className="lp-post__meta">Beginner</div>
                   <ArrowRight aria-hidden="true" />
                 </li>
               ))}
