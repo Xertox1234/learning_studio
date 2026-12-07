@@ -382,7 +382,7 @@ FRONT = {
         "hand.L": (0, 0, 80),
         "hand.R": (0, 0, -80),
         "leg.L": (0, -9, 8),
-        "leg.R": (0, 7, -26),
+        "leg.R": (0, 4, -26),
     },
     "shot": {"yaw": 11, "distance": 2.0, "lens": 57, "cam_height": 1.08, "target": (0, 0, 0.535)},
     "rim_glow": {"strength": 5.0, "start": 0.50, "low": 0.0, "side": 0.9},
@@ -397,7 +397,7 @@ BACK = {
         "shoulder.L": (-60, -6, 0),
         "elbow.L": (-30, 0, 0),
         "leg.L": (-4, -10, 4),
-        "leg.R": (10, 4, -40),
+        "leg.R": (10, 16, -40),
     },
     "shot": {
         "yaw": 154,
