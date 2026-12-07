@@ -36,17 +36,26 @@ function getCsrfToken() {
   return null
 }
 
-// Pages a signed-out visitor may stay on: the auth pages and the forum.
-function isPublicPath(rawPathname) {
+// Pages a signed-out visitor may stay on: the auth pages, the forum, and the
+// pages App.jsx routes without ProtectedRoute (home, course catalogue, blog).
+// Every page asks "who am I"; on these a 401 must not send the visitor to
+// /login. Lessons under /courses/ are members-only and are left out.
+export function isPublicPath(rawPathname) {
   // Django serves these pages with a trailing slash (/login/). Without this,
   // a signed-out visitor there was sent to /login, redirected back to
   // /login/, and reloaded forever.
   const pathname = rawPathname.length > 1 ? rawPathname.replace(/\/+$/, '') : rawPathname
+  if (pathname.startsWith('/courses/') && pathname.includes('/lessons/')) return false
   return (
+    pathname === '/' ||
     pathname === '/login' ||
     pathname === '/register' ||
     pathname === '/forum' ||
-    pathname.startsWith('/forum/')
+    pathname.startsWith('/forum/') ||
+    pathname === '/courses' ||
+    pathname.startsWith('/courses/') ||
+    pathname === '/blog' ||
+    pathname.startsWith('/blog/')
   )
 }
 

@@ -170,3 +170,67 @@ html:not([data-theme]) {
   --t-line-wrong: #0f2347; /* card: wash on a line with a wrong blank (board --warn-bg) */
   --t-go-rim: rgba(190, 224, 255, 0.78);
 }
+
+/*
+ * Landing page ("/") only. The page always shows this dark blue glass look,
+ * whatever theme the visitor uses elsewhere, so these are not theme roles:
+ * they are named --lp-* and live outside the three theme blocks. Text colours
+ * on the page come from the midnight theme roles (the page sets
+ * data-theme="midnight" on its own wrapper).
+ */
+.landing {
+  --lp-bg-0: #020716;
+  --lp-bg-1: #04102a;
+  --lp-bg-2: #071a44;
+  --lp-bg-3: #0a2a6e;
+  --lp-glow-cyan: rgba(46, 204, 255, 0.95);
+  --lp-glow-cyan-soft: rgba(46, 204, 255, 0.35);
+  --lp-glow-blue: rgba(22, 112, 255, 0.9);
+  --lp-glow-blue-soft: rgba(22, 112, 255, 0.28);
+  --lp-glow-deep: rgba(12, 58, 196, 0.7);
+  --lp-none: rgba(2, 7, 22, 0);
+  --lp-veil: rgba(2, 7, 22, 0.72);
+  --lp-glass: rgba(86, 140, 255, 0.07);
+  --lp-glass-hi: rgba(140, 190, 255, 0.16);
+  --lp-glass-solid: rgba(9, 28, 70, 0.72);
+  --lp-glass-edge: rgba(150, 200, 255, 0.2);
+  --lp-glass-edge-hi: rgba(170, 220, 255, 0.42);
+  --lp-glass-rim: rgba(215, 238, 255, 0.5);
+  --lp-glass-shadow: rgba(0, 4, 20, 0.62);
+  --lp-code: rgba(2, 8, 24, 0.78);
+  --lp-code-edge: rgba(150, 200, 255, 0.14);
+  --lp-rib-dark: rgba(0, 4, 22, 0.62);
+  --lp-rib-mid: rgba(0, 4, 22, 0.08);
+  --lp-rib-light: rgba(196, 232, 255, 0.2);
+  --lp-weave: #2f6ff2;
+  --lp-weave-dim: rgba(60, 110, 230, 0.5);
+  --lp-sheen: rgba(70, 140, 255, 0.6);
+  --lp-sheen-hi: rgba(150, 205, 255, 0.75);
+  --lp-btn-top: #2f76ea;
+  --lp-btn-bottom: #1247b4;
+  --lp-btn-top-hover: #3a82f5;
+  --lp-btn-bottom-hover: #1650c6;
+  --lp-btn-glow: rgba(30, 120, 255, 0.55);
+  --lp-btn-rim: rgba(220, 240, 255, 0.55);
+  --lp-on-btn: #ffffff;
+  --lp-tile-top: rgba(120, 180, 255, 0.28);
+  --lp-tile-bottom: rgba(40, 90, 220, 0.18);
+  --lp-press-dark: rgba(0, 3, 16, 0.7);
+  --lp-press-light: rgba(150, 200, 255, 0.12);
+  --lp-field-hi: rgba(40, 140, 255, 0.5);
+  --lp-field-1: #0b47ae;
+  --lp-field-2: #062873;
+  --lp-card-top: rgba(72, 150, 255, 0.5);
+  --lp-card-bottom: rgba(16, 70, 190, 0.42);
+  --lp-card-edge: rgba(150, 210, 255, 0.38);
+  --lp-card-shine: rgba(190, 228, 255, 0.3);
+  --lp-neon: #48c8ff;
+  --lp-neon-glow: rgba(56, 180, 255, 0.55);
+  --lp-hex-fill: rgba(40, 130, 255, 0.1);
+  --lp-weave-base: #030b22;
+  --lp-fold-light: #9cc4ff;
+  /* Mask strengths (only the alpha matters). */
+  --lp-mask: #000000;
+  --lp-mask-60: rgba(0, 0, 0, 0.6);
+  --lp-mask-16: rgba(0, 0, 0, 0.16);
+}

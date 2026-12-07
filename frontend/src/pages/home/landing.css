@@ -1,0 +1,1233 @@
+/*
+ * Landing page ("/"). Dark blue glass over two code-made textures: fluted
+ * glass (hero) and woven cloth (closing section). Colours come from the
+ * --lp-* values in styles/tokens.css and the midnight theme roles; no colour
+ * is written here (the colour guard checks).
+ */
+
+.landing {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--lp-bg-0);
+  color: var(--t-text);
+  font-family: var(--font-sans);
+}
+
+.lp-wrap {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 32px;
+}
+
+.landing h1,
+.landing h2,
+.landing h3 {
+  font-family: var(--font-heading);
+  color: var(--t-head);
+  text-wrap: balance;
+}
+
+.landing p {
+  text-wrap: pretty;
+}
+
+.landing :focus-visible {
+  outline: 2px solid var(--t-focus);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+
+/* ---------- Glass ---------- */
+
+.lp-glass {
+  position: relative;
+  border-radius: 24px;
+  border: 1px solid var(--lp-glass-edge);
+  background:
+    linear-gradient(180deg, var(--lp-glass-hi) 0%, var(--lp-glass) 46%, var(--lp-glass) 100%),
+    var(--lp-glass-solid);
+  box-shadow:
+    inset 0 1px 0 0 var(--lp-glass-rim),
+    inset 0 0 0 1px var(--lp-press-light),
+    0 40px 70px -28px var(--lp-glass-shadow),
+    0 14px 24px -14px var(--lp-glass-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+}
+
+/* A soft light that sits on the top-left corner of a pane. */
+.lp-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(120% 80% at 0% 0%, var(--lp-glass-hi) 0%, var(--lp-none) 55%);
+  pointer-events: none;
+}
+
+.lp-glass > * {
+  position: relative;
+}
+
+/* ---------- Buttons ---------- */
+
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: 14px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    background 0.16s ease;
+}
+
+.lp-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.lp-btn--go {
+  color: var(--lp-on-btn);
+  background: linear-gradient(180deg, var(--lp-btn-top) 0%, var(--lp-btn-bottom) 100%);
+  box-shadow:
+    inset 0 1px 0 0 var(--lp-btn-rim),
+    inset 0 -1px 0 0 var(--lp-press-dark),
+    0 16px 32px -12px var(--lp-btn-glow),
+    0 2px 4px 0 var(--lp-glass-shadow);
+}
+
+.lp-btn--go:hover {
+  background: linear-gradient(180deg, var(--lp-btn-top-hover) 0%, var(--lp-btn-bottom-hover) 100%);
+  transform: translateY(-1px);
+}
+
+.lp-btn--go:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 2px 6px 0 var(--lp-press-dark),
+    0 4px 10px -6px var(--lp-btn-glow);
+}
+
+.lp-btn--quiet {
+  color: var(--t-text-strong);
+  border: 1px solid var(--lp-glass-edge);
+  background: linear-gradient(180deg, var(--lp-glass-hi) 0%, var(--lp-glass) 100%);
+  box-shadow:
+    inset 0 1px 0 0 var(--lp-glass-edge-hi),
+    0 10px 24px -14px var(--lp-glass-shadow);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.lp-btn--quiet:hover {
+  border-color: var(--lp-glass-edge-hi);
+  transform: translateY(-1px);
+}
+
+.lp-btn--quiet:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 6px 0 var(--lp-press-dark);
+}
+
+/* ---------- Hero ---------- */
+
+.lp-hero {
+  position: relative;
+  padding: 84px 0 96px;
+  background:
+    radial-gradient(90% 70% at 78% 30%, var(--lp-bg-3) 0%, var(--lp-none) 62%),
+    linear-gradient(180deg, var(--lp-bg-1) 0%, var(--lp-bg-0) 100%);
+}
+
+.lp-hero__grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+  gap: 56px;
+  align-items: center;
+}
+
+.lp-hero h1 {
+  font-size: clamp(44px, 5.4vw, 76px);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+}
+
+.lp-hero__sub {
+  margin-top: 26px;
+  max-width: 33em;
+  font-size: 20px;
+  line-height: 1.5;
+  color: var(--t-text);
+}
+
+.lp-hero__sub strong {
+  font-weight: 600;
+  color: var(--t-text-strong);
+}
+
+.lp-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 36px;
+}
+
+.lp-langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 44px;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-langs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 38px;
+  padding: 0 14px 0 8px;
+  border-radius: 12px;
+  border: 1px solid var(--lp-glass-edge);
+  background: var(--lp-glass);
+  box-shadow: inset 0 1px 0 0 var(--lp-press-light);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--t-text-strong);
+}
+
+.lp-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, var(--lp-tile-top), var(--lp-tile-bottom));
+  box-shadow: inset 0 1px 0 0 var(--lp-glass-edge-hi);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--t-head);
+}
+
+/* The fluted glass. One picture of light sits behind a row of ribs; every rib
+   shows its own slice of that picture mirrored and stretched, the way a real
+   flute bends what is behind it, so the light breaks from rib to rib. */
+.lp-flute {
+  --rib: 34px;
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  width: 64%;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: inline-size;
+  background: var(--lp-bg-0);
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0%, var(--lp-mask) 30%, var(--lp-mask) 100%),
+    linear-gradient(180deg, var(--lp-mask) 0%, var(--lp-mask) 62%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, var(--lp-mask) 30%, var(--lp-mask) 100%),
+    linear-gradient(180deg, var(--lp-mask) 0%, var(--lp-mask) 62%, transparent 100%);
+  mask-composite: intersect;
+}
+
+.lp-rib {
+  position: relative;
+  flex: 0 0 var(--rib);
+  height: 100%;
+  overflow: hidden;
+}
+
+.lp-rib__light {
+  position: absolute;
+  top: 0;
+  left: calc(var(--i) * var(--rib) * -1);
+  width: 100cqw;
+  height: 100%;
+  transform-origin: calc(var(--i) * var(--rib) + var(--rib) / 2) 50%;
+  transform: scaleX(-1.7);
+  background:
+    radial-gradient(26% 30% at 60% 22%, var(--lp-glow-cyan) 0%, var(--lp-none) 100%),
+    radial-gradient(40% 16% at 40% 56%, var(--lp-glow-cyan) 0%, var(--lp-none) 100%),
+    radial-gradient(24% 26% at 74% 50%, var(--lp-glow-cyan-soft) 0%, var(--lp-none) 100%),
+    radial-gradient(32% 40% at 88% 60%, var(--lp-glow-blue) 0%, var(--lp-none) 100%),
+    radial-gradient(30% 30% at 30% 30%, var(--lp-glow-blue-soft) 0%, var(--lp-none) 100%),
+    radial-gradient(70% 70% at 60% 40%, var(--lp-glow-deep) 0%, var(--lp-none) 100%);
+}
+
+/* Each rib is darker on its left edge and catches a little light on its right. */
+.lp-rib::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--lp-rib-dark) 0%,
+    var(--lp-rib-mid) 34%,
+    var(--lp-none) 62%,
+    var(--lp-rib-light) 94%,
+    var(--lp-rib-dark) 100%
+  );
+}
+
+.lp-hero__art {
+  position: relative;
+  min-height: 560px;
+}
+
+/* ---------- The demo pane ---------- */
+
+.lp-demo {
+  position: absolute;
+  inset: 34px 0 auto 24px;
+  border-radius: 26px;
+}
+
+.lp-demo__tabs {
+  display: flex;
+  gap: 4px;
+  padding: 12px 12px 0;
+}
+
+.lp-demo__tab {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--t-muted);
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.lp-demo__tab:hover {
+  color: var(--t-text-strong);
+}
+
+.lp-demo__tab[aria-selected='true'] {
+  color: var(--t-head);
+  background: var(--lp-glass-hi);
+  box-shadow: inset 0 1px 0 0 var(--lp-glass-edge-hi);
+}
+
+.lp-demo__body {
+  padding: 14px 20px 20px;
+}
+
+.lp-demo__task {
+  margin: 6px 4px 14px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--t-text-strong);
+}
+
+.lp-code {
+  border-radius: 16px;
+  border: 1px solid var(--lp-code-edge);
+  background: var(--lp-code);
+  box-shadow: inset 0 2px 10px 0 var(--lp-press-dark);
+  overflow: hidden;
+}
+
+.lp-code__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--lp-code-edge);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--t-muted);
+}
+
+.lp-code pre {
+  margin: 0;
+  padding: 14px 0;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 28px;
+  color: var(--t-code-plain);
+  overflow-x: auto;
+}
+
+.lp-code__line {
+  display: flex;
+  padding-right: 16px;
+  white-space: pre;
+}
+
+.lp-code__n {
+  flex: none;
+  width: 44px;
+  padding-right: 14px;
+  text-align: right;
+  color: var(--t-line-number);
+  user-select: none;
+}
+
+.lp-k {
+  color: var(--t-syntax-keyword);
+}
+.lp-s {
+  color: var(--t-syntax-string);
+}
+.lp-f {
+  color: var(--t-syntax-function);
+}
+.lp-n {
+  color: var(--t-syntax-number);
+}
+.lp-c {
+  color: var(--t-line-number);
+}
+
+.lp-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  margin: 2px 1px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--t-ok);
+  background: var(--t-success-wash);
+  color: var(--t-text-strong);
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.lp-slot svg {
+  width: 12px;
+  height: 12px;
+  color: var(--t-ok);
+}
+
+.lp-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.lp-piece {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--lp-glass-edge);
+  background: linear-gradient(180deg, var(--lp-glass-hi), var(--lp-glass));
+  box-shadow:
+    inset 0 1px 0 0 var(--lp-glass-edge-hi),
+    0 6px 12px -8px var(--lp-glass-shadow);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  color: var(--t-text-strong);
+}
+
+.lp-piece[data-used='true'] {
+  border-style: dashed;
+  background: none;
+  box-shadow: none;
+  color: var(--t-muted);
+}
+
+.lp-readout {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--lp-code-edge);
+  background: var(--lp-code);
+  font-size: 14px;
+}
+
+.lp-readout__label {
+  color: var(--t-muted);
+}
+
+.lp-readout__out {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  color: var(--t-code-plain);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lp-readout__ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--t-ok);
+}
+
+.lp-readout__ok svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The tutor note that overlaps the demo pane. */
+.lp-note {
+  position: absolute;
+  left: -28px;
+  bottom: 6px;
+  display: flex;
+  gap: 14px;
+  width: 340px;
+  padding: 16px 18px;
+  border-radius: 20px;
+}
+
+.lp-note p {
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--t-text-strong);
+}
+
+.lp-note__who {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--t-accent);
+}
+
+.lp-bot {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid var(--lp-glass-edge-hi);
+  background: radial-gradient(circle at 50% 40%, var(--lp-bg-3) 0%, var(--lp-bg-0) 100%);
+  box-shadow: inset 0 1px 0 0 var(--lp-glass-rim);
+}
+
+/* The portrait shows the whole robot; this frames its head. */
+.lp-bot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0%;
+  transform: scale(1.9);
+  transform-origin: 50% 20%;
+}
+
+/* ---------- Sections ---------- */
+
+.lp-section {
+  position: relative;
+  padding: 120px 0;
+}
+
+.lp-head {
+  max-width: 40em;
+}
+
+.lp-head h2 {
+  font-size: clamp(32px, 3.4vw, 48px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+
+.lp-head p {
+  margin-top: 18px;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--t-text);
+}
+
+/* Languages: a brighter blue field, so the glass cards have light to hold. */
+
+.lp-languages {
+  background:
+    radial-gradient(56% 36% at 82% 30%, var(--lp-field-hi) 0%, var(--lp-none) 100%),
+    radial-gradient(50% 40% at 10% 88%, var(--lp-field-hi) 0%, var(--lp-none) 100%),
+    linear-gradient(180deg, var(--lp-bg-0) 0%, var(--lp-bg-0) 3%, var(--lp-field-2) 20%, var(--lp-field-1) 52%, var(--lp-field-2) 86%, var(--lp-bg-1) 100%);
+}
+
+/* Large lit hexagons behind the cards. */
+.lp-hex {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+  fill: var(--lp-hex-fill);
+  stroke: var(--lp-neon);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 10px var(--lp-neon-glow)) drop-shadow(0 0 34px var(--lp-neon-glow));
+}
+
+.lp-hex--a {
+  width: 560px;
+  right: -90px;
+  top: 40px;
+}
+
+.lp-hex--b {
+  width: 440px;
+  left: -230px;
+  top: 38%;
+  opacity: 0.7;
+}
+
+.lp-hex--c {
+  width: 380px;
+  right: 6%;
+  bottom: -70px;
+  opacity: 0.85;
+}
+
+.lp-cards {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 56px;
+}
+
+.lp-card {
+  display: flex;
+  flex-direction: column;
+  padding: 30px 30px 0;
+  min-height: 348px;
+  border-color: var(--lp-card-edge);
+  background: linear-gradient(180deg, var(--lp-card-top) 0%, var(--lp-card-bottom) 100%);
+}
+
+.lp-card::before {
+  background: radial-gradient(110% 70% at 10% 0%, var(--lp-card-shine) 0%, var(--lp-none) 60%);
+}
+
+.lp-card p {
+  color: var(--t-text-strong);
+}
+
+.lp-tile {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--lp-tile-top), var(--lp-tile-bottom));
+  box-shadow:
+    inset 0 1px 0 0 var(--lp-glass-rim),
+    0 12px 22px -12px var(--lp-btn-glow);
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--t-head);
+}
+
+.lp-tile svg {
+  width: 26px;
+  height: 26px;
+}
+
+.lp-card h3 {
+  margin-top: 22px;
+  font-size: 28px;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+.lp-card p {
+  margin-top: 10px;
+  font-size: 16.5px;
+  line-height: 1.5;
+}
+
+.lp-card__code {
+  margin: auto -30px 0;
+  padding: 16px 30px 18px;
+  border-top: 1px solid var(--lp-code-edge);
+  border-radius: 0 0 23px 23px;
+  background: var(--lp-code);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 22px;
+  /* Always three lines tall, so every card in a row is the same height. */
+  min-height: calc(3 * 22px + 34px);
+  color: var(--t-code-plain);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lp-card p + .lp-card__code {
+  margin-top: 26px;
+}
+
+/* Steps */
+
+.lp-steps {
+  background: linear-gradient(180deg, var(--lp-bg-1) 0%, var(--lp-bg-0) 100%);
+}
+
+.lp-steps__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 72px;
+  align-items: center;
+}
+
+.lp-rows {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Blue "ink" behind the rows, so the glass has something to show. */
+.lp-ink {
+  position: absolute;
+  inset: -70px -90px;
+  background:
+    radial-gradient(38% 42% at 30% 28%, var(--lp-glow-blue) 0%, var(--lp-none) 100%),
+    radial-gradient(34% 40% at 74% 62%, var(--lp-glow-deep) 0%, var(--lp-none) 100%),
+    radial-gradient(26% 30% at 64% 20%, var(--lp-glow-cyan-soft) 0%, var(--lp-none) 100%),
+    radial-gradient(30% 30% at 20% 82%, var(--lp-glow-blue-soft) 0%, var(--lp-none) 100%);
+  filter: blur(34px);
+  pointer-events: none;
+}
+
+.lp-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 24px;
+  border-radius: 18px;
+}
+
+.lp-row .lp-tile {
+  flex: none;
+}
+
+.lp-row h3 {
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+}
+
+.lp-row p {
+  margin-top: 4px;
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: var(--t-text);
+}
+
+/* Tutor */
+
+.lp-tutor {
+  background:
+    radial-gradient(44% 50% at 14% 40%, var(--lp-glow-blue-soft) 0%, var(--lp-none) 100%),
+    linear-gradient(180deg, var(--lp-bg-0) 0%, var(--lp-bg-2) 60%, var(--lp-bg-1) 100%);
+}
+
+/* The robot stands in front of the pane's left edge. */
+.lp-tutor__stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  align-items: end;
+  margin-top: 56px;
+}
+
+.lp-tutor__robot {
+  position: relative;
+  z-index: 1;
+  margin-right: -56px;
+  filter: drop-shadow(0 30px 30px var(--lp-glass-shadow));
+}
+
+.lp-tutor__robot .tutor-avatar {
+  max-width: none;
+}
+
+.lp-tutor__pane {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 24px;
+  padding: 28px 28px 28px 76px;
+  border-radius: 32px;
+}
+
+.lp-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+  border-radius: 22px;
+  border: 1px solid var(--lp-code-edge);
+  background: var(--lp-code);
+  box-shadow: inset 0 2px 10px 0 var(--lp-press-dark);
+}
+
+.lp-chat__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--lp-code-edge);
+  font-weight: 600;
+  color: var(--t-text-strong);
+}
+
+.lp-chat__head span {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--t-muted);
+}
+
+.lp-msg {
+  max-width: 88%;
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.lp-msg--you {
+  align-self: flex-end;
+  border-bottom-right-radius: 6px;
+  color: var(--lp-on-btn);
+  background: linear-gradient(180deg, var(--lp-btn-top), var(--lp-btn-bottom));
+  box-shadow: inset 0 1px 0 0 var(--lp-btn-rim);
+}
+
+.lp-msg--bot {
+  align-self: flex-start;
+  border-bottom-left-radius: 6px;
+  border: 1px solid var(--lp-glass-edge);
+  background: var(--lp-glass-hi);
+  color: var(--t-text-strong);
+}
+
+.lp-msg code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--lp-code);
+  font-size: 13.5px;
+  color: var(--t-syntax-function);
+}
+
+.lp-points {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+}
+
+.lp-point {
+  display: flex;
+  gap: 18px;
+  padding: 20px 22px;
+  border-radius: 20px;
+}
+
+.lp-point .lp-tile {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+
+.lp-point h3 {
+  font-size: 19px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+}
+
+.lp-point p {
+  margin-top: 5px;
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: var(--t-text);
+}
+
+/* Blog */
+
+.lp-blog {
+  background: var(--lp-bg-1);
+  padding-top: 96px;
+}
+
+.lp-blog__top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.lp-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--t-accent);
+}
+
+.lp-link svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.16s ease;
+}
+
+.lp-link:hover svg {
+  transform: translateX(3px);
+}
+
+.lp-posts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 40px;
+}
+
+.lp-post {
+  display: flex;
+  flex-direction: column;
+  padding: 26px;
+  border-radius: 22px;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.lp-post:hover {
+  transform: translateY(-3px);
+  border-color: var(--lp-glass-edge-hi);
+}
+
+.lp-post h3 {
+  font-size: 21px;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+}
+
+.lp-post h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+}
+
+.lp-post p {
+  margin-top: 10px;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--t-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lp-post__meta {
+  margin-top: auto;
+  padding-top: 22px;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+
+/* Closing section on cloth */
+
+.lp-cta {
+  position: relative;
+  padding: 150px 0 160px;
+  background: var(--lp-bg-0);
+  overflow: hidden;
+}
+
+/* Woven cloth: a fine dot weave, bent into folds and lit from one side by the
+   SVG filter #lp-fold in HomePage.tsx, so ridges catch light and valleys go dark. */
+.lp-cloth {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lp-cloth__weave {
+  position: absolute;
+  inset: -30% -20%;
+  background-color: var(--lp-weave-base);
+  background-image:
+    radial-gradient(circle at 50% 50%, var(--lp-weave) 0 1.2px, var(--lp-none) 1.9px),
+    radial-gradient(circle at 50% 50%, var(--lp-weave) 0 1.2px, var(--lp-none) 1.9px);
+  background-size:
+    6px 5px,
+    6px 5px;
+  background-position:
+    0 0,
+    3px 2.5px;
+  transform: rotate(-18deg);
+  filter: url(#lp-fold);
+}
+
+.lp-fold-light {
+  lighting-color: var(--lp-fold-light);
+}
+
+.lp-cloth__fade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, var(--lp-bg-1) 0%, var(--lp-none) 24%, var(--lp-none) 78%, var(--lp-bg-0) 100%),
+    radial-gradient(38% 42% at 50% 48%, var(--lp-veil) 0%, var(--lp-none) 100%);
+}
+
+.lp-cta__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.lp-cta h2 {
+  max-width: 14em;
+  font-size: clamp(36px, 4.4vw, 60px);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+}
+
+.lp-cta p {
+  max-width: 34em;
+  margin-top: 20px;
+  font-size: 19px;
+  line-height: 1.5;
+}
+
+.lp-cta .lp-hero__actions {
+  justify-content: center;
+}
+
+/* ---------- Smaller screens ---------- */
+
+@media (max-width: 1100px) {
+  .lp-hero__grid,
+  .lp-steps__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 56px;
+  }
+
+  .lp-flute {
+    width: 100%;
+    inset: 38% 0 0 0;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 22%, var(--lp-mask) 80%, transparent 100%);
+    -webkit-mask-composite: source-over;
+    mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 22%, var(--lp-mask) 80%, transparent 100%);
+    mask-composite: add;
+  }
+
+  .lp-demo {
+    position: relative;
+    inset: auto;
+  }
+
+  .lp-hero__art {
+    min-height: 0;
+    padding-bottom: 96px;
+  }
+
+  .lp-note {
+    left: 16px;
+    bottom: 0;
+  }
+
+  .lp-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lp-tutor__pane,
+  .lp-posts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lp-tutor__stage {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .lp-tutor__robot {
+    width: 220px;
+    margin: 0 0 -40px;
+  }
+
+  .lp-tutor__pane {
+    padding: 56px 28px 28px;
+  }
+}
+
+@media (max-width: 640px) {
+  .lp-wrap {
+    padding-inline: 20px;
+  }
+
+  .lp-hero {
+    padding: 48px 0 72px;
+  }
+
+  .lp-hero h1 {
+    font-size: 40px;
+    letter-spacing: -0.03em;
+  }
+
+  .lp-hero__sub {
+    margin-top: 18px;
+    font-size: 17px;
+  }
+
+  .lp-hero__actions {
+    margin-top: 28px;
+  }
+
+  .lp-hero__actions .lp-btn {
+    flex: 1 1 100%;
+  }
+
+  .lp-langs {
+    margin-top: 28px;
+    gap: 8px;
+  }
+
+  .lp-demo__tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .lp-demo__tab {
+    flex: none;
+    height: 44px;
+  }
+
+  .lp-demo__body {
+    padding: 10px 12px 14px;
+  }
+
+  .lp-code pre {
+    font-size: 13px;
+  }
+
+  .lp-code__n {
+    width: 34px;
+    padding-right: 10px;
+  }
+
+  .lp-note {
+    position: relative;
+    left: auto;
+    width: auto;
+    margin: -18px 12px 0 28px;
+  }
+
+  .lp-hero__art {
+    padding-bottom: 0;
+  }
+
+  .lp-section {
+    padding: 72px 0;
+  }
+
+  .lp-head h2 {
+    font-size: 30px;
+  }
+
+  .lp-head p {
+    font-size: 17px;
+  }
+
+  .lp-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 36px;
+  }
+
+  .lp-card {
+    min-height: 0;
+    padding: 22px 22px 0;
+  }
+
+  .lp-card__code {
+    margin-inline: -22px;
+    padding-inline: 22px;
+  }
+
+  .lp-card h3 {
+    font-size: 24px;
+  }
+
+  .lp-row {
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .lp-tutor__stage {
+    margin-top: 28px;
+  }
+
+  .lp-tutor__pane {
+    padding: 48px 14px 14px;
+    border-radius: 24px;
+  }
+
+  .lp-chat {
+    padding: 16px;
+  }
+
+  .lp-blog__top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .lp-cta {
+    padding: 96px 0 104px;
+  }
+
+  .lp-cta h2 {
+    font-size: 34px;
+  }
+
+  .lp-hex {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing * {
+    transition: none !important;
+  }
+}
