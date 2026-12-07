@@ -51,6 +51,7 @@ P: dict[str, Any] = {
     "detail": 1.0,  # 1 for renders; lower for the web export
     "jacket": None,  # a name from JACKETS to dress him in a hoodie; None leaves him bare
     "hood": "down",  # "up" puts the parka's hood over his head
+    "scarf": False,  # True wraps a red scarf with white fur ends round his neck
     "fist": False,  # True folds the fingers over the palm
     "torso_depth": 0.97,  # front-to-back thickness of the torso, as a fraction of its width
     "boot_scale": 1.0,  # width and length of the boots
@@ -625,6 +626,7 @@ def grow_fur(
     mat: bpy.types.Material,
     count: int,
     length: float,
+    guard: bpy.types.Material | None = None,
 ) -> None:
     """Fur on the vertices of obj that `where` accepts (it is given each vertex in local space).
 
@@ -638,7 +640,7 @@ def grow_fur(
     coats = [
         # name, material, strands, length, tuft pull, thickness
         ("Fur", mat, count * 0.8, length, 0.55, 0.0015),
-        ("FurGuard", guard_material(), count * 0.30, length * 1.9, 0.75, 0.0022),
+        ("FurGuard", guard or guard_material(), count * 0.30, length * 1.9, 0.75, 0.0022),
     ]
     for seed, (name, coat_mat, strands, coat_length, clump, radius) in enumerate(coats):
         obj.data.materials.append(coat_mat)
@@ -657,14 +659,56 @@ def grow_fur(
         fur.child_length = 1.0
         fur.clump_factor = clump  # tips gather into tufts
         fur.clump_shape = 0.35
-        fur.roughness_1 = 0.085  # strands wander
+        fur.roughness_1 = 0.085 * min(1.0, length / 0.08)  # strands wander
         fur.roughness_1_size = 0.6
-        fur.roughness_2 = 0.16  # some strands stick out from their tuft
+        fur.roughness_2 = 0.16 * min(1.0, length / 0.08)  # some strands stick out from their tuft
         fur.roughness_2_threshold = 0.45
-        fur.roughness_endpoint = 0.10  # tips splay
+        fur.roughness_endpoint = 0.10 * min(1.0, length / 0.08)  # tips splay
         fur.root_radius = 0.6
         fur.tip_radius = 0.05
         fur.radius_scale = radius
+
+
+def white_fur() -> tuple[bpy.types.Material, bpy.types.Material]:
+    """White fur for the scarf: (undercoat, guard hairs). Only the root and the odd tip are off-white."""
+    under_coat = _fur_shader(
+        "OrbFurWhite", [(0.0, (0.700, 0.640, 0.560)), (0.35, (0.985, 0.975, 0.955))]
+    )[0]
+    guard = _fur_shader(
+        "OrbFurWhiteGuard",
+        [(0.0, (0.900, 0.870, 0.820)), (0.70, (0.970, 0.955, 0.925)), (1.0, (0.600, 0.520, 0.430))],
+    )[0]
+    return under_coat, guard
+
+
+def build_scarf(torso: bpy.types.Object) -> None:
+    """A red scarf wound once round the neck, two tails down the front, white fur on their ends."""
+    red = cloth("OrbScarf", JACKETS["parka"][0], weave=900.0)
+    fur, guard = white_fur()
+    z = P["torso_top"] - 0.006
+    wrap = lathe(
+        "OrbScarfWrap",
+        arc((0.066, 0.0), 0.029, 0, 360, 12),
+        None,
+        48,
+        scale=(1.0, 1.0, 0.92),
+        matrix=Matrix.Translation((0, 0, z)) @ Matrix.Rotation(math.radians(7), 4, "X"),
+        smooth=2,
+    )
+    under(wrap, torso).data.materials.append(red)
+    knot = Vector((0.028, -0.080, z - 0.012))
+    under(
+        ball("OrbScarfKnot", 0.026, None, knot, scale=(1.0, 0.75, 0.9)), torso
+    ).data.materials.append(red)
+    # The tails hang from the knot: a long one and a short one, each a flat strip.
+    for i, (end, radius) in enumerate(
+        [(Vector((0.050, -0.112, z - 0.150)), 0.030), (Vector((-0.006, -0.116, z - 0.100)), 0.028)]
+    ):
+        tail = limb(f"OrbScarfTail{i}", knot, end, (0.026, radius), None, scale=(0.38, 1.0, 1.0))
+        under(tail, torso).data.materials.append(red)
+        tuft = ball(f"OrbScarfFur{i}", radius * 1.02, None, end, scale=(1.15, 0.60, 0.62))
+        under(tuft, torso).data.materials.append(red)
+        grow_fur(tuft, Matrix.Identity(4), lambda v: True, fur, 5200, 0.015, guard)
 
 
 def build_jacket(torso: bpy.types.Object, head: bpy.types.Object) -> None:
@@ -1100,6 +1144,8 @@ def build(params: dict[str, Any] | None = None) -> dict[str, Any]:
             joints[f"{key}.{side}"] = obj
     if P.get("jacket"):
         build_jacket(torso, head)
+    if P["scarf"]:
+        build_scarf(torso)
     bpy.context.view_layer.update()
     return {
         "objects": len([o for o in bpy.data.objects if o.name.startswith("Orb")]),
