@@ -1074,6 +1074,7 @@
   min-height: 44px;
   font-weight: 600;
   color: var(--t-accent);
+  white-space: nowrap;
 }
 
 .lp-link svg {
@@ -1298,6 +1299,26 @@
   .lp-post > svg {
     grid-column: 2;
     grid-row: 1;
+  }
+}
+
+/* Tablets: wide enough for the practice and adaptive panes to sit side by side,
+   as on a desktop, while the hero and the lists stay stacked. */
+@media (min-width: 700px) and (max-width: 1100px) {
+  .lp-practice__grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+
+  .lp-practice__grid > :first-child {
+    grid-row: span 2;
+  }
+
+  .lp-adapt__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lp-adapt__grid > :last-child {
+    grid-column: 1 / -1;
   }
 }
 

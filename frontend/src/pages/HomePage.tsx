@@ -94,7 +94,7 @@ const LANGUAGES: Language[] = [
     mark: 'TS',
     name: 'TypeScript',
     text: 'JavaScript with types, so mistakes show up while you write and not after you ship.',
-    code: 'function area(w: number, h: number) {\n  return w * h\n}',
+    code: 'function double(n: number) {\n  return n * 2\n}',
   },
   {
     mark: 'SQL',
