@@ -20,6 +20,7 @@ from django.utils.html import strip_tags
 from openai import OpenAI, OpenAIError
 from wagtail.rich_text import RichText
 
+from apps.api.services.lesson_points import OWN_CARD
 from apps.blog.models import LessonPage
 from apps.learning.models import TutorExchange
 
@@ -98,8 +99,6 @@ BLOCK_FIELDS: dict[str, tuple[str, ...]] = {
     "multiple_choice_code": ("title", "template", "choices", "solutions"),
     "tap_build_code": ("title", "template", "solutions", "distractors", "explanation"),
 }
-# Blocks that are a card of their own in the step player.
-OWN_CARD = {"quiz", "fill_blank_code", "multiple_choice_code", "tap_build_code"}
 
 
 class TutorUnavailable(Exception):

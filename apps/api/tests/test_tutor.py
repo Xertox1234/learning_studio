@@ -278,6 +278,54 @@ class TutorTests(TestCase):
         self.assertEqual(self.ask().status_code, 404)
         self.complete.assert_not_called()
 
+    # Points: a quiz or puzzle card is worth 10, less 2 for each tutor question, never below 4.
+
+    def finish(self) -> Any:
+        return self.client.post("/api/v1/learning/courses/tutor-course/lessons/loops/complete/")
+
+    def progress(self) -> Any:
+        return self.client.get("/api/v1/learning/courses/tutor-course/lessons/loops/progress/")
+
+    def test_a_question_on_a_quiz_card_says_what_the_card_is_now_worth(self) -> None:
+        self.assertEqual(self.ask().json()["card_points"], 8)
+        self.assertEqual(self.ask().json()["card_points"], 6)
+
+    def test_a_card_keeps_at_least_four_points(self) -> None:
+        with override_settings(TUTOR_DAILY_LIMIT=10):
+            worth = [self.ask().json()["card_points"] for _ in range(5)]
+        self.assertEqual(worth, [8, 6, 4, 4, 4])
+
+    def test_questions_on_reading_cards_are_free(self) -> None:
+        for key in ("h1", "x1", ""):
+            self.assertIsNone(self.ask(card_key=key).json()["card_points"])
+        self.assertEqual(self.finish().json()["points"], {"earned": 10, "possible": 10})
+
+    def test_finishing_the_lesson_fixes_the_points(self) -> None:
+        self.ask()
+        self.ask()
+        self.assertIsNone(self.progress().json()["points"])
+        self.assertEqual(self.finish().json()["points"], {"earned": 6, "possible": 10})
+        self.assertEqual(self.progress().json()["points"], {"earned": 6, "possible": 10})
+
+    def test_help_after_finishing_costs_nothing(self) -> None:
+        self.finish()
+        self.assertIsNone(self.ask().json()["card_points"])
+        self.assertEqual(self.finish().json()["points"], {"earned": 10, "possible": 10})
+
+    def test_another_learners_questions_do_not_cost_me(self) -> None:
+        other = User.objects.create_user(username="other2", email="o2@example.com", password="x")
+        TutorExchange.objects.create(
+            user=other, page=self.lesson, card_key="q1", question="q", reply="r", emotion="neutral"
+        )
+        self.assertEqual(self.finish().json()["points"], {"earned": 10, "possible": 10})
+
+    def test_a_quiz_with_no_valid_answer_is_worth_nothing(self) -> None:
+        for block in self.lesson.content:
+            if block.block_type == "quiz":
+                block.value["correct_answer"] = 7
+        self.lesson.save()
+        self.assertEqual(self.finish().json()["points"], {"earned": 0, "possible": 0})
+
     def test_prune_deletes_only_old_rows(self) -> None:
         self.ask(message="old")
         TutorExchange.objects.update(created_at=timezone.now() - timedelta(days=91))
