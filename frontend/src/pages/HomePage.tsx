@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Bookmark, BookOpen, Lightbulb, MessageCircle, Play, Puzzle, Sparkles } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
@@ -25,6 +25,29 @@ interface Language {
   name: string
   text: string
   code: string
+}
+
+/** Just enough colouring for the three-line samples on the cards: strings, notes, keywords and calls. */
+const TOKEN =
+  /("[^"\n]*")|(#.*$)|\b(for|in|function|return|number|true|SELECT|FROM|WHERE|ORDER BY)\b|([A-Za-z_]+)(?=\()/gm
+const KINDS = ['str', 'note', 'kw', 'fn']
+
+function tint(code: string) {
+  const out: ReactNode[] = []
+  let last = 0
+  for (const m of code.matchAll(TOKEN)) {
+    const at = m.index ?? 0
+    if (at > last) out.push(code.slice(last, at))
+    const kind = KINDS[m.slice(1).findIndex((g) => g !== undefined)]
+    out.push(
+      <span className={`lp-tok--${kind}`} key={at}>
+        {m[0]}
+      </span>,
+    )
+    last = at + m[0].length
+  }
+  out.push(code.slice(last))
+  return out
 }
 
 const LANGUAGES: Language[] = [
@@ -193,7 +216,7 @@ export default function HomePage() {
                   <h3>{l.name}</h3>
                 </div>
                 <p>{l.text}</p>
-                <code className="lp-card__code">{l.code}</code>
+                <code className="lp-card__code">{tint(l.code)}</code>
               </article>
             ))}
             <article className="lp-card lp-glass">
@@ -204,7 +227,7 @@ export default function HomePage() {
                 <h3>AI-assisted coding</h3>
               </div>
               <p>Work with an AI the way professionals do: ask well, read what it writes, test it and fix it.</p>
-              <code className="lp-card__code">{'# Ask for a draft.\n# Read every line.\n# Then prove it works.'}</code>
+              <code className="lp-card__code">{tint('# Ask for a draft.\n# Read every line.\n# Then prove it works.')}</code>
             </article>
           </div>
         </div>

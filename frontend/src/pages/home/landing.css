@@ -1,6 +1,6 @@
 /*
- * Landing page ("/"). Dark blue glass over two code-made pictures: a ribbon
- * of light (hero) and woven cloth (closing section), both rendered by
+ * Landing page ("/"). Flat dark-blue glass over a mesh of blue light and a
+ * code-made picture of woven cloth (hero and closing section), rendered by
  * scripts/render-landing-art.mjs. Colours come from the --lp-* values in
  * styles/tokens.css and the midnight theme roles; no colour is written here
  * (the colour guard checks).
@@ -13,7 +13,7 @@
   position: relative;
   isolation: isolate;
   overflow: clip;
-  background: var(--lp-bg-1);
+  background: var(--lp-bg-0);
   color: var(--t-text);
   font-family: var(--font-sans);
 }
@@ -52,18 +52,19 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(48% 6.5% at 92% 1%, var(--lp-mesh-cyan) 0%, transparent 72%),
-    radial-gradient(66% 10% at 40% 8%, var(--lp-mesh-blue) 0%, transparent 74%),
-    radial-gradient(50% 8% at 4% 16%, var(--lp-mesh-deep) 0%, transparent 72%),
-    radial-gradient(62% 9% at 76% 27%, var(--lp-mesh-blue) 0%, transparent 74%),
-    radial-gradient(56% 8% at 14% 34%, var(--lp-mesh-deep) 0%, transparent 72%),
-    radial-gradient(34% 5% at 58% 39%, var(--lp-mesh-cyan-soft) 0%, transparent 72%),
-    radial-gradient(58% 8% at 72% 48%, var(--lp-mesh-blue) 0%, transparent 74%),
-    radial-gradient(52% 8% at 18% 56%, var(--lp-mesh-deep) 0%, transparent 72%),
-    radial-gradient(58% 9% at 30% 64%, var(--lp-mesh-blue) 0%, transparent 74%),
-    radial-gradient(36% 6% at 88% 69%, var(--lp-mesh-cyan-soft) 0%, transparent 72%),
-    radial-gradient(62% 8% at 56% 78%, var(--lp-mesh-blue) 0%, transparent 74%),
-    radial-gradient(70% 9% at 50% 91%, var(--lp-mesh-deep) 0%, transparent 72%);
+    radial-gradient(30% 4% at 90% 2%, var(--lp-mesh-cyan) 0%, var(--lp-mesh-cyan-soft) 45%, transparent 100%),
+    radial-gradient(70% 11% at 62% 5%, var(--lp-mesh-blue) 0%, var(--lp-mesh-blue-soft) 50%, transparent 100%),
+    radial-gradient(70% 11% at 30% 14%, var(--lp-mesh-blue) 0%, var(--lp-mesh-blue-soft) 50%, transparent 100%),
+    radial-gradient(64% 11% at 52% 23%, var(--lp-mesh-deep) 0%, var(--lp-mesh-deep-soft) 50%, transparent 100%),
+    radial-gradient(70% 11% at 76% 32%, var(--lp-mesh-blue) 0%, var(--lp-mesh-blue-soft) 50%, transparent 100%),
+    radial-gradient(26% 4% at 84% 34%, var(--lp-mesh-cyan-soft) 0%, transparent 100%),
+    radial-gradient(64% 11% at 56% 41%, var(--lp-mesh-deep) 0%, var(--lp-mesh-deep-soft) 50%, transparent 100%),
+    radial-gradient(70% 11% at 34% 50%, var(--lp-mesh-blue) 0%, var(--lp-mesh-blue-soft) 50%, transparent 100%),
+    radial-gradient(64% 11% at 50% 59%, var(--lp-mesh-deep) 0%, var(--lp-mesh-deep-soft) 50%, transparent 100%),
+    radial-gradient(70% 11% at 68% 68%, var(--lp-mesh-blue) 0%, var(--lp-mesh-blue-soft) 50%, transparent 100%),
+    radial-gradient(26% 4% at 22% 71%, var(--lp-mesh-cyan-soft) 0%, transparent 100%),
+    radial-gradient(70% 11% at 44% 78%, var(--lp-mesh-blue) 0%, var(--lp-mesh-blue-soft) 50%, transparent 100%),
+    radial-gradient(70% 10% at 50% 90%, var(--lp-mesh-deep) 0%, var(--lp-mesh-deep-soft) 50%, transparent 100%);
 }
 
 /* ---------- Glass ----------
@@ -74,8 +75,8 @@
   position: relative;
   border-radius: 24px;
   border: 1px solid var(--lp-glass-edge);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(32px) saturate(115%);
+  backdrop-filter: blur(32px) saturate(115%);
   background: var(--lp-glass-tint);
   box-shadow: 0 24px 48px -28px var(--lp-glass-shadow);
 }
@@ -126,14 +127,14 @@
 
 .lp-btn--quiet {
   color: var(--t-text-strong);
-  border: 1px solid var(--lp-glass-edge);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
-  backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid var(--lp-glass-rim);
+  -webkit-backdrop-filter: blur(18px) saturate(115%);
+  backdrop-filter: blur(18px) saturate(115%);
   background: var(--lp-glass-tint);
 }
 
 .lp-btn--quiet:hover {
-  border-color: var(--lp-glass-edge-hi);
+  background: var(--lp-glass-solid);
   transform: translateY(-1px);
 }
 
@@ -159,14 +160,14 @@
    its lit threads show: screen blending drops the dark. */
 .lp-hero__cloth {
   position: absolute;
-  inset: 0 0 -260px;
+  inset: 150px 0 -420px;
   background: url('../../assets/landing/cloth.webp') 50% 40% / cover no-repeat;
   transform: scaleX(-1);
   mix-blend-mode: screen;
   opacity: 1;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, var(--lp-mask) 0%, var(--lp-mask) 55%, transparent 100%);
-  mask-image: linear-gradient(180deg, var(--lp-mask) 0%, var(--lp-mask) 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 22%, var(--lp-mask) 60%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 22%, var(--lp-mask) 60%, transparent 100%);
 }
 
 /* One large pane of clear glass holds the headline and the lesson; the cloth
@@ -175,9 +176,9 @@
   padding: 56px;
   border-radius: 32px;
   background: var(--lp-stage-tint);
-  box-shadow: none;
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  box-shadow: 0 50px 80px -50px var(--lp-glass-shadow);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
 }
 
 .lp-hero__grid {
@@ -216,10 +217,10 @@
 
 .lp-peek {
   position: absolute;
-  left: -92px;
-  bottom: -14px;
-  width: 176px;
-  transform: rotate(-9deg);
+  left: -108px;
+  bottom: -34px;
+  width: 200px;
+  transform: rotate(-10deg);
   transform-origin: 70% 100%;
 }
 
@@ -233,9 +234,12 @@
   border-radius: 24px;
   border: 1px solid var(--lp-glass-edge);
   background: var(--lp-pane-tint);
-  box-shadow: 0 40px 70px -36px var(--lp-glass-shadow);
-  -webkit-backdrop-filter: blur(30px);
-  backdrop-filter: blur(30px);
+  /* The second shadow falls to the left, onto the robot behind the pane. */
+  box-shadow:
+    0 40px 70px -36px var(--lp-glass-shadow),
+    -22px 10px 34px -14px var(--lp-glass-shadow);
+  -webkit-backdrop-filter: blur(34px) saturate(115%);
+  backdrop-filter: blur(34px) saturate(115%);
 }
 
 .lp-demo__tabs {
@@ -311,7 +315,7 @@
 
 .lp-section {
   position: relative;
-  padding: 72px 0;
+  padding: 84px 0;
 }
 
 .lp-head {
@@ -337,21 +341,20 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
   font-family: var(--font-heading);
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 800;
   letter-spacing: -0.04em;
   color: var(--lp-on-btn);
-  background: var(--lp-tile-bottom);
-  border: 1px solid var(--lp-glass-edge);
+  background: var(--lp-glass-wash);
 }
 
 .lp-tile svg {
-  width: 26px;
-  height: 26px;
+  width: 23px;
+  height: 23px;
   stroke-width: 2.25;
 }
 
@@ -368,7 +371,7 @@
 .lp-card {
   display: flex;
   flex-direction: column;
-  padding: 26px 26px 12px;
+  padding: 26px;
 }
 
 .lp-card__top {
@@ -396,12 +399,11 @@
 
 /* An inset code panel with the same margin on three sides. */
 .lp-card__code {
-  margin: 0 -14px;
+  margin: 0;
   padding: 14px 18px;
   /* Always three lines tall, so every card in a row is the same height. */
   min-height: calc(3 * 22px + 30px);
   border-radius: 14px;
-  border: 1px solid var(--lp-code-edge);
   background: var(--lp-code);
   font-family: var(--font-mono);
   font-size: 13.5px;
@@ -409,6 +411,22 @@
   color: var(--t-code-plain);
   white-space: pre;
   overflow: hidden;
+}
+
+.lp-tok--str {
+  color: var(--t-syntax-string);
+}
+
+.lp-tok--kw {
+  color: var(--t-syntax-keyword);
+}
+
+.lp-tok--fn {
+  color: var(--t-syntax-function);
+}
+
+.lp-tok--note {
+  color: var(--t-text);
 }
 
 /* Steps: glass rows on a rail, over a shaped light. */
@@ -440,43 +458,29 @@
   left: 11px;
   top: 44px;
   bottom: 44px;
-  width: 2px;
-  border-radius: 2px;
-  background: linear-gradient(
-    180deg,
-    var(--lp-neon) 0%,
-    var(--lp-glass-edge) 100%
-  );
-  box-shadow: 0 0 10px 0 var(--lp-neon-glow);
+  width: 1px;
+  background: var(--lp-glass-edge);
 }
 
 .lp-row {
   display: flex;
   align-items: center;
-  gap: 20px;
-  padding: 20px 24px;
+  gap: 18px;
+  padding: 18px 22px;
   border-radius: 20px;
 }
 
-/* The node on the rail for each row. */
+/* The node on the rail for each row: the same dot every time. */
 .lp-row::after {
   content: "";
   position: absolute;
-  left: -41px;
+  left: -38px;
   top: 50%;
-  width: 16px;
-  height: 16px;
-  margin-top: -8px;
+  width: 9px;
+  height: 9px;
+  margin-top: -5px;
   border-radius: 50%;
-  border: 2px solid var(--lp-neon);
-  background: var(--lp-bg-0);
-  box-shadow: 0 0 12px 0 var(--lp-neon-glow);
-}
-
-/* The first step is where you are. */
-.lp-row:first-child::after {
   background: var(--lp-neon);
-  box-shadow: 0 0 18px 2px var(--lp-neon-glow);
 }
 
 .lp-row h3 {
@@ -497,7 +501,7 @@
 
 .lp-tutor__stage {
   display: grid;
-  grid-template-columns: 290px minmax(0, 1.1fr) minmax(0, 0.9fr);
+  grid-template-columns: 270px minmax(0, 1.1fr) minmax(0, 0.9fr);
   align-items: center;
   margin-top: 48px;
 }
@@ -505,7 +509,7 @@
 .lp-tutor__robot {
   position: relative;
   z-index: 1;
-  margin-right: -44px;
+  margin-right: -30px;
   align-self: end;
   filter: drop-shadow(10px 0 26px var(--lp-glow-blue-soft))
     drop-shadow(0 18px 18px var(--lp-press-dark));
@@ -538,7 +542,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 26px 26px 26px 60px;
+  padding: 28px 28px 28px 52px;
   border-radius: 28px;
 }
 
@@ -569,17 +573,14 @@
 
 .lp-msg--you {
   align-self: flex-end;
-  border-bottom-right-radius: 6px;
-  color: var(--lp-on-btn);
-  background: var(--lp-btn-top);
+  color: var(--lp-bg-1);
+  background: var(--lp-btn-light);
 }
 
 .lp-msg--bot {
   align-self: flex-start;
-  border-bottom-left-radius: 6px;
-  border: 1px solid var(--lp-glass-edge);
   color: var(--t-head);
-  background: var(--lp-glass);
+  background: var(--lp-glass-wash);
 }
 
 .lp-msg code {
@@ -608,7 +609,7 @@
   height: 24px;
   margin-top: 2px;
   color: var(--lp-neon);
-  filter: drop-shadow(0 0 8px var(--lp-neon-glow));
+  stroke-width: 2.25;
 }
 
 .lp-points li + li {
@@ -632,7 +633,7 @@
 /* Blog: plain rows, not cards. */
 
 .lp-blog {
-  padding-top: 24px;
+  padding-top: 40px;
 }
 
 .lp-blog__top {
@@ -671,7 +672,7 @@
 
 .lp-post {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto 20px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) 220px 20px;
   gap: 36px;
   align-items: center;
   padding: 24px 28px;
@@ -709,6 +710,7 @@
 .lp-post__meta {
   font-size: 14px;
   white-space: nowrap;
+  text-align: right;
   color: var(--t-text);
 }
 
@@ -810,11 +812,6 @@
   justify-content: center;
 }
 
-.lp-cta .lp-btn--quiet {
-  border-color: var(--lp-glass-edge-hi);
-  background: var(--lp-glass-solid);
-}
-
 /* ---------- Smaller screens ---------- */
 
 @media (max-width: 1100px) {
@@ -902,9 +899,19 @@
   .lp-peek {
     left: 4px;
     bottom: auto;
-    top: -78px;
-    width: 104px;
+    top: -84px;
+    width: 112px;
     transform: rotate(-6deg);
+    /* The pane is see-through: hide the half of the robot that is behind it. */
+    -webkit-mask-image: linear-gradient(180deg, var(--lp-mask) 0%, var(--lp-mask) 49%, transparent 51%);
+    mask-image: linear-gradient(180deg, var(--lp-mask) 0%, var(--lp-mask) 49%, transparent 51%);
+  }
+
+  /* Smaller code, so the longest line fits a phone. */
+  .lp-live .pz-vars,
+  .lp-live.pz-vars,
+  .lp-live {
+    --pz-code-size: 13px;
   }
 
   .lp-live .sp-card {
@@ -928,7 +935,7 @@
   }
 
   .lp-section {
-    padding: 72px 0;
+    padding: 56px 0;
   }
 
   .lp-head h2 {
@@ -947,7 +954,7 @@
   }
 
   .lp-card {
-    padding: 18px 18px 8px;
+    padding: 18px;
     border-radius: 20px;
   }
 
@@ -966,7 +973,7 @@
   }
 
   .lp-card__code {
-    margin: 0 -10px;
+    margin: 0;
     padding: 10px 14px;
     min-height: 0;
     font-size: 12.5px;
@@ -974,28 +981,26 @@
   }
 
   .lp-tile {
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
-    font-size: 17px;
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    font-size: 16px;
   }
 
+  /* No rail on a phone: the rows take the full width. */
   .lp-rows {
-    padding-left: 34px;
+    padding-left: 0;
     gap: 12px;
   }
 
-  .lp-rows::before {
-    left: 7px;
+  .lp-rows::before,
+  .lp-row::after {
+    display: none;
   }
 
   .lp-row {
     padding: 16px;
     gap: 14px;
-  }
-
-  .lp-row::after {
-    left: -35px;
   }
 
   .lp-tutor__stage {
@@ -1005,13 +1010,13 @@
   }
 
   .lp-tutor__robot {
-    width: 190px;
-    margin: 0 0 -40px;
+    width: 170px;
+    margin: 0 0 -22px;
   }
 
   .lp-chat {
     width: 100%;
-    padding: 52px 16px 18px;
+    padding: 36px 16px 18px;
     border-radius: 24px;
   }
 
