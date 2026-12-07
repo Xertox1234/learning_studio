@@ -359,11 +359,11 @@ export default function HomePage() {
                 </div>
                 <ul className="lp-trophies">
                   <li>
-                    <img src={trophyCup} alt="" width="112" height="112" loading="lazy" />
+                    <img src={trophyCup} alt="" width="132" height="132" />
                     <span>First course finished</span>
                   </li>
                   <li>
-                    <img src={trophyMedal} alt="" width="112" height="112" loading="lazy" />
+                    <img src={trophyMedal} alt="" width="132" height="132" />
                     <span>Seven days in a row</span>
                   </li>
                 </ul>
@@ -403,7 +403,7 @@ export default function HomePage() {
                 Try <code>groceries[2]</code>, or <code>groceries[-1]</code> to count from the end.
               </p>
             </div>
-            <ul className="lp-points">
+            <ul className="lp-points lp-glass">
               {TUTOR_POINTS.map(({ icon: Icon, title, text }) => (
                 <li key={title}>
                   <Icon aria-hidden="true" />

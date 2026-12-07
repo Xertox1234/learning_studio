@@ -74,8 +74,8 @@
   position: relative;
   border-radius: 24px;
   border: 1px solid var(--lp-glass-edge);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
+  backdrop-filter: blur(14px) saturate(125%);
   background: var(--lp-glass-tint);
   box-shadow: 0 24px 48px -28px var(--lp-glass-shadow);
 }
@@ -167,7 +167,7 @@
   border: 1px solid var(--lp-glass-rim);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   backdrop-filter: blur(18px) saturate(140%);
-  background: var(--lp-glass-wash);
+  background: var(--lp-btn-quiet);
 }
 
 .lp-btn--quiet:hover {
@@ -558,7 +558,7 @@
 .lp-meters,
 .lp-queue,
 .lp-wins {
-  margin: auto 0 0;
+  margin: 0;
   padding: 24px 0 0;
   list-style: none;
 }
@@ -611,7 +611,7 @@
   align-items: center;
   padding: 12px 14px;
   border-radius: 14px;
-  background: var(--lp-code);
+  background: var(--lp-glass-wash);
 }
 
 .lp-queue li:first-child {
@@ -645,7 +645,7 @@
 .lp-wins__stats div {
   padding: 12px 14px;
   border-radius: 14px;
-  background: var(--lp-code);
+  background: var(--lp-glass-wash);
 }
 
 .lp-wins__stats strong {
@@ -691,8 +691,8 @@
 }
 
 .lp-trophies img {
-  width: 112px;
-  height: 112px;
+  width: 132px;
+  height: 132px;
 }
 
 .lp-adapt__note {
@@ -799,8 +799,8 @@
 }
 
 .lp-points {
-  margin: 0;
-  padding: 0 0 0 56px;
+  margin: 0 0 0 28px;
+  padding: 6px 28px;
   list-style: none;
 }
 
