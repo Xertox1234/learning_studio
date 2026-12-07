@@ -474,6 +474,8 @@ export default function WagtailLessonPage() {
             onComplete={handleLessonFinished}
             isDark={theme !== 'frost'}
             pageId={lesson.id}
+            courseTitle={lesson.course?.title}
+            lessonTitle={lesson.title}
           />
         </div>
 

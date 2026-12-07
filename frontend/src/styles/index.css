@@ -19,6 +19,14 @@
  * working untouched. `inline` makes each utility read the live --t-* value,
  * which is what lets one data-theme switch restyle the page.
  */
+/* Fonts (loaded in index.html). Not `inline`, so utilities read var(--font-*)
+ * and the forum can pin its own stacks under .forum-root. */
+@theme {
+  --font-sans: 'Instrument Sans', system-ui, sans-serif;
+  --font-heading: Manrope, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
 @theme inline {
   /* Surfaces */
   --color-canvas: var(--t-canvas);
@@ -69,6 +77,10 @@
 @layer base {
   * {
     @apply border-edge;
+  }
+
+  :where(h1, h2, h3):not(.forum-root *, .forum-root) {
+    font-family: var(--font-heading);
   }
 
   body {

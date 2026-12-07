@@ -3,7 +3,7 @@
 // Parsers never throw: bad data comes back as { ok: false, error } so one
 // broken puzzle cannot take a whole lesson down.
 
-import type { BlankDef, Expected, ParseResult, PuzzleLanguage, Token } from './types'
+import type { BlankDef, Expected, ParseResult, PuzzleLanguage, PuzzleSpec, Token } from './types'
 
 type Placeholder = 'BLANK' | 'SLOT' | 'CHOICE'
 type Loose = Record<string, unknown> | undefined | null
@@ -89,6 +89,12 @@ const noAnswer = (id: string): ParseResult => ({
   error: `This puzzle can't be shown: ${id} has no answer.`,
 })
 
+/** The author's text with trailing newlines trimmed; undefined when missing or only whitespace. */
+function outputText(raw: unknown): string | undefined {
+  if (typeof raw !== 'string' || raw.trim() === '') return undefined
+  return raw.replace(/[\r\n]+$/, '')
+}
+
 function buildSpec(
   template: string,
   lang: PuzzleLanguage,
@@ -96,6 +102,7 @@ function buildSpec(
   expected: Record<string, Expected>,
   tokenTexts: string[],
   explanation: string,
+  expectedOutput?: string,
 ): ParseResult {
   if (found.length === 0) return { ok: false, error: 'This puzzle has no blanks.' }
   if (tokenTexts.some((t) => t.trim() === '')) {
@@ -108,7 +115,9 @@ function buildSpec(
       : { id: f.id, kind: 'slot', size: e.tokens.length, position: i + 1 }
   })
   const tokens: Token[] = shuffled(tokenTexts, hash(template)).map((text, id) => ({ id, text }))
-  return { ok: true, spec: { language: lang, template, blanks, tokens, expected, explanation } }
+  const spec: PuzzleSpec = { language: lang, template, blanks, tokens, expected, explanation }
+  if (expectedOutput !== undefined) spec.expectedOutput = expectedOutput
+  return { ok: true, spec }
 }
 
 /** Typed blanks shared by the fill-blank block and fill-blank exercises. */
@@ -118,6 +127,7 @@ function textPuzzle(
   solutions: Loose,
   alternatives: Loose,
   explanation: (found: Found[]) => string,
+  expectedOutput?: string,
 ): ParseResult {
   const template = normalise(rawTemplate)
   const found = findPlaceholders(template, 'BLANK')
@@ -131,7 +141,15 @@ function textPuzzle(
     ]
     expected[f.id] = { kind: 'text', accepted }
   }
-  return buildSpec(template, language(rawLanguage), found, expected, [], explanation(found))
+  return buildSpec(
+    template,
+    language(rawLanguage),
+    found,
+    expected,
+    [],
+    explanation(found),
+    expectedOutput,
+  )
 }
 
 export function fromFillBlankBlock(v: {
@@ -140,9 +158,15 @@ export function fromFillBlankBlock(v: {
   solutions: Record<string, unknown>
   alternative_solutions?: Record<string, unknown>
   ai_hints?: Record<string, unknown>
+  expected_output?: string
 }): ParseResult {
-  return textPuzzle(v.template, v.language, v.solutions, v.alternative_solutions, (found) =>
-    joinNotes(found, v.ai_hints),
+  return textPuzzle(
+    v.template,
+    v.language,
+    v.solutions,
+    v.alternative_solutions,
+    (found) => joinNotes(found, v.ai_hints),
+    outputText(v.expected_output),
   )
 }
 
@@ -152,6 +176,7 @@ export function fromMultipleChoiceBlock(v: {
   choices: Record<string, unknown>
   solutions: Record<string, unknown>
   ai_explanations?: Record<string, unknown>
+  expected_output?: string
 }): ParseResult {
   const template = normalise(v.template)
   const found = findPlaceholders(template, 'CHOICE')
@@ -180,6 +205,7 @@ export function fromMultipleChoiceBlock(v: {
     expected,
     tokenTexts,
     joinNotes(found, v.ai_explanations),
+    outputText(v.expected_output),
   )
 }
 
@@ -189,6 +215,7 @@ export function fromTapBuildBlock(v: {
   solutions: Record<string, unknown>
   distractors?: unknown
   explanation?: string
+  expected_output?: string
 }): ParseResult {
   const template = normalise(v.template)
   const found = findPlaceholders(template, 'SLOT')
@@ -201,7 +228,15 @@ export function fromTapBuildBlock(v: {
     tokenTexts.push(...tokens)
   }
   tokenTexts.push(...(Array.isArray(v.distractors) ? asList(v.distractors) : []))
-  return buildSpec(template, language(v.language), found, expected, tokenTexts, v.explanation ?? '')
+  return buildSpec(
+    template,
+    language(v.language),
+    found,
+    expected,
+    tokenTexts,
+    v.explanation ?? '',
+    outputText(v.expected_output),
+  )
 }
 
 export function fromExercise(e: {

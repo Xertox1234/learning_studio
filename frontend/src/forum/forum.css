@@ -25,6 +25,10 @@
 
 /* ───────── raw ramp: the names the carried-over rules below refer to ───────── */
 .forum-root {
+  /* The forum keeps the fonts the app had before the Blog board fonts. */
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-mono: 'Cascadia Code', 'Fira Code', monospace;
+  font-family: var(--font-sans);
   --canopy-abyss: #0f172a;
   --canopy-pine: #1e293b;
   --canopy-moss: #273449;

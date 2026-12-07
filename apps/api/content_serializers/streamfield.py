@@ -135,6 +135,7 @@ def serialize_streamfield(stream_value: Any, request: HttpRequest) -> List[Dict[
                 "ai_hints": _parse_json_maybe(val.get("ai_hints", {}), {}),
                 "choices": _parse_json_maybe(val.get("choices", {}), {}),
                 "ai_explanations": _parse_json_maybe(val.get("ai_explanations", {}), {}),
+                "expected_output": val.get("expected_output") or "",
             }
         elif btype == "tap_build_code":
             val = val or {}
@@ -145,6 +146,7 @@ def serialize_streamfield(stream_value: Any, request: HttpRequest) -> List[Dict[
                 "solutions": _parse_json_maybe(val.get("solutions", {}), {}),
                 "distractors": _parse_json_maybe(val.get("distractors") or "[]", []),
                 "explanation": val.get("explanation") or "",
+                "expected_output": val.get("expected_output") or "",
             }
         else:
             # Fallback: stringify
