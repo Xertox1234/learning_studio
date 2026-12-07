@@ -280,7 +280,7 @@ export default function HomePage() {
               <h1 id="lp-title">Learn by doing!</h1>
               <p className="lp-hero__sub">
                 Never written a line of code? Start here. Short lessons in Python, JavaScript, TypeScript, SQL and HTML
-                have you writing real code from the very first one. Run it, see what it does, and when you get stuck,
+                have you writing real code from your first lesson. Run it, see what it does, and when you get stuck,
                 an AI tutor helps you through.
               </p>
               <div className="lp-actions">
