@@ -274,7 +274,7 @@ export default function HomePage() {
         <div className="lp-wrap">
           <div className="lp-head">
             <h2 id="lp-languages-title">
-              Five languages.
+              Multiple languages.
               <br />
               One way to learn them.
             </h2>
