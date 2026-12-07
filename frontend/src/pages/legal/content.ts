@@ -129,7 +129,7 @@ const terms: LegalDocument = {
     {
       heading: 'Free trial and paid access',
       body: [
-        'A new account starts with a three-day free trial. We do not ask for payment details to start it, and you are not charged when it ends. After the trial, course work needs a paid subscription, which you pay for only if you choose to subscribe. The price, what it covers and how to cancel are shown to you before you pay, and those details form part of these terms.',
+        'A new account starts with a three-day free trial. After the trial, course work needs a paid subscription. The price, what it covers and how to cancel are shown to you before you pay, and those details form part of these terms.',
       ],
     },
     {
