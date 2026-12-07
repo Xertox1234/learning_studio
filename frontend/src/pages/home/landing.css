@@ -753,7 +753,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 28px 28px 28px 64px;
+  padding: 28px;
   border-radius: 28px;
 }
 
@@ -775,7 +775,7 @@
 }
 
 .lp-msg {
-  max-width: 90%;
+  max-width: 88%;
   padding: 12px 16px;
   border-radius: 16px;
   font-size: 15.5px;
@@ -803,6 +803,10 @@
 }
 
 .lp-points {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-self: stretch;
   margin: 0 0 0 28px;
   padding: 6px 28px;
   list-style: none;
@@ -843,9 +847,6 @@
 
 /* Blog: plain rows, not cards. */
 
-.lp-blog {
-  padding-top: 40px;
-}
 
 .lp-blog__top {
   display: flex;
@@ -1006,6 +1007,7 @@
 
 .lp-cta h2 {
   max-width: 14em;
+  text-wrap: balance;
   font-size: clamp(36px, 4.6vw, 64px);
   line-height: 1.08;
   letter-spacing: -0.032em;
@@ -1166,9 +1168,7 @@
   }
 
   /* Smaller code, so the longest line fits a phone. */
-  .lp-live .pz-vars,
-  .lp-live.pz-vars,
-  .lp-live {
+  .lp-live .pz-code {
     --pz-code-size: 12px;
   }
 
