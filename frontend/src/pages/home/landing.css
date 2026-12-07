@@ -1,6 +1,6 @@
 /*
- * Landing page ("/"). Dark blue glass over two code-made pictures: fluted
- * glass (hero) and woven cloth (closing section), both rendered by
+ * Landing page ("/"). Dark blue glass over two code-made pictures: a ribbon
+ * of light (hero) and woven cloth (closing section), both rendered by
  * scripts/render-landing-art.mjs. Colours come from the --lp-* values in
  * styles/tokens.css and the midnight theme roles; no colour is written here
  * (the colour guard checks).
@@ -49,26 +49,21 @@
   position: absolute;
   border-radius: 50%;
   pointer-events: none;
-  filter: blur(60px);
+  filter: blur(80px);
 }
 
 /* ---------- Glass ----------
-   A pane is darker than the light behind it and lets that light through
-   blurred. It has a bright top edge, a dark bottom edge and a soft shadow. */
+   A pane is flat: one see-through fill, one hairline edge, and the light
+   behind it blurred. No bevels, inner highlights or pressed edges. */
 
 .lp-glass {
   position: relative;
   border-radius: 24px;
   border: 1px solid var(--lp-glass-edge);
-  background:
-    linear-gradient(180deg, var(--lp-glass-hi) 0%, var(--lp-glass) 38%, var(--lp-none) 100%), var(--lp-glass-tint);
-  box-shadow:
-    inset 0 1px 0 0 var(--lp-glass-rim),
-    inset 0 -1px 0 0 var(--lp-press-dark),
-    0 36px 60px -30px var(--lp-glass-shadow),
-    0 12px 22px -14px var(--lp-glass-shadow);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   backdrop-filter: blur(20px) saturate(160%);
+  background: var(--lp-glass-tint);
+  box-shadow: 0 24px 48px -28px var(--lp-glass-shadow);
 }
 
 /* ---------- Buttons ---------- */
@@ -98,38 +93,29 @@
   height: 18px;
 }
 
+/* The one bright thing on the blue: a light button with dark words. */
 .lp-btn--go {
-  color: var(--lp-on-btn);
-  background: linear-gradient(180deg, var(--lp-btn-top) 0%, var(--lp-btn-bottom) 100%);
-  box-shadow:
-    inset 0 1px 0 0 var(--lp-btn-rim),
-    inset 0 -2px 0 0 var(--lp-press-dark),
-    0 18px 34px -12px var(--lp-btn-glow),
-    0 2px 4px 0 var(--lp-glass-shadow);
+  color: var(--lp-bg-1);
+  background: var(--lp-btn-light);
+  box-shadow: 0 14px 30px -16px var(--lp-glass-shadow);
 }
 
 .lp-btn--go:hover {
-  background: linear-gradient(180deg, var(--lp-btn-top-hover) 0%, var(--lp-btn-bottom-hover) 100%);
+  background: var(--lp-on-btn);
   transform: translateY(-1px);
 }
 
 .lp-btn--go:active {
   transform: translateY(1px);
-  box-shadow:
-    inset 0 2px 6px 0 var(--lp-press-dark),
-    0 4px 10px -6px var(--lp-btn-glow);
+  box-shadow: none;
 }
 
 .lp-btn--quiet {
   color: var(--t-text-strong);
   border: 1px solid var(--lp-glass-edge);
-  background: linear-gradient(180deg, var(--lp-glass-hi) 0%, var(--lp-glass) 100%), var(--lp-glass-tint);
-  box-shadow:
-    inset 0 1px 0 0 var(--lp-glass-edge-hi),
-    inset 0 -1px 0 0 var(--lp-press-dark),
-    0 12px 24px -14px var(--lp-glass-shadow);
   -webkit-backdrop-filter: blur(14px) saturate(150%);
   backdrop-filter: blur(14px) saturate(150%);
+  background: var(--lp-glass-tint);
 }
 
 .lp-btn--quiet:hover {
@@ -139,7 +125,6 @@
 
 .lp-btn--quiet:active {
   transform: translateY(1px);
-  box-shadow: inset 0 2px 6px 0 var(--lp-press-dark);
 }
 
 .lp-actions {
@@ -153,27 +138,57 @@
 
 .lp-hero {
   position: relative;
-  padding: 92px 0 104px;
+  padding: 36px 0 64px;
 }
 
-/* The fluted glass fills the right of the hero and runs on below it, fading
-   out over a long distance on its left and bottom edges. */
-.lp-flute {
+/* The woven cloth of the closing section, mirrored, laid over the mesh. Only
+   its lit threads show: screen blending drops the dark. */
+.lp-hero__cloth {
   position: absolute;
-  top: -40px;
-  right: 0;
-  width: 70%;
-  height: calc(100% + 260px);
-  background: url('../../assets/landing/flute.webp') 50% 0% / cover no-repeat;
+  inset: 0 0 -260px;
+  background: url('../../assets/landing/cloth.webp') 50% 40% / cover no-repeat;
+  transform: scaleX(-1);
+  mix-blend-mode: screen;
+  opacity: 0.9;
   pointer-events: none;
-  -webkit-mask-image:
-    linear-gradient(90deg, transparent 0%, var(--lp-mask-60) 26%, var(--lp-mask) 46%, var(--lp-mask) 100%),
-    linear-gradient(180deg, var(--lp-mask) 0%, var(--lp-mask) 44%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(90deg, transparent 0%, var(--lp-mask-60) 26%, var(--lp-mask) 46%, var(--lp-mask) 100%),
-    linear-gradient(180deg, var(--lp-mask) 0%, var(--lp-mask) 44%, transparent 100%);
-  mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(180deg, var(--lp-mask) 0%, var(--lp-mask) 55%, transparent 100%);
+  mask-image: linear-gradient(180deg, var(--lp-mask) 0%, var(--lp-mask) 55%, transparent 100%);
+}
+
+/* One large frosted panel holds the headline and the lesson. */
+.lp-stage {
+  padding: 60px 56px;
+  border-radius: 32px;
+  -webkit-backdrop-filter: blur(34px) saturate(150%);
+  backdrop-filter: blur(34px) saturate(150%);
+}
+
+/* The ground: a smooth mesh of blue light that runs on below the hero. */
+.lp-light {
+  position: absolute;
+  inset: 0 0 -320px;
+  background:
+    radial-gradient(52% 46% at 90% 6%, var(--lp-mesh-cyan) 0%, transparent 72%),
+    radial-gradient(
+      64% 60% at 42% 40%,
+      var(--lp-mesh-blue) 0%,
+      transparent 74%
+    ),
+    radial-gradient(46% 44% at 4% 78%, var(--lp-mesh-deep) 0%, transparent 72%),
+    radial-gradient(40% 36% at 96% 70%, var(--lp-mesh-deep) 0%, transparent 72%);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    var(--lp-mask) 0%,
+    var(--lp-mask) 58%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    var(--lp-mask) 0%,
+    var(--lp-mask) 58%,
+    transparent 100%
+  );
 }
 
 .lp-hero__grid {
@@ -184,10 +199,10 @@
 }
 
 .lp-hero h1 {
-  font-size: clamp(44px, 5.4vw, 76px);
+  font-size: clamp(44px, 5.2vw, 76px);
   line-height: 1.02;
-  letter-spacing: -0.035em;
-  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-weight: 500;
 }
 
 .lp-hero__sub {
@@ -195,7 +210,7 @@
   max-width: 31em;
   font-size: 20px;
   line-height: 1.5;
-  color: var(--t-text);
+  color: var(--t-text-strong);
 }
 
 .lp-hero__sub strong {
@@ -206,17 +221,10 @@
 /* ---------- The demo pane ---------- */
 
 .lp-demo {
-  border-radius: 28px;
-  background:
-    linear-gradient(180deg, var(--lp-glass-hi) 0%, var(--lp-glass) 30%, var(--lp-none) 100%), var(--lp-pane-tint);
-  box-shadow:
-    inset 0 1px 0 0 var(--lp-glass-rim),
-    inset 0 -1px 0 0 var(--lp-press-dark),
-    0 0 0 1px var(--lp-press-dark),
-    0 50px 80px -30px var(--lp-glass-shadow),
-    0 0 90px -20px var(--lp-btn-glow);
-  -webkit-backdrop-filter: blur(26px) saturate(170%);
-  backdrop-filter: blur(26px) saturate(170%);
+  border-radius: 24px;
+  border: 1px solid var(--lp-glass-edge);
+  background: var(--t-canvas);
+  box-shadow: 0 40px 70px -36px var(--lp-glass-shadow);
 }
 
 .lp-demo__tabs {
@@ -231,7 +239,7 @@
   border-radius: 11px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--t-text);
+  color: var(--t-text-strong);
   transition:
     color 0.15s ease,
     background 0.15s ease;
@@ -242,222 +250,53 @@
   background: var(--lp-glass);
 }
 
-.lp-demo__tab[aria-selected='true'] {
+.lp-demo__tab[aria-selected="true"] {
   color: var(--t-head);
   background: var(--lp-glass-hi);
-  box-shadow:
-    inset 0 1px 0 0 var(--lp-glass-edge-hi),
-    0 6px 14px -8px var(--lp-glass-shadow);
 }
 
-.lp-demo__body {
-  padding: 14px 20px 18px;
-}
-
-.lp-demo__task {
-  margin: 6px 4px 14px;
-  font-size: 15.5px;
-  line-height: 1.45;
-  font-weight: 500;
-  color: var(--t-head);
-}
-
-.lp-code {
-  border-radius: 16px;
-  border: 1px solid var(--lp-code-edge);
-  background: var(--lp-code);
-  box-shadow: inset 0 2px 10px 0 var(--lp-press-dark);
+/* The real lesson card inside the pane: same component, sized to the pane. */
+.lp-demo {
   overflow: hidden;
 }
 
-.lp-code__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--lp-code-edge);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--t-muted);
+.lp-demo--loading {
+  min-height: 470px;
 }
 
-.lp-code pre {
+/* A lesson fills the screen; here it is only as tall as its card. */
+.lp-demo .sp-player.lp-live {
+  min-height: 0;
+}
+
+.lp-live .sp-card {
+  min-height: 0;
+  max-width: none;
   margin: 0;
-  padding: 14px 0;
-  font-family: var(--font-mono);
-  font-size: 14px;
+  padding: 18px 22px 22px;
+}
+
+.lp-live .sp-card-title {
+  font-size: 22px;
   line-height: 28px;
-  color: var(--t-code-plain);
-  overflow-x: auto;
 }
 
-.lp-code__line {
-  display: flex;
-  padding-right: 16px;
-  white-space: pre;
-}
-
-.lp-code__n {
-  flex: none;
-  width: 44px;
-  padding-right: 14px;
-  text-align: right;
-  color: var(--t-line-number);
-  user-select: none;
-}
-
-.lp-k {
-  color: var(--t-syntax-keyword);
-}
-.lp-s {
-  color: var(--t-syntax-string);
-}
-.lp-f {
-  color: var(--t-syntax-function);
-}
-.lp-n {
-  color: var(--t-syntax-number);
-}
-
-.lp-slot {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  margin: 2px 1px;
-  padding: 0 8px;
-  border-radius: 7px;
-  border: 1px solid var(--t-ok);
-  background: var(--t-success-wash);
-  color: var(--t-text-strong);
-  line-height: 1;
-  vertical-align: middle;
-}
-
-.lp-slot svg {
-  width: 12px;
-  height: 12px;
-  color: var(--t-ok);
-}
-
-.lp-bank {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.lp-piece {
-  display: inline-flex;
-  align-items: center;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 10px;
-  border: 1px solid var(--lp-glass-edge);
-  background: linear-gradient(180deg, var(--lp-glass-hi), var(--lp-glass));
-  box-shadow:
-    inset 0 1px 0 0 var(--lp-glass-edge-hi),
-    0 6px 12px -8px var(--lp-glass-shadow);
-  font-family: var(--font-mono);
-  font-size: 13.5px;
-  color: var(--t-text-strong);
-}
-
-.lp-piece[data-used='true'] {
-  border-style: dashed;
-  background: none;
+.lp-live .sp-footer {
+  position: static;
+  animation: none;
   box-shadow: none;
-  color: var(--t-muted);
 }
 
-.lp-readout {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 14px;
-  padding: 12px 16px;
-  border-radius: 14px;
-  border: 1px solid var(--lp-code-edge);
-  background: var(--lp-code);
-  font-size: 14px;
-}
-
-.lp-readout__label {
-  color: var(--t-muted);
-}
-
-.lp-readout__out {
-  flex: 1;
-  min-width: 0;
-  font-family: var(--font-mono);
-  color: var(--t-code-plain);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lp-readout__ok {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-  color: var(--t-ok);
-}
-
-.lp-readout__ok svg {
-  width: 16px;
-  height: 16px;
-}
-
-/* The tutor's note is the bottom shelf of the pane. */
-.lp-note {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 20px 18px;
-  border-top: 1px solid var(--lp-code-edge);
-  border-radius: 0 0 27px 27px;
-  background: var(--lp-shelf);
-}
-
-.lp-note p {
-  font-size: 14.5px;
-  line-height: 1.45;
-  color: var(--t-text-strong);
-}
-
-.lp-note__who {
-  margin-right: 8px;
-  font-weight: 700;
-  color: var(--t-accent);
-}
-
-.lp-bot {
-  flex: none;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 1px solid var(--lp-glass-edge-hi);
-  background: radial-gradient(circle at 50% 40%, var(--lp-bg-3) 0%, var(--lp-bg-0) 100%);
-  box-shadow: inset 0 1px 0 0 var(--lp-glass-rim);
-}
-
-/* The portrait shows the whole robot; this frames its head. */
-.lp-bot img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 0%;
-  transform: scale(1.9);
-  transform-origin: 50% 20%;
+.lp-live .sp-footer-inner {
+  max-width: none;
+  padding: 16px 22px;
 }
 
 /* ---------- Sections ---------- */
 
 .lp-section {
   position: relative;
-  padding: 112px 0;
+  padding: 88px 0;
 }
 
 .lp-head {
@@ -465,10 +304,10 @@
 }
 
 .lp-head h2 {
-  font-size: clamp(32px, 3.4vw, 48px);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-  font-weight: 700;
+  font-size: clamp(32px, 3.6vw, 52px);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  font-weight: 500;
 }
 
 .lp-head p {
@@ -478,7 +317,7 @@
   color: var(--t-text);
 }
 
-/* Lit icon tile. */
+/* Icon tile. */
 .lp-tile {
   display: grid;
   place-items: center;
@@ -486,16 +325,13 @@
   width: 56px;
   height: 56px;
   border-radius: 16px;
-  border: 1px solid var(--lp-glass-edge-hi);
-  background: linear-gradient(160deg, var(--lp-tile-top) 0%, var(--lp-tile-bottom) 100%);
-  box-shadow:
-    inset 0 1px 0 0 var(--lp-glass-rim),
-    0 8px 16px -8px var(--lp-glass-shadow);
   font-family: var(--font-heading);
   font-size: 19px;
   font-weight: 800;
   letter-spacing: -0.04em;
   color: var(--lp-on-btn);
+  background: var(--lp-tile-bottom);
+  border: 1px solid var(--lp-glass-edge);
 }
 
 .lp-tile svg {
@@ -511,8 +347,8 @@
   height: 620px;
   right: 2%;
   top: 22%;
-  background: var(--lp-glow-blue);
-  opacity: 0.55;
+  background: var(--lp-mesh-blue);
+  opacity: 0.6;
 }
 
 .lp-languages .lp-pool--b {
@@ -529,43 +365,8 @@
   height: 260px;
   right: 30%;
   top: 46%;
-  background: var(--lp-glow-cyan-soft);
-  opacity: 0.8;
-}
-
-/* Lit hexagons behind the card group. The cards blur them where they overlap. */
-.lp-hex {
-  position: absolute;
-  overflow: visible;
-  pointer-events: none;
-  fill: none;
-  stroke: var(--lp-neon);
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 6px var(--lp-neon-glow)) drop-shadow(0 0 22px var(--lp-neon-glow));
-}
-
-.lp-hex--a {
-  width: 520px;
-  right: 3%;
-  top: 150px;
-}
-
-.lp-hex--b {
-  width: 400px;
-  left: 16%;
-  bottom: 60px;
-  stroke-width: 1;
-  opacity: 0.55;
-}
-
-.lp-hex--c {
-  width: 300px;
-  left: 44%;
-  top: 300px;
-  stroke: none;
-  fill: var(--lp-hex-fill);
-  filter: none;
+  background: var(--lp-mesh-cyan);
+  opacity: 0.28;
 }
 
 .lp-cards {
@@ -614,7 +415,6 @@
   border-radius: 14px;
   border: 1px solid var(--lp-code-edge);
   background: var(--lp-code);
-  box-shadow: inset 0 2px 8px 0 var(--lp-press-dark);
   font-family: var(--font-mono);
   font-size: 13.5px;
   line-height: 22px;
@@ -641,8 +441,8 @@
   height: 420px;
   left: 6%;
   top: 0;
-  background: var(--lp-glow-blue);
-  opacity: 0.75;
+  background: var(--lp-mesh-blue);
+  opacity: 0.6;
 }
 
 .lp-steps .lp-pool--b {
@@ -650,8 +450,8 @@
   height: 380px;
   right: -4%;
   bottom: -6%;
-  background: var(--lp-glow-cyan-soft);
-  opacity: 0.9;
+  background: var(--lp-mesh-cyan);
+  opacity: 0.3;
 }
 
 .lp-steps .lp-pool--c {
@@ -673,14 +473,19 @@
 
 /* The rail that makes the rows a sequence. */
 .lp-rows::before {
-  content: '';
+  content: "";
   position: absolute;
   left: 11px;
   top: 44px;
   bottom: 44px;
   width: 2px;
   border-radius: 2px;
-  background: linear-gradient(180deg, var(--lp-neon) 0%, var(--lp-glass-edge) 100%);
+  background: linear-gradient(
+    180deg,
+    var(--lp-neon) 0%,
+    var(--lp-glass-edge) 100%
+  );
+  box-shadow: 0 0 10px 0 var(--lp-neon-glow);
 }
 
 .lp-row {
@@ -693,7 +498,7 @@
 
 /* The node on the rail for each row. */
 .lp-row::after {
-  content: '';
+  content: "";
   position: absolute;
   left: -41px;
   top: 50%;
@@ -704,6 +509,12 @@
   border: 2px solid var(--lp-neon);
   background: var(--lp-bg-0);
   box-shadow: 0 0 12px 0 var(--lp-neon-glow);
+}
+
+/* The first step is where you are. */
+.lp-row:first-child::after {
+  background: var(--lp-neon);
+  box-shadow: 0 0 18px 2px var(--lp-neon-glow);
 }
 
 .lp-row h3 {
@@ -727,7 +538,7 @@
   height: 520px;
   left: 4%;
   top: 30%;
-  background: var(--lp-glow-blue);
+  background: var(--lp-mesh-blue);
   opacity: 0.6;
 }
 
@@ -741,23 +552,29 @@
 .lp-tutor__robot {
   position: relative;
   z-index: 1;
-  margin-right: -64px;
+  margin-right: -44px;
   align-self: end;
+  filter: drop-shadow(10px 0 26px var(--lp-glow-blue-soft))
+    drop-shadow(0 18px 18px var(--lp-press-dark));
 }
 
 .lp-tutor__robot .tutor-avatar {
   max-width: none;
-  background: radial-gradient(ellipse 60% 52% at 50% 44%, var(--lp-glow-cyan-soft), transparent 72%);
+  background: radial-gradient(
+    ellipse 60% 52% at 50% 44%,
+    var(--lp-glow-cyan-soft),
+    transparent 72%
+  );
 }
 
 /* The robot's shadow on the floor. */
 .lp-tutor__robot::after {
-  content: '';
+  content: "";
   position: absolute;
-  left: 14%;
-  right: 14%;
-  bottom: 2%;
-  height: 26px;
+  left: 10%;
+  right: 10%;
+  bottom: 1%;
+  height: 34px;
   border-radius: 50%;
   background: var(--lp-press-dark);
   filter: blur(12px);
@@ -768,7 +585,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 26px 26px 26px 84px;
+  padding: 26px 26px 26px 66px;
   border-radius: 28px;
 }
 
@@ -801,19 +618,15 @@
   align-self: flex-end;
   border-bottom-right-radius: 6px;
   color: var(--lp-on-btn);
-  background: linear-gradient(180deg, var(--lp-btn-top), var(--lp-btn-bottom));
-  box-shadow:
-    inset 0 1px 0 0 var(--lp-btn-rim),
-    0 10px 20px -12px var(--lp-btn-glow);
+  background: var(--lp-btn-top);
 }
 
 .lp-msg--bot {
   align-self: flex-start;
   border-bottom-left-radius: 6px;
   border: 1px solid var(--lp-glass-edge);
-  background: linear-gradient(180deg, var(--lp-glass-hi), var(--lp-glass));
-  box-shadow: inset 0 1px 0 0 var(--lp-glass-edge-hi);
   color: var(--t-head);
+  background: var(--lp-glass);
 }
 
 .lp-msg code {
@@ -831,7 +644,18 @@
 }
 
 .lp-points li {
+  display: flex;
+  gap: 16px;
   padding: 22px 0;
+}
+
+.lp-points svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  color: var(--lp-neon);
+  filter: drop-shadow(0 0 8px var(--lp-neon-glow));
 }
 
 .lp-points li + li {
@@ -855,7 +679,21 @@
 /* Blog: plain rows, not cards. */
 
 .lp-blog {
-  padding-top: 40px;
+  padding-top: 24px;
+}
+
+.lp-blog::before {
+  content: "";
+  position: absolute;
+  left: 20%;
+  top: 10%;
+  width: 60%;
+  height: 80%;
+  border-radius: 50%;
+  background: var(--lp-glow-deep);
+  opacity: 0.5;
+  filter: blur(90px);
+  pointer-events: none;
 }
 
 .lp-blog__top {
@@ -885,25 +723,28 @@
 }
 
 .lp-posts {
+  display: grid;
+  gap: 12px;
   margin: 28px 0 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--lp-glass-edge);
 }
 
 .lp-post {
-  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto;
-  gap: 40px;
-  align-items: baseline;
-  padding: 26px 16px;
-  border-bottom: 1px solid var(--lp-glass-edge);
-  transition: background 0.18s ease;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) auto 20px;
+  gap: 36px;
+  align-items: center;
+  padding: 24px 28px;
+  border-radius: 18px;
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease;
 }
 
 .lp-post:hover {
-  background: var(--lp-glass);
+  border-color: var(--lp-glass-edge-hi);
+  transform: translateY(-1px);
 }
 
 .lp-post h3 {
@@ -914,45 +755,92 @@
 }
 
 .lp-post h3 a::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
+  border-radius: 18px;
 }
 
 .lp-post p {
   font-size: 16px;
   line-height: 1.5;
-  color: var(--t-text);
+  color: var(--t-text-strong);
 }
 
 .lp-post__meta {
   font-size: 14px;
   white-space: nowrap;
-  color: var(--t-muted);
+  color: var(--t-text);
+}
+
+.lp-post > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--lp-neon);
+  transition: transform 0.16s ease;
+}
+
+.lp-post:hover > svg {
+  transform: translateX(3px);
 }
 
 /* Closing section on cloth */
 
 .lp-cta {
   position: relative;
-  padding: 190px 0 200px;
+  padding: 170px 0 190px;
 }
 
 /* The cloth fades in from the page above it and out into the footer below. */
 .lp-cloth {
   position: absolute;
   inset: -60px 0 0;
-  background: url('../../assets/landing/cloth.webp') 50% 50% / cover no-repeat;
+  background: url("../../assets/landing/cloth.webp") 50% 50% / cover no-repeat;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 34%, var(--lp-mask) 62%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 34%, var(--lp-mask) 62%, transparent 100%);
+  -webkit-mask-image:
+    linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--lp-mask) 34%,
+      var(--lp-mask) 62%,
+      transparent 100%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--lp-mask) 16%,
+      var(--lp-mask) 84%,
+      transparent 100%
+    );
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--lp-mask) 34%,
+      var(--lp-mask) 62%,
+      transparent 100%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--lp-mask) 16%,
+      var(--lp-mask) 84%,
+      transparent 100%
+    );
+  mask-composite: intersect;
 }
 
 /* A soft shade behind the words, so they read on the cloth. */
 .lp-cta__shade {
   position: absolute;
   inset: 0;
-  background: radial-gradient(40% 46% at 50% 50%, var(--lp-veil) 0%, var(--lp-none) 100%);
+  background: radial-gradient(
+    36% 50% at 50% 52%,
+    var(--lp-veil-strong) 0%,
+    var(--lp-veil) 45%,
+    var(--lp-none) 100%
+  );
   pointer-events: none;
 }
 
@@ -965,10 +853,10 @@
 
 .lp-cta h2 {
   max-width: 14em;
-  font-size: clamp(36px, 4.4vw, 60px);
-  line-height: 1.06;
-  letter-spacing: -0.03em;
-  font-weight: 700;
+  font-size: clamp(36px, 4.6vw, 64px);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  font-weight: 500;
 }
 
 .lp-cta p {
@@ -983,6 +871,29 @@
   justify-content: center;
 }
 
+.lp-cta .lp-btn--quiet {
+  border-color: var(--lp-glass-edge-hi);
+  background: var(--lp-glass-solid);
+}
+
+/* The five languages, as a row of lit marks above the closing line. */
+.lp-marks {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 30px;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-marks .lp-tile {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font-size: 16px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
 /* ---------- Smaller screens ---------- */
 
 @media (max-width: 1100px) {
@@ -990,16 +901,6 @@
   .lp-steps__grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 56px;
-  }
-
-  .lp-flute {
-    top: 30%;
-    width: 100%;
-    height: 80%;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 30%, var(--lp-mask) 60%, transparent 100%);
-    -webkit-mask-composite: source-over;
-    mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 30%, var(--lp-mask) 60%, transparent 100%);
-    mask-composite: add;
   }
 
   .lp-cards {
@@ -1016,8 +917,19 @@
   }
 
   .lp-post {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) 20px;
+    gap: 8px 16px;
+  }
+
+  .lp-post h3,
+  .lp-post p,
+  .lp-post__meta {
+    grid-column: 1;
+  }
+
+  .lp-post > svg {
+    grid-column: 2;
+    grid-row: 1 / span 3;
   }
 }
 
@@ -1027,7 +939,20 @@
   }
 
   .lp-hero {
-    padding: 44px 0 64px;
+    padding: 16px 0 48px;
+  }
+
+  .lp-hero .lp-wrap {
+    padding-inline: 10px;
+  }
+
+  .lp-stage {
+    padding: 28px 14px 14px;
+    border-radius: 24px;
+  }
+
+  .lp-stage > div:first-child {
+    padding-inline: 6px;
   }
 
   .lp-hero h1 {
@@ -1052,13 +977,6 @@
     gap: 40px;
   }
 
-  .lp-flute {
-    top: 34%;
-    height: 76%;
-    background-position: 62% 0%;
-  }
-
-  /* All five tabs fit: they share the row. */
   .lp-demo__tabs {
     gap: 0;
     padding: 8px 8px 0;
@@ -1069,28 +987,6 @@
     height: 44px;
     padding: 0 4px;
     font-size: 12.5px;
-  }
-
-  .lp-demo__body {
-    padding: 10px 12px 14px;
-  }
-
-  .lp-code pre {
-    font-size: 12.5px;
-    line-height: 26px;
-  }
-
-  .lp-code__n {
-    width: 30px;
-    padding-right: 8px;
-  }
-
-  .lp-code__line {
-    padding-right: 10px;
-  }
-
-  .lp-note {
-    padding: 14px 14px 16px;
   }
 
   .lp-section {
@@ -1105,36 +1001,38 @@
     font-size: 17px;
   }
 
-  /* Compact two-up cards: mark, name and one line. The code strips are a desktop detail. */
+  /* One column, each card a compact row of mark, name, line and code. */
   .lp-cards {
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     margin-top: 32px;
   }
 
   .lp-card {
-    padding: 16px;
+    padding: 18px 18px 8px;
     border-radius: 20px;
   }
 
   .lp-card__top {
-    flex-direction: column;
-    align-items: flex-start;
     gap: 12px;
   }
 
   .lp-card h3 {
-    font-size: 19px;
+    font-size: 21px;
   }
 
   .lp-card p {
-    margin-top: 8px;
-    padding-bottom: 0;
-    font-size: 14.5px;
-    line-height: 1.4;
+    margin-top: 12px;
+    padding-bottom: 14px;
+    font-size: 15.5px;
   }
 
   .lp-card__code {
-    display: none;
+    margin: 0 -10px;
+    padding: 10px 14px;
+    min-height: 0;
+    font-size: 12.5px;
+    line-height: 20px;
   }
 
   .lp-tile {
@@ -1142,10 +1040,6 @@
     height: 48px;
     border-radius: 14px;
     font-size: 17px;
-  }
-
-  .lp-hex {
-    display: none;
   }
 
   .lp-rows {
@@ -1173,13 +1067,13 @@
   }
 
   .lp-tutor__robot {
-    width: 230px;
-    margin: 0 0 -54px;
+    width: 190px;
+    margin: 0 0 -40px;
   }
 
   .lp-chat {
     width: 100%;
-    padding: 62px 16px 18px;
+    padding: 52px 16px 18px;
     border-radius: 24px;
   }
 
@@ -1199,7 +1093,7 @@
   }
 
   .lp-post {
-    padding: 20px 4px;
+    padding: 18px;
   }
 
   .lp-cta {
@@ -1212,6 +1106,7 @@
 
   .lp-cta p {
     font-size: 17px;
+    padding-inline: 8px;
   }
 }
 

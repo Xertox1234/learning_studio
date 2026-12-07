@@ -190,13 +190,17 @@ html:not([data-theme]) {
   --lp-glow-deep: rgba(12, 58, 196, 0.7);
   --lp-none: rgba(2, 7, 22, 0);
   --lp-veil: rgba(2, 7, 22, 0.72);
+  --lp-veil-strong: rgba(2, 7, 22, 0.9);
   --lp-glass: rgba(86, 140, 255, 0.07);
   --lp-glass-hi: rgba(140, 190, 255, 0.16);
-  --lp-glass-tint: rgba(8, 26, 70, 0.4);
-  --lp-pane-tint: rgba(4, 14, 40, 0.52);
+  --lp-glass-tint: rgba(150, 195, 255, 0.09);
+  --lp-mesh-cyan: rgba(40, 190, 255, 0.85);
+  --lp-mesh-blue: rgba(22, 92, 255, 0.95);
+  --lp-mesh-deep: rgba(10, 34, 160, 0.9);
+  --lp-pane-tint: rgba(3, 12, 36, 0.6);
   --lp-shelf: rgba(2, 8, 24, 0.4);
   --lp-glass-solid: rgba(9, 28, 70, 0.72);
-  --lp-glass-edge: rgba(150, 200, 255, 0.2);
+  --lp-glass-edge: rgba(200, 225, 255, 0.3);
   --lp-glass-edge-hi: rgba(170, 220, 255, 0.42);
   --lp-glass-rim: rgba(215, 238, 255, 0.5);
   --lp-glass-shadow: rgba(0, 4, 20, 0.62);
@@ -216,6 +220,7 @@ html:not([data-theme]) {
   --lp-btn-glow: rgba(30, 120, 255, 0.55);
   --lp-btn-rim: rgba(220, 240, 255, 0.55);
   --lp-on-btn: #ffffff;
+  --lp-btn-light: #e8f1ff;
   --lp-tile-top: rgba(120, 180, 255, 0.28);
   --lp-tile-bottom: rgba(40, 90, 220, 0.18);
   --lp-press-dark: rgba(0, 3, 16, 0.7);
@@ -229,7 +234,6 @@ html:not([data-theme]) {
   --lp-card-shine: rgba(190, 228, 255, 0.3);
   --lp-neon: #48c8ff;
   --lp-neon-glow: rgba(56, 180, 255, 0.55);
-  --lp-hex-fill: rgba(40, 130, 255, 0.1);
   --lp-weave-base: #030b22;
   --lp-fold-light: #9cc4ff;
   /* Mask strengths (only the alpha matters). */
