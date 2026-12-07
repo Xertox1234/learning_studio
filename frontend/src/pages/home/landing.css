@@ -245,13 +245,33 @@
   color: var(--t-text-strong);
 }
 
+/* The invitation sits under the lesson pane; above it, it crowded the outer pane's top edge. */
 .lp-hero__try {
   position: absolute;
   top: 100%;
   right: 4px;
-  margin-top: 10px;
-  font-size: 14px;
-  color: var(--t-text-strong);
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--t-head);
+}
+
+.lp-head .lp-head__start {
+  margin-top: 12px;
+  font-weight: 600;
+  color: var(--t-head);
+}
+
+.lp-card__first {
+  margin-left: auto;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--lp-glass-edge-hi);
+  background: var(--lp-bubble);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--t-head);
 }
 
 /* ---------- The demo pane ---------- */
@@ -1236,6 +1256,12 @@
 
   .lp-hero__grid {
     gap: 108px;
+  }
+
+  /* The robot stands above the pane on a phone, so the invitation goes below it. */
+  .lp-hero__try {
+    right: auto;
+    left: 12px;
   }
 
   /* No room beside the pane on a phone: the robot peeks over its top-left corner. */

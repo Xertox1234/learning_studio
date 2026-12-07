@@ -264,7 +264,7 @@ export default function HomePage() {
                   <HeroLesson onActivity={() => setActivity((n) => n + 1)} />
                 </Suspense>
               </Optional>
-              <p className="lp-hero__try">A real lesson card. Tap a piece, then Check.</p>
+              <p className="lp-hero__try">Try it here: pick a piece, then press Check.</p>
             </div>
           </div>
         </div>
@@ -273,11 +273,16 @@ export default function HomePage() {
       <section className="lp-section lp-languages" aria-labelledby="lp-languages-title" data-shot="languages">
         <div className="lp-wrap">
           <div className="lp-head">
-            <h2 id="lp-languages-title">Five languages. One way to learn them.</h2>
+            <h2 id="lp-languages-title">
+              Five languages.
+              <br />
+              One way to learn them.
+            </h2>
             <p>
               Start with one and add the next when you are ready. Every course uses the same short cards and the same
               tools, so your second language feels familiar from the first card.
             </p>
+            <p className="lp-head__start">New to coding? Start with Python.</p>
           </div>
           <div className="lp-lit lp-cards-lit">
           {/* On a phone this is a row to swipe; the label and tab stop let a keyboard reach it. */}
@@ -289,6 +294,7 @@ export default function HomePage() {
                     {l.mark}
                   </span>
                   <h3>{l.name}</h3>
+                  {l.name === 'Python' && <span className="lp-card__first">Start here</span>}
                 </div>
                 <p>{l.text}</p>
                 <code className="lp-card__code">{tint(l.code)}</code>
@@ -309,7 +315,6 @@ export default function HomePage() {
           </div>
           </div>
           <p className="lp-languages__start">
-            New to coding? Start with Python.{' '}
             <Link to="/courses" className="lp-link">
               See the courses
               <ArrowRight aria-hidden="true" />
@@ -358,15 +363,14 @@ export default function HomePage() {
           <div className="lp-head">
             <h2 id="lp-adapt-title">It learns how you learn.</h2>
             <p>
-              Learning Studio uses AI-powered adaptive learning: the lessons change with your answers. Deep knowledge
-              tracing updates its picture of what you know after every answer, and gamified microlearning keeps each
-              step a few minutes long.
+              AI-powered adaptive learning means the lessons change with your answers. Deep knowledge tracing keeps
+              track of what you know, and gamified microlearning keeps each step short.
             </p>
           </div>
           <div className="lp-adapt__grid lp-lit" data-shot="adapt">
             <article className="lp-pane lp-glass">
               <h3>Deep knowledge tracing</h3>
-              <p>Every answer updates a model of what you know, skill by skill.</p>
+              <p>Every answer updates what it knows about you, skill by skill.</p>
               <ul className="lp-meters" aria-label="Example: mastery by skill">
                 {SKILLS.map((skill) => (
                   <li key={skill.name}>
