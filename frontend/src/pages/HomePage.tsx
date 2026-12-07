@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Flame } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { TutorAvatar } from '../components/tutor'
 import { api } from '../utils/api'
@@ -11,6 +11,7 @@ import iconBook from '../assets/landing/icons/book.webp'
 import iconBookmark from '../assets/landing/icons/bookmark.webp'
 import iconBulb from '../assets/landing/icons/bulb.webp'
 import iconChat from '../assets/landing/icons/chat.webp'
+import iconFlame from '../assets/landing/icons/flame.webp'
 import iconPlay from '../assets/landing/icons/play.webp'
 import iconPuzzle from '../assets/landing/icons/puzzle.webp'
 import iconSparkle from '../assets/landing/icons/sparkle.webp'
@@ -171,8 +172,8 @@ const TUTOR_POINTS = [
   },
   {
     icon: iconSparkle,
-    title: 'Practice for real work',
-    text: 'Working with a tutor here is how working with AI tools feels later.',
+    title: 'A habit you will use at work',
+    text: 'Asking clear questions about your own code is the same skill you need with AI tools on the job.',
   },
 ]
 
@@ -246,10 +247,11 @@ export default function HomePage() {
             <h2 id="lp-languages-title">Five languages. One way to learn them.</h2>
             <p>
               Start with one and add the next when you are ready. Every course uses the same short cards and the same
-              tools, so what you learn about learning carries over.
+              tools, so your second language feels familiar from the first card.
             </p>
           </div>
-          <div className="lp-cards lp-lit">
+          <div className="lp-lit lp-cards-lit">
+          <div className="lp-cards">
             {LANGUAGES.map((l) => (
               <article className="lp-card lp-glass" key={l.name}>
                 <div className="lp-card__top">
@@ -265,15 +267,16 @@ export default function HomePage() {
             <article className="lp-card lp-glass">
               <div className="lp-card__top">
                 <span className="lp-tile" aria-hidden="true">
-                  <img src={iconSparkle} alt="" width="32" height="32" loading="lazy" />
+                  AI
                 </span>
                 <h3>AI-assisted coding</h3>
               </div>
-              <p>Work with an AI the way professionals do: ask well, read what it writes, test it and fix it.</p>
+              <p>One more course, for all five. Work with an AI the way professionals do: ask, read, test and fix.</p>
               <code className="lp-card__code">
                 {tint('# Ask for a draft.\n# Read every line.\n# Then prove it works.')}
               </code>
             </article>
+          </div>
           </div>
         </div>
       </section>
@@ -287,8 +290,8 @@ export default function HomePage() {
               small with real code.
             </p>
             <div className="lp-actions">
-              <Link to="/courses" className="lp-btn lp-btn--quiet">
-                See the courses
+              <Link to={start.to} className="lp-btn lp-btn--go">
+                {start.label}
                 <ArrowRight aria-hidden="true" />
               </Link>
             </div>
@@ -297,7 +300,7 @@ export default function HomePage() {
             <ol className="lp-rows">
               {STEPS.map(({ icon, title, text }) => (
                 <li className="lp-row lp-glass" key={title}>
-                  <img className="lp-icon" src={icon} alt="" width="60" height="60" loading="lazy" />
+                  <img className="lp-icon" src={icon} alt="" width="60" height="60" />
                   <div>
                     <h3>{title}</h3>
                     <p>{text}</p>
@@ -314,8 +317,9 @@ export default function HomePage() {
           <div className="lp-head">
             <h2 id="lp-adapt-title">It learns how you learn.</h2>
             <p>
-              Learning Studio is an AI-powered adaptive learning platform. Deep knowledge tracing follows what you know
-              after every answer, and gamified microlearning keeps each step short and worth coming back for.
+              Learning Studio is an AI-powered adaptive learning platform: the lessons change with your answers. Deep
+              knowledge tracing updates what you know after every one, and gamified microlearning keeps each step a few
+              minutes long.
             </p>
           </div>
           <div className="lp-adapt__grid lp-lit" data-shot="adapt">
@@ -336,7 +340,7 @@ export default function HomePage() {
             </article>
             <article className="lp-pane lp-glass">
               <h3>The right card next</h3>
-              <p>It picks what you are ready for: not too easy, not out of reach.</p>
+              <p>The next card is the one you are ready for: not too easy, not out of reach.</p>
               <ul className="lp-queue" aria-label="Example: what comes next">
                 {UP_NEXT.map((card) => (
                   <li key={card.title}>
@@ -358,7 +362,7 @@ export default function HomePage() {
                   </div>
                   <div>
                     <strong>
-                      <Flame aria-hidden="true" />7
+                      <img src={iconFlame} alt="" width="28" height="28" />7
                     </strong>
                     <span>day streak</span>
                   </div>
@@ -400,6 +404,13 @@ export default function HomePage() {
                   <span>On the card &ldquo;Indexing a list&rdquo;</span>
                 </div>
               </div>
+              <pre className="lp-chat__code" aria-label="The code on the card">
+                <code>
+                  {tint('groceries = ["milk", "eggs", "rice"]\nlast = ')}
+                  <mark>groceries[3]</mark>
+                  {tint('\nprint(last)')}
+                </code>
+              </pre>
               <p className="lp-msg lp-msg--you">Why does groceries[3] give an error? There are three items.</p>
               <p className="lp-msg lp-msg--bot">
                 Counting starts at 0, so the three items sit at 0, 1 and 2. There is nothing at 3, and Python says so
@@ -412,7 +423,7 @@ export default function HomePage() {
             <ul className="lp-points lp-glass">
               {TUTOR_POINTS.map(({ icon, title, text }) => (
                 <li key={title}>
-                  <img className="lp-icon" src={icon} alt="" width="56" height="56" loading="lazy" />
+                  <img className="lp-icon" src={icon} alt="" width="56" height="56" />
                   <div>
                     <h3>{title}</h3>
                     <p>{text}</p>

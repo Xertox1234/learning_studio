@@ -218,7 +218,7 @@ html:not([data-theme]) {
   --lp-glass-edge-hi: rgba(170, 220, 255, 0.42);
   --lp-glass-rim: rgba(215, 238, 255, 0.5);
   --lp-glass-shadow: rgba(0, 4, 20, 0.62);
-  --lp-code: rgba(8, 24, 66, 0.55);
+  --lp-code: rgba(9, 30, 86, 0.42);
   --lp-code-edge: rgba(150, 200, 255, 0.14);
   --lp-rib-dark: rgba(0, 4, 22, 0.62);
   --lp-rib-mid: rgba(0, 4, 22, 0.08);

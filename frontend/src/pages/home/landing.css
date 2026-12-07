@@ -399,14 +399,16 @@
 
 /* Languages */
 
-.lp-cards {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
+.lp-cards-lit {
   margin-top: 48px;
   --lp-pool-x: 50%;
   --lp-pool-y: 50%;
+}
+
+.lp-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
 }
 
 .lp-card {
@@ -659,10 +661,9 @@
   color: var(--t-head);
 }
 
-.lp-wins__stats svg {
-  width: 22px;
-  height: 22px;
-  color: var(--lp-neon);
+.lp-wins__stats img {
+  width: 28px;
+  height: 28px;
 }
 
 .lp-wins__stats span {
@@ -707,7 +708,7 @@
   grid-template-columns: 270px minmax(0, 1.1fr) minmax(0, 0.9fr);
   align-items: center;
   margin-top: 48px;
-  --lp-pool-x: 38%;
+  --lp-pool-x: 50%;
   --lp-pool-y: 50%;
 }
 
@@ -718,6 +719,18 @@
   align-self: end;
   filter: drop-shadow(10px 0 26px var(--lp-glow-blue-soft))
     drop-shadow(0 18px 18px var(--lp-press-dark));
+}
+
+/* The floor under the robot: a soft shadow where the feet stand. */
+.lp-tutor__robot::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -14px;
+  height: 44px;
+  z-index: -1;
+  background: radial-gradient(50% 50% at 50% 50%, var(--lp-press-dark) 0%, var(--lp-shelf) 45%, transparent 72%);
 }
 
 .lp-tutor__robot .tutor-avatar {
@@ -752,6 +765,27 @@
   font-size: 13.5px;
   font-weight: 400;
   color: var(--t-text);
+}
+
+.lp-chat__code {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--lp-code-edge);
+  border-radius: 12px;
+  background: var(--lp-code);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--t-head);
+  overflow-x: auto;
+}
+
+.lp-chat__code mark {
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: var(--lp-glass-wash);
+  color: inherit;
+  outline: 1px solid var(--lp-glass-edge-hi);
 }
 
 .lp-msg {
@@ -912,7 +946,7 @@
 
 .lp-cta {
   position: relative;
-  padding: 130px 0 150px;
+  padding: 130px 0 116px;
 }
 
 /* The cloth fades in from the page above it and out into the footer below. */
@@ -996,6 +1030,12 @@
   justify-content: center;
 }
 
+/* On the dark veil the quiet button needs more light in it, or it looks switched off. */
+.lp-cta .lp-btn--quiet {
+  color: var(--t-head);
+  background: var(--lp-bubble);
+}
+
 /* The section ends in the footer's own colour, so there is no seam. */
 .lp-cta::after {
   content: '';
@@ -1070,12 +1110,12 @@
   }
 
   .lp-stage {
-    padding: 28px 14px 14px;
+    padding: 28px 8px 8px;
     border-radius: 24px;
   }
 
   .lp-stage > div:first-child {
-    padding-inline: 6px;
+    padding-inline: 12px;
   }
 
   .lp-hero h1 {
@@ -1102,16 +1142,18 @@
 
   /* No room beside the pane on a phone: the robot peeks over its top-left corner. */
   .lp-peek {
-    left: 4px;
+    left: auto;
+    right: 14px;
     bottom: auto;
-    top: -92px;
-    width: 124px;
+    top: -116px;
+    width: 156px;
     /* The pane is see-through: only what is above the pane's edge shows. */
-    clip-path: inset(-30px -30px calc(100% - 93px) -30px);
+    clip-path: inset(-30px -30px calc(100% - 117px) -30px);
   }
 
   .lp-peek .tutor-avatar {
-    transform: rotate(-6deg);
+    transform: rotate(5deg);
+    transform-origin: 30% 100%;
   }
 
   .lp-msg {
@@ -1163,14 +1205,30 @@
     font-size: 17px;
   }
 
-  /* One column, each card a compact row of mark, name, line and code. */
-  .lp-cards {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+  /* One row to swipe through, the next card showing at the edge, so six
+     cards do not become six screens of scrolling. */
+  .lp-cards-lit {
     margin-top: 32px;
   }
 
+  .lp-cards {
+    display: flex;
+    gap: 12px;
+    margin-inline: -20px;
+    padding-inline: 20px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 20px;
+    scrollbar-width: none;
+  }
+
+  .lp-cards::-webkit-scrollbar {
+    display: none;
+  }
+
   .lp-card {
+    flex: 0 0 84%;
+    scroll-snap-align: start;
     padding: 18px;
     border-radius: 20px;
   }
@@ -1236,6 +1294,10 @@
   .lp-tutor__robot {
     width: 170px;
     margin: 0 0 -22px;
+  }
+
+  .lp-tutor__robot::after {
+    display: none;
   }
 
   .lp-chat {
