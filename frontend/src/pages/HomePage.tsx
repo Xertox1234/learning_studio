@@ -2,7 +2,8 @@ import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from '
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
-import { TutorAvatar } from '../components/tutor'
+import robotPortrait from '@/assets/tutor/robot-portrait.webp'
+import '../components/tutor/tutor-avatar.css'
 import { api } from '../utils/api'
 import trophyCup from '../assets/landing/trophy-cup.webp'
 import trophyMedal from '../assets/landing/trophy-medal.webp'
@@ -375,10 +376,9 @@ export default function HomePage() {
                     <span className="lp-tile" aria-hidden="true" data-long={course.mark.length > 2 ? '' : undefined}>
                       {course.mark}
                     </span>
-                    <Link to="/courses">{course.title}</Link>
+                    {course.title}
                   </h3>
                   <p>{course.text}</p>
-                  <ArrowRight aria-hidden="true" />
                 </li>
               ))}
             </ul>
@@ -553,7 +553,10 @@ export default function HomePage() {
           </div>
           <div className="lp-tutor__stage lp-lit" data-shot="tutor">
             <div className="lp-tutor__robot">
-              <TutorAvatar expression="happy" followPointer label="The tutor robot" />
+              {/* A picture of the robot, not the live one (owner's ruling): nothing here moves. */}
+              <div className="tutor-avatar">
+                <img className="tutor-avatar__portrait" src={robotPortrait} alt="The tutor robot" />
+              </div>
             </div>
             <div className="lp-chat lp-glass">
               <div className="lp-chat__head">

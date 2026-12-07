@@ -848,7 +848,8 @@ html:has(.landing) {
 /* Courses: the blog list's rows, with the language tile before each title. A fixed title column and a
    description that runs up to the chip keep every row on one line. */
 .lp-post.lp-post--course {
-  grid-template-columns: minmax(340px, 0.85fr) minmax(0, 1.15fr) 20px;
+  /* Sample courses are plain rows: the one link to the courses is beside the heading. */
+  grid-template-columns: minmax(340px, 0.85fr) minmax(0, 1.15fr);
   gap: 32px;
 }
 
@@ -1360,7 +1361,7 @@ html:has(.landing) {
   }
 
   .lp-post.lp-post--course {
-    grid-template-columns: minmax(0, 1fr) 20px;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px 16px;
   }
 
