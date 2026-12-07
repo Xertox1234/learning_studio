@@ -215,7 +215,7 @@
 /* One large pane of very clear glass holds the headline and the lesson; the
    weave behind it shows through. */
 .lp-stage {
-  padding: 56px;
+  padding: 56px 56px 68px;
   border-radius: 32px;
   background: var(--lp-stage-tint);
   box-shadow: 0 50px 80px -50px var(--lp-glass-shadow);
@@ -245,8 +245,12 @@
   color: var(--t-text-strong);
 }
 
-.lp-hero__sub strong {
-  font-weight: 600;
+.lp-hero__try {
+  position: absolute;
+  top: 100%;
+  right: 4px;
+  margin-top: 10px;
+  font-size: 14px;
   color: var(--t-text-strong);
 }
 
@@ -393,12 +397,17 @@
   height: 48px;
   border-radius: 14px;
   font-family: var(--font-heading);
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--lp-on-btn);
   border: 1px solid var(--lp-code-edge);
   background: var(--lp-tile-wash);
+}
+
+/* Three-letter marks are set smaller, so every mark fills about the same share of its tile. */
+.lp-tile[data-long] {
+  font-size: 14.5px;
 }
 
 .lp-tile img {
@@ -550,7 +559,13 @@
 }
 
 .lp-row__bit code {
-  padding: 5px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 30px;
+  padding: 0 10px;
+  line-height: 1;
   border-radius: 9px;
   border: 1px solid var(--lp-code-edge);
   background: var(--lp-code);
@@ -746,8 +761,34 @@
 
 .lp-adapt__note {
   margin-top: 16px;
-  font-size: 13.5px;
-  color: var(--t-text);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--t-text-strong);
+}
+
+/* The adaptive section opens differently from its neighbours: heading left, words right. */
+.lp-adapt .lp-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px 64px;
+  align-items: center;
+  max-width: none;
+}
+
+.lp-adapt .lp-head p {
+  margin-top: 0;
+  max-width: none;
+}
+
+.lp-languages__start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+  margin-top: 36px;
+  font-size: 18px;
+  color: var(--t-text-strong);
 }
 
 /* Tutor: the robot stands in front of the chat pane; the points are a plain list. */
@@ -977,7 +1018,7 @@
   font-size: 14px;
   white-space: nowrap;
   text-align: right;
-  color: var(--t-text);
+  color: var(--t-text-strong);
 }
 
 .lp-post > svg {
@@ -1053,6 +1094,9 @@
 }
 
 .lp-cta__inner {
+  /* Above the fade into the footer, which would otherwise grey the buttons' lower edge. */
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1112,6 +1156,10 @@
   }
 
   .lp-adapt__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lp-adapt .lp-head {
     grid-template-columns: minmax(0, 1fr);
   }
 
