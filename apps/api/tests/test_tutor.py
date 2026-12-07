@@ -511,7 +511,10 @@ class TutorTests(TestCase):
     @override_settings(TUTOR_DAILY_LIMIT=100)
     def test_every_kind_of_puzzle_is_scored_and_the_cards_add_up(self) -> None:
         puzzles = {
-            "f1": ("fill_blank_code", {"template": "print({{BLANK_1}})", "solutions": '{"1": "3"}'}),
+            "f1": (
+                "fill_blank_code",
+                {"template": "print({{BLANK_1}})", "solutions": '{"1": "3"}'},
+            ),
             "m1": (
                 "multiple_choice_code",
                 {
@@ -520,10 +523,15 @@ class TutorTests(TestCase):
                     "choices": '{"1": ["3", "4"]}',
                 },
             ),
-            "b1": ("tap_build_code", {"template": "print({{SLOT_1}})", "solutions": '{"1": ["3"]}'}),
+            "b1": (
+                "tap_build_code",
+                {"template": "print({{SLOT_1}})", "solutions": '{"1": ["3"]}'},
+            ),
         }
         stream = list(self.lesson.content.raw_data)
-        stream += [{"type": kind, "value": value, "id": key} for key, (kind, value) in puzzles.items()]
+        stream += [
+            {"type": kind, "value": value, "id": key} for key, (kind, value) in puzzles.items()
+        ]
         self.lesson.content = stream
         self.lesson.save()
         for key, times in (("q1", 1), ("f1", 2), ("m1", 4), ("b1", 0)):

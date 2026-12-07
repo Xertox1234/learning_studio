@@ -111,10 +111,10 @@ class TutorUnavailable(Exception):
     `model` and `cost_usd` say what a reply that came back unusable cost.
     """
 
-    def __init__(self, message: str, model: str = "", cost_usd: Decimal = Decimal(0)) -> None:
+    def __init__(self, message: str, model: str = "", cost_usd: Decimal | None = None) -> None:
         super().__init__(message)
         self.model = model
-        self.cost_usd = cost_usd
+        self.cost_usd = cost_usd if cost_usd is not None else Decimal(0)
 
 
 class UnknownCard(Exception):
@@ -215,9 +215,7 @@ def build_messages(
 
 def learner_ref(user_id: int) -> str:
     """A stable name for the learner that says nothing about who they are."""
-    digest = salted_hmac(
-        "apps.api.services.tutor.learner_ref", str(user_id), algorithm="sha256"
-    )
+    digest = salted_hmac("apps.api.services.tutor.learner_ref", str(user_id), algorithm="sha256")
     return digest.hexdigest()[:32]
 
 

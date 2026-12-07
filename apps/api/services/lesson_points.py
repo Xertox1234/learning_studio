@@ -51,9 +51,7 @@ def card_points(questions: int) -> int:
 
 def questions_by_card(user: User, page: LessonPage) -> dict[str, int]:
     """How many tutor questions the learner asked on each card and got an answer to."""
-    asked = TutorExchange.objects.filter(
-        user=user, page=page, status=TutorExchange.Status.ANSWERED
-    )
+    asked = TutorExchange.objects.filter(user=user, page=page, status=TutorExchange.Status.ANSWERED)
     rows = asked.values("card_key").annotate(asked=Count("id"))
     return {row["card_key"]: row["asked"] for row in rows}
 
