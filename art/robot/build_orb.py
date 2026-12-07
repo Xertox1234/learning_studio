@@ -532,32 +532,32 @@ def cut_at_z(obj: bpy.types.Object, z: float, keep_above: bool) -> None:
 
 
 def fur_material() -> bpy.types.Material:
-    """Pale, soft fur: tan at the root, cream at the tip, with a few darker strands."""
+    """White, soft fur: warm cream at the root, near white for most of the strand, a few darker tips."""
     mat = bpy.data.materials.get("OrbFur") or bpy.data.materials.new("OrbFur")
     mat.use_nodes = True
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     bsdf = nodes["Principled BSDF"]
-    bsdf.inputs["Roughness"].default_value = 0.9
+    bsdf.inputs["Roughness"].default_value = 0.8
     if "Sheen Weight" in bsdf.inputs:
-        bsdf.inputs["Sheen Weight"].default_value = 0.4
+        bsdf.inputs["Sheen Weight"].default_value = 0.6
     for node in [n for n in nodes if n.type not in {"BSDF_PRINCIPLED", "OUTPUT_MATERIAL"}]:
         nodes.remove(node)  # rebuilt each time, so a changed recipe replaces the old one
     info = nodes.new("ShaderNodeHairInfo")
     along = nodes.new("ShaderNodeValToRGB")  # root to tip
-    along.color_ramp.elements[0].color = (0.330, 0.200, 0.095, 1)
-    along.color_ramp.elements[1].position = 0.75
-    along.color_ramp.elements[1].color = (0.900, 0.800, 0.640, 1)
-    # Streaks: about one strand in seven ends in a dark tip.
+    along.color_ramp.elements[0].color = (0.640, 0.540, 0.420, 1)
+    along.color_ramp.elements[1].position = 0.40
+    along.color_ramp.elements[1].color = (0.980, 0.965, 0.930, 1)
+    # Streaks: about one strand in twelve ends in a soft brown tip.
     some = nodes.new("ShaderNodeMath")
     some.operation = "GREATER_THAN"
-    some.inputs[1].default_value = 0.86
+    some.inputs[1].default_value = 0.92
     tip = nodes.new("ShaderNodeMath")
     tip.operation = "GREATER_THAN"
-    tip.inputs[1].default_value = 0.62
+    tip.inputs[1].default_value = 0.72
     both = nodes.new("ShaderNodeMath")
     both.operation = "MULTIPLY"
     mix = nodes.new("ShaderNodeMixRGB")
-    mix.inputs["Color2"].default_value = (0.075, 0.050, 0.035, 1)
+    mix.inputs["Color2"].default_value = (0.300, 0.230, 0.170, 1)
     links.new(info.outputs["Intercept"], along.inputs["Fac"])
     links.new(info.outputs["Random"], some.inputs[0])
     links.new(info.outputs["Intercept"], tip.inputs[0])
@@ -590,17 +590,18 @@ def grow_fur(
     fur.type = "HAIR"
     fur.count = int(count * P["detail"])
     fur.hair_length = length
-    fur.length_random = 0.5
+    fur.length_random = 0.6
     fur.child_type = "INTERPOLATED"
     fur.child_percent = 2
-    fur.rendered_child_count = 16
-    fur.clump_factor = 0.08  # loose, not matted
-    fur.roughness_1 = 0.045  # strands wander: this is what makes it fluffy
+    fur.rendered_child_count = 24
+    fur.clump_factor = 0.0  # loose, not matted
+    fur.roughness_1 = 0.085  # strands wander: this is what makes it fluffy
+    fur.roughness_2 = 0.03
     fur.roughness_1_size = 0.6
-    fur.roughness_endpoint = 0.05
+    fur.roughness_endpoint = 0.10  # tips splay
     fur.root_radius = 0.6
     fur.tip_radius = 0.05
-    fur.radius_scale = 0.0016
+    fur.radius_scale = 0.0013
 
 
 def build_jacket(torso: bpy.types.Object, head: bpy.types.Object) -> None:
