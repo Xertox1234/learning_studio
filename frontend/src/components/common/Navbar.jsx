@@ -69,7 +69,11 @@ export default function Navbar() {
   }
 
   return (
-    <nav className="bg-panel border-b border-edge sticky top-0 z-50">
+    <nav
+      // On the landing page the bar is frosted glass over the hero, in the page's own (always dark) theme.
+      data-theme={onLanding ? 'midnight' : undefined}
+      className={clsx('border-b border-edge sticky top-0 z-50', onLanding ? 'nav-glass' : 'bg-panel')}
+    >
       <div className="container-custom">
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}

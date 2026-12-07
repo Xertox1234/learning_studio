@@ -34,9 +34,9 @@ export default function Footer() {
   return (
     <footer className="bg-footer border-t border-edge mt-auto">
       <div className="container-custom py-12">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
+        <div className="grid grid-cols-3 md:grid-cols-5 gap-8">
           {/* Brand */}
-          <div className="col-span-2">
+          <div className="col-span-3 md:col-span-2">
             <Link to="/" className="inline-flex items-center space-x-2 mb-4">
               <Code2 className="h-8 w-8 text-accent" />
               <span className="text-xl font-bold text-head">Learning Studio</span>

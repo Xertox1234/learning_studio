@@ -125,22 +125,50 @@ const STEPS = [
   {
     icon: iconBook,
     title: 'Read one short card',
-    text: 'One idea at a time, with an example you can see working.',
+    text: 'One idea at a time, with a working example.',
+    bit: (
+      <>
+        <code>groceries[0]</code>
+        <span>→</span>
+        <code>&quot;milk&quot;</code>
+      </>
+    ),
   },
   {
     icon: iconPuzzle,
     title: 'Build the answer',
-    text: 'Drop the missing pieces into the code, or type them yourself.',
+    text: 'Drop in the missing pieces, or type them yourself.',
+    bit: (
+      <>
+        <code>3</code>
+        <code className="is-picked">-1</code>
+        <code>0</code>
+      </>
+    ),
   },
   {
     icon: iconPlay,
     title: 'Run it for real',
-    text: 'Your code runs in a safe sandbox and you see what it prints.',
+    text: 'It runs in a safe sandbox and you see what it prints.',
+    bit: (
+      <>
+        <span>Output</span>
+        <code className="is-picked">rice</code>
+      </>
+    ),
   },
   {
     icon: iconBookmark,
     title: 'Pick up where you stopped',
-    text: 'Your place is saved, so a lesson fits into ten spare minutes.',
+    text: 'Your place is saved, so ten spare minutes is enough.',
+    bit: (
+      <>
+        <span className="lp-meter">
+          <span style={{ width: '66%' }} />
+        </span>
+        <span>Card 4 of 6</span>
+      </>
+    ),
   },
 ]
 
@@ -251,7 +279,8 @@ export default function HomePage() {
             </p>
           </div>
           <div className="lp-lit lp-cards-lit">
-          <div className="lp-cards">
+          {/* On a phone this is a row to swipe; the label and tab stop let a keyboard reach it. */}
+          <div className="lp-cards" role="region" aria-label="Languages you can learn" tabIndex={0}>
             {LANGUAGES.map((l) => (
               <article className="lp-card lp-glass" key={l.name}>
                 <div className="lp-card__top">
@@ -271,7 +300,7 @@ export default function HomePage() {
                 </span>
                 <h3>AI-assisted coding</h3>
               </div>
-              <p>One more course, for all five. Work with an AI the way professionals do: ask, read, test and fix.</p>
+              <p>Not a language, a skill. Work with an AI the way professionals do: ask, read, test and fix.</p>
               <code className="lp-card__code">
                 {tint('# Ask for a draft.\n# Read every line.\n# Then prove it works.')}
               </code>
@@ -298,12 +327,16 @@ export default function HomePage() {
           </div>
           <div className="lp-steps__stage" data-shot="steps">
             <ol className="lp-rows">
-              {STEPS.map(({ icon, title, text }) => (
+              {STEPS.map(({ icon, title, text, bit }) => (
                 <li className="lp-row lp-glass" key={title}>
                   <img className="lp-icon" src={icon} alt="" width="60" height="60" />
                   <div>
                     <h3>{title}</h3>
                     <p>{text}</p>
+                  </div>
+                  {/* A small piece of the lesson itself, for show. */}
+                  <div className="lp-row__bit" aria-hidden="true">
+                    {bit}
                   </div>
                 </li>
               ))}
