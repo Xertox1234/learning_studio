@@ -512,6 +512,22 @@ def keep_front(obj: bpy.types.Object, x0: float, x1: float) -> None:
     bm.free()
 
 
+def cut_at_z(obj: bpy.types.Object, z: float, keep_above: bool) -> None:
+    """Slice a mesh with a level plane and keep the part above or below it."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.bisect_plane(
+        bm,
+        geom=bm.verts[:] + bm.edges[:] + bm.faces[:],
+        plane_co=(0, 0, z),
+        plane_no=(0, 0, 1),
+        clear_inner=keep_above,
+        clear_outer=not keep_above,
+    )
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
 def fur_material() -> bpy.types.Material:
     """Pale, soft fur: tan at the root, cream at the tip, with a few darker strands."""
     mat = bpy.data.materials.get("OrbFur") or bpy.data.materials.new("OrbFur")
@@ -813,7 +829,24 @@ def build_leg(
         if height < 0.08 and vert.co.y < 0:
             vert.co.z += (-vert.co.y / (r1 * 1.1)) * 0.046 * (1.0 - max(height, 0.0) / 0.08)
     shin.location = (x, 0.006, 0)
+    # A knee: the leg is cut in two there, and the lower half, with the boot, hangs from a joint
+    # ("knee.L", "knee.R"). A ball inside fills the gap when it bends. Straight, nothing shows.
+    knee_z = bot + h * 0.52
+    knee_x = x + lean * sign * (top - knee_z)
+    knee = empty(f"OrbKneeJoint.{side}", (knee_x, 0.006, knee_z), leg)
+    lower = shin.copy()
+    lower.data = shin.data.copy()
+    lower.name = f"OrbShin.{side}"
+    bpy.context.scene.collection.objects.link(lower)
+    cut_at_z(shin, knee_z, keep_above=True)
+    cut_at_z(lower, knee_z, keep_above=False)
     under(shin, leg).data.materials.append(mat)
+    under(lower, knee).data.materials.append(mat)
+    knee_r = (r0 + (r1 - r0) * 0.40) * 0.97
+    under(
+        ball(f"OrbKneeBall.{side}", knee_r, None, (knee_x, 0.006, knee_z), scale=(1.0, 1.04, 1.0)),
+        leg,
+    ).data.materials.append(mat)
     # A raised band round the top of the leg, as on the reference.
     band = [
         (r0 * 0.99, top - 0.014),
@@ -849,7 +882,7 @@ def build_leg(
         vert.co.y += 0.005 * groove
     boot.location = (foot_x, -0.032, 0)
     # An ankle, so a pose can tip or turn the boot ("foot.L", "foot.R").
-    foot = empty(f"OrbFootJoint.{side}", (foot_x, 0, 0.060), leg)
+    foot = empty(f"OrbFootJoint.{side}", (foot_x, 0, 0.060), knee)
     under(boot, foot).data.materials.append(mat)
     return leg
 
