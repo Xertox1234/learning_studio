@@ -235,7 +235,8 @@
   margin: 0;
 }
 .sp-chat-log {
-  flex: 1 1 120px;
+  /* Grows with the conversation until the panel reaches its height limit. */
+  flex: 1 1 auto;
   min-height: 56px;
   overflow-y: auto;
   display: flex;
@@ -249,6 +250,7 @@
 }
 .sp-chat-empty {
   margin: auto 0;
+  padding: 20px 0;
   color: var(--pz-muted-fg);
 }
 .sp-chat-msg {
