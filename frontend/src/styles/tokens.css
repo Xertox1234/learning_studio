@@ -193,12 +193,13 @@ html:not([data-theme]) {
   --lp-veil-strong: rgba(2, 7, 22, 0.9);
   --lp-glass: rgba(86, 140, 255, 0.07);
   --lp-glass-hi: rgba(140, 190, 255, 0.16);
-  --lp-glass-tint: rgba(7, 22, 72, 0.36);
+  --lp-glass-tint: rgba(7, 22, 72, 0.22);
   --lp-btn-quiet: rgba(52, 116, 255, 0.24);
-  --lp-bubble: rgba(150, 200, 255, 0.3);
+  --lp-bubble: rgba(150, 200, 255, 0.4);
   --lp-meter-from: #2f7bff;
-  --lp-pool-cyan: rgba(56, 204, 255, 0.55);
-  --lp-pool-blue: rgba(30, 110, 255, 0.6);
+  --lp-pool-cyan: rgba(56, 204, 255, 0.5);
+  --lp-pool-blue: rgba(30, 110, 255, 0.5);
+  --lp-pool-far: rgba(40, 96, 255, 0.3);
   --lp-mesh-cyan: rgba(56, 204, 255, 0.9);
   --lp-mesh-blue-soft: rgba(22, 92, 255, 0.26);
   --lp-mesh-deep-soft: rgba(10, 34, 160, 0.4);
@@ -214,7 +215,7 @@ html:not([data-theme]) {
   --lp-glass-edge-hi: rgba(170, 220, 255, 0.42);
   --lp-glass-rim: rgba(215, 238, 255, 0.5);
   --lp-glass-shadow: rgba(0, 4, 20, 0.62);
-  --lp-code: rgba(2, 8, 24, 0.46);
+  --lp-code: rgba(8, 24, 66, 0.55);
   --lp-code-edge: rgba(150, 200, 255, 0.14);
   --lp-rib-dark: rgba(0, 4, 22, 0.62);
   --lp-rib-mid: rgba(0, 4, 22, 0.08);

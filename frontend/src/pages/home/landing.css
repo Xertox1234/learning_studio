@@ -74,8 +74,8 @@
   position: relative;
   border-radius: 24px;
   border: 1px solid var(--lp-glass-edge);
-  -webkit-backdrop-filter: blur(14px) saturate(125%);
-  backdrop-filter: blur(14px) saturate(125%);
+  -webkit-backdrop-filter: blur(30px) saturate(120%);
+  backdrop-filter: blur(30px) saturate(120%);
   background: var(--lp-glass-tint);
   box-shadow: 0 24px 48px -28px var(--lp-glass-shadow);
 }
@@ -101,7 +101,7 @@
   /* Kept near its own size, so the weave stays fine behind text. */
   background: url('../../assets/landing/cloth.webp') 50% var(--lp-band-y, 50%) / max(100%, 1700px) auto no-repeat;
   mix-blend-mode: screen;
-  opacity: 0.72;
+  opacity: 0.5;
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 34%, var(--lp-mask) 66%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 34%, var(--lp-mask) 66%, transparent 100%);
 }
@@ -114,8 +114,18 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(17% 24% at var(--lp-pool-x, 60%) var(--lp-pool-y, 50%), var(--lp-pool-cyan) 0%, transparent 100%),
-    radial-gradient(40% 50% at var(--lp-pool-x, 60%) var(--lp-pool-y, 50%), var(--lp-pool-blue) 0%, transparent 100%);
+    radial-gradient(22% 34% at var(--lp-pool-x, 60%) var(--lp-pool-y, 50%), var(--lp-pool-cyan) 0%, transparent 100%),
+    radial-gradient(46% 62% at var(--lp-pool-x, 60%) var(--lp-pool-y, 50%), var(--lp-pool-blue) 0%, transparent 100%),
+    radial-gradient(34% 50% at var(--lp-far-x, 12%) var(--lp-far-y, 80%), var(--lp-pool-far) 0%, transparent 100%);
+  /* Feathered on all four sides, so the box of light never shows an edge. */
+  -webkit-mask-image:
+    linear-gradient(180deg, transparent 0%, var(--lp-mask) 22%, var(--lp-mask) 78%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, var(--lp-mask) 14%, var(--lp-mask) 86%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(180deg, transparent 0%, var(--lp-mask) 22%, var(--lp-mask) 78%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, var(--lp-mask) 14%, var(--lp-mask) 86%, transparent 100%);
+  mask-composite: intersect;
 }
 
 /* ---------- Buttons ---------- */
@@ -450,6 +460,7 @@
   /* Always three lines tall, so every card in a row is the same height. */
   min-height: calc(3 * 22px + 30px);
   border-radius: 14px;
+  border: 1px solid var(--lp-code-edge);
   background: var(--lp-code);
   font-family: var(--font-mono);
   font-size: 13.5px;
@@ -564,7 +575,9 @@
 }
 
 .lp-meters {
+  flex: 1;
   display: grid;
+  align-content: space-between;
   gap: 16px;
 }
 
@@ -787,13 +800,13 @@
 .lp-msg--bot {
   align-self: flex-start;
   color: var(--t-head);
-  background: var(--lp-glass-wash);
+  background: var(--lp-code);
 }
 
 .lp-msg code {
   padding: 2px 6px;
   border-radius: 6px;
-  background: var(--lp-code);
+  background: var(--lp-glass-wash);
   font-size: 13.5px;
   color: var(--t-syntax-function);
 }
