@@ -80,33 +80,10 @@
   box-shadow: 0 24px 48px -28px var(--lp-glass-shadow);
 }
 
-/* Behind a section's panes: a band of the woven cloth running the full width
-   of the page, and one pool of light. The glass blurs what is behind it, so
-   the weave is sharp beside a pane and soft inside it. */
+/* Behind a section's panes: one pool of light. The woven cloth shows only
+   under the hero and in the closing section (owner's ruling). */
 .lp-lit {
   position: relative;
-}
-
-.lp-lit::before {
-  content: '';
-  position: absolute;
-  top: -170px;
-  bottom: -170px;
-  left: 50%;
-  width: 100vw;
-  translate: -50% 0;
-  scale: var(--lp-band-flip, 1) 1;
-  z-index: -1;
-  pointer-events: none;
-  /* Kept near its own size, so the weave stays fine behind text. */
-  background: url('../../assets/landing/cloth.webp') 50% var(--lp-band-y, 50%) / max(100%, 1700px) auto no-repeat;
-  mix-blend-mode: screen;
-  /* Faint and slightly out of focus mid-page: the weave is at full strength
-     only under the hero and in the closing section. */
-  opacity: 0.44;
-  filter: blur(1.2px);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 34%, var(--lp-mask) 66%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 34%, var(--lp-mask) 66%, transparent 100%);
 }
 
 .lp-lit::after,
@@ -425,7 +402,6 @@
   margin-top: 48px;
   --lp-pool-x: 50%;
   --lp-pool-y: 50%;
-  --lp-band-y: 30%;
 }
 
 .lp-card {
@@ -495,8 +471,6 @@
 .lp-steps__grid {
   --lp-pool-x: 74%;
   --lp-pool-y: 42%;
-  --lp-band-y: 62%;
-  --lp-band-flip: -1;
   display: grid;
   grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
   gap: 80px;
@@ -547,7 +521,6 @@
   margin-top: 48px;
   --lp-pool-x: 50%;
   --lp-pool-y: 55%;
-  --lp-band-y: 52%;
 }
 
 .lp-pane {
@@ -731,7 +704,6 @@
   margin-top: 48px;
   --lp-pool-x: 38%;
   --lp-pool-y: 50%;
-  --lp-band-y: 44%;
 }
 
 .lp-tutor__robot {
@@ -888,8 +860,6 @@
 .lp-posts-wrap {
   --lp-pool-x: 70%;
   --lp-pool-y: 50%;
-  --lp-band-y: 70%;
-  --lp-band-flip: -1;
 }
 
 .lp-post {
@@ -1142,11 +1112,6 @@
     width: 124px;
     /* The pane is see-through: only what is above the pane's edge shows. */
     clip-path: inset(-30px -30px calc(100% - 93px) -30px);
-  }
-
-  .lp-lit::before {
-    top: -110px;
-    bottom: -110px;
   }
 
   .lp-peek .tutor-avatar {
