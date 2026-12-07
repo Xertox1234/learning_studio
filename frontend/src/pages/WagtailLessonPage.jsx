@@ -564,7 +564,12 @@ export default function WagtailLessonPage() {
           lessonTitle={lesson.title}
         />
       ) : (
-        <div className="h-64 bg-wash rounded-lg animate-pulse" aria-label="Loading the lesson" />
+        // Shown while a signed-in learner's saved card loads; styled like the page's own loading state.
+        <div className="min-h-dvh bg-canvas">
+          <div className="container-custom py-8 max-w-4xl mx-auto" role="status" aria-label="Loading the lesson">
+            <div className="h-64 bg-wash rounded-lg animate-pulse" />
+          </div>
+        </div>
       )}
 
       {/* Course Completion Confetti */}
