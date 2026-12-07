@@ -627,28 +627,32 @@ def build_jacket(torso: bpy.types.Object) -> None:
     under(
         lathe("OrbHoodRoll", roll, None, 40, scale=(1.0, 1.22, 1.0), matrix=place, smooth=2), torso
     ).data.materials.append(main)
-    under(
-        ball("OrbHoodBag", 0.058, None, (0, 0.090, top - 0.026), scale=(1.35, 0.62, 1.0)), torso
-    ).data.materials.append(main)
+    # The parka's hood is a big pouch that hangs half-way down his back.
+    bag = (
+        ball("OrbHoodBag", 0.084, None, (0, 0.100, top - 0.088), scale=(1.42, 0.70, 1.22))
+        if parka
+        else ball("OrbHoodBag", 0.058, None, (0, 0.090, top - 0.026), scale=(1.35, 0.62, 1.0))
+    )
+    under(bag, torso).data.materials.append(main)
     if parka:  # fur round the hood's edge
         ruff = lathe(
             "OrbHoodFur",
-            arc((0.092, 0.0), 0.017, 0, 360, 10),
+            arc((0.098, 0.0), 0.028, 0, 360, 10),
             None,
             48,
-            scale=(1.0, 1.22, 1.0),
-            matrix=Matrix.Translation((0, 0.020, top + 0.010))
-            @ Matrix.Rotation(math.radians(-13), 4, "X"),
+            scale=(1.0, 1.42, 1.0),
+            matrix=Matrix.Translation((0, 0.046, top + 0.012))
+            @ Matrix.Rotation(math.radians(-9), 4, "X"),
             smooth=2,
         )
         under(ruff, torso).data.materials.append(cloth("OrbFur", (0.300, 0.190, 0.100), 300.0))
         fur = ruff.modifiers.new("Fur", "PARTICLE_SYSTEM").particle_system.settings
         fur.type = "HAIR"
-        fur.count = int(5000 * P["detail"])
-        fur.hair_length = 0.024
+        fur.count = int(9000 * P["detail"])
+        fur.hair_length = 0.050
         fur.length_random = 0.5
         fur.child_type = "INTERPOLATED"
-        fur.rendered_child_count = 8
+        fur.rendered_child_count = 10
         fur.child_percent = 2
         fur.clump_factor = 0.35
         fur.roughness_1 = 0.02
