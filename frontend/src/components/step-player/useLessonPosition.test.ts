@@ -92,6 +92,21 @@ describe('useLessonPosition', () => {
     expect(result.current.saved).toBe(false)
   })
 
+  it('forgets a stored place when the learner is back on the first card', async () => {
+    saveGuestPosition(5, { card_index: 2, card_key: 'c' })
+    const guest = open(false)
+    act(() => guest.result.current.onIndexChange(0))
+    expect(readGuestPosition(5)).toBeNull()
+    expect(guest.result.current.saved).toBe(false)
+
+    get.mockResolvedValue({ data: { card_index: 2, card_key: 'c' }, status: 200, statusText: 'OK' })
+    const account = open(true)
+    await waitFor(() => expect(account.result.current.ready).toBe(true))
+    act(() => account.result.current.onIndexChange(0))
+    await waitFor(() => expect(del).toHaveBeenCalledWith('/learning/courses/py/lessons/first/position/'))
+    expect(put).not.toHaveBeenCalled()
+  })
+
   it('saves to the account, and stops claiming it is saved when that fails', async () => {
     get.mockResolvedValue({ data: { card_index: null, card_key: null }, status: 200, statusText: 'OK' })
     const { result } = open(true)

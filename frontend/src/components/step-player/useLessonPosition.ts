@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { LessonCard } from './lessonCards'
 import {
   clearGuestPosition,
@@ -70,6 +70,8 @@ export function useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, 
   const [lastSave, setLastSave] = useState<{ scope: string | null; ok: boolean } | null>(null)
   // A signed-in learner's comes from the server.
   const [accountStart, setAccountStart] = useState<{ scope: string; index: number } | null>(null)
+  // Whether the account may hold a place for this lesson, so going back to the start knows to delete it.
+  const accountStored = useRef(false)
   useEffect(() => {
     if (!scope || !lesson || !isAuthenticated) return
     // A guest position not yet moved to the account still counts: the further one wins.
@@ -82,6 +84,7 @@ export function useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, 
         return null
       })
       .then((account) => {
+        if (current) accountStored.current = account !== null
         if (current) setAccountStart({ scope, index: resumeIndex(cards, further(account, guest)) })
       })
     return () => {
@@ -108,9 +111,17 @@ export function useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, 
     (index: number) => {
       if (!lesson || index >= cards.length) return
       setPlace({ scope, index })
-      // The first card is the start: there is nothing to come back to, so nothing is saved.
-      if (index === 0) return
+      // The first card is the start: there is nothing to come back to, so nothing is
+      // saved, and a place stored earlier (say, a card since removed) is forgotten.
+      if (index === 0) {
+        // Only a place known to be on the account is deleted, so a fresh start sends nothing.
+        if (saver && accountStored.current) saver.clear()
+        accountStored.current = false
+        clearGuestPosition(lesson.id)
+        return
+      }
       const position = positionAt(cards, index)
+      if (saver) accountStored.current = true
       if (saver) saver.save(position)
       else setLastSave({ scope, ok: saveGuestPosition(lesson.id, position) })
     },
