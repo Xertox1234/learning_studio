@@ -32,7 +32,7 @@ export interface LessonPosition {
    * completion keeps their place.
    */
   onFinished: () => void
-  /** Whether the card the learner is on has been stored. */
+  /** Whether the card the learner is on has been stored; never on the first card, which is not saved. */
   saved: boolean
 }
 
@@ -89,9 +89,12 @@ export function useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, 
     }
   }, [scope, lesson, cards, courseSlug, isAuthenticated])
 
+  // The card the learner is on, once they have moved past the one they opened at.
+  const [place, setPlace] = useState<{ scope: string | null; index: number } | null>(null)
+
   // Saved until a save fails; a guest whose browser will not store anything never is.
   const canStore = useMemo(() => isAuthenticated || storageWorks(), [isAuthenticated])
-  const saved = lastSave && lastSave.scope === scope ? lastSave.ok : canStore
+  const storeOk = lastSave && lastSave.scope === scope ? lastSave.ok : canStore
 
   const saver = useMemo<AccountSaver | null>(
     () =>
@@ -104,6 +107,9 @@ export function useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, 
   const onIndexChange = useCallback(
     (index: number) => {
       if (!lesson || index >= cards.length) return
+      setPlace({ scope, index })
+      // The first card is the start: there is nothing to come back to, so nothing is saved.
+      if (index === 0) return
       const position = positionAt(cards, index)
       if (saver) saver.save(position)
       else setLastSave({ scope, ok: saveGuestPosition(lesson.id, position) })
@@ -119,5 +125,8 @@ export function useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, 
 
   const start = guestStart ?? (accountStart && accountStart.scope === scope ? accountStart.index : null)
   const ready = scope !== null && start !== null
+  const at = place && place.scope === scope ? place.index : (start ?? 0)
+  // On the first card nothing is stored, so leaving loses nothing either way.
+  const saved = storeOk && at > 0
   return { ready, initialIndex: start ?? 0, onIndexChange, onFinished, saved }
 }

@@ -71,6 +71,27 @@ describe('useLessonPosition', () => {
     expect(result.current.initialIndex).toBe(0)
   })
 
+  it('saves nothing for a guest on the first card, and only then claims progress is saved', () => {
+    const { result } = open(false)
+    expect(result.current).toMatchObject({ ready: true, initialIndex: 0, saved: false })
+    act(() => result.current.onIndexChange(0))
+    expect(readGuestPosition(5)).toBeNull()
+    expect(result.current.saved).toBe(false)
+    act(() => result.current.onIndexChange(1))
+    expect(readGuestPosition(5)).toEqual({ card_index: 1, card_key: 'b' })
+    expect(result.current.saved).toBe(true)
+  })
+
+  it('saves nothing to the account on the first card', async () => {
+    get.mockResolvedValue({ data: { card_index: null, card_key: null }, status: 200, statusText: 'OK' })
+    const { result } = open(true)
+    await waitFor(() => expect(result.current.ready).toBe(true))
+    expect(result.current.saved).toBe(false)
+    act(() => result.current.onIndexChange(0))
+    expect(put).not.toHaveBeenCalled()
+    expect(result.current.saved).toBe(false)
+  })
+
   it('saves to the account, and stops claiming it is saved when that fails', async () => {
     get.mockResolvedValue({ data: { card_index: null, card_key: null }, status: 200, statusText: 'OK' })
     const { result } = open(true)
