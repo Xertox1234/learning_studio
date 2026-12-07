@@ -99,12 +99,12 @@ export default function StepPlayer({
   }, [onIndexChange])
 
   // A new card takes focus, so keyboard and screen-reader users start at its top.
-  const first = useRef(true)
+  // Compared with the last card handled, not a first-run flag, which StrictMode's
+  // second effect run would defeat: the card shown on mount is never reported.
+  const shown = useRef(index)
   useEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
+    if (shown.current === index) return
+    shown.current = index
     stage.current?.focus()
     onIndexChangeRef.current?.(index)
   }, [index])

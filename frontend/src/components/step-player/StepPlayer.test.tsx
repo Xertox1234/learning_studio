@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { StrictMode } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { api } from '../../utils/api'
 import StepPlayer from './StepPlayer'
@@ -163,6 +164,16 @@ describe('StepPlayer resuming', () => {
     fireEvent.click(button(/^Continue/))
     expect(onIndexChange).toHaveBeenCalledTimes(1)
     expect(onIndexChange).toHaveBeenLastCalledWith(1)
+  })
+
+  it('does not report the first card under StrictMode', () => {
+    const onIndexChange = vi.fn()
+    render(
+      <StrictMode>
+        <StepPlayer cards={cards} renderReading={renderReading} onExit={() => {}} initialIndex={1} onIndexChange={onIndexChange} />
+      </StrictMode>,
+    )
+    expect(onIndexChange).not.toHaveBeenCalled()
   })
 
   it('says progress is saved on the close button only when it is', () => {

@@ -8,6 +8,7 @@ Security Issue: CVE-2024-IDOR-001
 OWASP: API1:2023 - Broken Object Level Authorization (BOLA)
 """
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
@@ -310,9 +311,14 @@ class LessonPositionPermissionTests(LessonPositionCase):
                 format="json",
             ),
         ]
+        # 401, not 403: the step player renews the session on a 401 and retries.
         for response in responses:
-            self.assertIn(
-                response.status_code,
-                [status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN],
-            )
+            self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
         self.assertEqual(WagtailLessonPosition.objects.count(), 1)
+
+    def test_an_expired_session_is_a_401(self) -> None:
+        """What the step player's token renewal keys on."""
+        self.client.force_authenticate(None)
+        self.client.cookies[settings.SIMPLE_JWT["AUTH_COOKIE"]] = "expired.or.invalid"
+        self.assertEqual(self.put("first", 1).status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(WagtailLessonPosition.objects.get().card_index, 4)
