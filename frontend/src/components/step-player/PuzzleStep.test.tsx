@@ -469,6 +469,17 @@ describe('PuzzleStep Check before the answer is complete', () => {
     expect(verdict().textContent).toContain(REASON)
   })
 
+  it('the reason does not come back after Start over and Undo', () => {
+    renderStep(slots)
+    place('nums')
+    check()
+    expect(verdict().textContent).toContain(REASON)
+    fireEvent.click(button(/Start over/))
+    fireEvent.click(button('Undo'))
+    expect(head()).toBe('Your answer is back.')
+    expect(verdict().textContent).not.toContain(REASON)
+  })
+
   it('after a wrong check it points at the line under Not quite and does nothing', () => {
     reducedMotion(true)
     renderStep(typed)
