@@ -277,7 +277,7 @@ export default function HomePage() {
         <div className="lp-wrap">
           <div className="lp-stage lp-glass lp-hero__grid">
             <div>
-              <h1 id="lp-title">Learn to code by writing real code.</h1>
+              <h1 id="lp-title">Learn by doing!</h1>
               <p className="lp-hero__sub">
                 For people who are new to coding and want to learn. Short lessons in Python, JavaScript, TypeScript, SQL
                 and HTML. You build each answer yourself, run it for real, and an AI tutor helps when you get stuck.
