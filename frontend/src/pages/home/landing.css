@@ -99,7 +99,7 @@
 }
 
 /* Behind a section's panes: one pool of light. The woven cloth shows only
-   under the hero and in the closing section (owner's ruling). */
+   under the hero, at the top of the page (owner's ruling). */
 .lp-lit {
   position: relative;
 }
@@ -201,7 +201,7 @@
   padding: 36px 0 64px;
 }
 
-/* The woven cloth of the closing section, mirrored, laid over the mesh. Only
+/* The woven cloth, mirrored, laid over the mesh at the top of the page. Only
    its lit threads show: screen blending drops the dark. */
 .lp-hero__cloth {
   position: absolute;
@@ -1062,18 +1062,16 @@
   transform: translateX(3px);
 }
 
-/* Closing section on cloth */
+/* Closing section: plain ground with one pool of light behind the words. */
 
 .lp-cta {
   position: relative;
   padding: 130px 0 116px;
 }
 
-/* The cloth fades in from the page above it and out into the footer below. */
-/* The cloth picture's highlight is near white; multiplying it by a clear blue keeps the sheen
+/* The cloth picture's highlight is multiplied by a clear blue, which keeps the sheen
    in the page's own colour and leaves the dark weave as it is. */
-.lp-hero__cloth::after,
-.lp-cloth::after {
+.lp-hero__cloth::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -1081,60 +1079,10 @@
   mix-blend-mode: multiply;
 }
 
-.lp-cloth {
-  position: absolute;
-  inset: -60px 0 0;
-  background: url("../../assets/landing/cloth.webp") 50% 50% / cover no-repeat;
-  filter: saturate(1.4) contrast(1.12) brightness(0.9);
-  pointer-events: none;
-  -webkit-mask-image:
-    linear-gradient(
-      180deg,
-      transparent 0%,
-      var(--lp-mask) 34%,
-      var(--lp-mask) 62%,
-      transparent 100%
-    ),
-    linear-gradient(
-      90deg,
-      transparent 0%,
-      var(--lp-mask) 16%,
-      var(--lp-mask) 84%,
-      transparent 100%
-    );
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(
-      180deg,
-      transparent 0%,
-      var(--lp-mask) 34%,
-      var(--lp-mask) 62%,
-      transparent 100%
-    ),
-    linear-gradient(
-      90deg,
-      transparent 0%,
-      var(--lp-mask) 16%,
-      var(--lp-mask) 84%,
-      transparent 100%
-    );
-  mask-composite: intersect;
-}
-
-/* A soft shade behind the words, so they read on the cloth. */
-.lp-cta__shade {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    36% 50% at 50% 52%,
-    var(--lp-veil-strong) 0%,
-    var(--lp-veil) 45%,
-    var(--lp-none) 100%
-  );
-  pointer-events: none;
-}
-
 .lp-cta__inner {
+  --lp-pool-x: 50%;
+  --lp-far-x: 50%;
+  --lp-far-y: 50%;
   /* Above the fade into the footer, which would otherwise grey the buttons' lower edge. */
   position: relative;
   z-index: 1;
@@ -1448,11 +1396,6 @@
 
   .lp-row__bit {
     display: none;
-  }
-
-  /* More shade behind the closing words: on a phone they cover most of the cloth. */
-  .lp-cta__shade {
-    background: radial-gradient(90% 44% at 50% 50%, var(--lp-veil-strong) 0%, var(--lp-veil) 55%, var(--lp-none) 100%);
   }
 
   .lp-tutor__stage {

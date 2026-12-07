@@ -519,9 +519,7 @@ export default function HomePage() {
       )}
 
       <section className="lp-cta" aria-labelledby="lp-cta-title" data-shot="cta">
-        <div className="lp-cloth" aria-hidden="true" />
-        <div className="lp-cta__shade" aria-hidden="true" />
-        <div className="lp-wrap lp-cta__inner">
+        <div className="lp-wrap lp-cta__inner lp-lit">
           <h2 id="lp-cta-title">Write your first line today.</h2>
           <p>Pick a language, open the first card, and run something you built in the next few minutes.</p>
           <div className="lp-actions">
