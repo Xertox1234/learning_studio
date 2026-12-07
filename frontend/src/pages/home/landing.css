@@ -629,7 +629,8 @@
   align-items: center;
   padding: 12px 14px;
   border-radius: 14px;
-  background: var(--lp-glass-wash);
+  border: 1px solid var(--lp-code-edge);
+  background: var(--lp-tile-wash);
 }
 
 .lp-queue li:first-child {
@@ -663,7 +664,8 @@
 .lp-wins__stats div {
   padding: 12px 14px;
   border-radius: 14px;
-  background: var(--lp-glass-wash);
+  border: 1px solid var(--lp-code-edge);
+  background: var(--lp-tile-wash);
 }
 
 .lp-wins__stats strong {
@@ -776,6 +778,7 @@
 
 .lp-msg {
   max-width: 88%;
+  border: 1px solid var(--lp-code-edge);
   padding: 12px 16px;
   border-radius: 16px;
   font-size: 15.5px;
@@ -1024,12 +1027,6 @@
 
 .lp-cta .lp-actions {
   justify-content: center;
-}
-
-/* On the dark shade behind the closing words the quiet button needs more of
-   its own colour to match the one in the hero. */
-.lp-cta .lp-btn--quiet {
-  background: var(--lp-btn-quiet-lit);
 }
 
 /* The section ends in the footer's own colour, so there is no seam. */
