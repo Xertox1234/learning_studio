@@ -54,6 +54,20 @@ class SignupConsentTests(TestCase):
         response = client.post(URL, {**BODY, "accepted_terms": True}, format="json")
         self.assertEqual(response.status_code, 200, response.data)
 
+    def test_the_old_allauth_sign_up_page_creates_no_account(self) -> None:
+        response = self.client.post(
+            "/accounts/signup/",
+            {
+                "email": "side@example.com",
+                "username": "sidedoor",
+                "password1": "Str0ng-pass-123!",
+                "password2": "Str0ng-pass-123!",
+            },
+        )
+        self.assertFalse(User.objects.filter(username="sidedoor").exists())
+        self.assertNotEqual(response.status_code, 500)
+        self.assertEqual(self.client.get("/accounts/signup/").status_code, 200)
+
     def test_an_account_from_before_the_consent_step_has_no_version(self) -> None:
         user = User.objects.create_user(username="old", email="old@example.com", password="x")
         self.assertIsNone(user.policy_version_accepted)
