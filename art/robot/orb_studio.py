@@ -355,7 +355,14 @@ def rim_glow(
 # They were chosen by score: mean brightness difference inside the outline, after aligning on the head.
 
 # Passed to build(): hips swayed to one side, and the face opening bevelled down to the glass.
-REFERENCE_BUILD = {"hip_sway": -0.018, "open_r": 0.86, "bevel_in": 0.765, "glass_r": 0.93}
+# build() keeps options from one call to the next, so "fist" is named here to switch it back off.
+REFERENCE_BUILD = {
+    "hip_sway": -0.018,
+    "open_r": 0.86,
+    "bevel_in": 0.765,
+    "glass_r": 0.93,
+    "fist": False,
+}
 
 _SOFTBOXES = [
     ((3.6, 2.2, 0.9), (1.2, 4), 40),
@@ -419,7 +426,12 @@ BACK = {
 # leans back the other way, so the head stays over the body while the eyes tilt.
 CHEST = {
     "build": {"fist": True},
-    "studio": {**_BACKDROP, "rim": 0, "refl": [((-3.8, 2.2, 1.0), (1.2, 4), 60)]},
+    # studio() moves the last softbox to the key position, so the second entry is written there.
+    "studio": {
+        **_BACKDROP,
+        "rim": 0,
+        "refl": [((-3.8, 2.2, 1.0), (1.2, 4), 60), ((2.0, -3.5, 2.6), (1.2, 4), 10)],
+    },
     "pose": {
         "torso": (0, 6, 0),
         "head": (-5.5, -11, -9),
@@ -441,15 +453,14 @@ CHEST = {
     "rim_glow": {"strength": 5.0, "start": 0.50, "low": 0.0, "side": -0.9},
 }
 
-# Reference 3: seen from above and close, mid-stride, the picture rolled. Placed by eye and
-# by where the eyes land; the body under the head is only roughly matched (the legs have no knees).
+# Reference 3: seen from above and close, mid-stride, the picture rolled. Scored on outline
+# and on where the eyes land. The reference's leg bends at a knee that Orb's rigid leg lacks.
 TOP = {
     "studio": FRONT["studio"],
     "pose": {
-        "torso": (0, -10, 0),
-        "head": (-14, 16, -18),
+        "head": (-12, 8, -27),
         "shoulder.L": (0, -20, 0),
-        "shoulder.R": (0, 60, 0),
+        "shoulder.R": (0, 75, 0),
         "elbow.L": (-20, 0, 0),
         "elbow.R": (-20, 0, 0),
         "leg.L": (-20, -6, 0),
@@ -461,7 +472,7 @@ TOP = {
         "lens": 34,
         "cam_height": 1.25,
         "target": (0, 0, 0.62),
-        "shift": (0.017, -0.022),
+        "shift": (0.045, 0.0),
         "roll": 12,
     },
     "rim_glow": {"strength": 2.5, "start": 0.60, "low": 0.0, "side": 0.9},
