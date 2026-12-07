@@ -280,7 +280,7 @@ export default function HomePage() {
               <h1 id="lp-title">Learn to code by writing real code.</h1>
               <p className="lp-hero__sub">
                 For people who are new to coding and want to learn. Short lessons in Python, JavaScript, TypeScript, SQL
-                and HTML: you build each answer yourself, run it for real, and an AI tutor helps when you get stuck.
+                and HTML. You build each answer yourself, run it for real, and an AI tutor helps when you get stuck.
               </p>
               <div className="lp-actions">
                 <Link to={start.to} className="lp-btn lp-btn--go">
@@ -291,7 +291,7 @@ export default function HomePage() {
                   Browse courses
                 </Link>
               </div>
-              {!user && <p className="lp-terms">Registration is required for course work. Three-day free trial.</p>}
+              {!user && <p className="lp-terms">Registration is required for course work. <span className="lp-nowrap">Three-day free trial.</span></p>}
             </div>
             <div className="lp-hero__art lp-pool" data-shot="hero-art">
               <Optional>
@@ -421,6 +421,12 @@ export default function HomePage() {
               ))}
             </ol>
           </div>
+          <div className="lp-actions lp-steps__after">
+            <Link to={start.to} className="lp-btn lp-btn--go">
+              {start.label}
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -433,8 +439,10 @@ export default function HomePage() {
           <div className="lp-adapt__grid lp-lit">
             {PRACTICE.map(({ icon, title, text, link }) => (
               <article className="lp-pane lp-glass" key={title}>
-                <img className="lp-icon" src={icon} alt="" width="60" height="60" />
-                <h3>{title}</h3>
+                <div className="lp-pane__top">
+                  <img className="lp-icon" src={icon} alt="" width="44" height="44" />
+                  <h3>{title}</h3>
+                </div>
                 <p>{text}</p>
                 {link && (
                   <Link to={link.to} className="lp-link">
@@ -546,13 +554,15 @@ export default function HomePage() {
                   {tint('\nprint(last)')}
                 </code>
               </pre>
-              <p className="lp-msg lp-msg--you">Why does groceries[3] give an error? There are three items.</p>
+              <p className="lp-msg lp-msg--you">
+                Why does <code>groceries[3]</code> give an error? There are three items.
+              </p>
               <p className="lp-msg lp-msg--bot">
                 Counting starts at 0, so the three items sit at 0, 1 and 2. There is nothing at 3, and Python says so
                 with an <code>IndexError</code>.
               </p>
               <p className="lp-msg lp-msg--bot">
-                Try <code>groceries[2]</code>, or <code>groceries[-1]</code> to count from the end.
+                Try <code>groceries[2]</code> or <code>groceries[-1]</code> to count from the end.
               </p>
             </div>
             <ul className="lp-points lp-glass">
@@ -646,7 +656,7 @@ export default function HomePage() {
               Browse courses
             </Link>
           </div>
-          {!user && <p className="lp-terms">Registration is required for course work. Three-day free trial.</p>}
+          {!user && <p className="lp-terms">Registration is required for course work. <span className="lp-nowrap">Three-day free trial.</span></p>}
         </div>
       </section>
     </div>

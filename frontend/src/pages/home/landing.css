@@ -254,7 +254,7 @@
 .lp-hero__try {
   position: absolute;
   top: 100%;
-  right: 4px;
+  left: 4px;
   margin-top: 12px;
   font-size: 15px;
   font-weight: 500;
@@ -796,7 +796,22 @@
   color: var(--t-text-strong);
 }
 
-/* Courses: the blog list's rows, with the language tile before each title. */
+.lp-nowrap {
+  white-space: nowrap;
+}
+
+/* On a phone the lesson section's button comes after the rows it sums up; this copy is hidden above that. */
+.lp-steps__after {
+  display: none;
+}
+
+/* Courses: the blog list's rows, with the language tile before each title. A fixed title column and a
+   description that runs up to the chip keep every row on one line. */
+.lp-post.lp-post--course {
+  grid-template-columns: 340px minmax(0, 1fr) auto 20px;
+  gap: 32px;
+}
+
 .lp-post--course h3 {
   display: flex;
   align-items: center;
@@ -818,8 +833,19 @@
 }
 
 /* Practice panes: icon, words, then the link at the foot. */
+.lp-pane__top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
 .lp-practice .lp-pane .lp-icon {
-  margin-bottom: 18px;
+  width: 44px;
+  height: 44px;
+}
+
+.lp-practice .lp-pane > p {
+  margin-top: 14px;
 }
 
 .lp-practice .lp-pane .lp-link {
@@ -1187,6 +1213,11 @@
     text-align: left;
   }
 
+  .lp-post.lp-post--course {
+    grid-template-columns: minmax(0, 1fr) 20px;
+    gap: 8px 16px;
+  }
+
   .lp-post > svg {
     grid-column: 2;
     grid-row: 1;
@@ -1238,8 +1269,16 @@
     flex: 1 1 100%;
   }
 
+  .lp-steps .lp-head .lp-actions {
+    display: none;
+  }
+
+  .lp-steps__after {
+    display: flex;
+    margin-top: -32px;
+  }
+
   .lp-hero__try {
-    right: auto;
     left: 12px;
   }
 
