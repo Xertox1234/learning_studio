@@ -279,8 +279,9 @@ export default function HomePage() {
             <div>
               <h1 id="lp-title">Learn by doing!</h1>
               <p className="lp-hero__sub">
-                For people who are new to coding and want to learn. Short lessons in Python, JavaScript, TypeScript, SQL
-                and HTML. You build each answer yourself, run it for real, and an AI tutor helps when you get stuck.
+                Never written a line of code? Start here. Short lessons in Python, JavaScript, TypeScript, SQL and HTML
+                have you writing real code from the very first one. Run it, see what it does, and when you get stuck,
+                an AI tutor helps you through.
               </p>
               <div className="lp-actions">
                 <Link to={start.to} className="lp-btn lp-btn--go">
