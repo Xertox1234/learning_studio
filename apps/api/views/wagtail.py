@@ -918,18 +918,25 @@ def complete_lesson(request: Request, course_slug: str, lesson_slug: str) -> Res
     """Record that the learner finished this lesson, and enrol them in its course.
 
     The lesson page calls this when the learner reaches the end of its step
-    player. Finishing again keeps the first record.
+    player. Finishing again keeps the first record. It also forgets the card
+    the learner had reached, so the lesson opens at its start next time.
 
     Completion is reported by the browser: quizzes and puzzles are graded
     there, so nothing here checks that the final quiz was passed, and a
     learner could call this for lessons they never opened. Server-side
     grading of the final quiz would be needed to prevent that.
     """
-    from apps.blog.models import WagtailCourseEnrollment, WagtailLessonProgress
+    from apps.blog.models import (
+        WagtailCourseEnrollment,
+        WagtailLessonPosition,
+        WagtailLessonProgress,
+    )
 
     lesson = _live_lesson(course_slug, lesson_slug)
     user = signed_in_user(request)
     record, created = WagtailLessonProgress.objects.get_or_create(user=user, lesson=lesson)
+    # A finished lesson starts again at its first card, so the saved place goes.
+    WagtailLessonPosition.objects.filter(user=user, lesson=lesson).delete()
     enrollment, _ = WagtailCourseEnrollment.objects.get_or_create(
         user=user,
         course=lesson.get_parent().specific,

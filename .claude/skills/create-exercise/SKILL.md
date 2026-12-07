@@ -115,3 +115,7 @@ Optional at the top level: `total_points` (default: the sum of the steps), `requ
 ## Inline exercises inside a lesson
 
 `LessonPage.content` has its own `fill_blank_code` and `multiple_choice_code` blocks, which use the same `{{BLANK_N}}` format (and `{{CHOICE_N}}` for dropdowns) with the JSON held as text. This skill's script does not write those; add them in the Wagtail admin, and use `check` on an equivalent spec if you want the blanks and answers verified first.
+
+All three lesson puzzle blocks (`fill_blank_code`, `multiple_choice_code`, `tap_build_code`) take an optional `expected_output`: what the finished code prints. Learners see it under the code as "It should print". It is plain text, shown and never run. Leave it out when the code prints nothing worth showing.
+
+`tap_build_code` is the tap-to-build block: `template` with `{{SLOT_N}}` gaps, `solutions` as JSON like `{"1": ["i", " in ", "range(3)"]}` (tokens in order, spaces kept), optional `distractors` (a JSON list of wrong tokens) and `explanation`.

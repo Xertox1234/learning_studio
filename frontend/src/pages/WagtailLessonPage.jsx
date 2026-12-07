@@ -10,6 +10,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { ReadOnlyCodeBlock, RunButtonCodeEditor } from '../components/code-editor'
 import StepPlayer from '../components/step-player/StepPlayer'
 import { lessonCards } from '../components/step-player/lessonCards'
+import { useLessonPosition } from '../components/step-player/useLessonPosition'
 import { useTheme } from '../contexts/ThemeContext'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
 import { sanitizeHTML } from '../utils/sanitize'
@@ -267,7 +268,7 @@ function LessonContent({ content }) {
 export default function WagtailLessonPage() {
   const { courseSlug, lessonSlug } = useParams()
   const navigate = useNavigate()
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, loading: authLoading } = useAuth()
   const [lesson, setLesson] = useState(null)
   // The slug of the lesson this learner has finished, so the flag resets with the lesson.
   const [completedSlug, setCompletedSlug] = useState(null)
@@ -282,6 +283,7 @@ export default function WagtailLessonPage() {
   const [showCourseComplete, setShowCourseComplete] = useState(false)
   const { theme } = useTheme()
   const cards = useMemo(() => lessonCards(lesson?.content ?? []), [lesson])
+  const position = useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, authLoading })
 
   useEffect(() => {
     fetchLesson()
@@ -345,6 +347,7 @@ export default function WagtailLessonPage() {
     if (!lesson) return
     setFinishedSlug(lesson.slug)
     if (isAuthenticated) saveProgress()
+    else position.onFinished()
   }
 
   const saveProgress = () => {
@@ -352,7 +355,10 @@ export default function WagtailLessonPage() {
     setSaveFailedSlug(null)
     api
       .post(`/learning/courses/${courseSlug}/lessons/${slug}/complete/`)
-      .then(() => setCompletedSlug(slug))
+      .then(() => {
+        setCompletedSlug(slug)
+        position.onFinished()
+      })
       .catch((err) => {
         console.error('Error recording lesson progress:', err)
         setSaveFailedSlug(slug)
@@ -538,19 +544,28 @@ export default function WagtailLessonPage() {
   return (
     <main>
       <h1 className="sr-only">{lesson.title}</h1>
-      <StepPlayer
-        // A new lesson starts again at its opening card.
-        key={lesson.slug}
-        fullScreen
-        opening={opening}
-        closing={closing}
-        cards={cards}
-        renderReading={(blocks) => <LessonContent content={blocks} />}
-        onExit={() => navigate(courseUrl)}
-        onComplete={handleLessonFinished}
-        isDark={theme !== 'frost'}
-        pageId={lesson.id}
-      />
+      {position.ready ? (
+        <StepPlayer
+          // A new lesson starts again: at the card the learner left, else its opening card.
+          key={lesson.slug}
+          fullScreen
+          opening={opening}
+          closing={closing}
+          cards={cards}
+          initialIndex={position.initialIndex}
+          onIndexChange={position.onIndexChange}
+          progressSaved={position.saved}
+          renderReading={(blocks) => <LessonContent content={blocks} />}
+          onExit={() => navigate(courseUrl)}
+          onComplete={handleLessonFinished}
+          isDark={theme !== 'frost'}
+          pageId={lesson.id}
+          courseTitle={lesson.course?.title}
+          lessonTitle={lesson.title}
+        />
+      ) : (
+        <div className="h-64 bg-wash rounded-lg animate-pulse" aria-label="Loading the lesson" />
+      )}
 
       {/* Course Completion Confetti */}
       <ConfettiCelebration

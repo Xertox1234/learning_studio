@@ -18,7 +18,7 @@ export type LessonCard =
   | { kind: 'quiz'; block: LessonBlock }
   | { kind: 'puzzle'; block: LessonBlock; parsed: ParseResult; title: string }
   // A quiz no option can pass; the player shows the error and lets the learner on.
-  | { kind: 'broken'; error: string }
+  | { kind: 'broken'; error: string; block?: LessonBlock }
 
 type BlockValue = Record<string, unknown>
 
@@ -70,7 +70,7 @@ export function lessonCards(blocks: readonly LessonBlock[]): LessonCard[] {
       })
     } else if (block.type === 'quiz') {
       flush()
-      cards.push(isAnswerable(valueOf(block)) ? { kind: 'quiz', block } : { kind: 'broken', error: BROKEN_QUIZ })
+      cards.push(isAnswerable(valueOf(block)) ? { kind: 'quiz', block } : { kind: 'broken', error: BROKEN_QUIZ, block })
     } else {
       if (block.type === 'heading') flush()
       reading.push(block)
