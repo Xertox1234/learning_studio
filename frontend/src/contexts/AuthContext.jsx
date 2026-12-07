@@ -54,6 +54,8 @@ export function isPublicPath(rawPathname) {
     pathname.startsWith('/forum/') ||
     pathname === '/courses' ||
     pathname.startsWith('/courses/') ||
+    pathname === '/privacy' ||
+    pathname === '/terms' ||
     pathname === '/blog' ||
     pathname.startsWith('/blog/')
   )

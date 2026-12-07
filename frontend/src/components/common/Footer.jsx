@@ -65,7 +65,15 @@ export default function Footer() {
 
         {/* Bottom */}
         <div className="mt-12 pt-8 border-t border-edge">
-          <p className="text-sm text-muted">© {currentYear} Learning Studio</p>
+          <p className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-muted">
+            <span>© {currentYear} Learning Studio</span>
+            <Link to="/privacy" className="inline-flex min-h-9 items-center hover:text-strong transition-colors">
+              Privacy Policy
+            </Link>
+            <Link to="/terms" className="inline-flex min-h-9 items-center hover:text-strong transition-colors">
+              Terms of Service
+            </Link>
+          </p>
         </div>
       </div>
     </footer>

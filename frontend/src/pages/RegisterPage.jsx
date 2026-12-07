@@ -214,6 +214,17 @@ export default function RegisterPage() {
                 {loading ? 'Creating account...' : 'Create account'}
               </button>
             </div>
+            <p className="text-center text-sm text-muted">
+              Read our{' '}
+              <Link to="/terms" className="text-accent underline">
+                Terms of Service
+              </Link>{' '}
+              and{' '}
+              <Link to="/privacy" className="text-accent underline">
+                Privacy Policy
+              </Link>
+              .
+            </p>
           </form>
         </div>
       </div>

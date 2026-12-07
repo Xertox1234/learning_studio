@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { isPublicPath } from './AuthContext'
 
 describe('isPublicPath', () => {
-  it.each(['/', '/login', '/login/', '/register', '/forum', '/forum/t/1', '/courses', '/courses/intro', '/blog', '/blog/a-post/'])(
+  it.each(['/', '/login', '/login/', '/register', '/forum', '/forum/t/1', '/courses', '/courses/intro', '/blog', '/blog/a-post/', '/privacy', '/terms/'])(
     'lets a signed-out visitor stay on %s',
     (path) => {
       expect(isPublicPath(path)).toBe(true)
