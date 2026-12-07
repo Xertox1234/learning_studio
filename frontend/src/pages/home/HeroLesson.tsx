@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { fromTapBuildBlock } from '../../components/puzzle'
 import type { PuzzleSpec } from '../../components/puzzle'
@@ -56,6 +56,15 @@ export default function HeroLesson() {
   const baseId = useId()
   const current = SAMPLES[active]
 
+  // Continue swaps the card, and the button that had focus goes with it: focus moves to the
+  // new sample's tab, so a keyboard or screen-reader user is told which card they are now on.
+  const focusTab = useRef(false)
+  useEffect(() => {
+    if (!focusTab.current) return
+    focusTab.current = false
+    document.getElementById(`${baseId}-tab-${active}`)?.focus()
+  }, [active, baseId])
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const last = SAMPLES.length - 1
     const targets: Record<string, number> = {
@@ -102,7 +111,11 @@ export default function HeroLesson() {
             spec={current.spec}
             title={current.title}
             isDark
-            onNext={() => setActive((active + 1) % SAMPLES.length)}
+            shortcuts={false}
+            onNext={() => {
+              focusTab.current = true
+              setActive((active + 1) % SAMPLES.length)
+            }}
           />
         </div>
       </div>

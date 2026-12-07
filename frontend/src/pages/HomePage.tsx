@@ -512,7 +512,7 @@ export default function HomePage() {
             <article className="lp-pane lp-glass">
               <h3>Small wins that add up</h3>
               <p>Points for every card, a streak for showing up, trophies for finishing.</p>
-              <div className="lp-wins" aria-label="Example: points, streak and trophies">
+              <div className="lp-wins" role="group" aria-label="Example: points, streak and trophies">
                 <div className="lp-wins__stats">
                   <div>
                     <strong>120</strong>
@@ -562,7 +562,7 @@ export default function HomePage() {
                   <span>On the card &ldquo;Indexing a list&rdquo;</span>
                 </div>
               </div>
-              <pre className="lp-chat__code" aria-label="The code on the card">
+              <pre className="lp-chat__code" role="group" aria-label="The code on the card">
                 <code>
                   {tint('groceries = ["milk", "eggs", "rice"]\nlast = ')}
                   <mark>groceries[3]</mark>
@@ -570,13 +570,16 @@ export default function HomePage() {
                 </code>
               </pre>
               <p className="lp-msg lp-msg--you">
+                <span className="sr-only">You: </span>
                 Why does <code>groceries[3]</code> give an error? There are three items.
               </p>
               <p className="lp-msg lp-msg--bot">
+                <span className="sr-only">Tutor: </span>
                 Counting starts at 0, so the three items sit at 0, 1 and 2. There is nothing at 3, and Python says so
                 with an <code>IndexError</code>.
               </p>
               <p className="lp-msg lp-msg--bot">
+                <span className="sr-only">Tutor: </span>
                 Try <code>groceries[2]</code> or <code>groceries[-1]</code> to count from the end.
               </p>
               {/* The composer, for show: the real one is in the lesson. */}

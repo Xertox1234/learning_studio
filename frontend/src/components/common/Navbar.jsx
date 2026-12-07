@@ -190,7 +190,10 @@ export default function Navbar() {
 
             {/* Mobile menu button */}
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
               className="xl:hidden p-2 rounded-md hover:bg-wash transition-colors"
             >
               {mobileMenuOpen ? (

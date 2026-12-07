@@ -1651,6 +1651,12 @@ html:has(.landing) {
 }
 
 @media (max-width: 640px) {
+  /* Wrapped, not scrolled sideways: a keyboard cannot reach a scrolling block of code. */
+  .lp-chat > .lp-chat__code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
   /* The swipe row runs to the screen edges, so its ring is drawn inside it. */
   .lp-cards:focus-visible {
     outline-offset: -3px;

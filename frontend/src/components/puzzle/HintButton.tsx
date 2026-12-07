@@ -17,8 +17,11 @@ function label(left: number): string {
 export default function HintButton({
   puzzle,
   onAnswerShown,
+  shortcut = true,
 }: {
   puzzle: Puzzle
+  /** False where the card is one part of a longer page, so a stray H there does not spend a hint. */
+  shortcut?: boolean
   /** Called after the last hint when the button had focus, so the caller can move it (it disappears). */
   onAnswerShown?: () => void
 }) {
@@ -32,7 +35,7 @@ export default function HintButton({
   }, [hint])
 
   useEffect(() => {
-    if (hidden) return
+    if (hidden || !shortcut) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'h' && e.key !== 'H') return
       // A held key repeats; it must not run through every hint to the answer.
@@ -44,7 +47,7 @@ export default function HintButton({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [hidden])
+  }, [hidden, shortcut])
 
   if (hidden) return null
   return (
@@ -60,9 +63,11 @@ export default function HintButton({
       }}
     >
       {label(hintsLeft)}
-      <kbd className="pz-hint-kbd" aria-hidden>
-        H
-      </kbd>
+      {shortcut && (
+        <kbd className="pz-hint-kbd" aria-hidden>
+          H
+        </kbd>
+      )}
     </button>
   )
 }
