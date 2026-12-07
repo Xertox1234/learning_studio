@@ -427,7 +427,10 @@ export default function WagtailLessonPage() {
         {completed && (
           <div className="flex items-center space-x-2 text-success mt-2 font-medium">
             <CheckCircle className="h-4 w-4" aria-hidden="true" />
-            <span>Completed</span>
+            <span>
+              Completed
+              {points && points.possible > 0 ? `, ${points.earned} of ${points.possible} points` : ''}
+            </span>
           </div>
         )}
       </div>

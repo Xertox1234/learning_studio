@@ -82,7 +82,7 @@ describe('WagtailLessonPage', () => {
 
   it('shows a lesson the learner finished before as completed', async () => {
     await show({ completed: true })
-    expect(await screen.findByText('Completed')).toBeTruthy()
+    expect(await screen.findByText('Completed, 6 of 10 points')).toBeTruthy()
   })
 
   it('reads and records no progress for a visitor', async () => {
