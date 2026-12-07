@@ -246,6 +246,7 @@ def shot(
     lens: float = 85.0,
     target: tuple[float, float, float] = (0.0, 0.0, 0.5),
     shift: tuple[float, float] = (0.0, 0.0),
+    roll: float = 0.0,
     samples: int | None = None,
     res: int | None = None,
 ) -> str:
@@ -255,6 +256,8 @@ def shot(
     cam.data.lens = lens
     cam.location = (target[0], -distance, cam_height)
     _look(cam, target)
+    # Roll the camera about its own line of sight; positive turns the picture anticlockwise.
+    cam.rotation_euler.rotate_axis("Z", -math.radians(roll))
     cam.data.shift_x, cam.data.shift_y = shift
     bpy.data.objects["Orb"].rotation_euler = (0, 0, math.radians(yaw))
     if samples:
@@ -436,6 +439,32 @@ CHEST = {
         "shift": (-0.012, 0.0146),
     },
     "rim_glow": {"strength": 5.0, "start": 0.50, "low": 0.0, "side": -0.9},
+}
+
+# Reference 3: seen from above and close, mid-stride, the picture rolled. Placed by eye and
+# by where the eyes land; the body under the head is only roughly matched (the legs have no knees).
+TOP = {
+    "studio": FRONT["studio"],
+    "pose": {
+        "torso": (0, -10, 0),
+        "head": (-14, 16, -18),
+        "shoulder.L": (0, -20, 0),
+        "shoulder.R": (0, 60, 0),
+        "elbow.L": (-20, 0, 0),
+        "elbow.R": (-20, 0, 0),
+        "leg.L": (-20, -6, 0),
+        "leg.R": (20, 6, 0),
+    },
+    "shot": {
+        "yaw": -15,
+        "distance": 0.75,
+        "lens": 34,
+        "cam_height": 1.25,
+        "target": (0, 0, 0.62),
+        "shift": (0.017, -0.022),
+        "roll": 12,
+    },
+    "rim_glow": {"strength": 2.5, "start": 0.60, "low": 0.0, "side": 0.9},
 }
 
 
