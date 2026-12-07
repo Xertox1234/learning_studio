@@ -455,7 +455,8 @@ export default function WagtailLessonPage() {
   const closing = (
     <div className="space-y-6">
       <div className="text-center space-y-2">
-        {completed && (
+        {/* Not beside "Couldn't save": the two together read as a contradiction. */}
+        {completed && !saveFailed && (
           <div className="flex items-center justify-center space-x-2 text-success font-medium">
             <CheckCircle className="h-4 w-4" aria-hidden="true" />
             <span>Completed</span>

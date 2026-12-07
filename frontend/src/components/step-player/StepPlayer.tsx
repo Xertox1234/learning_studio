@@ -123,6 +123,7 @@ export default function StepPlayer({
       <div className={playerClass}>
         <div className="sp-stage">
           <section className="sp-card">
+            {opening}
             <p className="sp-notice">This lesson has no content yet.</p>
             {fullScreen && (
               <button type="button" className="sp-primary sp-leave" onClick={onExit}>

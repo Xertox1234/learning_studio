@@ -173,15 +173,9 @@
   display: none;
 }
 /* Too narrow for the robot, the verdict, a hint button and Check. */
-@media (max-width: 400px) {
+@media (max-width: 359px) {
   .sp-tutor-slot {
     display: none;
-  }
-}
-@media (max-width: 640px) {
-  .sp-tutor-slot {
-    width: 60px;
-    margin: -24px 0 -8px;
   }
 }
 .sp-verdict {
@@ -310,6 +304,27 @@
   }
 }
 
+/* On a phone the bar has no room for the verdict beside the robot and the
+   buttons, so the verdict takes a row of its own above them. */
+@media (max-width: 640px) {
+  .sp-footer-inner {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 0;
+  }
+  .sp-verdict {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .sp-verdict:not(:empty) {
+    margin-bottom: 10px;
+  }
+  .sp-tutor-slot {
+    width: 60px;
+    margin: 0 auto -8px 0;
+  }
+}
+
 /* Full screen ------------------------------------------------------------- */
 
 /* The player is the whole page: bars span the screen, the card sits in a
@@ -344,6 +359,9 @@
   max-width: 880px;
   margin: 0 auto;
   padding-inline: 16px;
+}
+.sp-card > .sp-notice:not(:first-child) {
+  margin-top: 24px;
 }
 .sp-leave {
   margin-top: 16px;
