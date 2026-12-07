@@ -36,12 +36,12 @@ P: dict[str, Any] = {
     "neck_z": 0.480,
     "torso_top": 0.452,
     "torso_bot": 0.258,
-    "torso_r": 0.112,
+    "torso_r": 0.100,
     "hip_z": 0.258,
     "leg_x": 0.073,
     "leg_top_r": 0.044,
     "leg_bot_r": 0.057,
-    "shoulder_x": 0.078,
+    "shoulder_x": 0.071,
     "shoulder_z": 0.416,
     "pad_turn": 84.0,  # degrees the shoulder slabs face forward of sideways (90 = flat to the front)
     "body_rough": 0.13,
@@ -531,9 +531,9 @@ def cut_at_z(obj: bpy.types.Object, z: float, keep_above: bool) -> None:
     bm.free()
 
 
-def fur_material() -> bpy.types.Material:
-    """White, soft fur: warm cream at the root, near white for most of the strand, a few darker tips."""
-    mat = bpy.data.materials.get("OrbFur") or bpy.data.materials.new("OrbFur")
+def _fur_shader(name: str, stops: list[tuple[float, tuple[float, float, float]]]) -> Any:
+    """A hair material coloured from root to tip by `stops`; returns (material, nodes, links, colour socket)."""
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     mat.use_nodes = True
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     bsdf = nodes["Principled BSDF"]
@@ -544,29 +544,77 @@ def fur_material() -> bpy.types.Material:
         nodes.remove(node)  # rebuilt each time, so a changed recipe replaces the old one
     info = nodes.new("ShaderNodeHairInfo")
     along = nodes.new("ShaderNodeValToRGB")  # root to tip
-    along.color_ramp.elements[0].color = (0.640, 0.540, 0.420, 1)
-    along.color_ramp.elements[1].position = 0.40
-    along.color_ramp.elements[1].color = (0.980, 0.965, 0.930, 1)
-    # Streaks: about one strand in twelve ends in a soft brown tip.
+    ramp = along.color_ramp
+    while len(ramp.elements) < len(stops):
+        ramp.elements.new(0.5)
+    for element, (position, colour) in zip(ramp.elements, stops):
+        element.position = position
+        element.color = (*colour, 1)
+    links.new(info.outputs["Intercept"], along.inputs["Fac"])
+    return mat, nodes, links, along.outputs["Color"]
+
+
+def fur_material() -> bpy.types.Material:
+    """The undercoat: cream-white, with tan patches and the odd brown tip so it is not one flat colour."""
+    mat, nodes, links, cream = _fur_shader(
+        "OrbFur", [(0.0, (0.600, 0.500, 0.385)), (0.38, (0.975, 0.955, 0.915))]
+    )
+    bsdf = nodes["Principled BSDF"]
+    info = next(n for n in nodes if n.type == "HAIR_INFO")
+    tan = nodes.new("ShaderNodeValToRGB")
+    for element, (position, colour) in zip(
+        tan.color_ramp.elements,
+        [(0.0, (0.260, 0.190, 0.130)), (0.80, (0.700, 0.540, 0.360))],
+    ):
+        element.position = position
+        element.color = (*colour, 1)
+    links.new(info.outputs["Intercept"], tan.inputs["Fac"])
+    # Patches a few centimetres across, where the tan shows through.
+    coords = nodes.new("ShaderNodeTexCoord")
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 4.5
+    noise.inputs["Detail"].default_value = 3.0
+    patch = nodes.new("ShaderNodeMapRange")
+    patch.inputs["From Min"].default_value = 0.42
+    patch.inputs["From Max"].default_value = 0.58
+    patch.inputs["To Max"].default_value = 1.0
+    patches = nodes.new("ShaderNodeMixRGB")
+    links.new(coords.outputs["Object"], noise.inputs["Vector"])
+    links.new(noise.outputs["Fac"], patch.inputs["Value"])
+    links.new(patch.outputs["Result"], patches.inputs["Fac"])
+    links.new(cream, patches.inputs["Color1"])
+    links.new(tan.outputs["Color"], patches.inputs["Color2"])
+    # About one strand in seven ends in a brown tip.
     some = nodes.new("ShaderNodeMath")
     some.operation = "GREATER_THAN"
-    some.inputs[1].default_value = 0.92
-    tip = nodes.new("ShaderNodeMath")
-    tip.operation = "GREATER_THAN"
-    tip.inputs[1].default_value = 0.72
+    some.inputs[1].default_value = 0.72
+    tip = nodes.new("ShaderNodeMapRange")
+    tip.inputs["From Min"].default_value = 0.62
+    tip.inputs["From Max"].default_value = 0.95
     both = nodes.new("ShaderNodeMath")
     both.operation = "MULTIPLY"
     mix = nodes.new("ShaderNodeMixRGB")
-    mix.inputs["Color2"].default_value = (0.300, 0.230, 0.170, 1)
-    links.new(info.outputs["Intercept"], along.inputs["Fac"])
+    mix.inputs["Color2"].default_value = (0.200, 0.130, 0.080, 1)
     links.new(info.outputs["Random"], some.inputs[0])
-    links.new(info.outputs["Intercept"], tip.inputs[0])
+    links.new(info.outputs["Intercept"], tip.inputs["Value"])
     links.new(some.outputs[0], both.inputs[0])
-    links.new(tip.outputs[0], both.inputs[1])
+    links.new(tip.outputs["Result"], both.inputs[1])
     links.new(both.outputs[0], mix.inputs["Fac"])
-    links.new(along.outputs["Color"], mix.inputs["Color1"])
+    links.new(patches.outputs["Color"], mix.inputs["Color1"])
     links.new(mix.outputs["Color"], bsdf.inputs["Base Color"])
     return mat
+
+
+def guard_material() -> bpy.types.Material:
+    """Guard hairs: the long, sparse ones. Cream at the root, tan, then a dark tip."""
+    return _fur_shader(
+        "OrbFurGuard",
+        [
+            (0.0, (0.700, 0.600, 0.460)),
+            (0.45, (0.560, 0.410, 0.260)),
+            (0.80, (0.120, 0.075, 0.045)),
+        ],
+    )[0]
 
 
 def grow_fur(
@@ -577,31 +625,45 @@ def grow_fur(
     count: int,
     length: float,
 ) -> None:
-    """Hair on the vertices of obj that `where` accepts (it is given each vertex in local space)."""
+    """Fur on the vertices of obj that `where` accepts (it is given each vertex in local space).
+
+    Two coats, as on real fur: a dense undercoat in uneven tufts, and sparse guard hairs half
+    as long again that give the ragged outline.
+    """
     group = obj.vertex_groups.new(name="Fur")
     for vert in obj.data.vertices:
         if where(to_local @ vert.co):
             group.add([vert.index], 1.0, "REPLACE")
-    obj.data.materials.append(mat)
-    system = obj.modifiers.new("Fur", "PARTICLE_SYSTEM").particle_system
-    system.vertex_group_density = "Fur"
-    fur = system.settings
-    fur.material = len(obj.data.materials)
-    fur.type = "HAIR"
-    fur.count = int(count * P["detail"])
-    fur.hair_length = length
-    fur.length_random = 0.6
-    fur.child_type = "INTERPOLATED"
-    fur.child_percent = 2
-    fur.rendered_child_count = 24
-    fur.clump_factor = 0.0  # loose, not matted
-    fur.roughness_1 = 0.085  # strands wander: this is what makes it fluffy
-    fur.roughness_2 = 0.03
-    fur.roughness_1_size = 0.6
-    fur.roughness_endpoint = 0.10  # tips splay
-    fur.root_radius = 0.6
-    fur.tip_radius = 0.05
-    fur.radius_scale = 0.0013
+    coats = [
+        # name, material, strands, length, tuft pull, thickness
+        ("Fur", mat, count * 0.8, length, 0.55, 0.0015),
+        ("FurGuard", guard_material(), count * 0.30, length * 1.9, 0.75, 0.0022),
+    ]
+    for seed, (name, coat_mat, strands, coat_length, clump, radius) in enumerate(coats):
+        obj.data.materials.append(coat_mat)
+        system = obj.modifiers.new(name, "PARTICLE_SYSTEM").particle_system
+        system.vertex_group_density = "Fur"
+        system.seed = seed * 11
+        fur = system.settings
+        fur.material = len(obj.data.materials)
+        fur.type = "HAIR"
+        fur.count = int(strands * P["detail"])
+        fur.hair_length = coat_length
+        fur.length_random = 0.85  # strands of very different lengths
+        fur.child_type = "INTERPOLATED"
+        fur.child_percent = 2
+        fur.rendered_child_count = 22 if seed == 0 else 7
+        fur.child_length = 1.0
+        fur.clump_factor = clump  # tips gather into tufts
+        fur.clump_shape = 0.35
+        fur.roughness_1 = 0.085  # strands wander
+        fur.roughness_1_size = 0.6
+        fur.roughness_2 = 0.16  # some strands stick out from their tuft
+        fur.roughness_2_threshold = 0.45
+        fur.roughness_endpoint = 0.10  # tips splay
+        fur.root_radius = 0.6
+        fur.tip_radius = 0.05
+        fur.radius_scale = radius
 
 
 def build_jacket(torso: bpy.types.Object, head: bpy.types.Object) -> None:
