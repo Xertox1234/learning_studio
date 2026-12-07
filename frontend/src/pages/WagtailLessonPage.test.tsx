@@ -21,11 +21,15 @@ const lesson = {
 
 const ok = (data: unknown) => ({ data, status: 200, statusText: 'OK' })
 
+const POINTS = { earned: 6, possible: 10 }
+
 const show = async ({ completed = false } = {}) => {
   vi.mocked(api.get).mockImplementation(async (url: string) =>
-    url === LESSON_URL ? ok(lesson) : ok({ completed, completed_at: completed ? '2026-12-05T10:00:00Z' : null })
+    url === LESSON_URL
+      ? ok(lesson)
+      : ok({ completed, completed_at: completed ? '2026-12-05T10:00:00Z' : null, points: completed ? POINTS : null })
   )
-  vi.mocked(api.post).mockResolvedValue(ok({ completed: true }))
+  vi.mocked(api.post).mockResolvedValue(ok({ completed: true, points: POINTS }))
   render(
     <MemoryRouter initialEntries={['/courses/python/lessons/loops']}>
       <Routes>
@@ -58,6 +62,7 @@ describe('WagtailLessonPage', () => {
     finish()
 
     await waitFor(() => expect(api.post).toHaveBeenCalledWith(`${LESSON_URL}complete/`))
+    expect(await screen.findByText('You earned 6 of 10 points.')).toBeTruthy()
     expect(await screen.findByText('Completed')).toBeTruthy()
   })
 

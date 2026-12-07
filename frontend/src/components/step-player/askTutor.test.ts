@@ -16,8 +16,8 @@ describe('askTutor', () => {
   })
 
   it('posts where the learner is and what they asked', async () => {
-    request.mockResolvedValue(answer(200, { say: 'Hi', emotion: 'happy', gesture: 'nod', remaining: 3 }))
-    expect(await askTutor(target, 'Help')).toEqual({ ok: true, say: 'Hi', expression: 'happy', gesture: 'nod', remaining: 3 })
+    request.mockResolvedValue(answer(200, { say: 'Hi', emotion: 'happy', gesture: 'nod', remaining: 3, card_points: 8 }))
+    expect(await askTutor(target, 'Help')).toEqual({ ok: true, say: 'Hi', expression: 'happy', gesture: 'nod', remaining: 3, cardPoints: 8 })
     expect(request).toHaveBeenCalledWith('/api/v1/tutor/', {
       method: 'POST',
       body: JSON.stringify({ page_id: 7, card_key: 'q1', message: 'Help' }),
@@ -26,7 +26,7 @@ describe('askTutor', () => {
 
   it('falls back when the face or gesture is not one the robot has', async () => {
     request.mockResolvedValue(answer(200, { say: 'Hi', emotion: 'furious', gesture: '' }))
-    expect(await askTutor(target, 'Help')).toEqual({ ok: true, say: 'Hi', expression: 'neutral', gesture: undefined, remaining: null })
+    expect(await askTutor(target, 'Help')).toEqual({ ok: true, say: 'Hi', expression: 'neutral', gesture: undefined, remaining: null, cardPoints: null })
   })
 
   it("passes on the server's own words for a refusal", async () => {

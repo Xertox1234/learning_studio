@@ -80,6 +80,8 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
   // An error belongs to the card it happened on; the next card starts clean.
   const [failure, setFailure] = useState({ text: '', cardKey: '' })
   const [remaining, setRemaining] = useState<number | null>(null)
+  // What each card is worth after the tutor's help on it, as the server reported.
+  const [worth, setWorth] = useState<Record<string, number>>({})
   const [chatMood, setChatMood] = useState<ChatMood | null>(null)
   // What arrived while the panel was closed, for a screen reader. Opening the panel clears it.
   const [unheard, setUnheard] = useState('')
@@ -124,6 +126,8 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
       if (answer.ok) {
         say('tutor', answer.say)
         setRemaining(answer.remaining)
+        const points = answer.cardPoints
+        if (points !== null) setWorth((known) => ({ ...known, [cardKey]: points }))
         show(answer.expression, answer.gesture)
       } else {
         setFailure({ text: answer.error, cardKey })
@@ -138,13 +142,27 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
   }, [draft, pageId, cardKey])
 
   const error = failure.cardKey === cardKey ? failure.text : ''
+  const costsPoints = target?.costsPoints ?? false
+  const cardPoints = cardKey !== undefined && cardKey in worth ? worth[cardKey] : null
 
   const chat = useMemo<TutorChatState | null>(
     () =>
       pageId === undefined
         ? null
-        : { open, entries, draft, pending, error, remaining, setOpen: changeOpen, setDraft, send },
-    [pageId, open, entries, draft, pending, error, remaining, changeOpen, send],
+        : {
+            open,
+            entries,
+            draft,
+            pending,
+            error,
+            remaining,
+            costsPoints,
+            cardPoints,
+            setOpen: changeOpen,
+            setDraft,
+            send,
+          },
+    [pageId, open, entries, draft, pending, error, remaining, costsPoints, cardPoints, changeOpen, send],
   )
   const stage = useMemo(() => ({ node, report, chat }), [node, chat])
 

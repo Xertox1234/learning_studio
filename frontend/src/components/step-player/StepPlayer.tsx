@@ -21,6 +21,8 @@ interface Props {
   pageId?: number
   /** Fill the screen: the bars span its width and the card sits in the middle. */
   fullScreen?: boolean
+  /** The learner's points for this lesson are already fixed, so tutor help costs nothing. */
+  pointsSettled?: boolean
   /** A first card before the lesson's own, e.g. its title and objectives. */
   opening?: ReactNode
   /** Shown on the completion screen, above its button, e.g. a link to the next lesson. */
@@ -88,6 +90,7 @@ export default function StepPlayer({
   isDark = false,
   pageId,
   fullScreen = false,
+  pointsSettled = false,
   opening,
   closing,
 }: Props) {
@@ -184,7 +187,11 @@ export default function StepPlayer({
 
   // The card the tutor is asked about: its block id, as the server knows it.
   const cardBlock = !card ? undefined : card.kind === 'reading' ? card.blocks[0] : card.kind === 'broken' ? undefined : card.block
-  const chat = pageId === undefined ? undefined : { pageId, cardKey: cardBlock?.id ?? '' }
+  const scored = card?.kind === 'quiz' || card?.kind === 'puzzle'
+  const chat =
+    pageId === undefined
+      ? undefined
+      : { pageId, cardKey: cardBlock?.id ?? '', costsPoints: scored && !pointsSettled }
 
   return (
     <div className={playerClass}>

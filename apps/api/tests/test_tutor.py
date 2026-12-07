@@ -21,7 +21,7 @@ from rest_framework.test import APIClient
 from wagtail.models import Page, PageViewRestriction
 
 from apps.api.services import tutor
-from apps.blog.models import CoursePage, LessonPage, SkillLevel
+from apps.blog.models import CoursePage, LessonPage, SkillLevel, WagtailLessonProgress
 from apps.learning.models import TutorExchange
 
 User = get_user_model()
@@ -139,6 +139,7 @@ class TutorTests(TestCase):
                 "emotion": "happy",
                 "gesture": "point",
                 "remaining": 2,
+                "card_points": 8,
             },
         )
         row = TutorExchange.objects.get()
@@ -311,6 +312,10 @@ class TutorTests(TestCase):
         self.finish()
         self.assertIsNone(self.ask().json()["card_points"])
         self.assertEqual(self.finish().json()["points"], {"earned": 10, "possible": 10})
+
+    def test_help_on_a_lesson_finished_before_points_existed_is_free(self) -> None:
+        WagtailLessonProgress.objects.create(user=self.learner, lesson=self.lesson)
+        self.assertIsNone(self.ask().json()["card_points"])
 
     def test_another_learners_questions_do_not_cost_me(self) -> None:
         other = User.objects.create_user(username="other2", email="o2@example.com", password="x")

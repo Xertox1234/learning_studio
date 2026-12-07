@@ -15,7 +15,7 @@ from typing import Any
 
 from django.db.models import Count
 
-from apps.blog.models import LessonPage
+from apps.blog.models import LessonPage, WagtailLessonProgress
 from apps.learning.models import LessonScore, TutorExchange
 from apps.users.models import User
 
@@ -59,8 +59,14 @@ def questions_by_card(user: User, page: LessonPage) -> dict[str, int]:
 
 
 def is_settled(user: User, page: LessonPage) -> bool:
-    """The lesson's points were fixed when it was finished; later help is free."""
-    return LessonScore.objects.filter(user=user, page=page).exists()
+    """The learner has finished the lesson, so help on it is free from now on.
+
+    That includes lessons finished before points existed, which have no score.
+    """
+    return (
+        LessonScore.objects.filter(user=user, page=page).exists()
+        or WagtailLessonProgress.objects.filter(user=user, lesson=page).exists()
+    )
 
 
 def settle(user: User, page: LessonPage) -> LessonScore:
