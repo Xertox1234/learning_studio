@@ -1,4 +1,4 @@
-"""Build the tutor robot in Blender from lofted, subdivided surfaces.
+"""Build the tutor robot in Blender: a screen-faced head on an armoured body.
 
 Run inside Blender (5.x), for example through the Blender MCP connector:
 
@@ -10,8 +10,8 @@ named object whose origin sits at its joint, so the rig in phase 3 can
 parent each part to one bone. All sizes are in metres and live in
 ``PARAMS``; change a number and re-run to adjust the design.
 
-The design target is ``concept/approved-design.png`` in the research
-bundle (docs/cowork/animated-ai-tutor-character in the OCRecipes repo).
+The look was set by the user's reference images: a monitor-style head
+with antennas on angular white armour with dark and amber panels.
 """
 
 from __future__ import annotations
@@ -26,37 +26,27 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 PARAMS: dict[str, float] = {
-    # Head: an egg tapering to a rounded chin.
-    "head_width": 0.47,
-    "head_depth": 0.44,
-    "head_height": 0.45,
-    "head_taper": 0.22,  # how much the lower half narrows toward the chin
-    "head_taper_power": 1.5,  # higher keeps the cheeks full longer
-    "head_top_flatten": 0.94,  # < 1 flattens the crown slightly
-    "neck_top": 0.325,  # z of the bottom of the head, at body_scale 1
-    # Face screen outline, drawn on the front of the unit sphere before the
-    # head is shaped: a band bounded by a straight brow ridge, a chin line
-    # and an angle either side of straight ahead.
-    "screen_half_angle": 68.0,  # degrees either side of straight ahead
-    "screen_top": 0.48,  # brow ridge height on the unit sphere
-    "screen_bottom": -0.80,  # chin end of the screen on the unit sphere
-    "screen_corner": 10.0,  # higher makes the corners sharper
-    "screen_offset": 0.0025,  # how far the screen sits proud of the shell
-    "screen_lip": 0.006,  # thickness of the screen's raised edge
-    # Eyes (resting expression, used only for still renders and the
-    # placeholder texture; the browser draws the real expressions).
-    "eye_spacing": 0.085,  # centre to centre / 2
-    "eye_height": 0.58,  # fraction of head height above the chin
-    "eye_rx": 0.030,
-    "eye_rz": 0.045,
-    "eye_glow": 1.4,  # emission strength in Blender
-    # Body. The proportions follow the user's reference screenshots: a tiny,
-    # chunky body about 0.7 of the head's height, with short thick legs,
-    # big boots and small arms held out from the sides. body_scale shrinks
-    # or grows the whole body under the same head.
-    "body_scale": 1.0,
-    "groove_width": 0.002,  # panel seams
-    "groove_depth": 0.0015,
+    # Head: a rounded box, wider than it is tall, like a small monitor.
+    "head_width": 0.42,
+    "head_depth": 0.30,
+    "head_height": 0.32,
+    "head_bottom": 0.428,  # z of the underside of the head
+    "head_roundness": 3.4,  # 2 is an ellipsoid; higher is boxier
+    # Face screen: a rounded rectangle on the front of the head.
+    "screen_width": 0.335,
+    "screen_height": 0.205,
+    "screen_centre": 0.50,  # height of its centre, as a fraction of the head
+    "screen_corner": 4.5,  # higher makes the corners sharper
+    "screen_offset": 0.002,  # how far the screen sits proud of the shell
+    "screen_lip": 0.005,  # thickness of the screen's raised edge
+    # Eyes at rest, as fractions of the screen. The browser draws every
+    # expression itself; these place its drawings and the still-render eyes.
+    "eye_u": 0.20,  # each eye's distance from the centre line
+    "eye_v": 0.50,  # height of the eye row above the bottom edge
+    "eye_radius_v": 0.23,  # half-height of an eye
+    "eye_glow": 2.2,  # emission strength in Blender
+    # Body: chamfered armour blocks over a dark frame.
+    "bevel": 0.0011,  # width of the chamfer on every armour edge
 }
 
 
@@ -117,104 +107,164 @@ def mesh_object(
     return obj
 
 
-# A loft cross-section: centre, half-width, half-depth, squareness (2 is an
-# ellipse, higher values push it toward a rounded rectangle) and sag (how
-# far the front of the ring dips along the path, which curves a seam).
-Section = tuple[Vector, float, float, float, float]
-
-X_AXIS = Vector((1.0, 0.0, 0.0))
-DOWN = Vector((0.0, 0.0, -1.0))
+# A hull level: height, centre x, centre y, half-width, half-depth.
+Level = tuple[float, float, float, float, float]
 
 
-def sec(
-    x: float,
-    y: float,
-    z: float,
-    rx: float,
-    ry: float | None = None,
-    e: float = 2.0,
-    sag: float = 0.0,
-) -> Section:
-    return (Vector((x, y, z)), rx, rx if ry is None else ry, e, sag)
+class Part:
+    """One rigid part, made of flat-sided blocks in several materials.
 
-
-def path_lengths(keys: list[Section]) -> list[float]:
-    out = [0.0]
-    for a, b in zip(keys, keys[1:]):
-        out.append(out[-1] + (b[0] - a[0]).length)
-    return out
-
-
-def sample(keys: list[Section], dists: list[float], s: float) -> Section:
-    """The cross-section at distance ``s`` along the path, by linear blend."""
-    i = 0
-    while i < len(keys) - 2 and s > dists[i + 1]:
-        i += 1
-    span = dists[i + 1] - dists[i]
-    f = min(max((s - dists[i]) / span, 0.0), 1.0) if span > 1e-9 else 0.0
-    a, b = keys[i], keys[i + 1]
-    return (
-        a[0].lerp(b[0], f),
-        a[1] + (b[1] - a[1]) * f,
-        a[2] + (b[2] - a[2]) * f,
-        a[3] + (b[3] - a[3]) * f,
-        a[4] + (b[4] - a[4]) * f,
-    )
-
-
-def with_grooves(
-    keys: list[Section], grooves: list[float], width: float, depth: float
-) -> list[Section]:
-    """Cut a panel seam into the path at each distance in ``grooves``."""
-    dists = path_lengths(keys)
-    placed = [(d, k) for d, k in zip(dists, keys) if all(abs(d - g) > 2.5 * width for g in grooves)]
-    for g in grooves:
-        for offset, inset in ((-1.5, 0), (-0.6, 0), (-0.4, 1), (0.4, 1), (0.6, 0), (1.5, 0)):
-            c, rx, ry, e, sag = sample(keys, dists, g + offset * width)
-            placed.append((g + offset * width, (c, rx - inset * depth, ry - inset * depth, e, sag)))
-    placed.sort(key=lambda item: item[0])
-    return [k for _, k in placed]
-
-
-def loft(sections: list[Section], n: int = 16, axis: Vector | None = None) -> bmesh.types.BMesh:
-    """Skin a tube through the cross-sections; a Subdivision Surface smooths it.
-
-    Each ring is square to the path, or to ``axis`` when one is given (for
-    shapes built from horizontal slices, such as the torso and the boots).
-    Both ends are closed with an inset ring so the cap does not pinch.
+    Blocks may overlap; each is a closed shell. ``finish`` turns the lot
+    into one object with a chamfer on every sharp edge.
     """
-    bm = bmesh.new()
-    grow = 1.025  # the subdivided surface sits just inside its control cage
-    rings = []
-    last = len(sections) - 1
-    for i, (c, rx, ry, e, sag) in enumerate(sections):
-        if axis is not None:
-            t = axis
-        else:
-            t = (sections[min(i + 1, last)][0] - sections[max(i - 1, 0)][0]).normalized()
-        u = (X_AXIS - t * X_AXIS.dot(t)).normalized()
-        v = t.cross(u)  # points to the robot's front for a downward path
-        ring = []
-        for j in range(n):
-            ca, sa = math.cos(2 * math.pi * j / n), math.sin(2 * math.pi * j / n)
-            px = math.copysign(abs(ca) ** (2 / e), ca) * rx * grow
-            py = math.copysign(abs(sa) ** (2 / e), sa) * ry * grow
-            dip = sag * max(0.0, sa) ** 2
-            ring.append(bm.verts.new(c + u * px + v * py + t * dip))
-        rings.append(ring)
-    for r0, r1 in zip(rings, rings[1:]):
-        for j in range(n):
-            k = (j + 1) % n
-            bm.faces.new((r0[j], r0[k], r1[k], r1[j]))
-    for ring, section in ((rings[0], sections[0]), (rings[-1], sections[-1])):
-        c = section[0]
-        inner = [bm.verts.new(c + (v.co - c) * 0.5) for v in ring]
-        for j in range(n):
-            k = (j + 1) % n
-            bm.faces.new((ring[j], ring[k], inner[k], inner[j]))
-        bm.faces.new(inner)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return bm
+
+    def __init__(self, name: str, pivot: tuple[float, float, float], mats: dict[str, Any]) -> None:
+        self.name = name
+        self.pivot = Vector(pivot)
+        self.mats = mats
+        self.bm = bmesh.new()
+        self.slots: list[str] = []
+
+    def _slot(self, key: str) -> int:
+        if key not in self.slots:
+            self.slots.append(key)
+        return self.slots.index(key)
+
+    def _skin(self, key: str, rings: list[list[Vector]]) -> None:
+        """Join equal-sized rings into a closed shell with flat end caps."""
+        index = self._slot(key)
+        loops = [[self.bm.verts.new(co) for co in ring] for ring in rings]
+        n = len(loops[0])
+        faces = [self.bm.faces.new(list(reversed(loops[0]))), self.bm.faces.new(loops[-1])]
+        for lower, upper in zip(loops, loops[1:]):
+            for j in range(n):
+                k = (j + 1) % n
+                faces.append(self.bm.faces.new((lower[j], lower[k], upper[k], upper[j])))
+        for face in faces:
+            face.material_index = index
+
+    def hull(
+        self,
+        key: str,
+        levels: list[Level],
+        chamfer: float = 0.006,
+        frame: Matrix | None = None,
+    ) -> None:
+        """A block skinned through rectangular levels with cut corners.
+
+        Levels run upward along z (or along the frame's z axis). Changing
+        the centre or size between levels slopes and tapers the faces.
+        """
+        rings = []
+        for z, cx, cy, hw, hd in levels:
+            c = min(chamfer, hw * 0.8, hd * 0.8)
+            if c <= 0:
+                pts = [(-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd)]
+            else:
+                pts = [
+                    (-hw + c, -hd),
+                    (hw - c, -hd),
+                    (hw, -hd + c),
+                    (hw, hd - c),
+                    (hw - c, hd),
+                    (-hw + c, hd),
+                    (-hw, hd - c),
+                    (-hw, -hd + c),
+                ]
+            ring = [Vector((cx + x, cy + y, z)) for x, y in pts]
+            rings.append([frame @ co for co in ring] if frame else ring)
+        self._skin(key, rings)
+
+    def box(
+        self,
+        key: str,
+        centre: tuple[float, float, float],
+        half: tuple[float, float, float],
+        chamfer: float = 0.0,
+    ) -> None:
+        cx, cy, cz = centre
+        hx, hy, hz = half
+        self.hull(key, [(cz - hz, cx, cy, hx, hy), (cz + hz, cx, cy, hx, hy)], chamfer)
+
+    def tube(
+        self,
+        key: str,
+        levels: list[tuple[float, float]],
+        frame: Matrix,
+        sides: int = 12,
+    ) -> None:
+        """A many-sided column through (height, radius) levels along the frame's z."""
+        rings = []
+        for z, r in levels:
+            ring = [
+                Vector((r * math.cos(math.tau * i / sides), r * math.sin(math.tau * i / sides), z))
+                for i in range(sides)
+            ]
+            rings.append([frame @ co for co in ring])
+        self._skin(key, rings)
+
+    def slats(
+        self,
+        centre: tuple[float, float, float],
+        half: tuple[float, float, float],
+        count: int,
+        facing: str,
+    ) -> None:
+        """A glowing vent: an accent panel behind dark horizontal slats.
+
+        ``facing`` is the axis the vent looks along: "y" (front or back) or
+        "x" (a side). ``half`` is the vent's half-size; its thin axis is the
+        facing one.
+        """
+        cx, cy, cz = centre
+        hx, hy, hz = half
+        self.box("accent", centre, half)
+        step = 2 * hz / count
+        for i in range(count):
+            z = cz - hz + step * (i + 0.5)
+            if facing == "y":
+                self.box("frame", (cx, cy, z), (hx * 1.06, hy * 1.6, step * 0.22))
+            else:
+                self.box("frame", (cx, cy, z), (hx * 1.6, hy * 1.06, step * 0.22))
+
+    def finish(
+        self,
+        parent: bpy.types.Object,
+        coll: bpy.types.Collection,
+        bevel: float,
+    ) -> bpy.types.Object:
+        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        bmesh.ops.translate(self.bm, verts=self.bm.verts, vec=-self.pivot)
+        me = bpy.data.meshes.new(self.name)
+        self.bm.to_mesh(me)
+        self.bm.free()
+        for key in self.slots:
+            me.materials.append(self.mats[key])
+        obj = bpy.data.objects.new(self.name, me)
+        coll.objects.link(obj)
+        obj.location = self.pivot - parent.location
+        obj.parent = parent
+        if bevel > 0:
+            mod = obj.modifiers.new("Chamfer", "BEVEL")
+            mod.width = bevel
+            mod.segments = 1
+            mod.limit_method = "ANGLE"
+            mod.angle_limit = math.radians(35)
+        return obj
+
+
+def along_x(x: float, y: float, z: float, side: int) -> Matrix:
+    """A frame whose z axis points outward along x from the given point."""
+    return Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(90 * side), 4, "Y")
+
+
+def leaning(x: float, y: float, z: float, lean_x: float, lean_y: float = 0.0) -> Matrix:
+    """A frame at a point whose z axis leans from upright, in degrees."""
+    return (
+        Matrix.Translation((x, y, z))
+        @ Matrix.Rotation(math.radians(lean_x), 4, "Y")
+        @ Matrix.Rotation(math.radians(lean_y), 4, "X")
+    )
 
 
 def ball(radius: float, center: Vector) -> bmesh.types.BMesh:
@@ -238,32 +288,40 @@ def principled(name: str, **inputs: Any) -> bpy.types.Material:
 
 
 def make_materials() -> dict[str, bpy.types.Material]:
+    # The head is glossy white plastic.
     shell = principled(
         "RobotShell",
         **{
-            "Base Color": (0.004, 0.004, 0.005, 1.0),
-            "Roughness": 0.35,
-            "Specular IOR Level": 0.15,
-            "Coat Weight": 1.0,
-            "Coat Roughness": 0.02,
+            "Base Color": (0.80, 0.82, 0.85, 1.0),
+            "Roughness": 0.28,
+            "Coat Weight": 0.6,
+            "Coat Roughness": 0.05,
         },
     )
-    # The body is satin, not gloss: soft wide highlights show its shape.
-    body = principled(
-        "RobotBody",
-        **{
-            "Base Color": (0.005, 0.005, 0.006, 1.0),
-            "Roughness": 0.36,
-            "Specular IOR Level": 0.3,
-        },
+    # Armour: satin off-white, with a slate-blue second colour.
+    armour = principled("RobotArmour", **{"Base Color": (0.78, 0.80, 0.83, 1.0), "Roughness": 0.45})
+    slate = principled("RobotSlate", **{"Base Color": (0.010, 0.032, 0.062, 1.0), "Roughness": 0.5})
+    # The frame under the armour: dark, slightly metallic.
+    frame = principled(
+        "RobotFrame",
+        **{"Base Color": (0.035, 0.038, 0.046, 1.0), "Metallic": 0.5, "Roughness": 0.5},
     )
-    joint = principled(
-        "RobotJoint",
+    accent = principled(
+        "RobotAccent",
         **{
-            "Base Color": (0.01, 0.01, 0.012, 1.0),
-            "Metallic": 0.3,
+            "Base Color": (0.80, 0.16, 0.005, 1.0),
             "Roughness": 0.4,
-            "Specular IOR Level": 0.3,
+            "Emission Color": (1.0, 0.22, 0.01, 1.0),
+            "Emission Strength": 0.12,
+        },
+    )
+    light = principled(
+        "RobotLight",
+        **{
+            "Base Color": (0.0, 0.25, 0.4, 1.0),
+            "Roughness": 0.3,
+            "Emission Color": (0.1, 0.7, 1.0, 1.0),
+            "Emission Strength": 3.0,
         },
     )
     # The screen is dark glass with only a faint clear-coat reflection, so
@@ -283,76 +341,59 @@ def make_materials() -> dict[str, bpy.types.Material]:
         "Floor",
         **{"Base Color": (0.42, 0.42, 0.44, 1.0), "Roughness": 0.7},
     )
-    return {"shell": shell, "body": body, "joint": joint, "screen": screen, "floor": floor}
+    return {
+        "shell": shell,
+        "armour": armour,
+        "slate": slate,
+        "frame": frame,
+        "accent": accent,
+        "light": light,
+        "screen": screen,
+        "floor": floor,
+    }
 
 
 # --------------------------------------------------------------------------
 # Head and face screen
 
 
-def egg_point(co: Vector, p: dict[str, float]) -> Vector:
-    """Deform a point on the unit sphere into the head's egg shape (metres)."""
-    x, y, z = co.x, co.y, co.z
-    if z < 0:
-        f = 1.0 - p["head_taper"] * (-z) ** p["head_taper_power"]
-        x, y = x * f, y * f
-    else:
-        z *= p["head_top_flatten"]
-    return Vector((x * p["head_width"] / 2, y * p["head_depth"] / 2, z))
+def head_front(x: float, z: float, p: dict[str, float]) -> float:
+    """The y of the head's front surface at (x, z), with z from its centre."""
+    e = p["head_roundness"]
+    a, b, c = p["head_width"] / 2, p["head_depth"] / 2, p["head_height"] / 2
+    rest = max(1.0 - abs(x / a) ** e - abs(z / c) ** e, 0.0)
+    return -b * rest ** (1 / e)
 
 
-def screen_field(c: Vector, p: dict[str, float]) -> float:
-    """Negative inside the face screen, positive outside, zero on its edge.
-
-    ``c`` is a point on the unit sphere; the robot faces -y.
-    """
-    if c.y > -0.05:
-        return 1.0
-    n = p["screen_corner"]
-    azimuth = math.degrees(math.atan2(c.x, -c.y))
-    mid = (p["screen_top"] + p["screen_bottom"]) / 2
-    half = (p["screen_top"] - p["screen_bottom"]) / 2
-    return (abs(azimuth) / p["screen_half_angle"]) ** n + (abs(c.z - mid) / half) ** n - 1.0
-
-
-def screen_disc(p: dict[str, float], rings: int = 14, spokes: int = 160) -> bmesh.types.BMesh:
-    """The face screen as a disc on the unit sphere's front.
-
-    Its rim follows the screen outline exactly, whatever the head's own
-    grid looks like, so the edge is one smooth curve.
-    """
-    centre_z = (p["screen_top"] + p["screen_bottom"]) / 2
-
-    def on_sphere(x: float, z: float) -> Vector:
-        return Vector((x, -math.sqrt(max(1e-6, 1.0 - x * x - z * z)), z))
-
-    def reach(angle: float) -> float:
-        """Distance from the centre to the outline in this direction."""
-        lo, hi = 0.0, 0.99
-        for _ in range(30):
-            mid = (lo + hi) / 2
-            x, z = mid * math.cos(angle), centre_z + mid * math.sin(angle)
-            inside = x * x + z * z < 0.98 and screen_field(on_sphere(x, z), p) < 0
-            lo, hi = (mid, hi) if inside else (lo, mid)
-        return lo
-
+def screen_mesh(p: dict[str, float], rings: int = 5, spokes: int = 64) -> bmesh.types.BMesh:
+    """The face screen: a rounded rectangle lying on the head's front."""
     bm = bmesh.new()
-    centre = bm.verts.new(on_sphere(0.0, centre_z))
-    loops = []
-    for i in range(1, rings + 1):
-        loop = []
-        for j in range(spokes):
-            angle = 2 * math.pi * j / spokes
-            r = reach(angle) * i / rings
-            loop.append(
-                bm.verts.new(on_sphere(r * math.cos(angle), centre_z + r * math.sin(angle)))
-            )
-        loops.append(loop)
-    for j in range(spokes):
-        k = (j + 1) % spokes
-        bm.faces.new((centre, loops[0][j], loops[0][k]))
+    hw, hh = p["screen_width"] / 2, p["screen_height"] / 2
+    n = p["screen_corner"]
+    cz = p["head_bottom"] + p["head_height"] * p["screen_centre"]
+    mid = p["head_bottom"] + p["head_height"] / 2
+
+    def point(r: float, i: int) -> Vector:
+        a = math.tau * i / spokes
+        ca, sa = math.cos(a), math.sin(a)
+        x = r * hw * math.copysign(abs(ca) ** (2 / n), ca)
+        z = cz + r * hh * math.copysign(abs(sa) ** (2 / n), sa)
+        return Vector((x, head_front(x, z - mid, p) - p["screen_offset"], z))
+
+    centre = bm.verts.new(point(0.0, 0))
+    loops = [
+        [bm.verts.new(point(ring / rings, i)) for i in range(spokes)]
+        for ring in range(1, rings + 1)
+    ]
+    for i in range(spokes):
+        k = (i + 1) % spokes
+        bm.faces.new((centre, loops[0][k], loops[0][i]))
         for inner, outer in zip(loops, loops[1:]):
-            bm.faces.new((inner[j], outer[j], outer[k], inner[k]))
+            bm.faces.new((inner[i], inner[k], outer[k], outer[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.normal_update()
+    if sum(f.normal.y for f in bm.faces) > 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
     return bm
 
 
@@ -361,29 +402,24 @@ def build_head(
     mats: dict[str, bpy.types.Material],
     parent: bpy.types.Object,
     coll: bpy.types.Collection,
-) -> tuple[bpy.types.Object, bpy.types.Object, dict[str, float]]:
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=32, radius=1.0)
-    sbm = screen_disc(p)
-    for mesh in (bm, sbm):
-        for v in mesh.verts:
-            v.co = egg_point(v.co, p)
-    # Scale z so the whole head is head_height tall and sits on the neck.
-    zs = [v.co.z for v in bm.verts]
-    zmin, zmax = min(zs), max(zs)
-    scale_z = p["head_height"] / (zmax - zmin)
-    for mesh in (bm, sbm):
-        for v in mesh.verts:
-            v.co.z = (v.co.z - zmin) * scale_z + p["neck_top"]
+) -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Object]:
+    """The head shell, its face screen, and the ear caps and antennas."""
+    e = p["head_roundness"]
+    a, b, c = p["head_width"] / 2, p["head_depth"] / 2, p["head_height"] / 2
+    mid = p["head_bottom"] + c
+    pivot = Vector((0, 0, p["head_bottom"] - 0.008))
 
-    # The screen sits just proud of the shell.
-    bmesh.ops.recalc_face_normals(sbm, faces=sbm.faces)
-    sbm.normal_update()
-    if sum(v.normal.y for v in sbm.verts) > 0:
-        bmesh.ops.reverse_faces(sbm, faces=sbm.faces)
-        sbm.normal_update()
-    for v in sbm.verts:
-        v.co += v.normal * p["screen_offset"]
+    # A cube pushed out onto a rounded box gives even quads on every side.
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=2.0)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges, cuts=12, use_grid_fill=True)
+    for v in bm.verts:
+        d = v.co.normalized()
+        scale = (abs(d.x / a) ** e + abs(d.y / b) ** e + abs(d.z / c) ** e) ** (-1 / e)
+        v.co = d * scale + Vector((0, 0, mid))
+    head = mesh_object("Head", bm, pivot, mats["shell"], parent, coll)
+
+    sbm = screen_mesh(p)
     # Planar front UVs filling 0-1, upright, left eye on the left.
     xs = [v.co.x for v in sbm.verts]
     zs = [v.co.z for v in sbm.verts]
@@ -395,58 +431,76 @@ def build_head(
                 (loop.vert.co.x - sx0) / (sx1 - sx0),
                 (loop.vert.co.z - sz0) / (sz1 - sz0),
             )
-    pivot = Vector((0, 0, p["neck_top"]))
-    head = mesh_object("Head", bm, pivot, mats["shell"], parent, coll)
     screen = mesh_object("FaceScreen", sbm, pivot.copy(), mats["screen"], head, coll)
     lip = screen.modifiers.new("Lip", "SOLIDIFY")
     lip.thickness = p["screen_lip"]
     lip.offset = 1.0
-    bounds = {"x0": sx0, "x1": sx1, "z0": sz0, "z1": sz1}
     screen["uv_aspect"] = (sx1 - sx0) / (sz1 - sz0)
-    return head, screen, bounds
 
-
-def eye_texture(p: dict[str, float], b: dict[str, float], size: int = 1024) -> bpy.types.Image:
-    """Placeholder resting-eyes texture for the screen (stills and GLB viewers)."""
-    img = bpy.data.images.new("FaceScreen_neutral", size, size, alpha=False)
-    u = (np.arange(size) + 0.5) / size
-    xx = b["x0"] + u * (b["x1"] - b["x0"])  # metres across the screen
-    zz = b["z0"] + u * (b["z1"] - b["z0"])
-    X, Z = np.meshgrid(xx, zz)
-    eye_z = p["neck_top"] + p["eye_height"] * p["head_height"]
-    glow = np.zeros_like(X)
+    # Ear caps like headphone cups, and two antennas.
+    gear = Part("HeadGear", tuple(pivot), mats)
     for side in (-1, 1):
-        dx = (X - side * p["eye_spacing"]) / p["eye_rx"]
-        dz = (Z - eye_z) / p["eye_rz"]
-        d = (np.abs(dx) ** 2.4 + np.abs(dz) ** 2.4) ** (1 / 2.4)
-        core = np.clip((1.0 - d) / 0.06, 0.0, 1.0)
-        halo = 0.28 * np.exp(-np.clip(d - 1.0, 0.0, None) * 6.0) * (d > 1.0)
-        glow = np.maximum(glow, core + halo)
-    rows = np.arange(size)[:, None]
-    scan = np.where((rows // 6) % 2 == 0, 1.0, 0.55)
-    glow = glow * np.broadcast_to(scan, glow.shape)
-    cyan = np.array([0.0, 0.75, 0.85])
-    rgb = np.clip(glow[..., None] * cyan, 0.0, 1.0)
-    rgba = np.concatenate([rgb, np.ones((size, size, 1))], axis=2)
+        ear = along_x(side * (a - 0.006), 0.0, mid, side)
+        gear.tube("slate", [(0.0, 0.066), (0.016, 0.066), (0.024, 0.056)], ear, sides=16)
+        gear.tube("frame", [(0.022, 0.044), (0.030, 0.040)], ear, sides=16)
+        gear.tube("accent", [(0.028, 0.020), (0.034, 0.017)], ear, sides=12)
+        # Three ribs on each cup.
+        for i in (-1, 0, 1):
+            gear.box("armour", (side * (a + 0.012), i * 0.030, mid), (0.0085, 0.0045, 0.058), 0.002)
+        stalk = leaning(side * 0.092, 0.012, mid + c - 0.012, side * 20.0, 6.0)
+        gear.tube("slate", [(0.0, 0.020), (0.012, 0.018), (0.018, 0.011)], stalk, sides=10)
+        gear.tube("frame", [(0.016, 0.0052), (0.082, 0.0040)], stalk, sides=8)
+        gear.tube(
+            "accent",
+            [(0.078, 0.006), (0.084, 0.0125), (0.096, 0.0125), (0.102, 0.006)],
+            stalk,
+            sides=10,
+        )
+    # A collar plate under the chin hides the join with the neck.
+    gear.hull(
+        "slate",
+        [
+            (p["head_bottom"] - 0.008, 0, 0, 0.052, 0.046),
+            (p["head_bottom"] + 0.016, 0, 0, 0.074, 0.062),
+        ],
+        0.014,
+    )
+    gear_obj = gear.finish(parent, coll, p["bevel"])
+    return head, screen, gear_obj
+
+
+def eye_texture(p: dict[str, float], aspect: float, size: int = 768) -> bpy.types.Image:
+    """Resting eyes for still renders: two upright bars with scanlines."""
+    height = max(int(round(size / aspect)), 2)
+    img = bpy.data.images.new("FaceScreen_neutral", size, height, alpha=False)
+    u = (np.arange(size) + 0.5) / size
+    v = (np.arange(height) + 0.5) / height
+    U, V = np.meshgrid(u, v)
+    half_h = p["eye_radius_v"]
+    half_w = half_h * 0.33 / aspect
+    glow = np.zeros_like(U)
+    for side in (-1, 1):
+        du = np.abs(U - (0.5 + side * p["eye_u"])) / half_w
+        dv = np.abs(V - p["eye_v"]) / half_h
+        d = np.maximum(du, dv)
+        glow = np.maximum(glow, np.clip((1.0 - d) / 0.08, 0.0, 1.0))
+    rows = np.arange(height)[:, None]
+    glow = glow * np.where((rows // 3) % 2 == 0, 1.0, 0.7)
+    blue = np.array([0.05, 0.45, 1.0])
+    rgb = np.clip(glow[..., None] * blue, 0.0, 1.0)
+    rgba = np.concatenate([rgb, np.ones((height, size, 1))], axis=2)
     img.pixels.foreach_set(rgba.astype(np.float32).ravel())
     img.pack()
     return img
 
 
-def screen_layout(p: dict[str, float], b: dict[str, float]) -> dict[str, float]:
-    """Where the resting eyes sit in the screen's 0-1 UV square.
-
-    The browser draws the eyes itself, so it needs the same numbers the
-    placeholder texture uses: the eye centres and radii as UV fractions.
-    """
-    width, height = b["x1"] - b["x0"], b["z1"] - b["z0"]
-    eye_z = p["neck_top"] + p["eye_height"] * p["head_height"]
+def screen_layout(p: dict[str, float], aspect: float) -> dict[str, float]:
+    """Where the eyes sit on the screen, for the browser's own drawings."""
     return {
-        "uvAspect": round(width / height, 5),
-        "eyeU": round(p["eye_spacing"] / width, 5),  # offset from the centre line, u = 0.5
-        "eyeV": round((eye_z - b["z0"]) / height, 5),
-        "eyeRadiusU": round(p["eye_rx"] / width, 5),
-        "eyeRadiusV": round(p["eye_rz"] / height, 5),
+        "uvAspect": round(aspect, 5),
+        "eyeU": p["eye_u"],
+        "eyeV": p["eye_v"],
+        "eyeRadiusV": p["eye_radius_v"],
     }
 
 
@@ -468,187 +522,366 @@ def build_body(
     root: bpy.types.Object,
     coll: bpy.types.Collection,
 ) -> dict[str, bpy.types.Object]:
-    """Build the body as rigid parts, each one smooth surface.
+    """Build the body as rigid armoured parts over a dark frame.
 
-    Each part is lofted through a few cross-sections, and its end is buried
-    in its neighbour so the outline runs unbroken across a joint.
+    Every part is a set of flat-sided blocks with cut corners: white and
+    slate armour plates, a dark frame showing at the joints, amber vents
+    and a few blue lights. Each part's origin sits at its joint.
     """
-    shell, joint = mats["body"], mats["joint"]
     parts: dict[str, bpy.types.Object] = {}
-    bs = p["body_scale"]
-    gw, gd = p["groove_width"], p["groove_depth"]
 
-    def part(
-        name: str,
-        bm: bmesh.types.BMesh,
-        pivot: tuple[float, float, float],
-        mat: bpy.types.Material,
-        subdivide: bool = True,
-    ) -> None:
-        bmesh.ops.scale(bm, vec=(bs, bs, bs), verts=bm.verts)
-        obj = mesh_object(name, bm, Vector(pivot) * bs, mat, root, coll)
-        if subdivide:
-            mod = obj.modifiers.new("Subdivision", "SUBSURF")
-            mod.levels = mod.render_levels = 2
-        parts[name] = obj
+    def done(part: Part) -> None:
+        parts[part.name] = part.finish(root, coll, p["bevel"])
 
-    def seamed(keys: list[Section], grooves: list[float]) -> list[Section]:
-        return with_grooves(keys, grooves, gw, gd)
+    # ---- Chest: torso, waist, neck and backpack -------------------------
+    chest = Part("Chest", (0, 0, 0.262), mats)
+    # Waist: a narrow dark column with two rings.
+    chest.hull("frame", [(0.256, 0, 0, 0.032, 0.026), (0.296, 0, 0, 0.036, 0.028)], 0.008)
+    for z in (0.268, 0.281):
+        chest.box("slate", (0, 0, z), (0.038, 0.030, 0.0035), 0.008)
+    # Torso: narrow at the waist, widest at the shoulders, cut back on top.
+    chest.hull(
+        "armour",
+        [
+            (0.288, 0, 0.000, 0.044, 0.034),
+            (0.322, 0, -0.002, 0.072, 0.048),
+            (0.372, 0, -0.002, 0.084, 0.052),
+            (0.396, 0, 0.002, 0.062, 0.042),
+        ],
+        0.014,
+    )
+    # Upper chest plate, jutting forward and sloping back toward the neck.
+    chest.hull(
+        "slate",
+        [
+            (0.332, 0, -0.050, 0.052, 0.010),
+            (0.346, 0, -0.056, 0.060, 0.012),
+            (0.378, 0, -0.052, 0.058, 0.012),
+            (0.392, 0, -0.040, 0.044, 0.010),
+        ],
+        0.008,
+    )
+    # Hatch below it, with a light.
+    chest.hull(
+        "armour",
+        [
+            (0.292, 0, -0.038, 0.016, 0.008),
+            (0.312, 0, -0.050, 0.024, 0.008),
+            (0.334, 0, -0.052, 0.026, 0.008),
+        ],
+        0.005,
+    )
+    chest.box("light", (0, -0.0595, 0.318), (0.010, 0.0015, 0.0045), 0.0)
+    chest.box("frame", (0, -0.0590, 0.302), (0.012, 0.0015, 0.0020), 0.0)
+    for side in (-1, 1):
+        # Chest vents either side of the centre line.
+        chest.slats((side * 0.033, -0.0685, 0.362), (0.017, 0.0020, 0.011), 4, "y")
+        # Rib plates on the flanks.
+        chest.hull(
+            "slate",
+            [(0.300, side * 0.052, 0, 0.012, 0.030), (0.326, side * 0.070, 0, 0.008, 0.036)],
+            0.006,
+        )
+        # Shoulder sockets.
+        chest.tube(
+            "frame", [(0.0, 0.020), (0.022, 0.018)], along_x(side * 0.070, 0, 0.372, side), 12
+        )
+        # Collar wings.
+        chest.hull(
+            "armour",
+            [
+                (0.392, side * 0.040, 0.004, 0.018, 0.030),
+                (0.412, side * 0.044, 0.006, 0.012, 0.024),
+            ],
+            0.006,
+        )
+    # Neck: a dark column with a ring.
+    chest.tube("frame", [(0.0, 0.024), (0.034, 0.021)], Matrix.Translation((0, 0.002, 0.392)), 10)
+    chest.tube("slate", [(0.0, 0.027), (0.006, 0.027)], Matrix.Translation((0, 0.002, 0.404)), 10)
+    # Backpack with two thrusters.
+    chest.hull(
+        "slate",
+        [
+            (0.306, 0, 0.056, 0.040, 0.016),
+            (0.330, 0, 0.062, 0.050, 0.020),
+            (0.378, 0, 0.060, 0.048, 0.018),
+            (0.392, 0, 0.050, 0.036, 0.012),
+        ],
+        0.008,
+    )
+    chest.box("armour", (0, 0.0815, 0.356), (0.020, 0.0030, 0.016), 0.004)
+    chest.slats((0, 0.0850, 0.356), (0.014, 0.0015, 0.010), 3, "y")
+    for side in (-1, 1):
+        nozzle = leaning(side * 0.028, 0.066, 0.312, 0.0, -160.0)
+        chest.tube("frame", [(0.0, 0.012), (0.020, 0.016)], nozzle, 10)
+        chest.tube("accent", [(0.016, 0.010), (0.019, 0.011)], nozzle, 10)
+    done(chest)
 
-    # Neck: a short post between the chest and the head.
-    neck = [sec(0, 0, z, 0.022) for z in (0.345, 0.33, 0.315, 0.30)]
-    part("Neck", loft(neck, axis=DOWN), (0, 0, 0.315), joint)
-
-    # Chest: a compact egg, widest just below the shoulders.
-    chest = [
-        sec(0, 0, 0.322, 0.030, 0.028),
-        sec(0, 0, 0.314, 0.048, 0.040, 2.2),
-        sec(0, -0.001, 0.295, 0.064, 0.052, 2.3),
-        sec(0, -0.002, 0.265, 0.069, 0.057, 2.3, 0.006),
-        sec(0, -0.001, 0.235, 0.062, 0.053, 2.3, 0.006),
-        sec(0, 0, 0.212, 0.053, 0.047, 2.2),
-        sec(0, 0, 0.203, 0.048, 0.043, 2.2),
-    ]
-    part("Chest", loft(seamed(chest, [0.078]), axis=DOWN), (0, 0, 0.207), shell)
-
-    # Pelvis: a small pod under the belt, narrowing between the legs.
-    pelvis = [
-        sec(0, 0, 0.211, 0.046, 0.041, 2.2),
-        sec(0, 0, 0.204, 0.052, 0.046, 2.2),
-        sec(0, 0, 0.186, 0.054, 0.047, 2.2),
-        sec(0, 0, 0.168, 0.044, 0.042),
-        sec(0, 0, 0.152, 0.026, 0.030),
-    ]
-    part("Pelvis", loft(pelvis, axis=DOWN), (0, 0, 0.205), shell)
+    # ---- Pelvis: hip block and skirt armour ----------------------------
+    pelvis = Part("Pelvis", (0, 0, 0.215), mats)
+    pelvis.hull("frame", [(0.204, 0, 0, 0.040, 0.028), (0.262, 0, 0, 0.038, 0.028)], 0.010)
+    # Centre block: a downward wedge.
+    pelvis.hull(
+        "armour",
+        [
+            (0.192, 0, -0.026, 0.008, 0.012),
+            (0.222, 0, -0.034, 0.018, 0.012),
+            (0.256, 0, -0.034, 0.021, 0.012),
+        ],
+        0.005,
+    )
+    pelvis.box("accent", (0, -0.0465, 0.246), (0.011, 0.0015, 0.0050), 0.0)
+    pelvis.hull("slate", [(0.252, 0, 0, 0.046, 0.034), (0.264, 0, 0, 0.042, 0.032)], 0.010)
+    for side in (-1, 1):
+        # Front skirt plate, flaring forward at the bottom.
+        pelvis.hull(
+            "armour",
+            [
+                (0.204, side * 0.044, -0.040, 0.021, 0.006),
+                (0.256, side * 0.042, -0.031, 0.019, 0.007),
+            ],
+            0.005,
+        )
+        pelvis.box("slate", (side * 0.044, -0.0430, 0.214), (0.014, 0.0030, 0.0040), 0.0)
+        # Side skirt plate over the hip joint.
+        pelvis.hull(
+            "armour",
+            [
+                (0.200, side * 0.074, 0.002, 0.007, 0.032),
+                (0.258, side * 0.064, 0.000, 0.008, 0.030),
+            ],
+            0.005,
+        )
+        pelvis.slats((side * 0.0815, 0.002, 0.226), (0.0015, 0.016, 0.009), 3, "x")
+        # Rear skirt plate.
+        pelvis.hull(
+            "slate",
+            [
+                (0.204, side * 0.030, 0.038, 0.026, 0.006),
+                (0.256, side * 0.028, 0.031, 0.024, 0.007),
+            ],
+            0.005,
+        )
+        pelvis.tube(
+            "frame", [(0.0, 0.020), (0.018, 0.018)], along_x(side * 0.034, 0, 0.215, side), 12
+        )
+    done(pelvis)
 
     for side, tag in ((-1, "R"), (1, "L")):
+        s = side
 
-        def at(
-            x: float, y: float, z: float, rx: float, ry: float | None = None, side: int = side
-        ) -> Section:
-            return sec(side * x, y, z, rx, ry)
+        # ---- Shoulder armour and upper arm ------------------------------
+        upper = Part(f"UpperArm.{tag}", (s * 0.092, 0, 0.372), mats)
+        upper.hull(
+            "frame",
+            [(0.300, s * 0.129, 0, 0.013, 0.014), (0.360, s * 0.103, 0, 0.015, 0.016)],
+            0.004,
+        )
+        upper.box("slate", (s * 0.118, 0, 0.330), (0.017, 0.018, 0.012), 0.005)
+        # Pauldron: a big cut block that overhangs the arm.
+        upper.hull(
+            "armour",
+            [
+                (0.338, s * 0.126, 0, 0.028, 0.040),
+                (0.354, s * 0.124, 0, 0.038, 0.048),
+                (0.394, s * 0.120, 0, 0.038, 0.048),
+                (0.412, s * 0.110, 0, 0.026, 0.036),
+            ],
+            0.012,
+        )
+        upper.hull(
+            "slate",
+            [(0.408, s * 0.111, 0, 0.026, 0.034), (0.419, s * 0.108, 0, 0.018, 0.025)],
+            0.008,
+        )
+        upper.slats((s * 0.1625, 0, 0.374), (0.0015, 0.028, 0.012), 4, "x")
+        upper.box("slate", (s * 0.124, -0.0485, 0.374), (0.022, 0.0020, 0.013), 0.004)
+        upper.box("accent", (s * 0.124, -0.0510, 0.374), (0.012, 0.0012, 0.0045), 0.0)
+        upper.box("slate", (s * 0.124, 0.0485, 0.374), (0.022, 0.0020, 0.013), 0.004)
+        done(upper)
 
-        # Arm, held out from the side: a shoulder pad over a thin upper
-        # arm, then a forearm that flares toward the wrist.
-        shoulder = (side * 0.074, 0, 0.282)
-        pad = [
-            at(0.064, 0, 0.301, 0.008),
-            at(0.068, 0, 0.297, 0.019),
-            at(0.079, 0, 0.285, 0.023),
-            at(0.088, 0, 0.275, 0.021),
-            at(0.091, 0, 0.271, 0.015),
-        ]
-        part(f"ShoulderPad.{tag}", loft(pad), shoulder, shell)
-        upper = [at(0.076, 0, 0.283, 0.013), at(0.105, 0, 0.238, 0.013)]
-        part(f"UpperArm.{tag}", loft(upper, n=12), shoulder, joint)
-        elbow = (side * 0.105, 0, 0.238)
-        part(f"Elbow.{tag}", ball(0.0145, Vector(elbow)), elbow, joint, False)
-        fore = [
-            at(0.103, 0, 0.242, 0.012),
-            at(0.108, 0, 0.234, 0.017),
-            at(0.125, 0, 0.212, 0.022),
-            at(0.140, 0, 0.192, 0.021),
-            at(0.146, 0, 0.185, 0.014),
-        ]
-        part(f"Forearm.{tag}", loft(fore), elbow, shell)
-        # Hand: a small mitten with a thumb pointing forward.
-        wrist = (side * 0.145, 0, 0.187)
-        hand = [
-            at(0.144, 0, 0.189, 0.011, 0.013),
-            at(0.154, -0.003, 0.174, 0.011, 0.019),
-            at(0.162, -0.006, 0.161, 0.010, 0.019),
-            at(0.167, -0.008, 0.152, 0.006, 0.012),
-        ]
-        part(f"Hand.{tag}", loft(hand), wrist, shell)
-        thumb = [
-            at(0.150, -0.010, 0.179, 0.0065),
-            at(0.151, -0.025, 0.167, 0.006),
-            at(0.152, -0.031, 0.160, 0.0035),
-        ]
-        part(f"Thumb.{tag}", loft(thumb, n=8), wrist, shell)
+        # ---- Forearm: elbow and gauntlet --------------------------------
+        fore = Part(f"Forearm.{tag}", (s * 0.128, 0, 0.305), mats)
+        fore.tube(
+            "frame",
+            [(-0.017, 0.016), (0.017, 0.016)],
+            along_x(s * 0.128, 0, 0.305, 1) @ Matrix.Rotation(math.radians(90), 4, "X"),
+            12,
+        )
+        fore.tube(
+            "accent",
+            [(-0.0185, 0.008), (0.0185, 0.008)],
+            along_x(s * 0.128, 0, 0.305, 1) @ Matrix.Rotation(math.radians(90), 4, "X"),
+            10,
+        )
+        fore.hull(
+            "armour",
+            [
+                (0.228, s * 0.152, 0, 0.019, 0.020),
+                (0.238, s * 0.150, 0, 0.026, 0.027),
+                (0.272, s * 0.139, 0, 0.026, 0.027),
+                (0.296, s * 0.131, 0, 0.018, 0.019),
+            ],
+            0.008,
+        )
+        # Outer guard plate and a stripe.
+        fore.hull(
+            "slate",
+            [(0.236, s * 0.176, 0, 0.005, 0.021), (0.286, s * 0.160, 0, 0.005, 0.019)],
+            0.003,
+        )
+        fore.box("accent", (s * 0.147, -0.0275, 0.250), (0.014, 0.0015, 0.0035), 0.0)
+        fore.box("frame", (s * 0.143, -0.0275, 0.262), (0.014, 0.0015, 0.0015), 0.0)
+        fore.box("slate", (s * 0.141, 0.0270, 0.262), (0.015, 0.0030, 0.016), 0.003)
+        done(fore)
 
-        # Leg: a hip joint, a short thigh, then a shin that flares like a
-        # bell into a big boot.
-        hip = (side * 0.046, 0, 0.172)
-        part(f"Hip.{tag}", ball(0.021, Vector(hip)), hip, joint, False)
-        thigh = [
-            at(0.046, 0, 0.186, 0.012),
-            at(0.047, 0, 0.179, 0.024),
-            at(0.050, 0, 0.150, 0.026),
-            at(0.053, 0, 0.126, 0.023),
-            at(0.054, 0, 0.118, 0.018),
-        ]
-        part(f"Thigh.{tag}", loft(thigh), hip, shell)
-        knee = (side * 0.054, 0, 0.122)
-        part(f"Knee.{tag}", ball(0.020, Vector(knee)), knee, joint, False)
-        cap = [
-            at(0.054, -0.021, 0.137, 0.006, 0.003),
-            at(0.054, -0.021, 0.132, 0.016, 0.007),
-            at(0.054, -0.021, 0.122, 0.018, 0.009),
-            at(0.054, -0.021, 0.112, 0.016, 0.007),
-            at(0.054, -0.021, 0.107, 0.006, 0.003),
-        ]
-        part(f"KneeCap.{tag}", loft(cap, n=12, axis=DOWN), knee, shell)
-        shin = [
-            at(0.054, 0, 0.128, 0.020),
-            at(0.055, 0, 0.118, 0.027),
-            at(0.060, 0, 0.085, 0.034),
-            at(0.064, 0, 0.055, 0.038),
-            at(0.065, 0, 0.046, 0.034),
-        ]
-        part(f"Shin.{tag}", loft(shin), knee, shell)
-        # Boot: horizontal slices that grow forward into a toe, with a flat
-        # sole.
-        boot = [
-            at(0.064, 0, 0.060, 0.033, 0.034),
-            at(0.065, -0.006, 0.048, 0.040, 0.047),
-            at(0.066, -0.018, 0.030, 0.043, 0.061),
-            at(0.067, -0.022, 0.010, 0.044, 0.067),
-            at(0.067, -0.022, 0.001, 0.042, 0.065),
-        ]
-        part(f"Boot.{tag}", loft(boot, axis=DOWN), (side * 0.064, 0, 0.052), shell)
+        # ---- Hand: a dark fist with a knuckle guard ---------------------
+        hand = Part(f"Hand.{tag}", (s * 0.150, 0, 0.235), mats)
+        hand.tube(
+            "frame", [(0.0, 0.013), (0.012, 0.013)], Matrix.Translation((s * 0.151, 0, 0.222)), 10
+        )
+        hand.hull(
+            "frame",
+            [(0.190, s * 0.158, -0.004, 0.014, 0.017), (0.224, s * 0.153, -0.002, 0.015, 0.018)],
+            0.005,
+        )
+        # Four finger plates across the front of the fist.
+        for i in range(4):
+            y = -0.0135 + i * 0.0085
+            hand.box("slate", (s * 0.1745, y - 0.002, 0.203), (0.0030, 0.0036, 0.011), 0.001)
+        hand.box("armour", (s * 0.166, -0.003, 0.2215), (0.008, 0.019, 0.0045), 0.003)
+        # Thumb.
+        hand.box("slate", (s * 0.150, -0.0225, 0.208), (0.0050, 0.0045, 0.010), 0.002)
+        done(hand)
+
+        # ---- Thigh ------------------------------------------------------
+        thigh = Part(f"Thigh.{tag}", (s * 0.045, 0, 0.215), mats)
+        thigh.hull(
+            "frame",
+            [(0.148, s * 0.056, 0, 0.018, 0.019), (0.218, s * 0.046, 0, 0.020, 0.021)],
+            0.006,
+        )
+        thigh.hull(
+            "armour",
+            [
+                (0.160, s * 0.056, -0.002, 0.024, 0.025),
+                (0.196, s * 0.051, -0.002, 0.026, 0.027),
+                (0.208, s * 0.049, -0.001, 0.022, 0.023),
+            ],
+            0.008,
+        )
+        thigh.box("slate", (s * 0.0795, -0.001, 0.182), (0.0030, 0.016, 0.013), 0.003)
+        thigh.box("accent", (s * 0.053, -0.0290, 0.190), (0.012, 0.0012, 0.0030), 0.0)
+        done(thigh)
+
+        # ---- Shin: knee armour and a flared lower leg -------------------
+        shin = Part(f"Shin.{tag}", (s * 0.056, 0, 0.150), mats)
+        shin.tube("frame", [(-0.021, 0.019), (0.021, 0.019)], along_x(s * 0.056, 0, 0.150, 1), 12)
+        shin.tube(
+            "accent", [(-0.0225, 0.008), (0.0225, 0.008)], along_x(s * 0.056, 0, 0.150, 1), 10
+        )
+        shin.hull(
+            "armour",
+            [
+                (0.040, s * 0.061, 0.000, 0.035, 0.038),
+                (0.058, s * 0.061, 0.000, 0.036, 0.040),
+                (0.100, s * 0.058, 0.000, 0.028, 0.030),
+                (0.138, s * 0.056, 0.000, 0.022, 0.023),
+            ],
+            0.010,
+        )
+        # Knee plate: a wedge standing proud of the leg.
+        shin.hull(
+            "armour",
+            [
+                (0.122, s * 0.056, -0.028, 0.017, 0.008),
+                (0.150, s * 0.056, -0.034, 0.021, 0.010),
+                (0.176, s * 0.056, -0.028, 0.014, 0.007),
+            ],
+            0.005,
+        )
+        shin.box("slate", (s * 0.056, -0.0445, 0.150), (0.012, 0.0015, 0.0070), 0.002)
+        # Shin plate down the front, and a thruster on the calf.
+        shin.hull(
+            "slate",
+            [(0.050, s * 0.061, -0.040, 0.020, 0.005), (0.112, s * 0.058, -0.030, 0.012, 0.005)],
+            0.004,
+        )
+        shin.box("accent", (s * 0.060, -0.0440, 0.074), (0.009, 0.0012, 0.0030), 0.0)
+        shin.hull(
+            "slate",
+            [(0.052, s * 0.061, 0.040, 0.022, 0.008), (0.104, s * 0.058, 0.030, 0.016, 0.007)],
+            0.004,
+        )
+        shin.slats((s * 0.060, 0.0475, 0.072), (0.013, 0.0015, 0.010), 3, "y")
+        shin.box("slate", (s * (0.061 + 0.0365), 0, 0.066), (0.0030, 0.022, 0.016), 0.003)
+        done(shin)
+
+        # ---- Foot: an armoured boot with a toe cap and heel -------------
+        foot = Part(f"Foot.{tag}", (s * 0.060, 0, 0.045), mats)
+        foot.tube("frame", [(-0.024, 0.014), (0.024, 0.014)], along_x(s * 0.060, 0, 0.045, 1), 10)
+        foot.hull(
+            "frame",
+            [(0.000, s * 0.062, -0.012, 0.035, 0.058), (0.010, s * 0.062, -0.012, 0.036, 0.060)],
+            0.010,
+        )
+        foot.hull(
+            "armour",
+            [
+                (0.008, s * 0.062, -0.012, 0.034, 0.054),
+                (0.026, s * 0.062, -0.008, 0.033, 0.046),
+                (0.042, s * 0.061, 0.002, 0.027, 0.030),
+            ],
+            0.010,
+        )
+        foot.hull(
+            "slate",
+            [(0.004, s * 0.062, -0.062, 0.028, 0.012), (0.030, s * 0.062, -0.052, 0.022, 0.010)],
+            0.006,
+        )
+        foot.hull(
+            "slate",
+            [(0.004, s * 0.062, 0.040, 0.026, 0.012), (0.034, s * 0.062, 0.032, 0.020, 0.010)],
+            0.006,
+        )
+        foot.box("accent", (s * 0.062, -0.0660, 0.020), (0.010, 0.0012, 0.0030), 0.0)
+        done(foot)
     return parts
 
 
 # --------------------------------------------------------------------------
 # Skeleton
 
-# Bone name, parent, head and tail, in the same unscaled body coordinates as
-# build_body. Side bones are listed once and mirrored to .L (+x) and .R.
+# Bone name, parent, head and tail, in the same coordinates as build_body.
+# Side bones are listed once and mirrored to .L (+x) and .R.
 CENTRE_BONES: list[
     tuple[str, str | None, tuple[float, float, float], tuple[float, float, float]]
 ] = [
     ("root", None, (0, 0, 0), (0, 0, 0.05)),
-    ("hips", "root", (0, 0, 0.170), (0, 0, 0.205)),
-    ("chest", "hips", (0, 0, 0.207), (0, 0, 0.300)),
-    ("head", "chest", (0, 0, 0.315), (0, 0, 0.500)),
+    ("hips", "root", (0, 0, 0.215), (0, 0, 0.262)),
+    ("chest", "hips", (0, 0, 0.262), (0, 0, 0.395)),
+    ("head", "chest", (0, 0, 0.420), (0, 0, 0.600)),
 ]
 SIDE_BONES: list[tuple[str, str, tuple[float, float, float], tuple[float, float, float]]] = [
-    ("upper_arm", "chest", (0.074, 0, 0.282), (0.105, 0, 0.238)),
-    ("forearm", "upper_arm", (0.105, 0, 0.238), (0.145, 0, 0.187)),
-    ("hand", "forearm", (0.145, 0, 0.187), (0.167, -0.008, 0.152)),
-    ("thigh", "hips", (0.046, 0, 0.172), (0.054, 0, 0.122)),
-    ("shin", "thigh", (0.054, 0, 0.122), (0.064, 0, 0.052)),
-    ("foot", "shin", (0.064, 0, 0.052), (0.067, -0.060, 0.012)),
+    ("upper_arm", "chest", (0.092, 0, 0.372), (0.128, 0, 0.305)),
+    ("forearm", "upper_arm", (0.128, 0, 0.305), (0.150, 0, 0.235)),
+    ("hand", "forearm", (0.150, 0, 0.235), (0.158, -0.006, 0.195)),
+    ("thigh", "hips", (0.045, 0, 0.215), (0.056, 0, 0.150)),
+    ("shin", "thigh", (0.056, 0, 0.150), (0.060, 0, 0.045)),
+    ("foot", "shin", (0.060, 0, 0.045), (0.062, -0.060, 0.010)),
 ]
 # Which bone carries each rigid part (the part name before its .L/.R tag).
 PART_BONES: dict[str, str] = {
     "Head": "head",
-    "Neck": "chest",
+    "HeadGear": "head",
     "Chest": "chest",
     "Pelvis": "hips",
-    "ShoulderPad": "upper_arm",
     "UpperArm": "upper_arm",
-    "Elbow": "forearm",
     "Forearm": "forearm",
     "Hand": "hand",
-    "Thumb": "hand",
-    "Hip": "thigh",
     "Thigh": "thigh",
-    "Knee": "shin",
-    "KneeCap": "shin",
     "Shin": "shin",
-    "Boot": "foot",
+    "Foot": "foot",
 }
 
 
@@ -663,7 +896,6 @@ def build_rig(
     No skin weights: each part is parented to a bone, so it moves as one
     piece and exports to glTF as a child node of that joint.
     """
-    bs = p["body_scale"]
     data = bpy.data.armatures.new("RobotRig")
     rig = bpy.data.objects.new("RobotRig", data)
     coll.objects.link(rig)
@@ -672,14 +904,14 @@ def build_rig(
     bpy.ops.object.mode_set(mode="EDIT")
     for name, parent, head, tail in CENTRE_BONES:
         bone = data.edit_bones.new(name)
-        bone.head, bone.tail = Vector(head) * bs, Vector(tail) * bs
+        bone.head, bone.tail = Vector(head), Vector(tail)
         if parent:
             bone.parent = data.edit_bones[parent]
     for side, tag in ((-1, "R"), (1, "L")):
         flip = Vector((side, 1, 1))
         for name, parent, head, tail in SIDE_BONES:
             bone = data.edit_bones.new(f"{name}.{tag}")
-            bone.head, bone.tail = Vector(head) * flip * bs, Vector(tail) * flip * bs
+            bone.head, bone.tail = Vector(head) * flip, Vector(tail) * flip
             parent_name = parent if parent in ("chest", "hips") else f"{parent}.{tag}"
             bone.parent = data.edit_bones[parent_name]
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -715,7 +947,8 @@ def build_rig(
 Pose = dict[str, list[tuple[str, float]]]
 FPS = 24
 
-_WAVE_UP: Pose = {"upper_arm.R": [("Y", 78)], "head": [("Y", -6), ("Z", -6)]}
+# The wide head leaves room for a raised hand only out to the side.
+_WAVE_UP: Pose = {"upper_arm.R": [("Y", 80)], "head": [("Y", 7), ("Z", -6)]}
 _THINK: Pose = {
     "head": [("Z", 14), ("Y", 9), ("X", -7)],
     "upper_arm.R": [("X", -35), ("Y", 10)],
@@ -731,10 +964,10 @@ _POINT: Pose = {
 # Facing away, one arm up and out at an angle, looking up at what it shows.
 _POINT_UP: Pose = {
     "root": [("Z", 180)],
-    "upper_arm.R": [("Y", 114)],
-    "forearm.R": [("Y", 12)],
+    "upper_arm.R": [("Y", 126)],
+    "forearm.R": [("Y", 10)],
     # He looks up at the target and leans his head away from the raised arm.
-    "head": [("X", -16), ("Y", 26)],
+    "head": [("X", -14), ("Y", 30)],
 }
 _ARMS_OUT: Pose = {"upper_arm.L": [("Y", -55)], "upper_arm.R": [("Y", 55)], "head": [("X", -6)]}
 
@@ -756,12 +989,12 @@ CLIPS: dict[str, list[tuple[int, Pose, float]]] = {
     ],
     "wave": [
         (1, {}, 0.0),
-        (10, {**_WAVE_UP, "forearm.R": [("Y", 45)]}, 0.0),
-        (16, {**_WAVE_UP, "forearm.R": [("Y", 70)]}, 0.0),
-        (22, {**_WAVE_UP, "forearm.R": [("Y", 25)]}, 0.0),
-        (28, {**_WAVE_UP, "forearm.R": [("Y", 70)]}, 0.0),
-        (34, {**_WAVE_UP, "forearm.R": [("Y", 25)]}, 0.0),
-        (40, {**_WAVE_UP, "forearm.R": [("Y", 45)]}, 0.0),
+        (10, {**_WAVE_UP, "forearm.R": [("Y", 30)]}, 0.0),
+        (16, {**_WAVE_UP, "forearm.R": [("Y", 48)]}, 0.0),
+        (22, {**_WAVE_UP, "forearm.R": [("Y", 10)]}, 0.0),
+        (28, {**_WAVE_UP, "forearm.R": [("Y", 48)]}, 0.0),
+        (34, {**_WAVE_UP, "forearm.R": [("Y", 10)]}, 0.0),
+        (40, {**_WAVE_UP, "forearm.R": [("Y", 30)]}, 0.0),
         (49, {}, 0.0),
     ],
     "think": [
@@ -787,7 +1020,7 @@ CLIPS: dict[str, list[tuple[int, Pose, float]]] = {
         (1, {}, 0.0),
         (13, {"root": [("Z", 90)], "upper_arm.R": [("Y", 30)], "head": [("Y", 8)]}, 0.0),
         (25, _POINT_UP, 0.0),
-        (37, {**_POINT_UP, "forearm.R": [("Y", 22)]}, 0.0),
+        (37, {**_POINT_UP, "forearm.R": [("Y", 20)]}, 0.0),
         (49, _POINT_UP, 0.0),
         (61, {"root": [("Z", 90)], "upper_arm.R": [("Y", 30)]}, 0.0),
         (73, {}, 0.0),
@@ -1010,22 +1243,22 @@ def set_background(rgb: tuple[float, float, float]) -> None:
 
 def build(params: dict[str, float] | None = None) -> dict[str, Any]:
     p = {**PARAMS, **(params or {})}
-    p["neck_top"] *= p["body_scale"]
     clear_scene()
     mats = make_materials()
     coll = get_collection("Robot")
     root = bpy.data.objects.new("Robot", None)
     root.empty_display_type = "PLAIN_AXES"
     coll.objects.link(root)
-    head, screen, bounds = build_head(p, mats, root, coll)
-    wire_screen(mats["screen"], eye_texture(p, bounds))
-    layout = screen_layout(p, bounds)
+    head, screen, gear = build_head(p, mats, root, coll)
+    aspect = screen["uv_aspect"]
+    wire_screen(mats["screen"], eye_texture(p, aspect))
+    layout = screen_layout(p, aspect)
     bpy.context.scene["robot_screen_layout"] = json.dumps(layout)
     mats["screen"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = p[
         "eye_glow"
     ]
     parts = build_body(p, mats, root, coll)
-    rig = build_rig(p, {"Head": head, **parts}, root, coll)
+    rig = build_rig(p, {"Head": head, "HeadGear": gear, **parts}, root, coll)
     clips = build_clips(rig)
     build_stage(mats, (0.42, 0.42, 0.44))
     scene = bpy.context.scene
@@ -1045,7 +1278,7 @@ def build(params: dict[str, float] | None = None) -> dict[str, Any]:
             tris += len(ev.loop_triangles)
             obj.evaluated_get(depsgraph).to_mesh_clear()
     return {
-        "parts": sorted([head.name, screen.name, *parts]),
+        "parts": sorted([head.name, screen.name, gear.name, *parts]),
         "triangles": tris,
         "clips": clips,
         "screen_uv_aspect": screen["uv_aspect"],

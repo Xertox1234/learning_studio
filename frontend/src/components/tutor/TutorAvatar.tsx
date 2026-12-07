@@ -3,7 +3,7 @@ import portraitUrl from '@/assets/tutor/robot-portrait.webp'
 import { chooseMode } from './avatarMachine'
 import { hasWebGL } from './webglProbe'
 import type { GestureRequest } from './TutorAvatarCanvas'
-import type { Expression } from './visorPresets'
+import type { Expression } from './faces'
 import './tutor-avatar.css'
 
 const TutorAvatarCanvas = lazy(() => import('./TutorAvatarCanvas'))

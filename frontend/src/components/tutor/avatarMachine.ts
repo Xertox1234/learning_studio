@@ -42,16 +42,3 @@ export type AvatarMode = 'live' | 'portrait'
 export function chooseMode(env: { reducedMotion: boolean; webgl: boolean }): AvatarMode {
   return env.webgl && !env.reducedMotion ? 'live' : 'portrait'
 }
-
-/** Seconds until the next blink, from a random number in 0–1. */
-export function blinkDelay(random: number): number {
-  return 2.5 + 3.5 * Math.min(1, Math.max(0, random))
-}
-
-export const BLINK_SECONDS = 0.14
-
-/** Eye openness (0–1) at `t` seconds into a blink: shut at the middle. */
-export function blinkOpenness(t: number): number {
-  if (t <= 0 || t >= BLINK_SECONDS) return 1
-  return Math.abs(t / BLINK_SECONDS - 0.5) * 2
-}

@@ -2,6 +2,7 @@ import {
   ACESFilmicToneMapping,
   AnimationAction,
   AnimationMixer,
+  CanvasTexture,
   DirectionalLight,
   LoopOnce,
   LoopRepeat,
@@ -10,16 +11,15 @@ import {
   PerspectiveCamera,
   PMREMGenerator,
   Scene,
+  SRGBColorSpace,
   Timer,
   WebGLRenderer,
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import modelUrl from '@/assets/tutor/robot.glb?url'
+import layout from '@/assets/tutor/robot.layout.json'
 import {
-  BLINK_SECONDS,
-  blinkDelay,
-  blinkOpenness,
   type Clip,
   clipAfter,
   CROSSFADE_SECONDS,
@@ -27,8 +27,8 @@ import {
   loops,
   REST_CLIP,
 } from './avatarMachine'
-import { applyPreset, createVisorUniforms, installVisor } from './visorMaterial'
-import { easeStep, type Expression, mixPreset, VISOR_PRESETS, type VisorPreset } from './visorPresets'
+import type { Expression } from './faces'
+import { createFaceScreen } from './faceScreen'
 
 export interface AvatarScene {
   setExpression(expression: Expression): void
@@ -40,7 +40,9 @@ export interface AvatarScene {
 }
 
 const MAX_PIXEL_RATIO = 1.5
-const EXPRESSION_EASE_PER_SECOND = 10
+const FACE_PIXELS_WIDE = 512
+/** Emission above 1 keeps the face bright after tone mapping. */
+const FACE_GLOW = 1.7
 
 /**
  * Loads the robot onto `canvas` and starts it idling. The canvas is
@@ -68,8 +70,8 @@ export async function createAvatarScene(canvas: HTMLCanvasElement): Promise<Avat
   }
 
   const camera = new PerspectiveCamera(26, 1, 0.05, 20)
-  camera.position.set(0.28, 0.46, 2.25)
-  camera.lookAt(0, 0.4, 0)
+  camera.position.set(0.3, 0.5, 2.55)
+  camera.lookAt(0, 0.43, 0)
 
   let gltf
   try {
@@ -81,12 +83,32 @@ export async function createAvatarScene(canvas: HTMLCanvasElement): Promise<Avat
   }
   scene.add(gltf.scene)
 
-  let shown: VisorPreset = VISOR_PRESETS.neutral
-  let target: VisorPreset = VISOR_PRESETS.neutral
-  const uniforms = createVisorUniforms(shown)
+  // The face is a 2D drawing, used as the glowing picture on the screen mesh.
+  const faceCanvas = document.createElement('canvas')
+  faceCanvas.width = FACE_PIXELS_WIDE
+  faceCanvas.height = Math.round(FACE_PIXELS_WIDE / layout.uvAspect)
+  const faceContext = faceCanvas.getContext('2d')
+  if (!faceContext) {
+    environment.dispose()
+    renderer.dispose()
+    throw new Error('2D canvas is not available')
+  }
+  const face = createFaceScreen(faceContext, faceCanvas.width, faceCanvas.height, layout)
+  const faceTexture = new CanvasTexture(faceCanvas)
+  const faceMaterials: MeshPhysicalMaterial[] = []
+  faceTexture.flipY = false // glTF counts v from the top, as the canvas does
+  faceTexture.colorSpace = SRGBColorSpace
   gltf.scene.traverse((object) => {
     if (object instanceof Mesh && object.material instanceof MeshPhysicalMaterial) {
-      if (object.material.name === 'FaceScreen') installVisor(object.material, uniforms)
+      const material = object.material
+      if (material.name !== 'FaceScreen') return
+      material.emissiveMap = faceTexture
+      material.emissive.setRGB(1, 1, 1)
+      material.emissiveIntensity = FACE_GLOW
+      // Bright room reflections on the glass read as a second pair of eyes.
+      material.envMapIntensity = 0.3
+      material.needsUpdate = true
+      faceMaterials.push(material)
     }
   })
 
@@ -135,9 +157,6 @@ export async function createAvatarScene(canvas: HTMLCanvasElement): Promise<Avat
   const timer = new Timer()
   let speaking = 0
   let time = 0
-  let scanShift = 0
-  let nextBlink = blinkDelay(Math.random())
-  let blinkAt = -1
 
   const frame = (): void => {
     timer.update()
@@ -145,28 +164,19 @@ export async function createAvatarScene(canvas: HTMLCanvasElement): Promise<Avat
     time += delta
     mixer.update(delta)
 
-    shown = mixPreset(shown, target, easeStep(EXPRESSION_EASE_PER_SECOND, delta))
-    if (blinkAt < 0 && time >= nextBlink) blinkAt = time
-    let open = 1
-    if (blinkAt >= 0) {
-      open = blinkOpenness(time - blinkAt)
-      if (time - blinkAt >= BLINK_SECONDS) {
-        blinkAt = -1
-        nextBlink = time + blinkDelay(Math.random())
-      }
-    }
-    scanShift = (scanShift + shown.scan * delta) % 1
-    uniforms.uScanShift.value = scanShift
-    const pulse = 1 + 0.3 * speaking * (0.5 + 0.5 * Math.sin(time * 14))
-    applyPreset(uniforms, shown, open, pulse)
+    const pulse = 0.5 + 0.5 * Math.sin(time * 14)
+    if (face.update(delta, speaking)) faceTexture.needsUpdate = true
+    for (const material of faceMaterials) material.emissiveIntensity = FACE_GLOW * (1 + 0.25 * speaking * pulse)
 
     renderer.render(scene, camera)
   }
+  // Draw once now: a robot that starts paused or in a background tab must not be blank.
+  frame()
   renderer.setAnimationLoop(frame)
 
   return {
     setExpression(expression) {
-      target = VISOR_PRESETS[expression]
+      face.setExpression(expression)
     },
     playGesture(gesture) {
       play(gesture)
@@ -194,6 +204,7 @@ export async function createAvatarScene(canvas: HTMLCanvasElement): Promise<Avat
           for (const material of materials) material.dispose()
         }
       })
+      faceTexture.dispose()
       environment.dispose()
       renderer.dispose()
       // dispose() keeps the graphics context alive; browsers allow only a few.

@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BLINK_SECONDS,
-  blinkDelay,
-  blinkOpenness,
   chooseMode,
   clipAfter,
   GESTURES,
@@ -34,20 +31,5 @@ describe('avatar mode', () => {
     expect(chooseMode({ reducedMotion: true, webgl: true })).toBe('portrait')
     expect(chooseMode({ reducedMotion: false, webgl: false })).toBe('portrait')
     expect(chooseMode({ reducedMotion: true, webgl: false })).toBe('portrait')
-  })
-})
-
-describe('blinking', () => {
-  it('waits between 2.5 and 6 seconds', () => {
-    expect(blinkDelay(0)).toBe(2.5)
-    expect(blinkDelay(1)).toBe(6)
-    expect(blinkDelay(7)).toBe(6)
-  })
-
-  it('shuts the eyes at the middle of a blink and opens them at both ends', () => {
-    expect(blinkOpenness(0)).toBe(1)
-    expect(blinkOpenness(BLINK_SECONDS / 2)).toBeCloseTo(0)
-    expect(blinkOpenness(BLINK_SECONDS)).toBe(1)
-    expect(blinkOpenness(BLINK_SECONDS * 3)).toBe(1)
   })
 })

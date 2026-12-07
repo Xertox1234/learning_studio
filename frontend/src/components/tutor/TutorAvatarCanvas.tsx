@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { Gesture } from './avatarMachine'
 import { type AvatarScene, createAvatarScene } from './avatarScene'
-import type { Expression } from './visorPresets'
+import type { Expression } from './faces'
 
 export interface GestureRequest {
   name: Gesture
