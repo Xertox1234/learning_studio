@@ -28,6 +28,7 @@ P: dict[str, Any] = {
     "open_r": 0.88,  # face opening, as a fraction of the head radius
     "lip": 0.032,  # lip thickness, same unit
     "glass_r": 0.93,  # inner glass sphere
+    "bevel_in": 0.0,  # above 0: bevel the opening down to the glass at this radius (fraction of head radius)
     "eye_az": 27.6,  # degrees left and right of centre
     "eye_el": 4.2,  # degrees above centre
     "eye_w": 5.2,  # half width, degrees
@@ -40,9 +41,12 @@ P: dict[str, Any] = {
     "leg_x": 0.073,
     "leg_top_r": 0.044,
     "leg_bot_r": 0.057,
-    "shoulder_x": 0.083,
-    "shoulder_z": 0.404,
+    "shoulder_x": 0.078,
+    "shoulder_z": 0.430,
+    "pad_turn": 84.0,  # degrees the shoulder slabs face forward of sideways (90 = flat to the front)
     "body_rough": 0.20,
+    "shell_rough": 0.12,
+    "glass_rough": 0.08,
     "hip_sway": 0.0,  # sideways weight shift of the hips, metres
     "detail": 1.0,  # 1 for renders; lower for the web export
 }
@@ -314,14 +318,27 @@ def build_head(
     theta0 = math.degrees(math.asin(open_r))
     shell = [(0.0, -1.0)] + arc((0.0, 0.0), 1.0, 180 - 6, theta0, 30)
     edge_h = math.cos(math.radians(theta0))
-    # Rounded lip rolling into the opening, then an inner wall going back.
-    shell += [
-        (open_r - lip * 0.35, edge_h + lip * 0.22),
-        (open_r - lip * 0.75, edge_h + lip * 0.12),
-        (open_r - lip, edge_h - lip * 0.25),
-        (open_r - lip * 1.02, edge_h - lip * 1.4),
-        (open_r - lip * 0.9, edge_h - lip * 3.0),
-    ]
+    bevel_in = P.get("bevel_in", 0.0)
+    if bevel_in > 0:
+        # A broad bevel from the shell down to the glass, meeting it with no gap.
+        glass_h = math.sqrt(max(P["glass_r"] ** 2 - bevel_in**2, 0.0))
+        shell += [
+            (open_r - 0.010, edge_h + 0.004),
+            (open_r - 0.010, edge_h + 0.004),
+            (bevel_in + 0.012, glass_h + 0.010),
+            (bevel_in + 0.012, glass_h + 0.010),
+            (bevel_in - 0.020, glass_h - 0.020),
+            (bevel_in - 0.050, glass_h - 0.090),
+        ]
+    else:
+        # Rounded lip rolling into the opening, then an inner wall going back.
+        shell += [
+            (open_r - lip * 0.35, edge_h + lip * 0.22),
+            (open_r - lip * 0.75, edge_h + lip * 0.12),
+            (open_r - lip, edge_h - lip * 0.25),
+            (open_r - lip * 1.02, edge_h - lip * 1.4),
+            (open_r - lip * 0.9, edge_h - lip * 3.0),
+        ]
     shell = [(r * R, h * R) for r, h in shell]
     under(
         lathe("OrbHeadShell", shell, None, 96, matrix=forward, smooth=3), head
@@ -393,22 +410,23 @@ def build_torso(root: bpy.types.Object, mat: bpy.types.Material) -> bpy.types.Ob
     top, bot, r = P["torso_top"], P["torso_bot"], P["torso_r"]
     h = top - bot
     torso = empty("OrbTorsoJoint", (0, 0, P["hip_z"] + 0.004), root)
-    # An egg with a seam two fifths of the way down.
+    # A barrel with a broad upper chest, tapering to the hips; seam two fifths of the way down.
     shape = [
         (0.0, 0.0),
-        (0.52, 0.03),
-        (0.80, 0.12),
-        (0.95, 0.28),
-        (1.0, 0.44),
+        (0.46, 0.03),
+        (0.72, 0.12),
+        (0.90, 0.28),
+        (0.985, 0.44),
         (0.992, 0.572),
         (0.992, 0.572),
         (0.984, 0.578),
         (0.984, 0.584),
         (0.992, 0.590),
         (0.992, 0.590),
-        (0.94, 0.72),
-        (0.76, 0.88),
-        (0.42, 0.975),
+        (1.0, 0.70),
+        (0.93, 0.84),
+        (0.70, 0.955),
+        (0.36, 0.995),
         (0.0, 1.0),
     ]
     profile = [(r * a, bot + h * t) for a, t in shape]
@@ -436,7 +454,7 @@ def build_hips(root: bpy.types.Object, mat: bpy.types.Material) -> None:
             pelvis,
             None,
             32,
-            scale=(1.5, 0.9, 1.0),
+            scale=(1.8, 0.9, 1.0),  # wide enough to reach both hip balls
             matrix=Matrix.Translation((P.get("hip_sway", 0.0), 0, 0)),
         ),
         root,
@@ -508,31 +526,31 @@ def build_arm(
     sx, sz = P["shoulder_x"] * sign, P["shoulder_z"]
     shoulder = empty(f"OrbShoulderJoint.{side}", (sx, 0, sz), root)
     under(
-        ball(f"OrbShoulderBall.{side}", 0.019, None, (sx, 0, sz)), shoulder
+        ball(f"OrbShoulderBall.{side}", 0.015, None, (sx, 0, sz)), shoulder
     ).data.materials.append(mat)
-    # Shoulder pad: a flat rounded plate lying along the top of the arm.
+    # Shoulder block: a flat rounded slab in the plane of the chest; it is the upper arm.
     pad = [
-        (0.0, -0.007),
-        (0.028, -0.007),
-        (0.033, -0.003),
-        (0.033, 0.003),
-        (0.028, 0.007),
-        (0.0, 0.007),
+        (0.0, -0.013),
+        (0.035, -0.013),
+        (0.040, -0.008),
+        (0.040, 0.008),
+        (0.035, 0.013),
+        (0.0, 0.013),
     ]
     pad_obj = lathe(
-        f"OrbShoulderPad.{side}", pad, None, 32, scale=(0.62, 1.12, 1.0), square=6.0, smooth=3
+        f"OrbShoulderPad.{side}", pad, None, 32, scale=(0.82, 1.32, 1.0), square=10.0, smooth=2
     )
-    # Built for a hanging arm: the plate stands on edge outside the upper arm.
+    # Built for a hanging arm: the slab hangs from the shoulder, broad face to the front.
     out_dir = Vector(
-        (math.cos(math.radians(50)) * sign, -math.sin(math.radians(50)), 0.0)
+        (math.cos(math.radians(P["pad_turn"])) * sign, -math.sin(math.radians(P["pad_turn"])), 0.0)
     )  # plate normal
     along = Vector((0.0, 0.0, 1.0))  # the plate's long side runs down the arm
     basis = Matrix((along.cross(out_dir), along, out_dir)).transposed().to_4x4()
-    pad_obj.matrix_world = Matrix.Translation(Vector((sx, 0, sz - 0.026)) + out_dir * 0.019) @ basis
+    pad_obj.matrix_world = Matrix.Translation(Vector((sx, 0, sz - 0.032))) @ basis
     under(pad_obj, shoulder).data.materials.append(mat)
-    elbow_z = sz - 0.056
+    elbow_z = sz - 0.068
     under(
-        limb(f"OrbUpperArm.{side}", (sx, 0, sz - 0.006), (sx, 0, elbow_z), (0.0165, 0.016), None),
+        limb(f"OrbUpperArm.{side}", (sx, 0, sz - 0.006), (sx, 0, elbow_z), (0.013, 0.012), None),
         shoulder,
     ).data.materials.append(mat)
     elbow = empty(f"OrbElbowJoint.{side}", (sx, 0, elbow_z), shoulder)
@@ -584,8 +602,8 @@ def build(params: dict[str, Any] | None = None) -> dict[str, Any]:
     root = bpy.data.objects.new("Orb", None)
     bpy.context.scene.collection.objects.link(root)
     body = gloss_black("OrbBody", base=0.006, rough=P["body_rough"])
-    shell = gloss_black("OrbShell", base=0.006, rough=0.12)
-    glass = gloss_black("OrbGlass", base=0.002, rough=0.08)
+    shell = gloss_black("OrbShell", base=0.006, rough=P["shell_rough"])
+    glass = gloss_black("OrbGlass", base=0.002, rough=P["glass_rough"])
     build_hips(root, body)
     torso = build_torso(root, body)
     head = build_head(root, shell, glass)

@@ -254,7 +254,12 @@ def shot(
 
 
 def rim_glow(
-    strength: float = 1.0, start: float = 0.80, bounce: float = 0.0, material: str = "OrbShell"
+    strength: float = 1.0,
+    start: float = 0.80,
+    bounce: float = 0.0,
+    low: float = -0.55,
+    side: float = 0.0,
+    material: str = "OrbShell",
 ) -> None:
     """Fake the bright wraparound backdrop: glow where the shell turns edge-on and faces up.
 
@@ -283,7 +288,7 @@ def rim_glow(
     up = nodes.new("ShaderNodeMapRange")
     up.name = "OrbRimUp"
     up.interpolation_type = "SMOOTHSTEP"
-    up.inputs["From Min"].default_value = -0.55
+    up.inputs["From Min"].default_value = low  # how far below the equator the rim reaches
     up.inputs["From Max"].default_value = 0.05
     mix = nodes.new("ShaderNodeMath")
     mix.name = "OrbRimMix"
@@ -292,7 +297,20 @@ def rim_glow(
     links.new(geometry.outputs["Normal"], split.inputs["Vector"])
     links.new(split.outputs["Z"], up.inputs["Value"])
     links.new(edge.outputs["Result"], mix.inputs[0])
-    links.new(up.outputs["Result"], mix.inputs[1])
+    # side: -1..1 fades the glow out on one side of the head (+ keeps the +X side, - the -X side).
+    lean = nodes.new("ShaderNodeMapRange")
+    lean.name = "OrbRimLean"
+    lean.interpolation_type = "SMOOTHSTEP"
+    lean.inputs["From Min"].default_value = -0.7 if side >= 0 else 0.7
+    lean.inputs["From Max"].default_value = 0.5 if side >= 0 else -0.5
+    lean.inputs["To Min"].default_value = 1.0 - abs(side)
+    links.new(split.outputs["X"], lean.inputs["Value"])
+    both = nodes.new("ShaderNodeMath")
+    both.name = "OrbRimBoth"
+    both.operation = "MULTIPLY"
+    links.new(up.outputs["Result"], both.inputs[0])
+    links.new(lean.outputs["Result"], both.inputs[1])
+    links.new(both.outputs["Value"], mix.inputs[1])
     gain = nodes.new("ShaderNodeMath")
     gain.name = "OrbRimGain"
     gain.operation = "MULTIPLY"
@@ -318,26 +336,29 @@ def rim_glow(
 # --- the two reference shots -------------------------------------------------
 # Settings that reproduce the comparison renders against the owner's reference images
 # (front three-quarter and back). Each shot has its own lights because the camera swaps sides.
+# They were chosen by score: mean brightness difference inside the outline, after aligning on the head.
 
-HIP_SWAY = {"hip_sway": -0.018}  # pass to build(): the reference stands with its weight to one side
+# Passed to build(): hips swayed to one side, and the face opening bevelled down to the glass.
+REFERENCE_BUILD = {"hip_sway": -0.018, "open_r": 0.86, "bevel_in": 0.765, "glass_r": 0.93}
+
+_SOFTBOXES = [
+    ((3.6, 2.2, 0.9), (1.2, 4), 40),
+    ((-1.6, -4.0, 1.7), (1.5, 3.2), 5),
+    ((1.2, -4.0, 1.7), (1.5, 3.2), 5),
+]
+_BACKDROP = {
+    "vignette": (0.62, 0.06),
+    "vignette_r1": 0.74,
+    "rim_loc": (-2.6, 4.0, 5.0),
+    "rim_size": (6, 6),
+    "world_low": 0.17,
+    "world_high": 0.04,
+    "shadow": 0.45,
+}
 
 FRONT = {
-    "studio": {
-        "vignette": (0.62, 0.06),
-        "vignette_r1": 0.74,
-        "rim": 2600,
-        "rim_loc": (-2.6, 4.0, 5.0),
-        "rim_size": (6, 6),
-        "world_low": 0.30,
-        "world_high": 0.04,
-        "shadow": 0.45,
-        "refl": [
-            ((-3.8, 2.2, 1.0), (1.6, 4.5), 220),
-            ((3.6, 2.2, 0.9), (1.2, 4), 40),
-            ((-1.6, -4.0, 1.7), (2.0, 3.6), 4),
-            ((1.2, -4.0, 1.7), (2.0, 3.6), 4),
-        ],
-    },
+    # No rim lamp: the glow on the shell stands in for it.
+    "studio": {**_BACKDROP, "rim": 0, "refl": [((-3.8, 2.2, 1.0), (1.2, 4), 110), *_SOFTBOXES]},
     "pose": {
         "root": (0, 0, -6),
         "head": (-7, 0, 0),
@@ -351,30 +372,16 @@ FRONT = {
         "leg.R": (0, 7, -26),
     },
     "shot": {"yaw": 11, "distance": 2.0, "lens": 57, "cam_height": 1.08, "target": (0, 0, 0.535)},
-    "rim_glow": {"strength": 0.0},
+    "rim_glow": {"strength": 5.0, "start": 0.50, "low": 0.0, "side": 0.9},
 }
 
 BACK = {
-    "studio": {
-        "vignette": (0.62, 0.06),
-        "vignette_r1": 0.74,
-        "rim": 300,
-        "rim_loc": (-3.0, -3.5, 4.8),
-        "rim_size": (6, 6),
-        "world_low": 0.42,
-        "world_high": 0.04,
-        "shadow": 0.45,
-        "refl": [
-            ((-3.8, -2.2, 1.0), (1.6, 4.5), 120),
-            ((-0.7, 4.2, 2.2), (0.55, 3.0), 7),
-            ((0.9, 4.2, 2.2), (0.55, 3.0), 7),
-        ],
-    },
+    "studio": {**_BACKDROP, "rim": 2600, "refl": [((-3.8, 2.2, 1.0), (1.2, 4), 300), *_SOFTBOXES]},
     "pose": {
-        "shoulder.R": (0, 47, 0),
+        "shoulder.R": (0, 40, 0),
         "elbow.R": (0, 8, 0),
         "hand.R": (0, -50, -60),
-        "shoulder.L": (-35, -12, 0),
+        "shoulder.L": (-60, -6, 0),
         "elbow.L": (-30, 0, 0),
         "leg.L": (-4, -10, 4),
         "leg.R": (10, 4, -40),
@@ -387,7 +394,7 @@ BACK = {
         "target": (0, 0, 0.55),
         "shift": (0.02, 0.0),
     },
-    "rim_glow": {"strength": 3.0, "start": 0.74, "bounce": 0.035},
+    "rim_glow": {"strength": 4.0, "start": 0.70, "low": -0.85},
 }
 
 
@@ -395,7 +402,7 @@ def reference_shot(
     name: str, preset: dict[str, Any], build: Any, pose: Any, samples: int = 256, res: int = 1024
 ) -> str:
     """Build, light, pose and render one reference shot. `build` and `pose` come from build_orb.py."""
-    build(dict(HIP_SWAY))
+    build(dict(REFERENCE_BUILD))
     studio({"samples": samples, "res": res, **preset["studio"]})
     pose(preset["pose"])
     rim_glow(**preset["rim_glow"])
