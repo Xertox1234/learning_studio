@@ -89,9 +89,12 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
 
   const pageId = target?.pageId
   const cardKey = target?.cardKey
+  // Two quick presses of Enter arrive before `pending` has been drawn.
+  const busy = useRef(false)
   const send = useCallback(() => {
     const text = draft.trim()
-    if (!text || pending || pageId === undefined || cardKey === undefined) return
+    if (!text || busy.current || pageId === undefined || cardKey === undefined) return
+    busy.current = true
     const show = (expression: Expression, gesture?: Gesture): void => {
       counter.current += 1
       setChatMood({ expression, gesture, beat: counter.current, turn: latest.current.turn })
@@ -108,6 +111,7 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
     const asked = say('learner', text)
     show('thinking', 'think')
     void askTutor({ pageId, cardKey }, text).then((answer) => {
+      busy.current = false
       setPending(false)
       if (answer.ok) {
         say('tutor', answer.say)
@@ -123,7 +127,7 @@ export function StepTutorProvider({ children, chat: target }: { children: ReactN
         show('worried')
       }
     })
-  }, [draft, pending, pageId, cardKey])
+  }, [draft, pageId, cardKey])
 
   const chat = useMemo<TutorChatState | null>(
     () =>

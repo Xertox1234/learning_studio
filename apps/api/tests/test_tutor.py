@@ -89,6 +89,16 @@ class TutorTests(TestCase):
                     },
                     {"type": "text", "value": "<p>After the quiz.</p>", "id": "t2"},
                     {
+                        "type": "code_example",
+                        "value": {
+                            "title": "Compare",
+                            "language": "python",
+                            "code": "if a < b and c > d:\n    print(a)",
+                            "explanation": "<p>Two <b>comparisons</b>.</p>",
+                        },
+                        "id": "c1",
+                    },
+                    {
                         "type": "interactive_exercise",
                         "value": {
                             "title": "Write a loop",
@@ -152,6 +162,12 @@ class TutorTests(TestCase):
             self.assertIn("Print three numbers.", sent)
             self.assertNotIn("hidden solution", sent)
 
+    def test_code_keeps_its_angle_brackets_and_rich_text_loses_its_tags(self) -> None:
+        self.ask(card_key="c1")
+        card = self.sent_messages()[1]["content"]
+        self.assertIn("if a < b and c > d:\n    print(a)", card)
+        self.assertIn("Two comparisons.", card)
+
     def test_no_card_sends_the_lesson_intro(self) -> None:
         self.ask(card_key="")
         self.assertIn("All about loops.", self.sent_messages()[1]["content"])
@@ -160,7 +176,7 @@ class TutorTests(TestCase):
         self.ask()
         reference = self.complete.call_args.args[1]
         self.assertEqual(len(reference), 32)
-        self.assertNotIn(str(self.learner.pk), {reference})
+        self.assertEqual(reference, tutor.learner_ref(self.learner.pk))
         self.assertNotIn("learner", reference)
 
     def test_earlier_questions_on_the_lesson_are_sent_as_history(self) -> None:

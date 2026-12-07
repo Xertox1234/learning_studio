@@ -18,6 +18,7 @@ from typing import Any
 from django.conf import settings
 from django.utils.html import strip_tags
 from openai import OpenAI, OpenAIError
+from wagtail.rich_text import RichText
 
 from apps.blog.models import LessonPage
 from apps.learning.models import TutorExchange
@@ -120,10 +121,13 @@ class TutorReply:
 
 
 def _plain(value: Any) -> str:
-    """Text without markup, for rich text, lists and plain values alike."""
+    """A block value as text: rich text loses its markup, code is left alone."""
     if isinstance(value, (list, tuple)) or hasattr(value, "bound_blocks"):
         return "; ".join(_plain(item) for item in value)
-    return re.sub(r"[ \t]+", " ", strip_tags(str(value))).strip()
+    if isinstance(value, RichText):
+        return re.sub(r"\s+", " ", strip_tags(str(value))).strip()
+    # Plain text fields hold code. strip_tags would eat `a < b and c > d`.
+    return str(value).strip()
 
 
 def _describe(block: Any) -> str:
@@ -152,7 +156,7 @@ def card_context(page: LessonPage, card_key: str) -> str:
     """
     parts = [f"Lesson: {page.title}"]
     if not card_key:
-        parts.append(_plain(page.intro))
+        parts.append(re.sub(r"\s+", " ", strip_tags(page.intro)).strip())
         return "\n".join(parts)[:MAX_CONTEXT]
 
     blocks = list(page.content)
