@@ -54,7 +54,8 @@ P: dict[str, Any] = {
     "fist": False,  # True folds the fingers over the palm
     "torso_depth": 0.97,  # front-to-back thickness of the torso, as a fraction of its width
     "boot_scale": 1.0,  # width and length of the boots
-    "forearm_scale": 1.0,  # thickness of the forearms
+    "forearm_scale": 0.86,  # thickness of the forearms
+    "pad_scale": 0.86,  # size of the shoulder slabs
 }
 
 # Hoodie colourways: (cloth, trim) in linear RGB.
@@ -974,7 +975,13 @@ def build_arm(
         (0.0, 0.013),
     ]
     pad_obj = lathe(
-        f"OrbShoulderPad.{side}", pad, None, 32, scale=(0.82, 1.32, 1.0), square=10.0, smooth=2
+        f"OrbShoulderPad.{side}",
+        pad,
+        None,
+        32,
+        scale=(0.82 * P["pad_scale"], 1.32 * P["pad_scale"], 1.0),
+        square=10.0,
+        smooth=2,
     )
     # Built for a hanging arm: the slab hangs from the shoulder, broad face to the front.
     out_dir = Vector(
