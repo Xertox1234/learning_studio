@@ -346,7 +346,7 @@ def rim_glow(
     links.new(total.outputs["Value"], bsdf.inputs["Emission Strength"])
 
 
-# --- the two reference shots -------------------------------------------------
+# --- the reference shots -----------------------------------------------------
 # Settings that reproduce the comparison renders against the owner's reference images
 # (front three-quarter and back). Each shot has its own lights because the camera swaps sides.
 # They were chosen by score: mean brightness difference inside the outline, after aligning on the head.
@@ -373,7 +373,6 @@ FRONT = {
     # No rim lamp: the glow on the shell stands in for it.
     "studio": {**_BACKDROP, "rim": 0, "refl": [((-3.8, 2.2, 1.0), (1.2, 4), 110), *_SOFTBOXES]},
     "pose": {
-        "root": (0, 0, -6),
         "head": (-7, 0.5, 0),
         "shoulder.L": (0, -46, 0),
         "shoulder.R": (0, 42, 0),
@@ -412,11 +411,39 @@ BACK = {
 }
 
 
+# Reference 4: straight on, fists raised beside the chest. Found the same way, plus a check
+# that the eyes land where the reference has them. The head leans on the neck and the torso
+# leans back the other way, so the head stays over the body while the eyes tilt.
+CHEST = {
+    "build": {"fist": True},
+    "studio": {**_BACKDROP, "rim": 0, "refl": [((-3.8, 2.2, 1.0), (1.2, 4), 60)]},
+    "pose": {
+        "torso": (0, 6, 0),
+        "head": (-5.5, -11, -9),
+        "shoulder.L": (-20, -30, 30),
+        "shoulder.R": (-20, 30, -30),
+        "elbow.L": (-120, 0, 0),
+        "elbow.R": (-120, 0, 0),
+        "leg.L": (0, 3, 8),
+        "leg.R": (0, -4, -8),
+    },
+    "shot": {
+        "yaw": 0,
+        "distance": 1.6,
+        "lens": 55.5,
+        "cam_height": 1.22,
+        "target": (0, 0, 0.535),
+        "shift": (-0.012, 0.0146),
+    },
+    "rim_glow": {"strength": 5.0, "start": 0.50, "low": 0.0, "side": -0.9},
+}
+
+
 def reference_shot(
     name: str, preset: dict[str, Any], build: Any, pose: Any, samples: int = 256, res: int = 1024
 ) -> str:
     """Build, light, pose and render one reference shot. `build` and `pose` come from build_orb.py."""
-    build(dict(REFERENCE_BUILD))
+    build({**REFERENCE_BUILD, **preset.get("build", {})})
     studio({"samples": samples, "res": res, **preset["studio"]})
     pose(preset["pose"])
     rim_glow(**preset["rim_glow"])

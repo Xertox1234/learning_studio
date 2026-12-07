@@ -51,6 +51,7 @@ P: dict[str, Any] = {
     "detail": 1.0,  # 1 for renders; lower for the web export
     "jacket": None,  # a name from JACKETS to dress him in a hoodie; None leaves him bare
     "hood": "down",  # "up" puts the parka's hood over his head
+    "fist": False,  # True folds the fingers over the palm
 }
 
 # Hoodie colourways: (cloth, trim) in linear RGB.
@@ -910,11 +911,17 @@ def build_arm(
     for i, (offset, splay) in enumerate([(-0.020, 18), (-0.0067, 6), (0.0067, -6), (0.020, -18)]):
         a = base + Vector((0, offset, 0))
         tip = a + Vector((-0.016 * sign, math.sin(math.radians(-splay)) * 0.028, -0.027))
+        if P["fist"]:
+            # Folded: each finger lies across the palm, so the hand reads as a knuckled ball.
+            a = a + Vector((0.004 * sign, -offset * 0.25, 0.006))
+            tip = a + Vector((-0.024 * sign, 0, 0.002))
         under(
             limb(f"OrbFinger{i}.{side}", a, tip, (0.0106, 0.0090), None, segments=12), hand
         ).data.materials.append(mat)
     thumb_a = base + Vector((-0.004 * sign, -0.019, 0.012))
     thumb_b = thumb_a + Vector((-0.014 * sign, -0.015, -0.012))
+    if P["fist"]:
+        thumb_b = thumb_a + Vector((-0.020 * sign, 0.012, -0.010))
     under(
         limb(f"OrbThumb.{side}", thumb_a, thumb_b, (0.0106, 0.0090), None, segments=12), hand
     ).data.materials.append(mat)
