@@ -57,6 +57,10 @@ JACKETS: dict[str, tuple[tuple[float, float, float], tuple[float, float, float]]
     "teal": ((0.025, 0.230, 0.250), (0.900, 0.260, 0.030)),
     "orange": ((0.760, 0.200, 0.025), (0.030, 0.045, 0.090)),
     "pink": ((0.640, 0.150, 0.260), (0.780, 0.780, 0.800)),
+    "parka": (
+        (0.620, 0.020, 0.030),
+        (0.012, 0.012, 0.014),
+    ),  # a longer coat with a fur-trimmed hood
 }
 
 
@@ -496,11 +500,11 @@ def radius_at(profile: Profile, z: float) -> float:
     return profile[-1][0]
 
 
-def keep_front(obj: bpy.types.Object, half_width: float) -> None:
-    """Cut a lathed shell down to a patch on the front (-Y), half_width wide each side."""
+def keep_front(obj: bpy.types.Object, x0: float, x1: float) -> None:
+    """Cut a lathed shell down to a patch on the front (-Y) between x0 and x1."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
-    drop = [v for v in bm.verts if v.co.y > 0 or abs(v.co.x) > half_width]
+    drop = [v for v in bm.verts if v.co.y > 0 or not x0 <= v.co.x <= x1]
     bmesh.ops.delete(bm, geom=drop, context="VERTS")
     bm.to_mesh(obj.data)
     bm.free()
@@ -509,10 +513,11 @@ def keep_front(obj: bpy.types.Object, half_width: float) -> None:
 def build_jacket(torso: bpy.types.Object) -> None:
     """A zipped hoodie over the torso, hood down. The sleeves are made in build_arm."""
     main, trim = jacket_materials()
+    parka = P["jacket"] == "parka"
     top, bot = P["torso_top"], P["torso_bot"]
     h = top - bot
     r = P["torso_r"] + 0.015
-    hem = bot - 0.014
+    hem = bot - (0.050 if parka else 0.014)
     flat = 0.97  # front-to-back squash, the same as the torso
     body = [
         (r * 0.78, hem + 0.008),
@@ -529,56 +534,93 @@ def build_jacket(torso: bpy.types.Object) -> None:
         (0.036, top + 0.011),
         (0.031, top + 0.016),
     ]
+    if parka:  # a straight, padded coat that hangs past the hips
+        body[:6] = [
+            (r * 0.84, hem + 0.008),
+            (r * 0.99, hem),
+            (r * 1.05, hem + 0.012),
+            (r * 1.09, hem + 0.050),
+        ]
     under(lathe("OrbJacket", body, None, 48, scale=(1.0, flat, 1.0)), torso).data.materials.append(
         main
     )
-    band = [(r * 0.955, hem + 0.004), (r * 0.965, hem + 0.012), (r * 0.955, hem + 0.022)]
-    under(
-        lathe("OrbJacketHem", band, None, 48, scale=(1.0, flat, 1.0), smooth=2), torso
-    ).data.materials.append(trim)
     curve = smooth_profile(body, 5)
 
     def front(x: float, z: float, lift: float = 0.0) -> Vector:
         rad = radius_at(curve, z) + lift
         return Vector((x, -math.sqrt(max(rad * rad - x * x, 0.0)) * flat, z))
 
-    # Zip: short straight pieces that follow the front of the cloth.
-    steps = 14
-    z0, z1 = hem + 0.004, top + 0.006
-    for i in range(steps):
-        a = front(0.0, z0 + (z1 - z0) * i / steps, 0.001)
-        b = front(0.0, z0 + (z1 - z0) * (i + 1) / steps, 0.001)
+    def patch(
+        name: str, z0: float, z1: float, x0: float, x1: float, lift: float, mat: bpy.types.Material
+    ) -> None:
+        """A second skin on the front of the cloth: pockets, flaps, tabs."""
+        zs = [z0 + (z1 - z0) * t for t in (0.0, 0.12, 0.5, 0.88, 1.0)]
+        skin = [(radius_at(curve, z) + lift, z) for z in zs]
+        skin[0] = (skin[0][0] - lift, z0)
+        skin[-1] = (skin[-1][0] - lift, z1)
+        obj = lathe(name, skin, None, 96, scale=(1.0, flat, 1.0), smooth=3)
+        keep_front(obj, x0, x1)
+        under(obj, torso).data.materials.append(mat)
+
+    if parka:
+        # Storm flap down the front with four dark tabs.
+        patch("OrbPlacket", hem + 0.004, top + 0.004, -0.013, 0.013, 0.005, main)
+        for i in range(4):
+            z = hem + 0.030 + (top - hem - 0.060) * i / 3
+            patch(f"OrbPlacketTab{i}", z, z + 0.012, -0.004, 0.012, 0.0075, trim)
+        # Four flap pockets: two on the chest, two bigger ones below.
+        for side, sign in (("L", 1), ("R", -1)):
+            for tag, z0, z1, xa, xb in (
+                ("Chest", bot + h * 0.56, bot + h * 0.78, 0.022, 0.074),
+                ("Hip", hem + 0.016, bot + h * 0.34, 0.024, 0.092),
+            ):
+                x0, x1 = sorted((xa * sign, xb * sign))
+                patch(f"OrbPocket{tag}.{side}", z0, z1, x0, x1, 0.004, main)
+                flap = z1 - (z1 - z0) * 0.36
+                patch(f"OrbFlap{tag}.{side}", flap, z1 + 0.003, x0 - 0.002, x1 + 0.002, 0.007, main)
+        badge_at = front(0.050, bot + h * 0.47, 0.003)
+    else:
+        band = [(r * 0.955, hem + 0.004), (r * 0.965, hem + 0.012), (r * 0.955, hem + 0.022)]
         under(
-            limb(f"OrbZip{i}", a, b, (0.0034, 0.0034), None, segments=8), torso
+            lathe("OrbJacketHem", band, None, 48, scale=(1.0, flat, 1.0), smooth=2), torso
         ).data.materials.append(trim)
-    under(
-        ball("OrbZipPull", 0.006, None, front(0.0, top - 0.010, 0.004), scale=(0.7, 0.5, 1.6)),
-        torso,
-    ).data.materials.append(trim)
-    # Kangaroo pocket: a second skin over the belly.
-    pocket = [
-        (radius_at(curve, z) + 0.004, z)
-        for z in (bot + h * 0.10, bot + h * 0.16, bot + h * 0.30, bot + h * 0.40, bot + h * 0.44)
-    ]
-    pocket[0] = (pocket[0][0] - 0.004, pocket[0][1])
-    pocket[-1] = (pocket[-1][0] - 0.004, pocket[-1][1])
-    patch = lathe("OrbJacketPocket", pocket, None, 48, scale=(1.0, flat, 1.0), smooth=3)
-    keep_front(patch, 0.062)
-    under(patch, torso).data.materials.append(main)
-    # Drawstrings with a knot at each end.
-    for side, sign in (("L", 1), ("R", -1)):
-        a = front(0.020 * sign, top - 0.004, 0.003)
-        b = front(0.027 * sign, top - 0.058, 0.003)
+        # Zip: short straight pieces that follow the front of the cloth.
+        steps = 14
+        z0, z1 = hem + 0.004, top + 0.006
+        for i in range(steps):
+            a = front(0.0, z0 + (z1 - z0) * i / steps, 0.001)
+            b = front(0.0, z0 + (z1 - z0) * (i + 1) / steps, 0.001)
+            under(
+                limb(f"OrbZip{i}", a, b, (0.0034, 0.0034), None, segments=8), torso
+            ).data.materials.append(trim)
         under(
-            limb(f"OrbCord.{side}", a, b, (0.0030, 0.0030), None, segments=8), torso
+            ball("OrbZipPull", 0.006, None, front(0.0, top - 0.010, 0.004), scale=(0.7, 0.5, 1.6)),
+            torso,
         ).data.materials.append(trim)
-        under(ball(f"OrbCordEnd.{side}", 0.0055, None, b), torso).data.materials.append(trim)
-    # A round badge on his left chest.
-    spot = front(0.052, bot + h * 0.70, 0.002)
-    turn = Vector((0, -1, 0)).rotation_difference(Vector((spot.x, spot.y, 0)).normalized())
-    badge = ball("OrbBadge", 0.017, None, scale=(1.0, 0.16, 1.0))
-    badge.matrix_world = Matrix.Translation(spot) @ turn.to_matrix().to_4x4()
-    under(badge, torso).data.materials.append(trim)
+        patch("OrbJacketPocket", bot + h * 0.10, bot + h * 0.44, -0.062, 0.062, 0.004, main)
+        # Drawstrings with a knot at each end.
+        for side, sign in (("L", 1), ("R", -1)):
+            a = front(0.020 * sign, top - 0.004, 0.003)
+            b = front(0.027 * sign, top - 0.058, 0.003)
+            under(
+                limb(f"OrbCord.{side}", a, b, (0.0030, 0.0030), None, segments=8), torso
+            ).data.materials.append(trim)
+            under(ball(f"OrbCordEnd.{side}", 0.0055, None, b), torso).data.materials.append(trim)
+        badge_at = front(0.052, bot + h * 0.70, 0.002)
+    # A round badge on his left: a plain disc, with a pale ring on the parka.
+    turn = Vector((0, -1, 0)).rotation_difference(Vector((badge_at.x, badge_at.y, 0)).normalized())
+    place = Matrix.Translation(badge_at) @ turn.to_matrix().to_4x4()
+    if parka:
+        ring = ball("OrbBadgeRing", 0.019, None, scale=(1.0, 0.16, 1.0))
+        ring.matrix_world = place
+        under(ring, torso).data.materials.append(cloth("OrbClothPale", (0.80, 0.80, 0.78), 2600.0))
+    badge = ball(
+        "OrbBadge", 0.014 if parka else 0.017, None, scale=(1.0, 0.30 if parka else 0.16, 1.0)
+    )
+    badge.matrix_world = place
+    under(badge, torso).data.materials.append(
+        cloth("OrbClothBadge", (0.020, 0.060, 0.300), 2600.0) if parka else trim
+    )
     # The hood, down: a roll of cloth round the neck and a soft bag hanging behind.
     roll = arc((0.066, 0.0), 0.028, 0, 360, 12)
     place = Matrix.Translation((0, 0.020, top + 0.004)) @ Matrix.Rotation(math.radians(-13), 4, "X")
@@ -588,6 +630,32 @@ def build_jacket(torso: bpy.types.Object) -> None:
     under(
         ball("OrbHoodBag", 0.058, None, (0, 0.090, top - 0.026), scale=(1.35, 0.62, 1.0)), torso
     ).data.materials.append(main)
+    if parka:  # fur round the hood's edge
+        ruff = lathe(
+            "OrbHoodFur",
+            arc((0.092, 0.0), 0.017, 0, 360, 10),
+            None,
+            48,
+            scale=(1.0, 1.22, 1.0),
+            matrix=Matrix.Translation((0, 0.020, top + 0.010))
+            @ Matrix.Rotation(math.radians(-13), 4, "X"),
+            smooth=2,
+        )
+        under(ruff, torso).data.materials.append(cloth("OrbFur", (0.300, 0.190, 0.100), 300.0))
+        fur = ruff.modifiers.new("Fur", "PARTICLE_SYSTEM").particle_system.settings
+        fur.type = "HAIR"
+        fur.count = int(5000 * P["detail"])
+        fur.hair_length = 0.024
+        fur.length_random = 0.5
+        fur.child_type = "INTERPOLATED"
+        fur.rendered_child_count = 8
+        fur.child_percent = 2
+        fur.clump_factor = 0.35
+        fur.roughness_1 = 0.02
+        fur.roughness_endpoint = 0.015
+        fur.root_radius = 0.6
+        fur.tip_radius = 0.1
+        fur.radius_scale = 0.002
 
 
 def build_hips(root: bpy.types.Object, mat: bpy.types.Material) -> None:
