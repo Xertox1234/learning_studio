@@ -1,5 +1,5 @@
 """
-User models for Python Learning Studio.
+User models for Learning Studio.
 """
 
 from typing import ClassVar

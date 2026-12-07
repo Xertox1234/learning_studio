@@ -1,5 +1,5 @@
 """
-API URL configuration for Python Learning Studio.
+API URL configuration for Learning Studio.
 Provides REST API endpoints for all core functionality.
 """
 
@@ -62,5 +62,5 @@ urlpatterns = [
     path('v1/docker/status/', views.docker_status, name='docker-status'),
     
     # API Documentation (to be implemented)
-    # path('docs/', include_docs_urls(title='Python Learning Studio API')),
+    # path('docs/', include_docs_urls(title='Learning Studio API')),
 ]

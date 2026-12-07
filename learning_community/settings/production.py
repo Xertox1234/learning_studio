@@ -1,5 +1,5 @@
 """
-Production settings for Python Learning Studio.
+Production settings for Learning Studio.
 """
 
 import os

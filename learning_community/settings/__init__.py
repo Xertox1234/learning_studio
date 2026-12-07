@@ -1,1 +1,1 @@
-# Settings package for Python Learning Studio
+# Settings package for Learning Studio

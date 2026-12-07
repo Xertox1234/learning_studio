@@ -1,4 +1,4 @@
-# Python Learning Studio
+# Learning Studio
 
 <!-- Maintainers: a line belongs here only if it is a command or check, a place
      where the code misleads, or a decision the repository does not record, and

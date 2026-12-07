@@ -9,7 +9,7 @@
 
 ## Executive Summary
 
-This audit reviewed the implementation of object-level authorization controls to address IDOR (Insecure Direct Object Reference) and BOLA (Broken Object-Level Authorization) vulnerabilities in the Python Learning Studio API.
+This audit reviewed the implementation of object-level authorization controls to address IDOR (Insecure Direct Object Reference) and BOLA (Broken Object-Level Authorization) vulnerabilities in the Learning Studio API.
 
 **VERDICT: VULNERABILITY SUCCESSFULLY MITIGATED**
 

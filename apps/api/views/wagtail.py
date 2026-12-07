@@ -318,7 +318,7 @@ def wagtail_homepage(request: Request) -> Response:
 
             return Response(
                 {
-                    "title": "Python Learning Studio",
+                    "title": "Learning Studio",
                     "hero_title": "Learn Python Programming",
                     "hero_subtitle": "Interactive Coding Exercises",
                     "hero_description": "Master Python through hands-on exercises and real-world projects",

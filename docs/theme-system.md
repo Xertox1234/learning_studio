@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Python Learning Studio theme system provides a flexible, responsive, and accessible theming solution for the platform. It supports both light and dark modes with user preferences persistence and includes customizable theme elements to enhance the user experience.
+The Learning Studio theme system provides a flexible, responsive, and accessible theming solution for the platform. It supports both light and dark modes with user preferences persistence and includes customizable theme elements to enhance the user experience.
 
 ## Key Features
 

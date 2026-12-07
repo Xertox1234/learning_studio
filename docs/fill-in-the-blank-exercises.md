@@ -1,6 +1,6 @@
 # Fill-in-the-Blank Code Exercises
 
-This document provides detailed technical documentation for the fill-in-the-blank code exercise system implemented using CodeMirror 6 with React in the Python Learning Studio platform.
+This document provides detailed technical documentation for the fill-in-the-blank code exercise system implemented using CodeMirror 6 with React in the Learning Studio platform.
 
 ## Overview
 

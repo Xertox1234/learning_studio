@@ -1,6 +1,6 @@
 # Rate Limiting Implementation
 
-This document describes the comprehensive rate limiting system implemented to protect the Python Learning Studio platform from abuse, spam, and DoS attacks.
+This document describes the comprehensive rate limiting system implemented to protect the Learning Studio platform from abuse, spam, and DoS attacks.
 
 ## Overview
 

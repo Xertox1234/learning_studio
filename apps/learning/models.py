@@ -1,5 +1,5 @@
 """
-Learning management models for Python Learning Studio.
+Learning management models for Learning Studio.
 These models handle courses, lessons, progress tracking, and AI-enhanced content.
 """
 

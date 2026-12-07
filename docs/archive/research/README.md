@@ -1,6 +1,6 @@
 # Research Documentation
 
-This directory contains technical research and best practices documentation for the Python Learning Studio platform.
+This directory contains technical research and best practices documentation for the Learning Studio platform.
 
 ---
 

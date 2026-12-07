@@ -1,9 +1,9 @@
-# Python Learning Studio
+# Learning Studio
 
 ## Project Status: All Phases Complete ✅
 
 ### Overview
-Python Learning Studio is a comprehensive educational platform combining Wagtail CMS with AI-powered programming education. The platform features secure Docker-based code execution, interactive UI with theme support, and a complete REST API.
+Learning Studio is a comprehensive educational platform combining Wagtail CMS with AI-powered programming education. The platform features secure Docker-based code execution, interactive UI with theme support, and a complete REST API.
 
 ---
 

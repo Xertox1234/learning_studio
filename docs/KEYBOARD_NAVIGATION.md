@@ -2,7 +2,7 @@
 
 ## Overview
 
-Fill-in-blank exercises in Python Learning Studio are fully keyboard accessible, meeting **WCAG 2.1.1 Level A** compliance requirements for keyboard accessibility.
+Fill-in-blank exercises in Learning Studio are fully keyboard accessible, meeting **WCAG 2.1.1 Level A** compliance requirements for keyboard accessibility.
 
 **Legal Compliance:** ADA, Section 508, WCAG 2.1.1 Level A
 

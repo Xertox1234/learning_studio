@@ -545,4 +545,4 @@ class QueryOptimizationTest(TestCase):
 
 **Index Created:** October 20, 2025
 **Next Review:** Before starting next session
-**Maintainer:** Python Learning Studio Development Team
+**Maintainer:** Learning Studio Development Team

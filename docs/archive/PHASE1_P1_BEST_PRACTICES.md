@@ -2120,4 +2120,4 @@ posts = Post.objects.filter(id__lt=last_id).order_by('-id')[:25]
 ---
 
 **Last Updated**: 2025-10-20
-**Maintained By**: Python Learning Studio Engineering Team
+**Maintained By**: Learning Studio Engineering Team

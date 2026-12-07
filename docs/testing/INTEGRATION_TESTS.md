@@ -1,6 +1,6 @@
 # Integration Testing Suite
 
-Comprehensive integration test documentation for Python Learning Studio.
+Comprehensive integration test documentation for Learning Studio.
 
 **Related:** Todo #028 - Integration Testing Suite (P2 High - Quality Gate)
 

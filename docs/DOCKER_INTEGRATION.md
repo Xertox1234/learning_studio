@@ -1,6 +1,6 @@
 # Docker Integration for Code Execution
 
-This document describes the Docker-based code execution system implemented in the Python Learning Studio platform.
+This document describes the Docker-based code execution system implemented in the Learning Studio platform.
 
 ## Overview
 

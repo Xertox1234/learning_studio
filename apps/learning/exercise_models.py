@@ -1,5 +1,5 @@
 """
-Exercise and code execution models for Python Learning Studio.
+Exercise and code execution models for Learning Studio.
 These models support programming exercises, submissions, and AI-powered feedback.
 """
 

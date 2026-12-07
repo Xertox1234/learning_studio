@@ -1,5 +1,5 @@
 """
-Serializers for Python Learning Studio API.
+Serializers for Learning Studio API.
 Handles serialization/deserialization of all model data.
 """
 

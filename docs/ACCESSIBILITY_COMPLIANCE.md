@@ -1,4 +1,4 @@
-# Accessibility Compliance - Python Learning Studio
+# Accessibility Compliance - Learning Studio
 
 ## WCAG 2.1 Compliance Status
 

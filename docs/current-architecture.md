@@ -1,8 +1,8 @@
-# Current Technical Architecture - Python Learning Studio
+# Current Technical Architecture - Learning Studio
 
 ## Overview
 
-Python Learning Studio is implemented as a Django-based web application with integrated Wagtail CMS and AI-powered content generation. This document describes the current architecture as implemented and operational.
+Learning Studio is implemented as a Django-based web application with integrated Wagtail CMS and AI-powered content generation. This document describes the current architecture as implemented and operational.
 
 **Last Updated**: July 5, 2025  
 **Status**: ✅ Fully Operational with Wagtail-AI Integration
@@ -369,4 +369,4 @@ erDiagram
 - **Wagtail**: Currently on 7.0.1, latest stable
 - **Security Updates**: Regular dependency updates required
 
-This architecture document reflects the current state of the Python Learning Studio implementation as of July 2025.
+This architecture document reflects the current state of the Learning Studio implementation as of July 2025.

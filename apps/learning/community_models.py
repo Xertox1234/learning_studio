@@ -1,5 +1,5 @@
 """
-Community and social learning models for Python Learning Studio.
+Community and social learning models for Learning Studio.
 These models support discussions, user interactions, and collaborative learning features.
 """
 
