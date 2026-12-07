@@ -207,6 +207,8 @@ html:not([data-theme]) {
   --lp-mesh-cyan-soft: rgba(40, 190, 255, 0.35);
   --lp-mesh-blue: rgba(22, 92, 255, 0.62);
   --lp-mesh-deep: rgba(10, 34, 160, 0.7);
+  --lp-mesh-mid: rgba(14, 52, 190, 0.22);
+  --lp-mesh-mid-soft: rgba(14, 52, 190, 0.08);
   --lp-pane-tint: rgba(3, 11, 38, 0.46);
   --lp-stage-tint: rgba(150, 195, 255, 0.05);
   --lp-shelf: rgba(2, 8, 24, 0.4);
