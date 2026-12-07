@@ -1024,6 +1024,24 @@
   justify-content: center;
 }
 
+/* On the dark shade behind the closing words the quiet button needs more of
+   its own colour to match the one in the hero. */
+.lp-cta .lp-btn--quiet {
+  background: var(--lp-btn-quiet-lit);
+}
+
+/* The section ends in the footer's own colour, so there is no seam. */
+.lp-cta::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 150px;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, var(--t-footer));
+}
+
 /* ---------- Smaller screens ---------- */
 
 @media (max-width: 1100px) {
