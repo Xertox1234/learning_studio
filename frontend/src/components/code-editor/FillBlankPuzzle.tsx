@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from 'react'
-import { CheckCircle, Play, RotateCcw, XCircle } from 'lucide-react'
+import { CheckCircle, Play, XCircle } from 'lucide-react'
 import {
   HINT_NOTE,
   HintButton,
@@ -79,7 +79,7 @@ export default function FillBlankPuzzle({
       }),
     [exerciseData],
   )
-  // The timer's clock; Reset starts it again.
+  // The timer's clock; Start over starts it again.
   const [startTime, setStartTime] = useState(Date.now)
 
   return (
@@ -208,7 +208,16 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
   return (
     <>
       <div className="p-4 bg-panel">
-        <PuzzleCard puzzle={puzzle} spec={spec} isDark={theme !== 'frost'} onEnter={runCheck} />
+        <PuzzleCard
+          puzzle={puzzle}
+          spec={spec}
+          isDark={theme !== 'frost'}
+          onEnter={runCheck}
+          onStartOver={() => {
+            setOutput(null)
+            onRestart()
+          }}
+        />
       </div>
 
       <div role="status" aria-live="polite" className="px-4 pb-2 empty:pb-0 text-sm">
@@ -265,19 +274,6 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
           </button>
           <HintButton puzzle={puzzle} onAnswerShown={() => (focusCheck.current = true)} />
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            store.reset()
-            setOutput(null)
-            onRestart()
-          }}
-          disabled={solved}
-          className="flex items-center gap-2 px-4 py-2 text-muted hover:text-strong disabled:opacity-50 transition-colors"
-        >
-          <RotateCcw className="w-4 h-4" aria-hidden />
-          Reset
-        </button>
       </div>
 
       <AIErrorBoundary>

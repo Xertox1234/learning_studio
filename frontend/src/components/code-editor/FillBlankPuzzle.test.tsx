@@ -1,5 +1,5 @@
 import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import FillBlankPuzzle from './FillBlankPuzzle'
 import { api, executeCode } from '../../utils/api'
 
@@ -117,11 +117,44 @@ describe('FillBlankPuzzle', () => {
     expect(screen.getByRole('status').className).not.toMatch(/hidden/)
   })
 
-  it('Reset does not give hints back', () => {
+  it('Start over does not give hints back', () => {
     render(<FillBlankPuzzle exerciseData={exercise()} />)
     fireEvent.click(button(/^Hint · 3 left/))
-    fireEvent.click(button(/^reset/i))
+    type('"Bob"')
+    fireEvent.click(button(/^start over/i))
     expect(button(/^Hint · 2 left/)).toBeTruthy()
+  })
+
+  it('has no footer Reset button of its own', () => {
+    render(<FillBlankPuzzle exerciseData={exercise()} />)
+    expect(screen.queryByRole('button', { name: /^reset/i })).toBeNull()
+  })
+
+  it('Start over restarts the timer', () => {
+    // Only the clock and its interval, so nothing else waits on fake time.
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    try {
+      render(<FillBlankPuzzle exerciseData={exercise()} />)
+      type('"Bob"')
+      act(() => {
+        vi.advanceTimersByTime(65_000)
+      })
+      expect(screen.getByRole('timer').getAttribute('aria-label')).toBe('Time elapsed: 01:05')
+      fireEvent.click(button(/^start over/i))
+      expect(screen.getByRole('timer').getAttribute('aria-label')).toBe('Time elapsed: 00:00')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('has Start over disabled once solved, so a finished run stays on screen', async () => {
+    vi.mocked(executeCode).mockResolvedValue({ output: 'Alice\n', success: true })
+    render(<FillBlankPuzzle exerciseData={exercise()} />)
+    type('"Alice"')
+    fireEvent.click(button(/^check/i))
+    fireEvent.click(button(/^run/i))
+    expect(await screen.findByText('Alice')).toBeTruthy()
+    expect(button(/^start over/i).disabled).toBe(true)
   })
 
   it("no longer shows the author's levelled hint panel", () => {
