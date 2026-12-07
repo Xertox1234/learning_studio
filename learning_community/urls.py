@@ -20,6 +20,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.shortcuts import render
 from django.urls import include, path
+from django.views.i18n import JavaScriptCatalog
 
 # from apps.learning.views import (
 #     home_view, course_list_view, course_detail_view,
@@ -66,6 +67,16 @@ urlpatterns = [
         "playground/",
         lambda request: render(request, "learning/code_playground_modern.html"),
         name="playground",
+    ),
+    # wagtail_ai puts a <script> for its translation catalogue on every admin
+    # page, the sign-in page included, but registers the catalogue among the
+    # admin URLs, which all require a login. Serve the same view at the same
+    # path ahead of them so the sign-in page can load it. It holds only the
+    # package's interface strings.
+    path(
+        "admin/ai/jsi18n/",
+        JavaScriptCatalog.as_view(packages=["wagtail_ai"]),
+        name="wagtail_ai_javascript_catalog_public",
     ),
     # Wagtail CMS (now at /admin/)
     path("admin/", include("wagtail.admin.urls")),
