@@ -50,6 +50,11 @@
   text-wrap: pretty;
 }
 
+.landing ::selection {
+  color: var(--lp-on-btn);
+  background: var(--lp-select);
+}
+
 .landing :focus-visible {
   outline: 2px solid var(--t-focus);
   outline-offset: 3px;
@@ -800,6 +805,10 @@
   max-width: none;
 }
 
+.lp-cards__swipe {
+  display: none;
+}
+
 .lp-languages__start {
   display: flex;
   flex-wrap: wrap;
@@ -910,7 +919,8 @@
 .lp-msg--you {
   align-self: flex-end;
   color: var(--lp-on-btn);
-  background: var(--lp-bubble);
+  border-color: var(--lp-glass-edge);
+  background: var(--lp-msg-you);
 }
 
 .lp-msg--bot {
@@ -1155,10 +1165,11 @@
   justify-content: center;
 }
 
-/* On the dark veil the quiet button needs more light in it, or it looks switched off. */
+/* On the dark veil the quiet button keeps the hero's clear glass and bright rim; only its words are brighter. */
 .lp-cta .lp-btn--quiet {
   color: var(--t-head);
-  background: var(--lp-bubble);
+  border-color: var(--lp-glass-rim);
+  background: var(--lp-btn-quiet);
 }
 
 /* The section ends in the footer's own colour, so there is no seam. */
@@ -1359,6 +1370,21 @@
 
   .lp-cards::-webkit-scrollbar {
     display: none;
+  }
+
+  .lp-cards__swipe {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--t-text-strong);
+  }
+
+  .lp-cards__swipe svg {
+    width: 15px;
+    height: 15px;
   }
 
   .lp-card {

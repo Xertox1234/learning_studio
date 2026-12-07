@@ -313,6 +313,10 @@ export default function HomePage() {
               </code>
             </article>
           </div>
+          <p className="lp-cards__swipe" aria-hidden="true">
+            Swipe for more
+            <ArrowRight />
+          </p>
           </div>
           <p className="lp-languages__start">
             <Link to="/courses" className="lp-link">

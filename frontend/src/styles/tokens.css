@@ -197,6 +197,8 @@ html:not([data-theme]) {
   --lp-btn-quiet: rgba(84, 144, 255, 0.3);
   --lp-tile-wash: rgba(150, 200, 255, 0.07);
   --lp-bubble: rgba(120, 180, 255, 0.3);
+  --lp-msg-you: rgba(84, 144, 255, 0.24);
+  --lp-select: rgba(64, 140, 255, 0.55);
   --lp-meter-from: #2f7bff;
   --lp-pool-cyan: rgba(56, 204, 255, 0.72);
   --lp-pool-blue: rgba(30, 110, 255, 0.72);
