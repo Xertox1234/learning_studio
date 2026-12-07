@@ -172,13 +172,15 @@ html:not([data-theme]) {
 }
 
 /*
- * Landing page ("/") only. The page always shows this dark blue glass look,
+ * Landing page ("/"), and sign-in and sign-up, which share its look (.auth,
+ * pages/auth/auth.css). These pages always show this dark blue glass look,
  * whatever theme the visitor uses elsewhere, so these are not theme roles:
  * they are named --lp-* and live outside the three theme blocks. Text colours
  * on the page come from the midnight theme roles (the page sets
  * data-theme="midnight" on its own wrapper).
  */
-.landing {
+.landing,
+.auth {
   --lp-bg-0: #020716;
   --lp-bg-1: #04102a;
   --lp-bg-2: #071a44;
