@@ -8,7 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from decouple import config
+from decouple import Csv, config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -501,6 +501,18 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # OpenAI API Key for AI features
 OPENAI_API_KEY = config("OPENAI_API_KEY", default="")
+
+# The tutor robot's chat (apps/api/services/tutor.py) talks to OpenRouter.
+# Without a key the chat answers 503 and the rest of the site is unaffected.
+OPENROUTER_API_KEY = config("OPENROUTER_API_KEY", default="")
+# Tried in order: the second model answers when the first is down.
+TUTOR_MODELS = config(
+    "TUTOR_MODELS",
+    default="anthropic/claude-haiku-5.5,deepseek/deepseek-v4.1-flash",
+    cast=Csv(),
+)
+# Messages one learner may send the tutor in a day (UTC).
+TUTOR_DAILY_LIMIT = config("TUTOR_DAILY_LIMIT", default=50, cast=int)
 
 # Wagtail AI Configuration
 WAGTAIL_AI = {

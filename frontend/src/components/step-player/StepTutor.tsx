@@ -11,8 +11,18 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { FIRST_TUTOR_STATE, moodFor, nextTutorState, TutorAvatar, type TutorCue } from '../tutor'
+import {
+  FIRST_TUTOR_STATE,
+  moodFor,
+  nextTutorState,
+  TutorAvatar,
+  type Expression,
+  type Gesture,
+  type TutorCue,
+} from '../tutor'
+import { askTutor, type TutorTarget } from './askTutor'
 import type { StepStatus } from './StepFooter'
+import TutorChat, { type ChatEntry, type TutorChatState } from './TutorChat'
 
 // The tutor robot in the footer's left corner. Every card draws its own
 // footer, so the robot lives in one DOM node that the player owns and each
@@ -21,7 +31,22 @@ import type { StepStatus } from './StepFooter'
 interface TutorStage {
   node: HTMLElement
   report: (cue: TutorCue) => void
+  /** The conversation, when the lesson has a tutor to ask. */
+  chat: TutorChatState | null
 }
+
+/** What the robot shows for the chat: thinking, then the reply's own face and gesture. */
+interface ChatMood {
+  expression: Expression
+  gesture?: Gesture
+  /** Counts chat moods, so each one moves the robot again. */
+  beat: number
+  /** The footer turn it belongs to; a later verdict replaces it. */
+  turn: number
+}
+
+// Gesture ids for the chat start here, clear of the footer's turn numbers.
+const CHAT_GESTURE_IDS = 100_000
 
 /** How long the robot moves after a cue. WCAG 2.2.2 allows five seconds. */
 export const MOVE_SECONDS = 5
@@ -34,36 +59,125 @@ function cueFor(status: StepStatus): TutorCue {
   return 'rest'
 }
 
-/** Owns the robot for a whole lesson. Footers inside it show the robot. */
-export function StepTutorProvider({ children }: { children: ReactNode }) {
+/**
+ * Owns the robot for a whole lesson. Footers inside it show the robot. With
+ * `chat`, the learner can also ask it about the card they are on.
+ */
+export function StepTutorProvider({ children, chat: target }: { children: ReactNode; chat?: TutorTarget }) {
   const [node] = useState(() => {
     const element = document.createElement('div')
     element.className = 'sp-tutor'
-    // Decoration here: the verdict beside it already says what happened.
+    // Decoration here: the verdict and the chat's words say what happened.
     element.setAttribute('aria-hidden', 'true')
     return element
   })
   const [state, report] = useReducer(nextTutorState, FIRST_TUTOR_STATE)
-  const stage = useMemo(() => ({ node, report }), [node])
+
+  const [open, setOpen] = useState(false)
+  const [entries, setEntries] = useState<ChatEntry[]>([])
+  const [draft, setDraft] = useState('')
+  const [pending, setPending] = useState(false)
+  // An error belongs to the card it happened on; the next card starts clean.
+  const [failure, setFailure] = useState({ text: '', cardKey: '' })
+  const [remaining, setRemaining] = useState<number | null>(null)
+  const [chatMood, setChatMood] = useState<ChatMood | null>(null)
+  // What arrived while the panel was closed, for a screen reader. Opening the panel clears it.
+  const [unheard, setUnheard] = useState('')
+  const changeOpen = useCallback((next: boolean) => {
+    setOpen(next)
+    setUnheard('')
+  }, [])
+  const counter = useRef(0)
+  // What a reply needs to know when it arrives, which may be cards later.
+  const latest = useRef({ turn: state.turn, draft, open })
+  useEffect(() => {
+    latest.current = { turn: state.turn, draft, open }
+  }, [state.turn, draft, open])
+
+  const pageId = target?.pageId
+  const cardKey = target?.cardKey
+  // Two quick presses of Enter arrive before `pending` has been drawn.
+  const busy = useRef(false)
+  const send = useCallback(() => {
+    const text = draft.trim()
+    if (!text || busy.current || pageId === undefined || cardKey === undefined) return
+    busy.current = true
+    const show = (expression: Expression, gesture?: Gesture): void => {
+      counter.current += 1
+      setChatMood({ expression, gesture, beat: counter.current, turn: latest.current.turn })
+    }
+    const say = (from: ChatEntry['from'], words: string): number => {
+      counter.current += 1
+      const id = counter.current
+      setEntries((list) => [...list, { id, from, text: words }])
+      return id
+    }
+    setDraft('')
+    setFailure({ text: '', cardKey })
+    setPending(true)
+    const asked = say('learner', text)
+    show('thinking', 'think')
+    void askTutor({ pageId, cardKey }, text).then((answer) => {
+      busy.current = false
+      setPending(false)
+      if (!latest.current.open) setUnheard(answer.ok ? `Tutor: ${answer.say}` : answer.error)
+      if (answer.ok) {
+        say('tutor', answer.say)
+        setRemaining(answer.remaining)
+        show(answer.expression, answer.gesture)
+      } else {
+        setFailure({ text: answer.error, cardKey })
+        // Hand the question back to send again, unless the learner has started another.
+        if (!latest.current.draft) {
+          setDraft(text)
+          setEntries((list) => list.filter((entry) => entry.id !== asked))
+        }
+        show('worried')
+      }
+    })
+  }, [draft, pageId, cardKey])
+
+  const error = failure.cardKey === cardKey ? failure.text : ''
+
+  const chat = useMemo<TutorChatState | null>(
+    () =>
+      pageId === undefined
+        ? null
+        : { open, entries, draft, pending, error, remaining, setOpen: changeOpen, setDraft, send },
+    [pageId, open, entries, draft, pending, error, remaining, changeOpen, send],
+  )
+  const stage = useMemo(() => ({ node, report, chat }), [node, chat])
+
+  // The chat's face holds until the footer has something new to say.
+  const fromChat = chatMood && chatMood.turn === state.turn ? chatMood : null
   const mood = moodFor(state.cue)
+  const expression = fromChat ? fromChat.expression : mood.expression
+  const gestureName = fromChat ? fromChat.gesture : mood.gesture
+  const gestureId = fromChat ? CHAT_GESTURE_IDS + fromChat.beat : state.turn
+  const moment = `${state.turn}:${fromChat ? fromChat.beat : 0}`
 
   // The robot moves for a few seconds after each cue, then holds still:
   // motion that starts by itself must not run on beside the exercise.
-  const [stillAfterTurn, setStillAfterTurn] = useState(-1)
+  const [stillAfter, setStillAfter] = useState('')
   useEffect(() => {
-    const timer = window.setTimeout(() => setStillAfterTurn(state.turn), MOVE_SECONDS * 1000)
+    const timer = window.setTimeout(() => setStillAfter(moment), MOVE_SECONDS * 1000)
     return () => window.clearTimeout(timer)
-  }, [state.turn])
+  }, [moment])
 
   return (
     <TutorStageContext.Provider value={stage}>
       {children}
+      {pageId !== undefined ? (
+        <p className="sr-only sp-tutor-heard" aria-live="polite">
+          {unheard}
+        </p>
+      ) : null}
       {createPortal(
         <TutorAvatar
           framing="bust"
-          paused={stillAfterTurn === state.turn}
-          expression={mood.expression}
-          gesture={mood.gesture ? { name: mood.gesture, id: state.turn } : undefined}
+          paused={stillAfter === moment}
+          expression={expression}
+          gesture={gestureName ? { name: gestureName, id: gestureId } : undefined}
         />,
         node,
       )}
@@ -89,5 +203,10 @@ export function StepTutorSlot({ status }: { status: StepStatus }) {
   useEffect(tell, [tell])
 
   if (!stage) return null
-  return <div ref={slot} className="sp-tutor-slot" />
+  return (
+    <div className="sp-tutor-slot">
+      <div ref={slot} className="sp-tutor-stand" />
+      {stage.chat ? <TutorChat chat={stage.chat} /> : null}
+    </div>
+  )
 }

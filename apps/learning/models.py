@@ -750,6 +750,41 @@ class PuzzleHintUse(models.Model):
         return f"{self.user_id} hint {self.level} on page {self.page_id} {self.puzzle_key}".rstrip()
 
 
+class TutorExchange(models.Model):
+    """One question a learner asked the tutor robot, and the reply.
+
+    The rows serve four jobs: the conversation the model is shown next time,
+    the learner's daily message limit, what the replies cost, and a count of
+    tutor help per card for a later scoring rule. `prune_tutor_chats` deletes
+    old rows.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="tutor_exchanges")
+    page = models.ForeignKey("wagtailcore.Page", on_delete=models.CASCADE, related_name="+")
+    # The lesson block's StreamField id, or empty when the learner was not on a block.
+    card_key = models.CharField(max_length=64, blank=True)
+    question = models.TextField()
+    reply = models.TextField()
+    emotion = models.CharField(max_length=24)
+    gesture = models.CharField(max_length=24, blank=True)
+    # The model that answered, as the provider reports it.
+    model = models.CharField(max_length=100, blank=True)
+    cost_usd = models.DecimalField(max_digits=10, decimal_places=6, default=0)
+    # The reply held more code than a hint should; kept for review.
+    flagged = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["user", "created_at"]),
+            models.Index(fields=["user", "page", "created_at"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id} asked the tutor on page {self.page_id} {self.card_key}".rstrip()
+
+
 # Other code imports the models in the two modules below as
 # apps.learning.models.<Name>.
 from .community_models import (  # noqa: E402,F401

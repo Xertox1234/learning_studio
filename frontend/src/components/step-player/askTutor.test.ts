@@ -1,0 +1,51 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { apiRequest } from '../../utils/api'
+import { askTutor } from './askTutor'
+
+vi.mock('../../utils/api', () => ({ apiRequest: vi.fn() }))
+const request = vi.mocked(apiRequest)
+
+const answer = (status: number, body: unknown) =>
+  ({ ok: status < 400, status, json: () => Promise.resolve(body) }) as Response
+const target = { pageId: 7, cardKey: 'q1' }
+
+describe('askTutor', () => {
+  // Braces matter: Vitest runs a function returned from beforeEach as cleanup.
+  beforeEach(() => {
+    request.mockReset()
+  })
+
+  it('posts where the learner is and what they asked', async () => {
+    request.mockResolvedValue(answer(200, { say: 'Hi', emotion: 'happy', gesture: 'nod', remaining: 3 }))
+    expect(await askTutor(target, 'Help')).toEqual({ ok: true, say: 'Hi', expression: 'happy', gesture: 'nod', remaining: 3 })
+    expect(request).toHaveBeenCalledWith('/api/v1/tutor/', {
+      method: 'POST',
+      body: JSON.stringify({ page_id: 7, card_key: 'q1', message: 'Help' }),
+    })
+  })
+
+  it('falls back when the face or gesture is not one the robot has', async () => {
+    request.mockResolvedValue(answer(200, { say: 'Hi', emotion: 'furious', gesture: '' }))
+    expect(await askTutor(target, 'Help')).toEqual({ ok: true, say: 'Hi', expression: 'neutral', gesture: undefined, remaining: null })
+  })
+
+  it("passes on the server's own words for a refusal", async () => {
+    request.mockResolvedValue(answer(429, { error: "You have used all of today's tutor messages." }))
+    expect(await askTutor(target, 'Help')).toEqual({ ok: false, error: "You have used all of today's tutor messages." })
+  })
+
+  it('words a rate limit, a lost login and a broken reply itself', async () => {
+    request.mockResolvedValue(answer(429, null))
+    expect(await askTutor(target, 'x')).toMatchObject({ ok: false, error: expect.stringContaining('Wait a minute') })
+    request.mockResolvedValue(answer(401, { detail: 'no' }))
+    expect(await askTutor(target, 'x')).toMatchObject({ ok: false, error: 'Please log in to ask the tutor.' })
+    request.mockResolvedValue(answer(200, { say: '' }))
+    expect(await askTutor(target, 'x')).toMatchObject({ ok: false })
+  })
+
+  it('survives a request that never reaches the server', async () => {
+    request.mockImplementation(() => Promise.reject(new Error('offline')))
+    const result = await askTutor(target, 'x')
+    expect(result.ok).toBe(false)
+  })
+})

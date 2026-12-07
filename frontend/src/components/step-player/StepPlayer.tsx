@@ -17,7 +17,7 @@ interface Props {
   /** Called once, when the learner reaches the end. */
   onComplete?: () => void
   isDark?: boolean
-  /** The lesson page's id, so hints used on its puzzles can be recorded. */
+  /** The lesson page's id: hints used on its puzzles are recorded, and the tutor can be asked. */
   pageId?: number
   /** Fill the screen: the bars span its width and the card sits in the middle. */
   fullScreen?: boolean
@@ -210,6 +210,10 @@ export default function StepPlayer({
     body = <BrokenStep key={index} error={card.parsed.error} onNext={next} />
   }
 
+  // The card the tutor is asked about: its block id, as the server knows it.
+  const cardBlock = !card ? undefined : card.kind === 'reading' ? card.blocks[0] : card.kind === 'broken' ? undefined : card.block
+  const chat = pageId === undefined ? undefined : { pageId, cardKey: cardBlock?.id ?? '' }
+
   return (
     <div className={playerClass}>
       <header className="sp-header">
@@ -244,8 +248,8 @@ export default function StepPlayer({
           )}
         </p>
       </header>
-      <div className="sp-stage" ref={stage} tabIndex={-1} aria-label="Lesson card">
-        <StepTutorProvider>{body}</StepTutorProvider>
+      <div className="sp-stage" ref={stage} tabIndex={-1} role="group" aria-label="Lesson card">
+        <StepTutorProvider chat={chat}>{body}</StepTutorProvider>
       </div>
     </div>
   )

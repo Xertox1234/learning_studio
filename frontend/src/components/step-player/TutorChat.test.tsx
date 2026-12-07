@@ -1,0 +1,196 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { askTutor, type TutorAnswer } from './askTutor'
+import StepFooter from './StepFooter'
+import { StepTutorProvider } from './StepTutor'
+
+// The real robot needs WebGL; this stand-in records what it was told to show.
+const avatarProps = vi.fn()
+vi.mock('../tutor', async (original) => ({
+  ...(await original<typeof import('../tutor')>()),
+  TutorAvatar: (props: { expression: string; gesture?: { name: string; id: number } }) => {
+    avatarProps(props)
+    return <div data-testid="robot" />
+  },
+}))
+vi.mock('./askTutor', () => ({ askTutor: vi.fn() }))
+const ask = vi.mocked(askTutor)
+
+const reply = (fields: Partial<Extract<TutorAnswer, { ok: true }>> = {}): TutorAnswer => ({
+  ok: true,
+  say: 'Look at the `for` line.',
+  expression: 'wink',
+  gesture: 'point',
+  remaining: 40,
+  ...fields,
+})
+const shown = () => avatarProps.mock.calls.at(-1)?.[0]
+
+const check = vi.fn()
+function lesson(cardKey = 'card-1', footerKey = 'a') {
+  return (
+    <StepTutorProvider chat={{ pageId: 7, cardKey }}>
+      <StepFooter key={footerKey} status="answering" explanation={null} primary={{ label: 'Check', enabled: true, run: check }} />
+    </StepTutorProvider>
+  )
+}
+
+async function openChat() {
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'Ask the tutor' }))
+  return user
+}
+
+describe('the tutor chat above the robot', () => {
+  beforeEach(() => {
+    ask.mockReset()
+    ask.mockResolvedValue(reply())
+    check.mockClear()
+    avatarProps.mockClear()
+  })
+
+  it('has no chat button without a lesson to ask about', () => {
+    render(
+      <StepTutorProvider>
+        <StepFooter status="answering" explanation={null} primary={{ label: 'Check', enabled: true, run: check }} />
+      </StepTutorProvider>,
+    )
+    expect(screen.queryByRole('button', { name: 'Ask the tutor' })).toBeNull()
+  })
+
+  it('opens with the question box focused and closes on Escape, back to the button', async () => {
+    render(lesson())
+    const button = screen.getByRole('button', { name: 'Ask the tutor' })
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    const user = await openChat()
+    expect(screen.getByRole('dialog', { name: 'Tutor chat' })).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByLabelText('Your question'))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(button)
+  })
+
+  it('sends the question for the card and shows the reply, with code marked up', async () => {
+    render(lesson('quiz-9'))
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Why a colon?{Enter}')
+    expect(ask).toHaveBeenCalledWith({ pageId: 7, cardKey: 'quiz-9' }, 'Why a colon?')
+    const log = screen.getByRole('log')
+    await waitFor(() => expect(log.textContent).toContain('Tutor: Look at the for line.'))
+    expect(log.textContent).toContain('You: Why a colon?')
+    expect(log.querySelector('code')?.textContent).toBe('for')
+    expect((screen.getByLabelText('Your question') as HTMLInputElement).value).toBe('')
+  })
+
+  it('shows the robot thinking, then the face and gesture of the reply', async () => {
+    let finish: (answer: TutorAnswer) => void = () => {}
+    ask.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    render(lesson())
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
+    expect(screen.getByText('Thinking…')).toBeTruthy()
+    expect(shown().expression).toBe('thinking')
+    expect((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled).toBe(true)
+    const thinkingId = shown().gesture.id
+    finish(reply())
+    await waitFor(() => expect(shown().expression).toBe('wink'))
+    expect(shown().gesture.name).toBe('point')
+    expect(shown().gesture.id).not.toBe(thinkingId)
+    expect(screen.queryByText('Thinking…')).toBeNull()
+  })
+
+  it('shows a failure and hands the question back', async () => {
+    ask.mockResolvedValue({ ok: false, error: 'The tutor is resting.' })
+    render(lesson())
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
+    expect((await screen.findByRole('alert')).textContent).toBe('The tutor is resting.')
+    expect((screen.getByLabelText('Your question') as HTMLInputElement).value).toBe('Help')
+    // Sending again must not show the question twice.
+    expect(screen.getByRole('log').textContent).not.toContain('Help')
+  })
+
+  it('does not send an empty question', async () => {
+    render(lesson())
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), '   {Enter}')
+    expect(ask).not.toHaveBeenCalled()
+  })
+
+  it('sends on Mod+Enter without running Check', async () => {
+    render(lesson())
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Help')
+    await user.keyboard('{Control>}{Enter}{/Control}')
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect(check).not.toHaveBeenCalled()
+  })
+
+  it('keeps the conversation open when the next card draws a new footer', async () => {
+    const { rerender } = render(lesson('card-1', 'a'))
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
+    await screen.findByText(/Look at the/)
+    rerender(lesson('card-2', 'b'))
+    expect(screen.getByRole('log').textContent).toContain('You: Help')
+    await user.type(screen.getByLabelText('Your question'), 'More{Enter}')
+    expect(ask).toHaveBeenLastCalledWith({ pageId: 7, cardKey: 'card-2' }, 'More')
+  })
+
+  it('closes on Escape from the card too, and leaves focus where it was', async () => {
+    render(lesson())
+    const user = await openChat()
+    const check = screen.getByRole('button', { name: /Check/ })
+    check.focus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(check)
+  })
+
+  it('keeps focus in the question box after Send is pressed', async () => {
+    render(lesson())
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Help')
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('Your question'))
+  })
+
+  it('speaks a reply that arrives after the panel was closed', async () => {
+    let finish: (answer: TutorAnswer) => void = () => {}
+    ask.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    render(lesson())
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
+    await user.keyboard('{Escape}')
+    finish(reply({ say: 'Try the loop.' }))
+    await waitFor(() => expect(document.querySelector('.sp-tutor-heard')?.textContent).toBe('Tutor: Try the loop.'))
+  })
+
+  it('does not repeat a reply that was read in the open panel', async () => {
+    render(lesson())
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
+    await screen.findByText(/Look at the/)
+    await user.keyboard('{Escape}')
+    expect(document.querySelector('.sp-tutor-heard')?.textContent).toBe('')
+  })
+
+  it('drops an error when the learner moves to another card', async () => {
+    ask.mockResolvedValue({ ok: false, error: 'The tutor is resting.' })
+    const { rerender } = render(lesson('card-1', 'a'))
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
+    await screen.findByRole('alert')
+    rerender(lesson('card-2', 'b'))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('says when few messages are left', async () => {
+    ask.mockResolvedValue(reply({ remaining: 1 }))
+    render(lesson())
+    const user = await openChat()
+    await user.type(screen.getByLabelText('Your question'), 'Help{Enter}')
+    expect(await screen.findByText('1 tutor message left today')).toBeTruthy()
+  })
+})

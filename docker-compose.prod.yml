@@ -33,6 +33,8 @@ x-django: &django
     CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
     CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
     OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    # The tutor robot's chat. Without it the chat answers 503.
+    OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
     # Learners' code runs in separate containers, so the app has to ask
     # Docker to start them. It asks through docker-proxy, not the Docker
     # socket itself; see that service.
