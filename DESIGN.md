@@ -1,5 +1,5 @@
 ---
-name: Python Learning Studio
+name: Learning Studio
 description: Lit instruments — learn Python by writing it, on a lit bench of code panels, chips and circuit traces
 colors:
   midnight-canvas: "#071530"
@@ -202,7 +202,7 @@ components:
     textColor: "{colors.midnight-text}"
 ---
 
-# Design System: Python Learning Studio
+# Design System: Learning Studio
 
 The single design record for the frontend. crafting-ui, Impeccable and cook all read and update this file; do not start a second one. The frontmatter above holds the tokens and is normative; the prose says where and why they apply. Token names are `<theme>-<role>`: `midnight-*` is Blue, `frost-*` is Light, `graphite-*` is Dark. The component tokens use Blue, the lead theme.
 
