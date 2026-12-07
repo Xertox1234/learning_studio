@@ -426,8 +426,8 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--lp-on-btn);
-  border: 1px solid var(--lp-code-edge);
-  background: var(--lp-tile-wash);
+  border: 1px solid var(--lp-glass-edge-hi);
+  background: var(--lp-btn-quiet);
 }
 
 /* Three-letter marks are set smaller, so every mark fills about the same share of its tile. */
