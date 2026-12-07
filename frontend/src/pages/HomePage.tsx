@@ -291,7 +291,7 @@ export default function HomePage() {
                   Browse courses
                 </Link>
               </div>
-              {!user && <p className="lp-terms">Registration is required for course work. <span className="lp-nowrap">Three-day free trial.</span></p>}
+              {!user && <p className="lp-terms">Your first three days are free. <span className="lp-nowrap">All you need is an account.</span></p>}
             </div>
             <div className="lp-hero__art lp-pool" data-shot="hero-art">
               <Optional>
@@ -661,7 +661,7 @@ export default function HomePage() {
               Browse courses
             </Link>
           </div>
-          {!user && <p className="lp-terms">Registration is required for course work. <span className="lp-nowrap">Three-day free trial.</span></p>}
+          {!user && <p className="lp-terms">Your first three days are free. <span className="lp-nowrap">All you need is an account.</span></p>}
         </div>
       </section>
     </div>
