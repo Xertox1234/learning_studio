@@ -860,6 +860,13 @@
   margin-top: 22px;
 }
 
+/* A little larger than the chat's code strip, so the tall pane is full down to its link. */
+.lp-pane__sample .lp-chat__code {
+  padding: 18px 20px;
+  font-size: 14.5px;
+  line-height: 1.75;
+}
+
 .lp-pieces {
   display: flex;
   gap: 8px;
