@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Bookmark, BookOpen, Lightbulb, MessageCircle, Play, Puzzle, Sparkles } from 'lucide-react'
+import { ArrowRight, Bookmark, BookOpen, Flame, Lightbulb, MessageCircle, Play, Puzzle, Sparkles } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { TutorAvatar } from '../components/tutor'
 import { api } from '../utils/api'
+import trophyCup from '../assets/landing/trophy-cup.webp'
+import trophyMedal from '../assets/landing/trophy-medal.webp'
 import './home/landing.css'
 
 // The real lesson editor (CodeMirror and the robot come with it), loaded after the page.
@@ -117,6 +119,21 @@ const STEPS = [
   },
 ]
 
+// A sample learner, to show what the adaptive system keeps track of. Not real figures.
+const SKILLS = [
+  { name: 'Variables', level: 92 },
+  { name: 'Loops', level: 74 },
+  { name: 'Conditions', level: 63 },
+  { name: 'Functions', level: 48 },
+  { name: 'Lists', level: 31 },
+]
+
+const UP_NEXT = [
+  { tag: 'Next up', title: 'Loops: counting with range', note: 'New, and within reach' },
+  { tag: 'Review', title: 'Functions: return values', note: 'Starting to fade' },
+  { tag: 'Later', title: 'Lists: slicing', note: 'After two more loop cards' },
+]
+
 const TUTOR_POINTS = [
   {
     icon: MessageCircle,
@@ -185,7 +202,7 @@ export default function HomePage() {
                 </Link>
               </div>
             </div>
-            <div className="lp-hero__art" data-shot="hero-art">
+            <div className="lp-hero__art lp-pool" data-shot="hero-art">
               <Suspense fallback={null}>
                 <HeroTutor activity={activity} />
               </Suspense>
@@ -236,7 +253,7 @@ export default function HomePage() {
       </section>
 
       <section className="lp-section lp-steps" aria-labelledby="lp-steps-title">
-        <div className="lp-wrap lp-steps__grid">
+        <div className="lp-wrap lp-steps__grid lp-lit">
           <div className="lp-head">
             <h2 id="lp-steps-title">Every lesson works the same way.</h2>
             <p>
@@ -250,7 +267,7 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-          <div className="lp-steps__stage lp-lit" data-shot="steps">
+          <div className="lp-steps__stage" data-shot="steps">
             <ol className="lp-rows">
               {STEPS.map(({ icon: Icon, title, text }) => (
                 <li className="lp-row lp-glass" key={title}>
@@ -265,6 +282,77 @@ export default function HomePage() {
               ))}
             </ol>
           </div>
+        </div>
+      </section>
+
+      <section className="lp-section lp-adapt" aria-labelledby="lp-adapt-title">
+        <div className="lp-wrap">
+          <div className="lp-head">
+            <h2 id="lp-adapt-title">It learns how you learn.</h2>
+            <p>
+              Learning Studio is an AI-powered adaptive learning platform. Deep knowledge tracing follows what you know
+              after every answer, and gamified microlearning keeps each step short and worth coming back for.
+            </p>
+          </div>
+          <div className="lp-adapt__grid lp-lit" data-shot="adapt">
+            <article className="lp-pane lp-glass">
+              <h3>Deep knowledge tracing</h3>
+              <p>Every answer updates a model of what you know, skill by skill.</p>
+              <ul className="lp-meters" aria-label="Example: mastery by skill">
+                {SKILLS.map((skill) => (
+                  <li key={skill.name}>
+                    <span>{skill.name}</span>
+                    <span className="lp-meter" aria-hidden="true">
+                      <span style={{ width: `${skill.level}%` }} />
+                    </span>
+                    <span className="lp-meter__value">{skill.level}%</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+            <article className="lp-pane lp-glass">
+              <h3>The right card next</h3>
+              <p>It picks what you are ready for: not too easy, not out of reach.</p>
+              <ul className="lp-queue" aria-label="Example: what comes next">
+                {UP_NEXT.map((card) => (
+                  <li key={card.title}>
+                    <span className="lp-queue__tag">{card.tag}</span>
+                    <strong>{card.title}</strong>
+                    <span>{card.note}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+            <article className="lp-pane lp-glass">
+              <h3>Small wins that add up</h3>
+              <p>Points for every card, a streak for showing up, trophies for finishing.</p>
+              <div className="lp-wins" aria-label="Example: points, streak and trophies">
+                <div className="lp-wins__stats">
+                  <div>
+                    <strong>120</strong>
+                    <span>points this week</span>
+                  </div>
+                  <div>
+                    <strong>
+                      <Flame aria-hidden="true" />7
+                    </strong>
+                    <span>day streak</span>
+                  </div>
+                </div>
+                <ul className="lp-trophies">
+                  <li>
+                    <img src={trophyCup} alt="" width="112" height="112" loading="lazy" />
+                    <span>First course finished</span>
+                  </li>
+                  <li>
+                    <img src={trophyMedal} alt="" width="112" height="112" loading="lazy" />
+                    <span>Seven days in a row</span>
+                  </li>
+                </ul>
+              </div>
+            </article>
+          </div>
+          <p className="lp-adapt__note">Sample progress, shown as an example.</p>
         </div>
       </section>
 
