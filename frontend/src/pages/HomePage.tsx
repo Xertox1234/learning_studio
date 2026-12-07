@@ -61,7 +61,7 @@ const LANGUAGES: Language[] = [
     mark: 'JS',
     name: 'JavaScript',
     text: 'The language every web page runs. Make things respond to clicks, keys and data.',
-    code: 'button.addEventListener("click", () => {\n  save(form)\n})',
+    code: 'button.onclick = () => {\n  save(form)\n}',
   },
   {
     mark: 'TS',
@@ -206,7 +206,7 @@ export default function HomePage() {
               tools, so what you learn about learning carries over.
             </p>
           </div>
-          <div className="lp-cards">
+          <div className="lp-cards lp-lit">
             {LANGUAGES.map((l) => (
               <article className="lp-card lp-glass" key={l.name}>
                 <div className="lp-card__top">
@@ -227,7 +227,9 @@ export default function HomePage() {
                 <h3>AI-assisted coding</h3>
               </div>
               <p>Work with an AI the way professionals do: ask well, read what it writes, test it and fix it.</p>
-              <code className="lp-card__code">{tint('# Ask for a draft.\n# Read every line.\n# Then prove it works.')}</code>
+              <code className="lp-card__code">
+                {tint('# Ask for a draft.\n# Read every line.\n# Then prove it works.')}
+              </code>
             </article>
           </div>
         </div>
@@ -248,7 +250,7 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-          <div className="lp-steps__stage" data-shot="steps">
+          <div className="lp-steps__stage lp-lit" data-shot="steps">
             <ol className="lp-rows">
               {STEPS.map(({ icon: Icon, title, text }) => (
                 <li className="lp-row lp-glass" key={title}>
@@ -275,7 +277,7 @@ export default function HomePage() {
               you are.
             </p>
           </div>
-          <div className="lp-tutor__stage" data-shot="tutor">
+          <div className="lp-tutor__stage lp-lit" data-shot="tutor">
             <div className="lp-tutor__robot">
               <TutorAvatar expression="happy" label="The tutor robot" />
             </div>
@@ -322,22 +324,24 @@ export default function HomePage() {
                 <ArrowRight aria-hidden="true" />
               </Link>
             </div>
-            <ul className="lp-posts">
-              {posts.map((post) => (
-                <li className="lp-post lp-glass" key={post.id}>
-                  <h3>
-                    <Link to={`/blog/${post.slug}`}>{post.title}</Link>
-                  </h3>
-                  <p>{post.intro}</p>
-                  <div className="lp-post__meta">
-                    {[formatDate(post.date), post.reading_time ? `${post.reading_time} min read` : '']
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </div>
-                  <ArrowRight aria-hidden="true" />
-                </li>
-              ))}
-            </ul>
+            <div className="lp-posts-wrap lp-lit">
+              <ul className="lp-posts lp-glass">
+                {posts.map((post) => (
+                  <li className="lp-post" key={post.id}>
+                    <h3>
+                      <Link to={`/blog/${post.slug}`}>{post.title}</Link>
+                    </h3>
+                    <p>{post.intro}</p>
+                    <div className="lp-post__meta">
+                      {[formatDate(post.date), post.reading_time ? `${post.reading_time} min read` : '']
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </div>
+                    <ArrowRight aria-hidden="true" />
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
       )}

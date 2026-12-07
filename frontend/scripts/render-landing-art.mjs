@@ -97,7 +97,7 @@ function cloth(x, y, aspect) {
   const ll = Math.hypot(...L)
   const diff = Math.max(0, (nx * L[0] + ny * L[1] + nz * L[2]) / ll)
   // A soft falloff and a little fill, so the far side of a fold shades off instead of cutting to black.
-  const lit = Math.pow(diff, 3.4) * 1.5 + 0.018
+  const lit = Math.pow(diff, 4.0) * 1.45 + 0.007 + Math.pow(diff, 26) * 1.1
 
   // Focus: sharp along the main ridge, soft away from it.
   const focus = clamp(1 - Math.abs(h - 0.2) * 3.2 - Math.abs(x - 0.42) * 0.7)
@@ -106,7 +106,7 @@ function cloth(x, y, aspect) {
   // The weave: warp and weft threads cross in a checkerboard, each cell showing
   // the thread that lies on top. The pitch shrinks toward the top (further
   // away) and the pattern slides with the height so it follows the folds.
-  const scale = mix(168, 128, smooth(0, 1, y))
+  const scale = mix(236, 176, smooth(0, 1, y))
   const s = (x * aspect + h * 0.08) * scale + y * scale * 0.22
   const t = (y + h * 0.07) * scale * 0.95 - x * aspect * scale * 0.12
   const ci = Math.floor(s)
@@ -114,10 +114,10 @@ function cloth(x, y, aspect) {
   const fs = s - ci - 0.5
   const ft = t - ri - 0.5
   const warp = (ci + ri) & 1
-  const knot = clamp(1 - (warp ? (fs * fs) / 0.075 + (ft * ft) / 0.26 : (fs * fs) / 0.26 + (ft * ft) / 0.075))
+  const knot = Math.exp(-2.2 * (warp ? (fs * fs) / 0.075 + (ft * ft) / 0.26 : (fs * fs) / 0.26 + (ft * ft) / 0.075))
   // No two threads catch the light alike.
   const thread = Math.pow(knot, 1.2) * (warp ? 1 : 0.72) * (0.78 + 0.44 * hash(ci, ri))
-  const weave = mix(0.27, 0.08 + 1.0 * thread, sharp) // blurred cloth is its average tone
+  const weave = mix(0.3, 0.06 + 1.15 * thread, sharp) // blurred cloth is its average tone
   const glint = sharp * Math.pow(knot, 7) * Math.pow(diff, 7) * 2.6
 
   const base = [0.004, 0.03, 0.2]

@@ -75,10 +75,36 @@
   position: relative;
   border-radius: 24px;
   border: 1px solid var(--lp-glass-edge);
-  -webkit-backdrop-filter: blur(32px) saturate(115%);
-  backdrop-filter: blur(32px) saturate(115%);
+  -webkit-backdrop-filter: blur(28px) saturate(125%);
+  backdrop-filter: blur(28px) saturate(125%);
   background: var(--lp-glass-tint);
   box-shadow: 0 24px 48px -28px var(--lp-glass-shadow);
+}
+
+/* One shaped pool of light behind a section's panes: the glass shows it,
+   brighter where the pool is and darker where it is not. */
+.lp-lit {
+  position: relative;
+}
+
+.lp-lit::before {
+  content: '';
+  position: absolute;
+  inset: -150px -140px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(26% 34% at var(--lp-pool-x, 60%) var(--lp-pool-y, 50%), var(--lp-pool-cyan) 0%, transparent 100%),
+    radial-gradient(52% 62% at var(--lp-pool-x, 60%) var(--lp-pool-y, 50%), var(--lp-pool-blue) 0%, transparent 100%);
+  /* The pool never reaches its own box edge. */
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0%, var(--lp-mask) 22%, var(--lp-mask) 78%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, var(--lp-mask) 24%, var(--lp-mask) 76%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, var(--lp-mask) 22%, var(--lp-mask) 78%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, var(--lp-mask) 24%, var(--lp-mask) 76%, transparent 100%);
+  mask-composite: intersect;
 }
 
 /* ---------- Buttons ---------- */
@@ -128,8 +154,8 @@
 .lp-btn--quiet {
   color: var(--t-text-strong);
   border: 1px solid var(--lp-glass-rim);
-  -webkit-backdrop-filter: blur(18px) saturate(115%);
-  backdrop-filter: blur(18px) saturate(115%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  backdrop-filter: blur(18px) saturate(125%);
   background: var(--lp-glass-tint);
 }
 
@@ -166,8 +192,8 @@
   mix-blend-mode: screen;
   opacity: 1;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 22%, var(--lp-mask) 60%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 22%, var(--lp-mask) 60%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 38%, var(--lp-mask) 56%, transparent 86%);
+  mask-image: linear-gradient(180deg, transparent 0%, var(--lp-mask) 38%, var(--lp-mask) 56%, transparent 86%);
 }
 
 /* One large pane of clear glass holds the headline and the lesson; the cloth
@@ -220,13 +246,16 @@
   left: -108px;
   bottom: -34px;
   width: 200px;
-  transform: rotate(-10deg);
-  transform-origin: 70% 100%;
+  /* Only what is left of the pane or below it shows: the pane is see-through,
+     and the robot must read as behind it. */
+  clip-path: polygon(-60px -60px, 116px -60px, 116px calc(100% - 42px), 160% calc(100% - 42px), 160% 130%, -60px 130%);
 }
 
 .lp-peek .tutor-avatar {
   max-width: none;
   background: none;
+  transform: rotate(-10deg);
+  transform-origin: 70% 100%;
 }
 
 .lp-demo {
@@ -315,7 +344,7 @@
 
 .lp-section {
   position: relative;
-  padding: 84px 0;
+  padding: 68px 0;
 }
 
 .lp-head {
@@ -331,9 +360,10 @@
 
 .lp-head p {
   margin-top: 18px;
+  max-width: 34em;
   font-size: 19px;
   line-height: 1.5;
-  color: var(--t-text);
+  color: var(--t-text-strong);
 }
 
 /* Icon tile. */
@@ -365,7 +395,9 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
-  margin-top: 56px;
+  margin-top: 48px;
+  --lp-pool-x: 52%;
+  --lp-pool-y: 56%;
 }
 
 .lp-card {
@@ -440,6 +472,8 @@
 
 .lp-steps__stage {
   position: relative;
+  --lp-pool-x: 70%;
+  --lp-pool-y: 30%;
 }
 
 .lp-rows {
@@ -456,8 +490,8 @@
   content: "";
   position: absolute;
   left: 11px;
-  top: 44px;
-  bottom: 44px;
+  top: 40px;
+  bottom: 40px;
   width: 1px;
   background: var(--lp-glass-edge);
 }
@@ -474,13 +508,13 @@
 .lp-row::after {
   content: "";
   position: absolute;
-  left: -38px;
+  left: -36px;
   top: 50%;
-  width: 9px;
-  height: 9px;
-  margin-top: -5px;
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
   border-radius: 50%;
-  background: var(--lp-neon);
+  background: var(--lp-glass-rim);
 }
 
 .lp-row h3 {
@@ -504,12 +538,14 @@
   grid-template-columns: 270px minmax(0, 1.1fr) minmax(0, 0.9fr);
   align-items: center;
   margin-top: 48px;
+  --lp-pool-x: 34%;
+  --lp-pool-y: 46%;
 }
 
 .lp-tutor__robot {
   position: relative;
   z-index: 1;
-  margin-right: -30px;
+  margin-right: -46px;
   align-self: end;
   filter: drop-shadow(10px 0 26px var(--lp-glow-blue-soft))
     drop-shadow(0 18px 18px var(--lp-press-dark));
@@ -542,7 +578,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 28px 28px 28px 52px;
+  padding: 28px 28px 28px 64px;
   border-radius: 28px;
 }
 
@@ -573,8 +609,8 @@
 
 .lp-msg--you {
   align-self: flex-end;
-  color: var(--lp-bg-1);
-  background: var(--lp-btn-light);
+  color: var(--lp-on-btn);
+  background: var(--lp-bubble);
 }
 
 .lp-msg--bot {
@@ -608,7 +644,7 @@
   width: 24px;
   height: 24px;
   margin-top: 2px;
-  color: var(--lp-neon);
+  color: var(--t-head);
   stroke-width: 2.25;
 }
 
@@ -627,7 +663,7 @@
   margin-top: 6px;
   font-size: 16px;
   line-height: 1.5;
-  color: var(--t-text);
+  color: var(--t-text-strong);
 }
 
 /* Blog: plain rows, not cards. */
@@ -663,28 +699,28 @@
 }
 
 .lp-posts {
-  display: grid;
-  gap: 12px;
   margin: 28px 0 0;
-  padding: 0;
+  padding: 6px 28px;
   list-style: none;
+  border-radius: 24px;
+}
+
+.lp-posts-wrap {
+  --lp-pool-x: 78%;
+  --lp-pool-y: 50%;
 }
 
 .lp-post {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) 220px 20px;
+  position: relative;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr) 210px 20px;
   gap: 36px;
   align-items: center;
-  padding: 24px 28px;
-  border-radius: 18px;
-  transition:
-    border-color 0.18s ease,
-    transform 0.18s ease;
+  padding: 24px 0;
 }
 
-.lp-post:hover {
-  border-color: var(--lp-glass-edge-hi);
-  transform: translateY(-1px);
+.lp-post + .lp-post {
+  border-top: 1px solid var(--lp-glass-edge);
 }
 
 .lp-post h3 {
@@ -698,7 +734,6 @@
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 18px;
 }
 
 .lp-post p {
@@ -795,14 +830,14 @@
 .lp-cta h2 {
   max-width: 14em;
   font-size: clamp(36px, 4.6vw, 64px);
-  line-height: 1.04;
-  letter-spacing: -0.04em;
+  line-height: 1.08;
+  letter-spacing: -0.032em;
   font-weight: 500;
 }
 
 .lp-cta p {
   max-width: 32em;
-  margin-top: 20px;
+  margin-top: 28px;
   font-size: 19px;
   line-height: 1.5;
   color: var(--t-text-strong);
@@ -845,9 +880,13 @@
     grid-column: 1;
   }
 
+  .lp-post__meta {
+    text-align: left;
+  }
+
   .lp-post > svg {
     grid-column: 2;
-    grid-row: 1 / span 3;
+    grid-row: 1;
   }
 }
 
@@ -892,19 +931,33 @@
   }
 
   .lp-hero__grid {
-    gap: 96px;
+    gap: 84px;
   }
 
   /* No room beside the pane on a phone: the robot peeks over its top-left corner. */
   .lp-peek {
     left: 4px;
     bottom: auto;
-    top: -84px;
-    width: 112px;
+    top: -62px;
+    width: 116px;
+    /* The pane is see-through: only the head, above the pane's edge, shows. */
+    clip-path: inset(-30px -30px calc(100% - 63px) -30px);
+  }
+
+  .lp-peek .tutor-avatar {
     transform: rotate(-6deg);
-    /* The pane is see-through: hide the half of the robot that is behind it. */
-    -webkit-mask-image: linear-gradient(180deg, var(--lp-mask) 0%, var(--lp-mask) 49%, transparent 51%);
-    mask-image: linear-gradient(180deg, var(--lp-mask) 0%, var(--lp-mask) 49%, transparent 51%);
+  }
+
+  .lp-msg {
+    max-width: 100%;
+  }
+
+  .lp-posts {
+    padding: 2px 18px;
+  }
+
+  .lp-post {
+    padding: 18px 0;
   }
 
   /* Smaller code, so the longest line fits a phone. */
@@ -935,7 +988,7 @@
   }
 
   .lp-section {
-    padding: 56px 0;
+    padding: 52px 0;
   }
 
   .lp-head h2 {
@@ -1033,10 +1086,6 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
-  }
-
-  .lp-post {
-    padding: 18px;
   }
 
   .lp-cta {
