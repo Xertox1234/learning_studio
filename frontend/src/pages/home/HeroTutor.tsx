@@ -62,7 +62,7 @@ export default function HeroTutor({ activity }: Props) {
 
   return (
     <div className="lp-peek">
-      <TutorAvatar expression={expression} paused={expression === 'neutral'} label="The tutor robot" />
+      <TutorAvatar expression={expression} paused={expression === 'neutral'} followPointer label="The tutor robot" />
     </div>
   )
 }

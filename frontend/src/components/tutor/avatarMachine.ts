@@ -45,3 +45,26 @@ export function chooseMode(env: { reducedMotion: boolean; webgl: boolean }): Ava
 
 /** How much of the robot the picture shows: all of it, or head and chest for small spots. */
 export type Framing = 'full' | 'bust'
+
+/** The head sits this far down the robot's box, as a fraction of its height. */
+const HEAD_AT = 0.26
+/** A pointer this many robot-heights away turns the eyes all the way. */
+const FULL_TURN = 1.2
+
+/**
+ * Which way the eyes turn (-1 to 1 each, right and down positive) to look
+ * from the robot drawn in `box` toward a point in the window.
+ */
+export function gazeToward(
+  box: { left: number; top: number; width: number; height: number },
+  pointX: number,
+  pointY: number,
+): [number, number] {
+  if (box.height <= 0) return [0, 0]
+  const reach = box.height * FULL_TURN
+  const clamp = (value: number): number => Math.min(1, Math.max(-1, value))
+  return [
+    clamp((pointX - (box.left + box.width / 2)) / reach),
+    clamp((pointY - (box.top + box.height * HEAD_AT)) / reach),
+  ]
+}

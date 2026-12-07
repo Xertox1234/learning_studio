@@ -10,6 +10,7 @@ const scene: AvatarScene = {
   playGesture: vi.fn(),
   setSpeaking: vi.fn(),
   setPaused: vi.fn(),
+  setGaze: vi.fn(),
   dispose: vi.fn(),
 }
 let finishLoading: (value: AvatarScene) => void
@@ -64,6 +65,23 @@ describe('TutorAvatarCanvas', () => {
     await act(async () => finishLoading(scene))
     expect(scene.dispose).toHaveBeenCalledOnce()
     expect(base.onReady).not.toHaveBeenCalled()
+  })
+
+  it('turns the eyes toward the pointer only when asked to follow it', async () => {
+    const { rerender } = render(<TutorAvatarCanvas {...base} />)
+    await act(async () => finishLoading(scene))
+    window.dispatchEvent(new MouseEvent('pointermove', { clientX: 40, clientY: 40 }))
+    expect(scene.setGaze).not.toHaveBeenCalled()
+
+    rerender(<TutorAvatarCanvas {...base} followPointer />)
+    window.dispatchEvent(new MouseEvent('pointermove', { clientX: 40, clientY: 40 }))
+    expect(scene.setGaze).toHaveBeenCalledOnce()
+
+    // Told to stop: it looks straight ahead again and ignores the pointer.
+    rerender(<TutorAvatarCanvas {...base} />)
+    expect(scene.setGaze).toHaveBeenLastCalledWith(0, 0)
+    window.dispatchEvent(new MouseEvent('pointermove', { clientX: 90, clientY: 90 }))
+    expect(scene.setGaze).toHaveBeenCalledTimes(2)
   })
 
   it('reports a model that fails to load', async () => {

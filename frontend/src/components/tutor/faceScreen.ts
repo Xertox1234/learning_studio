@@ -23,6 +23,12 @@ export interface ScreenLayout {
 
 export const SWAP_SECONDS = 0.16
 export const BLINK_SECONDS = 0.14
+/** How far the eyes can move toward where they look, in eye half-heights. */
+export const GAZE_REACH = { x: 0.5, y: 0.34 }
+/** Seconds for the eyes to cover about two thirds of the way to a new point. */
+const GAZE_SECONDS = 0.09
+/** Closer than this to the target counts as there. */
+const GAZE_REST = 0.004
 /** Icons fill more of the screen than a pair of eyes does. */
 const ICON_SCALE = 1.25
 
@@ -42,6 +48,14 @@ export function blinkDelay(random: number): number {
 
 export interface FaceScreen {
   setExpression(expression: Expression): void
+  /**
+   * Turns the eyes toward a point. `x` and `y` run from -1 to 1: right and
+   * down on the screen are positive, and 0, 0 looks straight ahead. Icons
+   * and the sideways glance do not move.
+   */
+  setGaze(x: number, y: number): void
+  /** True while the eyes are still on their way to where they were told to look. */
+  readonly gazing: boolean
   /** The face on show now; it lags `setExpression` by half a swap. */
   readonly showing: Expression
   /**
@@ -66,6 +80,11 @@ export function createFaceScreen(
   let nextBlink = blinkDelay(random())
   let time = 0
   let dirty = true
+  const gaze = { x: 0, y: 0 }
+  const gazeTarget = { x: 0, y: 0 }
+  const clampUnit = (value: number): number => (Number.isFinite(value) ? Math.min(1, Math.max(-1, value)) : 0)
+  const gazeIsMoving = (): boolean =>
+    Math.abs(gazeTarget.x - gaze.x) > GAZE_REST || Math.abs(gazeTarget.y - gaze.y) > GAZE_REST
 
   const unit = layout.eyeRadiusV * height
   const rowY = (1 - layout.eyeV) * height
@@ -88,10 +107,13 @@ export function createFaceScreen(
     ctx.translate(width / 2, rowY)
     ctx.scale(1, Math.max(open, 0.04))
     if (face.kind === 'eyes') {
+      // The glance already looks to one side; it keeps its own direction.
+      const follow = showing === 'glance' ? 0 : 1
       for (const side of [-1, 1] as const) {
         ctx.save()
         ctx.translate(side * eyeOffset, 0)
         ctx.scale(unit, unit)
+        ctx.translate(gaze.x * GAZE_REACH.x * follow, gaze.y * GAZE_REACH.y * follow)
         face.eye(ctx, side, time)
         ctx.restore()
       }
@@ -116,6 +138,13 @@ export function createFaceScreen(
       if (expression === wanted) return
       wanted = expression
       if (swapAt < 0) swapAt = time
+    },
+    setGaze(x, y) {
+      gazeTarget.x = clampUnit(x)
+      gazeTarget.y = clampUnit(y)
+    },
+    get gazing() {
+      return gazeIsMoving()
     },
     get showing() {
       return showing
@@ -146,6 +175,18 @@ export function createFaceScreen(
           }
           dirty = true
         }
+      }
+
+      if (gazeIsMoving()) {
+        // Ease toward the target, and land on it once close.
+        const step = 1 - Math.exp(-Math.max(0, deltaSeconds) / GAZE_SECONDS)
+        gaze.x += (gazeTarget.x - gaze.x) * step
+        gaze.y += (gazeTarget.y - gaze.y) * step
+        if (!gazeIsMoving()) {
+          gaze.x = gazeTarget.x
+          gaze.y = gazeTarget.y
+        }
+        dirty = true
       }
 
       if (faceOf(showing).animated) dirty = true

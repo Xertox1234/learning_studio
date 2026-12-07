@@ -26,6 +26,8 @@ interface Props {
   framing?: Framing
   /** Holds the live robot still, as it stands. */
   paused?: boolean
+  /** The live robot's eyes follow the mouse or finger around the page. */
+  followPointer?: boolean
   className?: string
 }
 
@@ -41,6 +43,7 @@ export default function TutorAvatar({
   label = 'Tutor robot',
   framing = 'full',
   paused = false,
+  followPointer = false,
   className,
 }: Props) {
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion)
@@ -106,6 +109,7 @@ export default function TutorAvatar({
               gesture={gesture}
               speaking={speaking}
               paused={paused || !onScreen || !tabVisible}
+              followPointer={followPointer && onScreen && tabVisible}
               framing={framing}
               onReady={() => setReady(true)}
               onError={() => {

@@ -391,7 +391,7 @@ export default function HomePage() {
           </div>
           <div className="lp-tutor__stage lp-lit" data-shot="tutor">
             <div className="lp-tutor__robot">
-              <TutorAvatar expression="happy" label="The tutor robot" />
+              <TutorAvatar expression="happy" followPointer label="The tutor robot" />
             </div>
             <div className="lp-chat lp-glass">
               <div className="lp-chat__head">
