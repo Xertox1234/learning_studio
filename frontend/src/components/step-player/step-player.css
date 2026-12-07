@@ -170,11 +170,29 @@
 .sp-stage {
   outline: none;
 }
+/* As on the boards, the lesson fills the viewport so the band rests at its
+   bottom even on a short card (board .lesson: min-height 100dvh). The card
+   keeps its 780px column with computed side margins, not auto ones, so it
+   still stretches in the flex column. */
+.sp-player:has(> .sp-stage) {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.sp-player > .sp-stage {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.sp-stage > .sp-footer {
+  margin-top: auto;
+}
 .sp-card {
   box-sizing: content-box;
   max-width: 780px;
   min-height: 40vh;
-  margin: 0 auto;
+  margin: 0 max(0px, calc((100% - 828px) / 2));
   padding: 28px 24px 32px;
   display: flex;
   flex-direction: column;
@@ -674,8 +692,14 @@
   .sp-actions button {
     font-size: 15px;
   }
+  /* Undo and Hint keep their width; Check takes what is left, so three pills fit. */
+  .sp-actions > button:not(.sp-primary) {
+    flex: none;
+    white-space: nowrap;
+  }
   .sp-actions .sp-primary {
     flex: 1 1 auto;
+    min-width: 0;
   }
   .sp-kbd {
     display: none;

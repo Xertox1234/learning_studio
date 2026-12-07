@@ -494,6 +494,7 @@
 .pz-tried {
   margin-left: 8px;
   font: 500 12px/1 var(--font-sans);
+  white-space: nowrap;
   color: var(--t-muted);
 }
 /* Number key badge. */
@@ -683,6 +684,12 @@
     /* A long piece wraps inside its chip rather than being cut off. */
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    /* The "tried" tag drops under the piece rather than splitting it. */
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+  .pz-tried {
+    margin-left: 0;
   }
   .pz-key,
   .pz-keys {
