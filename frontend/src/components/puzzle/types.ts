@@ -37,6 +37,8 @@ export interface PuzzleSpec {
   expected: Record<string, Expected>
   /** Plain text; may contain `code` spans. */
   explanation: string
+  /** What the finished code prints, as the author wrote it. Plain text; absent when none was given. */
+  expectedOutput?: string
 }
 
 export type ParseResult = { ok: true; spec: PuzzleSpec } | { ok: false; error: string }

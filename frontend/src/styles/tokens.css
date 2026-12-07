@@ -64,6 +64,8 @@ html:not([data-theme]) {
   --t-go-press: #184d9e;
   --t-go-hover: #2468cc;
   --t-on-go: #ffffff;
+  --t-shelf-shadow: rgba(15, 40, 80, 0.16); /* card: the band's upward shadow (board --shadow) */
+  --t-line-wrong: #dff1ff; /* card: wash on a line with a wrong blank (board --warn-bg) */
   --t-go-rim: rgba(255, 255, 255, 0.6);
 }
 
@@ -113,6 +115,8 @@ html:not([data-theme]) {
   --t-go-press: #184d9e;
   --t-go-hover: #2468cc;
   --t-on-go: #ffffff;
+  --t-shelf-shadow: rgba(0, 0, 0, 0.6); /* card: the band's upward shadow (board --shadow) */
+  --t-line-wrong: #071530; /* card: wash on a line with a wrong blank (board --warn-bg) */
   --t-go-rim: rgba(190, 224, 255, 0.6);
 }
 
@@ -162,5 +166,7 @@ html:not([data-theme]) {
   --t-go-press: #184d9e;
   --t-go-hover: #2468cc;
   --t-on-go: #ffffff;
+  --t-shelf-shadow: rgba(0, 6, 20, 0.6); /* card: the band's upward shadow (board --shadow) */
+  --t-line-wrong: #0f2347; /* card: wash on a line with a wrong blank (board --warn-bg) */
   --t-go-rim: rgba(190, 224, 255, 0.78);
 }

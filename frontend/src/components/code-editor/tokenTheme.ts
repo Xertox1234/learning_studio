@@ -10,7 +10,7 @@ import { tags as t, type Tag } from '@lezer/highlight'
  * Per-editor layout (padding, border, font size) stays in each component.
  */
 
-const mono = "'Consolas', 'Monaco', 'Courier New', monospace"
+const mono = 'var(--font-mono)'
 
 export const tokenThemeSpec = {
   '&': {

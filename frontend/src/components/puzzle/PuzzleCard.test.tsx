@@ -1,10 +1,11 @@
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import PuzzleCard from './PuzzleCard'
 import ResultPreview from './ResultPreview'
 import { usePuzzle } from './usePuzzle'
 import { fromFillBlankBlock, fromTapBuildBlock } from './parse'
 import { PuzzleStore } from './puzzleStore'
+import type { PuzzleState } from './puzzleStore'
 import type { ParseResult, PuzzleSpec } from './types'
 
 beforeAll(() => {
@@ -35,6 +36,11 @@ function Card({ s }: { s: PuzzleSpec }) {
   return <PuzzleCard puzzle={puzzle} spec={s} isDark={false} onEnter={() => {}} />
 }
 
+function ShortcutCard({ s }: { s: PuzzleSpec }) {
+  const puzzle = usePuzzle(s)
+  return <PuzzleCard puzzle={puzzle} spec={s} isDark={false} onEnter={() => {}} shortcuts />
+}
+
 describe('PuzzleCard', () => {
   it('places a tapped token in the slot and keeps focus on the used token', () => {
     render(<Card s={loop} />)
@@ -46,15 +52,104 @@ describe('PuzzleCard', () => {
     expect(document.activeElement).toBe(token)
   })
 
-  it('Remove takes back the latest token and Reset clears all', () => {
+  it('Backspace takes back the latest token and Start over clears all', () => {
     render(<Card s={loop} />)
     fireEvent.click(screen.getByRole('button', { name: 'Place i' }))
     fireEvent.click(screen.getByRole('button', { name: 'Place in' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Remove last piece' }))
+    const chip = screen.getByRole('button', { name: 'Remove in' })
+    fireEvent.keyDown(chip, { key: 'Backspace' })
     expect(screen.queryByRole('button', { name: 'Remove in' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Remove i' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
     expect(screen.queryByRole('button', { name: 'Remove i' })).toBeNull()
+  })
+})
+
+function CheckCard({ s, onStartOver }: { s: PuzzleSpec; onStartOver?: (before: PuzzleState) => void }) {
+  const puzzle = usePuzzle(s)
+  return (
+    <>
+      <PuzzleCard puzzle={puzzle} spec={s} isDark={false} onEnter={() => {}} onStartOver={onStartOver} />
+      <button type="button" onClick={() => puzzle.check()}>
+        Check
+      </button>
+    </>
+  )
+}
+
+describe('PuzzleCard file bar', () => {
+  it('Start over sits in the file bar', () => {
+    render(<Card s={loop} />)
+    const bar = screen.getByText('main.py').parentElement!
+    expect(bar.contains(screen.getByRole('button', { name: 'Start over' }))).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Remove last piece' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull()
+  })
+
+  it('Start over is disabled when empty and after correct', () => {
+    render(<CheckCard s={loop} />)
+    const startOver = screen.getByRole('button', { name: 'Start over' }) as HTMLButtonElement
+    expect(startOver.disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Place i' }))
+    expect(startOver.disabled).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Place in' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Place range(3)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    expect(startOver.disabled).toBe(true)
+  })
+
+  it('focus on Start over moves to the first piece still in the bank', () => {
+    render(<Card s={loop} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Place i' }))
+    const startOver = screen.getByRole('button', { name: 'Start over' })
+    startOver.focus()
+    fireEvent.click(startOver)
+    const active = document.activeElement as HTMLElement
+    expect(active.classList.contains('pz-token')).toBe(true)
+    expect(active.getAttribute('aria-disabled')).toBe('false')
+  })
+
+  it('focus elsewhere stays put on Start over', () => {
+    render(<Card s={loop} />)
+    const piece = screen.getByRole('button', { name: 'Place i' })
+    piece.focus()
+    fireEvent.click(piece)
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    expect(document.activeElement).toBe(piece)
+  })
+
+  it('Start over reports the state before', () => {
+    const onStartOver = vi.fn()
+    render(<CheckCard s={loop} onStartOver={onStartOver} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Place i' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Place in' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }))
+    expect(onStartOver).toHaveBeenCalledTimes(1)
+    const before = onStartOver.mock.calls[0][0] as PuzzleState
+    const ids = ['i', ' in '].map((t) => loop.tokens.find((k) => k.text === t)!.id)
+    expect(before.slots.SLOT_1).toEqual(ids)
+    expect(screen.queryByRole('button', { name: 'Remove i' })).toBeNull()
+  })
+})
+
+describe('PuzzleCard output strip', () => {
+  it('output strip shows expected output', () => {
+    const { container } = render(<Card s={{ ...loop, expectedOutput: '3' }} />)
+    expect(screen.getByText('It should print')).toBeTruthy()
+    expect(container.querySelector('pre')!.textContent).toBe('3')
+  })
+
+  it('shows no output strip without expected output', () => {
+    const { container } = render(<Card s={loop} />)
+    expect(screen.queryByText('It should print')).toBeNull()
+    expect(container.querySelector('pre')).toBeNull()
+  })
+
+  it('output strip shows text literally', () => {
+    const { container } = render(<Card s={{ ...loop, expectedOutput: '<b>x</b>' }} />)
+    const pre = container.querySelector('pre')!
+    expect(pre.textContent).toBe('<b>x</b>')
+    expect(pre.querySelector('b')).toBeNull()
   })
 })
 
@@ -157,5 +252,47 @@ describe('ResultPreview', () => {
     const s = spec(fromFillBlankBlock({ template: 'x = {{BLANK_1}}', solutions: { '1': '1' } }))
     const { container } = render(<ResultPreview spec={s} store={new PuzzleStore(s)} />)
     expect(container.innerHTML).toBe('')
+  })
+
+  describe('shortcuts', () => {
+    const mixed: PuzzleSpec = {
+      ...loop,
+      template: '{{BLANK_1}}\nfor {{SLOT_2}}:\n    print(i)',
+      blanks: [{ id: 'BLANK_1', kind: 'text', size: 4, position: 1 }, { ...loop.blanks[0], position: 2 }],
+      expected: { ...loop.expected, BLANK_1: { kind: 'text', accepted: ['x'] } },
+    }
+
+    it('Esc in a typed gap focuses the first available piece', () => {
+      render(<ShortcutCard s={mixed} />)
+      fireEvent.click(screen.getAllByRole('button', { name: /^Place / })[0])
+      const field = document.querySelector<HTMLInputElement>('.pz-field')!
+      field.focus()
+      fireEvent.keyDown(field, { key: 'Escape' })
+      const second = screen.getAllByRole('button', { name: /^Place / })[0]
+      expect(document.activeElement).toBe(second)
+    })
+
+    it('the legend only switches for the card whose gap has focus', () => {
+      render(
+        <>
+          <ShortcutCard s={mixed} />
+          <ShortcutCard s={mixed} />
+        </>,
+      )
+      const fields = document.querySelectorAll<HTMLInputElement>('.pz-field')
+      act(() => fields[1].focus())
+      const legends = Array.from(document.querySelectorAll('.pz-keys')).map((n) => n.textContent)
+      expect(legends[0]).toMatch(/^Press 1 to/)
+      expect(legends[1]).toBe('Typing · Esc to go back to pieces')
+    })
+
+    it('Esc does nothing without shortcuts', () => {
+      const { unmount } = render(<Card s={mixed} />)
+      const field = document.querySelector<HTMLInputElement>('.pz-field')!
+      field.focus()
+      fireEvent.keyDown(field, { key: 'Escape' })
+      expect(document.activeElement).toBe(field)
+      unmount()
+    })
   })
 })

@@ -1082,6 +1082,13 @@ class LessonPage(Page):
                                 help_text='JSON object with hints: {"1": "hint for blank 1"}',
                             ),
                         ),
+                        (
+                            "expected_output",
+                            blocks.TextBlock(
+                                required=False,
+                                help_text="What the finished code prints. If filled in, learners see it under the code as 'It should print'. Nothing is run.",
+                            ),
+                        ),
                     ],
                     icon="form",
                     help_text="Fill-in-the-blank coding exercise",
@@ -1136,6 +1143,13 @@ class LessonPage(Page):
                                 help_text='JSON object with explanations: {"1": "explanation for choice 1"}',
                             ),
                         ),
+                        (
+                            "expected_output",
+                            blocks.TextBlock(
+                                required=False,
+                                help_text="What the finished code prints. If filled in, learners see it under the code as 'It should print'. Nothing is run.",
+                            ),
+                        ),
                     ],
                     icon="list-ol",
                     help_text="Multiple choice coding exercise: learners tap one of the choices into each gap",
@@ -1188,6 +1202,13 @@ class LessonPage(Page):
                             "explanation",
                             blocks.TextBlock(
                                 required=False, help_text="Shown after a correct answer"
+                            ),
+                        ),
+                        (
+                            "expected_output",
+                            blocks.TextBlock(
+                                required=False,
+                                help_text="What the finished code prints. If filled in, learners see it under the code as 'It should print'. Nothing is run.",
                             ),
                         ),
                     ],

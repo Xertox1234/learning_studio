@@ -174,4 +174,11 @@ describe('WagtailLessonPage', () => {
       expect(window.localStorage.getItem('lessonPositions')).toBeNull()
     })
   })
+
+  it('passes the course and lesson titles to the player header', async () => {
+    await show()
+    const crumbs = document.querySelector('.sp-crumbs') as HTMLElement
+    expect(crumbs.textContent).toContain('Python')
+    expect(crumbs.textContent).toContain('Loops')
+  })
 })

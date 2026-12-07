@@ -105,7 +105,7 @@ int main() {
     color: var(--t-text-strong);
     text-align: center;
     margin-bottom: 2rem;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-family: var(--font-sans);
 }
 
 .input-group {

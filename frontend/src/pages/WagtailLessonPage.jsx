@@ -485,6 +485,8 @@ export default function WagtailLessonPage() {
             onComplete={handleLessonFinished}
             isDark={theme !== 'frost'}
             pageId={lesson.id}
+            courseTitle={lesson.course?.title}
+            lessonTitle={lesson.title}
           />
           ) : (
             <div className="h-64 bg-wash rounded-lg animate-pulse" aria-label="Loading the lesson" />

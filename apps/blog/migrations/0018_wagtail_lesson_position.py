@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('blog', '0016_step_alternative_solutions'),
+        ('blog', '0017_lesson_expected_output'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

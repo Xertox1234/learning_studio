@@ -24,6 +24,9 @@ interface Props {
   onIndexChange?: (index: number) => void
   /** True when the learner's place is stored, so leaving now loses nothing. */
   progressSaved?: boolean
+  /** Shown as crumbs in the header; both are optional. */
+  courseTitle?: string
+  lessonTitle?: string
 }
 
 function Progress({ index, total }: { index: number; total: number }) {
@@ -38,7 +41,11 @@ function Progress({ index, total }: { index: number; total: number }) {
       aria-valuetext={index < total ? `Card ${index + 1} of ${total}` : 'Finished'}
     >
       {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={i < index ? 'sp-seg sp-seg-done' : i === index ? 'sp-seg sp-seg-now' : 'sp-seg'} />
+        <span
+          key={i}
+          aria-hidden
+          className={i < index ? 'sp-dot sp-dot-done' : i === index ? 'sp-dot sp-dot-now' : 'sp-dot'}
+        />
       ))}
     </div>
   )
@@ -76,6 +83,8 @@ export default function StepPlayer({
   onComplete,
   isDark = false,
   pageId,
+  courseTitle,
+  lessonTitle,
   initialIndex = 0,
   onIndexChange,
   progressSaved = false,
@@ -167,7 +176,28 @@ export default function StepPlayer({
         >
           <X aria-hidden />
         </button>
+        {(courseTitle || lessonTitle) && (
+          <p className="sp-crumbs">
+            {courseTitle && <span className="sp-crumb">{courseTitle}</span>}
+            {courseTitle && lessonTitle && (
+              <span className="sp-crumb-sep" aria-hidden>
+                {'\u203A'}
+              </span>
+            )}
+            {lessonTitle && <span className="sp-crumb sp-crumb-now">{lessonTitle}</span>}
+          </p>
+        )}
         <Progress index={Math.min(index, cards.length)} total={cards.length} />
+        <p className="sp-count">
+          {finished ? (
+            'Finished'
+          ) : (
+            <>
+              <span className="sp-count-long">{`Card ${index + 1} of ${cards.length}`}</span>
+              <span className="sp-count-short" aria-hidden>{`${index + 1}/${cards.length}`}</span>
+            </>
+          )}
+        </p>
       </header>
       <div className="sp-stage" ref={stage} tabIndex={-1} aria-label="Lesson card">
         {body}
