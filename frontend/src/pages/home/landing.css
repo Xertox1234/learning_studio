@@ -1060,6 +1060,17 @@
 }
 
 /* The cloth fades in from the page above it and out into the footer below. */
+/* The cloth picture's highlight is near white; multiplying it by a clear blue keeps the sheen
+   in the page's own colour and leaves the dark weave as it is. */
+.lp-hero__cloth::after,
+.lp-cloth::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--lp-cloth-tint);
+  mix-blend-mode: multiply;
+}
+
 .lp-cloth {
   position: absolute;
   inset: -60px 0 0;
