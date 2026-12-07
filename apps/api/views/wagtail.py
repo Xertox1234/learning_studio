@@ -944,7 +944,7 @@ def complete_lesson(request: Request, course_slug: str, lesson_slug: str) -> Res
     user = signed_in_user(request)
     record, created = WagtailLessonProgress.objects.get_or_create(user=user, lesson=lesson)
     # Fixed now: tutor help on this lesson costs nothing from here on.
-    score = lesson_points.settle(user, lesson)
+    score = lesson_points.settle(user, lesson, first_finish=created)
     # A finished lesson starts again at its first card, so the saved place goes.
     WagtailLessonPosition.objects.filter(user=user, lesson=lesson).delete()
     enrollment, _ = WagtailCourseEnrollment.objects.get_or_create(

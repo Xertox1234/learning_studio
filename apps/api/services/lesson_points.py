@@ -11,7 +11,6 @@ not "answered correctly".
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any
 
 from django.db.models import Count
@@ -50,13 +49,9 @@ def card_points(questions: int) -> int:
     return max(CARD_FLOOR, CARD_POINTS - TUTOR_COST * questions)
 
 
-def questions_by_card(
-    user: User, page: LessonPage, until: datetime | None = None
-) -> dict[str, int]:
-    """How many tutor questions the learner asked on each card, up to `until`."""
+def questions_by_card(user: User, page: LessonPage) -> dict[str, int]:
+    """How many tutor questions the learner asked on each card."""
     asked = TutorExchange.objects.filter(user=user, page=page)
-    if until is not None:
-        asked = asked.filter(created_at__lte=until)
     rows = asked.values("card_key").annotate(asked=Count("id"))
     return {row["card_key"]: row["asked"] for row in rows}
 
@@ -72,17 +67,18 @@ def is_settled(user: User, page: LessonPage) -> bool:
     )
 
 
-def settle(user: User, page: LessonPage) -> LessonScore:
-    """Fix the learner's points for the lesson. The first result is kept."""
+def settle(user: User, page: LessonPage, first_finish: bool = True) -> LessonScore:
+    """Fix the learner's points for the lesson. The first result is kept.
+
+    `first_finish` is False when the lesson was already finished and has no
+    score: it was finished before points existed. No help on it was ever
+    announced as costing points, so it gets full marks.
+    """
     existing = LessonScore.objects.filter(user=user, page=page).first()
     if existing:
         return existing
     keys = scoring_keys(page)
-    # Only help from before the lesson was first finished counts: after that
-    # the learner was told it is free, even if this score is written later
-    # (a lesson finished before points existed, then finished again).
-    finished = WagtailLessonProgress.objects.filter(user=user, lesson=page).first()
-    asked = questions_by_card(user, page, until=finished.completed_at if finished else None)
+    asked = questions_by_card(user, page) if first_finish else {}
     score, _ = LessonScore.objects.get_or_create(
         user=user,
         page=page,
