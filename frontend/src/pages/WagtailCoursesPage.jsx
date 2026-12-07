@@ -345,30 +345,6 @@ export default function WagtailCoursesPage() {
               </button>
             ))}
             
-            {/* Price Filter */}
-            <button
-              onClick={() => handleFilterChange('is_free', 'true')}
-              className={clsx(
-                'px-4 py-2 rounded-full text-sm font-medium transition-colors',
-                currentIsFree === 'true'
-                  ? 'bg-go text-on-go border border-transparent'
-                  : 'bg-chip border border-chip-edge text-default hover:bg-wash'
-              )}
-            >
-              Free Only
-            </button>
-            <button
-              onClick={() => handleFilterChange('is_free', 'false')}
-              className={clsx(
-                'px-4 py-2 rounded-full text-sm font-medium transition-colors',
-                currentIsFree === 'false'
-                  ? 'bg-go text-on-go border border-transparent'
-                  : 'bg-chip border border-chip-edge text-default hover:bg-wash'
-              )}
-            >
-              Premium Only
-            </button>
-            
             {/* Clear Filters */}
             {(currentSkillLevel || currentCategory || currentDifficulty || currentIsFree || currentSearch) && (
               <button
@@ -487,11 +463,7 @@ export default function WagtailCoursesPage() {
                   {/* Price and CTA */}
                   <div className="flex items-center justify-between mb-4">
                     <div className="text-lg font-semibold">
-                      {course.is_free ? (
-                        <span className="text-success">Free</span>
-                      ) : (
-                        <span className="text-accent">${course.price}</span>
-                      )}
+                      {!course.is_free && <span className="text-accent">${course.price}</span>}
                     </div>
                     <Link
                       to={`/courses/${course.slug}`}

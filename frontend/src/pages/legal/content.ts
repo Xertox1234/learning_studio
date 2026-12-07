@@ -1,8 +1,7 @@
 /**
  * The privacy policy and the terms of service, as plain data.
  *
- * Both are drafts: nobody with legal training has reviewed them. PENDING values are shown to the
- * reader as "to be added" and must be filled in before launch.
+ * Both are drafts: nobody with legal training has reviewed them.
  */
 
 export type LegalDoc = 'privacy' | 'terms'
@@ -20,8 +19,8 @@ export interface LegalDocument {
   sections: LegalSection[]
 }
 
-const PENDING_OPERATOR = '[operator name and address to be added]'
-const PENDING_CONTACT = '[contact email to be added]'
+const OPERATOR = 'William Tower'
+const CONTACT = 'William.tower@gmail.com'
 
 const privacy: LegalDocument = {
   title: 'Privacy Policy',
@@ -31,7 +30,7 @@ const privacy: LegalDocument = {
   sections: [
     {
       heading: 'Who we are',
-      body: [`Learning Studio is run by ${PENDING_OPERATOR}.`, `Contact: ${PENDING_CONTACT}`],
+      body: [`Learning Studio is run by ${OPERATOR}.`, `Contact: ${CONTACT}`],
     },
     {
       heading: 'What we collect and why',
@@ -88,7 +87,7 @@ const privacy: LegalDocument = {
     {
       heading: 'Your choices and rights',
       body: [
-        `You can change your profile at any time. You can ask us for a copy of your information, ask us to correct it, or ask us to delete your account, by writing to ${PENDING_CONTACT}. Depending on where you live, you may also have the right to complain to your data protection authority.`,
+        `You can change your profile at any time. You can ask us for a copy of your information, ask us to correct it, or ask us to delete your account, by writing to ${CONTACT}. Depending on where you live, you may also have the right to complain to your data protection authority.`,
       ],
     },
     {
@@ -119,7 +118,7 @@ const terms: LegalDocument = {
   sections: [
     {
       heading: 'Who we are',
-      body: [`Learning Studio is run by ${PENDING_OPERATOR}.`, `Contact: ${PENDING_CONTACT}`],
+      body: [`Learning Studio is run by ${OPERATOR}.`, `Contact: ${CONTACT}`],
     },
     {
       heading: 'Your account',
@@ -183,7 +182,7 @@ const terms: LegalDocument = {
     {
       heading: 'Ending your account',
       body: [
-        `You can stop using the service at any time and ask us to delete your account by writing to ${PENDING_CONTACT}. We may suspend or close an account that breaks these terms.`,
+        `You can stop using the service at any time and ask us to delete your account by writing to ${CONTACT}. We may suspend or close an account that breaks these terms.`,
       ],
     },
     {

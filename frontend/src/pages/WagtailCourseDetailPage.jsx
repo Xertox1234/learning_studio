@@ -537,9 +537,7 @@ export default function WagtailCourseDetailPage() {
             {/* Enrollment Card */}
             <div className="bg-panel border border-edge rounded-lg p-6">
               <div className="text-center mb-6">
-                <div className="text-3xl font-bold text-accent mb-2">
-                  {course.is_free ? 'Free' : `$${course.price}`}
-                </div>
+                {!course.is_free && <div className="text-3xl font-bold text-accent mb-2">${course.price}</div>}
                 {course.enrollment_limit && (
                   <p className="text-sm text-muted">
                     Limited to {course.enrollment_limit} students
@@ -554,7 +552,7 @@ export default function WagtailCourseDetailPage() {
                   state={{ from: location }} 
                   className="w-full btn-primary mb-4 text-center inline-block"
                 >
-                  {course.is_free ? 'Login to Enroll for Free' : 'Login to Enroll Now'}
+                  Login to Enroll
                 </Link>
               ) : enrollmentStatus?.enrolled ? (
                 <div className="space-y-3 mb-4">
@@ -593,7 +591,7 @@ export default function WagtailCourseDetailPage() {
                 >
                   {enrollmentLoading 
                     ? 'Processing...' 
-                    : (course.is_free ? 'Enroll for Free' : 'Enroll Now')
+                    : 'Enroll Now'
                   }
                 </button>
               )}
