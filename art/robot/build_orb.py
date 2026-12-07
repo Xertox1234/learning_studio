@@ -520,26 +520,32 @@ def fur_material() -> bpy.types.Material:
     bsdf.inputs["Roughness"].default_value = 0.9
     if "Sheen Weight" in bsdf.inputs:
         bsdf.inputs["Sheen Weight"].default_value = 0.4
-    if nodes.get("OrbFurInfo") is None:
-        info = nodes.new("ShaderNodeHairInfo")
-        info.name = "OrbFurInfo"
-        along = nodes.new("ShaderNodeValToRGB")  # root to tip
-        along.color_ramp.elements[0].color = (0.330, 0.200, 0.095, 1)
-        along.color_ramp.elements[1].position = 0.75
-        along.color_ramp.elements[1].color = (0.900, 0.800, 0.640, 1)
-        streak = nodes.new("ShaderNodeValToRGB")  # one strand in six is darker
-        streak.color_ramp.elements[0].position = 0.80
-        streak.color_ramp.elements[0].color = (1, 1, 1, 1)
-        streak.color_ramp.elements[1].position = 0.86
-        streak.color_ramp.elements[1].color = (0.30, 0.24, 0.20, 1)
-        mix = nodes.new("ShaderNodeMixRGB")
-        mix.blend_type = "MULTIPLY"
-        mix.inputs["Fac"].default_value = 1.0
-        links.new(info.outputs["Intercept"], along.inputs["Fac"])
-        links.new(info.outputs["Random"], streak.inputs["Fac"])
-        links.new(along.outputs["Color"], mix.inputs["Color1"])
-        links.new(streak.outputs["Color"], mix.inputs["Color2"])
-        links.new(mix.outputs["Color"], bsdf.inputs["Base Color"])
+    for node in [n for n in nodes if n.type not in {"BSDF_PRINCIPLED", "OUTPUT_MATERIAL"}]:
+        nodes.remove(node)  # rebuilt each time, so a changed recipe replaces the old one
+    info = nodes.new("ShaderNodeHairInfo")
+    along = nodes.new("ShaderNodeValToRGB")  # root to tip
+    along.color_ramp.elements[0].color = (0.330, 0.200, 0.095, 1)
+    along.color_ramp.elements[1].position = 0.75
+    along.color_ramp.elements[1].color = (0.900, 0.800, 0.640, 1)
+    # Streaks: about one strand in seven ends in a dark tip.
+    some = nodes.new("ShaderNodeMath")
+    some.operation = "GREATER_THAN"
+    some.inputs[1].default_value = 0.86
+    tip = nodes.new("ShaderNodeMath")
+    tip.operation = "GREATER_THAN"
+    tip.inputs[1].default_value = 0.62
+    both = nodes.new("ShaderNodeMath")
+    both.operation = "MULTIPLY"
+    mix = nodes.new("ShaderNodeMixRGB")
+    mix.inputs["Color2"].default_value = (0.075, 0.050, 0.035, 1)
+    links.new(info.outputs["Intercept"], along.inputs["Fac"])
+    links.new(info.outputs["Random"], some.inputs[0])
+    links.new(info.outputs["Intercept"], tip.inputs[0])
+    links.new(some.outputs[0], both.inputs[0])
+    links.new(tip.outputs[0], both.inputs[1])
+    links.new(both.outputs[0], mix.inputs["Fac"])
+    links.new(along.outputs["Color"], mix.inputs["Color1"])
+    links.new(mix.outputs["Color"], bsdf.inputs["Base Color"])
     return mat
 
 
