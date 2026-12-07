@@ -18,6 +18,7 @@ from .models import (
     LearningPathCourse,
     Lesson,
     PuzzleHintUse,
+    TutorExchange,
     StudySession,
     UserProgress,
 )
@@ -527,6 +528,23 @@ class PuzzleHintUseAdmin(admin.ModelAdmin):
     search_fields = ["user__username", "puzzle_key"]
     list_select_related = ["user", "page"]
     readonly_fields = ["user", "page", "puzzle_key", "level", "created_at"]
+
+    def has_add_permission(self, request: Any) -> bool:
+        return False
+
+    def has_change_permission(self, request: Any, obj: Any = None) -> bool:
+        return False
+
+
+@admin.register(TutorExchange)
+class TutorExchangeAdmin(admin.ModelAdmin):
+    """Read only: what learners asked the tutor and what it said."""
+
+    list_display = ("user", "page", "card_key", "emotion", "flagged", "cost_usd", "created_at")
+    list_filter = ("flagged", "created_at")
+    list_select_related = ("user", "page")
+    search_fields = ("user__username", "question", "reply")
+    date_hierarchy = "created_at"
 
     def has_add_permission(self, request: Any) -> bool:
         return False
