@@ -131,6 +131,9 @@ export function createFaceScreen(
         if (t >= SWAP_SECONDS) {
           // A change asked for during the swap starts a new one.
           swapAt = showing === wanted ? -1 : time
+          // No blink straight after a swap: it would read as a flicker.
+          blinkAt = -1
+          nextBlink = time + blinkDelay(random())
         }
         dirty = true
       } else if (faceOf(showing).kind === 'eyes') {

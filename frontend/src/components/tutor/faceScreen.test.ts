@@ -86,4 +86,16 @@ describe('face screen', () => {
     for (let i = 0; i < 10; i += 1) screen.update(SWAP_SECONDS / 4, 0)
     expect(screen.update(10, 0)).toBe(false)
   })
+
+  it('does not blink straight after coming back from an icon', () => {
+    const screen = screenWith(() => 0)
+    screen.update(0.016, 0)
+    screen.setExpression('heart')
+    screen.update(SWAP_SECONDS, 0)
+    screen.update(10, 0) // far past the blink that was due
+    screen.setExpression('neutral')
+    screen.update(SWAP_SECONDS, 0)
+    expect(screen.showing).toBe('neutral')
+    expect(screen.update(0.016, 0)).toBe(false)
+  })
 })
