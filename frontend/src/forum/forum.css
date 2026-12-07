@@ -4,7 +4,7 @@
  * The forum components come from plant_id_community's web app and are styled
  * with that app's design tokens (`bg-surface`, `text-ink`, `gt-h2`, ...).
  * This file supplies those tokens for this app, in this app's own colours,
- * so the forum looks like part of Python Learning Studio.
+ * so the forum looks like part of Learning Studio.
  *
  * It is imported by src/styles/index.css and compiled with the rest of the
  * app. Three rules keep it from changing anything outside the forum:

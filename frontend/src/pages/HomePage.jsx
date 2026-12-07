@@ -78,7 +78,7 @@ export default function HomePage() {
       <section className="py-20">
         <div className="container-custom">
           <h2 className="text-3xl font-bold text-center mb-12 text-head">
-            {homepageData?.features_title || "Why Choose Python Learning Studio?"}
+            {homepageData?.features_title || "Why Choose Learning Studio?"}
           </h2>
           <div className="grid md:grid-cols-3 gap-8">
             {homepageData?.features && homepageData.features.length > 0 ? (

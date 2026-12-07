@@ -25,7 +25,7 @@ export default function CodePlaygroundPage() {
 
       <div className="bg-panel rounded-lg shadow-lg overflow-hidden">
         <AdvancedCodePlayground
-          initialCode={`# Welcome to Python Learning Studio Playground!
+          initialCode={`# Welcome to Learning Studio Playground!
 # Write your Python code here and click Run to execute it.
 
 def greet(name):

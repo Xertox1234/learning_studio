@@ -280,8 +280,8 @@ export default function CategoryListPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <PageMeta
-        title="Community Forum · Python Learning Studio"
-        description="Ask questions, share what you are building and learn Python alongside other members of the Python Learning Studio community."
+        title="Community Forum · Learning Studio"
+        description="Ask questions, share what you are building and learn Python alongside other members of the Learning Studio community."
       />
 
       {/* HeroCard's title renders as an h2 by design — the page still needs
@@ -306,7 +306,7 @@ export default function CategoryListPage() {
         />
       ) : (
         <HeroCard
-          eyebrow="Python Learning Studio · Community"
+          eyebrow="Learning Studio · Community"
           title="Ask the community"
           description="Get unstuck on an exercise, show what you have built, and trade tips with other people learning Python."
           actions={

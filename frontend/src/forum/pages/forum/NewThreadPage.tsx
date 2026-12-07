@@ -590,8 +590,8 @@ export default function NewThreadPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <PageMeta
-        title="Start a New Thread · Python Learning Studio"
-        description="Start a new discussion in the Python Learning Studio community forum."
+        title="Start a New Thread · Learning Studio"
+        description="Start a new discussion in the Learning Studio community forum."
       />
       {/* Breadcrumb — collection path, in the mono data voice */}
       <nav className="gt-label mb-6" aria-label="Breadcrumb">

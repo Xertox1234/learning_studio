@@ -290,7 +290,7 @@ export default function ThreadListPage() {
       data-testid="forum-page"
     >
       <PageMeta
-        title={`${category?.name ?? 'Forum'} · Python Learning Studio`}
+        title={`${category?.name ?? 'Forum'} · Learning Studio`}
         description={
           category?.description || `Browse discussions in ${category?.name ?? 'the forum'}.`
         }

@@ -18,7 +18,7 @@ export const generateCourseSchema = (course) => {
     // Provider information
     provider: {
       '@type': 'Organization',
-      name: 'Python Learning Studio',
+      name: 'Learning Studio',
       url: window.location.origin
     },
     
@@ -92,7 +92,7 @@ export const generateCourseSchema = (course) => {
     // Publisher
     publisher: {
       '@type': 'Organization',
-      name: 'Python Learning Studio',
+      name: 'Learning Studio',
       url: window.location.origin
     }
   }
@@ -145,7 +145,7 @@ export const generateLessonSchema = (lesson, course) => {
     // Publisher
     publisher: {
       '@type': 'Organization',
-      name: 'Python Learning Studio',
+      name: 'Learning Studio',
       url: window.location.origin
     }
   }
@@ -207,7 +207,7 @@ export const generateExerciseSchema = (exercise, lesson, course) => {
     // Publisher
     publisher: {
       '@type': 'Organization',
-      name: 'Python Learning Studio',
+      name: 'Learning Studio',
       url: window.location.origin
     }
   }
@@ -222,7 +222,7 @@ export const generateOrganizationSchema = () => {
   return {
     '@context': 'https://schema.org',
     '@type': 'EducationalOrganization',
-    name: 'Python Learning Studio',
+    name: 'Learning Studio',
     description: 'AI-powered Python programming education platform with interactive courses, real-time code execution, and community support.',
     url: window.location.origin,
     

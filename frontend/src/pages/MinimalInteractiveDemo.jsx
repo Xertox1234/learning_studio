@@ -10,10 +10,10 @@ export default function MinimalInteractiveDemo() {
   // Sample data for components
   const runButtonExample = {
     title: "Your First Python Program",
-    code: `print("Welcome to Python Learning Studio!")
+    code: `print("Welcome to Learning Studio!")
 print("Let's start learning Python together!")`,
     language: "python",
-    mockOutput: `Welcome to Python Learning Studio!
+    mockOutput: `Welcome to Learning Studio!
 Let's start learning Python together!`,
     aiExplanation: "This code demonstrates the print() function, which displays text on the screen. It's the foundation of all Python output!"
   }

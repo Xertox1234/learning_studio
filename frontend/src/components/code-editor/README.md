@@ -1,6 +1,6 @@
 # CodeMirror 6 Components
 
-This directory contains CodeMirror 6 React components for the Python Learning Studio frontend.
+This directory contains CodeMirror 6 React components for the Learning Studio frontend.
 
 ## Components
 

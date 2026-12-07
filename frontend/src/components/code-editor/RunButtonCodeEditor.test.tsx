@@ -10,7 +10,7 @@ vi.mock('@uiw/react-codemirror', () => ({
 vi.mock('../../utils/api', () => ({ executeCode: vi.fn() }))
 
 const run = vi.mocked(executeCode)
-const CANNED = /Welcome to Python Learning Studio|Program executed successfully|demonstrates a simple example/
+const CANNED = /Welcome to Learning Studio|Program executed successfully|demonstrates a simple example/
 
 beforeEach(() => {
   run.mockReset()

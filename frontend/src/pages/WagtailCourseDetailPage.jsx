@@ -42,7 +42,7 @@ export default function WagtailCourseDetailPage() {
       injectStructuredData(schema)
       
       // Update page title and meta description
-      document.title = `${course.title} - Python Learning Studio`
+      document.title = `${course.title} - Learning Studio`
       
       // Update meta description
       const metaDescription = document.querySelector('meta[name="description"]')

@@ -57,7 +57,7 @@ print(f"The sum is: {sum_result}")`,
       <div className="mb-8">
         <h1 className="text-4xl font-bold text-strong mb-4">CodeMirror Component Demo</h1>
         <p className="text-lg text-muted">
-          Explore different CodeMirror components and their features in the Python Learning Studio.
+          Explore different CodeMirror components and their features in the Learning Studio.
         </p>
       </div>
 

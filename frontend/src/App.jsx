@@ -49,7 +49,7 @@ function App() {
   return (
     <ErrorBoundary
       title="Application Error"
-      message="Something went wrong with the Python Learning Studio application."
+      message="Something went wrong with the Learning Studio application."
       showDetails={true}
     >
       <QueryClientProvider client={queryClient}>
