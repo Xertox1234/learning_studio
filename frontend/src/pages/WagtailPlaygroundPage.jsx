@@ -45,7 +45,7 @@ export default function WagtailPlaygroundPage() {
 
   if (loading) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="container-custom py-8">
         <div className="flex flex-col items-center justify-center min-h-96">
           <Loader2 className="w-8 h-8 animate-spin text-accent mb-4" />
           <p className="text-muted">Loading playground...</p>
@@ -56,7 +56,7 @@ export default function WagtailPlaygroundPage() {
 
   if (error) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="container-custom py-8">
         <div className="flex flex-col items-center justify-center min-h-96">
           <AlertCircle className="w-12 h-12 text-danger mb-4" />
           <h2 className="text-xl font-semibold text-strong mb-2">Failed to Load Playground</h2>
@@ -76,7 +76,7 @@ export default function WagtailPlaygroundPage() {
 
   if (!playgroundData) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="container-custom py-8">
         <div className="flex flex-col items-center justify-center min-h-96">
           <Code className="w-12 h-12 text-muted mb-4" />
           <h2 className="text-xl font-semibold text-strong mb-2">Playground Not Available</h2>
@@ -130,25 +130,25 @@ export default function WagtailPlaygroundPage() {
   const shortcuts = playgroundData.shortcuts.length > 0 ? playgroundData.shortcuts : defaultShortcuts
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container-custom py-8">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="text-3xl font-bold text-strong mb-2">{playgroundData.title}</h1>
+          <h1 className="text-4xl font-medium tracking-tight text-strong mb-3">{playgroundData.title}</h1>
           {playgroundData.description && (
             <div
-              className="text-muted prose prose-sm max-w-none"
+              className="text-lg text-default prose max-w-2xl"
               dangerouslySetInnerHTML={{ __html: sanitizeHTML(playgroundData.description, { mode: 'rich' }) }}
             />
           )}
           {!playgroundData.description && (
-            <p className="text-muted">
-              Write, test, and experiment with code in our interactive playground.
+            <p className="text-lg text-default max-w-2xl">
+              Write some code, run it, and see what happens.
             </p>
           )}
         </div>
 
         {/* Main Playground */}
-        <div className="bg-panel rounded-lg shadow-lg overflow-hidden mb-8">
+        <div className="bg-panel rounded-2xl border border-edge overflow-hidden mb-8">
           <EditableCodePlayground
             initialCode={playgroundData.default_code}
             language={playgroundData.programming_language}
@@ -164,18 +164,12 @@ export default function WagtailPlaygroundPage() {
         {/* Features and Information */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
           {/* Features */}
-          <div className="bg-panel p-6 rounded-lg shadow-xs">
-            <h3 className="text-lg font-semibold mb-4 flex items-center">
-              <span className="mr-2 text-default">⭐</span>
-              Features
-            </h3>
+          <div className="bg-panel p-6 rounded-2xl border border-edge">
+            <h2 className="text-lg font-medium text-strong mb-4">Features</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {features.map((feature, index) => (
-                <div key={index} className="p-3 border border-edge rounded-lg hover:shadow-md transition-shadow">
-                  <div className="flex items-center mb-2">
-                    <span className="mr-2 text-accent">📋</span>
-                    <h6 className="font-medium text-sm">{feature.title}</h6>
-                  </div>
+                <div key={index} className="p-3 border border-edge rounded-xl">
+                  <h3 className="font-medium text-sm text-strong mb-2">{feature.title}</h3>
                   <p className="text-muted text-xs">{feature.description}</p>
                 </div>
               ))}
@@ -183,11 +177,8 @@ export default function WagtailPlaygroundPage() {
           </div>
 
           {/* Keyboard Shortcuts */}
-          <div className="bg-panel p-6 rounded-lg shadow-xs">
-            <h3 className="text-lg font-semibold mb-4 flex items-center">
-              <span className="mr-2 text-accent">⌨️</span>
-              Keyboard Shortcuts
-            </h3>
+          <div className="bg-panel p-6 rounded-2xl border border-edge">
+            <h2 className="text-lg font-medium text-strong mb-4">Keyboard shortcuts</h2>
             <div className="space-y-3">
               {shortcuts.map((shortcut, index) => (
                 <div key={index} className="flex justify-between items-center">
@@ -204,15 +195,12 @@ export default function WagtailPlaygroundPage() {
         {/* Code Examples (if configured) */}
         {playgroundData.code_examples.length > 0 && (
           <div className="mb-8">
-            <h3 className="text-xl font-semibold mb-4 flex items-center">
-              <span className="mr-2 text-success">💻</span>
-              Code Examples
-            </h3>
+            <h2 className="text-xl font-medium text-strong mb-4">Code examples</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {playgroundData.code_examples.map((example, index) => (
-                <div key={index} className="bg-panel border border-edge rounded-lg p-4 hover:shadow-md transition-shadow">
+                <div key={index} className="bg-panel border border-edge rounded-2xl p-4">
                   <div className="flex justify-between items-start mb-2">
-                    <h6 className="font-medium text-sm">{example.title}</h6>
+                    <h3 className="font-medium text-sm text-strong">{example.title}</h3>
                     <span className="px-2 py-1 rounded text-xs bg-info-wash text-accent border border-edge">
                       {example.category}
                     </span>

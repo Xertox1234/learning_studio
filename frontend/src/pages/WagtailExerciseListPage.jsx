@@ -113,6 +113,8 @@ const WagtailExerciseListPage = () => {
   }
 
   // Clear all filters
+  const hasFilters = Boolean(searchQuery || selectedDifficulty || selectedType || selectedLanguage)
+
   const clearFilters = () => {
     setSearchQuery('')
     setSelectedDifficulty('')
@@ -483,18 +485,29 @@ const WagtailExerciseListPage = () => {
             ) : (
               <div className="text-center py-12">
                 <BookOpen className="mx-auto h-16 w-16 text-muted mb-4" />
-                <h3 className="text-xl font-semibold text-strong mb-2">
-                  No exercises found
-                </h3>
-                <p className="text-muted mb-4">
-                  Try adjusting your search terms or filters
-                </p>
-                <button
-                  onClick={clearFilters}
-                  className="px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover transition-colors"
-                >
-                  Clear all filters
-                </button>
+                <h2 className="text-xl font-medium text-strong mb-2">
+                  {hasFilters ? 'No exercises match' : 'No exercises yet'}
+                </h2>
+                {hasFilters ? (
+                  <>
+                    <p className="text-muted mb-4">
+                      Try a different search, or clear the filters.
+                    </p>
+                    <button
+                      onClick={clearFilters}
+                      className="px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover transition-colors"
+                    >
+                      Clear all filters
+                    </button>
+                  </>
+                ) : (
+                  <p className="text-muted">
+                    Lessons have practice built in.{' '}
+                    <Link to="/courses" className="text-accent underline underline-offset-4">
+                      See the courses
+                    </Link>
+                  </p>
+                )}
               </div>
             )}
 
