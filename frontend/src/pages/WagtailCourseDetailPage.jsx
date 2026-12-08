@@ -271,7 +271,7 @@ export default function WagtailCourseDetailPage() {
               </div>
 
               {/* Title and Description */}
-              <h1 className="text-4xl font-bold mb-4">{course.title}</h1>
+              <h1 className="text-4xl font-medium tracking-tight mb-4 text-strong">{course.title}</h1>
               <p className="text-xl text-muted mb-6">{course.short_description}</p>
 
               {/* Course Meta */}
@@ -284,7 +284,7 @@ export default function WagtailCourseDetailPage() {
                 )}
                 <div className="flex items-center space-x-2">
                   <BookOpen className="h-4 w-4" />
-                  <span>{exercises.length} exercises</span>
+                  <span>{course.lesson_count ?? 0} {course.lesson_count === 1 ? 'lesson' : 'lessons'}</span>
                 </div>
                 {course.estimated_duration && (
                   <div className="flex items-center space-x-2">
@@ -537,9 +537,7 @@ export default function WagtailCourseDetailPage() {
             {/* Enrollment Card */}
             <div className="bg-panel border border-edge rounded-lg p-6">
               <div className="text-center mb-6">
-                <div className="text-3xl font-bold text-accent mb-2">
-                  {course.is_free ? 'Free' : `$${course.price}`}
-                </div>
+                {!course.is_free && <div className="text-3xl font-bold text-accent mb-2">${course.price}</div>}
                 {course.enrollment_limit && (
                   <p className="text-sm text-muted">
                     Limited to {course.enrollment_limit} students
@@ -554,7 +552,7 @@ export default function WagtailCourseDetailPage() {
                   state={{ from: location }} 
                   className="w-full btn-primary mb-4 text-center inline-block"
                 >
-                  {course.is_free ? 'Login to Enroll for Free' : 'Login to Enroll Now'}
+                  Login to Enroll
                 </Link>
               ) : enrollmentStatus?.enrolled ? (
                 <div className="space-y-3 mb-4">
@@ -593,15 +591,15 @@ export default function WagtailCourseDetailPage() {
                 >
                   {enrollmentLoading 
                     ? 'Processing...' 
-                    : (course.is_free ? 'Enroll for Free' : 'Enroll Now')
+                    : 'Enroll Now'
                   }
                 </button>
               )}
 
               <div className="space-y-3 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-muted">Exercises</span>
-                  <span>{exercises.length}</span>
+                  <span className="text-muted">Lessons</span>
+                  <span>{course.lesson_count ?? 0}</span>
                 </div>
                 {course.estimated_duration && (
                   <div className="flex items-center justify-between">

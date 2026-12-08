@@ -1,6 +1,6 @@
 # Django-Machina + Wagtail Forum Integration
 
-This document describes the complete integration of Django-machina forum functionality with Wagtail CMS for the Python Learning Studio platform.
+This document describes the complete integration of Django-machina forum functionality with Wagtail CMS for the Learning Studio platform.
 
 ## Overview
 
@@ -107,7 +107,7 @@ TEMPLATES = [
 
 # Machina configuration
 MACHINA_BASE_TEMPLATE_NAME = 'machina/board_base.html'
-MACHINA_FORUM_NAME = 'Python Learning Studio Forum'
+MACHINA_FORUM_NAME = 'Learning Studio Forum'
 
 MACHINA_DEFAULT_AUTHENTICATED_USER_FORUM_PERMISSIONS = [
     'can_see_forum',
@@ -501,6 +501,6 @@ Future API endpoints for:
 
 ## Conclusion
 
-This forum integration provides a seamless user experience while maintaining the educational focus of the Python Learning Studio platform. The integration preserves all existing site functionality while adding powerful community features through Django-machina's proven forum system.
+This forum integration provides a seamless user experience while maintaining the educational focus of the Learning Studio platform. The integration preserves all existing site functionality while adding powerful community features through Django-machina's proven forum system.
 
 The modular design allows for future enhancements and customization while ensuring maintainability and performance.

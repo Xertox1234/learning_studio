@@ -2,7 +2,7 @@
 
 ## Overview
 
-Python Learning Studio features a complete authentication system built with Django Allauth and custom styled templates that integrate seamlessly with the Bootswatch Darkly theme.
+Learning Studio features a complete authentication system built with Django Allauth and custom styled templates that integrate seamlessly with the Bootswatch Darkly theme.
 
 ## Features
 
@@ -176,4 +176,4 @@ and change its password with `manage.py changepassword <username>`.
 - **Accessibility**: Enhanced screen reader support
 - **Mobile Optimization**: Native app-like experience
 
-This authentication system provides a solid foundation for the Python Learning Studio platform with modern styling, security best practices, and excellent user experience.
+This authentication system provides a solid foundation for the Learning Studio platform with modern styling, security best practices, and excellent user experience.

@@ -1,5 +1,5 @@
 """
-Development settings for Python Learning Studio.
+Development settings for Learning Studio.
 """
 
 import logging

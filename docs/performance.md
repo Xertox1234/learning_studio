@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes the performance optimization strategies implemented in Python Learning Studio, including caching, query optimization, and monitoring.
+This document describes the performance optimization strategies implemented in Learning Studio, including caching, query optimization, and monitoring.
 
 ---
 

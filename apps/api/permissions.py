@@ -1,5 +1,5 @@
 """
-Custom permission classes for Python Learning Studio API.
+Custom permission classes for Learning Studio API.
 """
 
 from rest_framework import permissions

@@ -1,5 +1,5 @@
 """
-AI-powered learning content services for Python Learning Studio.
+AI-powered learning content services for Learning Studio.
 This module integrates with Wagtail AI to provide programming education assistance.
 """
 

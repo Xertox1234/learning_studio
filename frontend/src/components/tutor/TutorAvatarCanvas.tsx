@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { Framing, Gesture } from './avatarMachine'
+import { type Framing, type Gesture, gazeToward } from './avatarMachine'
 import { type AvatarScene, createAvatarScene } from './avatarScene'
 import type { Expression } from './faces'
 
@@ -14,6 +14,8 @@ interface Props {
   gesture?: GestureRequest
   speaking: number
   paused: boolean
+  /** The eyes turn toward the mouse or finger, wherever it is on the page. */
+  followPointer?: boolean
   /** Changing it builds the scene again. */
   framing?: Framing
   onReady: () => void
@@ -26,6 +28,7 @@ export default function TutorAvatarCanvas({
   gesture,
   speaking,
   paused,
+  followPointer = false,
   framing = 'full',
   onReady,
   onError,
@@ -85,6 +88,25 @@ export default function TutorAvatarCanvas({
   useEffect(() => {
     sceneRef.current?.setPaused(paused)
   }, [paused])
+
+  useEffect(() => {
+    if (!followPointer) return
+    const look = (event: PointerEvent): void => {
+      const host = hostRef.current
+      if (!host) return
+      const [x, y] = gazeToward(host.getBoundingClientRect(), event.clientX, event.clientY)
+      sceneRef.current?.setGaze(x, y)
+    }
+    const lookAhead = (): void => sceneRef.current?.setGaze(0, 0)
+    window.addEventListener('pointermove', look, { passive: true })
+    // The pointer left the page: look straight ahead again.
+    document.documentElement.addEventListener('pointerleave', lookAhead)
+    return () => {
+      window.removeEventListener('pointermove', look)
+      document.documentElement.removeEventListener('pointerleave', lookAhead)
+      lookAhead()
+    }
+  }, [followPointer])
 
   const gestureName = gesture?.name
   const gestureId = gesture?.id

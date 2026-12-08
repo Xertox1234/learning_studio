@@ -1,6 +1,6 @@
 # System Dependencies
 
-This document lists system-level dependencies required for Python Learning Studio.
+This document lists system-level dependencies required for Learning Studio.
 
 ## Required System Libraries
 

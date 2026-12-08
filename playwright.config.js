@@ -1,4 +1,4 @@
-// Playwright configuration for Python Learning Studio
+// Playwright configuration for Learning Studio
 // Testing JWT cookie authentication migration (PR #15)
 
 import { defineConfig, devices } from '@playwright/test';

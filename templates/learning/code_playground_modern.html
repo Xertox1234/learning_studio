@@ -1,7 +1,7 @@
 {% extends "base/base.html" %}
 {% load static %}
 
-{% block title %}Code Playground - Python Learning Studio{% endblock %}
+{% block title %}Code Playground - Learning Studio{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/code-interface.css' %}">
@@ -323,7 +323,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Initialize the advanced editor
         playgroundEditor = CodeMirror(document.getElementById('playgroundEditor'), {
-            value: `# Welcome to Python Learning Studio Advanced Playground!
+            value: `# Welcome to Learning Studio Advanced Playground!
 # This editor includes autocomplete, tooltips, and advanced features
 
 def fibonacci(n):

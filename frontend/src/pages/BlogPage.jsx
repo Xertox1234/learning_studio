@@ -177,9 +177,9 @@ export default function BlogPage() {
     <div className="container-custom py-8">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-4 text-strong">Python Learning Blog</h1>
-        <p className="text-lg text-default mb-6">
-          Discover tutorials, insights, and AI-powered learning strategies for Python development
+        <h1 className="text-4xl font-medium tracking-tight mb-3 text-strong">Blog</h1>
+        <p className="text-lg text-default mb-6 max-w-2xl">
+          Short reads on learning to code.
         </p>
         
         {/* Search Bar */}
@@ -192,7 +192,7 @@ export default function BlogPage() {
                 placeholder="Search articles..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-12 pr-12 py-3 border border-chip-edge rounded-full bg-chip text-strong placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-all duration-200 shadow-xs"
+                className="w-full pl-12 pr-12 py-3 border border-chip-edge rounded-xl bg-chip text-strong placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-all duration-200 shadow-xs"
               />
               {currentSearch && (
                 <button
@@ -264,7 +264,7 @@ export default function BlogPage() {
       {posts.length > 0 && posts[0] && !currentCategory && !currentSearch && (
         <div className="mb-12">
           <h2 className="text-2xl font-bold mb-6 text-strong">Featured Post</h2>
-          <article className="group relative overflow-hidden rounded-2xl bg-panel border border-edge hover:border-edge-strong transition-all duration-300 hover:shadow-2xl">
+          <article className="group relative overflow-hidden rounded-2xl bg-panel border border-edge hover:border-edge-strong transition-colors duration-200">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               {/* Featured Image */}
               <div className="relative overflow-hidden">
@@ -272,7 +272,7 @@ export default function BlogPage() {
                   <img
                     src={posts[0].featured_image}
                     alt={posts[0].title}
-                    className="w-full h-64 lg:h-80 object-cover rounded-xl lg:rounded-l-none lg:rounded-r-xl transition-transform duration-300 group-hover:scale-105"
+                    className="w-full h-64 lg:h-80 object-cover rounded-xl lg:rounded-l-none lg:rounded-r-xl"
                   />
                 ) : (
                   <div className="w-full h-64 lg:h-80 bg-info-wash rounded-xl lg:rounded-l-none lg:rounded-r-xl flex items-center justify-center">
@@ -336,7 +336,7 @@ export default function BlogPage() {
                 {/* CTA */}
                 <Link
                   to={`/blog/${posts[0].slug}`}
-                  className="inline-flex items-center px-6 py-3 bg-go text-on-go hover:bg-go-hover active:bg-go-press font-semibold rounded-full transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 w-fit focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="inline-flex items-center px-6 py-3 bg-go text-on-go hover:bg-go-hover active:bg-go-press font-semibold rounded-full transition-colors duration-200 w-fit focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   Read Full Article
                   <ChevronRight className="ml-2 h-4 w-4" />
@@ -355,14 +355,14 @@ export default function BlogPage() {
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-8">
             {(!currentCategory && !currentSearch ? posts.slice(1) : posts).map((post, index) => (
-              <article key={post.id} className="group relative overflow-hidden bg-panel rounded-2xl border border-edge hover:border-edge-strong transition-all duration-300 hover:shadow-2xl hover:-translate-y-1">
+              <article key={post.id} className="group relative overflow-hidden bg-panel rounded-2xl border border-edge hover:border-edge-strong transition-colors duration-200">
                 {/* Featured Image */}
                 <div className="relative overflow-hidden">
                   {post.featured_image ? (
                     <img
                       src={post.featured_image}
                       alt={post.title}
-                      className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-110"
+                      className="w-full h-48 object-cover"
                       loading="lazy"
                     />
                   ) : (

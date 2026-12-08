@@ -1,5 +1,5 @@
 import React, { useRef } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import Navbar from './Navbar'
 import Footer from './Footer'
@@ -8,6 +8,9 @@ import AuthDebug from './AuthDebug'
 export default function Layout() {
   const mainContentRef = useRef(null)
   const { loading } = useAuth()
+  // The landing page has one fixed look (dark blue glass), so its header and
+  // footer take the midnight theme too, whatever the visitor's own theme is.
+  const onLanding = useLocation().pathname === '/'
 
   const handleSkipToContent = (e) => {
     e.preventDefault()
@@ -26,7 +29,7 @@ export default function Layout() {
   }
 
   return (
-    <div className="min-h-dvh flex flex-col bg-canvas">
+    <div className="min-h-dvh flex flex-col bg-canvas" data-theme={onLanding ? 'midnight' : undefined}>
       {/* Skip to main content link for keyboard users (WCAG 2.4.1) */}
       <a
         href="#main-content"

@@ -1,6 +1,6 @@
 # Database Performance Indexes
 
-This document describes the strategic database indexes added to optimize query performance across the Python Learning Studio platform.
+This document describes the strategic database indexes added to optimize query performance across the Learning Studio platform.
 
 ## Overview
 

@@ -37,6 +37,8 @@ export interface AvatarScene {
   /** 0 to 1: how strongly the visor pulses, for "speaking". */
   setSpeaking(level: number): void
   setPaused(paused: boolean): void
+  /** Turns the eyes: -1 to 1 each way, right and down positive (as the viewer sees it). */
+  setGaze(x: number, y: number): void
   dispose(): void
 }
 
@@ -188,6 +190,21 @@ export async function createAvatarScene(
   frame()
   renderer.setAnimationLoop(frame)
 
+  let paused = false
+  let gazeFrame = 0
+  // A paused robot has no frames, so its eyes get their own: the face only,
+  // with the body held as it stands, until the eyes have arrived.
+  const gazeStep = (): void => {
+    gazeFrame = 0
+    if (!paused || !face.gazing) return
+    timer.update()
+    if (face.update(Math.min(timer.getDelta(), 0.1), speaking)) {
+      faceTexture.needsUpdate = true
+      renderer.render(scene, camera)
+    }
+    if (face.gazing) gazeFrame = requestAnimationFrame(gazeStep)
+  }
+
   return {
     setExpression(expression) {
       face.setExpression(expression)
@@ -198,15 +215,27 @@ export async function createAvatarScene(
     setSpeaking(level) {
       speaking = Math.min(1, Math.max(0, level))
     },
-    setPaused(paused) {
+    setPaused(value) {
+      paused = value
       if (paused) {
         renderer.setAnimationLoop(null)
+        if (face.gazing && gazeFrame === 0) gazeFrame = requestAnimationFrame(gazeStep)
       } else {
+        cancelAnimationFrame(gazeFrame)
+        gazeFrame = 0
         timer.update() // drop the time spent paused
         renderer.setAnimationLoop(frame)
       }
     },
+    setGaze(x, y) {
+      face.setGaze(x, y)
+      if (paused && face.gazing && gazeFrame === 0) {
+        timer.update() // drop the time spent still
+        gazeFrame = requestAnimationFrame(gazeStep)
+      }
+    },
     dispose() {
+      cancelAnimationFrame(gazeFrame)
       renderer.setAnimationLoop(null)
       observer.disconnect()
       mixer.removeEventListener('finished', onFinished)

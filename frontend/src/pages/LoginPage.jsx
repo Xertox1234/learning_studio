@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
+import AuthShell from './auth/AuthShell'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 
 export default function LoginPage() {
@@ -52,120 +53,76 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-canvas flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="text-center">
-          <h2 className="mt-6 text-3xl font-extrabold text-strong">
-            Sign in to your account
-          </h2>
-          <p className="mt-2 text-sm text-muted">
-            Or{' '}
-            <Link
-              to="/register"
-              className="font-medium text-accent underline-offset-2 hover:underline"
-            >
-              create a new account
-            </Link>
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-panel py-8 px-4 shadow-sm sm:rounded-lg sm:px-10">
-          <form className="space-y-6" onSubmit={handleSubmit}>
-            {error && (
-              <div className="bg-danger-wash border border-edge-strong text-danger px-4 py-3 rounded-md">
-                {error}
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-default">
-                Email address
-              </label>
-              <div className="mt-1">
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={formData.email}
-                  onChange={handleChange}
-                  className="appearance-none block w-full px-3 py-2 border border-chip-edge bg-chip text-strong rounded-md placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm"
-                  placeholder="Enter your email"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-default">
-                Password
-              </label>
-              <div className="mt-1">
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={formData.password}
-                  onChange={handleChange}
-                  className="appearance-none block w-full px-3 py-2 border border-chip-edge bg-chip text-strong rounded-md placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:text-sm"
-                  placeholder="Enter your password"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={handleDemoLogin}
-                className="text-sm text-accent underline-offset-2 hover:underline"
-              >
-                Use Demo Credentials
-              </button>
-              
-              <div className="text-sm">
-                <a href="#" className="font-medium text-accent underline-offset-2 hover:underline">
-                  Forgot your password?
-                </a>
-              </div>
-            </div>
-
-            <div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-on-go bg-go hover:bg-go-hover active:bg-go-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {loading ? 'Signing in...' : 'Sign in'}
-              </button>
-            </div>
-          </form>
-
-          <div className="mt-6">
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-edge" />
-              </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="px-2 bg-panel text-muted">
-                  Demo Account Available
-                </span>
-              </div>
-            </div>
-
-            <div className="mt-3 text-center">
-              <p className="text-xs text-muted">
-                Click "Use Demo Credentials" to populate the form with test account details.
-                <br />
-                Email: test@pythonlearning.studio | Password: testpass123
-              </p>
-            </div>
+    <AuthShell
+      title="Sign in to your account"
+      sub={
+        <>
+          Or{' '}
+          <Link to="/register" className="auth__link">
+            create a new account
+          </Link>
+        </>
+      }
+    >
+      <form className="auth__form" onSubmit={handleSubmit}>
+        {error && (
+          <div className="auth__error" role="alert">
+            {error}
           </div>
+        )}
+
+        <div className="auth__field">
+          <label htmlFor="email" className="auth__label">
+            Email address
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={formData.email}
+            onChange={handleChange}
+            className="auth__input"
+          />
         </div>
-      </div>
-    </div>
+
+        <div className="auth__field">
+          <label htmlFor="password" className="auth__label">
+            Password
+          </label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={formData.password}
+            onChange={handleChange}
+            className="auth__input"
+          />
+        </div>
+
+        <div className="auth__row">
+          <button type="button" onClick={handleDemoLogin} className="auth__text-btn">
+            Use Demo Credentials
+          </button>
+          <a href="#" className="auth__link">
+            Forgot your password?
+          </a>
+        </div>
+
+        <button type="submit" disabled={loading} className="lp-btn lp-btn--go auth__submit">
+          {loading ? 'Signing in...' : 'Sign in'}
+        </button>
+      </form>
+
+      <p className="auth__note">
+        <strong>Demo Account Available</strong>
+        Click "Use Demo Credentials" to populate the form with test account details.
+        <br />
+        Email: test@pythonlearning.studio | Password: testpass123
+      </p>
+    </AuthShell>
   )
 }

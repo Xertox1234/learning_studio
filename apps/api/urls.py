@@ -1,5 +1,5 @@
 """
-API URL configuration for Python Learning Studio.
+API URL configuration for Learning Studio.
 Provides REST API endpoints for all core functionality.
 """
 

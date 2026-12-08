@@ -249,7 +249,7 @@ export default function BlogPostPage() {
           )}
 
           {/* Title */}
-          <h1 className="text-5xl font-extrabold mb-6 text-strong leading-tight">
+          <h1 className="text-4xl md:text-5xl font-medium tracking-tight mb-6 text-strong leading-tight">
             {post.title}
           </h1>
 
@@ -409,7 +409,7 @@ export default function BlogPostPage() {
             <p className="text-default mb-8">Explore more articles on similar topics</p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {post.related_posts.map((relatedPost) => (
-                <article key={relatedPost.id} className="group bg-panel rounded-2xl border border-edge hover:border-edge-strong transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 overflow-hidden">
+                <article key={relatedPost.id} className="group bg-panel rounded-2xl border border-edge hover:border-edge-strong transition-colors duration-200 overflow-hidden">
                   {/* Image placeholder */}
                   <div className="h-32 bg-info-wash relative overflow-hidden">
                     <div className="absolute top-2 right-2 bg-panel-raised text-default px-2 py-1 rounded-full text-xs font-medium">

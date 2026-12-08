@@ -85,10 +85,15 @@ interface Props {
   onNext: () => void
   /** Where hint use is recorded; omitted, hints still work but are not recorded. */
   hintTarget?: HintTarget
+  /**
+   * The single-key shortcuts (1 to 9 for pieces, H for a hint, Esc), which listen on the whole page.
+   * On in a lesson, where the card is the page; off where the card is one part of a longer page.
+   */
+  shortcuts?: boolean
 }
 
 /** A puzzle block as a card: the puzzle plus a Hint / Check / Continue footer. */
-export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: Props) {
+export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget, shortcuts = true }: Props) {
   const puzzle = usePuzzle(spec, hintTarget)
   const { store, status, complete, check, hintsLeft, hintMessage } = puzzle
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot)
@@ -311,7 +316,7 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
           isDark={isDark}
           onEnter={onEnter}
           onStartOver={onStartOver}
-          shortcuts
+          shortcuts={shortcuts}
           fresh={fresh}
         />
       </section>
@@ -320,7 +325,7 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget }: 
         explanation={spec.explanation ? <CodeText text={spec.explanation} /> : null}
         primary={primary}
         message={message}
-        aside={<HintButton puzzle={puzzle} onAnswerShown={() => (focusCheck.current = true)} />}
+        aside={<HintButton puzzle={puzzle} shortcut={shortcuts} onAnswerShown={() => (focusCheck.current = true)} />}
         primaryButtonRef={checkButton}
         note={showNote ? HINT_NOTE : null}
         score={score}

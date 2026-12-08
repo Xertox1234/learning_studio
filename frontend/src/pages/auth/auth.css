@@ -1,0 +1,293 @@
+/*
+ * Sign-in and sign-up ("/login", "/register"), in the landing page's look: the
+ * same dark-blue ground and one flat frosted pane (.lp-glass and .lp-btn come
+ * from pages/home/landing.css). These pages have no site bar and are one
+ * screen tall, so the light is sized to the screen, not to a long page, and
+ * the woven cloth is left out (it belongs to the top of the landing page).
+ * Colours come from styles/tokens.css; none is written here.
+ */
+
+.auth {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 24px 56px;
+  /* Native parts (the tick box, autofill, scroll bars) draw dark too. */
+  color-scheme: dark;
+  color: var(--t-text);
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(26% 20% at 86% 6%, var(--lp-mesh-cyan-soft) 0%, transparent 100%),
+    radial-gradient(70% 56% at 68% 12%, var(--lp-mesh-blue) 0%, var(--lp-mesh-blue-soft) 50%, transparent 100%),
+    radial-gradient(70% 56% at 26% 92%, var(--lp-mesh-mid) 0%, var(--lp-mesh-mid-soft) 50%, transparent 100%),
+    var(--lp-bg-0);
+}
+
+.auth ::selection {
+  color: var(--lp-on-btn);
+  background: var(--lp-select);
+}
+
+.auth :focus-visible {
+  outline: 2px solid var(--t-focus);
+  outline-offset: 3px;
+}
+
+.auth a:focus-visible,
+.auth__text-btn:focus-visible {
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+
+.auth__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--t-head);
+}
+
+.auth__brand svg {
+  width: 30px;
+  height: 30px;
+  color: var(--t-accent);
+}
+
+/* The pane sits a little above the middle of the space under the brand. */
+.auth__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 460px;
+  padding-block: 32px 6vh;
+}
+
+.auth--wide .auth__main {
+  max-width: 540px;
+}
+
+.auth__pane {
+  padding: 40px 40px 36px;
+  /* Words and fields sit on this pane, so it is darker than a landing card. */
+  background: var(--lp-pane-tint);
+}
+
+.auth__title {
+  font-family: var(--font-heading);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--t-head);
+  text-wrap: balance;
+}
+
+.auth__sub {
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--t-text);
+}
+
+.auth__link {
+  font-weight: 600;
+  color: var(--t-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .auth__link:hover,
+  .auth__text-btn:hover {
+    color: var(--t-head);
+  }
+}
+
+.auth__form {
+  display: grid;
+  gap: 20px;
+  margin-top: 28px;
+}
+
+.auth__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.auth__field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.auth__label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--t-text-strong);
+}
+
+/* 16px text, so a phone does not zoom the page when a field is tapped. */
+.auth__input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid var(--t-chip-edge);
+  font: inherit;
+  font-size: 16px;
+  color: var(--t-text-strong);
+  caret-color: var(--t-accent);
+  background: var(--lp-shelf);
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease;
+}
+
+@media (hover: hover) {
+  .auth__input:hover {
+    border-color: var(--lp-glass-rim);
+  }
+}
+
+.auth__input:focus-visible {
+  outline-offset: 2px;
+  border-color: var(--lp-glass-rim);
+}
+
+/* A browser's saved details would otherwise paint the field pale. */
+.auth__input:-webkit-autofill,
+.auth__input:-webkit-autofill:hover,
+.auth__input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--t-text-strong);
+  -webkit-box-shadow: 0 0 0 100px var(--lp-bg-2) inset;
+  box-shadow: 0 0 0 100px var(--lp-bg-2) inset;
+  caret-color: var(--t-accent);
+}
+
+/* An error is said in words on a blue wash with a bright edge; never rose. */
+.auth__error {
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--t-edge-strong);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--t-text-strong);
+  background: var(--t-danger-wash);
+}
+
+.auth__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 15px;
+}
+
+.auth__text-btn {
+  font: inherit;
+  font-weight: 600;
+  color: var(--t-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.auth__check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--t-text);
+}
+
+.auth__check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  accent-color: var(--t-accent);
+}
+
+.auth__submit {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.auth__submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.auth__note {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--t-edge);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--t-muted);
+}
+
+.auth__note strong {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: var(--t-text);
+}
+
+@media (max-width: 560px) {
+  .auth {
+    padding: 28px 16px 40px;
+  }
+
+  .auth__main {
+    padding-block: 24px 0;
+    justify-content: flex-start;
+  }
+
+  .auth__pane {
+    padding: 28px 22px 26px;
+    border-radius: 20px;
+  }
+
+  .auth__title {
+    font-size: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth * {
+    transition: none !important;
+  }
+}
+
+/* Less transparency or more contrast: the pane is solid (landing.css does the
+   same for .lp-glass; this pane sets its own fill, so it is restated). */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .auth__pane {
+    background: var(--lp-glass-opaque);
+  }
+
+  .auth__input {
+    border-color: var(--lp-glass-rim);
+  }
+}
+
+@media (forced-colors: active) {
+  .auth__submit {
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
+  }
+}

@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Python Learning Studio forum system is built on top of **django-machina 1.3.1**, extended with custom functionality for educational communities. It provides a comprehensive discussion platform with trust levels, gamification, moderation tools, and real-time features.
+The Learning Studio forum system is built on top of **django-machina 1.3.1**, extended with custom functionality for educational communities. It provides a comprehensive discussion platform with trust levels, gamification, moderation tools, and real-time features.
 
 ## Core Components
 
@@ -242,7 +242,7 @@ python manage.py award_badges               # Check and award badges
 ```python
 # learning_community/settings/base.py
 
-MACHINA_FORUM_NAME = 'Python Learning Studio Forums'
+MACHINA_FORUM_NAME = 'Learning Studio Forums'
 
 MACHINA_DEFAULT_AUTHENTICATED_USER_FORUM_PERMISSIONS = [
     'can_see_forum',

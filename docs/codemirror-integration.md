@@ -1,10 +1,10 @@
 # CodeMirror 6 Implementation
 
-This document details the CodeMirror 6 implementation used in the Python Learning Studio platform for code editing, syntax highlighting, and interactive coding exercises. The platform now supports both traditional JavaScript integration and modern React components.
+This document details the CodeMirror 6 implementation used in the Learning Studio platform for code editing, syntax highlighting, and interactive coding exercises. The platform now supports both traditional JavaScript integration and modern React components.
 
 ## Overview
 
-Python Learning Studio uses CodeMirror 6 with custom extensions to provide:
+Learning Studio uses CodeMirror 6 with custom extensions to provide:
 
 1. Syntax highlighting for multiple programming languages
 2. Fill-in-the-blank interactive code exercises with React widgets

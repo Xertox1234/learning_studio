@@ -388,6 +388,14 @@ describe('PuzzleStep check flow', () => {
     expect(document.querySelectorAll('.pz-token-used').length).toBe(1)
   })
 
+  it('leaves the page-wide keys alone when shortcuts are off', () => {
+    render(<PuzzleStep spec={slots} title="Count" isDark={false} onNext={() => {}} shortcuts={false} />)
+    fireEvent.keyDown(window, { key: '1' })
+    fireEvent.keyDown(document.body, { key: 'h' })
+    expect(document.querySelectorAll('.pz-token-used').length).toBe(0)
+    expect(button(/^Hint/).textContent).toBe('Hint · 3 left')
+  })
+
   it('clears its timers on unmount', () => {
     const { unmount } = renderStep(slots)
     place('nums')

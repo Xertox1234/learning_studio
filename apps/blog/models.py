@@ -1,5 +1,5 @@
 """
-Wagtail page models for Python Learning Studio blog and learning content.
+Wagtail page models for Learning Studio blog and learning content.
 """
 
 import logging
@@ -31,13 +31,13 @@ User = get_user_model()
 
 class HomePage(Page):
     """
-    Home page for the Python Learning Studio.
+    Home page for the Learning Studio.
     """
 
     template = "blog/home_page.html"
 
     # Hero section
-    hero_title = models.CharField(max_length=255, default="Python Learning Studio")
+    hero_title = models.CharField(max_length=255, default="Learning Studio")
     hero_subtitle = models.CharField(max_length=255, blank=True)
     hero_description = RichTextField(blank=True)
     hero_image = models.ForeignKey(
@@ -1994,7 +1994,7 @@ class CodePlaygroundPage(Page):
         if not self.default_code:
             context[
                 "initial_code"
-            ] = '''# Welcome to Python Learning Studio Playground!
+            ] = '''# Welcome to Learning Studio Playground!
 # Write your Python code here and click Run to execute it.
 
 def greet(name):

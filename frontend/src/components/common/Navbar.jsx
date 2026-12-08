@@ -25,6 +25,9 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [userDropdownOpen, setUserDropdownOpen] = useState(false)
   const dropdownRef = useRef(null)
+  // The landing page has one fixed look, so a theme picker there would seem
+  // to do nothing. A signed-in member still has it in the user menu.
+  const onLanding = location.pathname === '/'
 
   const navigation = [
     { name: 'Home', href: '/', icon: Code2 },
@@ -33,7 +36,6 @@ export default function Navbar() {
     { name: 'Blog', href: '/blog', icon: FileText },
     { name: 'Forum', href: '/forum', icon: MessagesSquare },
     { name: 'Playground', href: '/playground', icon: Terminal },
-    { name: 'Exercise Demo', href: '/exercise-demo', icon: BookOpen },
   ]
 
   const userMenuItems = [
@@ -43,6 +45,7 @@ export default function Navbar() {
   ]
 
   const isActive = (path) => {
+    if (path === '/') return location.pathname === '/'
     return location.pathname === path || location.pathname.startsWith(path + '/')
   }
 
@@ -66,7 +69,11 @@ export default function Navbar() {
   }
 
   return (
-    <nav className="bg-panel border-b border-edge sticky top-0 z-50">
+    <nav
+      // On the landing page the bar is frosted glass over the hero, in the page's own (always dark) theme.
+      data-theme={onLanding ? 'midnight' : undefined}
+      className={clsx('border-b border-edge sticky top-0 z-50', onLanding ? 'nav-glass' : 'bg-panel')}
+    >
       <div className="container-custom">
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}
@@ -88,7 +95,7 @@ export default function Navbar() {
                   className={clsx(
                     'flex items-center space-x-2 px-2.5 py-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors',
                     isActive(item.href)
-                      ? 'bg-go text-on-go'
+                      ? 'bg-wash-strong text-strong'
                       : 'text-default hover:bg-wash'
                   )}
                 >
@@ -102,7 +109,7 @@ export default function Navbar() {
           {/* Right side */}
           <div className="flex items-center space-x-4">
             {/* Signed-out theme picker (desktop). Signed in, it lives in the user menu; the phone has it in the menu below. */}
-            {!user && (
+            {!user && !onLanding && (
               <div data-testid="topbar-theme" className="hidden shrink-0 xl:block">
                 <ThemePicker signedIn={false} compact />
               </div>
@@ -141,11 +148,16 @@ export default function Navbar() {
                             </Link>
                           )
                         })}
-                        <hr className="my-1 border-edge" />
-                        <div className="px-4 py-2">
-                          <p aria-hidden="true" className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Theme</p>
-                          <ThemePicker signedIn />
-                        </div>
+                        {/* The landing page has one fixed look, so a theme chosen there would show no change. */}
+                        {!onLanding && (
+                          <>
+                            <hr className="my-1 border-edge" />
+                            <div className="px-4 py-2">
+                              <p aria-hidden="true" className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Theme</p>
+                              <ThemePicker signedIn />
+                            </div>
+                          </>
+                        )}
                         <hr className="my-1 border-edge" />
                         <button
                           onClick={handleLogout}
@@ -178,7 +190,10 @@ export default function Navbar() {
 
             {/* Mobile menu button */}
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
               className="xl:hidden p-2 rounded-md hover:bg-wash transition-colors"
             >
               {mobileMenuOpen ? (
@@ -193,9 +208,11 @@ export default function Navbar() {
         {/* Mobile menu */}
         {mobileMenuOpen && (
           <div className="xl:hidden py-4 space-y-2 animate-slide-down">
-            <div className="px-4 pb-2">
-              <ThemePicker signedIn={Boolean(user)} />
-            </div>
+            {!onLanding && (
+              <div className="px-4 pb-2">
+                <ThemePicker signedIn={Boolean(user)} />
+              </div>
+            )}
             {navigation.map((item) => {
               const Icon = item.icon
               return (
@@ -206,7 +223,7 @@ export default function Navbar() {
                   className={clsx(
                     'flex items-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors',
                     isActive(item.href)
-                      ? 'bg-go text-on-go'
+                      ? 'bg-wash-strong text-strong'
                       : 'text-default hover:bg-wash'
                   )}
                 >

@@ -319,7 +319,7 @@ def wagtail_homepage(request: Request) -> Response:
 
             return Response(
                 {
-                    "title": "Python Learning Studio",
+                    "title": "Learning Studio",
                     "hero_title": "Learn Python Programming",
                     "hero_subtitle": "Interactive Coding Exercises",
                     "hero_description": "Master Python through hands-on exercises and real-world projects",
@@ -769,6 +769,8 @@ def course_detail(request: Request, course_slug: str) -> Response:
             "syllabus": serialize_streamfield(course.syllabus, request) if course.syllabus else [],
             "features": serialize_streamfield(course.features, request) if course.features else [],
             "course_image": course.course_image.url if course.course_image else None,
+            # Live pages directly under the course: the same count the courses list shows.
+            "lesson_count": course.get_children().live().count(),
             "enrollment_status": enrollment_data,  # Add enrollment status directly to course response
         }
 
@@ -1620,9 +1622,81 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
         )
 
 
+PLAYGROUND_DEFAULT_CODE = """# Write Python here, then press Run.
+name = "world"
+print(f"Hello, {name}!")
+"""
+
+PLAYGROUND_EXAMPLE_LEVELS = {
+    "basic": "Basic",
+    "intermediate": "Intermediate",
+    "advanced": "Advanced",
+}
+
+
+@api_view(["GET"])
+@permission_classes([permissions.AllowAny])
 def wagtail_playground(request: Request) -> Response:
-    """Get Wagtail playground configuration."""
-    return Response({"error": "Not implemented yet"}, status=501)
+    """What the React playground page shows: the live Wagtail playground page, or defaults.
+
+    The page is optional content, so its absence is not an error: the editor works without it.
+    Every key is always present, because the React page reads them without checking.
+    """
+    from apps.blog.models import CodePlaygroundPage
+
+    page = CodePlaygroundPage.objects.live().public().first()
+    if page is None:
+        return Response(
+            {
+                "title": "Playground",
+                "description": "",
+                "default_code": PLAYGROUND_DEFAULT_CODE,
+                "programming_language": "python",
+                "settings": {
+                    "enable_file_operations": True,
+                    "enable_auto_save": False,
+                    "enable_multiple_languages": False,
+                },
+                "features": [],
+                "shortcuts": [],
+                "code_examples": [],
+            }
+        )
+
+    return Response(
+        {
+            "title": page.title,
+            # A RichTextField holds Wagtail's stored format; expand its page links and embeds first.
+            "description": sanitize_rich_text(expand_db_html(page.description or "")),
+            "default_code": page.default_code or PLAYGROUND_DEFAULT_CODE,
+            "programming_language": page.programming_language,
+            "settings": {
+                "enable_file_operations": page.enable_file_operations,
+                "enable_auto_save": page.enable_auto_save,
+                "enable_multiple_languages": page.enable_multiple_languages,
+            },
+            "features": [
+                {"title": block.value["title"], "description": block.value["description"]}
+                for block in page.features
+            ],
+            "shortcuts": [
+                {"keys": block.value["keys"], "description": block.value["description"]}
+                for block in page.shortcuts
+            ],
+            "code_examples": [
+                {
+                    "title": block.value["title"],
+                    "description": block.value["description"],
+                    "language": block.value["language"],
+                    "code": block.value["code"],
+                    "category": PLAYGROUND_EXAMPLE_LEVELS.get(
+                        block.value["category"], block.value["category"]
+                    ),
+                }
+                for block in page.code_examples
+            ],
+        }
+    )
 
 
 @api_view(["POST"])

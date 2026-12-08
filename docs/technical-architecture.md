@@ -805,7 +805,7 @@ This approach gives you the full power of wagtail-ai's features while maintainin
 
 ### Overview
 
-The Python Learning Studio implements a flexible theme system built on Bootstrap 5.3 and Bootswatch, allowing users to toggle between light and dark modes while ensuring a consistent experience across the platform.
+The Learning Studio implements a flexible theme system built on Bootstrap 5.3 and Bootswatch, allowing users to toggle between light and dark modes while ensuring a consistent experience across the platform.
 
 ### Technical Components
 

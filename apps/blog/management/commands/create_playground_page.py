@@ -50,7 +50,7 @@ class Command(BaseCommand):
                 title="Code Playground",
                 slug="playground",
                 description="<p>Write, test, and experiment with code in our interactive playground. Perfect for trying out new ideas, testing snippets, or learning programming concepts.</p>",
-                default_code='''# Welcome to Python Learning Studio Playground!
+                default_code='''# Welcome to Learning Studio Playground!
 # Write your Python code here and click Run to execute it.
 
 def greet(name):

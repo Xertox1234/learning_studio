@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document covers error tracking, performance monitoring, and observability setup for Python Learning Studio using Sentry and other monitoring tools.
+This document covers error tracking, performance monitoring, and observability setup for Learning Studio using Sentry and other monitoring tools.
 
 ---
 
@@ -12,7 +12,7 @@ This document covers error tracking, performance monitoring, and observability s
 
 1. **Create Sentry account** at https://sentry.io/
 
-2. **Create new project** for Python Learning Studio
+2. **Create new project** for Learning Studio
 
 3. **Configure environment variables** in `.env`:
 

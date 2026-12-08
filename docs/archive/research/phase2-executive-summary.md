@@ -529,4 +529,4 @@ Need to decide on a technology? Use this:
 ---
 
 **Last Updated:** October 20, 2025
-**Maintainer:** Python Learning Studio Development Team
+**Maintainer:** Learning Studio Development Team

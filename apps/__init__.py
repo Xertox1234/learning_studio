@@ -1,1 +1,1 @@
-# Apps package for Python Learning Studio
+# Apps package for Learning Studio

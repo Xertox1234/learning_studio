@@ -8,6 +8,7 @@ from typing import Any
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from django_ratelimit.decorators import ratelimit
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -17,6 +18,7 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.api.request_user import signed_in_user
+from apps.users.consent import LEGAL_POLICY_VERSION, require_consent
 from apps.users.models import UserProfile
 
 logger = logging.getLogger(__name__)
@@ -93,6 +95,7 @@ def theme_preference(request: Request) -> Response:
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
+@require_consent
 @ratelimit(
     key="ip", rate=settings.RATE_LIMIT_SETTINGS["REGISTRATION_ATTEMPTS"], method="POST", block=True
 )
@@ -100,6 +103,8 @@ def register(request):
     """
     Registration endpoint for React frontend.
     Creates a new user and returns JWT tokens.
+
+    @require_consent has already refused a body without ``accepted_terms: true``.
     """
     try:
         data = json.loads(request.body)
@@ -132,6 +137,8 @@ def register(request):
             password=password,
             first_name=first_name,
             last_name=last_name,
+            policy_version_accepted=LEGAL_POLICY_VERSION,
+            policy_accepted_at=timezone.now(),
         )
 
         # Generate JWT tokens

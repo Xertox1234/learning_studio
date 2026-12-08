@@ -10,9 +10,9 @@ vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({ user: mockUser, logout: vi.fn() }),
 }))
 
-function mount() {
+function mount(path = '/courses') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <ThemeProvider>
         <Navbar />
       </ThemeProvider>
@@ -33,6 +33,12 @@ describe('Navbar theme picker', () => {
     const bar = topBar()
     expect(bar).not.toBeNull()
     expect(within(bar as HTMLElement).getAllByRole('radio')).toHaveLength(3)
+  })
+
+  it('signed out on the landing page: no picker, because that page has one fixed look', () => {
+    mount('/')
+    expect(topBar()).toBeNull()
+    expect(screen.queryAllByRole('radio')).toHaveLength(0)
   })
 
   it('signed in: no picker in the top bar; it is in the user menu once opened', async () => {

@@ -36,11 +36,11 @@ class Command(BaseCommand):
 
             # Create HomePage
             home_page = HomePage(
-                title="Python Learning Studio",
+                title="Learning Studio",
                 slug="home",
                 hero_title="Master Python with AI-Powered Learning",
                 hero_subtitle="Join thousands mastering Python through interactive lessons",
-                features_title="Why Choose Python Learning Studio?",
+                features_title="Why Choose Learning Studio?",
             )
 
             # Add features using StreamField
@@ -144,7 +144,7 @@ class Command(BaseCommand):
         site = Site.objects.filter(is_default_site=True).first()
         if site:
             site.root_page = home_page
-            site.site_name = "Python Learning Studio"
+            site.site_name = "Learning Studio"
             site.save()
             self.stdout.write(self.style.SUCCESS("Updated default site root page"))
         else:
@@ -152,7 +152,7 @@ class Command(BaseCommand):
             Site.objects.create(
                 hostname="localhost",
                 port=8000,
-                site_name="Python Learning Studio",
+                site_name="Learning Studio",
                 root_page=home_page,
                 is_default_site=True,
             )
@@ -229,26 +229,26 @@ class Command(BaseCommand):
             python_category = BlogCategory.objects.get(slug="python-tutorials")
 
             sample_post = BlogPage(
-                title="Welcome to Python Learning Studio Blog",
+                title="Welcome to Learning Studio Blog",
                 slug="welcome-python-learning-studio",
                 author=author,
                 date=date.today(),
                 intro="Discover how our AI-powered platform is revolutionizing the way people learn Python programming.",
                 reading_time=5,
                 ai_generated=False,
-                ai_summary="An introduction to Python Learning Studio's blog, featuring insights about AI-powered learning, programming tutorials, and community success stories.",
+                ai_summary="An introduction to Learning Studio's blog, featuring insights about AI-powered learning, programming tutorials, and community success stories.",
             )
 
             # Add blog content - use proper RichTextBlock format for paragraph values
             body_data = [
                 {
                     "type": "paragraph",
-                    "value": "Welcome to the Python Learning Studio blog! We're excited to share our journey of building an AI-powered platform that makes learning Python more accessible, engaging, and effective.",
+                    "value": "Welcome to the Learning Studio blog! We're excited to share our journey of building an AI-powered platform that makes learning Python more accessible, engaging, and effective.",
                 },
-                {"type": "heading", "value": "Why We Built Python Learning Studio"},
+                {"type": "heading", "value": "Why We Built Learning Studio"},
                 {
                     "type": "paragraph",
-                    "value": "Learning to code can be challenging. Traditional methods often leave students feeling lost, overwhelmed, or unsure of their progress. We built Python Learning Studio to address these challenges by combining:",
+                    "value": "Learning to code can be challenging. Traditional methods often leave students feeling lost, overwhelmed, or unsure of their progress. We built Learning Studio to address these challenges by combining:",
                 },
                 {
                     "type": "paragraph",

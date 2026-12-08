@@ -144,7 +144,7 @@ class Command(BaseCommand):
     def create_home_page(self, parent):
         """Create the home page."""
         home_page = HomePage(
-            title="Python Learning Studio",
+            title="Learning Studio",
             slug="home",
             hero_title="Master Python Programming",
             hero_subtitle="AI-Powered Learning Platform",
@@ -262,7 +262,7 @@ class Command(BaseCommand):
                         "type": "code",
                         "value": {
                             "language": "python",
-                            "code": '# Your first Python program\nprint("Hello, Python Learning Studio!")\n\n# Variables and data types\nname = "Alice"\nage = 25\nis_student = True\n\nprint(f"{name} is {age} years old")',
+                            "code": '# Your first Python program\nprint("Hello, Learning Studio!")\n\n# Variables and data types\nname = "Alice"\nage = 25\nis_student = True\n\nprint(f"{name} is {age} years old")',
                             "caption": "A simple Python program demonstrating variables",
                         },
                     },
@@ -471,7 +471,7 @@ class Command(BaseCommand):
                                 "value": {
                                     "title": "Your First Python Program",
                                     "language": "python",
-                                    "code": 'print("Welcome to Python Learning Studio!")\nprint("Let\'s start learning Python together!")',
+                                    "code": 'print("Welcome to Learning Studio!")\nprint("Let\'s start learning Python together!")',
                                     "explanation": "<p>The <code>print()</code> function displays text on the screen. It's often the first thing you learn in any programming language!</p>",
                                 },
                             },

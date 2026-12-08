@@ -1,5 +1,5 @@
 """
-Management command to create sample course data for Python Learning Studio.
+Management command to create sample course data for Learning Studio.
 This creates a complete learning environment with courses, lessons, and exercises.
 """
 
@@ -24,7 +24,7 @@ User = get_user_model()
 
 
 class Command(BaseCommand):
-    help = "Create sample course data for Python Learning Studio"
+    help = "Create sample course data for Learning Studio"
 
     def add_arguments(self, parser):
         parser.add_argument(

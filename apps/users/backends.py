@@ -1,5 +1,5 @@
 """
-Custom authentication backends for Python Learning Studio.
+Custom authentication backends for Learning Studio.
 """
 
 from django.contrib.auth import get_user_model

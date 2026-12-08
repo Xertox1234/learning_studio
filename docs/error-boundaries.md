@@ -1,6 +1,6 @@
 # Error Boundary Implementation
 
-This document describes the comprehensive error boundary system implemented to provide graceful error handling and recovery in the Python Learning Studio React frontend.
+This document describes the comprehensive error boundary system implemented to provide graceful error handling and recovery in the Learning Studio React frontend.
 
 ## Overview
 
@@ -110,7 +110,7 @@ function App() {
   return (
     <ErrorBoundary
       title="Application Error"
-      message="Something went wrong with the Python Learning Studio application."
+      message="Something went wrong with the Learning Studio application."
       showDetails={true}
     >
       {/* Rest of app */}

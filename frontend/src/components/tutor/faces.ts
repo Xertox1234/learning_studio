@@ -166,6 +166,8 @@ export const FACES = {
     color: 'blue',
     eye: (pen) => arc(pen, 0.3, 0.62, Math.PI * 1.14, Math.PI * 1.86, 0.3),
   },
+  // Both eyes slide toward the viewer's right: a look at what is beside the robot.
+  glance: { kind: 'eyes', color: 'blue', eye: (pen) => bar(pen, 0.36, 0.06, 0.52, 1.5, 0.12) },
   joy: { kind: 'eyes', color: 'blue', eye: (pen, side) => chevron(pen, side) },
   wink: {
     kind: 'eyes',

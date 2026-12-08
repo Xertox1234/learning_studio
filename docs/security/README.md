@@ -1,6 +1,6 @@
 # Security Documentation
 
-**Python Learning Studio**
+**Learning Studio**
 **Last Updated:** October 17, 2025
 **Security Status:** PRODUCTION READY ✅
 **Security Score:** 95/100
@@ -19,7 +19,7 @@
 
 ## Executive Summary
 
-Python Learning Studio underwent comprehensive security hardening in October 2025, addressing **6 critical/high severity vulnerabilities** with 100% test coverage. All security fixes have been deployed to production with zero regressions.
+Learning Studio underwent comprehensive security hardening in October 2025, addressing **6 critical/high severity vulnerabilities** with 100% test coverage. All security fixes have been deployed to production with zero regressions.
 
 ### Current Security Posture
 

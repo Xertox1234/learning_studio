@@ -1,4 +1,4 @@
-# CVE Tracker - Python Learning Studio
+# CVE Tracker - Learning Studio
 
 **Last Updated:** October 17, 2025
 **Total CVEs Resolved:** 7
@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-Python Learning Studio underwent comprehensive security remediation between August and October 2025, addressing 7 critical/high severity vulnerabilities. All CVEs have been successfully resolved with 100% test coverage and production deployment.
+Learning Studio underwent comprehensive security remediation between August and October 2025, addressing 7 critical/high severity vulnerabilities. All CVEs have been successfully resolved with 100% test coverage and production deployment.
 
 ### Quick Stats
 - **Total Vulnerabilities:** 7 (5 Critical, 2 High)

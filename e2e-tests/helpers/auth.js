@@ -136,6 +136,8 @@ export async function createTestUser(request, userData = {}) {
     password: 'TestPass123!',
     first_name: 'Test',
     last_name: 'User',
+    // Sign-up is refused (428) without consent to the terms and privacy policy.
+    accepted_terms: true,
   };
 
   const user = { ...defaultUser, ...userData };

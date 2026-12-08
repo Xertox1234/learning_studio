@@ -14,6 +14,7 @@ import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import BlogPage from './pages/BlogPage'
 import BlogPostPage from './pages/BlogPostPage'
+import LegalPage from './pages/legal/LegalPage'
 import WagtailCoursesPage from './pages/WagtailCoursesPage'
 import WagtailCourseDetailPage from './pages/WagtailCourseDetailPage'
 import WagtailLessonPage from './pages/WagtailLessonPage'
@@ -106,6 +107,8 @@ function App() {
                 <Route path="courses/:courseSlug" element={<WagtailCourseDetailPage />} />
                 <Route path="blog" element={<BlogPage />} />
                 <Route path="blog/:slug" element={<BlogPostPage />} />
+                <Route path="privacy" element={<LegalPage doc="privacy" />} />
+                <Route path="terms" element={<LegalPage doc="terms" />} />
                 <Route
                   path="tutor-demo"
                   element={

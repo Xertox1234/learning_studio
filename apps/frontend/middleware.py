@@ -25,6 +25,8 @@ REACT_ROUTES = frozenset(
         "forum",
         "messages",
         "test",
+        "privacy",
+        "terms",
     }
 )
 

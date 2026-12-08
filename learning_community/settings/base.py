@@ -1,5 +1,5 @@
 """
-Base Django settings for Python Learning Studio.
+Base Django settings for Learning Studio.
 This file contains settings common to all environments.
 """
 
@@ -261,6 +261,11 @@ AUTHENTICATION_BACKENDS = [
 
 # Updated Allauth settings (new format)
 ACCOUNT_LOGIN_METHODS = {"email", "username"}
+# Every sign-up needs consent to the terms and privacy policy. The API register
+# view checks it itself; allauth's sign-up page gets the box from this form;
+# social sign-up has no place to ask, so it is closed.
+ACCOUNT_SIGNUP_FORM_CLASS = "apps.users.forms.ConsentSignupForm"
+SOCIALACCOUNT_ADAPTER = "apps.users.adapters.ClosedSignupSocialAccountAdapter"
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = config("ACCOUNT_EMAIL_VERIFICATION", default="mandatory")
 
@@ -376,14 +381,14 @@ SIMPLE_JWT = {
 
 # API Documentation
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Python Learning Studio API",
-    "DESCRIPTION": "API for Python Learning Studio - AI-powered programming education platform",
+    "TITLE": "Learning Studio API",
+    "DESCRIPTION": "API for Learning Studio - AI-powered programming education platform",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
 
 # Wagtail Settings
-WAGTAIL_SITE_NAME = "Python Learning Studio"
+WAGTAIL_SITE_NAME = "Learning Studio"
 WAGTAILADMIN_BASE_URL = config("WAGTAILADMIN_BASE_URL", default="http://localhost:8000")
 
 # Logging Configuration

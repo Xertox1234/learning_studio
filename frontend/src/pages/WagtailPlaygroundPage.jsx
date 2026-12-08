@@ -9,7 +9,6 @@ export default function WagtailPlaygroundPage() {
   const [playgroundData, setPlaygroundData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [savedCode, setSavedCode] = useState('')
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -34,18 +33,13 @@ export default function WagtailPlaygroundPage() {
     }
   }
 
-  const handleSave = (codeData) => {
-    setSavedCode(codeData.code)
-    // Here you could save to the backend API
-  }
-
   const handleExecute = (code, result) => {
     // Handle execution result
   }
 
   if (loading) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="container-custom py-8">
         <div className="flex flex-col items-center justify-center min-h-96">
           <Loader2 className="w-8 h-8 animate-spin text-accent mb-4" />
           <p className="text-muted">Loading playground...</p>
@@ -56,7 +50,7 @@ export default function WagtailPlaygroundPage() {
 
   if (error) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="container-custom py-8">
         <div className="flex flex-col items-center justify-center min-h-96">
           <AlertCircle className="w-12 h-12 text-danger mb-4" />
           <h2 className="text-xl font-semibold text-strong mb-2">Failed to Load Playground</h2>
@@ -76,7 +70,7 @@ export default function WagtailPlaygroundPage() {
 
   if (!playgroundData) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="container-custom py-8">
         <div className="flex flex-col items-center justify-center min-h-96">
           <Code className="w-12 h-12 text-muted mb-4" />
           <h2 className="text-xl font-semibold text-strong mb-2">Playground Not Available</h2>
@@ -94,100 +88,70 @@ export default function WagtailPlaygroundPage() {
     )
   }
 
-  // Default features if none configured in Wagtail
-  const defaultFeatures = [
-    {
-      title: 'Real-time Code Execution',
-      description: 'Run your code instantly and see results',
-      icon: 'play-circle'
-    },
-    {
-      title: 'Syntax Highlighting',
-      description: 'Beautiful code highlighting for better readability',
-      icon: 'code'
-    },
-    {
-      title: 'Auto-save Functionality',
-      description: 'Your code is automatically saved as you type',
-      icon: 'save'
-    },
-    {
-      title: 'Multiple Languages',
-      description: 'Support for Python, JavaScript, HTML, CSS, and more',
-      icon: 'layers'
-    }
-  ]
-
-  // Default shortcuts if none configured in Wagtail
+  // Shortcuts the editor really has, shown when Wagtail lists none.
   const defaultShortcuts = [
-    { keys: 'Ctrl+S', description: 'Save code' },
     { keys: 'Ctrl+Enter', description: 'Run code' },
     { keys: 'Tab', description: 'Indent' },
     { keys: 'Shift+Tab', description: 'Unindent' }
   ]
 
-  const features = playgroundData.features.length > 0 ? playgroundData.features : defaultFeatures
+  // Only what an author wrote in Wagtail: the page makes no claims of its own.
+  const features = playgroundData.features
   const shortcuts = playgroundData.shortcuts.length > 0 ? playgroundData.shortcuts : defaultShortcuts
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container-custom py-8">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="text-3xl font-bold text-strong mb-2">{playgroundData.title}</h1>
+          <h1 className="text-4xl font-medium tracking-tight text-strong mb-3">{playgroundData.title}</h1>
           {playgroundData.description && (
             <div
-              className="text-muted prose prose-sm max-w-none"
+              className="text-lg text-default prose max-w-2xl"
               dangerouslySetInnerHTML={{ __html: sanitizeHTML(playgroundData.description, { mode: 'rich' }) }}
             />
           )}
           {!playgroundData.description && (
-            <p className="text-muted">
-              Write, test, and experiment with code in our interactive playground.
+            <p className="text-lg text-default max-w-2xl">
+              Write some code, run it, and see what happens.
             </p>
           )}
         </div>
 
         {/* Main Playground */}
-        <div className="bg-panel rounded-lg shadow-lg overflow-hidden mb-8">
+        <div className="bg-panel rounded-2xl border border-edge overflow-hidden mb-8">
           <EditableCodePlayground
             initialCode={playgroundData.default_code}
             language={playgroundData.programming_language}
-            onSave={handleSave}
             onExecute={handleExecute}
             className="min-h-[600px]"
             enableFileOperations={playgroundData.settings.enable_file_operations}
-            enableAutoSave={playgroundData.settings.enable_auto_save}
-            enableMultipleLanguages={playgroundData.settings.enable_multiple_languages}
+            // Nothing reads saved code back, and only Python runs, so the page
+            // offers neither a Save button nor a language switch.
+            enableSave={false}
+            enableMultipleLanguages={false}
           />
         </div>
 
         {/* Features and Information */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div className={`grid grid-cols-1 gap-6 mb-8 ${features.length > 0 ? 'lg:grid-cols-2' : 'max-w-xl'}`}>
           {/* Features */}
-          <div className="bg-panel p-6 rounded-lg shadow-xs">
-            <h3 className="text-lg font-semibold mb-4 flex items-center">
-              <span className="mr-2 text-default">⭐</span>
-              Features
-            </h3>
+          {features.length > 0 && (
+          <div className="bg-panel p-6 rounded-2xl border border-edge">
+            <h2 className="text-lg font-medium text-strong mb-4">Features</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {features.map((feature, index) => (
-                <div key={index} className="p-3 border border-edge rounded-lg hover:shadow-md transition-shadow">
-                  <div className="flex items-center mb-2">
-                    <span className="mr-2 text-accent">📋</span>
-                    <h6 className="font-medium text-sm">{feature.title}</h6>
-                  </div>
+                <div key={index} className="p-3 border border-edge rounded-xl">
+                  <h3 className="font-medium text-sm text-strong mb-2">{feature.title}</h3>
                   <p className="text-muted text-xs">{feature.description}</p>
                 </div>
               ))}
             </div>
           </div>
+          )}
 
           {/* Keyboard Shortcuts */}
-          <div className="bg-panel p-6 rounded-lg shadow-xs">
-            <h3 className="text-lg font-semibold mb-4 flex items-center">
-              <span className="mr-2 text-accent">⌨️</span>
-              Keyboard Shortcuts
-            </h3>
+          <div className="bg-panel p-6 rounded-2xl border border-edge">
+            <h2 className="text-lg font-medium text-strong mb-4">Keyboard shortcuts</h2>
             <div className="space-y-3">
               {shortcuts.map((shortcut, index) => (
                 <div key={index} className="flex justify-between items-center">
@@ -204,15 +168,12 @@ export default function WagtailPlaygroundPage() {
         {/* Code Examples (if configured) */}
         {playgroundData.code_examples.length > 0 && (
           <div className="mb-8">
-            <h3 className="text-xl font-semibold mb-4 flex items-center">
-              <span className="mr-2 text-success">💻</span>
-              Code Examples
-            </h3>
+            <h2 className="text-xl font-medium text-strong mb-4">Code examples</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {playgroundData.code_examples.map((example, index) => (
-                <div key={index} className="bg-panel border border-edge rounded-lg p-4 hover:shadow-md transition-shadow">
+                <div key={index} className="bg-panel border border-edge rounded-2xl p-4">
                   <div className="flex justify-between items-start mb-2">
-                    <h6 className="font-medium text-sm">{example.title}</h6>
+                    <h3 className="font-medium text-sm text-strong">{example.title}</h3>
                     <span className="px-2 py-1 rounded text-xs bg-info-wash text-accent border border-edge">
                       {example.category}
                     </span>

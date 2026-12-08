@@ -1,6 +1,6 @@
 # Wagtail-AI Setup and Configuration Guide
 
-This document outlines the complete setup, configuration, and troubleshooting of Wagtail-AI integration in the Python Learning Studio.
+This document outlines the complete setup, configuration, and troubleshooting of Wagtail-AI integration in the Learning Studio.
 
 ## 📋 Setup Summary
 
@@ -50,7 +50,7 @@ This document outlines the complete setup, configuration, and troubleshooting of
 
 ### Development Server Command
 ```bash
-cd /workspaces/Python Learning Studio
+cd /workspaces/Learning Studio
 export DJANGO_SETTINGS_MODULE=learning_community.settings.development
 python manage.py runserver 0.0.0.0:8000
 ```

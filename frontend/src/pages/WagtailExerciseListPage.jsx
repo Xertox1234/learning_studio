@@ -113,6 +113,8 @@ const WagtailExerciseListPage = () => {
   }
 
   // Clear all filters
+  const hasFilters = Boolean(searchQuery || selectedDifficulty || selectedType || selectedLanguage)
+
   const clearFilters = () => {
     setSearchQuery('')
     setSelectedDifficulty('')
@@ -131,7 +133,7 @@ const WagtailExerciseListPage = () => {
     <Link
       key={exercise.id}
       to={`/exercises/${exercise.slug}`}
-      className="group bg-panel rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200 overflow-hidden border border-edge"
+      className="group bg-panel rounded-2xl overflow-hidden border border-edge hover:border-edge-strong transition-colors duration-200"
     >
       <div className="p-6">
         {/* Exercise Type & Difficulty Badges */}
@@ -249,7 +251,7 @@ const WagtailExerciseListPage = () => {
     <Link
       key={exercise.id}
       to={`/step-exercises/${exercise.slug}`}
-      className="group bg-panel rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200 overflow-hidden border border-edge"
+      className="group bg-panel rounded-2xl overflow-hidden border border-edge hover:border-edge-strong transition-colors duration-200"
     >
       <div className="p-6">
         {/* Step-based indicator */}
@@ -334,14 +336,14 @@ const WagtailExerciseListPage = () => {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <div className="container mx-auto px-4 py-8">
+      <div className="container-custom py-8">
         {/* Hero Section */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-bold text-strong mb-4">
-            Interactive Exercises
+        <div className="mb-8">
+          <h1 className="text-4xl font-medium tracking-tight text-strong mb-3">
+            Exercises
           </h1>
-          <p className="text-xl text-muted max-w-3xl mx-auto">
-            Practice your programming skills with hands-on exercises, step-by-step tutorials, and instant feedback
+          <p className="text-lg text-default max-w-2xl">
+            Lessons teach the idea. Exercises are where you use it until it sticks.
           </p>
         </div>
 
@@ -483,18 +485,29 @@ const WagtailExerciseListPage = () => {
             ) : (
               <div className="text-center py-12">
                 <BookOpen className="mx-auto h-16 w-16 text-muted mb-4" />
-                <h3 className="text-xl font-semibold text-strong mb-2">
-                  No exercises found
-                </h3>
-                <p className="text-muted mb-4">
-                  Try adjusting your search terms or filters
-                </p>
-                <button
-                  onClick={clearFilters}
-                  className="px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover transition-colors"
-                >
-                  Clear all filters
-                </button>
+                <h2 className="text-xl font-medium text-strong mb-2">
+                  {hasFilters ? 'No exercises match' : 'No exercises yet'}
+                </h2>
+                {hasFilters ? (
+                  <>
+                    <p className="text-muted mb-4">
+                      Try a different search, or clear the filters.
+                    </p>
+                    <button
+                      onClick={clearFilters}
+                      className="px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover transition-colors"
+                    >
+                      Clear all filters
+                    </button>
+                  </>
+                ) : (
+                  <p className="text-muted">
+                    Lessons have practice built in.{' '}
+                    <Link to="/courses" className="text-accent underline underline-offset-4">
+                      See the courses
+                    </Link>
+                  </p>
+                )}
               </div>
             )}
 

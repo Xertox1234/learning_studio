@@ -15,14 +15,14 @@ export default function DashboardPage() {
 
   return (
     <div className="bg-canvas">
-      <div className="max-w-7xl mx-auto px-4 py-8">
+      <div className="container-custom py-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-strong mb-2">
+          <h1 className="text-4xl font-medium tracking-tight text-strong mb-3">
             Welcome back, {getDisplayName(user)}!
           </h1>
-          <p className="text-muted">
-            Here's what's happening in your learning community
+          <p className="text-lg text-default">
+            Choose what to learn next.
           </p>
         </div>
 

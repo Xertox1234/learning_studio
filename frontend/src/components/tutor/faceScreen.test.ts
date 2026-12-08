@@ -87,6 +87,29 @@ describe('face screen', () => {
     expect(screen.update(10, 0)).toBe(false)
   })
 
+  it('repaints while the eyes turn to a new point, then rests', () => {
+    const screen = screenWith()
+    screen.update(0.016, 0)
+    expect(screen.gazing).toBe(false)
+    screen.setGaze(1, -0.5)
+    expect(screen.gazing).toBe(true)
+    expect(screen.update(0.016, 0)).toBe(true)
+    for (let i = 0; i < 200 && screen.gazing; i += 1) screen.update(0.016, 0)
+    expect(screen.gazing).toBe(false)
+    expect(screen.update(0.016, 0)).toBe(false)
+  })
+
+  it('keeps the gaze inside its range and ignores a point that is not a number', () => {
+    const screen = screenWith()
+    screen.update(0.016, 0)
+    screen.setGaze(Number.NaN, 0)
+    expect(screen.gazing).toBe(false)
+    screen.setGaze(40, 0)
+    screen.update(10, 0)
+    screen.setGaze(1, 0) // 40 was held to 1, so this is where the eyes already are
+    expect(screen.gazing).toBe(false)
+  })
+
   it('does not blink straight after coming back from an icon', () => {
     const screen = screenWith(() => 0)
     screen.update(0.016, 0)
