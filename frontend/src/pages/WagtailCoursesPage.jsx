@@ -97,7 +97,7 @@ export default function WagtailCoursesPage() {
           <div className="h-5 bg-wash-strong rounded-sm w-96 mb-8"></div>
           
           {/* Search Bar skeleton */}
-          <div className="h-12 bg-wash-strong rounded-full w-80 mb-8"></div>
+          <div className="h-12 bg-wash-strong rounded-xl w-80 mb-8"></div>
           
           {/* Category filter skeleton */}
           <div className="flex gap-2 mb-8">
@@ -174,12 +174,12 @@ export default function WagtailCoursesPage() {
     <div className="container-custom py-8">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-4 text-strong">Python Learning Courses</h1>
-        <p className="text-lg text-default mb-6">
-          Master Python programming with our comprehensive, AI-enhanced courses designed by experts
+        <h1 className="text-4xl font-medium tracking-tight mb-3 text-strong">Courses</h1>
+        <p className="text-lg text-default mb-6 max-w-2xl">
+          Every course starts from nothing and assumes you have never written a line of code.
         </p>
-        
-        
+
+
         {/* Search Bar */}
         <div className="max-w-2xl">
           <div className="relative">
@@ -189,7 +189,7 @@ export default function WagtailCoursesPage() {
               placeholder="Search courses..."
               defaultValue={currentSearch || ''}
               onChange={(e) => handleSearch(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 border border-chip-edge rounded-full bg-chip text-strong placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-all duration-200 shadow-xs"
+              className="w-full pl-12 pr-4 py-3 border border-chip-edge rounded-xl bg-chip text-strong placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-all duration-200 shadow-xs"
             />
           </div>
         </div>
@@ -375,37 +375,16 @@ export default function WagtailCoursesPage() {
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-8">
             {courses.map((course) => (
-              <article key={course.id} className="group relative overflow-hidden bg-panel rounded-2xl border border-edge hover:border-edge-strong transition-all duration-300 hover:shadow-2xl hover:-translate-y-1">
+              <article key={course.id} className="group relative overflow-hidden bg-panel rounded-2xl border border-edge hover:border-edge-strong transition-colors duration-200">
                 
-                {/* Course Image */}
-                <div className="relative overflow-hidden">
-                  {course.course_image ? (
-                    <img 
-                      src={course.course_image} 
-                      alt={course.title}
-                      className="w-full h-48 object-cover transition-transform duration-500 group-hover:scale-110"
-                    />
-                  ) : (
-                    <div className="w-full h-48 bg-wash-strong flex items-center justify-center relative overflow-hidden">
-                      <BookOpen className="h-16 w-16 text-accent relative z-10" />
-                    </div>
-                  )}
-                  
-                  {/* Course Code Badge */}
-                  <div className="absolute top-4 left-4">
-                    <span className="inline-flex items-center gap-2 px-3 py-1 text-xs font-bold text-strong bg-chip border border-chip-edge rounded-full">
-                      <span aria-hidden="true" className="h-2 w-2 rounded-full bg-accent" style={{ backgroundColor: course.skill_level?.color || undefined }} />
-                      {course.course_code}
-                    </span>
-                  </div>
-                  
-                  {/* Featured Badge */}
-                  {course.featured && (
-                    <div className="absolute top-4 right-4">
-                      <Star className="h-4 w-4 text-accent fill-current" />
-                    </div>
-                  )}
-                </div>
+                {/* Course picture, only when the course has one */}
+                {course.course_image && (
+                  <img
+                    src={course.course_image}
+                    alt=""
+                    className="w-full h-48 object-cover"
+                  />
+                )}
 
                 <div className="p-6">
                   {/* Course Code and Featured Badge Row */}
