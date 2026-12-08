@@ -19,7 +19,7 @@ from typing import Any, Sequence
 
 import bmesh
 import bpy
-from mathutils import Euler, Matrix, Vector
+from mathutils import Euler, Matrix, Quaternion, Vector
 
 Profile = Sequence[tuple[float, float]]
 
@@ -1236,6 +1236,165 @@ def build_arm(
     return joints
 
 
+# --- animation clips -------------------------------------------------------
+
+# A clip is a list of (frame, pose, lift). The pose uses the same keys and
+# world-axis XYZ degrees as pose(); a bone it leaves out is at rest. Lift
+# raises the whole body off the floor, in metres. 24 frames is one second.
+#   X  positive nods the head forward; negative swings an arm or scarf tail forward
+#   Y  positive raises the right arm out to the side, negative the left
+#   Z  positive turns toward his left
+# The big head hides an arm raised much above the shoulder, so gestures go out to the side.
+Turn = tuple[float, float, float]
+Clip = list[tuple[int, dict[str, Turn], float]]
+FPS = 24
+
+_WAVE: dict[str, Turn] = {
+    "shoulder.R": (0, 115, 0),
+    "head": (0, 8, 8),
+    "torso": (0, 3, 0),
+    "finger0.R": (0, 20, 0),
+    "finger3.R": (0, -20, 0),
+    "scarf0": (0, 8, 0),
+}
+# Leaning in to look at something: head cocked, hands coming up.
+_PEER: dict[str, Turn] = {
+    "torso": (10, 0, 0),
+    "head": (6, 16, -10),
+    "shoulder.L": (-30, -14, 0),
+    "elbow.L": (-55, 0, 0),
+    "shoulder.R": (-30, 14, 0),
+    "elbow.R": (-55, 0, 0),
+    "scarf0": (-10, 0, 0),
+    "scarf1": (-10, 0, 0),
+}
+_PEER_OTHER: dict[str, Turn] = {**_PEER, "head": (6, -16, 10), "torso": (10, 0, 6)}
+_CROUCH: dict[str, Turn] = {
+    "torso": (8, 0, 0),
+    "head": (6, 0, 0),
+    "shoulder.L": (25, -8, 0),
+    "shoulder.R": (25, 8, 0),
+}
+# In the air: arms flung out, legs tucked, scarf tails flying.
+_JUMP: dict[str, Turn] = {
+    "head": (-10, 0, 0),
+    "shoulder.L": (0, -95, 0),
+    "shoulder.R": (0, 95, 0),
+    "leg.L": (-22, -8, 0),
+    "leg.R": (-22, 8, 0),
+    "knee.L": (40, 0, 0),
+    "knee.R": (40, 0, 0),
+    "scarf0": (-40, 0, 0),
+    "scarf0b": (-30, 0, 0),
+    "scarf1": (-34, 0, 0),
+    "scarf1b": (-24, 0, 0),
+}
+
+CLIPS: dict[str, Clip] = {
+    # Breathing and a slow sway that loops: the last key equals the first.
+    "idle": [
+        (1, {}, 0.0),
+        (
+            37,
+            {
+                "torso": (1.5, 0, 0),
+                "head": (-2, 3, 0),
+                "shoulder.L": (0, -5, 0),
+                "shoulder.R": (0, 5, 0),
+                "scarf0": (0, 3, 0),
+                "scarf0b": (0, 3, 0),
+                "scarf1": (0, -2, 0),
+            },
+            0.004,
+        ),
+        (73, {}, 0.0),
+    ],
+    "wave": [
+        (1, {}, 0.0),
+        (10, {**_WAVE, "elbow.R": (0, 0, 0)}, 0.0),
+        (16, {**_WAVE, "elbow.R": (0, -22, 0), "hand.R": (0, -20, 0)}, 0.0),
+        (22, {**_WAVE, "elbow.R": (0, 22, 0), "hand.R": (0, 20, 0)}, 0.0),
+        (28, {**_WAVE, "elbow.R": (0, -22, 0), "hand.R": (0, -20, 0)}, 0.0),
+        (34, {**_WAVE, "elbow.R": (0, 22, 0), "hand.R": (0, 20, 0)}, 0.0),
+        (40, {**_WAVE, "elbow.R": (0, 0, 0)}, 0.0),
+        (49, {}, 0.0),
+    ],
+    "curious": [
+        (1, {}, 0.0),
+        (12, _PEER, 0.0),
+        (30, {**_PEER, "head": (9, 19, -12)}, 0.0),
+        (40, _PEER_OTHER, 0.0),
+        (54, {**_PEER_OTHER, "head": (9, -19, 12)}, 0.0),
+        (67, {}, 0.0),
+    ],
+    "hop": [
+        (1, {}, 0.0),
+        (7, _CROUCH, 0.0),
+        (13, _JUMP, 0.07),
+        (17, {**_JUMP, "scarf0": (-55, 0, 0), "scarf1": (-48, 0, 0)}, 0.085),
+        (23, {**_CROUCH, "scarf0": (14, 0, 0), "scarf1": (10, 0, 0)}, 0.0),
+        (29, {"scarf0": (-6, 0, 0)}, 0.012),
+        (35, {}, 0.0),
+    ],
+}
+
+
+def bone_turn(bone: bpy.types.Bone, degrees: Sequence[float]) -> Quaternion:
+    """A world-axis XYZ turn, carried into the bone's own rest frame."""
+    rest = bone.matrix_local.to_3x3()
+    turn = Euler([math.radians(d) for d in degrees], "XYZ").to_matrix()
+    return (rest.inverted() @ turn @ rest).to_quaternion()
+
+
+def build_clips(rig: bpy.types.Object) -> list[str]:
+    """Key every clip as its own Action ("orb_<name>"), stashed on a muted NLA track.
+
+    The glTF exporter writes one animation per stashed Action, by name.
+    """
+    anim = rig.animation_data_create()
+    root = rig.pose.bones["root"]
+    up = root.bone.matrix_local.to_3x3().inverted()
+    for name, keys in CLIPS.items():
+        anim.action = bpy.data.actions.new(f"orb_{name}")
+        previous: dict[str, Quaternion] = {}
+        for frame, turns, lift in keys:
+            # Key every bone, so a clip never inherits a pose from another one.
+            for bone in rig.pose.bones:
+                rotation = bone_turn(bone.bone, turns.get(bone.name, (0, 0, 0)))
+                if bone.name in previous and rotation.dot(previous[bone.name]) < 0:
+                    rotation.negate()  # keep to the short way round
+                previous[bone.name] = rotation
+                bone.rotation_mode = "QUATERNION"
+                bone.rotation_quaternion = rotation
+                bone.keyframe_insert("rotation_quaternion", frame=frame)
+            root.location = up @ Vector((0, 0, lift))
+            root.keyframe_insert("location", frame=frame)
+        action = anim.action
+        anim.action = None
+        track = anim.nla_tracks.new()
+        track.name = name
+        track.strips.new(name, 1, action)
+        track.mute = True
+    show_clip(None)
+    return list(CLIPS)
+
+
+def show_clip(name: str | None, frame: int = 1) -> int:
+    """Pose Orb at a frame of one clip (None for the rest pose). Returns the clip's last frame."""
+    rig = bpy.data.objects["OrbRig"]
+    anim = rig.animation_data
+    anim.action = bpy.data.actions[f"orb_{name}"] if name else None
+    if name and anim.action.slots:
+        anim.action_slot = anim.action.slots[0]
+    if name is None:
+        for bone in rig.pose.bones:
+            bone.rotation_quaternion = Quaternion()
+            bone.location = (0.0, 0.0, 0.0)
+    bpy.context.scene.frame_set(frame)
+    bpy.context.view_layer.update()
+    return CLIPS[name][-1][0] if name else 1
+
+
 def clear() -> None:
     for obj in [o for o in bpy.data.objects if o.name.startswith("Orb")]:
         bpy.data.objects.remove(obj, do_unlink=True)
@@ -1243,6 +1402,8 @@ def clear() -> None:
         bpy.data.meshes.remove(mesh)
     for armature in [a for a in bpy.data.armatures if a.users == 0]:
         bpy.data.armatures.remove(armature)
+    for action in [a for a in bpy.data.actions if a.name.startswith("orb_")]:
+        bpy.data.actions.remove(action)
 
 
 # --- skeleton --------------------------------------------------------------
@@ -1361,12 +1522,16 @@ def build(params: dict[str, Any] | None = None) -> dict[str, Any]:
     if P["scarf"]:
         joints.update(build_scarf(torso))
     names = sorted(joints)
-    bones = len(build_rig(root).data.bones) if P["rig"] else 0
+    bones, clips = 0, []
+    if P["rig"]:
+        rig = build_rig(root)
+        bones, clips = len(rig.data.bones), build_clips(rig)
     bpy.context.view_layer.update()
     return {
         "objects": len([o for o in bpy.data.objects if o.name.startswith("Orb")]),
         "joints": names,
         "bones": bones,
+        "clips": clips,
     }
 
 
@@ -1387,13 +1552,11 @@ def pose(angles: dict[str, tuple[float, float, float]]) -> None:
             # Angles are about the world axes of the rest pose; a bone has axes of
             # its own, so carry the turn (or slide) into the bone's rest frame.
             bone = rig.pose.bones[key.removeprefix("move:")]
-            rest = bone.bone.matrix_local.to_3x3()
             if key.startswith("move:"):
-                bone.location = rest.inverted() @ Vector(degrees)
+                bone.location = bone.bone.matrix_local.to_3x3().inverted() @ Vector(degrees)
                 continue
-            turn = Euler([math.radians(d) for d in degrees], "XYZ").to_matrix()
             bone.rotation_mode = "QUATERNION"
-            bone.rotation_quaternion = (rest.inverted() @ turn @ rest).to_quaternion()
+            bone.rotation_quaternion = bone_turn(bone.bone, degrees)
             continue
         if key.startswith("move:"):
             # A slide, not a turn: "move:leg.L" shifts that joint from its rest place (a hip sway).
