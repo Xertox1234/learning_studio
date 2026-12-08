@@ -461,7 +461,7 @@ html:has(.landing) {
   margin-top: 48px;
   --lp-pool-x: 50%;
   --lp-pool-y: 50%;
-  /* Three columns wide: the light reaches the outer cards, the dark stays outside the grid. */
+  /* The light reaches both ends of the rows, the dark stays outside them. */
   --lp-pool-w: 62%;
   --lp-pool-cw: 34%;
 }
@@ -516,6 +516,51 @@ html:has(.landing) {
   color: var(--t-code-plain);
   white-space: pre;
   overflow: hidden;
+}
+
+/* From tablets up each language is one full-width row: name, what it is for, a sample.
+   Phones keep the swipe row further down. */
+@media (min-width: 641px) {
+  .lp-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .lp-cards > .lp-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-areas: 'top code' 'text code';
+    grid-template-rows: auto 1fr;
+    column-gap: 28px;
+    padding: 20px 24px;
+  }
+
+  .lp-cards > .lp-card > .lp-card__top {
+    grid-area: top;
+  }
+
+  .lp-cards > .lp-card > p {
+    grid-area: text;
+    margin-top: 12px;
+    padding-bottom: 0;
+  }
+
+  .lp-cards > .lp-card > .lp-card__code {
+    grid-area: code;
+  }
+}
+
+@media (min-width: 1101px) {
+  .lp-cards > .lp-card {
+    grid-template-columns: 340px minmax(0, 1fr) 380px;
+    grid-template-areas: 'top text code';
+    grid-template-rows: auto;
+    align-items: center;
+  }
+
+  .lp-cards > .lp-card > p {
+    margin-top: 0;
+  }
 }
 
 .lp-tok--str {
@@ -1316,10 +1361,6 @@ html:has(.landing) {
   .lp-steps__grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 56px;
-  }
-
-  .lp-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .lp-adapt__grid,
