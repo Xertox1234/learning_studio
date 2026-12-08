@@ -45,7 +45,7 @@ P: dict[str, Any] = {
     "shoulder_z": 0.416,
     "pad_turn": 84.0,  # degrees the shoulder slabs face forward of sideways (90 = flat to the front)
     "body_rough": 0.55,  # matte; 0.13 is the glossy toy finish of the references
-    "shell_rough": 0.12,  # the head shell stays glossy; 0.55 for matte
+    "shell_rough": 0.55,  # the head shell, matte like the body; 0.12 for gloss
     "glass_rough": 0.08,
     "hip_sway": 0.0,  # sideways weight shift of the hips, metres
     "detail": 1.0,  # 1 for renders; lower for the web export
