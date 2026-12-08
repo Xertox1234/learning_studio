@@ -672,7 +672,8 @@ def grow_fur(
 def build_scarf(torso: bpy.types.Object) -> dict[str, bpy.types.Object]:
     """A chunky red scarf: wound round the neck under the head, one wide tail down the front, fringed.
 
-    Each tail hangs from a joint where it leaves the wrap, so it can swing; its fringe goes with it.
+    Each tail hangs from a joint where it leaves the wrap and has a second joint half-way down,
+    so it can swing and bend; its fringe goes with the lower half.
     """
     red = cloth("OrbScarf", JACKETS["parka"][0], weave=900.0)
     z = P["torso_top"] - 0.008
@@ -706,15 +707,21 @@ def build_scarf(torso: bpy.types.Object) -> dict[str, bpy.types.Object]:
         axes = align_z(top + shift, end).to_3x3()
         thin = 0 if abs((axes @ Vector((1, 0, 0))).y) > abs((axes @ Vector((0, 1, 0))).y) else 1
         flat = (0.26, 1.0, 1.0) if thin == 0 else (1.0, 0.26, 1.0)
-        tail = limb(f"OrbScarfTail{i}", top + shift, end, (0.030, radius), None, scale=flat)
-        under(tail, swing).data.materials.append(red)
+        middle = (top + shift + end) / 2
+        mid_r = (0.030 + radius) / 2
+        bend = empty(f"OrbScarfTail{i}BendJoint", middle, swing)
+        joints[f"scarf{i}b"] = bend
+        upper = limb(f"OrbScarfTail{i}", top + shift, middle, (0.030, mid_r), None, scale=flat)
+        under(upper, swing).data.materials.append(red)
+        lower = limb(f"OrbScarfTail{i}Lower", middle, end, (mid_r, radius), None, scale=flat)
+        under(lower, bend).data.materials.append(red)
         # Fringe: a row of short threads along the tail's end.
         down = (end - (top + shift)).normalized()
         for k in range(7):
             x = (k - 3) * radius * 0.27
             a = end + Vector((x, 0, 0)) + down * 0.004
             thread = limb(f"OrbScarfFringe{i}.{k}", a, a + down * 0.024, (0.0030, 0.0026), None, 8)
-            under(thread, swing).data.materials.append(red)
+            under(thread, bend).data.materials.append(red)
     return joints
 
 
@@ -1176,6 +1183,8 @@ def pose(angles: dict[str, tuple[float, float, float]]) -> None:
         "root": "Orb",
         "scarf0": "OrbScarfTail0Joint",
         "scarf1": "OrbScarfTail1Joint",
+        "scarf0b": "OrbScarfTail0BendJoint",
+        "scarf1b": "OrbScarfTail1BendJoint",
     }
     for key, degrees in angles.items():
         if key.startswith("move:"):
