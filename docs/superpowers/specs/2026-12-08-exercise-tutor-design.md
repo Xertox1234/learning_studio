@@ -17,9 +17,9 @@ Learners who get stuck on an exercise should be able to ask the same robot tutor
 2. **The page knows the answer up front.** The current-user payload carries `can_use_ai`. Without access, the robot still shows, and a short note sits where the chat box would be, saying AI help comes with a subscription. A direct API call gets a refusal (403) worded the same way.
 3. **The tutor reads exercises.** `ask_tutor` accepts `ExercisePage` and `StepBasedExercisePage` as well as `LessonPage`.
    - **One-question exercise:** `card_key` is `''`, and the context is the whole exercise.
-   - **Exercise in steps:** `card_key` is the step block's StreamField id, and the context is that step.
+   - **Exercise in steps:** `card_key` is `step-<n>`, the same key the puzzle hints use. `<n>` is the 0-based index into the steps sorted by `step_number`, as the API sends them. The context is that step.
 
-   As in lessons, the model is given the exercise but never the solution. Saved chats already point at `wagtailcore.Page`, so this needs no migration.
+   As in lessons, the model is given the blanks' answers, so it can judge how close the learner is, and its system prompt forbids repeating them. A full written solution (`solution_code`) is never sent, just as a lesson's `interactive_exercise.solution` is held back. Saved chats already point at `wagtailcore.Page`, so this needs no migration.
 4. **The robot on both exercise pages,** placed beside the Run and Hint buttons in `FillBlankPuzzle`. It reuses `StepTutorProvider` and `StepTutorSlot`. It reacts to pass and fail, using the same cues as lesson footers, and stops moving after `MOVE_SECONDS`.
 5. **The old AI assistant is removed completely** (the owner asked for this on 2026-12-08):
    - **Frontend:** `frontend/src/components/ai/` (`AIFloatingAssistant`, `AIErrorBoundary`, `index.js` and the test), and its use in `FillBlankPuzzle`.
@@ -36,7 +36,7 @@ Learners who get stuck on an exercise should be able to ask the same robot tutor
 
 - A gate that exists only in the page. The server is the check; the page only words it.
 - Two AI systems on exercise pages.
-- Giving away the answer in the tutor context.
+- Sending a full written solution to the model, or a reply that gives the answer (the existing prompt rules and the flag for long code blocks apply unchanged).
 
 ## Approaches
 
@@ -47,6 +47,6 @@ Learners who get stuck on an exercise should be able to ask the same robot tutor
 ## Left to the builder
 
 - **The exact wording** of the subscription note and the 403 error. Keep it plain, and promise no price and no "no card needed" (see the trial facts).
-- **How `card_context` describes exercise fields.** It covers the title, instructions or description, the template with its blanks, and the visible hints, and leaves out the solutions.
+- **How the exercise context is worded.** It covers the title, the description, the template with its blanks, the blanks' answers and the visible hints, and never `solution_code`.
 - **Where `can_use_ai` lives:** probably a small module such as `apps/users/access.py`, called by the tutor view and the user serializer.
 - **The trial length** is a named constant (3 days), not a setting.
