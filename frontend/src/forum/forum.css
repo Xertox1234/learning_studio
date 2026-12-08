@@ -31,9 +31,8 @@
  * popovers and sticky bars sit on them.
  */
 .forum-root {
-  /* The forum keeps the fonts the app had before the Blog board fonts. */
-  --font-sans: Inter, system-ui, sans-serif;
-  --font-mono: 'Cascadia Code', 'Fira Code', monospace;
+  /* Same fonts as the rest of the site: --font-sans and --font-mono come from
+   * src/styles/index.css (owner, 2026-12-08). */
   font-family: var(--font-sans);
   --canopy-abyss: var(--t-text-strong);
   --gt-ground: var(--t-canvas);
@@ -139,7 +138,7 @@
   --shadow-1: var(--gt-shadow-1);
   --shadow-2: var(--gt-shadow-2);
   --shadow-3: var(--gt-shadow-3);
-  --font-display: 'Inter', system-ui, sans-serif;
+  --font-display: var(--font-heading);
 }
 
 @theme {
