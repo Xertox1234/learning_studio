@@ -371,6 +371,11 @@
   outline: 2px solid var(--pz-ring);
   outline-offset: 2px;
 }
+/* On an exercise page the robot ends the button row, so its chat opens leftwards. */
+.fb-tutor .sp-chat {
+  left: auto;
+  right: 0;
+}
 /* Tutor chat: a panel that opens above the robot. */
 .sp-chat {
   position: absolute;

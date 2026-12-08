@@ -22,7 +22,7 @@ import {
 const WagtailExercisePage = () => {
   const { exerciseSlug } = useParams()
   const navigate = useNavigate()
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   
   const [exercise, setExercise] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -140,6 +140,8 @@ const WagtailExercisePage = () => {
           <FillBlankPuzzle
             exerciseData={exercise}
             hintTarget={{ pageId: exercise.id, puzzleKey: '' }}
+            // Exercises cost no points. Locked only once the server has said there is no AI.
+            tutor={{ pageId: exercise.id, cardKey: '', costsPoints: false, locked: user?.can_use_ai === false }}
             onSubmit={handleExerciseSubmit}
             onValidate={handleValidation}
             className={fullscreen ? 'h-dvh' : 'min-h-[500px]'}

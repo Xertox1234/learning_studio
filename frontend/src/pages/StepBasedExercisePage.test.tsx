@@ -3,12 +3,14 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import StepBasedExercisePage from './StepBasedExercisePage'
 
-vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true }) }))
+const auth = vi.hoisted(() => ({ user: null as null | { can_use_ai: boolean } }))
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true, user: auth.user }) }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
 vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
-  default: ({ exerciseData, onValidate, onSubmit, hintTarget }: {
+  default: ({ exerciseData, onValidate, onSubmit, hintTarget, tutor }: {
     exerciseData: { title: string; alternativeSolutions?: unknown }
     hintTarget?: unknown
+    tutor?: unknown
     onValidate: (r: Record<string, boolean>, a: Record<string, string>) => void
     onSubmit: (code: string, result: object, a: Record<string, string>) => void
   }) => (
@@ -16,6 +18,7 @@ vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
       <p>Showing {exerciseData.title}</p>
       <p>Alternatives {JSON.stringify(exerciseData.alternativeSolutions)}</p>
       <p>Target {JSON.stringify(hintTarget)}</p>
+      <p>Tutor {JSON.stringify(tutor)}</p>
       <button onClick={() => onValidate({ '1': true }, { '1': 'x' })}>mock check</button>
       <button onClick={() => onSubmit('x', { output: 'ok', success: true }, { '1': 'x' })}>mock run</button>
     </div>
@@ -47,6 +50,7 @@ const show = async () => {
 
 describe('StepBasedExercisePage', () => {
   afterEach(() => {
+    auth.user = null
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
@@ -78,5 +82,22 @@ describe('StepBasedExercisePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'mock run' }))
     expect(screen.getAllByText(/5 \/ 10/).length).toBeGreaterThan(0)
     expect(screen.queryByText(/10 \/ 10/)).toBeNull()
+  })
+
+  it('asks the tutor about the step on screen, at no points cost', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    await show()
+    expect(screen.getByText('Tutor {"pageId":1,"cardKey":"step-0","costsPoints":false,"locked":false}')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'mock check' }))
+    fireEvent.click(screen.getByRole('button', { name: /Next Step/ }))
+    await screen.findByText('Showing Step 2')
+    expect(screen.getByText('Tutor {"pageId":1,"cardKey":"step-1","costsPoints":false,"locked":false}')).toBeTruthy()
+  })
+
+  it('locks the tutor for a learner the server says has no AI', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    auth.user = { can_use_ai: false }
+    await show()
+    expect(screen.getByText(/Tutor .*"locked":true/)).toBeTruthy()
   })
 })
