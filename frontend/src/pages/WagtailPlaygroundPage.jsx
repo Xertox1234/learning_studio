@@ -9,7 +9,6 @@ export default function WagtailPlaygroundPage() {
   const [playgroundData, setPlaygroundData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [savedCode, setSavedCode] = useState('')
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -32,11 +31,6 @@ export default function WagtailPlaygroundPage() {
     } finally {
       setLoading(false)
     }
-  }
-
-  const handleSave = (codeData) => {
-    setSavedCode(codeData.code)
-    // Here you could save to the backend API
   }
 
   const handleExecute = (code, result) => {
@@ -94,39 +88,15 @@ export default function WagtailPlaygroundPage() {
     )
   }
 
-  // Default features if none configured in Wagtail
-  const defaultFeatures = [
-    {
-      title: 'Real-time Code Execution',
-      description: 'Run your code instantly and see results',
-      icon: 'play-circle'
-    },
-    {
-      title: 'Syntax Highlighting',
-      description: 'Beautiful code highlighting for better readability',
-      icon: 'code'
-    },
-    {
-      title: 'Auto-save Functionality',
-      description: 'Your code is automatically saved as you type',
-      icon: 'save'
-    },
-    {
-      title: 'Multiple Languages',
-      description: 'Support for Python, JavaScript, HTML, CSS, and more',
-      icon: 'layers'
-    }
-  ]
-
-  // Default shortcuts if none configured in Wagtail
+  // Shortcuts the editor really has, shown when Wagtail lists none.
   const defaultShortcuts = [
-    { keys: 'Ctrl+S', description: 'Save code' },
     { keys: 'Ctrl+Enter', description: 'Run code' },
     { keys: 'Tab', description: 'Indent' },
     { keys: 'Shift+Tab', description: 'Unindent' }
   ]
 
-  const features = playgroundData.features.length > 0 ? playgroundData.features : defaultFeatures
+  // Only what an author wrote in Wagtail: the page makes no claims of its own.
+  const features = playgroundData.features
   const shortcuts = playgroundData.shortcuts.length > 0 ? playgroundData.shortcuts : defaultShortcuts
 
   return (
@@ -152,18 +122,20 @@ export default function WagtailPlaygroundPage() {
           <EditableCodePlayground
             initialCode={playgroundData.default_code}
             language={playgroundData.programming_language}
-            onSave={handleSave}
             onExecute={handleExecute}
             className="min-h-[600px]"
             enableFileOperations={playgroundData.settings.enable_file_operations}
-            enableAutoSave={playgroundData.settings.enable_auto_save}
-            enableMultipleLanguages={playgroundData.settings.enable_multiple_languages}
+            // Nothing reads saved code back, and only Python runs, so the page
+            // offers neither a Save button nor a language switch.
+            enableSave={false}
+            enableMultipleLanguages={false}
           />
         </div>
 
         {/* Features and Information */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div className={`grid grid-cols-1 gap-6 mb-8 ${features.length > 0 ? 'lg:grid-cols-2' : 'max-w-xl'}`}>
           {/* Features */}
+          {features.length > 0 && (
           <div className="bg-panel p-6 rounded-2xl border border-edge">
             <h2 className="text-lg font-medium text-strong mb-4">Features</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -175,6 +147,7 @@ export default function WagtailPlaygroundPage() {
               ))}
             </div>
           </div>
+          )}
 
           {/* Keyboard Shortcuts */}
           <div className="bg-panel p-6 rounded-2xl border border-edge">
