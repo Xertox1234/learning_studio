@@ -131,7 +131,7 @@ const WagtailExerciseListPage = () => {
     <Link
       key={exercise.id}
       to={`/exercises/${exercise.slug}`}
-      className="group bg-panel rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200 overflow-hidden border border-edge"
+      className="group bg-panel rounded-2xl overflow-hidden border border-edge hover:border-edge-strong transition-colors duration-200"
     >
       <div className="p-6">
         {/* Exercise Type & Difficulty Badges */}
@@ -249,7 +249,7 @@ const WagtailExerciseListPage = () => {
     <Link
       key={exercise.id}
       to={`/step-exercises/${exercise.slug}`}
-      className="group bg-panel rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200 overflow-hidden border border-edge"
+      className="group bg-panel rounded-2xl overflow-hidden border border-edge hover:border-edge-strong transition-colors duration-200"
     >
       <div className="p-6">
         {/* Step-based indicator */}
@@ -334,14 +334,14 @@ const WagtailExerciseListPage = () => {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <div className="container mx-auto px-4 py-8">
+      <div className="container-custom py-8">
         {/* Hero Section */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-bold text-strong mb-4">
-            Interactive Exercises
+        <div className="mb-8">
+          <h1 className="text-4xl font-medium tracking-tight text-strong mb-3">
+            Exercises
           </h1>
-          <p className="text-xl text-muted max-w-3xl mx-auto">
-            Practice your programming skills with hands-on exercises, step-by-step tutorials, and instant feedback
+          <p className="text-lg text-default max-w-2xl">
+            Lessons teach the idea. Exercises are where you use it until it sticks.
           </p>
         </div>
 

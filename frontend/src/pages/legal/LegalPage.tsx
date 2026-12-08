@@ -18,7 +18,7 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
   return (
     <div className="container-custom py-12">
       <article className="mx-auto max-w-3xl text-default">
-        <h1 className="text-4xl font-bold text-head">{title}</h1>
+        <h1 className="text-4xl font-medium tracking-tight text-head">{title}</h1>
         <p className="mt-4 rounded-lg border border-edge px-4 py-3 text-sm text-strong">
           Draft. This text has not had a legal review yet.
         </p>

@@ -271,7 +271,7 @@ export default function WagtailCourseDetailPage() {
               </div>
 
               {/* Title and Description */}
-              <h1 className="text-4xl font-bold mb-4">{course.title}</h1>
+              <h1 className="text-4xl font-medium tracking-tight mb-4 text-strong">{course.title}</h1>
               <p className="text-xl text-muted mb-6">{course.short_description}</p>
 
               {/* Course Meta */}
