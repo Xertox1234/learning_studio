@@ -669,8 +669,11 @@ def grow_fur(
         fur.radius_scale = radius
 
 
-def build_scarf(torso: bpy.types.Object) -> None:
-    """A chunky red scarf: wound round the neck under the head, one wide tail down the front, fringed."""
+def build_scarf(torso: bpy.types.Object) -> dict[str, bpy.types.Object]:
+    """A chunky red scarf: wound round the neck under the head, one wide tail down the front, fringed.
+
+    Each tail hangs from a joint where it leaves the wrap, so it can swing; its fringe goes with it.
+    """
     red = cloth("OrbScarf", JACKETS["parka"][0], weave=900.0)
     z = P["torso_top"] - 0.008
     # Two overlapping turns, tilted against each other, so it reads as wound cloth and not a ring.
@@ -695,20 +698,24 @@ def build_scarf(torso: bpy.types.Object) -> None:
         (Vector((0.020, -0.004, 0.0)), Vector((0.070, -0.112, z - 0.105)), 0.030),
         (Vector((0.0, 0.0, 0.0)), Vector((0.036, -0.122, z - 0.165)), 0.034),
     ]
+    joints: dict[str, bpy.types.Object] = {}
     for i, (shift, end, radius) in enumerate(tails):
+        swing = empty(f"OrbScarfTail{i}Joint", top + shift, torso)
+        joints[f"scarf{i}"] = swing
         # Flatten the tube front to back, whichever of its own axes that turns out to be.
         axes = align_z(top + shift, end).to_3x3()
         thin = 0 if abs((axes @ Vector((1, 0, 0))).y) > abs((axes @ Vector((0, 1, 0))).y) else 1
         flat = (0.26, 1.0, 1.0) if thin == 0 else (1.0, 0.26, 1.0)
         tail = limb(f"OrbScarfTail{i}", top + shift, end, (0.030, radius), None, scale=flat)
-        under(tail, torso).data.materials.append(red)
+        under(tail, swing).data.materials.append(red)
         # Fringe: a row of short threads along the tail's end.
         down = (end - (top + shift)).normalized()
         for k in range(7):
             x = (k - 3) * radius * 0.27
             a = end + Vector((x, 0, 0)) + down * 0.004
             thread = limb(f"OrbScarfFringe{i}.{k}", a, a + down * 0.024, (0.0030, 0.0026), None, 8)
-            under(thread, torso).data.materials.append(red)
+            under(thread, swing).data.materials.append(red)
+    return joints
 
 
 def build_jacket(torso: bpy.types.Object, head: bpy.types.Object) -> None:
@@ -1063,6 +1070,8 @@ def build_arm(
         ball(f"OrbPalm.{side}", 0.030, None, (sx, 0, wrist_z - 0.016), scale=(0.60, 1.0, 1.0)), hand
     ).data.materials.append(mat)
     base = Vector((sx, 0, wrist_z - 0.033))
+    # One joint per finger, at the knuckle: a turn about Y curls it towards the palm.
+    joints: dict[str, bpy.types.Object] = {"shoulder": shoulder, "elbow": elbow, "hand": hand}
     for i, (offset, splay) in enumerate([(-0.020, 18), (-0.0067, 6), (0.0067, -6), (0.020, -18)]):
         a = base + Vector((0, offset, 0))
         tip = a + Vector((-0.016 * sign, math.sin(math.radians(-splay)) * 0.028, -0.027))
@@ -1070,15 +1079,21 @@ def build_arm(
             # Folded: each finger lies across the palm, so the hand reads as a knuckled ball.
             a = a + Vector((0.004 * sign, -offset * 0.25, 0.006))
             tip = a + Vector((-0.024 * sign, 0, 0.002))
+        knuckle = empty(f"OrbFinger{i}Joint.{side}", a, hand)
+        knuckle.empty_display_size = 0.008
+        joints[f"finger{i}"] = knuckle
         under(
-            limb(f"OrbFinger{i}.{side}", a, tip, (0.0106, 0.0090), None, segments=12), hand
+            limb(f"OrbFinger{i}.{side}", a, tip, (0.0106, 0.0090), None, segments=12), knuckle
         ).data.materials.append(mat)
     thumb_a = base + Vector((-0.004 * sign, -0.019, 0.012))
     thumb_b = thumb_a + Vector((-0.014 * sign, -0.015, -0.012))
     if P["fist"]:
         thumb_b = thumb_a + Vector((-0.020 * sign, 0.012, -0.010))
+    thumb = empty(f"OrbThumbJoint.{side}", thumb_a, hand)
+    thumb.empty_display_size = 0.008
+    joints["thumb"] = thumb
     under(
-        limb(f"OrbThumb.{side}", thumb_a, thumb_b, (0.0106, 0.0090), None, segments=12), hand
+        limb(f"OrbThumb.{side}", thumb_a, thumb_b, (0.0106, 0.0090), None, segments=12), thumb
     ).data.materials.append(mat)
     if P.get("jacket"):
         main, trim = jacket_materials()
@@ -1112,7 +1127,7 @@ def build_arm(
             ),
             elbow,
         ).data.materials.append(trim)
-    return {"shoulder": shoulder, "elbow": elbow, "hand": hand}
+    return joints
 
 
 def clear() -> None:
@@ -1145,7 +1160,7 @@ def build(params: dict[str, Any] | None = None) -> dict[str, Any]:
     if P.get("jacket"):
         build_jacket(torso, head)
     if P["scarf"]:
-        build_scarf(torso)
+        joints.update(build_scarf(torso))
     bpy.context.view_layer.update()
     return {
         "objects": len([o for o in bpy.data.objects if o.name.startswith("Orb")]),
@@ -1159,6 +1174,8 @@ def pose(angles: dict[str, tuple[float, float, float]]) -> None:
         "torso": "OrbTorsoJoint",
         "head": "OrbHeadJoint",
         "root": "Orb",
+        "scarf0": "OrbScarfTail0Joint",
+        "scarf1": "OrbScarfTail1Joint",
     }
     for key, degrees in angles.items():
         if key.startswith("move:"):
