@@ -74,7 +74,6 @@ urlpatterns = [
     path("auth/", include("rest_framework.urls")),
     # Custom API endpoints
     path("v1/code-execution/", code_execution.CodeExecutionView.as_view(), name="code-execution"),
-    path("v1/ai-assistance/", code_execution.AIAssistanceView.as_view(), name="ai-assistance"),
     # Docker-based code execution endpoints
     path("v1/execute/", code_execution.execute_code, name="execute-code"),
     path(
