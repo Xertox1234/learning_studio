@@ -28,6 +28,8 @@ interface Props {
   pointsSettled?: boolean | null
   /** What tutor help has left each card worth, by block id, as the server last said. */
   cardPoints?: Record<string, number>
+  /** The learner has no AI (trial over, no subscription): the tutor chat says so instead. */
+  aiLocked?: boolean
   /** A first card before the lesson's own, e.g. its title and objectives. */
   opening?: ReactNode
   /** Shown on the completion screen, above its button, e.g. a link to the next lesson. */
@@ -110,6 +112,7 @@ export default function StepPlayer({
   fullScreen = false,
   pointsSettled = false,
   cardPoints,
+  aiLocked = false,
   opening,
   closing,
   courseTitle,
@@ -230,6 +233,7 @@ export default function StepPlayer({
           pageId,
           cardKey: cardBlock?.id ?? '',
           costsPoints: !scored ? false : pointsSettled === null ? null : !pointsSettled,
+          locked: aiLocked,
         }
 
   return (

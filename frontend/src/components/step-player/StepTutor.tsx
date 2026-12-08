@@ -108,11 +108,13 @@ export function StepTutorProvider({
 
   const pageId = target?.pageId
   const cardKey = target?.cardKey
+  // Only a server that said no makes it locked; not knowing yet is not locked.
+  const locked = target?.locked === true
   // Two quick presses of Enter arrive before `pending` has been drawn.
   const busy = useRef(false)
   const send = useCallback(() => {
     const text = draft.trim()
-    if (!text || busy.current || pageId === undefined || cardKey === undefined) return
+    if (locked || !text || busy.current || pageId === undefined || cardKey === undefined) return
     busy.current = true
     const show = (expression: Expression, gesture?: Gesture): void => {
       counter.current += 1
@@ -153,7 +155,7 @@ export function StepTutorProvider({
         show('worried')
       }
     })
-  }, [draft, pageId, cardKey])
+  }, [locked, draft, pageId, cardKey])
 
   const error = failure.cardKey === cardKey ? failure.text : ''
   // null: not known yet whether the lesson was finished, so the chat says nothing about cost.
@@ -174,11 +176,12 @@ export function StepTutorProvider({
             remaining,
             costsPoints,
             cardPoints,
+            locked,
             setOpen: changeOpen,
             setDraft,
             send,
           },
-    [pageId, open, entries, draft, pending, error, remaining, costsPoints, cardPoints, changeOpen, send],
+    [pageId, open, entries, draft, pending, error, remaining, costsPoints, cardPoints, locked, changeOpen, send],
   )
   const stage = useMemo(() => ({ node, report, chat }), [node, chat])
 

@@ -8,6 +8,8 @@ export interface TutorTarget {
   cardKey: string
   /** A question here takes points off the card: a quiz or puzzle in an unfinished lesson. */
   costsPoints?: boolean | null
+  /** The learner has no AI: the trial is over and there is no subscription. The server still checks. */
+  locked?: boolean
 }
 
 // The rules live on the server, in apps/api/services/lesson_points.py.

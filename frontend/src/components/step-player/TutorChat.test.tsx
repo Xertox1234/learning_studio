@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { askTutor, type TutorAnswer } from './askTutor'
 import StepFooter from './StepFooter'
 import { StepTutorProvider } from './StepTutor'
+import { AI_LOCKED_NOTE } from './TutorChat'
 
 // The real robot needs WebGL; this stand-in records what it was told to show.
 const avatarProps = vi.fn()
@@ -274,5 +275,22 @@ describe('the tutor chat above the robot', () => {
       await user.keyboard('{Escape}')
       expect(screen.getByRole('dialog', { name: 'Tutor chat' })).toBeTruthy()
     }
+  })
+
+  it('shows the subscription note and no message box when locked', async () => {
+    render(
+      <StepTutorProvider chat={{ pageId: 7, cardKey: 'card-1', costsPoints: false, locked: true }}>
+        <StepFooter status="answering" explanation={null} primary={{ label: 'Check', enabled: true, run: check }} />
+      </StepTutorProvider>,
+    )
+    const user = await openChat()
+    const panel = screen.getByRole('dialog', { name: 'Tutor chat' })
+    expect(panel.textContent).toContain(AI_LOCKED_NOTE)
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
+    // Focus lands inside the panel, so Escape and Tab still work from there.
+    expect(panel.contains(document.activeElement)).toBe(true)
+    await user.keyboard('{Control>}{Enter}{/Control}')
+    expect(ask).not.toHaveBeenCalled()
   })
 })
