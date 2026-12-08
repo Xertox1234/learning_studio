@@ -284,7 +284,7 @@ export default function WagtailCourseDetailPage() {
                 )}
                 <div className="flex items-center space-x-2">
                   <BookOpen className="h-4 w-4" />
-                  <span>{exercises.length} exercises</span>
+                  <span>{course.lesson_count ?? 0} {course.lesson_count === 1 ? 'lesson' : 'lessons'}</span>
                 </div>
                 {course.estimated_duration && (
                   <div className="flex items-center space-x-2">
@@ -598,8 +598,8 @@ export default function WagtailCourseDetailPage() {
 
               <div className="space-y-3 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-muted">Exercises</span>
-                  <span>{exercises.length}</span>
+                  <span className="text-muted">Lessons</span>
+                  <span>{course.lesson_count ?? 0}</span>
                 </div>
                 {course.estimated_duration && (
                   <div className="flex items-center justify-between">

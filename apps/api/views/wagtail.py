@@ -769,6 +769,8 @@ def course_detail(request: Request, course_slug: str) -> Response:
             "syllabus": serialize_streamfield(course.syllabus, request) if course.syllabus else [],
             "features": serialize_streamfield(course.features, request) if course.features else [],
             "course_image": course.course_image.url if course.course_image else None,
+            # Live pages directly under the course: the same count the courses list shows.
+            "lesson_count": course.get_children().live().count(),
             "enrollment_status": enrollment_data,  # Add enrollment status directly to course response
         }
 
