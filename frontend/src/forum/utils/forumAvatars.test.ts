@@ -31,4 +31,24 @@ describe('specimenAvatar', () => {
       expect(hue).toBeLessThanOrEqual(235);
     }
   });
+
+  it('keeps the white initial readable (4.5:1) on every tile', () => {
+    const lum = (h: number, sPct: number, lPct: number): number => {
+      const s = sPct / 100;
+      const l = lPct / 100;
+      const f = (n: number) => {
+        const k = (n + h / 30) % 12;
+        const c = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(0) + 0.7152 * f(8) + 0.0722 * f(4);
+    };
+    for (let i = 0; i < 400; i++) {
+      const m = /hsl\((\d+) (\d+)% (\d+)%\)/.exec(decode(specimenAvatar(`user${i}`)));
+      if (!m) throw new Error('no colour in avatar');
+      const ratio = 1.05 / (lum(Number(m[1]), Number(m[2]), Number(m[3])) + 0.05);
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });
+

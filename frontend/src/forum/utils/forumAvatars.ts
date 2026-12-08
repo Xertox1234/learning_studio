@@ -22,7 +22,7 @@ export function specimenAvatar(username: string): string {
   const initial = /^[\p{L}\p{N}]$/u.test(first) ? first.toUpperCase() : '?';
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
-    `<rect width="64" height="64" fill="hsl(${hue} 55% 42%)"/>` +
+    `<rect width="64" height="64" fill="hsl(${hue} 55% 32%)"/>` +
     `<text x="32" y="33" fill="#fff" font-family="system-ui,sans-serif" font-size="30" ` +
     `font-weight="600" text-anchor="middle" dominant-baseline="central">${initial}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;

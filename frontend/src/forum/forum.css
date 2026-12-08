@@ -38,8 +38,9 @@
   --canopy-abyss: var(--t-text-strong);
   --gt-ground: var(--t-canvas);
   --gt-surface: var(--t-panel);
-  --gt-surface-2: var(--t-panel-raised);
-  --gt-surface-3: color-mix(in oklab, var(--t-panel-raised) 92%, var(--t-text-strong));
+  /* Each step sits a little further from the panel in every theme. */
+  --gt-surface-2: color-mix(in oklab, var(--t-panel-raised) 95%, var(--t-text-strong));
+  --gt-surface-3: color-mix(in oklab, var(--t-panel-raised) 90%, var(--t-text-strong));
   --gt-ink: var(--t-text-strong);
   --gt-ink-2: var(--t-text);
   --gt-ink-3: var(--t-muted);
@@ -48,13 +49,15 @@
   --gt-primary: var(--t-accent);
   --gt-on-primary: var(--t-on-accent);
   --gt-secondary: var(--t-muted);
-  /* The forum's amber, purple and rose accents become the app's blue family. */
-  --gt-tertiary: var(--t-accent);
-  --gt-clay: var(--t-accent);
-  --gt-on-clay: var(--t-on-accent);
+  /* The forum's amber, purple and rose accents become four palette roles that
+   * stay apart in every theme: green, blue, cyan and the code-number yellow.
+   * tertiary and clay (pinned and solved markers) take cyan, not the link blue. */
+  --gt-tertiary: var(--t-syntax-function);
+  --gt-clay: var(--t-syntax-function);
+  --gt-on-clay: var(--t-canvas);
   --gt-leaf: var(--t-ok);
   --gt-berry: var(--t-syntax-function);
-  --gt-sky: var(--t-syntax-keyword);
+  --gt-sky: var(--t-syntax-number);
   --gt-ok: var(--t-ok);
   --gt-warn: var(--t-warn);
   --gt-error: var(--t-warn);
@@ -73,7 +76,7 @@
   --gt-tile-sage: color-mix(in oklab, var(--t-ok) 22%, var(--t-panel-raised));
   --gt-tile-pollen: color-mix(in oklab, var(--t-accent) 22%, var(--t-panel-raised));
   --gt-tile-bloom: color-mix(in oklab, var(--t-syntax-function) 22%, var(--t-panel-raised));
-  --gt-tile-orchid: color-mix(in oklab, var(--t-syntax-keyword) 30%, var(--t-panel-raised));
+  --gt-tile-orchid: color-mix(in oklab, var(--t-syntax-number) 22%, var(--t-panel-raised));
 }
 
 /* ───────── the forum subtree: larger corners, as the components expect ───────── */
@@ -274,7 +277,7 @@
    would lose that fight). Static ring under reduced motion (JS removes the
    class after ~2.5s); faded out where motion is allowed. */
 .canopy-flash .canopy-card {
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--gt-secondary) 55%, transparent);
+  box-shadow: 0 0 0 2px var(--t-focus);
 }
 @media (prefers-reduced-motion: no-preference) {
   .canopy-flash .canopy-card {
@@ -286,7 +289,7 @@
 }
 @keyframes canopy-flash-fade {
   from {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--gt-secondary) 55%, transparent);
+    box-shadow: 0 0 0 3px var(--t-focus);
   }
   to {
     box-shadow: 0 0 0 2px transparent;
@@ -359,7 +362,7 @@
 }
 
 .forum-editor-content .ProseMirror:focus {
-  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--gt-secondary) 42%, transparent);
+  box-shadow: inset 0 0 0 2px var(--t-focus);
 }
 
 .forum-editor-content .ProseMirror::selection {
@@ -625,4 +628,28 @@
 .forum-root .bg-error\/10,
 .forum-root .bg-warn\/10 {
   background-color: var(--t-danger-wash);
+}
+
+/* Controls need an edge of 3:1 (DESIGN.md: edge-strong or chip-edge); the
+ * forum's `border-line` is the faint decorative edge, fine for cards only. */
+.forum-root :is(input, select, textarea, button).border-line {
+  border-color: var(--t-chip-edge);
+}
+
+/* Focus always uses the focus role (DESIGN.md), whatever ring the carried-over
+ * components ask for. */
+.forum-root :is(.focus\:ring-secondary, .focus-visible\:ring-secondary):is(:focus, :focus-visible) {
+  --tw-ring-color: var(--t-focus);
+}
+.forum-root .focus-visible\:outline-secondary:focus-visible {
+  outline-color: var(--t-focus);
+}
+
+/* Progress bars: a solid fill on a visible track. The fill is set inline from
+ * the pale tile tints, which are for icon tiles, not bars. */
+.forum-root [role='progressbar'] {
+  background-color: var(--t-wash-strong);
+}
+.forum-root [role='progressbar'] > span {
+  background: var(--t-accent) !important;
 }
