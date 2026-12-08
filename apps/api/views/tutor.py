@@ -1,4 +1,4 @@
-"""Asking the tutor robot a question about a lesson card."""
+"""Asking the tutor robot a question about a lesson card or an exercise."""
 
 from __future__ import annotations
 
@@ -18,12 +18,16 @@ from rest_framework.response import Response
 from wagtail.models import Page
 
 from apps.api.services import lesson_points, tutor
-from apps.blog.models import LessonPage
+from apps.blog.models import ExercisePage, LessonPage, StepBasedExercisePage
 from apps.learning.models import TutorExchange
+from apps.users.access import AI_LOCKED_MESSAGE, can_use_ai
 from apps.users.models import User
 
 # Earlier questions on the same card are shown to the model for this long.
 HISTORY_WINDOW = timedelta(hours=12)
+
+# Pages the tutor answers on. Only lessons score points.
+TUTOR_PAGES = (LessonPage, ExercisePage, StepBasedExercisePage)
 
 
 class TutorQuestionSerializer(serializers.Serializer):
@@ -38,15 +42,17 @@ def _sent_today(user: User) -> int:
     return TutorExchange.objects.filter(user=user, created_at__gte=midnight).count()
 
 
-def _card_points(user: User, page: LessonPage, card_key: str) -> int | None:
+def _card_points(user: User, page: Page, card_key: str) -> int | None:
     """What the card is worth now, or None where the question cost nothing."""
+    if not isinstance(page, LessonPage):
+        return None
     if card_key not in lesson_points.scoring_keys(page) or lesson_points.is_settled(user, page):
         return None
     return lesson_points.card_points(lesson_points.questions_by_card(user, page).get(card_key, 0))
 
 
 def _reserve(
-    user: User, page: LessonPage, card_key: str, message: str
+    user: User, page: Page, card_key: str, message: str
 ) -> tuple[TutorExchange, int] | None:
     """Count the message against today's limit, or return None when none are left.
 
@@ -70,7 +76,7 @@ def _reserve(
     return exchange, limit - sent - 1
 
 
-def _history(user: User, page: LessonPage, card_key: str) -> list[TutorExchange]:
+def _history(user: User, page: Page, card_key: str) -> list[TutorExchange]:
     """The learner's last answered turns on this card, oldest first.
 
     Replies flagged for holding too much code are left out, so the model is
@@ -98,8 +104,13 @@ def ask_tutor(request: Request) -> Response:
     card_key: str = data["card_key"]
 
     page = Page.objects.live().public().filter(pk=data["page_id"]).specific().first()
-    if not isinstance(page, LessonPage):
+    if not isinstance(page, TUTOR_PAGES):
         raise Http404
+
+    # Owner rule: AI is for the free trial and for subscribers. Checked before
+    # the daily limit, so a refused learner leaves no row behind.
+    if not can_use_ai(user):
+        return Response({"error": AI_LOCKED_MESSAGE}, status=status.HTTP_403_FORBIDDEN)
 
     if not tutor.is_set_up():
         return Response(
@@ -111,7 +122,7 @@ def ask_tutor(request: Request) -> Response:
         context = tutor.card_context(page, card_key)
     except tutor.UnknownCard:
         raise serializers.ValidationError(
-            {"card_key": "This is not a card of the lesson."}
+            {"card_key": "This is not a card of the page."}
         ) from None
 
     history = _history(user, page, card_key)

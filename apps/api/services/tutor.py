@@ -21,7 +21,7 @@ from openai import OpenAI, OpenAIError
 from wagtail.rich_text import RichText
 
 from apps.api.services.lesson_points import OWN_CARD
-from apps.blog.models import LessonPage
+from apps.blog.models import ExercisePage, LessonPage, StepBasedExercisePage
 from apps.learning.models import TutorExchange
 
 logger = logging.getLogger(__name__)
@@ -158,8 +158,96 @@ def _describe(block: Any) -> str:
     return "\n".join(lines)
 
 
-def card_context(page: LessonPage, card_key: str) -> str:
-    """What the learner is looking at, as text for the model.
+TutorPage = LessonPage | ExercisePage | StepBasedExercisePage
+
+STEP_KEY = re.compile(r"step-(\d+)")
+
+
+def _json_text(value: Any) -> str:
+    """A JSON field as text; empty values say nothing."""
+    if not value:
+        return ""
+    if isinstance(value, str):
+        return value.strip()
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _hints_text(hints: Any) -> str:
+    """Progressive hints as `title: content` lines. They are shown to learners anyway."""
+    if isinstance(hints, str):
+        try:
+            hints = json.loads(hints)
+        except ValueError:
+            return str(hints).strip()
+    if not isinstance(hints, list):
+        return ""
+    lines = []
+    for hint in hints:
+        if isinstance(hint, dict):
+            text = ": ".join(
+                part for part in (_plain(hint.get("title", "")), _plain(hint.get("content", ""))) if part
+            )
+            if text:
+                lines.append(text)
+    return "\n".join(lines)
+
+
+def _labelled(pairs: list[tuple[str, str]]) -> list[str]:
+    return [f"{label}: {text}" for label, text in pairs if text]
+
+
+def _exercise_context(page: ExercisePage, card_key: str) -> str:
+    """A one-question exercise has one card, key "". solution_code is never sent."""
+    if card_key:
+        raise UnknownCard(card_key)
+    parts = [f"Exercise: {page.title}", re.sub(r"\s+", " ", strip_tags(page.description)).strip()]
+    parts += _labelled(
+        [
+            ("template", _plain(page.template_code)),
+            ("solutions", _json_text(page.solutions)),
+            ("alternative_solutions", _json_text(page.alternative_solutions)),
+            ("hints", _hints_text(page.progressive_hints)),
+        ]
+    )
+    return "\n\n".join(part for part in parts if part)[:MAX_CONTEXT]
+
+
+def _step_context(page: StepBasedExercisePage, card_key: str) -> str:
+    """Key `step-<n>`: the n-th step, 0-based, in step_number order as the page shows them."""
+    match = STEP_KEY.fullmatch(card_key)
+    steps = sorted(
+        (block.value for block in page.exercise_steps if block.block_type == "exercise_step"),
+        key=lambda value: value.get("step_number") or 0,
+    )
+    if match is None or int(match.group(1)) >= len(steps):
+        raise UnknownCard(card_key)
+    index = int(match.group(1))
+    step = steps[index]
+    parts = [f"Exercise: {page.title}", f"Step {index + 1}: {_plain(step.get('title', ''))}"]
+    parts.append(_plain(step.get("description", "")))
+    parts += _labelled(
+        [
+            ("template", _plain(step.get("template", ""))),
+            ("solutions", _json_text(step.get("solutions", ""))),
+            ("alternative_solutions", _json_text(step.get("alternative_solutions", ""))),
+            ("hint", _plain(step.get("hint", ""))),
+            ("hints", _hints_text(step.get("progressive_hints", ""))),
+        ]
+    )
+    return "\n\n".join(part for part in parts if part)[:MAX_CONTEXT]
+
+
+def card_context(page: TutorPage, card_key: str) -> str:
+    """What the learner is looking at, as text for the model. Raises UnknownCard."""
+    if isinstance(page, ExercisePage):
+        return _exercise_context(page, card_key)
+    if isinstance(page, StepBasedExercisePage):
+        return _step_context(page, card_key)
+    return _lesson_context(page, card_key)
+
+
+def _lesson_context(page: LessonPage, card_key: str) -> str:
+    """A lesson card as text.
 
     A puzzle or quiz is one block. A reading card is a run of blocks, from
     the one named up to the next heading or interactive block, as
@@ -302,7 +390,7 @@ def parse_reply(response: Any) -> TutorReply:
 
 
 def answer(
-    page: LessonPage, context: str, history: list[TutorExchange], message: str, user_id: int
+    page: TutorPage, context: str, history: list[TutorExchange], message: str, user_id: int
 ) -> TutorReply:
     """Ask the model about the card `card_context` described. Raises TutorUnavailable."""
     messages = build_messages(context, history, message)

@@ -22,7 +22,15 @@ from rest_framework.test import APIClient
 from wagtail.models import Page, PageViewRestriction
 
 from apps.api.services import tutor
-from apps.blog.models import CoursePage, LessonPage, SkillLevel, WagtailLessonProgress
+from apps.blog.models import (
+    CoursePage,
+    ExercisePage,
+    LessonPage,
+    SkillLevel,
+    StepBasedExercisePage,
+    WagtailLessonProgress,
+)
+from apps.users.access import AI_LOCKED_MESSAGE
 from apps.learning.models import TutorExchange
 
 User = get_user_model()
@@ -419,6 +427,101 @@ class TutorTests(TestCase):
         self.client.force_authenticate(None)
         self.assertIn(self.ask().status_code, (401, 403))
         self.complete.assert_not_called()
+
+    # Exercise pages: one-question exercises use card key "", step exercises "step-<n>".
+
+    def exercise(self) -> ExercisePage:
+        page: ExercisePage = self.course.add_child(
+            instance=ExercisePage(
+                title="Loop over a list",
+                slug="loop-list",
+                description="<p>Fill in the <b>loop</b>.</p>",
+                template_code="for {{BLANK_1}} in x:\n    print(item)",
+                solutions={"1": "item"},
+                solution_code=SECRET_SOLUTION,
+                live=True,
+            )
+        )
+        return page
+
+    def step_exercise(self) -> StepBasedExercisePage:
+        def step(number: int, title: str) -> dict[str, Any]:
+            return {
+                "type": "exercise_step",
+                "value": {
+                    "step_number": number,
+                    "title": title,
+                    "description": f"<p>{title} text</p>",
+                    "exercise_type": "fill_blank",
+                    "template": f"x = {{{{BLANK_1}}}}  # {title}",
+                    "solutions": '{"1": "1"}',
+                    "points": 10,
+                },
+            }
+
+        page: StepBasedExercisePage = self.course.add_child(
+            instance=StepBasedExercisePage(
+                title="Two steps",
+                slug="two-steps",
+                live=True,
+                # Stored out of order: step_number decides, as the page shows them.
+                exercise_steps=[step(2, "Second step"), step(1, "First step")],
+            )
+        )
+        return page
+
+    def test_exercise_page_is_answered(self) -> None:
+        page = self.exercise()
+        response = self.ask(page_id=page.pk, card_key="")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIsNone(response.json()["card_points"])
+        sent = json.dumps(self.sent_messages())
+        self.assertIn("for {{BLANK_1}}", sent)
+        self.assertIn("Exercise: Loop over a list", sent)
+        self.assertNotIn("hidden solution", sent)
+        self.assertEqual(TutorExchange.objects.get().page_id, page.pk)
+
+    def test_step_key_follows_step_number_order(self) -> None:
+        page = self.step_exercise()
+        self.assertEqual(self.ask(page_id=page.pk, card_key="step-0").status_code, 200)
+        card = self.sent_messages()[1]["content"]
+        self.assertIn("Step 1: First step", card)
+        self.assertNotIn("Second step", card)
+        self.assertEqual(self.ask(page_id=page.pk, card_key="step-1").status_code, 200)
+        self.assertIn("Step 2: Second step", self.sent_messages()[1]["content"])
+
+    def test_bad_step_keys_are_400(self) -> None:
+        steps = self.step_exercise()
+        single = self.exercise()
+        for page_id, key in (
+            (steps.pk, "step-2"),
+            (steps.pk, "step-x"),
+            (steps.pk, "step--1"),
+            (steps.pk, ""),
+            (single.pk, "step-0"),
+        ):
+            with self.subTest(key=key):
+                response = self.ask(page_id=page_id, card_key=key)
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.complete.assert_not_called()
+        self.assertFalse(TutorExchange.objects.exists())
+
+    def test_locked_user_gets_403_and_no_row(self) -> None:
+        self.learner.date_joined = timezone.now() - timedelta(days=10)
+        self.learner.save(update_fields=["date_joined"])
+        for page_id, key in ((self.lesson.pk, "q1"), (self.exercise().pk, "")):
+            with self.subTest(page_id=page_id):
+                response = self.ask(page_id=page_id, card_key=key)
+                self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+                self.assertEqual(response.json()["error"], AI_LOCKED_MESSAGE)
+        self.assertEqual(TutorExchange.objects.count(), 0)
+        self.complete.assert_not_called()
+
+    def test_subscribed_user_past_the_trial_is_answered(self) -> None:
+        self.learner.date_joined = timezone.now() - timedelta(days=10)
+        self.learner.subscribed_until = timezone.now() + timedelta(days=30)
+        self.learner.save(update_fields=["date_joined", "subscribed_until"])
+        self.assertEqual(self.ask().status_code, status.HTTP_200_OK)
 
     def test_draft_restricted_and_other_pages_are_404(self) -> None:
         draft: LessonPage = self.course.add_child(
