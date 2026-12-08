@@ -494,6 +494,95 @@ def cloth(
     return mat
 
 
+def wool(name: str, colour: tuple[float, float, float], axis: str) -> bpy.types.Material:
+    """Knitted wool: soft ribs across `axis` broken into stitches, lumpy yarn, a fuzzy sheen."""
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    nodes.clear()
+    out = nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nodes.new("ShaderNodeBsdfPrincipled")
+    links.new(bsdf.outputs[0], out.inputs["Surface"])
+    bsdf.inputs["Roughness"].default_value = 0.95
+    for socket, value in (("Sheen Weight", 0.30), ("Sheen Roughness", 0.7), ("Coat Weight", 0.0)):
+        if socket in bsdf.inputs:
+            bsdf.inputs[socket].default_value = value
+    if "Sheen Tint" in bsdf.inputs:
+        # A fuzz the colour of the yarn; white sheen washes the red out to pink.
+        bsdf.inputs["Sheen Tint"].default_value = (*(min(1.0, c * 1.6 + 0.08) for c in colour), 1)
+    # Object coordinates are metres in the rest pose, so the knit keeps its size on every piece.
+    coords = nodes.new("ShaderNodeTexCoord")
+    split = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(coords.outputs["Object"], split.inputs[0])
+
+    def math_node(op: str, a: Any, b: Any = None) -> bpy.types.NodeSocket:
+        node = nodes.new("ShaderNodeMath")
+        node.operation = op
+        for socket, value in zip(node.inputs, (a, b)):
+            if isinstance(value, (int, float)):
+                socket.default_value = value
+            elif value is not None:
+                links.new(value, socket)
+        return node.outputs[0]
+
+    def noise(scale: float, detail: float) -> bpy.types.NodeSocket:
+        node = nodes.new("ShaderNodeTexNoise")
+        node.inputs["Scale"].default_value = scale
+        node.inputs["Detail"].default_value = detail
+        links.new(coords.outputs["Object"], node.inputs["Vector"])
+        return node.outputs[0]
+
+    wobble = noise(60.0, 2.0)
+    across = split.outputs[axis]
+    along = split.outputs["Y" if axis == "Z" else "Z"]
+    rib, stitch = 0.0075, 0.0055  # metres: the width of one rib, the length of one stitch
+    ribs = math_node(
+        "SINE",
+        math_node(
+            "ADD", math_node("MULTIPLY", across, math.tau / rib), math_node("MULTIPLY", wobble, 1.6)
+        ),
+    )
+    # Stitches: bumps along each rib, shifted by half a stitch on the next rib, like knit rows.
+    column = math_node("FLOOR", math_node("DIVIDE", across, rib))
+    stitches = math_node(
+        "SINE",
+        math_node(
+            "ADD",
+            math_node("MULTIPLY", along, math.tau / stitch),
+            math_node("MULTIPLY", column, math.pi),
+        ),
+    )
+    knit = math_node("ADD", ribs, math_node("MULTIPLY", stitches, 0.45))
+    lumps = noise(220.0, 3.0)
+    fuzz = noise(2600.0, 4.0)
+    height = math_node(
+        "ADD",
+        math_node("ADD", knit, math_node("MULTIPLY", lumps, 0.9)),
+        math_node("MULTIPLY", fuzz, 0.5),
+    )
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.9
+    bump.inputs["Distance"].default_value = 0.0015
+    links.new(height, bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    # Colour: darker in the grooves between ribs, and mottled, as dyed yarn is.
+    shade = nodes.new("ShaderNodeMapRange")
+    links.new(math_node("ADD", knit, math_node("MULTIPLY", lumps, 1.2)), shade.inputs["Value"])
+    for socket, value in (
+        ("From Min", -1.2),
+        ("From Max", 2.2),
+        ("To Min", 0.72),
+        ("To Max", 1.06),
+    ):
+        shade.inputs[socket].default_value = value
+    tint = nodes.new("ShaderNodeVectorMath")
+    tint.operation = "SCALE"
+    tint.inputs[0].default_value = colour
+    links.new(shade.outputs["Result"], tint.inputs["Scale"])
+    links.new(tint.outputs["Vector"], bsdf.inputs["Base Color"])
+    return mat
+
+
 def jacket_materials() -> tuple[bpy.types.Material, bpy.types.Material]:
     main, trim = JACKETS[P["jacket"]]
     return cloth("OrbCloth", main), cloth("OrbClothTrim", trim, weave=2600.0)
@@ -675,7 +764,9 @@ def build_scarf(torso: bpy.types.Object) -> dict[str, bpy.types.Object]:
     Each tail hangs from a joint where it leaves the wrap and has a second joint half-way down,
     so it can swing and bend; its fringe goes with the lower half.
     """
-    red = cloth("OrbScarf", JACKETS["parka"][0], weave=900.0)
+    # The ribs run the length of the scarf: round the neck on the wrap, down the tails.
+    red = wool("OrbScarf", JACKETS["parka"][0], "Z")
+    red_tail = wool("OrbScarfTail", JACKETS["parka"][0], "X")
     z = P["torso_top"] - 0.008
     # Two overlapping turns, tilted against each other, so it reads as wound cloth and not a ring.
     for i, (major, minor, lift, tilt_x, tilt_y) in enumerate(
@@ -712,16 +803,16 @@ def build_scarf(torso: bpy.types.Object) -> dict[str, bpy.types.Object]:
         bend = empty(f"OrbScarfTail{i}BendJoint", middle, swing)
         joints[f"scarf{i}b"] = bend
         upper = limb(f"OrbScarfTail{i}", top + shift, middle, (0.030, mid_r), None, scale=flat)
-        under(upper, swing).data.materials.append(red)
+        under(upper, swing).data.materials.append(red_tail)
         lower = limb(f"OrbScarfTail{i}Lower", middle, end, (mid_r, radius), None, scale=flat)
-        under(lower, bend).data.materials.append(red)
+        under(lower, bend).data.materials.append(red_tail)
         # Fringe: a row of short threads along the tail's end.
         down = (end - (top + shift)).normalized()
         for k in range(7):
             x = (k - 3) * radius * 0.27
             a = end + Vector((x, 0, 0)) + down * 0.004
             thread = limb(f"OrbScarfFringe{i}.{k}", a, a + down * 0.024, (0.0030, 0.0026), None, 8)
-            under(thread, bend).data.materials.append(red)
+            under(thread, bend).data.materials.append(red_tail)
     return joints
 
 
