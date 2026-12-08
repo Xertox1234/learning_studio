@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone as dt_timezone
+from datetime import datetime, timedelta
+from datetime import timezone as dt_timezone
+from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -10,6 +12,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.users.access import can_use_ai
+from apps.users.models import User as UserModel
 
 User = get_user_model()
 
@@ -18,9 +21,9 @@ OLD = NOW - timedelta(days=30)
 
 
 class CanUseAITests(TestCase):
-    def _user(self, joined: datetime, **extra: object) -> object:
+    def _user(self, joined: datetime, **extra: Any) -> UserModel:
         n = User.objects.count()
-        user = User.objects.create_user(
+        user: UserModel = User.objects.create_user(
             username=f"u{n}", email=f"u{n}@example.com", password="x", **extra
         )
         user.date_joined = joined

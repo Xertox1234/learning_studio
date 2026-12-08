@@ -30,8 +30,8 @@ from apps.blog.models import (
     StepBasedExercisePage,
     WagtailLessonProgress,
 )
-from apps.users.access import AI_LOCKED_MESSAGE
 from apps.learning.models import TutorExchange
+from apps.users.access import AI_LOCKED_MESSAGE
 
 User = get_user_model()
 

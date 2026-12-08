@@ -22,10 +22,7 @@ from apps.learning.exercise_models import StudentProgress, Submission
 from apps.learning.models import Exercise
 
 from ..client_address import client_ip, loggable
-from ..serializers import (
-    CodeExecutionRequestSerializer,
-    CodeExecutionResponseSerializer,
-)
+from ..serializers import CodeExecutionRequestSerializer, CodeExecutionResponseSerializer
 from ..services import CodeExecutionService
 from ..services.code_execution_service import CodeExecutionUnavailable
 

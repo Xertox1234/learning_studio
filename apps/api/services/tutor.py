@@ -185,7 +185,9 @@ def _hints_text(hints: Any) -> str:
     for hint in hints:
         if isinstance(hint, dict):
             text = ": ".join(
-                part for part in (_plain(hint.get("title", "")), _plain(hint.get("content", ""))) if part
+                part
+                for part in (_plain(hint.get("title", "")), _plain(hint.get("content", "")))
+                if part
             )
             if text:
                 lines.append(text)

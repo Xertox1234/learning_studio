@@ -121,9 +121,7 @@ def ask_tutor(request: Request) -> Response:
     try:
         context = tutor.card_context(page, card_key)
     except tutor.UnknownCard:
-        raise serializers.ValidationError(
-            {"card_key": "This is not a card of the page."}
-        ) from None
+        raise serializers.ValidationError({"card_key": "This is not a card of the page."}) from None
 
     history = _history(user, page, card_key)
     reserved = _reserve(user, page, card_key, data["message"])

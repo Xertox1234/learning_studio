@@ -2,12 +2,7 @@
 Function-based views for API endpoints.
 """
 
-from .code_execution import (
-    CodeExecutionView,
-    docker_status,
-    execute_code,
-    submit_exercise_code,
-)
+from .code_execution import CodeExecutionView, docker_status, execute_code, submit_exercise_code
 from .wagtail import (
     blog_categories,
     blog_index,
