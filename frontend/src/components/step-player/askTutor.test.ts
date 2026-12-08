@@ -60,6 +60,11 @@ describe('askTutor', () => {
 
   it("a 403 shows the server's words", async () => {
     request.mockResolvedValue(answer(403, { error: 'AI help comes with a subscription.' }))
-    expect(await askTutor(target, 'Help')).toEqual({ ok: false, error: 'AI help comes with a subscription.', remaining: null })
+    expect(await askTutor(target, 'Help')).toEqual({
+      ok: false,
+      error: 'AI help comes with a subscription.',
+      remaining: null,
+      locked: true,
+    })
   })
 })

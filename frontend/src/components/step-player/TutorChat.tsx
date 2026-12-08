@@ -47,6 +47,7 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
   const panelId = useId()
   const inputId = useId()
   const costId = useId()
+  const lockedId = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const close = useRef<HTMLButtonElement>(null)
@@ -61,6 +62,11 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
     if (open) (input.current ?? close.current)?.focus()
     else trigger.current?.focus()
   }, [open])
+
+  // Locked while open (the trial ended): the message box that had focus is gone.
+  useEffect(() => {
+    if (locked && open && (document.activeElement === document.body || !document.activeElement)) close.current?.focus()
+  }, [locked, open])
 
   useEffect(() => {
     const element = log.current
@@ -119,7 +125,7 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
         <span className="sr-only">Ask the tutor</span>
       </button>
       {open && (
-        <section ref={panel} id={panelId} className="sp-chat" role="dialog" aria-label="Tutor chat" onKeyDown={onKeyDown}>
+        <section ref={panel} id={panelId} className="sp-chat" role="dialog" aria-label="Tutor chat" aria-describedby={locked ? lockedId : undefined} onKeyDown={onKeyDown}>
           <header className="sp-chat-head">
             <h2 className="sp-chat-title">Ask the tutor</h2>
             <button ref={close} type="button" className="sp-icon-btn sp-chat-close" onClick={() => toggle(false)} aria-label="Close the tutor chat">
@@ -145,7 +151,9 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
             </p>
           )}
           {locked ? (
-            <p className="sp-chat-locked">{AI_LOCKED_NOTE}</p>
+            <p id={lockedId} className="sp-chat-locked">
+              {AI_LOCKED_NOTE}
+            </p>
           ) : (
             <>
               <form className="sp-chat-form" onSubmit={onSubmit}>

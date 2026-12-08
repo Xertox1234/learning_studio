@@ -109,7 +109,9 @@ export function StepTutorProvider({
   const pageId = target?.pageId
   const cardKey = target?.cardKey
   // Only a server that said no makes it locked; not knowing yet is not locked.
-  const locked = target?.locked === true
+  // A trial can also end while the page is open: the refusal locks the chat then.
+  const [refused, setRefused] = useState(false)
+  const locked = target?.locked === true || refused
   // Two quick presses of Enter arrive before `pending` has been drawn.
   const busy = useRef(false)
   const send = useCallback(() => {
@@ -145,6 +147,11 @@ export function StepTutorProvider({
         const points = answer.cardPoints
         if (points !== null) setWorth((known) => ({ ...known, [cardKey]: points }))
         show(answer.expression, answer.gesture)
+      } else if (answer.locked) {
+        // The note in place of the message box says why; the question goes unasked.
+        setRefused(true)
+        setEntries((list) => list.filter((entry) => entry.id !== asked))
+        show('worried')
       } else {
         setFailure({ text: answer.error, cardKey })
         // Hand the question back to send again, unless the learner has started another.

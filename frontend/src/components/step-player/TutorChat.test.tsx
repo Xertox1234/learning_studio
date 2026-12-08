@@ -293,4 +293,29 @@ describe('the tutor chat above the robot', () => {
     await user.keyboard('{Control>}{Enter}{/Control}')
     expect(ask).not.toHaveBeenCalled()
   })
+
+  it('tells a screen reader why the locked panel has no message box', async () => {
+    render(
+      <StepTutorProvider chat={{ pageId: 7, cardKey: 'card-1', costsPoints: false, locked: true }}>
+        <StepFooter status="answering" explanation={null} primary={{ label: 'Check', enabled: true, run: check }} />
+      </StepTutorProvider>,
+    )
+    await openChat()
+    const panel = screen.getByRole('dialog', { name: 'Tutor chat' })
+    const described = document.getElementById(panel.getAttribute('aria-describedby') ?? '')
+    expect(described?.textContent).toBe(AI_LOCKED_NOTE)
+  })
+
+  it('locks itself when the trial ends while the page is open', async () => {
+    ask.mockResolvedValue({ ok: false, error: AI_LOCKED_NOTE, remaining: null, locked: true })
+    render(lesson())
+    const user = await openChat()
+    await user.type(screen.getByRole('textbox', { name: 'Your question' }), 'Help')
+    await user.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull())
+    expect(screen.getByRole('dialog', { name: 'Tutor chat' }).textContent).toContain(AI_LOCKED_NOTE)
+    expect(ask).toHaveBeenCalledTimes(1)
+    // The box that had focus is gone; focus stays in the panel.
+    expect(screen.getByRole('button', { name: 'Close the tutor chat' })).toBe(document.activeElement)
+  })
 })
