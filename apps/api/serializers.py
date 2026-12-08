@@ -1057,35 +1057,3 @@ class CodeExecutionResponseSerializer(serializers.Serializer):
     error = serializers.CharField()
     execution_time = serializers.FloatField()
     memory_used = serializers.FloatField()
-
-
-class AIAssistanceRequestSerializer(serializers.Serializer):
-    """Serializer for AI assistance requests."""
-
-    assistance_type = serializers.ChoiceField(
-        choices=[
-            ("code_explanation", "Code Explanation"),
-            ("error_help", "Error Help"),
-            ("hint_generation", "Hint Generation"),
-            ("code_review", "Code Review"),
-            ("exercise_generation", "Exercise Generation"),
-            # Handled by AIAssistanceView and sent by the React assistant, but
-            # missing here, so every such request was rejected with a 400.
-            ("contextual_chat", "Contextual Chat"),
-            ("real_world_examples", "Real World Examples"),
-            ("debugging_guidance", "Debugging Guidance"),
-            ("struggle_analysis", "Struggle Analysis"),
-        ]
-    )
-    content = serializers.CharField()
-    context = serializers.CharField(required=False, default="")  # type: ignore[assignment]
-    difficulty_level = serializers.CharField(required=False, default="beginner")
-
-
-class AIAssistanceResponseSerializer(serializers.Serializer):
-    """Serializer for AI assistance responses."""
-
-    assistance_type = serializers.CharField()
-    response = serializers.CharField()
-    success = serializers.BooleanField()
-    error_message = serializers.CharField(required=False)

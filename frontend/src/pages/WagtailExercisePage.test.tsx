@@ -6,8 +6,11 @@ import WagtailExercisePage from './WagtailExercisePage'
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: false }) }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
 vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
-  default: ({ hintTarget }: { hintTarget?: unknown }) => (
-    <div data-testid="fill-blank">{JSON.stringify(hintTarget)}</div>
+  default: ({ hintTarget, tutor }: { hintTarget?: unknown; tutor?: unknown }) => (
+    <>
+      <div data-testid="fill-blank">{JSON.stringify(hintTarget)}</div>
+      <div data-testid="tutor">{JSON.stringify(tutor)}</div>
+    </>
   ),
 }))
 vi.mock('../components/code-editor/EditableCodePlayground', () => ({
@@ -44,6 +47,7 @@ describe('WagtailExercisePage', () => {
   it('shows a fill-in-the-blank exercise in the blank editor', async () => {
     await show({ exercise_type: 'fill_blank' })
     expect(screen.getByTestId('fill-blank').textContent).toBe('{"pageId":1,"puzzleKey":""}')
+    expect(screen.getByTestId('tutor').textContent).toBe('{"pageId":1,"cardKey":"","costsPoints":false,"locked":false}')
     expect(screen.queryByTestId('playground')).toBeNull()
   })
 

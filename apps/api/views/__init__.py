@@ -2,13 +2,7 @@
 Function-based views for API endpoints.
 """
 
-from .code_execution import (
-    AIAssistanceView,
-    CodeExecutionView,
-    docker_status,
-    execute_code,
-    submit_exercise_code,
-)
+from .code_execution import CodeExecutionView, docker_status, execute_code, submit_exercise_code
 from .wagtail import (
     blog_categories,
     blog_index,
@@ -32,7 +26,6 @@ __all__ = [
     "submit_exercise_code",
     "docker_status",
     "CodeExecutionView",
-    "AIAssistanceView",
     # Wagtail/Blog
     "blog_index",
     "blog_post_detail",

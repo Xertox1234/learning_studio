@@ -8,6 +8,8 @@ export interface TutorTarget {
   cardKey: string
   /** A question here takes points off the card: a quiz or puzzle in an unfinished lesson. */
   costsPoints?: boolean | null
+  /** The learner has no AI: the trial is over and there is no subscription. The server still checks. */
+  locked?: boolean
 }
 
 // The rules live on the server, in apps/api/services/lesson_points.py.
@@ -26,7 +28,13 @@ export type TutorAnswer =
       cardPoints: number | null
     }
   /** `remaining` is set when the failed message still counted toward today's limit. */
-  | { ok: false; error: string; remaining: number | null }
+  | {
+      ok: false
+      error: string
+      remaining: number | null
+      /** The server refused: this learner has no AI (403). The chat locks itself. */
+      locked?: true
+    }
 
 const FALLBACK = "The tutor can't answer right now. Try again in a moment."
 
@@ -43,6 +51,8 @@ export async function askTutor(target: TutorTarget, message: string): Promise<Tu
     if (!response.ok) {
       // The server words 429 (daily limit) and 503 itself; a rate-limit page does not.
       const error = typeof data.error === 'string' ? data.error : ''
+      // 403 with words of its own is the AI gate (apps/users/access.py).
+      if (error && response.status === 403) return { ok: false, error, remaining, locked: true }
       if (error) return { ok: false, error, remaining }
       if (response.status === 401) return { ok: false, error: 'Please log in to ask the tutor.', remaining: null }
       if (response.status === 429) {

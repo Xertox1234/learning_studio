@@ -6,7 +6,11 @@ import { fromExercise, fromTapBuildBlock } from '../puzzle'
 
 vi.mock('../../utils/api', () => ({ executeCode: vi.fn(), api: { post: vi.fn(() => Promise.resolve()) } }))
 vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
-vi.mock('../ai/AIFloatingAssistant', () => ({ default: () => null }))
+// The real robot needs WebGL; the chat button beside it is what these tests use.
+vi.mock('../tutor', async (original) => ({
+  ...(await original<typeof import('../tutor')>()),
+  TutorAvatar: () => <div data-testid="robot" />,
+}))
 // The real parser, wrapped so a test can hand the page a puzzle with tap slots.
 vi.mock('../puzzle', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../puzzle')>()
@@ -257,5 +261,25 @@ describe('FillBlankPuzzle shortcuts', () => {
     render(<FillBlankPuzzle exerciseData={exercise()} />)
     fireEvent.keyDown(window, { key: 'h' })
     expect(button(/^Hint · 2 left/)).toBeTruthy()
+  })
+
+  it('shows the tutor when given a target', () => {
+    render(<FillBlankPuzzle exerciseData={exercise()} tutor={{ pageId: 5, cardKey: '', costsPoints: false }} />)
+    expect(screen.getByRole('button', { name: 'Ask the tutor' })).toBeTruthy()
+    expect(screen.getByTestId('robot')).toBeTruthy()
+  })
+
+  it('no tutor without a target', () => {
+    render(<FillBlankPuzzle exerciseData={exercise()} />)
+    expect(screen.queryByRole('button', { name: 'Ask the tutor' })).toBeNull()
+    expect(screen.queryByTestId('robot')).toBeNull()
+  })
+
+  it('has no unnamed button (the old floating assistant is gone)', () => {
+    render(<FillBlankPuzzle exerciseData={exercise()} tutor={{ pageId: 5, cardKey: '', costsPoints: false }} />)
+    for (const each of screen.getAllByRole('button')) {
+      expect(each.textContent?.trim() || each.getAttribute('aria-label')).toBeTruthy()
+    }
+    expect(screen.queryByText('AI Assistant')).toBeNull()
   })
 })

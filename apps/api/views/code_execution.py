@@ -5,7 +5,6 @@ Code execution views for running and evaluating code submissions.
 import logging
 from typing import Any
 
-from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import F, Value
 from django.db.models.functions import Coalesce, Greatest
@@ -21,15 +20,9 @@ from rest_framework.views import APIView
 
 from apps.learning.exercise_models import StudentProgress, Submission
 from apps.learning.models import Exercise
-from apps.learning.services import AI_UNAVAILABLE, learning_ai
 
 from ..client_address import client_ip, loggable
-from ..serializers import (
-    AIAssistanceRequestSerializer,
-    AIAssistanceResponseSerializer,
-    CodeExecutionRequestSerializer,
-    CodeExecutionResponseSerializer,
-)
+from ..serializers import CodeExecutionRequestSerializer, CodeExecutionResponseSerializer
 from ..services import CodeExecutionService
 from ..services.code_execution_service import CodeExecutionUnavailable
 
@@ -440,116 +433,3 @@ class CodeExecutionView(APIView):
 
             return Response(response_serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-
-@method_decorator(
-    ratelimit(
-        key="user", rate=settings.RATE_LIMIT_SETTINGS["AI_REQUESTS"], method="POST", block=True
-    ),
-    name="post",
-)
-class AIAssistanceView(APIView):
-    """API view for AI-powered assistance."""
-
-    permission_classes = [permissions.IsAuthenticated]
-
-    def post(self, request):
-        serializer = AIAssistanceRequestSerializer(data=request.data)
-        if serializer.is_valid():
-            assistance_type = serializer.validated_data["assistance_type"]
-            content = serializer.validated_data["content"]
-            context = serializer.validated_data.get("context", "")
-            difficulty = serializer.validated_data.get("difficulty_level", "beginner")
-
-            try:
-                response = self._get_ai_response(assistance_type, content, context, difficulty)
-
-                # The service reports "no AI backend" as this text, not as
-                # an exception. That is not an answer: say so honestly.
-                if response == AI_UNAVAILABLE:
-                    return Response(
-                        AIAssistanceResponseSerializer(
-                            {
-                                "assistance_type": assistance_type,
-                                "response": "",
-                                "success": False,
-                                "error_message": AI_UNAVAILABLE,
-                            }
-                        ).data,
-                        status=status.HTTP_503_SERVICE_UNAVAILABLE,
-                    )
-
-                response_serializer = AIAssistanceResponseSerializer(
-                    {"assistance_type": assistance_type, "response": response, "success": True}
-                )
-
-                return Response(response_serializer.data)
-
-            except Exception as e:
-                logger.error(f"AI assistance error ({assistance_type}): {e}")
-                response_serializer = AIAssistanceResponseSerializer(
-                    {
-                        "assistance_type": assistance_type,
-                        "response": "",
-                        "success": False,
-                        "error_message": "The assistant could not answer. Please try again.",
-                    }
-                )
-                return Response(
-                    response_serializer.data, status=status.HTTP_500_INTERNAL_SERVER_ERROR
-                )
-
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-    def _get_ai_response(self, assistance_type, content, context, difficulty):
-        """Get AI response based on assistance type."""
-        import json
-
-        if assistance_type == "code_explanation":
-            return learning_ai.generate_exercise_explanation(content)
-        elif assistance_type == "error_help":
-            return learning_ai.explain_error_message(content, context)
-        elif assistance_type == "hint_generation":
-            return learning_ai.generate_hints_for_exercise(content, context)
-        elif assistance_type == "code_review":
-            return learning_ai.review_student_code(content, context)
-        elif assistance_type == "exercise_generation":
-            return learning_ai.create_exercise_from_concept(content, difficulty)
-        elif assistance_type == "contextual_chat":
-            # Parse context for contextual chat
-            try:
-                context_data = json.loads(context) if context else {}
-                # Valid JSON that is not an object (a list, a number).
-                if not isinstance(context_data, dict):
-                    context_data = {}
-                exercise_context = context_data.get("exercise", {})
-                student_code = context_data.get("student_code", "")
-                conversation_history = context_data.get("conversation_history", [])
-                return learning_ai.contextual_chat_response(
-                    content, exercise_context, student_code, conversation_history
-                )
-            except json.JSONDecodeError:
-                return learning_ai.contextual_chat_response(content)
-        elif assistance_type == "real_world_examples":
-            industry_focus = context or "general"
-            return learning_ai.generate_real_world_examples(content, industry_focus)
-        elif assistance_type == "debugging_guidance":
-            return learning_ai.generate_debugging_guidance(content, context, difficulty)
-        elif assistance_type == "struggle_analysis":
-            # Parse context for struggle analysis
-            try:
-                context_data = json.loads(context) if context else {}
-                # Valid JSON that is not an object (a list, a number).
-                if not isinstance(context_data, dict):
-                    context_data = {}
-                time_spent = context_data.get("time_spent", 0)
-                wrong_attempts = context_data.get("wrong_attempts", 0)
-                code_attempts = context_data.get("code_attempts", [])
-                exercise_data = context_data.get("exercise_data", {})
-                return learning_ai.analyze_student_struggle(
-                    exercise_data, time_spent, wrong_attempts, code_attempts
-                )
-            except json.JSONDecodeError:
-                return "I'd be happy to help, but I need more information about what you're working on."
-        else:
-            raise ValueError(f"Invalid assistance type: {assistance_type}")

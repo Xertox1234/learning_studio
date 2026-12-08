@@ -73,6 +73,11 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         help_text="Profile picture (max 5 MB, JPG/PNG/GIF/WEBP, 50x50 to 2048x2048)",
     )
     location = models.CharField(max_length=100, blank=True)
+    subscribed_until = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="AI features are on until this time. Payment code will set it; staff may set it by hand.",
+    )
     website = models.URLField(blank=True)
     github_username = models.CharField(max_length=100, blank=True)
     linkedin_url = models.URLField(blank=True)

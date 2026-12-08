@@ -108,11 +108,15 @@ export function StepTutorProvider({
 
   const pageId = target?.pageId
   const cardKey = target?.cardKey
+  // Only a server that said no makes it locked; not knowing yet is not locked.
+  // A trial can also end while the page is open: the refusal locks the chat then.
+  const [refused, setRefused] = useState(false)
+  const locked = target?.locked === true || refused
   // Two quick presses of Enter arrive before `pending` has been drawn.
   const busy = useRef(false)
   const send = useCallback(() => {
     const text = draft.trim()
-    if (!text || busy.current || pageId === undefined || cardKey === undefined) return
+    if (locked || !text || busy.current || pageId === undefined || cardKey === undefined) return
     busy.current = true
     const show = (expression: Expression, gesture?: Gesture): void => {
       counter.current += 1
@@ -143,6 +147,11 @@ export function StepTutorProvider({
         const points = answer.cardPoints
         if (points !== null) setWorth((known) => ({ ...known, [cardKey]: points }))
         show(answer.expression, answer.gesture)
+      } else if (answer.locked) {
+        // The note in place of the message box says why; the question goes unasked.
+        setRefused(true)
+        setEntries((list) => list.filter((entry) => entry.id !== asked))
+        show('worried')
       } else {
         setFailure({ text: answer.error, cardKey })
         // Hand the question back to send again, unless the learner has started another.
@@ -153,7 +162,7 @@ export function StepTutorProvider({
         show('worried')
       }
     })
-  }, [draft, pageId, cardKey])
+  }, [locked, draft, pageId, cardKey])
 
   const error = failure.cardKey === cardKey ? failure.text : ''
   // null: not known yet whether the lesson was finished, so the chat says nothing about cost.
@@ -174,11 +183,12 @@ export function StepTutorProvider({
             remaining,
             costsPoints,
             cardPoints,
+            locked,
             setOpen: changeOpen,
             setDraft,
             send,
           },
-    [pageId, open, entries, draft, pending, error, remaining, costsPoints, cardPoints, changeOpen, send],
+    [pageId, open, entries, draft, pending, error, remaining, costsPoints, cardPoints, locked, changeOpen, send],
   )
   const stage = useMemo(() => ({ node, report, chat }), [node, chat])
 

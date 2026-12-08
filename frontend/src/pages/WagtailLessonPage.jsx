@@ -268,7 +268,7 @@ function LessonContent({ content }) {
 export default function WagtailLessonPage() {
   const { courseSlug, lessonSlug } = useParams()
   const navigate = useNavigate()
-  const { isAuthenticated, loading: authLoading } = useAuth()
+  const { user, isAuthenticated, loading: authLoading } = useAuth()
   const [lesson, setLesson] = useState(null)
   // The slug of the lesson this learner has finished, so the flag resets with the lesson.
   const [completedSlug, setCompletedSlug] = useState(null)
@@ -585,6 +585,8 @@ export default function WagtailLessonPage() {
           pageId={lesson.id}
           pointsSettled={pointsSettled}
           cardPoints={cardPoints}
+          // Not known yet counts as unlocked; the server refuses anyway.
+          aiLocked={user?.can_use_ai === false}
           courseTitle={lesson.course?.title}
           lessonTitle={lesson.title}
         />

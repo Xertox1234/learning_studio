@@ -218,61 +218,14 @@ class CodeExecutionEndpointTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
 
-class AIAssistanceRequestTests(TestCase):
-    """The request serializer accepts every type the view handles."""
+class OldAIAssistantRemovedTests(TestCase):
+    """The old floating assistant's endpoint is gone; the tutor is the only AI help."""
 
-    def test_every_handled_assistance_type_is_accepted(self) -> None:
-        from apps.api.serializers import AIAssistanceRequestSerializer
+    def test_ai_assistance_route_is_gone(self) -> None:
+        from django.urls import NoReverseMatch
 
-        for assistance_type in (
-            "code_explanation",
-            "error_help",
-            "hint_generation",
-            "code_review",
-            "exercise_generation",
-            "contextual_chat",
-            "real_world_examples",
-            "debugging_guidance",
-            "struggle_analysis",
-        ):
-            with self.subTest(assistance_type=assistance_type):
-                serializer = AIAssistanceRequestSerializer(
-                    data={"assistance_type": assistance_type, "content": "What is a list?"}
-                )
-                self.assertTrue(serializer.is_valid(), serializer.errors)
-
-    def test_context_that_is_json_but_not_an_object_is_not_a_500(self) -> None:
-        user = User.objects.create_user(
-            username="asker", email="asker@example.com", password="testpass123"
-        )
-        client = APIClient()
-        client.force_authenticate(user=user)
-        with patch("apps.api.views.code_execution.learning_ai") as ai:
-            ai.contextual_chat_response.return_value = "A list holds items in order."
-            response = client.post(
-                reverse("api:ai-assistance"),
-                {"assistance_type": "contextual_chat", "content": "hi", "context": "[1]"},
-                format="json",
-            )
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-
-    def test_missing_ai_backend_is_a_503_not_a_success(self) -> None:
-        from apps.learning.services import AI_UNAVAILABLE
-
-        user = User.objects.create_user(
-            username="asker2", email="asker2@example.com", password="testpass123"
-        )
-        client = APIClient()
-        client.force_authenticate(user=user)
-        with patch("apps.api.views.code_execution.learning_ai") as ai:
-            ai.contextual_chat_response.return_value = AI_UNAVAILABLE
-            response = client.post(
-                reverse("api:ai-assistance"),
-                {"assistance_type": "contextual_chat", "content": "hi"},
-                format="json",
-            )
-        self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
-        self.assertFalse(response.data["success"])
+        with self.assertRaises(NoReverseMatch):
+            reverse("api:ai-assistance")
 
 
 class RatelimitedOutsideDrfTests(TestCase):

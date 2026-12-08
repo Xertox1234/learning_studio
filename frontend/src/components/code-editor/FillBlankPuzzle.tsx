@@ -11,8 +11,9 @@ import {
 } from '../puzzle'
 import type { PuzzleState } from '../puzzle/puzzleStore'
 import ExerciseTimerJs from './ExerciseTimer'
-import AIFloatingAssistantJs from '../ai/AIFloatingAssistant'
-import AIErrorBoundary from '../ai/AIErrorBoundary'
+import { StepTutorProvider, StepTutorSlot } from '../step-player/StepTutor'
+import type { TutorTarget } from '../step-player/askTutor'
+import '../step-player/step-player.css'
 import { executeCode } from '../../utils/api'
 import { useTheme } from '../../contexts/ThemeContext'
 import { sanitizeRich } from '../../utils/sanitize'
@@ -50,16 +51,14 @@ interface Props {
   className?: string
   /** Where hint use is recorded; omitted, hints still work but are not recorded. */
   hintTarget?: HintTarget
+  /** What the tutor robot is asked about; omitted, no robot is shown. */
+  tutor?: TutorTarget
 }
 
 const noop = () => {}
 
 // Untyped JavaScript components: state the props this file passes.
 const ExerciseTimer = ExerciseTimerJs as unknown as ComponentType<{ startTime: number }>
-const AIFloatingAssistant = AIFloatingAssistantJs as unknown as ComponentType<{
-  exerciseContext: unknown
-  studentCode: string
-}>
 
 /**
  * A fill-in-the-blank exercise on the puzzle module: type into the blanks in the
@@ -71,6 +70,7 @@ export default function FillBlankPuzzle({
   onValidate = noop,
   className = '',
   hintTarget,
+  tutor,
 }: Props) {
   const parsed = useMemo(
     () =>
@@ -83,7 +83,7 @@ export default function FillBlankPuzzle({
   // The timer's clock; Start over starts it again.
   const [startTime, setStartTime] = useState(Date.now)
 
-  return (
+  const page = (
     <div className={`fill-blank-exercise ${className}`}>
       <Header exerciseData={exerciseData} startTime={startTime} />
       {parsed.ok ? (
@@ -102,6 +102,8 @@ export default function FillBlankPuzzle({
       )}
     </div>
   )
+  // The robot stands in the button row; StepTutorSlot draws nothing without a provider.
+  return tutor ? <StepTutorProvider chat={tutor}>{page}</StepTutorProvider> : page
 }
 
 function Header({ exerciseData, startTime }: { exerciseData: ExerciseData; startTime: number }) {
@@ -285,11 +287,11 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
           </button>
           <HintButton puzzle={puzzle} onAnswerShown={() => (focusCheck.current = true)} />
         </div>
+        {/* pz-vars: the chat panel's colours, as inside a lesson. */}
+        <div className="pz-vars fb-tutor">
+          <StepTutorSlot status={status} />
+        </div>
       </div>
-
-      <AIErrorBoundary>
-        <AIFloatingAssistant exerciseContext={exerciseData} studentCode={filledCode()} />
-      </AIErrorBoundary>
     </>
   )
 }
