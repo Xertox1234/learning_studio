@@ -36,16 +36,16 @@ P: dict[str, Any] = {
     "neck_z": 0.480,
     "torso_top": 0.452,
     "torso_bot": 0.258,
-    "torso_r": 0.100,
+    "torso_r": 0.092,
     "hip_z": 0.258,
     "leg_x": 0.073,
     "leg_top_r": 0.044,
     "leg_bot_r": 0.057,
-    "shoulder_x": 0.071,
+    "shoulder_x": 0.065,
     "shoulder_z": 0.416,
     "pad_turn": 84.0,  # degrees the shoulder slabs face forward of sideways (90 = flat to the front)
-    "body_rough": 0.13,
-    "shell_rough": 0.12,
+    "body_rough": 0.55,  # matte; 0.13 is the glossy toy finish of the references
+    "shell_rough": 0.12,  # the head shell stays glossy; 0.55 for matte
     "glass_rough": 0.08,
     "hip_sway": 0.0,  # sideways weight shift of the hips, metres
     "detail": 1.0,  # 1 for renders; lower for the web export
@@ -55,8 +55,8 @@ P: dict[str, Any] = {
     "fist": False,  # True folds the fingers over the palm
     "torso_depth": 0.97,  # front-to-back thickness of the torso, as a fraction of its width
     "boot_scale": 1.0,  # width and length of the boots
-    "forearm_scale": 0.86,  # thickness of the forearms
-    "pad_scale": 0.86,  # size of the shoulder slabs
+    "forearm_scale": 0.80,  # thickness of the forearms
+    "pad_scale": 0.80,  # size of the shoulder slabs
 }
 
 # Hoodie colourways: (cloth, trim) in linear RGB.
@@ -262,6 +262,11 @@ def gloss_black(name: str, base: float = 0.004, rough: float = 0.07) -> bpy.type
         bsdf.inputs["Coat Weight"].default_value = 1.0 if rough < 0.1 else 0.0
         bsdf.inputs["Coat Roughness"].default_value = 0.03
     return mat
+
+
+def matte_base(rough: float) -> float:
+    """The black's brightness for a finish: near zero when glossy, a dark grey when matte."""
+    return 0.006 if rough < 0.3 else 0.018
 
 
 def eye_material(stripes: int = 14, strength: float = 8.0) -> bpy.types.Material:
@@ -1241,8 +1246,9 @@ def build(params: dict[str, Any] | None = None) -> dict[str, Any]:
     clear()
     root = bpy.data.objects.new("Orb", None)
     bpy.context.scene.collection.objects.link(root)
-    body = gloss_black("OrbBody", base=0.006, rough=P["body_rough"])
-    shell = gloss_black("OrbShell", base=0.006, rough=P["shell_rough"])
+    # A matte black needs a little more albedo than a glossy one, or its shape disappears.
+    body = gloss_black("OrbBody", base=matte_base(P["body_rough"]), rough=P["body_rough"])
+    shell = gloss_black("OrbShell", base=matte_base(P["shell_rough"]), rough=P["shell_rough"])
     glass = gloss_black("OrbGlass", base=0.002, rough=P["glass_rough"])
     build_hips(root, body)
     torso = build_torso(root, body)
