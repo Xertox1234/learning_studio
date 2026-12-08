@@ -7,17 +7,19 @@ Run inside Blender:
 
 The first robot lives in build_robot.py and is not touched by this script.
 Everything here is named "Orb..." and sits under one root empty, "Orb".
+The parts hang on a skeleton, "OrbRig", one bone per joint; pose() turns the bones.
 The model is 1 unit tall, stands on z = 0 and faces -Y.
 """
 
 from __future__ import annotations
 
 import math
+import re
 from typing import Any, Sequence
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Euler, Matrix, Vector
 
 Profile = Sequence[tuple[float, float]]
 
@@ -57,6 +59,7 @@ P: dict[str, Any] = {
     "boot_scale": 1.0,  # width and length of the boots
     "forearm_scale": 0.80,  # thickness of the forearms
     "pad_scale": 0.80,  # size of the shoulder slabs
+    "rig": True,  # True swaps the posing empties for one skeleton, "OrbRig"
 }
 
 # Hoodie colourways: (cloth, trim) in linear RGB.
@@ -1238,6 +1241,98 @@ def clear() -> None:
         bpy.data.objects.remove(obj, do_unlink=True)
     for mesh in [m for m in bpy.data.meshes if m.users == 0]:
         bpy.data.meshes.remove(mesh)
+    for armature in [a for a in bpy.data.armatures if a.users == 0]:
+        bpy.data.armatures.remove(armature)
+
+
+# --- skeleton --------------------------------------------------------------
+
+# Where a bone points: at the joint that follows it in the chain.
+BONE_TARGETS: dict[str, str] = {
+    "root": "torso",
+    "torso": "head",
+    "leg": "knee",
+    "knee": "foot",
+    "shoulder": "elbow",
+    "elbow": "hand",
+    "scarf0": "scarf0b",
+    "scarf1": "scarf1b",
+}
+# Bones with nothing after them get a tail of their own (metres from the joint).
+BONE_ENDS: dict[str, tuple[float, float, float]] = {
+    "head": (0, 0, 0.12),
+    "foot": (0, -0.07, 0),
+    "hand": (0, 0, -0.03),
+    "scarf0b": (0, 0, -0.06),
+    "scarf1b": (0, 0, -0.06),
+}
+
+
+def bone_name(joint: str) -> str:
+    """The bone for a posing empty: "OrbElbowJoint.L" gives "elbow.L", the pose key."""
+    if joint == "Orb":
+        return "root"
+    base, _, side = joint.partition(".")
+    tail = re.fullmatch(r"OrbScarfTail(\d)(Bend)?Joint", base)
+    name = f"scarf{tail[1]}{'b' if tail[2] else ''}" if tail else base[3:-5].lower()
+    return f"{name}.{side}" if side else name
+
+
+def build_rig(root: bpy.types.Object) -> bpy.types.Object:
+    """Swap the posing empties for one skeleton and hang every part on its bone.
+
+    One bone per empty, in the same place and with the same parent. No skin
+    weights: each rigid part is parented to a bone, so it moves as one piece
+    and exports to glTF as a child node of that joint. Mesh data is not
+    touched, so the look in the rest pose does not change.
+    """
+    bpy.context.view_layer.update()
+    joints = [o for o in bpy.data.objects if o.type == "EMPTY" and o.name.startswith("Orb")]
+    place = {bone_name(o.name): o.matrix_world.translation.copy() for o in joints}
+    parent = {bone_name(o.name): bone_name(o.parent.name) for o in joints if o.parent}
+    parts = [
+        (o, bone_name(o.parent.name), o.matrix_world.copy())
+        for o in bpy.data.objects
+        if o.type != "EMPTY" and o.parent in joints
+    ]
+
+    data = bpy.data.armatures.new("OrbRig")
+    rig = bpy.data.objects.new("OrbRig", data)
+    bpy.context.scene.collection.objects.link(rig)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    for name, head in place.items():
+        bone = data.edit_bones.new(name)
+        part, _, side = name.partition(".")
+        target = BONE_TARGETS.get(part)
+        if target:
+            tail = place[f"{target}.{side}" if side else target]
+        elif part in BONE_ENDS:
+            tail = head + Vector(BONE_ENDS[part])
+        else:  # a finger or thumb: carry on away from the wrist
+            tail = head + (head - place[parent[name]]).normalized() * 0.02
+        bone.head, bone.tail = head, tail
+    for name, parent_name in parent.items():
+        data.edit_bones[name].parent = data.edit_bones[parent_name]
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    for obj, name, world in parts:
+        bone = data.bones[name]
+        # A bone-parented object lives in the space of the bone's tail. Give it a
+        # plain local transform there (no parent-inverse matrix), the form the
+        # glTF exporter handles most reliably.
+        bone_space = bone.matrix_local @ Matrix.Translation((0, bone.length, 0))
+        obj.parent = rig
+        obj.parent_type = "BONE"
+        obj.parent_bone = name
+        obj.matrix_parent_inverse = Matrix.Identity(4)
+        obj.matrix_basis = bone_space.inverted() @ world
+    for joint in joints:
+        if joint != root:
+            bpy.data.objects.remove(joint, do_unlink=True)
+    rig.parent = root  # the root empty stays: the studio turns it to face the camera
+    rig.show_in_front = True
+    return rig
 
 
 def build(params: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -1265,10 +1360,13 @@ def build(params: dict[str, Any] | None = None) -> dict[str, Any]:
         build_jacket(torso, head)
     if P["scarf"]:
         joints.update(build_scarf(torso))
+    names = sorted(joints)
+    bones = len(build_rig(root).data.bones) if P["rig"] else 0
     bpy.context.view_layer.update()
     return {
         "objects": len([o for o in bpy.data.objects if o.name.startswith("Orb")]),
-        "joints": sorted(joints),
+        "joints": names,
+        "bones": bones,
     }
 
 
@@ -1283,7 +1381,20 @@ def pose(angles: dict[str, tuple[float, float, float]]) -> None:
         "scarf0b": "OrbScarfTail0BendJoint",
         "scarf1b": "OrbScarfTail1BendJoint",
     }
+    rig = bpy.data.objects.get("OrbRig")
     for key, degrees in angles.items():
+        if rig and key != "root":
+            # Angles are about the world axes of the rest pose; a bone has axes of
+            # its own, so carry the turn (or slide) into the bone's rest frame.
+            bone = rig.pose.bones[key.removeprefix("move:")]
+            rest = bone.bone.matrix_local.to_3x3()
+            if key.startswith("move:"):
+                bone.location = rest.inverted() @ Vector(degrees)
+                continue
+            turn = Euler([math.radians(d) for d in degrees], "XYZ").to_matrix()
+            bone.rotation_mode = "QUATERNION"
+            bone.rotation_quaternion = (rest.inverted() @ turn @ rest).to_quaternion()
+            continue
         if key.startswith("move:"):
             # A slide, not a turn: "move:leg.L" shifts that joint from its rest place (a hip sway).
             part, side = key[5:].split(".")
