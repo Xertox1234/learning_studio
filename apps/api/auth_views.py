@@ -18,6 +18,7 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.api.request_user import signed_in_user
+from apps.users.access import can_use_ai
 from apps.users.consent import LEGAL_POLICY_VERSION, require_consent
 from apps.users.models import UserProfile
 
@@ -51,6 +52,7 @@ def current_user(request):
             "is_staff": user.is_staff,
             "is_superuser": user.is_superuser,
             "date_joined": user.date_joined,
+            "can_use_ai": can_use_ai(user),
         }
 
         if profile:

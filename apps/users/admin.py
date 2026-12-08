@@ -49,6 +49,7 @@ class UserAdmin(BaseUserAdmin):
             {"fields": ("preferred_programming_languages", "experience_level", "learning_goals")},
         ),
         ("Community Settings", {"fields": ("is_mentor", "accepts_mentees", "email_notifications")}),
+        ("Subscription", {"fields": ("subscribed_until",)}),
     )
 
     add_fieldsets = BaseUserAdmin.add_fieldsets + (
