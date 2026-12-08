@@ -11,7 +11,8 @@ import { hashString } from './hashString';
  * call it stay identical to their source.
  */
 
-const HUES = [199, 172, 262, 24, 338, 142, 221, 45];
+// Green to blue only: DESIGN.md bans purple, orange, amber, burgundy and mauve.
+const HUES = [199, 172, 212, 186, 152, 221, 230, 162];
 
 export function specimenAvatar(username: string): string {
   const hue = HUES[hashString(username) % HUES.length];

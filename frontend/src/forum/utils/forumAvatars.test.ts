@@ -21,4 +21,14 @@ describe('specimenAvatar', () => {
       expect(svg).not.toContain('img');
     }
   });
+
+  it('only draws tiles in the palette (green to blue)', () => {
+    // DESIGN.md bans purple, orange, amber, burgundy and mauve, which leaves
+    // roughly hues 100 to 235 on the wheel.
+    for (let i = 0; i < 400; i++) {
+      const hue = Number(/hsl\((\d+) /.exec(decode(specimenAvatar(`user${i}`)))?.[1]);
+      expect(hue).toBeGreaterThanOrEqual(100);
+      expect(hue).toBeLessThanOrEqual(235);
+    }
+  });
 });
