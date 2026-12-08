@@ -1289,6 +1289,79 @@ _JUMP: dict[str, Turn] = {
     "scarf1": (-34, 0, 0),
     "scarf1b": (-24, 0, 0),
 }
+# Celebrations. Both arms up and out in a V, as high as the head lets them show.
+_ARMS_V: dict[str, Turn] = {
+    "shoulder.L": (0, -118, 0),
+    "shoulder.R": (0, 118, 0),
+    "elbow.L": (0, -12, 0),
+    "elbow.R": (0, 12, 0),
+    "head": (-12, 0, 0),
+}
+_ARMS_HALF: dict[str, Turn] = {
+    "shoulder.L": (0, -70, 0),
+    "shoulder.R": (0, 70, 0),
+    "elbow.L": (0, 35, 0),
+    "elbow.R": (0, -35, 0),
+}
+_TUCK: dict[str, Turn] = {
+    "leg.L": (-22, -8, 0),
+    "leg.R": (-22, 8, 0),
+    "knee.L": (40, 0, 0),
+    "knee.R": (40, 0, 0),
+}
+_TAILS_UP: dict[str, Turn] = {
+    "scarf0": (-45, 0, 0),
+    "scarf0b": (-30, 0, 0),
+    "scarf1": (-38, 0, 0),
+    "scarf1b": (-24, 0, 0),
+}
+# Hands in front of the chest: apart, then together.
+_CLAP_OPEN: dict[str, Turn] = {
+    "shoulder.L": (-50, 0, -4),
+    "shoulder.R": (-50, 0, 4),
+    "elbow.L": (-45, 0, -6),
+    "elbow.R": (-45, 0, 6),
+    "head": (4, 0, 0),
+}
+_CLAP_SHUT: dict[str, Turn] = {
+    "shoulder.L": (-50, 0, -22),
+    "shoulder.R": (-50, 0, 22),
+    "elbow.L": (-45, 0, -24),
+    "elbow.R": (-45, 0, 24),
+    "head": (7, 0, 0),
+}
+# A side-to-side dance step: lean one way, the arm on that side up, head the other way.
+_STEP_L: dict[str, Turn] = {
+    "root": (0, 0, 10),
+    "torso": (0, -9, 0),
+    "head": (0, 12, 0),
+    "shoulder.L": (0, -110, 0),
+    "elbow.L": (0, 30, 0),
+    "shoulder.R": (0, 35, 0),
+    "elbow.R": (-40, 0, 0),
+    "scarf0": (0, 16, 0),
+    "scarf0b": (0, 12, 0),
+    "scarf1": (0, 12, 0),
+}
+_STEP_R: dict[str, Turn] = {
+    "root": (0, 0, -10),
+    "torso": (0, 9, 0),
+    "head": (0, -12, 0),
+    "shoulder.R": (0, 110, 0),
+    "elbow.R": (0, -30, 0),
+    "shoulder.L": (0, -35, 0),
+    "elbow.L": (-40, 0, 0),
+    "scarf0": (0, -16, 0),
+    "scarf0b": (0, -12, 0),
+    "scarf1": (0, -12, 0),
+}
+
+
+def _spin(degrees: float, **more: Turn) -> dict[str, Turn]:
+    """A pose part-way through the spin: turned on the spot, arms out, legs tucked, tails flying."""
+    arms: dict[str, Turn] = {"shoulder.L": (0, -92, 0), "shoulder.R": (0, 92, 0)}
+    return {"root": (0, 0, degrees), **arms, **_TUCK, **_TAILS_UP, **more}
+
 
 CLIPS: dict[str, Clip] = {
     # Breathing and a slow sway that loops: the last key equals the first.
@@ -1335,6 +1408,56 @@ CLIPS: dict[str, Clip] = {
         (23, {**_CROUCH, "scarf0": (14, 0, 0), "scarf1": (10, 0, 0)}, 0.0),
         (29, {"scarf0": (-6, 0, 0)}, 0.012),
         (35, {}, 0.0),
+    ],
+    # Two quick jumps, throwing both arms up each time.
+    "cheer": [
+        (1, {}, 0.0),
+        (6, {**_CROUCH, **_ARMS_HALF}, 0.0),
+        (11, {**_ARMS_V, **_TUCK, **_TAILS_UP}, 0.06),
+        (16, {**_CROUCH, **_ARMS_HALF, "scarf0": (12, 0, 0)}, 0.0),
+        (21, {**_ARMS_V, **_TUCK, **_TAILS_UP}, 0.075),
+        (27, {**_ARMS_V, "torso": (5, 0, 0), "scarf0": (12, 0, 0)}, 0.0),
+        (39, {**_ARMS_V, "head": (-15, 6, 0)}, 0.0),
+        (49, {}, 0.0),
+    ],
+    # A jump with a full turn in the air, landing with both arms up.
+    "spin": [
+        (1, {}, 0.0),
+        (7, {**_CROUCH, "root": (0, 0, -25)}, 0.0),
+        (11, _spin(60), 0.05),
+        (15, _spin(180), 0.08),
+        (19, _spin(300), 0.05),
+        (23, {**_CROUCH, "root": (0, 0, 360), "scarf0": (10, 0, 20), "scarf1": (8, 0, 14)}, 0.0),
+        (30, {**_ARMS_V, "root": (0, 0, 360)}, 0.0),
+        (44, {**_ARMS_V, "root": (0, 0, 360), "head": (-14, 0, 6)}, 0.0),
+        (55, {"root": (0, 0, 360)}, 0.0),
+    ],
+    # Happy clapping with a little bounce on each clap.
+    "clap": [
+        (1, {}, 0.0),
+        (8, _CLAP_OPEN, 0.0),
+        (11, _CLAP_SHUT, 0.012),
+        (15, _CLAP_OPEN, 0.0),
+        (18, _CLAP_SHUT, 0.012),
+        (22, _CLAP_OPEN, 0.0),
+        (25, _CLAP_SHUT, 0.012),
+        (29, _CLAP_OPEN, 0.0),
+        (32, _CLAP_SHUT, 0.012),
+        (37, _CLAP_OPEN, 0.0),
+        (47, {}, 0.0),
+    ],
+    # A side-to-side dance that loops.
+    "dance": [
+        (1, {}, 0.0),
+        (9, _STEP_L, 0.015),
+        (15, {**_STEP_L, "torso": (0, -5, 0)}, 0.0),
+        (23, _STEP_R, 0.015),
+        (29, {**_STEP_R, "torso": (0, 5, 0)}, 0.0),
+        (37, _STEP_L, 0.015),
+        (43, {**_STEP_L, "torso": (0, -5, 0)}, 0.0),
+        (51, _STEP_R, 0.015),
+        (57, {**_STEP_R, "torso": (0, 5, 0)}, 0.0),
+        (67, {}, 0.0),
     ],
 }
 
