@@ -16,6 +16,7 @@ import { useTheme } from '../contexts/ThemeContext'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
 import { sanitizeHTML } from '../utils/sanitize'
 import clsx from 'clsx'
+import { usePageTitle } from '../utils/usePageTitle'
 
 // Content Block Components
 function TextBlock({ content }) {
@@ -271,6 +272,7 @@ export default function WagtailLessonPage() {
   const navigate = useNavigate()
   const { user, isAuthenticated, loading: authLoading } = useAuth()
   const [lesson, setLesson] = useState(null)
+  usePageTitle(lesson?.title)
   // The slug of the lesson this learner has finished, so the flag resets with the lesson.
   const [completedSlug, setCompletedSlug] = useState(null)
   const completed = lesson !== null && completedSlug === lesson.slug

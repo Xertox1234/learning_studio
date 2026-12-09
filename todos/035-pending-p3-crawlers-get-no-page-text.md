@@ -30,12 +30,13 @@ Found on 2026-12-08 while checking PR 126.
 
 Step 1 below. `apps/frontend/head_tags.py` puts a blog post's and a course's own title, description, address and picture into the page's `<head>` before Django sends it (escaped; tests in `apps/frontend/tests.py`). A public course also answers clients that send `Accept: */*` or no `Accept` header, which is what link-preview fetchers send. The blog list, a blog post, the course list, a course and the legal pages set the browser tab's title through `frontend/src/utils/usePageTitle.ts`.
 
+Also on 2026-12-09 (second change): a lesson, an exercise, the exercise list, the playground, the dashboard, the sign-in page and the sign-up page set the tab's title. The API responses for a post and a course carry `seo_title`, and the two pages show it in the tab when an editor filled it in (`apps/api/tests/test_seo_title.py`).
+
 ## Still open
 
 - **Body text for crawlers** (step 2 below). Not started; decide only if titles and descriptions are not enough.
-- **Lessons, exercises, the forum and the dashboard** still show the tab title "Learning Studio". The forum code is an upstream copy, so a title there belongs upstream.
+- **The forum** still shows the tab title "Learning Studio". Its code is an upstream copy, so a title there belongs upstream (`plant_id_community`).
 - **No picture for a page without one.** A post or course with no image gets no `og:image`, and neither does the landing page. A general share picture would need to be made first.
-- **An editor's search title is undone in the browser.** Django sends `seo_title` when an editor filled it in; the API responses for a post and a course do not carry it, so once the app loads, the tab shows the plain title. Link previews are not affected. Add `seo_title` to the two API responses and pass it to `usePageTitle`.
 
 ## Proposed Solution
 

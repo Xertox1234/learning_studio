@@ -10,7 +10,7 @@ import clsx from 'clsx'
 export default function BlogPostPage() {
   const { slug } = useParams()
   const [post, setPost] = useState(null)
-  usePageTitle(post?.title)
+  usePageTitle(post?.seo_title || post?.title)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [copiedUrl, setCopiedUrl] = useState(false)

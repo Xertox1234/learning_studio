@@ -2,8 +2,10 @@ import React, { useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import AuthShell from './auth/AuthShell'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { usePageTitle } from '../utils/usePageTitle'
 
 export default function LoginPage() {
+  usePageTitle('Sign in')
   const [formData, setFormData] = useState({
     email: '',
     password: ''

@@ -2,8 +2,10 @@ import React, { useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import AuthShell from './auth/AuthShell'
 import { Link, useNavigate } from 'react-router-dom'
+import { usePageTitle } from '../utils/usePageTitle'
 
 export default function RegisterPage() {
+  usePageTitle('Create your account')
   const [formData, setFormData] = useState({
     username: '',
     email: '',
