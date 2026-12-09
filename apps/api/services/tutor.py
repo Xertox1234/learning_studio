@@ -214,13 +214,18 @@ def _exercise_context(page: ExercisePage, card_key: str) -> str:
     return "\n\n".join(part for part in parts if part)[:MAX_CONTEXT]
 
 
-def _step_context(page: StepBasedExercisePage, card_key: str) -> str:
-    """Key `step-<n>`: the n-th step, 0-based, in step_number order as the page shows them."""
-    match = STEP_KEY.fullmatch(card_key)
-    steps = sorted(
+def _sorted_steps(page: StepBasedExercisePage) -> list[Any]:
+    """The page's steps in step_number order, as the page shows them."""
+    return sorted(
         (block.value for block in page.exercise_steps if block.block_type == "exercise_step"),
         key=lambda value: value.get("step_number") or 0,
     )
+
+
+def _step_context(page: StepBasedExercisePage, card_key: str) -> str:
+    """Key `step-<n>`: the n-th step, 0-based, in step_number order as the page shows them."""
+    match = STEP_KEY.fullmatch(card_key)
+    steps = _sorted_steps(page)
     if match is None or int(match.group(1)) >= len(steps):
         raise UnknownCard(card_key)
     index = int(match.group(1))
