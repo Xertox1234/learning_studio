@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import CodePane from './CodePane'
 import EditorTabs, { PANEL_ID, tabDomId } from './EditorTabs'
@@ -32,6 +32,15 @@ function Workspace({ id }: { id: number }) {
   const desktop = useIsDesktop()
   const [pane, setPane] = useState<Pane>('code')
   const hide = (id: Pane) => !desktop && pane !== id
+  const [indexError, setIndexError] = useState<string | null>(null)
+  // Choosing a file on a phone hides the Files pane, with focus inside it: move focus to the editor panel.
+  const focusPanelRef = useRef(false)
+  useEffect(() => {
+    if (focusPanelRef.current && pane === 'code') {
+      focusPanelRef.current = false
+      document.getElementById(PANEL_ID)?.focus()
+    }
+  }, [pane])
 
   if (p.status === 'loading') {
     return (
@@ -45,6 +54,7 @@ function Workspace({ id }: { id: number }) {
 
   const files = p.project.files
   const openFiles = p.openIds.flatMap((fileId) => files.find((f) => f.id === fileId) ?? [])
+  const hasIndex = files.some((f) => f.name.toLowerCase() === 'index.html')
   const columns = filesExpanded ? 'md:grid-cols-[240px_minmax(0,1fr)_40%]' : 'md:grid-cols-[3.5rem_minmax(0,1fr)_40%]'
 
   return (
@@ -79,10 +89,11 @@ function Workspace({ id }: { id: number }) {
           <FileList
             files={files}
             activeId={p.activeId}
-            expanded={filesExpanded}
-            onToggle={() => setFilesExpanded((v) => !v)}
+            expanded={desktop ? filesExpanded : true}
+            onToggle={desktop ? () => setFilesExpanded((v) => !v) : undefined}
             onOpen={(fileId) => {
               p.open(fileId)
+              focusPanelRef.current = true
               setPane('code')
             }}
             onAdd={p.addFile}
@@ -110,13 +121,23 @@ function Workspace({ id }: { id: number }) {
             )}
           </div>
         </div>
-        <div data-testid="preview-slot" hidden={hide('preview')} className="min-h-0 overflow-hidden border-edge bg-panel md:border-l">
-          <PreviewPane
-            key={p.project.id}
-            files={files}
-            onCreateIndex={() => void p.addFile('index.html')}
-            beforeRefresh={p.flush}
-          />
+        <div data-testid="preview-slot" hidden={hide('preview')} className="flex min-h-0 flex-col overflow-hidden border-edge bg-panel md:border-l">
+          {indexError !== null && !hasIndex && (
+            <p role="alert" className="border-b border-edge px-3 py-2 text-sm text-danger">
+              {indexError}
+            </p>
+          )}
+          <div className="min-h-0 flex-1">
+            <PreviewPane
+              key={p.project.id}
+              files={files}
+              onCreateIndex={() => {
+                setIndexError(null)
+                p.addFile('index.html').then(setIndexError, () => setIndexError('Something went wrong. Try again.'))
+              }}
+              beforeRefresh={p.flush}
+            />
+          </div>
         </div>
       </div>
     </main>

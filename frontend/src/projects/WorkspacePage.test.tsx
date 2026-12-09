@@ -359,12 +359,79 @@ describe('the phone layout', () => {
     expect(paneOf(screen.getByLabelText('editor index.html')).hidden).toBe(false)
   })
 
+  it('creates one media query list, however often it renders', () => {
+    mockHook.mockReturnValue(build())
+    const view = renderAt()
+    view.rerender(
+      <MemoryRouter initialEntries={['/projects/7']}>
+        <Routes>
+          <Route path="/projects/:id" element={<WorkspacePage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(window.matchMedia).toHaveBeenCalledTimes(1)
+  })
+
+  it('has exactly one button named Files', async () => {
+    mockHook.mockReturnValue(build())
+    renderAt()
+    await userEvent.click(screen.getByRole('button', { name: 'Files' }))
+    expect(screen.getAllByRole('button', { name: 'Files' })).toHaveLength(1)
+  })
+
+  it('keeps the Files toggle on a wide screen', () => {
+    matches = true
+    mockHook.mockReturnValue(build())
+    renderAt()
+    expect(screen.getAllByRole('button', { name: 'Files' })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Files' }).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('moves focus to the editor panel when a file is chosen from the list', async () => {
+    mockHook.mockReturnValue(build())
+    renderAt()
+    await userEvent.click(screen.getByRole('button', { name: 'Files' }))
+    await userEvent.click(screen.getByRole('button', { name: 'script.js' }))
+    expect(document.activeElement).toBe(document.getElementById('editor-panel'))
+  })
+
   it('stops listening when the page goes away', () => {
     mockHook.mockReturnValue(build())
     const view = renderAt()
     expect(listeners).toHaveLength(1)
     view.unmount()
     expect(listeners).toHaveLength(0)
+  })
+})
+
+describe('Create index.html', () => {
+  const noIndex = { project: { id: 7, name: 'My page', kind: 'web', updated_at: '', files: [file(2, 'style.css')] } }
+
+  it('shows the refusal in an alert and clears it on the next try', async () => {
+    const addFile = vi.fn().mockResolvedValueOnce('A file with that name already exists.').mockResolvedValue(null)
+    mockHook.mockReturnValue(build({ ...noIndex, addFile }))
+    renderAt()
+    await userEvent.click(screen.getByRole('button', { name: 'Create index.html' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('A file with that name already exists.')
+    await userEvent.click(screen.getByRole('button', { name: 'Create index.html' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('drops the alert once an index.html exists', async () => {
+    const addFile = vi.fn().mockResolvedValue('Too many files.')
+    mockHook.mockReturnValue(build({ ...noIndex, addFile }))
+    const view = renderAt()
+    await userEvent.click(screen.getByRole('button', { name: 'Create index.html' }))
+    await screen.findByRole('alert')
+    mockHook.mockReturnValue(build({ addFile }))
+    view.rerender(
+      <MemoryRouter initialEntries={['/projects/7']}>
+        <Routes>
+          <Route path="/projects/:id" element={<WorkspacePage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 

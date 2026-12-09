@@ -4,9 +4,11 @@ import type { ConsoleEntry } from './types'
 // Message text is the learner's own output: it is only ever rendered as a text node.
 export default function ConsoleStrip({ entries, onClear }: { entries: ConsoleEntry[]; onClear: () => void }) {
   const logRef = useRef<HTMLDivElement>(null)
+  // Follow new lines only while the learner is at the bottom; scrolling up leaves the view alone.
+  const stick = useRef(true)
   useEffect(() => {
     const el = logRef.current
-    if (el) el.scrollTop = el.scrollHeight
+    if (el && stick.current) el.scrollTop = el.scrollHeight
   }, [entries])
 
   return (
@@ -21,7 +23,15 @@ export default function ConsoleStrip({ entries, onClear }: { entries: ConsoleEnt
           Clear
         </button>
       </div>
-      <div ref={logRef} role="log" aria-label="Console output" className="min-h-0 flex-1 overflow-auto px-3 pb-2 font-mono text-xs">
+      <div
+        ref={logRef}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 8
+        }}
+        role="log" aria-label="Console output"
+        className="min-h-0 flex-1 overflow-auto px-3 pb-2 font-mono text-xs"
+      >
         {entries.length === 0 ? (
           <p className="text-muted">Nothing logged yet.</p>
         ) : (

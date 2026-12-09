@@ -80,11 +80,13 @@ describe('usePreviewMessages', () => {
     send({ type: 'console', level: 'error', text: 'b', file: 'f'.repeat(500), line: -1 })
     send({ type: 'console', level: 'error', text: 'c', file: 'x.js', line: Number.POSITIVE_INFINITY })
     send({ type: 'console', level: 'error', text: 'd', line: '3' })
+    send({ type: 'console', level: 'error', text: 'e', line: 1e300 })
     expect(handlers.onConsole.mock.calls.map((c) => c[0])).toEqual([
       { level: 'error', text: 'a' },
       { level: 'error', text: 'b' },
       { level: 'error', text: 'c', file: 'x.js' },
       { level: 'error', text: 'd' },
+      { level: 'error', text: 'e' },
     ])
   })
 

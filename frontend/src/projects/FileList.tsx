@@ -60,7 +60,8 @@ type Props = {
   files: ProjectFile[]
   activeId: number | null
   expanded: boolean
-  onToggle: () => void
+  // Left out on a phone, where the pane switcher already does this job.
+  onToggle?: () => void
   onOpen: (fileId: number) => void
   onAdd: (name: string) => Promise<string | null>
   onRename: (fileId: number, name: string) => Promise<string | null>
@@ -121,15 +122,19 @@ export default function FileList({ files, activeId, expanded, onToggle, onOpen, 
   return (
     <section aria-label="Files" className="flex h-full min-h-0 flex-col border-edge bg-panel md:border-r">
       <div className="flex items-center justify-between gap-2 border-b border-edge px-2 py-2">
-        <button
-          type="button"
-          aria-expanded={expanded}
-          aria-controls="file-panel"
-          onClick={onToggle}
-          className="rounded px-2 py-1 text-sm font-semibold text-strong hover:bg-wash focus-visible:outline-2 focus-visible:outline-focus"
-        >
-          Files
-        </button>
+        {onToggle ? (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls="file-panel"
+            onClick={onToggle}
+            className="rounded px-2 py-1 text-sm font-semibold text-strong hover:bg-wash focus-visible:outline-2 focus-visible:outline-focus"
+          >
+            Files
+          </button>
+        ) : (
+          <span className="px-2 py-1 text-sm font-semibold text-strong">Files</span>
+        )}
         {expanded && (
           <button
             type="button"

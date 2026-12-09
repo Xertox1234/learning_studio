@@ -18,6 +18,7 @@ function send(data: unknown, source: MessageEventSource | null) {
     window.dispatchEvent(new MessageEvent('message', { data, source }))
   })
 }
+const frameTick = () => advance(20)
 const log = () => screen.getByRole('log', { name: 'Console output' })
 
 let beforeRefresh: Mock<() => Promise<void>>
@@ -193,11 +194,12 @@ describe('refreshing', () => {
 })
 
 describe('the console', () => {
-  it('is a log region, empty at first, and shows level and file:line as text', () => {
+  it('is a log region, empty at first, and shows level and file:line as text', async () => {
     mount()
     expect(within(log()).getByText('Nothing logged yet.')).toBeTruthy()
     send({ type: 'console', level: 'error', text: 'boom', file: 'script.js', line: 3 }, frame().contentWindow)
     send({ type: 'console', level: 'log', text: 'plain' }, frame().contentWindow)
+    await frameTick()
     const entries = within(log()).getAllByTestId('console-entry')
     expect(entries).toHaveLength(2)
     expect(entries[0].textContent).toContain('error')
@@ -208,21 +210,23 @@ describe('the console', () => {
     expect(within(log()).queryByText('Nothing logged yet.')).toBeNull()
   })
 
-  it('shows markup as text and never as an element', () => {
+  it('shows markup as text and never as an element', async () => {
     mount()
     send({ type: 'console', level: 'log', text: '<b>bold</b><img src=x onerror=alert(1)>' }, frame().contentWindow)
+    await frameTick()
     expect(log().querySelector('b')).toBeNull()
     expect(log().querySelector('img')).toBeNull()
     expect(within(log()).getByText('<b>bold</b><img src=x onerror=alert(1)>')).toBeTruthy()
   })
 
-  it('cuts long text to CONSOLE_MAX_CHARS', () => {
+  it('cuts long text to CONSOLE_MAX_CHARS', async () => {
     mount()
     send({ type: 'console', level: 'log', text: 'x'.repeat(CONSOLE_MAX_CHARS * 3) }, frame().contentWindow)
+    await frameTick()
     expect(within(log()).getByText(/^x+$/).textContent).toHaveLength(CONSOLE_MAX_CHARS)
   })
 
-  it('ignores malformed messages from the frame', () => {
+  it('ignores malformed messages from the frame', async () => {
     mount()
     const win = frame().contentWindow
     send({ type: 'console', level: 'shout', text: 'a' }, win)
@@ -231,17 +235,18 @@ describe('the console', () => {
     expect(within(log()).queryAllByTestId('console-entry')).toHaveLength(0)
   })
 
-  it('ignores console messages from another window', () => {
+  it('ignores console messages from another window', async () => {
     mount()
     send({ type: 'console', level: 'log', text: 'intruder' }, window)
     expect(within(log()).queryAllByTestId('console-entry')).toHaveLength(0)
   })
 
-  it('keeps the last CONSOLE_MAX_ENTRIES', () => {
+  it('keeps the last CONSOLE_MAX_ENTRIES', async () => {
     mount()
     for (let i = 0; i < CONSOLE_MAX_ENTRIES + 5; i++) {
       send({ type: 'console', level: 'log', text: `m${i}` }, frame().contentWindow)
     }
+    await frameTick()
     const entries = within(log()).getAllByTestId('console-entry')
     expect(entries).toHaveLength(CONSOLE_MAX_ENTRIES)
     expect(within(log()).queryByText('m4')).toBeNull()
@@ -249,9 +254,10 @@ describe('the console', () => {
     expect(entries[entries.length - 1].textContent).toContain(`m${CONSOLE_MAX_ENTRIES + 4}`)
   })
 
-  it('is emptied by Clear', () => {
+  it('is emptied by Clear', async () => {
     mount()
     send({ type: 'console', level: 'log', text: 'one' }, frame().contentWindow)
+    await frameTick()
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
     expect(within(log()).queryAllByTestId('console-entry')).toHaveLength(0)
     expect(within(log()).getByText('Nothing logged yet.')).toBeTruthy()
@@ -260,6 +266,8 @@ describe('the console', () => {
   it('is emptied by a refresh', async () => {
     mount()
     send({ type: 'console', level: 'log', text: 'one' }, frame().contentWindow)
+    await frameTick()
+    expect(within(log()).getAllByTestId('console-entry')).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: 'Refresh preview' }))
     await settle()
     expect(within(log()).queryAllByTestId('console-entry')).toHaveLength(0)
@@ -316,5 +324,194 @@ describe('links between pages', () => {
     send({ type: 'navigate', file: 'about.html' }, window)
     await settle()
     expect(frame()).toBe(before)
+  })
+})
+
+describe('a page that keeps navigating by itself', () => {
+  const STOP = 'The preview stopped following links because the page kept changing page by itself.'
+
+  async function navigateMany(n: number) {
+    for (let i = 0; i < n; i++) {
+      send({ type: 'navigate', file: 'about.html' }, frame().contentWindow)
+      await settle()
+      await settle()
+    }
+  }
+
+  it('stops following after 5 navigations in 3 seconds and says so', async () => {
+    mount()
+    await navigateMany(9)
+    expect(beforeRefresh).toHaveBeenCalledTimes(5)
+    await frameTick()
+    expect(within(log()).getByText(STOP)).toBeTruthy()
+    expect(within(log()).getAllByTestId('console-entry')[0].textContent).toContain('warn')
+  })
+
+  it('stops even with Auto-refresh off', async () => {
+    mount()
+    fireEvent.click(screen.getByRole('switch', { name: 'Auto-refresh' }))
+    await navigateMany(9)
+    expect(beforeRefresh).toHaveBeenCalledTimes(5)
+  })
+
+  it('follows slow navigation: the record rolls', async () => {
+    mount()
+    for (let i = 0; i < 8; i++) {
+      await navigateMany(1)
+      await advance(1000)
+    }
+    expect(beforeRefresh).toHaveBeenCalledTimes(8)
+  })
+
+  it('resumes after a manual refresh', async () => {
+    mount()
+    await navigateMany(8)
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh preview' }))
+    await settle()
+    expect(beforeRefresh).toHaveBeenCalledTimes(6)
+    await navigateMany(1)
+    expect(beforeRefresh).toHaveBeenCalledTimes(7)
+  })
+
+  it('resumes after an edit', async () => {
+    const { setFiles } = mount()
+    await navigateMany(8)
+    setFiles([INDEX, { ...ABOUT, content: '<h1>edited</h1>' }, CSS])
+    await advance(REFRESH_DELAY_MS)
+    const calls = beforeRefresh.mock.calls.length
+    await navigateMany(1)
+    expect(beforeRefresh).toHaveBeenCalledTimes(calls + 1)
+  })
+})
+
+describe('answering ready per window', () => {
+  it('answers each new frame once, and the old window once at most', async () => {
+    mount()
+    const oldWin = frame().contentWindow as Window
+    const oldPost = vi.spyOn(oldWin, 'postMessage')
+    send({ type: 'ready' }, oldWin)
+    send({ type: 'ready' }, oldWin)
+    expect(oldPost).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh preview' }))
+    await settle()
+    const win = frame().contentWindow as Window
+    const post = vi.spyOn(win, 'postMessage')
+    send({ type: 'ready' }, win)
+    send({ type: 'ready' }, win)
+    expect(post).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('console batching', () => {
+  it('shows a burst of messages together on the next frame', async () => {
+    mount()
+    for (let i = 0; i < 5; i++) send({ type: 'console', level: 'log', text: `b${i}` }, frame().contentWindow)
+    expect(within(log()).queryAllByTestId('console-entry')).toHaveLength(0)
+    await frameTick()
+    expect(within(log()).getAllByTestId('console-entry')).toHaveLength(5)
+  })
+
+  it('drops buffered entries when Clear is pressed or the page refreshes', async () => {
+    mount()
+    send({ type: 'console', level: 'log', text: 'late' }, frame().contentWindow)
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    await frameTick()
+    expect(within(log()).queryAllByTestId('console-entry')).toHaveLength(0)
+  })
+})
+
+describe('console scrolling', () => {
+  function geometry(el: HTMLElement, scrollTop: number) {
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 1000 })
+    Object.defineProperty(el, 'clientHeight', { configurable: true, value: 100 })
+    Object.defineProperty(el, 'scrollTop', { configurable: true, writable: true, value: scrollTop })
+    fireEvent.scroll(el)
+  }
+
+  it('follows new entries when the view was at the bottom', async () => {
+    mount()
+    geometry(log(), 897)
+    send({ type: 'console', level: 'log', text: 'x' }, frame().contentWindow)
+    await frameTick()
+    expect(log().scrollTop).toBe(1000)
+  })
+
+  it('stays where the learner scrolled to', async () => {
+    mount()
+    geometry(log(), 300)
+    send({ type: 'console', level: 'log', text: 'x' }, frame().contentWindow)
+    await frameTick()
+    expect(log().scrollTop).toBe(300)
+  })
+})
+
+describe('the refresh timer', () => {
+  it('a manual refresh cancels the pending automatic one', async () => {
+    const { setFiles } = mount()
+    setFiles([file(1, 'index.html', '<h1>Changed</h1>'), ABOUT, CSS])
+    await advance(300)
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh preview' }))
+    await settle()
+    expect(beforeRefresh).toHaveBeenCalledTimes(1)
+    await advance(REFRESH_DELAY_MS * 2)
+    expect(beforeRefresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('turning Auto-refresh back on shows edits made while it was off', async () => {
+    const { setFiles } = mount()
+    const toggle = screen.getByRole('switch', { name: 'Auto-refresh' })
+    fireEvent.click(toggle)
+    setFiles([file(1, 'index.html', '<h1>Edited while off</h1>'), ABOUT, CSS])
+    await advance(REFRESH_DELAY_MS * 2)
+    expect(beforeRefresh).not.toHaveBeenCalled()
+    fireEvent.click(toggle)
+    await advance(REFRESH_DELAY_MS)
+    expect(beforeRefresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('turning Auto-refresh back on with nothing changed does not refresh', async () => {
+    mount()
+    const toggle = screen.getByRole('switch', { name: 'Auto-refresh' })
+    fireEvent.click(toggle)
+    fireEvent.click(toggle)
+    await advance(REFRESH_DELAY_MS * 2)
+    expect(beforeRefresh).not.toHaveBeenCalled()
+  })
+})
+
+describe('focus after creating index.html', () => {
+  it('moves to the Preview heading once the page appears', async () => {
+    const { setFiles } = mount([ABOUT, CSS])
+    const button = screen.getByRole('button', { name: 'Create index.html' })
+    button.focus()
+    fireEvent.click(button)
+    setFiles([INDEX, ABOUT, CSS])
+    await advance(REFRESH_DELAY_MS)
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Preview' }))
+  })
+})
+
+describe('look of the controls', () => {
+  it('gives the frame a white page, not the dark panel', () => {
+    mount()
+    const f = frame()
+    expect(f.classList.contains('bg-panel')).toBe(false)
+    expect(f.style.backgroundColor).toBe('white')
+  })
+
+  it('shows Auto-refresh on and off with different track and knob colours', () => {
+    mount()
+    const toggle = screen.getByRole('switch', { name: 'Auto-refresh' })
+    const knob = toggle.querySelector('span') as HTMLElement
+    const on = { track: toggle.className, knob: knob.className }
+    expect(on.track).toContain('bg-accent')
+    expect(on.knob).toContain('bg-canvas')
+    expect(on.knob).not.toContain('bg-panel')
+    fireEvent.click(toggle)
+    const off = { track: toggle.className, knob: knob.className }
+    expect(off.track).toContain('bg-wash')
+    expect(off.track).not.toContain('bg-accent')
+    expect(off.track).toContain('border-edge-strong')
+    expect(off.knob).toContain('bg-edge-strong')
   })
 })

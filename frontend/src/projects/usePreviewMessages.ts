@@ -33,7 +33,7 @@ function parse(data: unknown): Parsed | null {
     if (typeof m.text !== 'string') return null
     const entry: Omit<ConsoleEntry, 'id'> = { level: m.level as ConsoleLevel, text: m.text.slice(0, CONSOLE_MAX_CHARS) }
     if (typeof m.file === 'string' && m.file.length <= MAX_NAME_CHARS) entry.file = m.file
-    if (typeof m.line === 'number' && Number.isInteger(m.line) && m.line >= 0) entry.line = m.line
+    if (typeof m.line === 'number' && Number.isSafeInteger(m.line) && m.line >= 0) entry.line = m.line
     return { type: 'console', entry }
   }
   return null
