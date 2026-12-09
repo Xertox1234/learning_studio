@@ -55,8 +55,7 @@ class ServedByReact:
         # React reads published pages through the API, so it cannot show a draft.
         return HttpResponse(
             "<!doctype html><title>No preview</title>"
-            '<p style="font: 16px/1.5 system-ui, sans-serif; margin: 2rem;">'
-            "This kind of page has no preview. Publish it to see it in the app.</p>"
+            "<p>This kind of page has no preview. Publish it to see it in the app.</p>"
         )
 
 

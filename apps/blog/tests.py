@@ -277,7 +277,9 @@ class PagesReactShowsTests(TestCase):
 
     def assert_sent_to(self, address: str, react_address: str) -> None:
         response = self.client.get(address)
-        self.assertRedirects(response, react_address, status_code=302, fetch_redirect_response=False)
+        self.assertRedirects(
+            response, react_address, status_code=302, fetch_redirect_response=False
+        )
 
     def test_learning_index_goes_to_the_course_list(self) -> None:
         self.assert_sent_to("/learn/", "/courses")
@@ -312,9 +314,11 @@ class PagesReactShowsTests(TestCase):
 
     def test_a_type_react_has_no_page_for_answers_404(self) -> None:
         home = Site.objects.get(is_default_site=True).root_page
-        home.add_child(instance=TutorialPage(
+        home.add_child(
+            instance=TutorialPage(
                 title="Tutorial", slug="a-tutorial", intro="i", estimated_time="5 min"
-            ))
+            )
+        )
 
         response = self.client.get("/a-tutorial/")
 
