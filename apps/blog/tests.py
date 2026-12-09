@@ -9,12 +9,24 @@ from typing import Any
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.template import TemplateDoesNotExist
+from django.template.loader import get_template
 from django.test import TestCase
 from django.urls import reverse
-from wagtail.models import Page, Site
+from wagtail.models import Page, Site, get_page_models
 from wagtail.test.utils.form_data import inline_formset, nested_form_data, rich_text, streamfield
 
-from apps.blog.models import CodePlaygroundPage, CoursePage, LessonPage, SkillLevel
+from apps.blog.models import (
+    CodePlaygroundPage,
+    CoursePage,
+    ExercisePage,
+    LearningIndexPage,
+    LessonPage,
+    ServedByReact,
+    SkillLevel,
+    StepBasedExercisePage,
+    TutorialPage,
+)
 
 User = get_user_model()
 
@@ -229,3 +241,102 @@ class InteractiveCourseNeedsAHomePageTests(TestCase):
             call_command("create_interactive_python_course", stdout=StringIO())
         self.assertFalse(CoursePage.objects.exists())
         self.assertFalse(SkillLevel.objects.filter(slug="beginner").exists())
+
+
+class PagesReactShowsTests(TestCase):
+    """Wagtail's own addresses for the pages that only the React app draws.
+
+    These page types never had a Django template, so /learn/ and every course
+    and lesson under it answered 500 (TemplateDoesNotExist).
+    """
+
+    def setUp(self) -> None:
+        home = Site.objects.get(is_default_site=True).root_page
+        teacher = User.objects.create_superuser(
+            username="teacher", email="teacher@example.com", password="testpass123"
+        )
+        skill = SkillLevel.objects.create(name="Beginner", slug="beginner-react-pages", order=1)
+        self.index = home.add_child(instance=LearningIndexPage(title="Learn", slug="learn"))
+        self.course = self.index.add_child(
+            instance=CoursePage(
+                title="Course",
+                slug="first-steps",
+                course_code="C1",
+                short_description="s",
+                detailed_description="d",
+                difficulty_level="beginner",
+                estimated_duration=1,
+                is_free=True,
+                instructor=teacher,
+                skill_level=skill,
+            )
+        )
+        self.lesson = self.course.add_child(
+            instance=LessonPage(title="Lesson", slug="hello", lesson_number=1, intro="i")
+        )
+
+    def assert_sent_to(self, address: str, react_address: str) -> None:
+        response = self.client.get(address)
+        self.assertRedirects(
+            response, react_address, status_code=302, fetch_redirect_response=False
+        )
+
+    def test_learning_index_goes_to_the_course_list(self) -> None:
+        self.assert_sent_to("/learn/", "/courses")
+
+    def test_course_goes_to_its_react_page(self) -> None:
+        self.assert_sent_to("/learn/first-steps/", "/courses/first-steps")
+
+    def test_lesson_goes_to_its_react_page(self) -> None:
+        self.assert_sent_to("/learn/first-steps/hello/", "/courses/first-steps/lessons/hello")
+
+    def test_exercises_go_to_their_react_pages(self) -> None:
+        self.course.add_child(
+            instance=ExercisePage(
+                title="Exercise",
+                slug="print-it",
+                exercise_type="coding",
+                description="d",
+                starter_code="print()",
+            )
+        )
+        self.course.add_child(instance=StepBasedExercisePage(title="Steps", slug="three-steps"))
+
+        self.assert_sent_to("/learn/first-steps/print-it/", "/exercises/print-it")
+        self.assert_sent_to("/learn/first-steps/three-steps/", "/step-exercises/three-steps")
+
+    def test_a_draft_stays_hidden(self) -> None:
+        self.lesson.unpublish()
+
+        response = self.client.get("/learn/first-steps/hello/")
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_a_type_react_has_no_page_for_answers_404(self) -> None:
+        home = Site.objects.get(is_default_site=True).root_page
+        home.add_child(
+            instance=TutorialPage(
+                title="Tutorial", slug="a-tutorial", intro="i", estimated_time="5 min"
+            )
+        )
+
+        response = self.client.get("/a-tutorial/")
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_preview_says_there_is_none(self) -> None:
+        response = self.lesson.make_preview_request()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "no preview")
+
+    def test_every_page_type_has_a_template_or_a_react_address(self) -> None:
+        # A new page type without either one fails here, not in production.
+        for model in get_page_models():
+            if issubclass(model, ServedByReact):
+                continue
+            with self.subTest(model=model.__name__):
+                try:
+                    get_template(model.template)
+                except TemplateDoesNotExist:
+                    self.fail(f"{model.__name__} has no template and is not ServedByReact")

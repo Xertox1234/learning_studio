@@ -27,6 +27,7 @@ REACT_ROUTES = frozenset(
         "test",
         "privacy",
         "terms",
+        "tutor-demo",
     }
 )
 

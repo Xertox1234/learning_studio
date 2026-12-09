@@ -1,17 +1,12 @@
 """
 Management command to create initial Wagtail site structure.
-Creates HomePage, BlogIndexPage, and sample content.
+Creates HomePage, BlogIndexPage and the blog categories.
 """
 
-from datetime import date
-
-from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from wagtail.models import Page, Site
 
-from apps.blog.models import BlogCategory, BlogIndexPage, BlogPage, HomePage
-
-User = get_user_model()
+from apps.blog.models import BlogCategory, BlogIndexPage, HomePage
 
 
 class Command(BaseCommand):
@@ -219,88 +214,8 @@ class Command(BaseCommand):
             if created:
                 self.stdout.write(self.style.SUCCESS(f"Created category: {category.name}"))
 
-        # Create a sample blog post
-        if not BlogPage.objects.exists():
-            # Get or create a default author
-            author = User.objects.filter(is_superuser=True).first()
-            if not author:
-                author = User.objects.first()
-
-            python_category = BlogCategory.objects.get(slug="python-tutorials")
-
-            sample_post = BlogPage(
-                title="Welcome to Learning Studio Blog",
-                slug="welcome-python-learning-studio",
-                author=author,
-                date=date.today(),
-                intro="Discover how our AI-powered platform is revolutionizing the way people learn Python programming.",
-                reading_time=5,
-                ai_generated=False,
-                ai_summary="An introduction to Learning Studio's blog, featuring insights about AI-powered learning, programming tutorials, and community success stories.",
-            )
-
-            # Add blog content - use proper RichTextBlock format for paragraph values
-            body_data = [
-                {
-                    "type": "paragraph",
-                    "value": "Welcome to the Learning Studio blog! We're excited to share our journey of building an AI-powered platform that makes learning Python more accessible, engaging, and effective.",
-                },
-                {"type": "heading", "value": "Why We Built Learning Studio"},
-                {
-                    "type": "paragraph",
-                    "value": "Learning to code can be challenging. Traditional methods often leave students feeling lost, overwhelmed, or unsure of their progress. We built Learning Studio to address these challenges by combining:",
-                },
-                {
-                    "type": "paragraph",
-                    "value": "<ul><li><strong>AI-Powered Assistance</strong>: Get help exactly when you need it</li><li><strong>Interactive Exercises</strong>: Learn by doing, not just reading</li><li><strong>Real-Time Feedback</strong>: Know immediately if you're on the right track</li><li><strong>Community Support</strong>: Learn alongside others on the same journey</li></ul>",
-                },
-                {
-                    "type": "callout",
-                    "value": {
-                        "type": "info",
-                        "title": "Did You Know?",
-                        "text": "Our AI assistant has helped students debug over 50,000 code snippets and provided personalized learning paths for thousands of learners!",
-                    },
-                },
-                {"type": "heading", "value": "What You'll Find on This Blog"},
-                {
-                    "type": "paragraph",
-                    "value": "Our blog will feature a variety of content to support your Python learning journey:",
-                },
-                {
-                    "type": "paragraph",
-                    "value": "<p><strong>Python Tutorials</strong>: From beginner basics to advanced techniques<br><strong>AI & Machine Learning</strong>: Explore the cutting edge of technology<br><strong>Success Stories</strong>: Learn from other students' experiences<br><strong>Tips & Tricks</strong>: Quick wins to level up your skills<br><strong>Platform Updates</strong>: New features and improvements</p>",
-                },
-                {
-                    "type": "code",
-                    "value": {
-                        "language": "python",
-                        "code": '# Your Python journey starts here!\ndef welcome_to_learning():\n    skills = ["problem-solving", "creativity", "logic"]\n    return f"Ready to develop {", ".join(skills)}?"\n\nprint(welcome_to_learning())',
-                        "caption": "Every expert was once a beginner",
-                    },
-                },
-                {
-                    "type": "paragraph",
-                    "value": "Whether you're taking your first steps in programming or looking to advance your skills, our blog will be your companion on this exciting journey.",
-                },
-                {
-                    "type": "callout",
-                    "value": {
-                        "type": "tip",
-                        "title": "Get Started Today",
-                        "text": 'Ready to begin? Check out our <a href="/courses/">interactive courses</a> or try some <a href="/exercises/">coding exercises</a> to put your skills to the test!',
-                    },
-                },
-            ]
-
-            sample_post.body = body_data
-
-            blog_index_page.add_child(instance=sample_post)
-
-            # Add category after saving
-            sample_post.categories.add(python_category)
-
-            self.stdout.write(self.style.SUCCESS(f"Created sample blog post: {sample_post.title}"))
+        # No sample blog post: a new site starts with an empty blog, and the
+        # React pages cope with that. Posts are written in the Wagtail admin.
 
         self.stdout.write(self.style.SUCCESS("Wagtail site structure created successfully!"))
         self.stdout.write(self.style.SUCCESS("Homepage URL: http://localhost:8000/"))

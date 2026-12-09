@@ -12,6 +12,7 @@ from django.core.paginator import Paginator
 from django.core.validators import MaxValueValidator
 from django.db import models
 from django.forms.utils import ErrorList
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.utils import timezone
 from modelcluster.contrib.taggit import ClusterTaggableManager
 from modelcluster.fields import ParentalKey, ParentalManyToManyField
@@ -27,6 +28,35 @@ from wagtail.search import index
 from wagtail.snippets.models import register_snippet
 
 User = get_user_model()
+
+
+class ServedByReact:
+    """For page types that the React app shows and that have no Django template.
+
+    Wagtail still gives these pages an address of their own under the site
+    tree (/learn/<course>/<lesson>/), and "View live" in the admin opens it.
+    Rendering there raised TemplateDoesNotExist, so the address sends the
+    visitor on to the page's React address instead. List this class before
+    Page in a model's bases.
+    """
+
+    def react_path(self) -> str | None:
+        """The page's address in the React app, or None if it has none."""
+        return None
+
+    def serve(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        path = self.react_path()
+        if path is None:
+            raise Http404("The React app has no page for this content.")
+        # Temporary on purpose: browsers keep a permanent redirect for good.
+        return HttpResponseRedirect(path)
+
+    def serve_preview(self, request: HttpRequest, mode_name: str) -> HttpResponse:
+        # React reads published pages through the API, so it cannot show a draft.
+        return HttpResponse(
+            "<!doctype html><title>No preview</title>"
+            "<p>This kind of page has no preview. Publish it to see it in the app.</p>"
+        )
 
 
 class HomePage(Page):
@@ -400,7 +430,7 @@ class BlogPage(Page):
     parent_page_types = ["blog.BlogIndexPage"]
 
 
-class TutorialPage(Page):
+class TutorialPage(ServedByReact, Page):
     """
     Tutorial page for step-by-step programming guides.
     """
@@ -599,10 +629,13 @@ class LearningObjective(models.Model):
         return self.title
 
 
-class LearningIndexPage(Page):
+class LearningIndexPage(ServedByReact, Page):
     """
     Index page for learning content - courses, paths, tutorials.
     """
+
+    def react_path(self) -> str:
+        return "/courses"
 
     template = "blog/learning_index_page.html"
 
@@ -634,11 +667,14 @@ class LearningIndexPage(Page):
         return context
 
 
-class CoursePage(Page):
+class CoursePage(ServedByReact, Page):
     """
     Individual course page with SEO optimization and structured content.
     Complements the existing Course Django model.
     """
+
+    def react_path(self) -> str:
+        return f"/courses/{self.slug}"
 
     template = "blog/course_page.html"
 
@@ -888,11 +924,14 @@ class LessonPageForm(WagtailAdminPageForm):
         return cleaned_data
 
 
-class LessonPage(Page):
+class LessonPage(ServedByReact, Page):
     """
     Individual lesson page with interactive content and exercises.
     Complements the existing Lesson Django model.
     """
+
+    def react_path(self) -> str:
+        return f"/courses/{self.get_parent().slug}/lessons/{self.slug}"
 
     template = "blog/lesson_page.html"
 
@@ -1318,11 +1357,14 @@ class LessonPage(Page):
         return context
 
 
-class ExercisePage(Page):
+class ExercisePage(ServedByReact, Page):
     """
     Interactive coding exercise page with validation and hints.
     Enhanced for headless CMS with fill-in-blank templates and progressive hints.
     """
+
+    def react_path(self) -> str:
+        return f"/exercises/{self.slug}"
 
     template = "blog/exercise_page.html"
 
@@ -1637,11 +1679,14 @@ class ExercisePage(Page):
                 )
 
 
-class StepBasedExercisePage(Page):
+class StepBasedExercisePage(ServedByReact, Page):
     """
     Multi-step exercise page for progressive learning experiences.
     Each step can be a different exercise type with its own validation.
     """
+
+    def react_path(self) -> str:
+        return f"/step-exercises/{self.slug}"
 
     template = "blog/step_based_exercise_page.html"
 
