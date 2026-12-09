@@ -35,7 +35,7 @@ export default function Navbar() {
     { name: 'Exercises', href: '/exercises', icon: Target },
     { name: 'Blog', href: '/blog', icon: FileText },
     { name: 'Forum', href: '/forum', icon: MessagesSquare },
-    { name: 'Playground', href: '/playground', icon: Terminal },
+    { name: 'Playground', href: '/projects', icon: Terminal },
   ]
 
   const userMenuItems = [

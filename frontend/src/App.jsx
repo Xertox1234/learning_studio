@@ -10,6 +10,7 @@ import ExercisePage from './pages/ExercisePage'
 import CodePlaygroundPage from './pages/CodePlaygroundPage'
 import WagtailPlaygroundPage from './pages/WagtailPlaygroundPage'
 import DashboardPage from './pages/DashboardPage'
+import ProjectsPage from './projects/ProjectsPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import BlogPage from './pages/BlogPage'
@@ -130,6 +131,7 @@ function App() {
                   <Route path="codemirror-demo" element={<CodeMirrorDemoPage />} />
                   <Route path="minimal-code-demo" element={<MinimalInteractiveDemo />} />
                   <Route path="dashboard" element={<DashboardPage />} />
+                  <Route path="projects" element={<ProjectsPage />} />
                 </Route>
               </Route>
 
