@@ -500,7 +500,7 @@ export default function WagtailCourseDetailPage() {
                                   </div>
                                 ) : (
                                   <span className="text-sm text-muted">
-                                    {course.is_free ? 'Enroll to access' : 'Purchase required'}
+                                    {course.is_free ? 'Enroll to access' : course.price ? 'Purchase required' : null}
                                   </span>
                                 )}
                               </div>
@@ -537,7 +537,7 @@ export default function WagtailCourseDetailPage() {
             {/* Enrollment Card */}
             <div className="bg-panel border border-edge rounded-lg p-6">
               <div className="text-center mb-6">
-                {!course.is_free && <div className="text-3xl font-bold text-accent mb-2">${course.price}</div>}
+                {!course.is_free && course.price && <div className="text-3xl font-bold text-accent mb-2">${course.price}</div>}
                 {course.enrollment_limit && (
                   <p className="text-sm text-muted">
                     Limited to {course.enrollment_limit} students

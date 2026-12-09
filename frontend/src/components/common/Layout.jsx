@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import Navbar from './Navbar'
 import Footer from './Footer'
 import AuthDebug from './AuthDebug'
+import UpgradeBanner from './UpgradeBanner'
 
 export default function Layout() {
   const mainContentRef = useRef(null)
@@ -40,6 +41,7 @@ export default function Layout() {
       </a>
 
       <Navbar />
+      <UpgradeBanner onDismiss={() => mainContentRef.current?.focus()} />
 
       <main
         id="main-content"
