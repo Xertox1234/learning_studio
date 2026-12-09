@@ -3,7 +3,6 @@
 import logging
 from typing import Any
 
-import stripe
 from django.core.management.base import BaseCommand
 
 from apps.billing import gateway
@@ -29,7 +28,7 @@ class Command(BaseCommand):
             try:
                 stripe_sub = gateway.retrieve_subscription(row.stripe_subscription_id)
                 sync_stripe_subscription(stripe_sub, row.user)
-            except stripe.StripeError:
+            except Exception:
                 logger.exception(
                     "Could not sync the subscription of user %s", row.user_id
                 )

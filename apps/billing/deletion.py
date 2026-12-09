@@ -36,9 +36,35 @@ def cancel_for_deleted_user(user: "UserModel") -> None:
             )
         try:
             gateway.cancel_subscription_now(sub_id)
+        except stripe.InvalidRequestError:
+            # Our status may be stale: Stripe refuses to cancel what has ended.
+            if not _ended_at_stripe(sub_id):
+                logger.exception(
+                    "Could not cancel the Stripe subscription for user %s", user.pk
+                )
+                raise
         except stripe.StripeError:
             logger.exception(
                 "Could not cancel the Stripe subscription for user %s", user.pk
             )
             raise
     row.delete()
+
+
+def _ended_at_stripe(sub_id: str) -> bool:
+    """True when Stripe has nothing left to cancel: the subscription ended or is gone."""
+    try:
+        stripe_sub = gateway.retrieve_subscription(sub_id)
+    except stripe.InvalidRequestError as exc:
+        if exc.code == "resource_missing":
+            return True
+        raise
+    return stripe_sub.get("status") in DEAD_STATUSES
+
+
+def cancel_before_user_delete(sender: object, instance: "UserModel", **kwargs: object) -> None:
+    """pre_delete receiver: a user deleted by any route is not left billed.
+
+    An exception aborts the delete.
+    """
+    cancel_for_deleted_user(instance)

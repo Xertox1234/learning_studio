@@ -5,7 +5,7 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 
 from apps.billing import gateway
-from apps.billing.checks import check_stripe_keys
+from apps.billing.checks import check_frontend_base_url, check_stripe_keys
 from apps.billing.models import StripeEvent, Subscription
 
 User = get_user_model()
@@ -43,6 +43,38 @@ class CheckTests(TestCase):
     @override_settings(STRIPE_SECRET_KEY="", STRIPE_WEBHOOK_SECRET="")
     def test_check_quiet_with_neither(self) -> None:
         self.assertEqual(check_stripe_keys(None), [])
+
+
+class FrontendUrlCheckTests(TestCase):
+    @override_settings(
+        STRIPE_SECRET_KEY="sk_live_x", DEBUG=False, FRONTEND_BASE_URL="http://localhost:3000"
+    )
+    def test_warns_for_localhost_in_production(self) -> None:
+        self.assertEqual([m.id for m in check_frontend_base_url(None)], ["billing.W002"])
+
+    @override_settings(
+        STRIPE_SECRET_KEY="sk_live_x", DEBUG=False, FRONTEND_BASE_URL="http://127.0.0.1:3000"
+    )
+    def test_warns_for_loopback_address(self) -> None:
+        self.assertEqual([m.id for m in check_frontend_base_url(None)], ["billing.W002"])
+
+    @override_settings(
+        STRIPE_SECRET_KEY="sk_live_x", DEBUG=False, FRONTEND_BASE_URL="https://app.example"
+    )
+    def test_quiet_for_real_host(self) -> None:
+        self.assertEqual(check_frontend_base_url(None), [])
+
+    @override_settings(
+        STRIPE_SECRET_KEY="sk_test_x", DEBUG=True, FRONTEND_BASE_URL="http://localhost:3000"
+    )
+    def test_quiet_in_debug(self) -> None:
+        self.assertEqual(check_frontend_base_url(None), [])
+
+    @override_settings(
+        STRIPE_SECRET_KEY="", DEBUG=False, FRONTEND_BASE_URL="http://localhost:3000"
+    )
+    def test_quiet_without_stripe(self) -> None:
+        self.assertEqual(check_frontend_base_url(None), [])
 
 
 class GatewayTests(TestCase):

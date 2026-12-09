@@ -60,6 +60,12 @@ class EndpointTests(TestCase):
         )
         self.api = APIClient()
         self.api.force_authenticate(self.user)
+        live = mock.patch(f"{G}.list_live_subscriptions", return_value=[])
+        self.list_live = live.start()
+        self.addCleanup(live.stop)
+        expire = mock.patch(f"{G}.expire_open_checkout_sessions")
+        self.expire_open = expire.start()
+        self.addCleanup(expire.stop)
 
     def expire_trial(self) -> None:
         User.objects.filter(pk=self.user.pk).update(
@@ -168,7 +174,7 @@ class EndpointTests(TestCase):
     def test_checkout_409_for_live_unpaid_states(
         self, cc: mock.Mock, cs: mock.Mock
     ) -> None:
-        for status in ("past_due", "unpaid", "paused"):
+        for status in ("past_due", "unpaid", "paused", "incomplete"):
             with self.subTest(status):
                 Subscription.objects.all().delete()
                 self._subscribe(status)
@@ -182,10 +188,10 @@ class EndpointTests(TestCase):
 
     @mock.patch(f"{G}.create_checkout_session", return_value={"url": "https://c/1"})
     @mock.patch(f"{G}.create_customer")
-    def test_checkout_allowed_for_incomplete_and_canceled(
+    def test_checkout_allowed_for_ended_subscriptions(
         self, cc: mock.Mock, cs: mock.Mock
     ) -> None:
-        for status in ("incomplete", "incomplete_expired", "canceled", ""):
+        for status in ("incomplete_expired", "canceled", ""):
             with self.subTest(status):
                 Subscription.objects.all().delete()
                 self._subscribe(status)
@@ -203,6 +209,53 @@ class EndpointTests(TestCase):
         assert row.status == ""
         assert row.had_subscription is False
 
+    @mock.patch(f"{G}.create_checkout_session")
+    @mock.patch(f"{G}.create_customer")
+    def test_checkout_409_when_stripe_has_a_live_subscription(
+        self, cc: mock.Mock, cs: mock.Mock
+    ) -> None:
+        Subscription.objects.create(
+            user=self.user, stripe_customer_id="cus_1", status=""
+        )
+        self.list_live.return_value = [stripe_sub("active")]
+        response = self.checkout()
+        assert response.status_code == 409
+        assert response.json() == {"detail": "already subscribed; use Manage billing"}
+        self.list_live.assert_called_once_with("cus_1")
+        cs.assert_not_called()
+        self.expire_open.assert_not_called()
+        row = Subscription.objects.get(user=self.user)
+        assert row.status == "active"
+        assert row.stripe_subscription_id == "sub_1"
+        self.user.refresh_from_db()
+        assert self.user.subscribed_until is not None
+
+    @mock.patch(f"{G}.create_customer", return_value="cus_1")
+    def test_checkout_expires_open_sessions_before_creating(
+        self, cc: mock.Mock
+    ) -> None:
+        calls = mock.Mock()
+        calls.attach_mock(self.expire_open, "expire")
+        with mock.patch(
+            f"{G}.create_checkout_session", return_value={"url": "https://c/1"}
+        ) as cs:
+            calls.attach_mock(cs, "create")
+            assert self.checkout().status_code == 200
+        names = [c[0] for c in calls.mock_calls]
+        assert names == ["expire", "create"]
+        self.expire_open.assert_called_once_with("cus_1")
+
+    @mock.patch(f"{G}.create_checkout_session", return_value={"url": "https://c/1"})
+    @mock.patch(f"{G}.create_customer", return_value="cus_1")
+    def test_checkout_idempotency_key_unique_per_attempt(
+        self, cc: mock.Mock, cs: mock.Mock
+    ) -> None:
+        self.checkout()
+        self.checkout()
+        keys = [c.args[0] for c in cs.call_args_list]
+        assert len(set(keys)) == 2
+        assert all(k.startswith(f"checkout-{self.user.pk}-") for k in keys)
+
     @mock.patch(f"{G}.create_checkout_session", return_value={"url": "https://c/1"})
     @mock.patch(f"{G}.create_customer", return_value="cus_1")
     def test_checkout_params(self, cc: mock.Mock, cs: mock.Mock) -> None:
@@ -211,8 +264,7 @@ class EndpointTests(TestCase):
         with mock.patch("apps.billing.views.timezone.now", return_value=now):
             self.checkout()
         args, kwargs = cs.call_args
-        key = args[0] if args else kwargs["idempotency_key"]
-        assert key == f"checkout-{self.user.pk}-price_1-202612091030"
+        assert args[0].startswith(f"checkout-{self.user.pk}-")
         assert kwargs["mode"] == "subscription"
         assert kwargs["customer"] == "cus_1"
         assert kwargs["client_reference_id"] == str(self.user.pk)
@@ -281,17 +333,21 @@ class EndpointTests(TestCase):
 
     def test_checkout_rate_limited(self) -> None:
         with mock.patch(f"{G}.create_customer", side_effect=stripe.APIError("x")):
-            codes = {self.checkout().status_code for _ in range(12)}
-        assert 429 in codes or 403 in codes
+            codes = [self.checkout().status_code for _ in range(11)]
+        assert 429 not in codes[:10]
+        assert codes[10] == 429
 
     # --- trial_end_for directly
     def test_trial_end_for_boundaries(self) -> None:
         now = datetime(2026, 12, 9, tzinfo=UTC)
-        user = User(date_joined=now - timedelta(hours=24))  # 48 h left: allowed
+        # 48 h 5 min left: allowed (5 min margin for Stripe's clock).
+        user = User(date_joined=now - timedelta(hours=23, minutes=55))
         assert trial_end_for(user, None, now) == int(
-            (now + timedelta(hours=48)).timestamp()
+            (now + timedelta(hours=48, minutes=5)).timestamp()
         )
-        user.date_joined = now - timedelta(hours=24, seconds=1)  # just under
+        user.date_joined = now - timedelta(hours=23, minutes=55, seconds=1)  # under
+        assert trial_end_for(user, None, now) is None
+        user.date_joined = now - timedelta(hours=24)  # exactly 48 h: too close
         assert trial_end_for(user, None, now) is None
         fresh = User(date_joined=now)
         used = Subscription(had_subscription=True)

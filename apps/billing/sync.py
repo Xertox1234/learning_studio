@@ -24,6 +24,10 @@ ACCESS_STATUSES = frozenset({"active", "trialing"})
 # Checkout would create a second one.
 BLOCKS_NEW_CHECKOUT = ACCESS_STATUSES | frozenset({"past_due", "unpaid", "paused"})
 
+# What the checkout endpoint refuses on: also "incomplete", a subscription whose
+# first payment Stripe can still collect. The frontend keeps BLOCKS_NEW_CHECKOUT.
+CHECKOUT_BLOCKED = BLOCKS_NEW_CHECKOUT | frozenset({"incomplete"})
+
 
 def period_end_of(stripe_sub: Mapping[str, Any]) -> datetime | None:
     """Latest `current_period_end` across the subscription's items, as aware UTC."""

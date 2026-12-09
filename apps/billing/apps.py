@@ -10,4 +10,14 @@ class BillingConfig(AppConfig):
     verbose_name = "Billing"
 
     def ready(self) -> None:
-        from . import checks  # noqa: F401  (registers the system check)
+        from django.contrib.auth import get_user_model
+        from django.db.models.signals import pre_delete
+
+        from . import checks  # noqa: F401  (registers the system checks)
+        from .deletion import cancel_before_user_delete
+
+        pre_delete.connect(
+            cancel_before_user_delete,
+            sender=get_user_model(),
+            dispatch_uid="billing-cancel-before-user-delete",
+        )

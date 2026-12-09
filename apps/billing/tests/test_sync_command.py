@@ -89,6 +89,29 @@ class SyncCommandTests(TestCase):
         assert second.status == "active"
         assert "Synced 1 subscriptions." in out
 
+    @mock.patch("apps.billing.gateway.is_configured", return_value=True)
+    @mock.patch("apps.billing.gateway.retrieve_subscription")
+    def test_sync_command_continues_after_unexpected_error(
+        self, retrieve: mock.Mock, _cfg: mock.Mock
+    ) -> None:
+        self.make_row(1)
+        second = self.make_row(2)
+        end = datetime.now(UTC) + timedelta(days=30)
+
+        def fake(sub_id: str) -> dict[str, Any]:
+            if sub_id == "sub_1":
+                return {"id": "sub_1"}  # no "customer": sync raises KeyError
+            return stripe_sub("sub_2", "cus_2", "active", end)
+
+        retrieve.side_effect = fake
+        with self.assertLogs("apps.billing", level="ERROR") as logs:
+            out = self.run_command()
+        assert logs.records[0].exc_info is not None
+        assert logs.records[0].exc_info[0] is KeyError
+        second.refresh_from_db()
+        assert second.status == "active"
+        assert "Synced 1 subscriptions." in out
+
     @mock.patch("apps.billing.gateway.is_configured", return_value=False)
     @mock.patch("apps.billing.gateway.retrieve_subscription")
     def test_sync_command_without_keys(

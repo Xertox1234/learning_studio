@@ -86,6 +86,24 @@ def create_portal_session(customer_id: str, return_url: str) -> str:
     return str(session.url)
 
 
+def list_live_subscriptions(customer_id: str) -> list[dict[str, Any]]:
+    """The customer's subscriptions that still bill or could still be paid, as plain dicts."""
+    from .sync import CHECKOUT_BLOCKED
+
+    subs = client().v1.subscriptions.list(params={"customer": customer_id, "status": "all"})
+    return [sub.to_dict() for sub in subs.auto_paging_iter() if sub.status in CHECKOUT_BLOCKED]
+
+
+def expire_open_checkout_sessions(customer_id: str) -> None:
+    """Expire every open Checkout Session of the customer, so none of them can still be paid."""
+    stripe_client = client()
+    sessions = stripe_client.v1.checkout.sessions.list(
+        params={"customer": customer_id, "status": "open"}
+    )
+    for session in sessions.auto_paging_iter():
+        stripe_client.v1.checkout.sessions.expire(session.id)
+
+
 def cancel_subscription_now(subscription_id: str) -> None:
     """End the subscription at once, with no refund. Stripe keeps its records."""
     client().v1.subscriptions.cancel(subscription_id)

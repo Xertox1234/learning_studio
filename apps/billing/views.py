@@ -1,6 +1,7 @@
 """Billing endpoints. The webhook keeps access in step with Stripe."""
 
 import logging
+import uuid
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, cast
 
@@ -25,8 +26,7 @@ from apps.users.access import can_use_ai
 from . import gateway
 from .checkout import trial_end_for
 from .models import StripeEvent, Subscription
-from .sync import (BLOCKS_NEW_CHECKOUT, sync_stripe_subscription,
-                   user_for_customer)
+from .sync import CHECKOUT_BLOCKED, sync_stripe_subscription, user_for_customer
 
 User = get_user_model()
 
@@ -54,7 +54,7 @@ def subscription_id_from(event_obj: Mapping[str, Any], event_type: str) -> str |
         return event_obj.get("subscription")
     if event_type == "invoice.paid":
         details = (event_obj.get("parent") or {}).get("subscription_details") or {}
-        return details.get("subscription")
+        return details.get("subscription") or event_obj.get("subscription")
     return None
 
 
@@ -86,7 +86,19 @@ def webhook(request: HttpRequest) -> HttpResponse:
                 "Stripe event %s (%s) has no subscription", event_id, event_type
             )
             return HttpResponse(status=200)
-        stripe_sub = gateway.retrieve_subscription(sub_id)
+        try:
+            stripe_sub = gateway.retrieve_subscription(sub_id)
+        except stripe.InvalidRequestError as exc:
+            if exc.code != "resource_missing":
+                raise
+            # Gone at Stripe: a retry would never succeed, so keep the event.
+            logger.warning(
+                "Stripe event %s (%s): subscription %s no longer exists",
+                event_id,
+                event_type,
+                sub_id,
+            )
+            return HttpResponse(status=200)
         user = user_for_customer(stripe_sub["customer"], stripe_sub.get("metadata"))
         if user is None:
             logger.warning(
@@ -94,6 +106,14 @@ def webhook(request: HttpRequest) -> HttpResponse:
                 event_id,
                 event_type,
                 stripe_sub["customer"],
+            )
+            return HttpResponse(status=200)
+        if user.is_deleted or not user.is_active:
+            logger.info(
+                "Stripe event %s (%s): user %s is deleted or inactive; not synced",
+                event_id,
+                event_type,
+                user.pk,
             )
             return HttpResponse(status=200)
         sync_stripe_subscription(stripe_sub, user)
@@ -115,6 +135,9 @@ def _user(request: Request) -> "UserModel":
 
 def _not_configured() -> Response:
     return Response(NOT_CONFIGURED, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
+ALREADY_SUBSCRIBED = {"detail": "already subscribed; use Manage billing"}
 
 
 def _provider_error(exc: stripe.StripeError) -> Response:
@@ -159,7 +182,7 @@ def plans(request: Request) -> Response:
     return Response(body)
 
 
-def _customer_row(locked: Any, row: Subscription | None) -> Subscription:
+def _customer_row(locked: "UserModel", row: Subscription | None) -> Subscription:
     """The user's billing row, creating the Stripe customer once. Caller holds the lock."""
     if row is None:
         row = Subscription.objects.create(
@@ -186,33 +209,43 @@ def checkout(request: Request) -> Response:
         with transaction.atomic():
             locked = User.objects.select_for_update().get(pk=user.pk)
             existing = Subscription.objects.filter(user=locked).first()
-            if existing is not None and existing.status in BLOCKS_NEW_CHECKOUT:
-                return Response(
-                    {"detail": "already subscribed; use Manage billing"},
-                    status=status.HTTP_409_CONFLICT,
-                )
+            if existing is not None and existing.status in CHECKOUT_BLOCKED:
+                return Response(ALREADY_SUBSCRIBED, status=status.HTTP_409_CONFLICT)
+            # Committed on its own, so a Stripe error below cannot orphan the customer.
             row = _customer_row(locked, existing)
-        subscription_data: dict[str, Any] = {"metadata": {"user_id": str(user.pk)}}
-        trial_end = trial_end_for(locked, row, now)
-        if trial_end is not None:
-            subscription_data["trial_end"] = trial_end
-        params: dict[str, Any] = {
-            "mode": "subscription",
-            "customer": row.stripe_customer_id,
-            "client_reference_id": str(user.pk),
-            "line_items": [{"price": price_id, "quantity": 1}],
-            "subscription_data": subscription_data,
-            "success_url": (
-                f"{settings.FRONTEND_BASE_URL}/subscribe/done"
-                "?session_id={CHECKOUT_SESSION_ID}"
-            ),
-            "cancel_url": f"{settings.FRONTEND_BASE_URL}/subscribe",
-        }
-        if settings.STRIPE_AUTOMATIC_TAX:
-            params["automatic_tax"] = {"enabled": True}
-        session = gateway.create_checkout_session(
-            f"checkout-{user.pk}-{price_id}-{now:%Y%m%d%H%M}", **params
-        )
+        # The user lock is taken again so two requests cannot both leave an open
+        # session: whichever runs second expires the first one's.
+        with transaction.atomic():
+            locked = User.objects.select_for_update().get(pk=user.pk)
+            live = gateway.list_live_subscriptions(row.stripe_customer_id)
+            if live:
+                # Stripe knows of a subscription our row has missed.
+                sync_stripe_subscription(live[0], locked)
+                return Response(ALREADY_SUBSCRIBED, status=status.HTTP_409_CONFLICT)
+            gateway.expire_open_checkout_sessions(row.stripe_customer_id)
+            subscription_data: dict[str, Any] = {"metadata": {"user_id": str(user.pk)}}
+            trial_end = trial_end_for(locked, row, now)
+            if trial_end is not None:
+                subscription_data["trial_end"] = trial_end
+            params: dict[str, Any] = {
+                "mode": "subscription",
+                "customer": row.stripe_customer_id,
+                "client_reference_id": str(user.pk),
+                "line_items": [{"price": price_id, "quantity": 1}],
+                "subscription_data": subscription_data,
+                "success_url": (
+                    f"{settings.FRONTEND_BASE_URL}/subscribe/done"
+                    "?session_id={CHECKOUT_SESSION_ID}"
+                ),
+                "cancel_url": f"{settings.FRONTEND_BASE_URL}/subscribe",
+            }
+            if settings.STRIPE_AUTOMATIC_TAX:
+                params["automatic_tax"] = {"enabled": True}
+            # A fresh key per attempt: a repeated key would replay a session
+            # that the expiry above has just closed.
+            session = gateway.create_checkout_session(
+                f"checkout-{user.pk}-{uuid.uuid4().hex}", **params
+            )
     except stripe.StripeError as exc:
         return _provider_error(exc)
     return Response({"url": session["url"]})
