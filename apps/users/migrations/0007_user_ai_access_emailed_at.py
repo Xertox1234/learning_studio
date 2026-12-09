@@ -6,13 +6,17 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('users', '0006_user_subscribed_until'),
+        ("users", "0006_user_subscribed_until"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='user',
-            name='ai_access_emailed_at',
-            field=models.DateTimeField(blank=True, help_text="When the 'your free AI help ends' email went out. Set by send_ai_access_emails.", null=True),
+            model_name="user",
+            name="ai_access_emailed_at",
+            field=models.DateTimeField(
+                blank=True,
+                help_text="When the 'your free AI help ends' email went out. Set by send_ai_access_emails.",
+                null=True,
+            ),
         ),
     ]

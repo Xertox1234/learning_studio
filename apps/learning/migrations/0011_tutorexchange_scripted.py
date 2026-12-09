@@ -6,13 +6,13 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('learning', '0010_tutorexchange_status'),
+        ("learning", "0010_tutorexchange_status"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='tutorexchange',
-            name='scripted',
+            model_name="tutorexchange",
+            name="scripted",
             field=models.BooleanField(default=False),
         ),
     ]

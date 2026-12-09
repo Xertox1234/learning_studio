@@ -6,13 +6,16 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('blog', '0019_rename_hero_title_default'),
+        ("blog", "0019_rename_hero_title_default"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='coursepage',
-            name='is_free',
-            field=models.BooleanField(default=False, help_text='Free courses are open to everyone; their tutor answers from hints, never AI.'),
+            model_name="coursepage",
+            name="is_free",
+            field=models.BooleanField(
+                default=False,
+                help_text="Free courses are open to everyone; their tutor answers from hints, never AI.",
+            ),
         ),
     ]
