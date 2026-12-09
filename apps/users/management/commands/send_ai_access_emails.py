@@ -93,7 +93,6 @@ class Command(BaseCommand):
                     body,
                     settings.DEFAULT_FROM_EMAIL,
                     [user.email],
-                    fail_silently=False,
                 )
             except Exception:
                 logger.exception("Could not send the AI access email to user %s", user.pk)
