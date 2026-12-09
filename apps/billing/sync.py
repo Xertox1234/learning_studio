@@ -59,9 +59,9 @@ def sync_stripe_subscription(stripe_sub: Mapping[str, Any], user: "UserModel") -
             user=user, defaults={"stripe_customer_id": stripe_sub["customer"]}
         )
         other = sub.stripe_subscription_id not in (None, stripe_sub["id"])
-        if other and stripe_sub["status"] not in ACCESS_STATUSES:
+        if other and sub.status in CHECKOUT_BLOCKED and stripe_sub["status"] not in ACCESS_STATUSES:
             # A late event for an old, dead subscription must not overwrite the
-            # row of the live one.
+            # row of a live one. A dead row gives way to any other subscription.
             return sub
         items = (stripe_sub.get("items") or {}).get("data") or []
         sub.user = user

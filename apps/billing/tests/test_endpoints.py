@@ -216,6 +216,25 @@ class EndpointTests(TestCase):
         self.user.refresh_from_db()
         assert self.user.subscribed_until is not None
 
+    @mock.patch(f"{G}.create_checkout_session")
+    @mock.patch(f"{G}.create_customer")
+    def test_checkout_409_syncs_live_unpaid_sub_over_canceled_row(
+        self, cc: mock.Mock, cs: mock.Mock
+    ) -> None:
+        Subscription.objects.create(
+            user=self.user,
+            stripe_customer_id="cus_1",
+            stripe_subscription_id="sub_old",
+            status="canceled",
+            had_subscription=True,
+        )
+        self.list_live.return_value = [stripe_sub("past_due")]
+        assert self.checkout().status_code == 409
+        cs.assert_not_called()
+        row = Subscription.objects.get(user=self.user)
+        assert row.stripe_subscription_id == "sub_1"
+        assert row.status == "past_due"
+
     @mock.patch(f"{G}.create_customer", return_value="cus_1")
     def test_checkout_expires_open_sessions_before_creating(self, cc: mock.Mock) -> None:
         calls = mock.Mock()

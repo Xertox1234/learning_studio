@@ -89,6 +89,29 @@ class SyncTests(TestCase):
         assert row.stripe_subscription_id == "sub_new"
         assert row.status == "active"
 
+    def test_live_unpaid_subscription_replaces_dead_row(self) -> None:
+        for status in ("past_due", "unpaid", "paused", "incomplete"):
+            with self.subTest(status):
+                Subscription.objects.all().delete()
+                sync_stripe_subscription(
+                    {**stripe_sub(status="canceled"), "id": "sub_old"}, self.user
+                )
+                row = sync_stripe_subscription(
+                    {**stripe_sub(status=status), "id": f"sub_{status}"}, self.user
+                )
+                row.refresh_from_db()
+                assert row.stripe_subscription_id == f"sub_{status}"
+                assert row.status == status
+
+    def test_late_dead_event_keeps_incomplete_row(self) -> None:
+        sync_stripe_subscription({**stripe_sub(status="incomplete"), "id": "sub_new"}, self.user)
+        row = sync_stripe_subscription(
+            {**stripe_sub(status="canceled"), "id": "sub_old"}, self.user
+        )
+        row.refresh_from_db()
+        assert row.stripe_subscription_id == "sub_new"
+        assert row.status == "incomplete"
+
     def test_never_shortens_staff_date(self) -> None:
         long = datetime.now(UTC).replace(microsecond=0) + timedelta(days=365)
         self.user.subscribed_until = long
