@@ -40,9 +40,9 @@ P: dict[str, Any] = {
     "chin": 0.14,  # how much narrower the opening is at the chin
     "rim": 0.022,  # height of the raised rim round the opening
     "glass_r": 0.93,  # inner glass sphere
-    "panels": True,  # panel seams on the shell
+    "panels": True,  # panel seams on the body, legs and forearms, and on the plain head shell
     "head": "helmet",  # the sculpted helmet in HEAD_ASSET; "plain" (or no file) builds the shell above
-    "helmet_scale": 1.0,  # size of the helmet against head_r
+    "helmet_scale": 0.95,  # size of the helmet against head_r; the owner asked for 5% off
     "seam_w": 0.018,  # half width of a seam
     "seam_d": 0.016,  # depth of a seam
     "eye_az": 27.6,  # degrees left and right of centre
@@ -435,6 +435,50 @@ def cut_seams(bm: bmesh.types.BMesh, R: float, zone: Any) -> None:
             edge.smooth = False
 
 
+Groove = tuple[Sequence[float], Sequence[float], Callable[[Vector], bool] | None]
+
+
+def cut_grooves(obj: bpy.types.Object, grooves: Sequence[Groove], w: float, depth: float) -> None:
+    """Sink narrow panel seams into a body part, like the ones on the helmet.
+
+    Each groove is a point on its plane, the plane's normal, and where it runs (None: all the way
+    round), in the mesh's own coordinates. w is a seam's half width and depth how far it sinks.
+    """
+    if not P["panels"]:
+        return
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    seams = [(Vector(co), Vector(no).normalized(), where) for co, no, where in grooves]
+    for co, no, where in seams:
+        for k in (-1.0, -0.4, 0.4, 1.0):
+            faces = [f for f in bm.faces if where is None or where(f.calc_center_median())]
+            edges = {e for f in faces for e in f.edges}
+            verts = {v for f in faces for v in f.verts}
+            bmesh.ops.bisect_plane(
+                bm, geom=[*faces, *edges, *verts], dist=1e-7, plane_co=co + no * k * w, plane_no=no
+            )
+    bm.normal_update()
+    creases: set[bmesh.types.BMVert] = set()
+    sink: list[tuple[bmesh.types.BMVert, float]] = []
+    for v in bm.verts:
+        dip = 0.0
+        for co, no, where in seams:
+            if where is None or where(v.co):
+                d = abs((v.co - co).dot(no))
+                dip = max(dip, min(1.0, (w - d) / (0.6 * w)))
+                if min(abs(d - w), abs(d - 0.4 * w)) < w * 1e-3:
+                    creases.add(v)
+        if dip > 0:
+            sink.append((v, dip))
+    for v, dip in sink:
+        v.co -= v.normal * depth * dip
+    for edge in bm.edges:
+        if edge.verts[0] in creases and edge.verts[1] in creases:
+            edge.smooth = False
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
 def build_shell(name: str) -> bpy.types.Object:
     """The head shell, centred on the origin: a squared-off ball with a visor opening at the front.
 
@@ -653,9 +697,23 @@ def build_torso(root: bpy.types.Object, mat: bpy.types.Material) -> bpy.types.Ob
         (0.0, 1.0),
     ]
     profile = [(r * a, bot + h * t) for a, t in shape]
-    under(
-        lathe("OrbTorso", profile, None, 48, scale=(1.0, P["torso_depth"], 1.0)), torso
-    ).data.materials.append(mat)
+    body = lathe("OrbTorso", profile, None, 48, scale=(1.0, P["torso_depth"], 1.0))
+    # Panel seams: a strip up the chest and the back with a chest plate across it, and below
+    # the belt a line round the belly with a seam up each side.
+    belt, belly, strip = bot + h * 0.578, bot + h * 0.30, r * 0.38
+    cut_grooves(
+        body,
+        [
+            ((strip, 0, 0), (1, 0, 0), lambda p: p.z > belt + 0.012),
+            ((-strip, 0, 0), (1, 0, 0), lambda p: p.z > belt + 0.012),
+            ((0, 0, bot + h * 0.80), (0, 0, 1), lambda p: abs(p.x) < strip and p.y < 0),
+            ((0, 0, belly), (0, 0, 1), None),
+            ((0, 0, 0), (0, 1, 0), lambda p: belly < p.z < belt - 0.008),
+        ],
+        0.0026,
+        0.0026,
+    )
+    under(body, torso).data.materials.append(mat)
     neck = [
         (0.0, top - 0.012),
         (0.030, top - 0.010),
@@ -1237,6 +1295,21 @@ def build_leg(
         (0.0, bot - 0.011),
     ]
     shin = lathe(f"OrbLeg.{side}", profile, None, 40, scale=(1.0, 1.06, 1.0), square=2.3)
+    # Panel seams: a line round the leg above and below, a shin plate between them at the
+    # front and one seam down the back.
+    high, low = bot + h * 0.72, bot + h * 0.26
+    cut_grooves(
+        shin,
+        [
+            ((0, 0, high), (0, 0, 1), None),
+            ((0, 0, low), (0, 0, 1), None),
+            ((r0 * 0.5, 0, 0), (1, 0, 0), lambda p: p.y < 0 and low < p.z < high),
+            ((-r0 * 0.5, 0, 0), (1, 0, 0), lambda p: p.y < 0 and low < p.z < high),
+            ((0, 0, 0), (1, 0, 0), lambda p: p.y > 0 and low < p.z < high),
+        ],
+        0.0022,
+        0.0022,
+    )
     lean = P.get("leg_lean", 0.06)
     shear = Matrix.Identity(4)
     shear[0][2] = -lean * sign
@@ -1354,17 +1427,26 @@ def build_arm(
         mat
     )
     wrist_z = elbow_z - 0.100
-    # Forearm: a fat rounded sleeve.
-    under(
-        limb(
-            f"OrbForearm.{side}",
-            (sx, 0, elbow_z - 0.004),
-            (sx, 0, wrist_z + 0.008),
-            tuple(r * P["forearm_scale"] for r in (0.022, 0.030, 0.033, 0.032, 0.027)),
-            None,
-        ),
-        elbow,
-    ).data.materials.append(mat)
+    # Forearm: a fat rounded sleeve, with a seam round it near each end and one down the outside.
+    forearm = limb(
+        f"OrbForearm.{side}",
+        (sx, 0, elbow_z - 0.004),
+        (sx, 0, wrist_z + 0.008),
+        tuple(r * P["forearm_scale"] for r in (0.022, 0.030, 0.033, 0.032, 0.027)),
+        None,
+    )
+    cuff, sleeve = wrist_z + 0.030, elbow_z - 0.026
+    cut_grooves(
+        forearm,
+        [
+            ((0, 0, cuff), (0, 0, 1), None),
+            ((0, 0, sleeve), (0, 0, 1), None),
+            ((0, 0, 0), (0, 1, 0), lambda p: (p.x - sx) * sign > 0 and cuff < p.z < sleeve),
+        ],
+        0.0018,
+        0.0018,
+    )
+    under(forearm, elbow).data.materials.append(mat)
     hand = empty(f"OrbHandJoint.{side}", (sx, 0, wrist_z), elbow)
     under(
         ball(f"OrbPalm.{side}", 0.030, None, (sx, 0, wrist_z - 0.016), scale=(0.60, 1.0, 1.0)), hand

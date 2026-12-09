@@ -27,7 +27,7 @@ RESULT = f"{FOLDER}/assets/orb_head.blend"
 # Measured on the source model, in its own units (it faces -Y and stands on z = 0).
 CENTRE = (-0.053, 0.0, 0.64)  # middle of the helmet; the model is not centred on x
 HEAD_SIZE = 0.665  # the helmet's width without ears, height and depth, averaged
-NECK_CUT = 0.27  # everything below this height is neck and collar
+NECK_CUT = 0.295  # just under the chin; everything below is neck and collar
 KEEP = 0.10  # share of the triangles kept
 
 # The grid the visor is traced on: the model's front, seen along y.
@@ -160,8 +160,17 @@ def prepare() -> dict[str, Any]:
 
         bm = bmesh.new()
         bm.from_mesh(mesh)
-        low = [f for f in bm.faces if f.calc_center_median().z < NECK_CUT]
-        bmesh.ops.delete(bm, geom=low, context="FACES")
+        # A clean flat cut just under the chin, closed with a cap: Orb's own neck goes into it.
+        cut = bmesh.ops.bisect_plane(
+            bm,
+            geom=[*bm.verts, *bm.edges, *bm.faces],
+            dist=1e-6,
+            plane_co=(0, 0, NECK_CUT),
+            plane_no=(0, 0, 1),
+            clear_inner=True,
+        )
+        rim = [e for e in cut["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+        bmesh.ops.triangle_fill(bm, edges=rim, use_beauty=True)
         # The sculpt has a few loose slivers (one by an ear, one left from the neck): keep only
         # the biggest connected piece.
         left = set(bm.verts)
