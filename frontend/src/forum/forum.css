@@ -681,12 +681,14 @@
   letter-spacing: normal;
 }
 
-/* Fields: 44px, code surface, 10px radius, rim and ring. */
+/* Fields: 44px, code surface, 10px radius, rim and ring. The edge is
+ * edge-strong: chip-edge falls just under 3:1 against the page around a field
+ * in Light and Ultra Dark. */
 .forum-root
   :is(input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']), select, textarea) {
   min-height: 44px;
   border-radius: var(--radius-sm);
-  border-color: var(--t-chip-edge);
+  border-color: var(--t-edge-strong);
   background-color: var(--t-code);
   box-shadow: inset 0 1px 0 var(--t-rim);
   color: var(--t-text-strong);
@@ -694,7 +696,10 @@
 /* Focus: an accent edge and a 4px wash halo. */
 .forum-root
   :is(input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']), select, textarea):focus-visible {
-  outline: none;
+  /* Transparent, not none: forced-colours mode drops box-shadows and paints
+   * the outline, so the field still shows focus there. */
+  outline: 2px solid transparent;
+  outline-offset: 2px;
   border-color: var(--t-accent);
   box-shadow:
     0 0 0 1px var(--t-accent),
@@ -705,6 +710,18 @@
   border-color: var(--t-warn);
   box-shadow: 0 0 0 1px var(--t-warn);
 }
+/* A focused field that is still invalid keeps its danger edge and gains the halo. */
+.forum-root :is(input, select, textarea)[aria-invalid='true']:focus-visible {
+  border-color: var(--t-warn);
+  box-shadow:
+    0 0 0 1px var(--t-warn),
+    0 0 0 5px var(--t-wash-strong);
+}
+/* The rule above replaces the components' own disabled colours, so say it here. */
+.forum-root :is(input, select, textarea):disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 /* iOS zooms the page on focus when a field's text is under 16px. */
 @media (max-width: 600px) {
   .forum-root :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
@@ -714,11 +731,13 @@
 
 /* The editor is one field: code surface, one edge, a quiet toolbar strip. */
 .forum-root :has(> .forum-editor-toolbar) {
-  border-color: var(--t-chip-edge);
+  border-color: var(--t-edge-strong);
   background-color: var(--t-code);
   box-shadow: inset 0 1px 0 var(--t-rim);
 }
 .forum-root :has(> .forum-editor-toolbar):focus-within {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
   border-color: var(--t-accent);
   box-shadow:
     0 0 0 1px var(--t-accent),
