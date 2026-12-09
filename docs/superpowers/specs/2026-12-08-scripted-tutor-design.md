@@ -78,7 +78,14 @@ once that it hands out the card's own hints, not answers to their question, and 
 lapsed learner should also learn, once and calmly, why the AI is gone and how it comes back. Anti-goals:
 nagging, a fake chat that ignores what was typed, anything that reads as an error or a lock.
 
-**(a) The tutor panel in hint mode** (same panel, same place: above the robot in the lesson bar).
+**(a) The tutor panel in hint mode.**
+- **Its own column (owner, 2026-12-08: "the chat interface should not obscure the editor").** On a wide
+  screen (lesson container ≥ 1024px) the open panel is a 360px column on the left of the stage, 32px
+  gap, full stage height, sticky at the top; the card moves into the space beside it instead of being
+  covered. The robot stays in the bar, under the column. Closing the panel gives the card its full
+  width back. This holds for the AI tutor too, not only hint mode: it is the chat's layout, whatever
+  answers in it. Below 1024px there is no room for two columns, so the panel stays a sheet above the
+  bar, as now.
 - Title "Hints" in place of "Ask the tutor". The empty state says "Stuck? I'll show you this card's hints,
   one at a time."
 - **No text box.** The form becomes one full-width secondary button, "Show a hint" (then "Next hint"),
@@ -94,7 +101,7 @@ nagging, a fake chat that ignores what was typed, anything that reads as an erro
   stripe, not error-red.
 - Focus: opening the panel moves focus to the button (it was the text box). Escape and the rest are
   unchanged. Mod+Enter does nothing extra in hint mode.
-- Phone: the panel already fills the width above the bar; the button is full width.
+- Phone (below 1024px): the panel fills the width above the bar; the button is full width.
 
 **(b) The site banner** (Layout, under the header, above `<main>`; not on `/exercises/*` or
 `/step-exercises/*`, nor in lessons, which have no Layout).
