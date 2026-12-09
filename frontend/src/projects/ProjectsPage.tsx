@@ -34,13 +34,15 @@ const newestFirst = (a: ProjectSummary, b: ProjectSummary) =>
 const secondaryButton =
   'rounded-lg bg-wash px-3 py-2 text-sm font-medium text-strong transition-colors hover:bg-wash-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50'
 const dangerButton =
-  'rounded-lg border border-danger bg-panel px-3 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50'
+  'rounded-lg border border-danger bg-panel px-3 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50'
 
 function DeleteDialog({
+  name,
   onConfirm,
   onCancel,
   busy,
 }: {
+  name: string
   onConfirm: () => void
   onCancel: () => void
   busy: boolean
@@ -57,17 +59,29 @@ function DeleteDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-project-title"
+        aria-describedby="delete-project-name"
         className="w-full max-w-sm rounded-lg border border-edge bg-panel p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="delete-project-title" className="mb-4 text-lg font-semibold text-strong">
           Delete this project and its files?
         </h2>
+        <p id="delete-project-name" className="mb-4 break-words text-default">
+          {name}
+        </p>
         <div className="flex justify-end gap-2">
           <button type="button" data-autofocus className={secondaryButton} onClick={onCancel}>
             Cancel
           </button>
-          <button type="button" className={dangerButton} onClick={onConfirm} disabled={busy}>
+          {/* aria-disabled, not disabled: a disabled button drops focus out of the dialog. */}
+          <button
+            type="button"
+            className={dangerButton}
+            aria-disabled={busy || undefined}
+            onClick={() => {
+              if (!busy) onConfirm()
+            }}
+          >
             Delete
           </button>
         </div>
@@ -91,6 +105,16 @@ export default function ProjectsPage() {
   const [renameBusy, setRenameBusy] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const deletedOne = useRef(false)
+  const deleteInFlight = useRef(false)
+  const renameInput = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const previous = document.title
+    document.title = 'My projects | Learning Studio'
+    return () => {
+      document.title = previous
+    }
+  }, [])
 
   const [attempt, setAttempt] = useState(0)
 
@@ -110,6 +134,8 @@ export default function ProjectsPage() {
     setLoadError(null)
     setProjects(null)
     setAttempt((n) => n + 1)
+    // Try again is about to disappear with the error; keep focus on the page.
+    headingRef.current?.focus()
   }
 
   // After a delete the row (and its button) is gone, so focus goes to the heading.
@@ -163,6 +189,7 @@ export default function ProjectsPage() {
     setRenameBusy(false)
     if (!result.ok) {
       setRenameError(result.error)
+      renameInput.current?.focus()
       return
     }
     const { name: newName, updated_at } = result.data
@@ -189,9 +216,11 @@ export default function ProjectsPage() {
   }
 
   async function confirmDelete() {
-    if (!deleting) return
+    if (!deleting || deleteInFlight.current) return
+    deleteInFlight.current = true
     setDeleteBusy(true)
     const result = await deleteProject(deleting.id)
+    deleteInFlight.current = false
     setDeleteBusy(false)
     if (result.ok) {
       const id = deleting.id
@@ -208,7 +237,7 @@ export default function ProjectsPage() {
     <div className="bg-canvas">
       <div className="container-custom py-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <h1 ref={headingRef} tabIndex={-1} className="text-4xl font-medium tracking-tight text-strong focus:outline-none">My projects</h1>
+          <h1 ref={headingRef} tabIndex={-1} className="text-4xl font-medium tracking-tight text-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">My projects</h1>
           <button
             type="button"
             onClick={() => void handleCreate()}
@@ -266,7 +295,10 @@ export default function ProjectsPage() {
                           setRenameError(null)
                         }}
                         onKeyDown={onRenameKey}
-                        className="rounded-lg border border-edge bg-canvas px-3 py-2 text-strong focus-visible:outline-2 focus-visible:outline-focus"
+                        ref={renameInput}
+                        aria-invalid={renameError ? true : undefined}
+                        aria-describedby={renameError ? 'rename-project-error' : undefined}
+                        className="rounded-lg border border-edge-strong bg-canvas px-3 py-2 text-strong focus-visible:outline-2 focus-visible:outline-focus"
                       />
                     </label>
                     <button type="submit" className={secondaryButton} disabled={renameBusy}>
@@ -276,7 +308,7 @@ export default function ProjectsPage() {
                       Cancel
                     </button>
                     {renameError && (
-                      <p role="alert" className="w-full text-sm text-danger">
+                      <p id="rename-project-error" role="alert" className="w-full text-sm text-danger">
                         {renameError}
                       </p>
                     )}
@@ -320,7 +352,12 @@ export default function ProjectsPage() {
       </div>
 
       {deleting && (
-        <DeleteDialog onConfirm={() => void confirmDelete()} onCancel={closeDialog} busy={deleteBusy} />
+        <DeleteDialog
+          name={deleting.name}
+          onConfirm={() => void confirmDelete()}
+          onCancel={closeDialog}
+          busy={deleteBusy}
+        />
       )}
     </div>
   )

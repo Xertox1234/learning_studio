@@ -193,7 +193,8 @@ describe('files and tabs', () => {
     const hook = build()
     mockHook.mockReturnValue(hook)
     const view = renderAt()
-    await userEvent.click(screen.getByLabelText('Close index.html'))
+    await userEvent.click(screen.getByRole('button', { name: 'Close index.html' }))
+    expect(hook.close).toHaveBeenCalledWith(1)
     mockHook.mockReturnValue({ ...hook, openIds: [2], activeId: 2 })
     view.rerender(
       <MemoryRouter initialEntries={['/projects/7']}>
@@ -479,16 +480,23 @@ describe('fix round 1', () => {
     )
   }
 
-  it('keeps the close buttons out of the tab order and the accessibility tree', async () => {
-    mockHook.mockReturnValue(build())
+  it('keeps the per-tab close marks out of the tab order; one real button after the tablist closes the active tab', async () => {
+    const hook = build()
+    mockHook.mockReturnValue(hook)
     renderAt()
     const close = screen.getByLabelText('Close style.css')
     expect(close.tabIndex).toBe(-1)
     expect(close.getAttribute('aria-hidden')).toBe('true')
+    const real = screen.getByRole('button', { name: 'Close index.html' })
+    expect(real.closest('[role="tablist"]')).toBeNull()
+    expect(real.getAttribute('aria-hidden')).toBeNull()
+    expect(real.textContent).not.toBe('')
     screen.getAllByRole('tab')[0].focus()
     await userEvent.tab()
-    expect(document.activeElement?.getAttribute('aria-label') ?? '').not.toMatch(/^Close /)
-    expect(document.activeElement?.getAttribute('role')).not.toBe('tab')
+    expect(document.activeElement).toBe(real)
+    await userEvent.keyboard('{Enter}')
+    expect(hook.close).toHaveBeenCalledWith(1)
+    expect(hook.removeFile).not.toHaveBeenCalled()
   })
 
   it('still closes a tab with the mouse', async () => {
@@ -499,20 +507,21 @@ describe('fix round 1', () => {
     expect(hook.close).toHaveBeenCalledWith(2)
   })
 
-  it('Delete on a focused tab closes it, Backspace does not, and the file is never removed', async () => {
+  it('Delete or Backspace on a focused tab closes it, and the file is never removed', async () => {
     const hook = build()
     mockHook.mockReturnValue(hook)
     renderAt()
     const tab = screen.getByRole('tab', { name: 'style.css' })
-    expect(tab.getAttribute('aria-keyshortcuts')).toBe('Delete')
+    expect(tab.getAttribute('aria-keyshortcuts')).toBe('Delete Backspace')
+    expect(tab.getAttribute('title')).toBe('Press Delete to close this tab')
     expect(document.getElementById(tab.getAttribute('aria-describedby') as string)?.textContent).toBe(
       'Press Delete to close this tab',
     )
     tab.focus()
     await userEvent.keyboard('{Backspace}')
-    expect(hook.close).not.toHaveBeenCalled()
-    await userEvent.keyboard('{Delete}')
     expect(hook.close).toHaveBeenCalledWith(2)
+    await userEvent.keyboard('{Delete}')
+    expect(hook.close).toHaveBeenCalledTimes(2)
     expect(hook.removeFile).not.toHaveBeenCalled()
   })
 
@@ -540,13 +549,39 @@ describe('fix round 1', () => {
     expect(hook.flush).not.toHaveBeenCalled()
   })
 
-  it('stays on the page when My projects is clicked while Not saved', async () => {
+  it('My projects while Not saved tries again, waits, and leaves once saved', async () => {
     const hook = build({ save: { state: 'failed', error: 'Could not save.' } })
     mockHook.mockReturnValue(hook)
-    renderAt()
+    const view = renderAt()
     await userEvent.click(screen.getByRole('link', { name: 'My projects' }))
+    expect(hook.retry).toHaveBeenCalledTimes(1)
     expect(screen.queryByText('list page')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+    rerenderWith(view, { ...hook, save: { state: 'saving' } })
+    expect(screen.queryByText('list page')).toBeNull()
+    rerenderWith(view, { ...hook, save: { state: 'saved' } })
+    expect(await screen.findByText('list page')).toBeTruthy()
+  })
+
+  it('My projects while Not saved stays, with focus on Try again, when the retry fails too', async () => {
+    const hook = build({ save: { state: 'failed', error: 'Could not save.' } })
+    mockHook.mockReturnValue(hook)
+    const view = renderAt()
+    await userEvent.click(screen.getByRole('link', { name: 'My projects' }))
+    rerenderWith(view, { ...hook, save: { state: 'saving' } })
+    rerenderWith(view, { ...hook, save: { state: 'failed', error: 'Could not save.' } })
+    expect(screen.queryByText('list page')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Try again' }))
+    rerenderWith(view, { ...hook, save: { state: 'saved' } })
+    expect(screen.queryByText('list page')).toBeNull()
+  })
+
+  it('Try again hands focus to the project name once the retry is under way', async () => {
+    const hook = build({ save: { state: 'failed', error: 'Could not save.' } })
+    mockHook.mockReturnValue(hook)
+    const view = renderAt()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    rerenderWith(view, { ...hook, save: { state: 'saving' } })
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Rename My page' }))
   })
 
   it('does not announce the autosave cycle, but keeps the status region', () => {
@@ -555,10 +590,72 @@ describe('fix round 1', () => {
     expect(within(screen.getByRole('banner')).getByRole('status').getAttribute('aria-live')).toBe('off')
   })
 
-  it('announces Saved and Not saved', () => {
-    mockHook.mockReturnValue(build({ save: { state: 'failed' } }))
+  it('announces only Not saved, in a separate always-present region', () => {
+    const hook = build()
+    mockHook.mockReturnValue(hook)
+    const view = renderAt()
+    const status = within(screen.getByRole('banner')).getByRole('status')
+    expect(status.getAttribute('aria-live')).toBe('off')
+    const alert = screen.getByTestId('save-alert')
+    expect(alert.getAttribute('aria-live')).toBe('assertive')
+    expect(alert.className).toContain('sr-only')
+    expect(alert.textContent).toBe('')
+    rerenderWith(view, { ...hook, save: { state: 'failed', error: 'That file is too large.' } })
+    expect(screen.getByTestId('save-alert')).toBe(alert)
+    expect(alert.textContent).toBe('Not saved. That file is too large.')
+    expect(within(screen.getByRole('banner')).getByRole('status').getAttribute('aria-live')).toBe('off')
+    rerenderWith(view, { ...hook, save: { state: 'saving' } })
+    rerenderWith(view, { ...hook, save: { state: 'saved' } })
+    expect(alert.textContent).toBe('')
+  })
+
+  it('puts focus on the hidden heading when the project first appears', () => {
+    mockHook.mockReturnValue(build())
     renderAt()
-    expect(within(screen.getByRole('banner')).getByRole('status').getAttribute('aria-live')).not.toBe('off')
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'My page' }))
+  })
+
+  it('names the browser tab after the project and restores the old title', () => {
+    document.title = 'Before'
+    mockHook.mockReturnValue(build())
+    const view = renderAt()
+    expect(document.title).toBe('My page | Learning Studio')
+    view.unmount()
+    expect(document.title).toBe('Before')
+  })
+
+  it('wraps the loading and notice views in a main landmark with a heading', () => {
+    mockHook.mockReturnValue(build({ status: 'loading', project: null }))
+    const view = renderAt()
+    expect(within(screen.getByRole('main')).getByRole('heading', { level: 1 })).toBeTruthy()
+    rerenderWith(view, build({ status: 'missing', project: null }))
+    expect(within(screen.getByRole('main')).getByRole('heading', { level: 1 })).toBeTruthy()
+    expect(within(screen.getByRole('main')).getByText('This project does not exist.')).toBeTruthy()
+  })
+
+  it('marks the active file and the pressed pane by more than colour', async () => {
+    window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} }) as unknown as typeof window.matchMedia
+    try {
+      mockHook.mockReturnValue(build())
+      renderAt()
+      const code = screen.getByRole('button', { name: 'Code' })
+      const files = screen.getByRole('button', { name: 'Files' })
+      expect(code.className).toContain('border-b-2')
+      expect(code.className).toContain('border-accent')
+      expect(code.className).toContain('font-semibold')
+      expect(files.className).toContain('border-b-2')
+      expect(files.className).toContain('border-transparent')
+      const activeRow = screen.getByRole('button', { name: 'index.html', hidden: true }).parentElement as HTMLElement
+      const otherRow = screen.getByRole('button', { name: 'style.css', hidden: true }).parentElement as HTMLElement
+      expect(activeRow.className).toContain('border-l-2')
+      expect(activeRow.className).toContain('border-accent')
+      expect(activeRow.className).toContain('font-semibold')
+      expect(otherRow.className).toContain('border-l-2')
+      expect(otherRow.className).toContain('border-transparent')
+    } finally {
+      // @ts-expect-error jsdom has no matchMedia; restore that
+      delete window.matchMedia
+    }
   })
 
   it('has a main landmark and a hidden heading with the project name', () => {
@@ -596,7 +693,7 @@ describe('fix round 1', () => {
     const hook = build({ openIds: [1], activeId: 1 })
     mockHook.mockReturnValue(hook)
     const view = renderAt()
-    await userEvent.click(screen.getByLabelText('Close index.html'))
+    await userEvent.click(screen.getByRole('button', { name: 'Close index.html' }))
     rerenderWith(view, { ...hook, openIds: [], activeId: null })
     expect(document.activeElement).toBe(document.getElementById('editor-panel'))
   })

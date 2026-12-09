@@ -22,6 +22,8 @@ export default function TopBar({ name, save, onRename, onRetry, onFlush }: Props
   const [renaming, setRenaming] = useState(false)
   const leaving = useRef(false)
   const focusRename = useRef(false)
+  const focusAfterRetry = useRef(false) // Try again was pressed; it goes away once the retry starts
+  const retryButton = useRef<HTMLButtonElement>(null)
 
   // A save that fails after the learner has left cannot be shown, so the back link waits for it.
   useEffect(() => {
@@ -29,8 +31,18 @@ export default function TopBar({ name, save, onRename, onRetry, onFlush }: Props
     if (save.state === 'saved') {
       leaving.current = false
       navigate('/projects')
-    } else if (save.state === 'failed') leaving.current = false
+    } else if (save.state === 'failed') {
+      leaving.current = false
+      retryButton.current?.focus()
+    }
   }, [save.state, navigate])
+
+  useEffect(() => {
+    if (focusAfterRetry.current && save.state !== 'failed') {
+      focusAfterRetry.current = false
+      document.querySelector<HTMLElement>('[data-rename-project]')?.focus()
+    }
+  }, [save.state])
 
   useEffect(() => {
     if (!renaming && focusRename.current) {
@@ -51,17 +63,21 @@ export default function TopBar({ name, save, onRename, onRetry, onFlush }: Props
     )
       return
     event.preventDefault()
-    // A failed save stays where the learner can see it; a pending one is waited for.
-    leaving.current = save.state === 'saving'
-    void onFlush()
+    // Pending saves are sent and waited for; a failed one is tried again first. If it fails
+    // again the learner stays, with the reason and Try again in front of them.
+    leaving.current = true
+    if (save.state === 'failed') onRetry()
+    else void onFlush()
   }
+
+  const failedText = save.state === 'failed' && save.error ? `. ${save.error}` : ''
 
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-edge bg-panel px-3 py-2">
       <Link
         to="/projects"
         onClick={onBack}
-        className="rounded text-sm text-default hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+        className="inline-flex min-h-11 items-center rounded px-1 text-sm text-default hover:underline focus-visible:outline-2 focus-visible:outline-focus md:min-h-0 md:px-0"
       >
         My projects
       </Link>
@@ -89,12 +105,24 @@ export default function TopBar({ name, save, onRename, onRetry, onFlush }: Props
         )}
       </div>
       <div className="flex items-center gap-2">
-        <span role="status" aria-live={save.state === 'saving' ? 'off' : 'polite'} className={`text-sm ${save.state === 'failed' ? 'text-danger' : 'text-muted'}`}>
+        {/* Shown, not announced: "Saved" after every autosave would be noise. A failure is announced below. */}
+        <span role="status" aria-live="off" className={`text-sm ${save.state === 'failed' ? 'text-danger' : 'text-muted'}`}>
           {SAVE_LABEL[save.state]}
-          {save.state === 'failed' && save.error ? `. ${save.error}` : ''}
+          {failedText}
         </span>
+        <p data-testid="save-alert" aria-live="assertive" aria-atomic="true" className="sr-only">
+          {save.state === 'failed' ? `${SAVE_LABEL.failed}${failedText}` : ''}
+        </p>
         {save.state === 'failed' && (
-          <button type="button" className={secondaryButton} onClick={onRetry}>
+          <button
+            type="button"
+            ref={retryButton}
+            className={secondaryButton}
+            onClick={() => {
+              focusAfterRetry.current = true
+              onRetry()
+            }}
+          >
             Try again
           </button>
         )}

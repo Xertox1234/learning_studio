@@ -53,7 +53,11 @@ describe('CodePane', () => {
 
   it('has the escape-hatch help text', () => {
     render(<CodePane files={files} activeId={1} onEdit={vi.fn()} />)
-    expect(document.getElementById('editor-help')?.textContent).toBe('Press Escape, then Tab, to leave the editor')
+    const help = document.getElementById('editor-help') as HTMLElement
+    expect(help.textContent).toBe('Press Escape, then Tab, to leave the editor')
+    // Shown to everyone: sighted keyboard users need the way out too.
+    expect(help.className).not.toContain('sr-only')
+    expect(help.className).toContain('shrink-0')
   })
 
   it('picks the language from the file name, and follows a rename', () => {

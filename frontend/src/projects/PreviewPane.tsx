@@ -202,7 +202,7 @@ export default function PreviewPane({
             >
               <span
                 aria-hidden="true"
-                className={`absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all ${auto ? 'left-[1.1rem] bg-canvas' : 'left-0.5 bg-edge-strong'}`}
+                className={`absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all motion-reduce:transition-none ${auto ? 'left-[1.1rem] bg-canvas' : 'left-0.5 bg-edge-strong'}`}
               />
             </button>
             <span aria-hidden="true">Auto-refresh</span>

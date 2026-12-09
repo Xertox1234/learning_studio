@@ -84,21 +84,22 @@ describe('FileList', () => {
   it('renames in place and returns focus to the Rename button', async () => {
     const props = setup()
     await userEvent.click(screen.getByRole('button', { name: 'Rename style.css' }))
-    const field = screen.getByLabelText('File name') as HTMLInputElement
+    const field = screen.getByRole('textbox', { name: 'Rename style.css' }) as HTMLInputElement
     expect(field.value).toBe('style.css')
+    expect(field.className).toContain('border-edge-strong')
     await userEvent.clear(field)
     await userEvent.type(field, 'main.css{Enter}')
     expect(props.onRename).toHaveBeenCalledWith(2, 'main.css')
-    await waitFor(() => expect(screen.queryByLabelText('File name')).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull())
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Rename style.css' }))
   })
 
   it('shows the server sentence when a rename is refused', async () => {
     setup({ onRename: vi.fn().mockResolvedValue('That file type is not allowed.') })
     await userEvent.click(screen.getByRole('button', { name: 'Rename style.css' }))
-    await userEvent.type(screen.getByLabelText('File name'), 'x{Enter}')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Rename style.css' }), 'x{Enter}')
     expect((await screen.findByRole('alert')).textContent).toBe('That file type is not allowed.')
-    expect(screen.getByLabelText('File name')).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Rename style.css' })).toBeTruthy()
   })
 
   it('asks before deleting, moves focus into the dialog and does not delete on Cancel', async () => {
@@ -120,6 +121,9 @@ describe('FileList', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete style.css' }))
     const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' })
     await userEvent.click(confirm)
+    expect(confirm.getAttribute('aria-disabled')).toBe('true')
+    expect((confirm as HTMLButtonElement).disabled).toBe(false)
+    expect(document.activeElement).toBe(confirm)
     await userEvent.click(confirm)
     expect(onRemove).toHaveBeenCalledTimes(1)
     expect(onRemove).toHaveBeenCalledWith(2)
@@ -174,5 +178,14 @@ describe('FileList', () => {
     expect(onAdd).toHaveBeenCalledTimes(1)
     resolve(null)
     await waitFor(() => expect(screen.queryByLabelText('File name')).toBeNull())
+  })
+
+  it('gives the file-row buttons a full-size touch target on small screens', () => {
+    setup()
+    for (const name of ['Rename style.css', 'Delete style.css']) {
+      const cls = screen.getByRole('button', { name }).className
+      expect(cls).toContain('min-h-11')
+      expect(cls).toContain('md:min-h-0')
+    }
   })
 })

@@ -68,7 +68,7 @@ export default function NameField({ label, initial = '', onSubmit, onClose }: Pr
           ref={input}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="min-w-0 rounded-lg border border-edge bg-canvas px-2 py-1 text-sm text-strong focus-visible:outline-2 focus-visible:outline-focus"
+          className="min-w-0 rounded-lg border border-edge-strong bg-canvas px-2 py-1 text-sm text-strong focus-visible:outline-2 focus-visible:outline-focus"
         />
       </label>
       <button type="submit" className={secondaryButton} disabled={busy}>

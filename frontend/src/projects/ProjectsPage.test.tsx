@@ -145,6 +145,22 @@ describe('ProjectsPage', () => {
     expect(screen.getByLabelText('Project name')).toBeTruthy()
   })
 
+  it('ties the rename refusal to the field and puts focus back in it', async () => {
+    listed([summary(1, 'Old name', ago(MIN))])
+    vi.mocked(api.renameProject).mockResolvedValue({ ok: false, status: 400, error: 'Too long.' })
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Rename Old name' }))
+    const input = screen.getByLabelText('Project name')
+    expect(input.className).toContain('border-edge-strong')
+    await userEvent.type(input, 'x')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const alert = await screen.findByRole('alert')
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(input.getAttribute('aria-describedby')).toBe(alert.id)
+    expect(document.activeElement).toBe(input)
+  })
+
   it('asks before deleting, then removes the row', async () => {
     listed([summary(1, 'Doomed', ago(MIN)), summary(2, 'Safe', ago(2 * MIN))])
     vi.mocked(api.deleteProject).mockResolvedValue({ ok: true, data: undefined })
@@ -156,6 +172,8 @@ describe('ProjectsPage', () => {
     const dialog = screen.getByRole('dialog')
     expect(dialog.getAttribute('aria-modal')).toBe('true')
     expect(within(dialog).getByText('Delete this project and its files?')).toBeTruthy()
+    const described = document.getElementById(dialog.getAttribute('aria-describedby') as string)
+    expect(described?.textContent).toBe('Doomed')
     expect(api.deleteProject).not.toHaveBeenCalled()
     expect(dialog.contains(document.activeElement)).toBe(true)
 
@@ -260,7 +278,10 @@ describe('ProjectsPage', () => {
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'My projects' }))
+    const heading = screen.getByRole('heading', { name: 'My projects' })
+    expect(document.activeElement).toBe(heading)
+    expect(heading.className).not.toContain('focus:outline-none')
+    expect(heading.className).toContain('focus-visible:outline-focus')
   })
 
   it('ignores Escape while a delete is in flight', async () => {
@@ -270,7 +291,13 @@ describe('ProjectsPage', () => {
     renderPage()
 
     await userEvent.click(await screen.findByRole('button', { name: 'Delete Slow' }))
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    const confirm = within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' })
+    await userEvent.click(confirm)
+    expect(confirm.getAttribute('aria-disabled')).toBe('true')
+    expect((confirm as HTMLButtonElement).disabled).toBe(false)
+    expect(document.activeElement).toBe(confirm)
+    await userEvent.click(confirm)
+    expect(api.deleteProject).toHaveBeenCalledTimes(1)
     await userEvent.keyboard('{Escape}')
     expect(screen.getByRole('dialog')).toBeTruthy()
 
@@ -293,9 +320,20 @@ describe('ProjectsPage', () => {
 
     expect((await screen.findByRole('alert')).textContent).toContain('Could not reach the server.')
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'My projects' }))
 
     expect(await screen.findByRole('link', { name: 'Back again' })).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('names the browser tab and restores the old title', async () => {
+    document.title = 'Before'
+    listed([])
+    const view = renderPage()
+    await screen.findByText('You have no projects yet.')
+    expect(document.title).toBe('My projects | Learning Studio')
+    view.unmount()
+    expect(document.title).toBe('Before')
   })
 
   it('has exactly one bg-go element', async () => {

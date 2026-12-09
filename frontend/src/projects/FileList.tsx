@@ -4,11 +4,11 @@ import NameField from './NameField'
 import type { ProjectFile } from './types'
 
 const smallButton =
-  'rounded px-1.5 py-1 text-xs text-muted hover:bg-wash hover:text-strong focus-visible:outline-2 focus-visible:outline-focus'
+  'min-h-11 rounded px-3 py-1 text-xs text-muted hover:bg-wash hover:text-strong focus-visible:outline-2 focus-visible:outline-focus md:min-h-0 md:px-1.5'
 const secondaryButton =
   'rounded-lg bg-wash px-3 py-2 text-sm font-medium text-strong transition-colors hover:bg-wash-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50'
 const dangerButton =
-  'rounded-lg border border-danger bg-panel px-3 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50'
+  'rounded-lg border border-danger bg-panel px-3 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-disabled:opacity-50'
 
 function DeleteFileDialog({
   name,
@@ -47,7 +47,15 @@ function DeleteFileDialog({
           <button type="button" data-autofocus className={secondaryButton} onClick={onCancel}>
             Cancel
           </button>
-          <button type="button" className={dangerButton} onClick={onConfirm} disabled={busy}>
+          {/* aria-disabled, not disabled: a disabled button drops focus out of the dialog. */}
+          <button
+            type="button"
+            className={dangerButton}
+            aria-disabled={busy || undefined}
+            onClick={() => {
+              if (!busy) onConfirm()
+            }}
+          >
             Delete
           </button>
         </div>
@@ -159,13 +167,17 @@ export default function FileList({ files, activeId, expanded, onToggle, onOpen, 
             <li key={file.id}>
               {renamingId === file.id ? (
                 <NameField
-                  label="File name"
+                  label={`Rename ${file.name}`}
                   initial={file.name}
                   onSubmit={(name) => onRename(file.id, name)}
                   onClose={closeRename}
                 />
               ) : (
-                <div className={`flex items-center gap-1 rounded ${file.id === activeId ? 'bg-wash' : ''}`}>
+                <div
+                  className={`flex items-center gap-1 rounded border-l-2 ${
+                    file.id === activeId ? 'border-accent bg-wash font-semibold' : 'border-transparent'
+                  }`}
+                >
                   <button
                     type="button"
                     aria-current={file.id === activeId ? 'true' : undefined}

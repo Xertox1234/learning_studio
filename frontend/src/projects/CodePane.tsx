@@ -75,15 +75,15 @@ export default function CodePane({ files, activeId, onEdit }: Props) {
   const { theme } = useTheme()
   const isDark = theme !== 'frost'
   return (
-    <div className="h-full bg-code">
-      <p id={EDITOR_HELP_ID} className="sr-only">
-        Press Escape, then Tab, to leave the editor
-      </p>
+    <div className="flex h-full flex-col bg-code">
       {files.map((file) => (
-        <div key={file.id} hidden={file.id !== activeId} className="h-full">
+        <div key={file.id} hidden={file.id !== activeId} className="min-h-0 flex-1">
           <FileEditor file={file} isDark={isDark} onEdit={onEdit} />
         </div>
       ))}
+      <p id={EDITOR_HELP_ID} className="shrink-0 border-t border-edge bg-panel px-3 py-1 text-xs text-muted">
+        Press Escape, then Tab, to leave the editor
+      </p>
     </div>
   )
 }

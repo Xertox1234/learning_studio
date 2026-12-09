@@ -15,14 +15,17 @@ const PANES: { id: Pane; label: string }[] = [
   { id: 'preview', label: 'Preview' },
 ]
 
+const SITE = 'Learning Studio'
+
 function Notice({ children }: { children: string }) {
   return (
-    <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-canvas p-6 text-default">
+    <main className="flex h-dvh flex-col items-center justify-center gap-3 bg-canvas p-6 text-default">
+      <h1 className="sr-only">Project</h1>
       <p>{children}</p>
       <Link to="/projects" className="text-strong underline focus-visible:outline-2 focus-visible:outline-focus">
         My projects
       </Link>
-    </div>
+    </main>
   )
 }
 
@@ -36,6 +39,29 @@ function Workspace({ id }: { id: number }) {
   const hasIndex = p.project?.files.some((f) => f.name.toLowerCase() === 'index.html') ?? false
   // Once index.html exists an old refusal is over; it must not come back if the file is deleted later.
   if (hasIndex && indexError !== null) setIndexError(null)
+  // A route change lands on the page's heading, once, when the project first appears.
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const arrived = useRef(false)
+  useEffect(() => {
+    if (p.status !== 'ready') {
+      arrived.current = false
+      return
+    }
+    if (arrived.current) return
+    arrived.current = true
+    headingRef.current?.focus()
+  }, [p.status])
+
+  const projectName = p.project?.name
+  useEffect(() => {
+    if (!projectName) return
+    const previous = document.title
+    document.title = `${projectName} | ${SITE}`
+    return () => {
+      document.title = previous
+    }
+  }, [projectName])
+
   // Choosing a file on a phone hides the Files pane, with focus inside it: move focus to the editor panel.
   const focusPanelRef = useRef(false)
   useEffect(() => {
@@ -47,9 +73,12 @@ function Workspace({ id }: { id: number }) {
 
   if (p.status === 'loading') {
     return (
-      <p role="status" className="flex h-dvh items-center justify-center bg-canvas text-muted">
-        Loading your project…
-      </p>
+      <main className="flex h-dvh items-center justify-center bg-canvas">
+        <h1 className="sr-only">Project</h1>
+        <p role="status" className="text-muted">
+          Loading your project…
+        </p>
+      </main>
     )
   }
   if (p.status === 'missing') return <Notice>This project does not exist.</Notice>
@@ -61,7 +90,9 @@ function Workspace({ id }: { id: number }) {
 
   return (
     <main className="flex h-dvh flex-col overflow-hidden bg-canvas">
-      <h1 className="sr-only">{p.project.name}</h1>
+      <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+        {p.project.name}
+      </h1>
       <TopBar
         name={p.project.name}
         save={p.save}
@@ -77,8 +108,8 @@ function Workspace({ id }: { id: number }) {
               type="button"
               aria-pressed={pane === paneId}
               onClick={() => setPane(paneId)}
-              className={`min-h-11 flex-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus ${
-                pane === paneId ? 'bg-wash text-strong' : 'text-muted'
+              className={`min-h-11 flex-1 border-b-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus ${
+                pane === paneId ? 'border-accent bg-wash font-semibold text-strong' : 'border-transparent font-medium text-muted'
               }`}
             >
               {label}
