@@ -1382,6 +1382,45 @@ _STEP_R: dict[str, Turn] = {
     "scarf1": (0, -12, 0),
 }
 
+# Tutor gestures. Thinking: one hand up to the chin, head tipped, looking up and away.
+_THINK: dict[str, Turn] = {
+    "head": (-8, -9, 14),
+    "torso": (0, 0, 5),
+    "shoulder.R": (-45, 12, 0),
+    "elbow.R": (-105, 0, 0),
+    "scarf0": (0, -4, 0),
+}
+# Pointing out to his right with one finger, looking where he points.
+_POINT: dict[str, Turn] = {
+    "root": (0, 0, -8),
+    "head": (0, -6, -22),
+    "torso": (0, 4, 0),
+    "shoulder.R": (0, 92, 0),
+    "finger0.R": (0, -75, 0),
+    "finger1.R": (0, -75, 0),
+    "finger2.R": (0, -75, 0),
+    "thumb.R": (0, -40, 0),
+}
+# "I don't know": upper arms in, forearms out to the sides, hands open, head tipped.
+_SHRUG: dict[str, Turn] = {
+    "head": (-4, 11, 0),
+    "shoulder.L": (0, -20, 0),
+    "shoulder.R": (0, 20, 0),
+    "elbow.L": (-20, -60, 0),
+    "elbow.R": (-20, 60, 0),
+    "hand.L": (0, -40, 80),
+    "hand.R": (0, 40, -80),
+}
+# "Oops": head and body droop, arms slack but still clear of the body.
+_OOPS: dict[str, Turn] = {
+    "head": (17, 0, 0),
+    "torso": (9, 0, 0),
+    "shoulder.L": (-8, -26, 0),
+    "shoulder.R": (-8, 26, 0),
+    "scarf0": (-9, 0, 0),
+    "scarf1": (-9, 0, 0),
+}
+
 
 def _spin(degrees: float, **more: Turn) -> dict[str, Turn]:
     """A pose part-way through the spin: turned on the spot, arms out, legs tucked, tails flying."""
@@ -1485,6 +1524,63 @@ CLIPS: dict[str, Clip] = {
         (51, _STEP_R, 0.015),
         (57, {**_STEP_R, "torso": (0, 5, 0)}, 0.0),
         (67, {}, 0.0),
+    ],
+    # Working something out: hand to the chin, a look the other way, back again.
+    "think": [
+        (1, {}, 0.0),
+        (12, _THINK, 0.0),
+        (34, {**_THINK, "head": (-10, -11, 17)}, 0.0),
+        (46, {**_THINK, "head": (-5, 8, -12), "torso": (0, 0, -4)}, 0.0),
+        (62, {**_THINK, "head": (-5, 9, -13), "torso": (0, 0, -4)}, 0.0),
+        (73, {}, 0.0),
+    ],
+    # "Yes": two nods.
+    "nod": [
+        (1, {}, 0.0),
+        (6, {"head": (-5, 0, 0)}, 0.0),
+        (12, {"head": (15, 0, 0), "torso": (3, 0, 0), "scarf0": (-5, 0, 0)}, 0.0),
+        (18, {"head": (-3, 0, 0)}, 0.0),
+        (24, {"head": (13, 0, 0), "torso": (3, 0, 0), "scarf0": (-5, 0, 0)}, 0.0),
+        (31, {"head": (-2, 0, 0)}, 0.0),
+        (37, {}, 0.0),
+    ],
+    # "Not quite": a gentle shake of the head, tipped a little down.
+    "no": [
+        (1, {}, 0.0),
+        (7, {"head": (5, 0, 20)}, 0.0),
+        (14, {"head": (5, 0, -20), "scarf0": (0, 0, 5)}, 0.0),
+        (21, {"head": (5, 0, 18), "scarf0": (0, 0, -5)}, 0.0),
+        (28, {"head": (5, 0, -16), "scarf0": (0, 0, 4)}, 0.0),
+        (35, {"head": (3, 0, 8)}, 0.0),
+        (43, {}, 0.0),
+    ],
+    # "Look at this": points to his right, two small jabs, looks back at the learner.
+    "point": [
+        (1, {}, 0.0),
+        (11, _POINT, 0.0),
+        (17, {**_POINT, "shoulder.R": (0, 84, 0)}, 0.0),
+        (22, _POINT, 0.0),
+        (27, {**_POINT, "shoulder.R": (0, 84, 0)}, 0.0),
+        (32, _POINT, 0.0),
+        (44, {**_POINT, "head": (4, 5, 0)}, 0.0),
+        (56, {**_POINT, "head": (4, 5, 0)}, 0.0),
+        (67, {}, 0.0),
+    ],
+    # "I don't know": shoulders and forearms up, held, then down.
+    "shrug": [
+        (1, {}, 0.0),
+        (9, _SHRUG, 0.01),
+        (27, {**_SHRUG, "head": (-4, 13, 0)}, 0.01),
+        (39, {}, 0.0),
+    ],
+    # A wrong answer: he droops, then looks back up, ready to try again.
+    "oops": [
+        (1, {}, 0.0),
+        (5, {"head": (-6, 0, 0)}, 0.008),
+        (14, _OOPS, 0.0),
+        (34, {**_OOPS, "head": (19, 0, 5)}, 0.0),
+        (46, {"head": (-7, 6, 0), "torso": (-2, 0, 0)}, 0.0),
+        (58, {}, 0.0),
     ],
 }
 
