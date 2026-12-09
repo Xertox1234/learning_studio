@@ -38,6 +38,7 @@ class UserAdmin(BaseUserAdmin):
         "date_joined",
     ]
     search_fields = ["username", "email", "first_name", "last_name"]
+    readonly_fields = ["ai_access_emailed_at"]
 
     fieldsets = tuple(BaseUserAdmin.fieldsets or ()) + (
         (
@@ -49,7 +50,7 @@ class UserAdmin(BaseUserAdmin):
             {"fields": ("preferred_programming_languages", "experience_level", "learning_goals")},
         ),
         ("Community Settings", {"fields": ("is_mentor", "accepts_mentees", "email_notifications")}),
-        ("Subscription", {"fields": ("subscribed_until",)}),
+        ("Subscription", {"fields": ("subscribed_until", "ai_access_emailed_at")}),
     )
 
     add_fieldsets = BaseUserAdmin.add_fieldsets + (
