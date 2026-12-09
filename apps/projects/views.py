@@ -1,5 +1,5 @@
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import render
+from django.template.loader import render_to_string
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_safe
 
@@ -29,10 +29,13 @@ def preview_frame(request: HttpRequest) -> HttpResponse:
 
     Takes no input and puts none in the page: the project arrives later
     through postMessage. The header is written here, and the response is
-    marked so django-csp's middleware leaves it alone. A dict given to
-    django-csp's decorator would not reproduce this string exactly.
+    marked so django-csp's middleware adds neither the site policy nor its
+    report-only twin. A dict given to django-csp's decorator would not
+    reproduce this string exactly. The body is rendered without the request,
+    so no context processor runs for it.
     """
-    response = render(request, "projects/preview_frame.html")
+    response = HttpResponse(render_to_string("projects/preview_frame.html"))
     response["Content-Security-Policy"] = PREVIEW_CSP
     response._csp_exempt = True  # type: ignore[attr-defined]
+    response._csp_exempt_ro = True  # type: ignore[attr-defined]
     return response

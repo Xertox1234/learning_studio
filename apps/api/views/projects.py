@@ -29,6 +29,8 @@ BAD_FILE_NAME = (
 DUPLICATE_FILE_NAME = "That file name is already used in this project."
 BAD_PROJECT_NAME = f"Give the project a name of up to {MAX_NAME_CHARS} characters."
 BAD_CONTENT = "The file's content must be text."
+# PostgreSQL cannot store the NUL character in text.
+NUL_TEXT = "This text has a character that cannot be saved. Remove it and try again."
 
 
 def _too_many_projects() -> str:
@@ -139,6 +141,8 @@ class ProjectListView(APIView):
         name = _clean_project_name(data.get("name", DEFAULT_PROJECT_NAME))
         if name is None:
             return _refuse(BAD_PROJECT_NAME)
+        if "\x00" in name:
+            return _refuse(NUL_TEXT)
         user = cast(User, request.user)  # IsAuthenticated: never anonymous
         with transaction.atomic():
             User.objects.select_for_update().filter(pk=user.pk).first()
@@ -171,6 +175,8 @@ class ProjectDetailView(APIView):
         name = _clean_project_name(_body(request).get("name"))
         if name is None:
             return _refuse(BAD_PROJECT_NAME)
+        if "\x00" in name:
+            return _refuse(NUL_TEXT)
         project.name = name
         project.save()  # auto_now moves it to the top of the list
         return Response(ProjectDetailSerializer(project).data)
@@ -197,6 +203,8 @@ class ProjectFileListView(APIView):
             return _refuse(BAD_CONTENT)
         if len(content) > settings.PROJECTS_MAX_FILE_CHARS:
             return _refuse(_too_long())
+        if "\x00" in content:
+            return _refuse(NUL_TEXT)
         with transaction.atomic():
             project = _locked_project(request, project_id)
             if project.files.count() >= settings.PROJECTS_MAX_FILES:
@@ -237,6 +245,8 @@ class ProjectFileDetailView(APIView):
                     return _refuse(BAD_CONTENT)
                 if len(content) > settings.PROJECTS_MAX_FILE_CHARS:
                     return _refuse(_too_long())
+                if "\x00" in content:
+                    return _refuse(NUL_TEXT)
                 file.content = content
             try:
                 with transaction.atomic():

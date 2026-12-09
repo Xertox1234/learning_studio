@@ -25,6 +25,7 @@ TAKEN = "That file name is already used in this project."
 TOO_MANY_PROJECTS = "You can have up to 20 projects."
 TOO_MANY_FILES = "A project can have up to 20 files."
 TOO_LONG = "A file can hold up to 100,000 characters."
+NUL_TEXT = "This text has a character that cannot be saved. Remove it and try again."
 
 
 def project_url(project_id: int) -> str:
@@ -316,6 +317,25 @@ class LimitTests(ProjectsTestCase):
             file_url(project.pk, file.pk), {"name": "Index.html"}, format="json"
         )
         self.assertEqual((response.status_code, response.json()["name"]), (200, "Index.html"))
+
+    def test_a_nul_character_is_refused_not_a_500(self) -> None:
+        """PostgreSQL cannot store NUL in text, so the API refuses it with a sentence."""
+        project = make_project(self.owner)
+        file = project.files.get()
+        responses = [
+            self.client.post(LIST_URL, {"name": "a\x00b"}, format="json"),
+            self.client.patch(project_url(project.pk), {"name": "a\x00b"}, format="json"),
+            self.client.post(
+                files_url(project.pk), {"name": "n.txt", "content": "a\x00b"}, format="json"
+            ),
+            self.client.patch(file_url(project.pk, file.pk), {"content": "a\x00b"}, format="json"),
+        ]
+        for response in responses:
+            with self.subTest(url=response.request["PATH_INFO"]):
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json(), {"error": NUL_TEXT})
+        file.refresh_from_db()
+        self.assertNotIn("\x00", file.content)
 
 
 class ConcurrencyTests(TransactionTestCase):

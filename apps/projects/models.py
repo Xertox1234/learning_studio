@@ -1,4 +1,5 @@
 import re
+from typing import Any
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -28,7 +29,7 @@ class Project(models.Model):
         related_name="projects",
     )
     name = models.CharField(max_length=80)
-    kind = models.CharField(max_length=20, default="web")
+    kind = models.CharField(max_length=20, choices=[("web", "Web")], default="web")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -54,6 +55,6 @@ class ProjectFile(models.Model):
     def __str__(self) -> str:
         return self.name
 
-    def save(self, *args, **kwargs) -> None:
+    def save(self, *args: Any, **kwargs: Any) -> None:
         super().save(*args, **kwargs)
         Project.objects.filter(pk=self.project_id).update(updated_at=timezone.now())
