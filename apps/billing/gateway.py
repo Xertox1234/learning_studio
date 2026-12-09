@@ -84,3 +84,8 @@ def create_portal_session(customer_id: str, return_url: str) -> str:
         params={"customer": customer_id, "return_url": return_url}
     )
     return str(session.url)
+
+
+def cancel_subscription_now(subscription_id: str) -> None:
+    """End the subscription at once, with no refund. Stripe keeps its records."""
+    client().v1.subscriptions.cancel(subscription_id)

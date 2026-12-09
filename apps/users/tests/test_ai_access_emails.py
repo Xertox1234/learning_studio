@@ -176,7 +176,8 @@ class SendAIAccessEmailsTests(TestCase):
             "Your free AI help on Learning Studio ends tomorrow. After that, the tutor on "
             "paid courses answers with the card's hints instead of AI.\n\n"
             "The free beginner courses always use the hint tutor. AI help comes back with a "
-            "subscription.\n",
+            "subscription.\n"
+            "\nSubscribe: http://localhost:3000/subscribe\n",
         )
         self.assertEqual(
             bodies[HAS_ENDED],
@@ -184,7 +185,8 @@ class SendAIAccessEmailsTests(TestCase):
             "Your free AI help on Learning Studio has ended. On paid courses, the tutor now "
             "answers with the card's hints instead of AI.\n\n"
             "The free beginner courses always use the hint tutor. AI help comes back with a "
-            "subscription.\n",
+            "subscription.\n"
+            "\nSubscribe: http://localhost:3000/subscribe\n",
         )
 
     def test_bodies_make_no_price_promise(self) -> None:

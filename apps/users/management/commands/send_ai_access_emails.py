@@ -25,6 +25,7 @@ ENDS_TOMORROW_BODY = (
     "paid courses answers with the card's hints instead of AI.\n\n"
     "The free beginner courses always use the hint tutor. AI help comes back with a "
     "subscription.\n"
+    "\nSubscribe: {site}/subscribe\n"
 )
 
 HAS_ENDED_BODY = (
@@ -33,6 +34,7 @@ HAS_ENDED_BODY = (
     "answers with the card's hints instead of AI.\n\n"
     "The free beginner courses always use the hint tutor. AI help comes back with a "
     "subscription.\n"
+    "\nSubscribe: {site}/subscribe\n"
 )
 
 
@@ -80,7 +82,9 @@ class Command(BaseCommand):
         for user, has_ended in pending:
             name = user.first_name.strip() or user.username
             subject = HAS_ENDED_SUBJECT if has_ended else ENDS_TOMORROW_SUBJECT
-            body = (HAS_ENDED_BODY if has_ended else ENDS_TOMORROW_BODY).format(name=name)
+            body = (HAS_ENDED_BODY if has_ended else ENDS_TOMORROW_BODY).format(
+                name=name, site=settings.FRONTEND_BASE_URL
+            )
             # Claim first, so two overlapping runs cannot email the same learner twice.
             claimed = User.objects.filter(pk=user.pk, ai_access_emailed_at__isnull=True).update(
                 ai_access_emailed_at=timezone.now()
