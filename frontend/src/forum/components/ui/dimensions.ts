@@ -25,9 +25,10 @@ export const AVATAR_BOX: Record<AvatarSize, string> = {
   lg: 'h-20 w-20',
 };
 export const AVATAR_RADIUS: Record<AvatarSize, string> = {
-  sm: 'rounded-[11px]',
-  md: 'rounded-[12px]',
-  lg: 'rounded-md', // --radius-md is 16px; the token, not an arbitrary twin of it
+  // DESIGN.md: the avatar is a pill at every size.
+  sm: 'rounded-full',
+  md: 'rounded-full',
+  lg: 'rounded-full',
 };
 
 /** PostCard's shell padding; PostCardSkeleton copies it. */

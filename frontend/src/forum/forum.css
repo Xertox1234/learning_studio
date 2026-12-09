@@ -78,13 +78,15 @@
   --gt-tile-orchid: color-mix(in oklab, var(--t-syntax-number) 22%, var(--t-panel-raised));
 }
 
-/* ───────── the forum subtree: larger corners, as the components expect ───────── */
+/* ───────── the forum subtree: the app's corner sizes under the forum's names ───────── */
 .forum-root {
+  /* DESIGN.md shapes: 16px for cards, 20px for floating panels, 10px for
+   * inputs, 6px for inline code. */
   --radius-xs: 6px;
   --radius-sm: 10px;
   --radius-md: 16px;
-  --radius-lg: 22px;
-  --radius-xl: 28px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
   color: var(--gt-ink);
 }
 
@@ -198,11 +200,14 @@
 
 /* ═══════════ Canopy chrome & materials (PR 1) ═══════════ */
 @layer components {
+  /* The Lit-From-Within Rule (DESIGN.md): a surface in the page flow gets a
+   * flat panel, a top rim and a hairline ring; no sweep, no float shadow. */
   .canopy-card {
     position: relative;
     overflow: hidden;
-    background: var(--gt-grad-sweep), var(--gt-grad-card);
+    background: var(--gt-grad-card);
     border: 1px solid var(--gt-line);
+    box-shadow: inset 0 1px 0 var(--t-rim);
   }
   .canopy-interactive {
     transition: border-color 0.15s ease;
@@ -210,9 +215,20 @@
   .canopy-interactive:hover {
     border-color: var(--gt-line-2);
   }
+  /* Primary action: the app's filled pill with a light rim and its own glow
+   * (the lesson player's Check button, step-player.css). */
   .canopy-cta {
     background: var(--gt-grad-cta);
     color: var(--t-on-go);
+    box-shadow:
+      inset 0 0 0 1.5px var(--t-go-rim),
+      0 6px 18px -8px var(--t-go);
+  }
+  .canopy-cta:hover:not(:disabled, [aria-disabled='true']) {
+    background: var(--t-go-hover);
+  }
+  .canopy-cta:active:not(:disabled, [aria-disabled='true']) {
+    background: var(--t-go-press);
   }
   .canopy-ground {
     position: fixed;
@@ -262,11 +278,11 @@
 /* ═══════════ Canopy forum (PR 2) ═══════════ */
 @layer components {
   /* Mono data voice — eyebrows, stat lines, tiny badges. */
+  /* Sentence case, no tracking: DESIGN.md rules out uppercase eyebrows. */
   .gt-label {
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.75rem;
+    line-height: 1.4;
     color: var(--gt-ink-3);
   }
 }
@@ -651,4 +667,84 @@
 }
 .forum-root [role='progressbar'] > span {
   background: var(--t-accent) !important;
+}
+
+/* ═══════════ Lit Instruments restyle (DESIGN.md), forum phase 2 ═══════════
+ * Restyle only (owner, 2026-12-08): the carried-over pages keep their markup,
+ * so these rules reach their controls by element and by the classes they
+ * already carry. Unlayered, so they win over the utilities those pages use.
+ */
+
+/* No uppercase or tracked labels anywhere in the forum. */
+.forum-root :is(.uppercase, .tracking-wide) {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* Fields: 44px, code surface, 10px radius, rim and ring. */
+.forum-root
+  :is(input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']), select, textarea) {
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  border-color: var(--t-chip-edge);
+  background-color: var(--t-code);
+  box-shadow: inset 0 1px 0 var(--t-rim);
+  color: var(--t-text-strong);
+}
+/* Focus: an accent edge and a 4px wash halo. */
+.forum-root
+  :is(input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']), select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--t-accent);
+  box-shadow:
+    0 0 0 1px var(--t-accent),
+    0 0 0 5px var(--t-wash-strong);
+}
+/* Error: a danger edge, never a danger fill. */
+.forum-root :is(input, select, textarea)[aria-invalid='true'] {
+  border-color: var(--t-warn);
+  box-shadow: 0 0 0 1px var(--t-warn);
+}
+/* iOS zooms the page on focus when a field's text is under 16px. */
+@media (max-width: 600px) {
+  .forum-root :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+    font-size: 16px;
+  }
+}
+
+/* The editor is one field: code surface, one edge, a quiet toolbar strip. */
+.forum-root :has(> .forum-editor-toolbar) {
+  border-color: var(--t-chip-edge);
+  background-color: var(--t-code);
+  box-shadow: inset 0 1px 0 var(--t-rim);
+}
+.forum-root :has(> .forum-editor-toolbar):focus-within {
+  border-color: var(--t-accent);
+  box-shadow:
+    0 0 0 1px var(--t-accent),
+    0 0 0 5px var(--t-wash-strong);
+}
+.forum-root .forum-editor-toolbar {
+  background-color: var(--t-panel);
+  border-bottom-color: var(--t-edge);
+}
+.forum-root .forum-editor-content {
+  background: transparent;
+}
+
+/* Code in posts and in the editor: the code surface, like every code panel. */
+.forum-root :is(.rich-text, .ProseMirror) pre {
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--t-code);
+  box-shadow:
+    inset 0 1px 0 var(--t-rim),
+    inset 0 0 0 1px var(--t-edge);
+  color: var(--t-code-plain);
+}
+.forum-root :is(.rich-text, .ProseMirror) :not(pre) > code {
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--t-wash);
+  color: var(--t-text-strong);
 }

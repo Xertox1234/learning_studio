@@ -308,7 +308,7 @@ export default function CategoryListPage() {
         <HeroCard
           eyebrow="Learning Studio · Community"
           title="Ask the community"
-          description="Get unstuck on an exercise, show what you have built, and trade tips with other people learning Python."
+          description="Get unstuck on an exercise, show what you have built, and trade tips with other people learning to code."
           actions={
             <>
               <ButtonLink to="/forum/new-thread" variant="primary">
