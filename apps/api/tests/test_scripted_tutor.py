@@ -224,8 +224,8 @@ class ScriptedHintsTests(TestCase):
                 {"type": "text", "value": "<p>Read</p>", "id": "t1"},
             ]
         )
-        self.assertEqual(scripted_reply(page, "x1", 0, False), "One")
-        self.assertEqual(scripted_reply(page, "x1", 1, True), "Two")
+        self.assertEqual(scripted_reply(page, "x1", 0, False)[0], "One")
+        self.assertEqual(scripted_reply(page, "x1", 1, True)[0], "Two")
         self.assertEqual(scripted_reply(page, "x1", 2, False)[0], SCRIPTED_PAID_END)
         self.assertEqual(scripted_reply(page, "x1", 2, True)[0], SCRIPTED_FREE_END)
         self.assertEqual(scripted_reply(page, "t1", 0, False)[0], SCRIPTED_PAID_END)
