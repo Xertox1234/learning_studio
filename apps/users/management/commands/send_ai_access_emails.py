@@ -21,7 +21,7 @@ HAS_ENDED_SUBJECT = "Your free AI help has ended"
 
 ENDS_TOMORROW_BODY = (
     "Hi {name},\n\n"
-    "Your free AI help on Python Learning Studio ends tomorrow. After that, the tutor on "
+    "Your free AI help on Learning Studio ends tomorrow. After that, the tutor on "
     "paid courses answers with the card's hints instead of AI.\n\n"
     "The free beginner courses always use the hint tutor. AI help comes back with a "
     "subscription.\n"
@@ -29,7 +29,7 @@ ENDS_TOMORROW_BODY = (
 
 HAS_ENDED_BODY = (
     "Hi {name},\n\n"
-    "Your free AI help on Python Learning Studio has ended. On paid courses, the tutor now "
+    "Your free AI help on Learning Studio has ended. On paid courses, the tutor now "
     "answers with the card's hints instead of AI.\n\n"
     "The free beginner courses always use the hint tutor. AI help comes back with a "
     "subscription.\n"
@@ -53,6 +53,7 @@ class Command(BaseCommand):
             User.objects.filter(
                 is_active=True,
                 is_staff=False,
+                email_notifications=True,
                 ai_access_emailed_at__isnull=True,
                 subscribed_until__isnull=True,
                 date_joined__lte=now - trial + timedelta(days=1),
@@ -80,6 +81,12 @@ class Command(BaseCommand):
             name = user.first_name.strip() or user.username
             subject = HAS_ENDED_SUBJECT if has_ended else ENDS_TOMORROW_SUBJECT
             body = (HAS_ENDED_BODY if has_ended else ENDS_TOMORROW_BODY).format(name=name)
+            # Claim first, so two overlapping runs cannot email the same learner twice.
+            claimed = User.objects.filter(pk=user.pk, ai_access_emailed_at__isnull=True).update(
+                ai_access_emailed_at=timezone.now()
+            )
+            if claimed != 1:
+                continue
             try:
                 send_mail(
                     subject,
@@ -90,10 +97,9 @@ class Command(BaseCommand):
                 )
             except Exception:
                 logger.exception("Could not send the AI access email to user %s", user.pk)
+                # Release the claim so the next run retries.
+                User.objects.filter(pk=user.pk).update(ai_access_emailed_at=None)
                 continue
-            # A failed save means the learner is emailed again next run (at-least-once, on purpose).
-            user.ai_access_emailed_at = timezone.now()
-            user.save(update_fields=["ai_access_emailed_at"])
             if has_ended:
                 ended_sent += 1
             else:

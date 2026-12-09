@@ -72,10 +72,41 @@ class SendAIAccessEmailsTests(TestCase):
         self._user(10, is_staff=True)
         self._user(10, is_active=False)
         self._user(10, email="")
+        self._user(10, email_notifications=False)
         already = self._user(10)
         already.ai_access_emailed_at = timezone.now()
         already.save(update_fields=["ai_access_emailed_at"])
         self._run()
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_claim_happens_before_the_send(self) -> None:
+        user = self._user(10)
+        seen: list[Any] = []
+
+        def peek(*args: Any, **kw: Any) -> int:
+            seen.append(User.objects.get(pk=user.pk).ai_access_emailed_at)
+            return 1
+
+        with mock.patch(
+            "apps.users.management.commands.send_ai_access_emails.send_mail", side_effect=peek
+        ):
+            self._run()
+        self.assertEqual(len(seen), 1)
+        self.assertIsNotNone(seen[0])
+
+    def test_already_claimed_by_another_run_is_not_sent(self) -> None:
+        user = self._user(10)
+        real_filter = User.objects.filter
+
+        def claimed_elsewhere(*args: Any, **kw: Any) -> Any:
+            qs = real_filter(*args, **kw)
+            if kw.get("pk") == user.pk:
+                real_filter(pk=user.pk).update(ai_access_emailed_at=timezone.now())
+            return qs
+
+        with mock.patch.object(User.objects, "filter", side_effect=claimed_elsewhere):
+            # The candidate query has no pk kwarg; only the claim does.
+            self._run()
         self.assertEqual(len(mail.outbox), 0)
 
     def test_second_run_sends_nothing(self) -> None:
@@ -106,8 +137,23 @@ class SendAIAccessEmailsTests(TestCase):
         self.assertEqual(out.strip(), 'Sent 0 "ends tomorrow" and 1 "has ended" emails.')
         bad.refresh_from_db()
         good.refresh_from_db()
-        self.assertIsNone(bad.ai_access_emailed_at)
+        self.assertIsNone(bad.ai_access_emailed_at)  # claim cleared, so the next run retries
         self.assertIsNotNone(good.ai_access_emailed_at)
+
+    def test_failed_send_is_retried_on_the_next_run(self) -> None:
+        user = self._user(10)
+        with mock.patch(
+            "apps.users.management.commands.send_ai_access_emails.send_mail",
+            side_effect=OSError("smtp down"),
+        ):
+            with self.assertLogs("apps.users.management.commands.send_ai_access_emails", "ERROR"):
+                self._run()
+        user.refresh_from_db()
+        self.assertIsNone(user.ai_access_emailed_at)
+        self._run()
+        self.assertEqual(len(mail.outbox), 1)
+        user.refresh_from_db()
+        self.assertIsNotNone(user.ai_access_emailed_at)
 
     def test_dry_run(self) -> None:
         a = self._user(2.5)
@@ -127,7 +173,7 @@ class SendAIAccessEmailsTests(TestCase):
         self.assertEqual(
             bodies[ENDS_TOMORROW],
             "Hi Ada,\n\n"
-            "Your free AI help on Python Learning Studio ends tomorrow. After that, the tutor on "
+            "Your free AI help on Learning Studio ends tomorrow. After that, the tutor on "
             "paid courses answers with the card's hints instead of AI.\n\n"
             "The free beginner courses always use the hint tutor. AI help comes back with a "
             "subscription.\n",
@@ -135,7 +181,7 @@ class SendAIAccessEmailsTests(TestCase):
         self.assertEqual(
             bodies[HAS_ENDED],
             "Hi Bo,\n\n"
-            "Your free AI help on Python Learning Studio has ended. On paid courses, the tutor now "
+            "Your free AI help on Learning Studio has ended. On paid courses, the tutor now "
             "answers with the card's hints instead of AI.\n\n"
             "The free beginner courses always use the hint tutor. AI help comes back with a "
             "subscription.\n",

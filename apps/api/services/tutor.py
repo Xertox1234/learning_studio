@@ -237,7 +237,7 @@ def _step_context(page: StepBasedExercisePage, card_key: str) -> str:
             ("template", _plain(step.get("template", ""))),
             ("solutions", _json_text(step.get("solutions", ""))),
             ("alternative_solutions", _json_text(step.get("alternative_solutions", ""))),
-            ("hint", _plain(step.get("hint", ""))),
+            ("hint", _plain(step.get("hint") or "")),
             ("hints", _hints_text(step.get("progressive_hints", ""))),
         ]
     )

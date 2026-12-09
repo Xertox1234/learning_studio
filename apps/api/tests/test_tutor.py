@@ -491,6 +491,12 @@ class TutorTests(TestCase):
         self.assertEqual(self.ask(page_id=page.pk, card_key="step-1").status_code, 200)
         self.assertIn("Step 2: Second step", self.sent_messages()[1]["content"])
 
+    def test_step_without_a_hint_sends_no_none(self) -> None:
+        page = self.step_exercise()
+        self.assertEqual(self.ask(page_id=page.pk, card_key="step-0").status_code, 200)
+        card = self.sent_messages()[1]["content"]
+        self.assertNotIn("None", card)
+
     def test_bad_step_keys_are_400(self) -> None:
         steps = self.step_exercise()
         single = self.exercise()
@@ -564,6 +570,21 @@ class TutorTests(TestCase):
             self.assertTrue(row.scripted)
             self.assertEqual(row.status, TutorExchange.Status.ANSWERED)
             self.assertEqual(row.cost_usd, Decimal(0))
+
+    def test_lapsed_user_on_exercise_pages_gets_scripted_without_the_model(self) -> None:
+        self.lapse()
+        for label, page, key in (
+            ("exercise", self.exercise(), ""),
+            ("step exercise", self.step_exercise(), "step-0"),
+        ):
+            with self.subTest(label):
+                self.complete.reset_mock()
+                with patch.object(tutor, "answer") as answer:
+                    response = self.ask(page_id=page.pk, card_key=key)
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                self.assertEqual(response.json()["mode"], "scripted")
+                answer.assert_not_called()
+                self.complete.assert_not_called()
 
     def test_scripted_closing_line_is_neutral(self) -> None:
         self.lapse()

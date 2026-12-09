@@ -1,7 +1,9 @@
 """Who may use the AI features.
 
 Owner rule: anything related to AI is subscription only, unless the learner is
-in the free trial. The server is the check; pages only word the refusal.
+in the free trial. The server is the check: a learner without access, and anyone
+on a free course, gets the scripted hint tutor instead of the AI; pages only word
+that mode.
 """
 
 from __future__ import annotations
