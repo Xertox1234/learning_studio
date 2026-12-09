@@ -35,7 +35,7 @@ Step 1 below. `apps/frontend/head_tags.py` puts a blog post's and a course's own
 - **Body text for crawlers** (step 2 below). Not started; decide only if titles and descriptions are not enough.
 - **Lessons, exercises, the forum and the dashboard** still show the tab title "Learning Studio". The forum code is an upstream copy, so a title there belongs upstream.
 - **No picture for a page without one.** A post or course with no image gets no `og:image`, and neither does the landing page. A general share picture would need to be made first.
-- **The address in `og:url` and `og:image` comes from the Wagtail site record** (Settings, Sites, in the admin). On a server where that record still says `localhost`, the tags will too. Check it at deployment.
+- **An editor's search title is undone in the browser.** Django sends `seo_title` when an editor filled it in; the API responses for a post and a course do not carry it, so once the app loads, the tab shows the plain title. Link previews are not affected. Add `seo_title` to the two API responses and pass it to `usePageTitle`.
 
 ## Proposed Solution
 

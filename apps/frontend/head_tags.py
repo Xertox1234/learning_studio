@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 from django.http import HttpRequest
 from django.utils.html import escape
-from wagtail.models import Page, Site
+from wagtail.models import Page
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +80,7 @@ def _blog_head(request: HttpRequest, slug: str) -> PageHead | None:
         title=post.seo_title or post.title,
         description=post.search_description or post.intro,
         kind="article",
-        url=_absolute(request, post, f"/blog/{post.slug}"),
+        url=_absolute(request, f"/blog/{post.slug}"),
         image_url=_image_url(request, post, post.featured_image),
     )
 
@@ -97,18 +97,22 @@ def _course_head(request: HttpRequest, slug: str) -> PageHead | None:
         title=course.seo_title or course.title,
         description=course.search_description or course.short_description,
         kind="website",
-        url=_absolute(request, course, f"/courses/{course.slug}"),
+        url=_absolute(request, f"/courses/{course.slug}"),
         image_url=_image_url(request, course, course.course_image),
     )
 
 
-def _absolute(request: HttpRequest, page: Page, path: str) -> str:
-    """A full address on the page's own site, not on whatever Host was sent."""
+def _absolute(request: HttpRequest, path: str) -> str:
+    """A full address at the host this request came to.
+
+    Not the Wagtail site record: the setup command writes localhost:8000
+    there, and a server nobody corrected it on would send every preview
+    fetcher to localhost. The request's host is one of ALLOWED_HOSTS, and a
+    fetcher always arrives at the real one.
+    """
     if not path.startswith("/"):
         return path  # already absolute (media on another host)
-    site = page.get_site() or Site.find_for_request(request)
-    root = site.root_url if site is not None else request.build_absolute_uri("/")
-    return root.rstrip("/") + path
+    return request.build_absolute_uri(path)
 
 
 def _image_url(request: HttpRequest, page: Page, image: object | None) -> str | None:
@@ -120,7 +124,7 @@ def _image_url(request: HttpRequest, page: Page, image: object | None) -> str | 
         # A picture whose file is gone must not cost the page its title.
         logger.warning("No preview picture for page %s", page.pk, exc_info=True)
         return None
-    return _absolute(request, page, rendition.url)
+    return _absolute(request, rendition.url)
 
 
 def with_head(html: str, head: PageHead) -> str:

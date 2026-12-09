@@ -284,7 +284,7 @@ class PageHeadTagTests(BuiltAppTestCase):
                 self.assertIn('<meta property="og:title" content="Loops, slowly" />', html)
                 self.assertIn('<meta property="og:type" content="article" />', html)
                 self.assertIn(
-                    '<meta property="og:url" content="http://localhost/blog/loops-slowly" />', html
+                    '<meta property="og:url" content="http://testserver/blog/loops-slowly" />', html
                 )
                 # The general tags are gone, not left beside the new ones.
                 self.assertNotIn("The general description.", html)
@@ -338,7 +338,7 @@ class PageHeadTagTests(BuiltAppTestCase):
         self.assertIn('<meta name="description" content="Write your first program." />', html)
         self.assertIn('<meta property="og:type" content="website" />', html)
         self.assertIn(
-            '<meta property="og:url" content="http://localhost/courses/first-steps" />', html
+            '<meta property="og:url" content="http://testserver/courses/first-steps" />', html
         )
 
     def test_a_course_answers_clients_that_name_no_type(self) -> None:
@@ -377,7 +377,7 @@ class PageHeadTagTests(BuiltAppTestCase):
             html = self.page("/blog/loops-slowly/")
             self.assertRegex(
                 html,
-                r'<meta property="og:image" content="http://localhost/[^"]*fill-1200x630[^"]*" />',
+                r'<meta property="og:image" content="http://testserver/[^"]*fill-1200x630[^"]*" />',
             )
 
             # The file has gone missing: the page keeps its title, without a picture.
