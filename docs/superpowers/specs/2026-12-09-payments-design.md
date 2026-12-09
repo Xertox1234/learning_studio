@@ -86,7 +86,7 @@ New model `StripeEvent`, holding `event_id` (unique) and `received_at`, for idem
 
 A daily `sync_subscriptions` command is the safety net if a webhook is missed. It retrieves each `Subscription` that has a Stripe ID, then runs `apply_subscription`. It goes next to the other daily commands in CLAUDE.md. *(my call)*
 
-**Account deletion.** `User.anonymize` cancels the Stripe subscription immediately (no refund) before it rewrites the email, and deletes the `Subscription` row. **The owner confirms this on review.** The Stripe customer record and invoices stay in Stripe, as tax law requires. The privacy page says so.
+**Account deletion.** `User.anonymize` cancels the Stripe subscription immediately (no refund) before it rewrites the email, and deletes the `Subscription` row. *(Owner decision, 2026-12-09.)* The Stripe customer record and invoices stay in Stripe, as tax law requires. The privacy page says so.
 
 Its help text is changed from "Payment code will set it" to "Set by billing from Stripe; staff may set it by hand for users without a subscription."
 
