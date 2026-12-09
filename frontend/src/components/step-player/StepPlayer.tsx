@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
-import type { LessonBlock, LessonCard } from './lessonCards'
+import { cardTitle, hasStoredHints, type LessonBlock, type LessonCard } from './lessonCards'
 import PuzzleStep from './PuzzleStep'
 import QuizStep, { type QuizValue } from './QuizStep'
 import StepFooter, { type Primary } from './StepFooter'
@@ -267,6 +267,11 @@ export default function StepPlayer({
           mode: tutorMode,
           upgrade: aiUpgrade,
           courseIsFree,
+          // Read from the block the server is asked about, so both agree on what the card has.
+          // A puzzle card walks its own hints instead (PuzzleStep hands the puzzle to the panel).
+          storedHints: hasStoredHints(cardBlock),
+          // Counted as the header counts, the opening card included.
+          cardLabel: cardTitle(card) || `Card ${Math.min(index, total - 1) + 1}`,
         }
 
   return (

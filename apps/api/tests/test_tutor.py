@@ -22,7 +22,7 @@ from rest_framework.test import APIClient
 from wagtail.models import Page, PageViewRestriction
 
 from apps.api.services import lesson_points, tutor
-from apps.api.services.scripted_tutor import SCRIPTED_FREE_END, SCRIPTED_PAID_END
+from apps.api.services.scripted_tutor import SCRIPTED_END
 from apps.blog.models import (
     CoursePage,
     ExercisePage,
@@ -553,7 +553,11 @@ class TutorTests(TestCase):
         self.assertEqual(first.json()["emotion"], "happy")
         self.assertEqual(first.json()["gesture"], "point")
         self.assertEqual(first.json()["remaining"], 2)
+        # After the last hint the panel closes the card itself, so it hears how many are left.
+        self.assertIs(first.json()["hint"], True)
+        self.assertEqual(first.json()["hints_left"], 1)
         self.assertEqual(second.json()["say"], "Two")
+        self.assertEqual(second.json()["hints_left"], 0)
         rows = TutorExchange.objects.all()
         self.assertEqual(rows.count(), 2)
         for row in rows:
@@ -564,9 +568,11 @@ class TutorTests(TestCase):
     def test_scripted_closing_line_is_neutral(self) -> None:
         self.lapse()
         response = self.ask()
-        self.assertEqual(response.json()["say"], SCRIPTED_PAID_END)
+        self.assertEqual(response.json()["say"], SCRIPTED_END)
         self.assertEqual(response.json()["emotion"], "neutral")
         self.assertEqual(response.json()["gesture"], "none")
+        self.assertIs(response.json()["hint"], False)
+        self.assertEqual(response.json()["hints_left"], 0)
 
     def test_scripted_costs_no_points(self) -> None:
         self.lapse()
@@ -585,7 +591,8 @@ class TutorTests(TestCase):
             replies = [self.ask(page_id=page.pk, card_key="x1") for _ in range(3)]
         self.assertEqual([r.status_code for r in replies], [200, 200, 200])
         self.assertEqual({r.json()["mode"] for r in replies}, {"scripted"})
-        self.assertEqual(replies[2].json()["say"], SCRIPTED_FREE_END)
+        # The same closing line as on a paid course.
+        self.assertEqual(replies[2].json()["say"], SCRIPTED_END)
 
     def test_scripted_counts_toward_daily_limit(self) -> None:
         self.lapse()

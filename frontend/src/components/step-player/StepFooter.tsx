@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react'
 import { Check } from 'lucide-react'
+import type { Puzzle } from '../puzzle'
 import { StepTutorSlot } from './StepTutor'
 
 export type StepStatus = 'answering' | 'correct' | 'incorrect' | 'reading'
@@ -24,6 +25,8 @@ interface Props {
   message?: ReactNode
   /** Sits left of the primary button, e.g. the hint button. */
   aside?: ReactNode
+  /** The card's puzzle, whose own hints the tutor's hints panel walks. */
+  puzzle?: Puzzle
   /** A quiet line under the verdict. */
   note?: ReactNode
   /** The Check / Continue button, for callers that need to move focus to it. */
@@ -115,6 +118,7 @@ export default function StepFooter({
   primary,
   message,
   aside,
+  puzzle,
   note,
   primaryButtonRef,
   score,
@@ -147,7 +151,7 @@ export default function StepFooter({
   return (
     <footer className={`sp-footer sp-footer-${status}`}>
       <div className="sp-footer-inner">
-        <StepTutorSlot status={status} />
+        <StepTutorSlot status={status} puzzle={puzzle} />
         <div className="sp-verdict" role="status" aria-live="polite">
           {reason ? null : notice ? (
             <RestartIcon />

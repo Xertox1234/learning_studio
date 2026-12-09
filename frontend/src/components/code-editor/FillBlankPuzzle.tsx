@@ -317,7 +317,8 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
         </div>
         {/* pz-vars: the chat panel's colours, as inside a lesson. */}
         <div className="pz-vars fb-tutor">
-          <StepTutorSlot status={status} />
+          {/* The tutor's hints panel walks the same hints as the Hint button in this row. */}
+          <StepTutorSlot status={status} puzzle={puzzle} />
         </div>
       </div>
     </>

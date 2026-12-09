@@ -48,6 +48,27 @@ function valueOf(block: LessonBlock): BlockValue {
   return block.value && typeof block.value === 'object' ? (block.value as BlockValue) : {}
 }
 
+/**
+ * The block carries hints of its own that the server's hint tutor hands out
+ * (today only an interactive exercise has a `hints` list). Read from the data,
+ * not the block type, so the panel knows before anyone presses.
+ */
+export function hasStoredHints(block: LessonBlock | undefined): boolean {
+  if (!block) return false
+  const { hints } = valueOf(block)
+  return Array.isArray(hints) && hints.some((hint) => typeof hint === 'string' && hint.trim() !== '')
+}
+
+/** A card's own title: a puzzle's, or the heading a reading card opens with. '' for none. */
+export function cardTitle(card: LessonCard | undefined): string {
+  if (card?.kind === 'puzzle') return card.title.trim()
+  if (card?.kind === 'reading') {
+    const first = card.blocks[0]
+    if (first?.type === 'heading' && typeof first.value === 'string') return first.value.trim()
+  }
+  return ''
+}
+
 export function lessonCards(blocks: readonly LessonBlock[]): LessonCard[] {
   const cards: LessonCard[] = []
   let reading: LessonBlock[] = []

@@ -25,6 +25,7 @@ describe('askTutor', () => {
       remaining: 3,
       cardPoints: 8,
       mode: 'ai',
+      last: false,
     })
     expect(request).toHaveBeenCalledWith('/api/v1/tutor/', {
       method: 'POST',
@@ -42,6 +43,7 @@ describe('askTutor', () => {
       remaining: null,
       cardPoints: null,
       mode: 'ai',
+      last: false,
     })
   })
 
@@ -90,5 +92,17 @@ describe('askTutor', () => {
     expect(await askTutor(target, 'Help')).toMatchObject({ ok: true, mode: 'ai' })
     request.mockResolvedValue(answer(200, { say: 'Hi' }))
     expect(await askTutor(target, 'Help')).toMatchObject({ ok: true, mode: 'ai' })
+  })
+
+  it('says when a scripted reply ends the card: the last hint, or the closing line', async () => {
+    request.mockResolvedValue(answer(200, { say: 'One', mode: 'scripted', hint: true, hints_left: 1 }))
+    expect(await askTutor(target, 'Next hint')).toMatchObject({ ok: true, last: false })
+    request.mockResolvedValue(answer(200, { say: 'Two', mode: 'scripted', hint: true, hints_left: 0 }))
+    expect(await askTutor(target, 'Next hint')).toMatchObject({ ok: true, last: true })
+    request.mockResolvedValue(answer(200, { say: 'The end', mode: 'scripted', hint: false, hints_left: 0 }))
+    expect(await askTutor(target, 'Next hint')).toMatchObject({ ok: true, last: true })
+    // An AI answer, or a server that does not say, ends nothing.
+    request.mockResolvedValue(answer(200, { say: 'Hi', mode: 'ai' }))
+    expect(await askTutor(target, 'Help')).toMatchObject({ ok: true, last: false })
   })
 })

@@ -288,6 +288,24 @@ describe('FillBlankPuzzle shortcuts', () => {
     expect(screen.queryByTestId('robot')).toBeNull()
   })
 
+  it("in hint mode, the panel walks the exercise's own hints, one sequence with its Hint button", () => {
+    render(
+      <FillBlankPuzzle
+        exerciseData={exercise()}
+        tutor={{ pageId: 5, cardKey: '', costsPoints: false, mode: 'scripted' }}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Hints' }))
+    const panel = screen.getByRole('dialog', { name: 'Hints' })
+    const hint = panel.querySelector<HTMLButtonElement>('.sp-chat-hint')!
+    expect(hint.textContent).toBe('Hint · 3 left')
+    fireEvent.click(hint)
+    expect(screen.getByRole('log').querySelectorAll('.sp-chat-tutor')).toHaveLength(1)
+    // The row's own Hint button counted it: both now offer the second hint.
+    expect(screen.getAllByRole('button', { name: /^Hint · 2 left/ })).toHaveLength(2)
+    expect(hint.textContent).toBe('Hint · 2 left')
+  })
+
   it('has no unnamed button (the old floating assistant is gone)', () => {
     render(<FillBlankPuzzle exerciseData={exercise()} tutor={{ pageId: 5, cardKey: '', costsPoints: false }} />)
     for (const each of screen.getAllByRole('button')) {

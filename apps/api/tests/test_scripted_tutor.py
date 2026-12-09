@@ -9,13 +9,7 @@ from django.test import TestCase
 from wagtail.models import Page
 
 from apps.api.services import scripted_tutor
-from apps.api.services.scripted_tutor import (
-    PUZZLE_POINTER,
-    SCRIPTED_FREE_END,
-    SCRIPTED_PAID_END,
-    scripted_hints,
-    scripted_reply,
-)
+from apps.api.services.scripted_tutor import SCRIPTED_END, scripted_hints, scripted_reply
 from apps.api.services.tutor import UnknownCard
 from apps.blog.models import CoursePage, ExercisePage, LessonPage, SkillLevel, StepBasedExercisePage
 
@@ -168,7 +162,6 @@ class ScriptedHintsTests(TestCase):
                     "id": "f1",
                 },
                 {"type": "fill_blank_code", "value": fill, "id": "f2"},
-                {"type": "fill_blank_code", "value": {**fill, "ai_hints": "oops"}, "id": "f3"},
                 {
                     "type": "tap_build_code",
                     "value": {"template": "{{SLOT_1}}", "solutions": '{"1": ["a"]}'},
@@ -196,11 +189,12 @@ class ScriptedHintsTests(TestCase):
             ]
         )
         self.assertEqual(scripted_hints(page, "x1"), ["One", "Two"])
-        self.assertEqual(scripted_hints(page, "f1"), ["First", "Second", PUZZLE_POINTER])
-        self.assertEqual(scripted_hints(page, "f2"), [PUZZLE_POINTER])
-        self.assertEqual(scripted_hints(page, "f3"), [PUZZLE_POINTER])
-        self.assertEqual(scripted_hints(page, "p1"), [PUZZLE_POINTER])
-        self.assertEqual(scripted_hints(page, "m1"), [PUZZLE_POINTER])
+        # Puzzle cards walk their own hints in the browser: the server has none for them,
+        # not even a fill-in card's ai_hints.
+        self.assertEqual(scripted_hints(page, "f1"), [])
+        self.assertEqual(scripted_hints(page, "f2"), [])
+        self.assertEqual(scripted_hints(page, "p1"), [])
+        self.assertEqual(scripted_hints(page, "m1"), [])
         self.assertEqual(scripted_hints(page, "q1"), [])
         self.assertEqual(scripted_hints(page, "t1"), [])
         self.assertEqual(scripted_hints(page, ""), [])
@@ -224,31 +218,19 @@ class ScriptedHintsTests(TestCase):
                 {"type": "text", "value": "<p>Read</p>", "id": "t1"},
             ]
         )
-        self.assertEqual(scripted_reply(page, "x1", 0, False)[0], "One")
-        self.assertEqual(scripted_reply(page, "x1", 1, True)[0], "Two")
-        self.assertEqual(scripted_reply(page, "x1", 2, False)[0], SCRIPTED_PAID_END)
-        self.assertEqual(scripted_reply(page, "x1", 2, True)[0], SCRIPTED_FREE_END)
-        self.assertEqual(scripted_reply(page, "t1", 0, False)[0], SCRIPTED_PAID_END)
-        self.assertEqual(scripted_reply(page, "t1", 0, True)[0], SCRIPTED_FREE_END)
-        self.assertEqual(scripted_reply(page, "x1", 1, True)[1], True)
-        self.assertEqual(scripted_reply(page, "x1", 2, True)[1], False)
+        # (text, is a hint, hints left after this one)
+        self.assertEqual(scripted_reply(page, "x1", 0), ("One", True, 1))
+        self.assertEqual(scripted_reply(page, "x1", 1), ("Two", True, 0))
+        self.assertEqual(scripted_reply(page, "x1", 2), (SCRIPTED_END, False, 0))
+        self.assertEqual(scripted_reply(page, "x1", 5), (SCRIPTED_END, False, 0))
+        self.assertEqual(scripted_reply(page, "t1", 0), (SCRIPTED_END, False, 0))
 
     def test_copy_constants(self) -> None:
-        self.assertEqual(
-            SCRIPTED_PAID_END,
-            "That's all the help I have for this one. "
-            "The AI tutor can go further — it comes with a subscription.",
-        )
-        self.assertEqual(
-            SCRIPTED_FREE_END,
-            "That's all the hints I have for this one. "
-            "Have another read of the card and try again.",
-        )
-        self.assertEqual(
-            PUZZLE_POINTER,
-            "Press Hint on the card, or H on your keyboard. "
-            "It gives up to three hints, and the last one shows the answer.",
-        )
+        # One closing line for everyone: the upgrade note says how the AI comes back.
+        self.assertEqual(SCRIPTED_END, "That's all the hints I have for this one.")
+        self.assertFalse(hasattr(scripted_tutor, "PUZZLE_POINTER"))
+        self.assertFalse(hasattr(scripted_tutor, "SCRIPTED_PAID_END"))
+        self.assertFalse(hasattr(scripted_tutor, "SCRIPTED_FREE_END"))
         self.assertEqual(
             scripted_tutor.UPGRADE_NOTE,
             "Your free AI help has ended. Subscribe to get the AI tutor back.",

@@ -125,14 +125,21 @@ describe('WagtailLessonPage', () => {
   })
 
   describe('tutor mode', () => {
+    // In hint mode the trigger is named "Hints".
     const openTutor = () => {
       fireEvent.click(screen.getByRole('button', { name: /start/i }))
-      fireEvent.click(screen.getByRole('button', { name: 'Ask the tutor' }))
+      fireEvent.click(screen.getByRole('button', { name: /^(Ask the tutor|Hints)$/ }))
+    }
+    // A card with hints of its own, so hint mode offers its button.
+    const exercise = {
+      type: 'interactive_exercise',
+      id: 'x-1',
+      value: { title: 'Try it', instructions: '<p>Go</p>', hints: ['Use range'] },
     }
 
     it('gives the hints, with no upgrade note, on a free course', async () => {
       auth.user = { can_use_ai: true }
-      await show({ extra: { course_is_free: true } })
+      await show({ content: [exercise], extra: { course_is_free: true } })
       openTutor()
       const panel = await screen.findByRole('dialog', { name: 'Hints' })
       expect(screen.getByRole('button', { name: 'Show a hint' })).toBeTruthy()

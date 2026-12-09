@@ -1,13 +1,18 @@
 import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { Info, MessageCircle, Send, X } from 'lucide-react'
+import { hintLabel, type Puzzle } from '../puzzle'
 import { CARD_FLOOR, CARD_POINTS, TUTOR_COST } from './askTutor'
-import { UPGRADE_NOTE, type TutorMode } from './tutorMode'
+import { NO_HINTS, UPGRADE_NOTE, type TutorMode } from './tutorMode'
 import { remainingNote } from './tutorNotes'
 
 export interface ChatEntry {
   id: number
   from: 'learner' | 'tutor'
   text: string
+  /** The card it was said on, so the log can mark where each card starts. */
+  cardKey: string
+  /** What the divider above the card's first entry calls it. */
+  cardLabel: string
 }
 
 /** The conversation with the tutor. The lesson's provider owns it, so it outlives a card. */
@@ -29,9 +34,21 @@ export interface TutorChatState {
   upgrade: boolean
   /** A hint has been shown in this panel, so the button asks for the next one. */
   hinted: boolean
+  /** The card the learner is on, and what the log's divider calls it. */
+  cardKey: string
+  cardLabel: string
+  /** The server holds hints for this card (used where the card has no puzzle of its own). */
+  storedHints: boolean
+  /** This card's hints have run out and the closing line has been said. */
+  closed: boolean
   setOpen: (open: boolean) => void
   setDraft: (draft: string) => void
-  send: () => void
+  /** Ask the server. `local`: the card has a puzzle, whose own hints win if the answer turns to hints. */
+  send: (local?: boolean) => void
+  /** Copy the puzzle's hint messages into the log; after the last, close the card. */
+  syncPuzzle: (puzzle: Pick<Puzzle, 'hintMessages' | 'hintsLeft'>) => void
+  /** Say the closing line for this card, once. */
+  closeCard: () => void
 }
 
 /** What the hint button asks the server in hint mode, where the learner types nothing. */
@@ -46,11 +63,45 @@ function withCode(text: string): ReactNode[] {
   return text.split('`').map((part, i) => (i % 2 === 1 ? <code key={i}>{part}</code> : part))
 }
 
-/** The button on the robot and the chat panel that opens above it. */
-export default function TutorChat({ chat }: { chat: TutorChatState }) {
-  const { open, entries, draft, pending, error, remaining, costsPoints, cardPoints, mode, upgrade, hinted, setOpen, setDraft, send } =
-    chat
+/** A quiet row naming the card whose entries follow. Decoration: the card itself says where the learner is. */
+function Divider({ label }: { label: string }) {
+  return (
+    <p className="sp-chat-divider" aria-hidden="true">
+      {label || 'Next card'}
+    </p>
+  )
+}
+
+/**
+ * The button on the robot and the chat panel that opens above it. Given the
+ * card's puzzle, the panel in hint mode walks that puzzle's own hints.
+ */
+export default function TutorChat({ chat, puzzle }: { chat: TutorChatState; puzzle?: Puzzle }) {
+  const {
+    open,
+    entries,
+    draft,
+    pending,
+    error,
+    remaining,
+    costsPoints,
+    cardPoints,
+    mode,
+    upgrade,
+    hinted,
+    cardKey,
+    cardLabel,
+    storedHints,
+    closed,
+    setOpen,
+    setDraft,
+    send,
+    closeCard,
+  } = chat
   const scripted = mode === 'scripted'
+  // Where this card's hints come from: its puzzle, the server, or nowhere.
+  const source = puzzle ? 'puzzle' : storedHints ? 'stored' : 'none'
+  const showHint = scripted && !closed && (puzzle ? puzzle.hintsLeft > 0 : source === 'stored')
   const panelId = useId()
   const inputId = useId()
   const costId = useId()
@@ -58,6 +109,7 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
   const trigger = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const hint = useRef<HTMLButtonElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
   const log = useRef<HTMLDivElement>(null)
   // Focus follows the learner's own click or key, never a card change that redraws the panel.
   const moveFocus = useRef(false)
@@ -65,20 +117,24 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
   useEffect(() => {
     if (!moveFocus.current) return
     moveFocus.current = false
-    // In hint mode there is no message box: focus goes to the hint button.
-    if (open) (input.current ?? hint.current)?.focus()
+    // In hint mode there is no message box: focus goes to the hint button, else to Close.
+    if (open) (input.current ?? hint.current ?? closeButton.current)?.focus()
     else trigger.current?.focus()
   }, [open])
 
-  // Switched to hints while open (the trial ended): the message box that had focus is gone.
+  // What had focus went away (the message box when the trial ended, the hint
+  // button after the last hint): focus goes to the hint button, else to Close.
   useEffect(() => {
-    if (scripted && open && (document.activeElement === document.body || !document.activeElement)) hint.current?.focus()
-  }, [scripted, open])
+    if (!open) return
+    const active = document.activeElement
+    if (active && active !== document.body) return
+    ;(hint.current ?? closeButton.current)?.focus()
+  }, [scripted, open, showHint])
 
   useEffect(() => {
     const element = log.current
     if (element) element.scrollTop = element.scrollHeight
-  }, [entries.length, pending, open])
+  }, [entries.length, pending, open, cardKey])
 
   const toggle = (next: boolean): void => {
     moveFocus.current = true
@@ -107,7 +163,7 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
     event.preventDefault()
     // Send turns itself off while the tutor thinks; focus must not stay on it.
     input.current?.focus()
-    send()
+    send(puzzle !== undefined)
   }
 
   const onKeyDown = (event: KeyboardEvent): void => {
@@ -119,9 +175,39 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
         return
       }
       event.preventDefault()
-      send()
+      send(puzzle !== undefined)
     }
   }
+
+  const onHint = (): void => {
+    if (puzzle) {
+      // The puzzle's own hint, the very one its card button gives; the log hears of it from the puzzle.
+      // Solved, there is nothing left to give: the panel says so instead.
+      if (puzzle.status === 'correct') closeCard()
+      else puzzle.hint()
+    } else if (!pending) {
+      send(false)
+    }
+  }
+
+  // The log, with a divider wherever the card changes, and one above the card
+  // the learner is on when earlier cards have said something.
+  const rows: ReactNode[] = []
+  let previous: string | null = null
+  for (const entry of entries) {
+    if (previous !== null && entry.cardKey !== previous) {
+      rows.push(<Divider key={`card-${entry.id}`} label={entry.cardLabel} />)
+    }
+    previous = entry.cardKey
+    rows.push(
+      <p key={entry.id} className={`sp-chat-msg sp-chat-${entry.from}`}>
+        <span className="sr-only">{entry.from === 'tutor' ? 'Tutor: ' : 'You: '}</span>
+        {entry.from === 'tutor' ? withCode(entry.text) : entry.text}
+      </p>,
+    )
+  }
+  if (previous !== null && previous !== cardKey) rows.push(<Divider key="card-now" label={cardLabel} />)
+  const saidHere = entries.some((entry) => entry.cardKey === cardKey)
 
   return (
     <>
@@ -134,7 +220,7 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
         onClick={() => toggle(!open)}
       >
         <MessageCircle aria-hidden className="sp-tutor-ask-icon" />
-        <span className="sr-only">Ask the tutor</span>
+        <span className="sr-only">{scripted ? 'Hints' : 'Ask the tutor'}</span>
       </button>
       {open && (
         <section
@@ -148,26 +234,32 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
         >
           <header className="sp-chat-head">
             <h2 className="sp-chat-title">{scripted ? 'Hints' : 'Ask the tutor'}</h2>
-            <button type="button" className="sp-icon-btn sp-chat-close" onClick={() => toggle(false)} aria-label="Close the tutor chat">
+            <button
+              ref={closeButton}
+              type="button"
+              className="sp-icon-btn sp-chat-close"
+              onClick={() => toggle(false)}
+              aria-label={scripted ? 'Close hints' : 'Close the tutor chat'}
+            >
               <X aria-hidden />
             </button>
           </header>
           {/* Scrollable, so it takes keyboard focus. */}
           <div ref={log} className="sp-chat-log" role="log" aria-live="polite" aria-label="Conversation" tabIndex={0}>
-            {entries.length === 0 && (
-              <p className="sp-chat-empty">
-                {scripted
-                  ? "Stuck? I'll show you this card's hints, one at a time."
-                  : 'Stuck on this card? Ask me. I give hints, not answers.'}
-              </p>
+            {rows}
+            {scripted && source === 'none' ? (
+              <p className="sp-chat-empty">{NO_HINTS}</p>
+            ) : (
+              !saidHere && (
+                <p className="sp-chat-empty">
+                  {scripted
+                    ? "Stuck? I'll show you this card's hints, one at a time."
+                    : 'Stuck on this card? Ask me. I give hints, not answers.'}
+                </p>
+              )
             )}
-            {entries.map((entry) => (
-              <p key={entry.id} className={`sp-chat-msg sp-chat-${entry.from}`}>
-                <span className="sr-only">{entry.from === 'tutor' ? 'Tutor: ' : 'You: '}</span>
-                {entry.from === 'tutor' ? withCode(entry.text) : entry.text}
-              </p>
-            ))}
-            {pending && <p className="sp-chat-msg sp-chat-tutor sp-chat-pending">Thinking…</p>}
+            {/* A stored hint is read, not thought up: hint mode shows no "Thinking…". */}
+            {pending && !scripted && <p className="sp-chat-msg sp-chat-tutor sp-chat-pending">Thinking…</p>}
           </div>
           {error && (
             <p className="sp-chat-error" role="alert">
@@ -175,20 +267,20 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
             </p>
           )}
           {scripted ? (
-            <div className="sp-chat-hints">
-              {/* Stays focusable while a hint is on its way: it is the panel's only control. */}
-              <button
-                ref={hint}
-                type="button"
-                className="pz-hint sp-chat-hint"
-                aria-disabled={pending || undefined}
-                onClick={() => {
-                  if (!pending) send()
-                }}
-              >
-                {hinted ? 'Next hint' : 'Show a hint'}
-              </button>
-            </div>
+            showHint && (
+              <div className="sp-chat-hints">
+                {/* Stays focusable while a hint is on its way: it is the panel's main control. */}
+                <button
+                  ref={hint}
+                  type="button"
+                  className="pz-hint sp-chat-hint"
+                  aria-disabled={(source === 'stored' && pending) || undefined}
+                  onClick={onHint}
+                >
+                  {puzzle ? hintLabel(puzzle.hintsLeft) : hinted ? 'Next hint' : 'Show a hint'}
+                </button>
+              </div>
+            )
           ) : (
             <>
               <form className="sp-chat-form" onSubmit={onSubmit}>

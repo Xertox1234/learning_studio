@@ -15,6 +15,14 @@ export interface TutorTarget {
   upgrade?: boolean
   /** The page belongs to a free course, so a switch to hints mid-session brings no upgrade note. */
   courseIsFree?: boolean
+  /**
+   * The card has hints stored on the server (a lesson's interactive exercise, an
+   * exercise's progressive hints). A card with a puzzle walks the puzzle's own
+   * hints instead; a card with neither has none. Not given counts as none.
+   */
+  storedHints?: boolean
+  /** What the hints panel's divider calls the card: its title, else "Card N". */
+  cardLabel?: string
 }
 
 // The rules live on the server, in apps/api/services/lesson_points.py.
@@ -33,6 +41,8 @@ export type TutorAnswer =
       cardPoints: number | null
       /** Who answered: the AI, or the card's next authored hint. */
       mode: TutorMode
+      /** A scripted reply that ends the card's hints: its last hint, or the closing line itself. */
+      last: boolean
     }
   /** `remaining` is set when the failed message still counted toward today's limit. */
   | {
@@ -72,6 +82,7 @@ export async function askTutor(target: TutorTarget, message: string): Promise<Tu
       remaining,
       cardPoints: typeof data.card_points === 'number' ? data.card_points : null,
       mode: data.mode === 'scripted' ? 'scripted' : 'ai',
+      last: data.hint === false || data.hints_left === 0,
     }
   } catch {
     return { ok: false, error: FALLBACK, remaining: null }

@@ -85,8 +85,11 @@ describe('the tutor robot in the lesson footer', () => {
   })
 
   describe('tutor mode', () => {
+    // A card whose hints the server holds, so hint mode has a button to offer.
     const lesson = (target: Partial<TutorTarget>) => (
-      <StepTutorProvider chat={{ pageId: 7, cardKey: 'quiz-1', ...target }}>{footer('answering')}</StepTutorProvider>
+      <StepTutorProvider chat={{ pageId: 7, cardKey: 'x-1', storedHints: true, ...target }}>
+        {footer('answering')}
+      </StepTutorProvider>
     )
     const cost = /A question takes 2 points/
 
@@ -94,7 +97,7 @@ describe('the tutor robot in the lesson footer', () => {
 
     it('switches to hints, with the upgrade note, when the trial ends mid-lesson', async () => {
       ask.mockResolvedValue({
-        ok: true, say: 'Try the loop.', expression: 'neutral', remaining: 5, cardPoints: null, mode: 'scripted',
+        ok: true, say: 'Try the loop.', expression: 'neutral', remaining: 5, cardPoints: null, mode: 'scripted', last: false,
       })
       render(lesson({ costsPoints: true, mode: 'ai', courseIsFree: false }))
       const user = userEvent.setup()
@@ -113,7 +116,7 @@ describe('the tutor robot in the lesson footer', () => {
 
     it('switches without the upgrade note on a free course', async () => {
       ask.mockResolvedValue({
-        ok: true, say: 'Try the loop.', expression: 'neutral', remaining: 5, cardPoints: null, mode: 'scripted',
+        ok: true, say: 'Try the loop.', expression: 'neutral', remaining: 5, cardPoints: null, mode: 'scripted', last: false,
       })
       render(lesson({ mode: 'ai', courseIsFree: true }))
       const user = userEvent.setup()
@@ -125,7 +128,7 @@ describe('the tutor robot in the lesson footer', () => {
 
     it('says nothing about points in hint mode, even on a card that would cost them', async () => {
       render(lesson({ costsPoints: true, mode: 'scripted' }))
-      await userEvent.setup().click(screen.getByRole('button', { name: 'Ask the tutor' }))
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Hints' }))
       expect(screen.queryByText(cost)).toBeNull()
       expect(screen.queryByText(/points|free\./)).toBeNull()
     })

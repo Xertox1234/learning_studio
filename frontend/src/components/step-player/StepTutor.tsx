@@ -20,9 +20,11 @@ import {
   type Gesture,
   type TutorCue,
 } from '../tutor'
+import type { Puzzle } from '../puzzle'
 import { askTutor, type TutorTarget } from './askTutor'
 import type { StepStatus } from './StepFooter'
 import TutorChat, { HINT_QUESTION, type ChatEntry, type TutorChatState } from './TutorChat'
+import { HINTS_END } from './tutorMode'
 import { remainingNote } from './tutorNotes'
 
 // The tutor robot in the footer's left corner. Every card draws its own
@@ -118,6 +120,7 @@ export function StepTutorProvider({
 
   const pageId = target?.pageId
   const cardKey = target?.cardKey
+  const cardLabel = target?.cardLabel ?? ''
   // The page says which tutor this learner gets. A trial can also end while
   // the page is open: an answer that comes back scripted switches the chat to
   // hints for the rest of the visit.
@@ -129,62 +132,124 @@ export function StepTutorProvider({
   // The cards that got a hint in this visit, so their button offers the next one.
   // The server counts hints per card, so another card starts at its first.
   const [hintedCards, setHintedCards] = useState<ReadonlySet<string>>(() => new Set())
+  // The cards whose hints have run out and whose closing line has been said, once each.
+  // The ref answers at once (two effects in a row, StrictMode's second run); the state draws.
+  const closedRef = useRef<Set<string>>(new Set())
+  const [closedCards, setClosedCards] = useState<ReadonlySet<string>>(() => new Set())
+  // How many of each puzzle card's own hint messages are already in the log.
+  const copied = useRef<Record<string, number>>({})
+
+  const show = useCallback((expression: Expression, gesture?: Gesture): void => {
+    counter.current += 1
+    setChatMood({ expression, gesture, beat: counter.current, turn: latest.current.turn })
+  }, [])
+  const say = useCallback((from: ChatEntry['from'], words: readonly string[], key: string, label: string): number => {
+    const added = words.map((text) => {
+      counter.current += 1
+      return { id: counter.current, from, text, cardKey: key, cardLabel: label }
+    })
+    setEntries((list) => [...list, ...added])
+    return counter.current
+  }, [])
+
+  /** The card's hints have run out: say so, once per card. */
+  const closeCard = useCallback(
+    (key: string, label: string) => {
+      if (closedRef.current.has(key)) return
+      closedRef.current.add(key)
+      setClosedCards(new Set(closedRef.current))
+      say('tutor', [HINTS_END], key, label)
+      show('neutral')
+    },
+    [say, show],
+  )
+
+  /**
+   * Copies a puzzle card's own hint messages into the log, whoever asked for
+   * them (the card's button, H or the panel), and closes the card after the last.
+   * Hint mode only: with the AI the panel is a conversation, not the hints.
+   */
+  const syncPuzzle = useCallback(
+    (puzzle: Pick<Puzzle, 'hintMessages' | 'hintsLeft'>) => {
+      if (!scripted || cardKey === undefined) return
+      const messages = puzzle.hintMessages
+      const already = copied.current[cardKey] ?? 0
+      if (messages.length > already) {
+        say('tutor', messages.slice(already), cardKey, cardLabel)
+        show('happy', 'point')
+      }
+      copied.current[cardKey] = messages.length
+      if (puzzle.hintsLeft === 0) closeCard(cardKey, cardLabel)
+    },
+    [scripted, cardKey, cardLabel, say, show, closeCard],
+  )
+  const closeThisCard = useCallback(() => {
+    if (cardKey !== undefined) closeCard(cardKey, cardLabel)
+  }, [cardKey, cardLabel, closeCard])
+
   // Two quick presses of Enter arrive before `pending` has been drawn.
   const busy = useRef(false)
-  const send = useCallback(() => {
-    // In hint mode there is no question: the button asks for the next hint.
-    const text = scripted ? HINT_QUESTION : draft.trim()
-    if (!text || busy.current || pageId === undefined || cardKey === undefined) return
-    busy.current = true
-    const show = (expression: Expression, gesture?: Gesture): void => {
-      counter.current += 1
-      setChatMood({ expression, gesture, beat: counter.current, turn: latest.current.turn })
-    }
-    const say = (from: ChatEntry['from'], words: string): number => {
-      counter.current += 1
-      const id = counter.current
-      setEntries((list) => [...list, { id, from, text: words }])
-      return id
-    }
-    if (!scripted) setDraft('')
-    setFailure({ text: '', cardKey })
-    setPending(true)
-    // A button press is not a question, so it gets no bubble of its own.
-    const asked = scripted ? null : say('learner', text)
-    show('thinking', 'think')
-    void askTutor({ pageId, cardKey }, text).then((answer) => {
-      busy.current = false
-      setPending(false)
-      if (answer.remaining !== null) setRemaining(answer.remaining)
-      if (!latest.current.open) {
-        // The panel's own note is not on the page to be heard, so the count goes with the words.
-        const words = answer.ok ? `Tutor: ${answer.say}` : answer.error
-        setUnheard([words, remainingNote(answer.remaining)].filter(Boolean).join(' '))
-      }
-      if (answer.ok) {
-        say('tutor', answer.say)
-        if (answer.mode === 'scripted') setSwitched(true)
-        // Hint mode stays once the page said so, even if the learner has since subscribed.
-        if (scripted || answer.mode === 'scripted') {
-          setHintedCards((cards) => (cards.has(cardKey) ? cards : new Set(cards).add(cardKey)))
+  const send = useCallback(
+    (local = false) => {
+      // In hint mode there is no question: the button asks for the next hint.
+      const text = scripted ? HINT_QUESTION : draft.trim()
+      if (!text || busy.current || pageId === undefined || cardKey === undefined) return
+      busy.current = true
+      const label = cardLabel
+      if (!scripted) setDraft('')
+      setFailure({ text: '', cardKey })
+      setPending(true)
+      // A button press is not a question, so it gets no bubble of its own.
+      const asked = scripted ? null : say('learner', [text], cardKey, label)
+      // A stored hint is read, not thought up: no thinking face for it.
+      if (!scripted) show('thinking', 'think')
+      void askTutor({ pageId, cardKey }, text).then((answer) => {
+        busy.current = false
+        setPending(false)
+        if (answer.remaining !== null) setRemaining(answer.remaining)
+        // The trial ended mid-visit on a card with a puzzle: the panel turns to the
+        // puzzle's own hints, so the server's reply (and the question it answered) goes.
+        const toLocal = answer.ok && answer.mode === 'scripted' && !scripted && local
+        if (!latest.current.open) {
+          // The panel's own note is not on the page to be heard, so the count goes with the words.
+          const words = toLocal ? '' : answer.ok ? `Tutor: ${answer.say}` : answer.error
+          setUnheard([words, remainingNote(answer.remaining)].filter(Boolean).join(' '))
         }
-        const points = answer.cardPoints
-        if (points !== null) setWorth((known) => ({ ...known, [cardKey]: points }))
-        show(answer.expression, answer.gesture)
-      } else {
-        setFailure({ text: answer.error, cardKey })
-        // Hand the question back to send again, unless the learner has started another.
-        if (asked !== null && !latest.current.draft) {
-          setDraft(text)
-          setEntries((list) => list.filter((entry) => entry.id !== asked))
+        if (toLocal) {
+          setSwitched(true)
+          if (asked !== null) setEntries((list) => list.filter((entry) => entry.id !== asked))
+          show('neutral')
+        } else if (answer.ok) {
+          const hints = scripted || answer.mode === 'scripted'
+          // The closing line is said once per card, by closeCard.
+          if (!(hints && answer.say === HINTS_END)) say('tutor', [answer.say], cardKey, label)
+          if (answer.mode === 'scripted') setSwitched(true)
+          // Hint mode stays once the page said so, even if the learner has since subscribed.
+          if (hints) {
+            setHintedCards((cards) => (cards.has(cardKey) ? cards : new Set(cards).add(cardKey)))
+          }
+          const points = answer.cardPoints
+          if (points !== null) setWorth((known) => ({ ...known, [cardKey]: points }))
+          show(answer.expression, answer.gesture)
+          if (hints && answer.last) closeCard(cardKey, label)
+        } else {
+          setFailure({ text: answer.error, cardKey })
+          // Hand the question back to send again, unless the learner has started another.
+          if (asked !== null && !latest.current.draft) {
+            setDraft(text)
+            setEntries((list) => list.filter((entry) => entry.id !== asked))
+          }
+          show('worried')
         }
-        show('worried')
-      }
-    })
-  }, [scripted, draft, pageId, cardKey])
+      })
+    },
+    [scripted, draft, pageId, cardKey, cardLabel, say, show, closeCard],
+  )
 
   const error = failure.cardKey === cardKey ? failure.text : ''
   const hinted = cardKey !== undefined && hintedCards.has(cardKey)
+  const closed = cardKey !== undefined && closedCards.has(cardKey)
+  const storedHints = target?.storedHints === true
   // null: not known yet whether the lesson was finished, so the chat says nothing about cost.
   // Hints never cost points.
   const costsPoints = scripted || target?.costsPoints === undefined ? false : target.costsPoints
@@ -207,11 +272,38 @@ export function StepTutorProvider({
             mode,
             upgrade,
             hinted,
+            cardKey: cardKey ?? '',
+            cardLabel,
+            storedHints,
+            closed,
             setOpen: changeOpen,
             setDraft,
             send,
+            syncPuzzle,
+            closeCard: closeThisCard,
           },
-    [pageId, open, entries, draft, pending, error, remaining, costsPoints, cardPoints, mode, upgrade, hinted, changeOpen, send],
+    [
+      pageId,
+      open,
+      entries,
+      draft,
+      pending,
+      error,
+      remaining,
+      costsPoints,
+      cardPoints,
+      mode,
+      upgrade,
+      hinted,
+      cardKey,
+      cardLabel,
+      storedHints,
+      closed,
+      changeOpen,
+      send,
+      syncPuzzle,
+      closeThisCard,
+    ],
   )
   const stage = useMemo(() => ({ node, report, chat }), [node, chat])
 
@@ -252,8 +344,12 @@ export function StepTutorProvider({
   )
 }
 
-/** Where the robot stands in a footer. Draws nothing outside a provider. */
-export function StepTutorSlot({ status }: { status: StepStatus }) {
+/**
+ * Where the robot stands in a footer. Draws nothing outside a provider. Given
+ * the card's puzzle (the same one its Hint button uses), the hints panel walks
+ * that puzzle's own hints.
+ */
+export function StepTutorSlot({ status, puzzle }: { status: StepStatus; puzzle?: Puzzle }) {
   const stage = useContext(TutorStageContext)
   const slot = useRef<HTMLDivElement>(null)
   const report = stage?.report
@@ -269,11 +365,19 @@ export function StepTutorSlot({ status }: { status: StepStatus }) {
   const tell = useCallback(() => report?.(cue), [report, cue])
   useEffect(tell, [tell])
 
+  // Every hint the puzzle gives reaches the log, the panel's own presses and the card's alike.
+  const syncPuzzle = stage?.chat?.syncPuzzle
+  const hintMessages = puzzle?.hintMessages
+  const hintsLeft = puzzle?.hintsLeft
+  useEffect(() => {
+    if (syncPuzzle && hintMessages && hintsLeft !== undefined) syncPuzzle({ hintMessages, hintsLeft })
+  }, [syncPuzzle, hintMessages, hintsLeft])
+
   if (!stage) return null
   return (
     <div className="sp-tutor-slot">
       <div ref={slot} className="sp-tutor-stand" />
-      {stage.chat ? <TutorChat chat={stage.chat} /> : null}
+      {stage.chat ? <TutorChat chat={stage.chat} puzzle={puzzle} /> : null}
     </div>
   )
 }

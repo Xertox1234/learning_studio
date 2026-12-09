@@ -51,6 +51,20 @@ describe('usePuzzle hints', () => {
     expect(result.current.hintMessage).toBe('Line 1: a 3-character answer.')
   })
 
+  it('keeps every hint message shown so far, in order', () => {
+    const { result } = renderHook(() => usePuzzle(one, target))
+    expect(result.current.hintMessages).toEqual([])
+    act(() => result.current.hint())
+    act(() => result.current.hint())
+    expect(result.current.hintMessages).toHaveLength(2)
+    expect(result.current.hintMessages[0]).toBe('Line 1: a 3-character answer.')
+    expect(result.current.hintMessages[1]).toBe(result.current.hintMessage)
+    act(() => result.current.hint())
+    act(() => result.current.hint())
+    // No hint is left for a fourth message.
+    expect(result.current.hintMessages).toHaveLength(3)
+  })
+
   it('records nothing without a target', () => {
     const { result } = renderHook(() => usePuzzle(one))
     act(() => result.current.hint())
@@ -86,5 +100,6 @@ describe('usePuzzle hints', () => {
     rerender({ s: other })
     expect(result.current.hintsLeft).toBe(3)
     expect(result.current.hintMessage).toBe('')
+    expect(result.current.hintMessages).toEqual([])
   })
 })

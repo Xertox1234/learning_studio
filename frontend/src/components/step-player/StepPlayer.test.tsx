@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { api, apiRequest } from '../../utils/api'
 import StepPlayer from './StepPlayer'
 import { lessonCards, type LessonBlock, type LessonCard } from './lessonCards'
-import { UPGRADE_NOTE } from './tutorMode'
+import { NO_HINTS, UPGRADE_NOTE } from './tutorMode'
 
 vi.mock('../../utils/api', () => ({ api: { post: vi.fn(() => Promise.resolve()) }, apiRequest: vi.fn() }))
 
@@ -289,6 +289,69 @@ describe('StepPlayer', () => {
     fireEvent.submit(screen.getByLabelText('Your question').closest('form')!)
     await waitFor(() => expect(screen.getByRole('dialog', { name: 'Hints' })).toBeTruthy())
     expect(screen.queryByText(UPGRADE_NOTE)).toBeNull()
+  })
+
+  describe('the hints panel', () => {
+    const exercise: LessonBlock = {
+      type: 'interactive_exercise',
+      value: { title: 'Try it', instructions: '<p>Go</p>', hints: ['Use def'] },
+      id: 'x-1',
+    }
+    const puzzle: LessonBlock = { ...blocks[2]!, id: 'fill-1' }
+    const quiz: LessonBlock = { ...blocks[1]!, id: 'quiz-1' }
+    const mount = (lesson: LessonBlock[]) =>
+      render(
+        <StepPlayer cards={lessonCards(lesson)} renderReading={renderReading} onExit={() => {}} pageId={41} tutorMode="scripted" />,
+      )
+    const serverSays = (body: Record<string, unknown>) =>
+      vi.mocked(apiRequest).mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve(body) } as Response)
+
+    beforeEach(() => vi.mocked(apiRequest).mockReset())
+
+    it('says a reading card has no hints, from the page data alone', () => {
+      mount([{ type: 'text', value: '<p>Functions start with def.</p>', id: 'read-1' }, puzzle])
+      fireEvent.click(button('Hints'))
+      expect(screen.getByRole('dialog', { name: 'Hints' }).textContent).toContain(NO_HINTS)
+      expect(screen.queryByRole('button', { name: /^(Show a hint|Next hint)$/ })).toBeNull()
+      expect(document.querySelector('.sp-chat-hint')).toBeNull()
+    })
+
+    it('asks the server on a card whose block stores hints', async () => {
+      serverSays({ say: 'Use def', mode: 'scripted', hint: true, hints_left: 1 })
+      mount([exercise, puzzle])
+      fireEvent.click(button('Hints'))
+      fireEvent.click(button('Show a hint'))
+      await waitFor(() => expect(screen.getByRole('log').textContent).toContain('Tutor: Use def'))
+      const sent = vi.mocked(apiRequest).mock.calls.at(-1)?.[1] as RequestInit | undefined
+      expect(String(sent?.body)).toContain('"card_key":"x-1"')
+    })
+
+    it("walks a puzzle card's own hints, asking the server nothing", () => {
+      mount([quiz, puzzle])
+      fireEvent.click(screen.getByRole('radio', { name: /def/ }))
+      fireEvent.click(button(/^Check/))
+      fireEvent.click(button(/^Continue/))
+      fireEvent.click(button('Hints'))
+      const hint = screen.getByRole('dialog', { name: 'Hints' }).querySelector<HTMLButtonElement>('.sp-chat-hint')!
+      expect(hint.textContent).toBe('Hint · 3 left')
+      fireEvent.click(hint)
+      expect(screen.getByRole('log').textContent).toContain('Line 2: a 4-character answer.')
+      expect(apiRequest).not.toHaveBeenCalled()
+    })
+
+    it("names each new card in the log's divider: its title, else its number as the header counts", async () => {
+      serverSays({ say: 'Use def', mode: 'scripted', hint: true, hints_left: 1 })
+      mount([exercise, quiz, puzzle])
+      fireEvent.click(button('Hints'))
+      fireEvent.click(button('Show a hint'))
+      await waitFor(() => expect(screen.getByRole('log').textContent).toContain('Use def'))
+      fireEvent.click(button(/^Continue/))
+      expect(screen.getByRole('log').querySelector('.sp-chat-divider')?.textContent).toBe('Card 2')
+      fireEvent.click(screen.getByRole('radio', { name: /def/ }))
+      fireEvent.click(button(/^Check/))
+      fireEvent.click(button(/^Continue/))
+      expect(screen.getByRole('log').querySelector('.sp-chat-divider')?.textContent).toBe('Greet')
+    })
   })
 
   it('gives the card its full width on the finished screen, where no chat is drawn', () => {

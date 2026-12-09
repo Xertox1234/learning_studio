@@ -20,7 +20,7 @@ from wagtail.models import Page
 from apps.api.services import lesson_points, scripted_tutor, tutor
 from apps.blog.models import ExercisePage, LessonPage, StepBasedExercisePage
 from apps.learning.models import TutorExchange
-from apps.users.access import course_of, tutor_mode
+from apps.users.access import tutor_mode
 from apps.users.models import User
 
 # Earlier questions on the same card are shown to the model for this long.
@@ -112,9 +112,8 @@ def _answer_scripted(user: User, page: Page, card_key: str, message: str) -> Res
             scripted=True,
             created_at__gte=timezone.now() - HISTORY_WINDOW,
         ).count()
-        course = course_of(page)
-        say, is_hint = scripted_tutor.scripted_reply(
-            cast(tutor.TutorPage, page), card_key, already, course is not None and course.is_free
+        say, is_hint, hints_left = scripted_tutor.scripted_reply(
+            cast(tutor.TutorPage, page), card_key, already
         )
         emotion, gesture = ("happy", "point") if is_hint else ("neutral", "none")
         TutorExchange.objects.create(
@@ -136,6 +135,9 @@ def _answer_scripted(user: User, page: Page, card_key: str, message: str) -> Res
             "remaining": left - 1,
             "card_points": None,
             "mode": "scripted",
+            # False for the closing line; after the last hint the panel closes the card itself.
+            "hint": is_hint,
+            "hints_left": hints_left,
         }
     )
 
