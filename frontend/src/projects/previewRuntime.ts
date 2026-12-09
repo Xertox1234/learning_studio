@@ -9,6 +9,9 @@ export const PREVIEW_RUNTIME: string = String.raw`(function () {
     var win = window;
     var SCHEME = /^[a-z][a-z0-9+.\-]*:/i;
 
+    function part(fn) {
+      try { fn(); } catch (e) {}
+    }
     function post(msg) {
       try { win.parent.postMessage(msg, '*'); } catch (e) {}
     }
@@ -17,6 +20,7 @@ export const PREVIEW_RUNTIME: string = String.raw`(function () {
       if (typeof v === 'undefined') return 'undefined';
       if (typeof v === 'function') return String(v);
       if (v instanceof Error) return String(v);
+      if (v && v.nodeType === 1 && typeof v.outerHTML === 'string') return v.outerHTML;
       try {
         var j = JSON.stringify(v);
         return typeof j === 'string' ? j : String(v);
@@ -48,6 +52,7 @@ export const PREVIEW_RUNTIME: string = String.raw`(function () {
       return null;
     }
 
+    part(function () {
     // console
     var levels = { log: 'log', info: 'info', debug: 'log', warn: 'warn', error: 'error' };
     if (win.console) {
@@ -63,23 +68,29 @@ export const PREVIEW_RUNTIME: string = String.raw`(function () {
         };
       });
     }
+    });
 
+    part(function () {
     // errors
     win.addEventListener('error', function (e) {
       var file = typeof e.filename === 'string' && e.filename && e.filename.indexOf(':') < 0 ? e.filename : undefined;
       var text = e.message || (e.error && String(e.error)) || 'Script error';
-      report('error', text, file, e.lineno);
+      report('error', text, file, file ? e.lineno : undefined);
     });
     win.addEventListener('unhandledrejection', function (e) {
       report('error', 'Unhandled promise rejection: ' + show(e.reason));
     });
+    });
 
+    part(function () {
     // blocked dialogs
     var OFF = 'alert() is switched off in the preview. Use console.log.';
     win.alert = function () { report('warn', OFF); };
     win.confirm = function () { report('warn', OFF.replace('alert()', 'confirm()')); return false; };
     win.prompt = function () { report('warn', OFF.replace('alert()', 'prompt()')); return null; };
+    });
 
+    part(function () {
     // links
     win.document.addEventListener('click', function (e) {
       var t = e.target;
@@ -97,12 +108,16 @@ export const PREVIEW_RUNTIME: string = String.raw`(function () {
       }
       report('warn', 'Links to other sites are switched off in the preview.');
     }, true);
+    });
 
+    part(function () {
     // forms: never prevented here, only explained
     win.addEventListener('submit', function (e) {
       if (!e.defaultPrevented) report('warn', 'Forms are not sent anywhere in the preview.');
     });
+    });
 
+    part(function () {
     // in-memory storage
     var told = false;
     function makeStorage() {
@@ -129,7 +144,9 @@ export const PREVIEW_RUNTIME: string = String.raw`(function () {
         Object.defineProperty(win, name, { configurable: true, get: function () { return store; } });
       } catch (e) {}
     });
+    });
 
+    part(function () {
     // fetch of project files
     var realFetch = win.fetch;
     var MIME = { json: 'application/json', txt: 'text/plain', md: 'text/markdown', svg: 'image/svg+xml', css: 'text/css', js: 'text/javascript' };
@@ -150,5 +167,7 @@ export const PREVIEW_RUNTIME: string = String.raw`(function () {
         return realFetch.apply(win, arguments);
       };
     }
+    });
+
   } catch (e) {}
 })();`

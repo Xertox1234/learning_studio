@@ -14,8 +14,10 @@ function isHtml(name: string): boolean {
 
 // Inside an inline script or style the parser ends the element at the first
 // matching end tag, so break it up; JS and CSS read `<\/script` as `</script`.
+// `<!--` followed by `<script` also hides the end tag (the parser's "double
+// escaped" state), so `<!--` becomes `\x3C!--`, which JS reads the same.
 function escapeScript(content: string): string {
-  return content.replace(/<\/script/gi, '<\\/script')
+  return content.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '\\x3C!--')
 }
 
 function escapeStyle(content: string): string {
@@ -48,25 +50,40 @@ export function buildPreview(
     if (!file) continue
     const style = doc.createElement('style')
     style.textContent = escapeStyle(file.content)
+    const media = link.getAttribute('media')
+    if (media !== null) style.setAttribute('media', media)
     link.replaceWith(style)
   }
 
+  // Inlined, a defer script would run at once; run it after the page is parsed.
+  const deferred: Element[] = []
   for (const script of Array.from(doc.querySelectorAll('script[src]'))) {
     const file = lookup(script.getAttribute('src'))
     if (!file) continue
     script.removeAttribute('src')
-    script.textContent = `${escapeScript(file.content)}\n//# sourceURL=${file.name}`
+    script.textContent = escapeScript(`${file.content}\n//# sourceURL=${file.name}`)
+    if (
+      script.hasAttribute('defer') &&
+      !script.hasAttribute('async') &&
+      (script.getAttribute('type') ?? '').toLowerCase() !== 'module'
+    ) {
+      script.removeAttribute('defer')
+      deferred.push(script)
+    }
   }
 
   for (const attr of ['src', 'href']) {
     for (const el of Array.from(doc.querySelectorAll(`[${attr}]`))) {
-      if (el.localName === 'script' || el.localName === 'link') continue
+      if (el.localName === 'script') continue
+      if (el.localName === 'link' && /\bstylesheet\b/i.test(el.getAttribute('rel') ?? '')) continue
       const ref = el.getAttribute(attr)
       const file = lookup(ref)
       if (!file || !/\.svg$/i.test(file.name)) continue
       el.setAttribute(attr, `data:image/svg+xml,${encodeURIComponent(file.content)}`)
     }
   }
+
+  for (const script of deferred) doc.body.append(script)
 
   // What fetch() may be asked for: every project file that is not a page.
   const data: Record<string, string> = {}

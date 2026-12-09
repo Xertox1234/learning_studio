@@ -68,7 +68,7 @@ describe('buildPreview', () => {
     const scripts = Array.from(doc.querySelectorAll('script'))
     expect(scripts).toHaveLength(3)
     const learner = scripts[2]
-    expect(learner.textContent).toBe(js.replace(/<\/script/gi, '<\\/script') + '\n//# sourceURL=a.js')
+    expect(learner.textContent).toBe(js.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '\\x3C!--') + '\n//# sourceURL=a.js')
     expect(learner.textContent).toContain('<\\/script>')
     const styles = doc.querySelectorAll('style')
     expect(styles).toHaveLength(1)
@@ -104,6 +104,62 @@ describe('buildPreview', () => {
     }
   })
 
+  it('keeps the page intact when a script holds <!-- followed by <script', () => {
+    const js = 'const h = "<!--<script>"; const k = 1;'
+    const doc = build([
+      { name: 'index.html', content: PAGE('', '<script src="a.js"></script><p id="after">x</p>') },
+      { name: 'a.js', content: js },
+    ])
+    expect(doc.getElementById('after')?.textContent).toBe('x')
+    const scripts = Array.from(doc.querySelectorAll('script'))
+    expect(scripts).toHaveLength(3)
+    expect(scripts[2].textContent).toBe(
+      'const h = "\\x3C!--<script>"; const k = 1;\n//# sourceURL=a.js',
+    )
+  })
+
+  it('moves inlined defer scripts to the end of body, in order, without defer', () => {
+    const doc = build([
+      {
+        name: 'index.html',
+        content: PAGE(
+          '<script src="a.js" defer></script><script src="b.js" defer></script><script src="c.js"></script>',
+          '<button>b</button><script src="d.js" async defer></script>',
+        ),
+      },
+      { name: 'a.js', content: 'A' },
+      { name: 'b.js', content: 'B' },
+      { name: 'c.js', content: 'C' },
+      { name: 'd.js', content: 'D' },
+    ])
+    const headTexts = Array.from(doc.head.querySelectorAll('script')).map((s) => s.textContent)
+    expect(headTexts.some((t) => t?.startsWith('A'))).toBe(false)
+    expect(headTexts.some((t) => t?.startsWith('C'))).toBe(true)
+    const bodyScripts = Array.from(doc.body.querySelectorAll('script'))
+    const last2 = bodyScripts.slice(-2)
+    expect(last2.map((s) => s.textContent?.[0])).toEqual(['A', 'B'])
+    expect(last2.every((s) => !s.hasAttribute('defer'))).toBe(true)
+    expect(doc.body.lastElementChild).toBe(last2[1])
+    // async is left where it is
+    expect(doc.querySelector('script[async]')?.hasAttribute('defer')).toBe(true)
+  })
+
+  it('copies media from a stylesheet link to the style', () => {
+    const doc = build([
+      { name: 'index.html', content: PAGE('<link rel="stylesheet" href="p.css" media="print">') },
+      { name: 'p.css', content: 'a{}' },
+    ])
+    expect(doc.querySelector('style')?.getAttribute('media')).toBe('print')
+  })
+
+  it('converts an icon link naming a project svg', () => {
+    const doc = build([
+      { name: 'index.html', content: PAGE('<link rel="icon" href="logo.svg">') },
+      { name: 'logo.svg', content: '<svg/>' },
+    ])
+    expect(doc.querySelector('link')?.getAttribute('href')?.startsWith('data:image/svg+xml')).toBe(true)
+  })
+
   it('reports a missing entry file', () => {
     expect(buildPreview([{ name: 'a.css', content: '' }])).toEqual({ missing: 'index.html' })
     expect(buildPreview([], 'about.html')).toEqual({ missing: 'about.html' })
@@ -128,10 +184,11 @@ describe('buildPreview', () => {
 
 type Handler = (event: Record<string, unknown>) => void
 
-function runRuntime(files: Record<string, string> = {}) {
+function runRuntime(files: Record<string, string> = {}, _clicks = false, noDocument = false) {
   const posted: Array<Record<string, unknown>> = []
   const handlers: Record<string, Handler[]> = {}
   const realFetch = vi.fn()
+  const clicks: Handler[] = []
   const win: Record<string, unknown> = {
     __PROJECT_FILES__: files,
     parent: { postMessage: (msg: Record<string, unknown>) => posted.push(msg) },
@@ -139,12 +196,12 @@ function runRuntime(files: Record<string, string> = {}) {
     addEventListener: (type: string, fn: Handler) => {
       ;(handlers[type] ||= []).push(fn)
     },
-    document: { addEventListener() {} },
+    document: noDocument ? undefined : { addEventListener: (_t: string, fn: Handler) => clicks.push(fn) },
     fetch: realFetch,
     Response,
   }
   new Function('window', PREVIEW_RUNTIME)(win)
-  return { win, posted, handlers, realFetch }
+  return { win, posted, handlers, realFetch, clicks }
 }
 
 describe('PREVIEW_RUNTIME', () => {
@@ -183,4 +240,35 @@ describe('PREVIEW_RUNTIME', () => {
     await fetchFn('https://example.com/x')
     expect(realFetch).toHaveBeenCalledTimes(1)
   })
+
+  it('sends no line number when the file is unknown', () => {
+    const { handlers, posted } = runRuntime()
+    handlers.error[0]({ message: 'boom', filename: 'https://x.test/a.js', lineno: 42 })
+    expect(posted).toEqual([{ type: 'console', level: 'error', text: 'boom' }])
+  })
+
+  it('shows a DOM element as its markup', () => {
+    const { win, posted } = runRuntime()
+    ;(win.console as Console).log({ nodeType: 1, outerHTML: '<p>hi</p>' })
+    expect(posted[0].text).toBe('<p>hi</p>')
+  })
+
+  it('still wraps fetch when an earlier part fails', async () => {
+    const { win } = runRuntime_without_document({ 'a.txt': 'hello' })
+    const res = await (win.fetch as (u: string) => Promise<Response>)('a.txt')
+    expect(await res.text()).toBe('hello')
+  })
+
+  it('posts navigate for a click on a link to a project html file', () => {
+    const { clicks, posted } = runRuntime({}, true)
+    const preventDefault = vi.fn()
+    const link = { getAttribute: () => './About.html?x=1#top' }
+    clicks[0]({ target: { closest: () => link }, preventDefault })
+    expect(posted).toEqual([{ type: 'navigate', file: 'About.html' }])
+    expect(preventDefault).toHaveBeenCalled()
+  })
 })
+
+function runRuntime_without_document(files: Record<string, string>) {
+  return runRuntime(files, false, true)
+}
