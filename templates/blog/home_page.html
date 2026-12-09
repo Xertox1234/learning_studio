@@ -84,44 +84,27 @@
     </div>
 </section>
 
-<!-- Stats Section -->
+<!-- Stats Section: shown only when the page has stats. There are no default
+     numbers, because a number nobody measured is a claim. -->
+{% if page.stats %}
 <section class="py-5 bg-light">
     <div class="container">
         <div class="row text-center">
-            {% if page.stats %}
-                {% for block in page.stats %}
-                    {% if block.block_type == 'stat' %}
-                        <div class="col-md-3 mb-4">
-                            <div class="h2 text-primary fw-bold">{{ block.value.number }}</div>
-                            <div class="text-muted">{{ block.value.label }}</div>
-                            {% if block.value.description %}
-                                <small class="text-muted">{{ block.value.description }}</small>
-                            {% endif %}
-                        </div>
-                    {% endif %}
-                {% endfor %}
-            {% else %}
-                <!-- Default stats -->
-                <div class="col-md-3 mb-4">
-                    <div class="h2 text-primary fw-bold">10,000+</div>
-                    <div class="text-muted">Active Learners</div>
-                </div>
-                <div class="col-md-3 mb-4">
-                    <div class="h2 text-success fw-bold">500+</div>
-                    <div class="text-muted">Coding Exercises</div>
-                </div>
-                <div class="col-md-3 mb-4">
-                    <div class="h2 text-info fw-bold">50+</div>
-                    <div class="text-muted">Interactive Courses</div>
-                </div>
-                <div class="col-md-3 mb-4">
-                    <div class="h2 text-warning fw-bold">94%</div>
-                    <div class="text-muted">Success Rate</div>
-                </div>
-            {% endif %}
+            {% for block in page.stats %}
+                {% if block.block_type == 'stat' %}
+                    <div class="col-md-3 mb-4">
+                        <div class="h2 text-primary fw-bold">{{ block.value.number }}</div>
+                        <div class="text-muted">{{ block.value.label }}</div>
+                        {% if block.value.description %}
+                            <small class="text-muted">{{ block.value.description }}</small>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% endfor %}
         </div>
     </div>
 </section>
+{% endif %}
 
 <!-- Features Section -->
 <section id="features" class="py-5">

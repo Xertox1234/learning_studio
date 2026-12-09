@@ -29,107 +29,59 @@ class Command(BaseCommand):
             Page.objects.filter(depth=2, slug="home").exact_type(Page).delete()
             root_page = Page.objects.get(id=1)
 
-            # Create HomePage
+            # Create HomePage. The wording is the React landing page's
+            # (frontend/src/pages/HomePage.tsx); keep the two in step. These
+            # fields show only where the old Wagtail template is served.
             home_page = HomePage(
                 title="Learning Studio",
                 slug="home",
-                hero_title="Master Python with AI-Powered Learning",
-                hero_subtitle="Join thousands mastering Python through interactive lessons",
-                features_title="Why Choose Learning Studio?",
+                hero_title="Learn by doing!",
+                # Filled in so the template does not fall back to its own paragraph.
+                hero_description=(
+                    "<p>Never written a line of code? Start here. Short lessons in Python, "
+                    "JavaScript, TypeScript, SQL and HTML have you writing real code from "
+                    "your first lesson. Run it, see what it does, and when you get stuck, "
+                    "the tutor beside every lesson helps you through.</p>"
+                ),
+                features_title="Every lesson works the same way.",
             )
 
-            # Add features using StreamField
-            features_data = [
+            home_page.features = [
                 {
                     "type": "feature",
                     "value": {
-                        "title": "AI-Powered Assistance",
-                        "description": "Get instant help with code explanations, error debugging, and personalized hints powered by advanced AI technology.",
-                        "icon": "bi bi-robot",
+                        "title": "Read one short card",
+                        "description": "One idea at a time, with a working example.",
+                        "icon": "bi bi-card-text",
                     },
                 },
                 {
                     "type": "feature",
                     "value": {
-                        "title": "Real-Time Code Execution",
-                        "description": "Practice coding with instant feedback. Run Python code directly in your browser with our secure, containerized execution environment.",
-                        "icon": "bi bi-terminal",
-                    },
-                },
-                {
-                    "type": "feature",
-                    "value": {
-                        "title": "Interactive Learning",
-                        "description": "Learn by doing with hands-on exercises, fill-in-the-blank challenges, and real-world projects.",
+                        "title": "Build the answer",
+                        "description": "Drop in the missing pieces, or type them yourself.",
                         "icon": "bi bi-code-square",
                     },
                 },
                 {
                     "type": "feature",
                     "value": {
-                        "title": "Community Support",
-                        "description": "Join a vibrant community of learners. Ask questions, share knowledge, and grow together.",
-                        "icon": "bi bi-people",
+                        "title": "Run it for real",
+                        "description": "It runs in a safe sandbox and you see what it prints.",
+                        "icon": "bi bi-terminal",
                     },
                 },
                 {
                     "type": "feature",
                     "value": {
-                        "title": "Progress Tracking",
-                        "description": "Track your learning journey with detailed progress reports, achievements, and skill assessments.",
-                        "icon": "bi bi-graph-up",
-                    },
-                },
-                {
-                    "type": "feature",
-                    "value": {
-                        "title": "Expert-Crafted Content",
-                        "description": "Learn from carefully designed courses created by experienced Python developers and educators.",
-                        "icon": "bi bi-award",
+                        "title": "Hints before answers",
+                        "description": "Each hint gives a little more, so you still get to solve it.",
+                        "icon": "bi bi-robot",
                     },
                 },
             ]
 
-            # Convert to StreamValue
-            home_page.features = features_data
-
-            # Add stats
-            stats_data = [
-                {
-                    "type": "stat",
-                    "value": {
-                        "number": "10,000+",
-                        "label": "Active Learners",
-                        "description": "Growing community",
-                    },
-                },
-                {
-                    "type": "stat",
-                    "value": {
-                        "number": "500+",
-                        "label": "Coding Exercises",
-                        "description": "Hands-on practice",
-                    },
-                },
-                {
-                    "type": "stat",
-                    "value": {
-                        "number": "50+",
-                        "label": "Interactive Courses",
-                        "description": "All skill levels",
-                    },
-                },
-                {
-                    "type": "stat",
-                    "value": {
-                        "number": "24/7",
-                        "label": "AI Assistance",
-                        "description": "Always available",
-                    },
-                },
-            ]
-
-            home_page.stats = stats_data
+            # No stats: nothing here has been measured, so no numbers are seeded.
 
             # Add HomePage as child of root
             root_page.add_child(instance=home_page)
@@ -163,42 +115,52 @@ class Command(BaseCommand):
             blog_index_page = BlogIndexPage(
                 title="Blog",
                 slug="blog",
-                intro="<p>Explore our latest articles, tutorials, and insights about Python programming, web development, and AI-powered learning.</p>",
+                intro=(
+                    "<p>Articles and tutorials for people learning to code in Python, "
+                    "JavaScript, TypeScript, SQL and HTML.</p>"
+                ),
             )
             home_page.add_child(instance=blog_index_page)
             self.stdout.write(self.style.SUCCESS(f"Created BlogIndexPage: {blog_index_page.title}"))
 
         # Create blog categories
+        # One category per language taught, and one for everything else.
         categories = [
             {
-                "name": "Python Tutorials",
-                "slug": "python-tutorials",
-                "description": "Step-by-step Python programming tutorials",
+                "name": "Python",
+                "slug": "python",
+                "description": "Tutorials and worked examples in Python",
                 "color": "#3776ab",
             },
             {
-                "name": "AI & Machine Learning",
-                "slug": "ai-ml",
-                "description": "Articles about AI, ML, and their applications",
-                "color": "#ff6b6b",
+                "name": "JavaScript",
+                "slug": "javascript",
+                "description": "Tutorials and worked examples in JavaScript",
+                "color": "#2a9d8f",
             },
             {
-                "name": "Web Development",
-                "slug": "web-dev",
-                "description": "Web development with Python, Django, and more",
-                "color": "#61dafb",
+                "name": "TypeScript",
+                "slug": "typescript",
+                "description": "Tutorials and worked examples in TypeScript",
+                "color": "#3178c6",
             },
             {
-                "name": "Tips & Tricks",
-                "slug": "tips-tricks",
-                "description": "Quick tips to improve your Python skills",
+                "name": "SQL",
+                "slug": "sql",
+                "description": "Tutorials and worked examples in SQL",
+                "color": "#336791",
+            },
+            {
+                "name": "HTML",
+                "slug": "html",
+                "description": "Tutorials and worked examples in HTML",
+                "color": "#2e8b57",
+            },
+            {
+                "name": "Learning to code",
+                "slug": "learning-to-code",
+                "description": "Advice for people who are new to coding",
                 "color": "#4ecdc4",
-            },
-            {
-                "name": "Student Success",
-                "slug": "student-success",
-                "description": "Success stories and learning strategies",
-                "color": "#95e1d3",
             },
         ]
 
