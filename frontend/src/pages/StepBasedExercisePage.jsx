@@ -8,6 +8,7 @@ import RunButtonCodeEditor from '../components/code-editor/RunButtonCodeEditor'
 import MultipleChoiceQuiz from '../components/code-editor/MultipleChoiceQuiz'
 import AuthorHints from '../components/code-editor/AuthorHints'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
+import { usePageTitle } from '../utils/usePageTitle'
 import {
   BookOpen,
   Clock,
@@ -31,6 +32,7 @@ const StepBasedExercisePage = () => {
   const { isAuthenticated, user } = useAuth()
   
   const [exercise, setExercise] = useState(null)
+  usePageTitle(exercise?.title)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   // The tutor chat of a fill-in-the-blank exercise is open: the exercise takes the whole row.

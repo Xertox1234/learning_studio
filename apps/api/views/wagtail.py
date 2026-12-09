@@ -208,6 +208,7 @@ def blog_post_detail(request: Request, post_slug: str) -> Response:
             {
                 "id": post.id,
                 "title": post.title,
+                "seo_title": post.seo_title,
                 "slug": post.slug,
                 "intro": post.intro,
                 "url": post.url,
@@ -736,6 +737,7 @@ def course_detail(request: Request, course_slug: str) -> Response:
         course_data = {
             "id": course.id,
             "title": course.title,
+            "seo_title": course.seo_title,
             "slug": course.slug,
             "url": course.url,
             "course_code": course.course_code,
