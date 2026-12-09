@@ -1029,3 +1029,65 @@
   margin: 0 0 16px;
   text-align: left;
 }
+
+/* The open tutor chat takes its own column ---------------------------------- */
+
+/* On a wide lesson (1024px or more) the open chat must not cover the card or
+   its editor: it becomes a 360px column on the left of the stage, 32px from
+   the card, from under the header to above the bar, and the card moves into
+   the space beside it. The robot stays in the bar, under the column. Narrower,
+   the chat stays a sheet above the bar (the rules above). StepPlayer sets
+   .sp-chat-open while the panel is open; container queries style only the
+   player's descendants, so every rule here starts below .sp-player.
+
+   The panel lives in the bar (each card's footer), so it is placed against the
+   bar: the sticky footer is its containing block, and the footer always rests
+   on the bottom of the viewport (sticky, or the 100dvh player's own bottom).
+   So 100% is the bar's height, and "100% - 100dvh" is the top of the screen,
+   which keeps the column in view while the card scrolls, as sticky would. */
+@container lesson (min-width: 1024px) {
+  .sp-player-full.sp-chat-open > .sp-stage {
+    /* The column, the gap and the card (784px with padding) sit centred together,
+       never closer than 24px to the edge. */
+    --sp-col-left: max(24px, calc((100cqw - 1176px) / 2));
+    --sp-col-right: max(24px, calc(100cqw - var(--sp-col-left) - 1176px));
+    /* The full-screen header: 44px button, 8px padding twice, 1px rule. */
+    --sp-head-h: 61px;
+  }
+  .sp-player-full.sp-chat-open .sp-card {
+    width: auto;
+    margin-left: calc(var(--sp-col-left) + 392px);
+    margin-right: var(--sp-col-right);
+  }
+  /* The bar's content lines up with the column and the card, so the robot sits under the column. */
+  .sp-player-full.sp-chat-open .sp-footer-inner {
+    max-width: none;
+    margin: 0;
+    padding-left: var(--sp-col-left);
+    padding-right: var(--sp-col-right);
+  }
+  /* The slot stops being the panel's containing block; the chat button keeps
+     its place over the robot by sharing the slot's one grid cell with it. */
+  .sp-player-full.sp-chat-open .sp-tutor-slot {
+    position: static;
+    display: grid;
+  }
+  .sp-player-full.sp-chat-open .sp-tutor-stand,
+  .sp-player-full.sp-chat-open .sp-tutor-ask {
+    grid-area: 1 / 1;
+  }
+  .sp-player-full.sp-chat-open .sp-tutor-ask {
+    position: relative;
+    inset: auto;
+    margin: 40px 0 10px;
+  }
+  .sp-player-full.sp-chat-open .sp-chat {
+    left: var(--sp-col-left);
+    right: auto;
+    top: calc(var(--sp-head-h) + 24px + 100% - 100dvh);
+    /* Clear of the robot's head, which stands above the bar. */
+    bottom: calc(100% + 32px);
+    width: 360px;
+    max-height: none;
+  }
+}

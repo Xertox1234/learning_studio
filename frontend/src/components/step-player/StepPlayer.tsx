@@ -130,13 +130,21 @@ export default function StepPlayer({
   // means the same card whether or not an opening card is shown.
   const lead = opening ? 1 : 0
   const total = cards.length + lead
-  const playerClass = fullScreen ? 'pz-vars sp-player sp-player-full' : 'pz-vars sp-player'
+  const [chatOpen, setChatOpen] = useState(false)
   const [index, setIndex] = useState(() =>
     initialIndex > 0 && cards.length > 0 ? Math.min(initialIndex, cards.length - 1) + lead : 0,
   )
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, total)), [total])
   const stage = useRef<HTMLDivElement>(null)
   const finished = cards.length > 0 && index >= total
+  // The finished screen has no footer, so no chat is drawn there: the card keeps its full width.
+  const playerClass = [
+    'pz-vars sp-player',
+    fullScreen && 'sp-player-full',
+    chatOpen && !finished && 'sp-chat-open',
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   const onCompleteRef = useRef(onComplete)
   useEffect(() => {
@@ -276,7 +284,7 @@ export default function StepPlayer({
         </p>
       </header>
       <div className="sp-stage" ref={stage} tabIndex={-1} role="group" aria-label="Lesson card">
-        <StepTutorProvider chat={chat} knownWorth={cardPoints}>
+        <StepTutorProvider chat={chat} knownWorth={cardPoints} onOpenChange={setChatOpen}>
           {body}
         </StepTutorProvider>
       </div>

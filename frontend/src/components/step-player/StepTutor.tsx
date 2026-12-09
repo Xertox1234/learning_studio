@@ -68,11 +68,14 @@ export function StepTutorProvider({
   children,
   chat: target,
   knownWorth,
+  onOpenChange,
 }: {
   children: ReactNode
   chat?: TutorTarget
   /** What cards were worth when the lesson opened, so a reload still says it. */
   knownWorth?: Record<string, number>
+  /** Told each time the chat panel opens or closes, e.g. so the player can give it a column. */
+  onOpenChange?: (open: boolean) => void
 }) {
   const [node] = useState(() => {
     const element = document.createElement('div')
@@ -99,6 +102,13 @@ export function StepTutorProvider({
     setOpen(next)
     setUnheard('')
   }, [])
+  const onOpenChangeRef = useRef(onOpenChange)
+  useEffect(() => {
+    onOpenChangeRef.current = onOpenChange
+  }, [onOpenChange])
+  useEffect(() => {
+    onOpenChangeRef.current?.(open)
+  }, [open])
   const counter = useRef(0)
   // What a reply needs to know when it arrives, which may be cards later.
   const latest = useRef({ turn: state.turn, draft, open })

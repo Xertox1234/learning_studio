@@ -225,6 +225,44 @@ describe('StepPlayer', () => {
     expect(onComplete).toHaveBeenCalledTimes(1)
   })
 
+  // The column layout itself is container-query CSS (step-player.css), which jsdom does not lay out.
+  it('marks the player while the tutor chat is open, so the chat can take its own column', () => {
+    const { container } = render(
+      <StepPlayer
+        cards={lessonCards([{ type: 'text', value: '<p>Read this.</p>', id: 'read-1' }])}
+        renderReading={renderReading}
+        onExit={() => {}}
+        pageId={41}
+        fullScreen
+      />,
+    )
+    const root = container.querySelector('.sp-player')!
+    expect(root.classList.contains('sp-chat-open')).toBe(false)
+    fireEvent.click(button('Ask the tutor'))
+    expect(root.classList.contains('sp-chat-open')).toBe(true)
+    fireEvent.click(button('Close the tutor chat'))
+    expect(root.classList.contains('sp-chat-open')).toBe(false)
+    fireEvent.click(button('Ask the tutor'))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(root.classList.contains('sp-chat-open')).toBe(false)
+  })
+
+  it('gives the card its full width on the finished screen, where no chat is drawn', () => {
+    const { container } = render(
+      <StepPlayer
+        cards={lessonCards([{ type: 'text', value: '<p>Read this.</p>', id: 'read-1' }])}
+        renderReading={renderReading}
+        onExit={() => {}}
+        pageId={41}
+        fullScreen
+      />,
+    )
+    fireEvent.click(button('Ask the tutor'))
+    fireEvent.click(button(/continue/i))
+    expect(screen.getByText('Lesson complete')).toBeTruthy()
+    expect(container.querySelector('.sp-player')!.classList.contains('sp-chat-open')).toBe(false)
+  })
+
   it('gives a way out of an empty lesson when it fills the screen', () => {
     const onExit = vi.fn()
     render(<StepPlayer cards={[]} renderReading={renderReading} onExit={onExit} fullScreen />)
