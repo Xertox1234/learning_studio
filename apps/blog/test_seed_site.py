@@ -7,6 +7,8 @@ every language the product teaches rather than Python alone.
 
 from io import StringIO
 
+from django.contrib.auth.models import AnonymousUser
+from django.core.cache import cache
 from django.core.management import call_command
 from django.template.loader import render_to_string
 from django.test import RequestFactory, TestCase
@@ -77,3 +79,30 @@ class SeededSiteTextTests(TestCase):
         self.assertNotIn("Join thousands", hero)
         self.assertIn("Never written a line of code?", hero)
         self.assertNotIn("<section", stats)
+
+    def test_the_old_page_makes_no_claims_even_with_nothing_filled_in(self) -> None:
+        """The template's own defaults, the header and the footer (todo 037)."""
+        bare = HomePage(title="Learning Studio", slug="bare")
+        request = RequestFactory().get("/")
+        request.user = AnonymousUser()
+        html = render_to_string("blog/home_page.html", {"page": bare, "request": request})
+        lowered = html.lower()
+        for claim in ("thousands", "10,000", "success rate", "ai-powered", "free", "journey"):
+            self.assertNotIn(claim, lowered)
+        self.assertIn("Never written a line of code?", html)
+        self.assertIn("Write your first line today.", html)
+        self.assertIn("Hints before answers", html)
+
+
+class HomepageApiFallbackTests(TestCase):
+    """With no home page in the database the API answers with fixed text."""
+
+    def test_the_fallback_states_no_numbers(self) -> None:
+        cache.clear()
+        self.addCleanup(cache.clear)
+        HomePage.objects.all().delete()
+        response = self.client.get("/api/v1/wagtail/homepage/")
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["stats"], [])
+        self.assertEqual(body["hero_title"], "Learn by doing!")

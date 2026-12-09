@@ -322,40 +322,38 @@ def wagtail_homepage(request: Request) -> Response:
             return Response(
                 {
                     "title": "Learning Studio",
-                    "hero_title": "Learn Python Programming",
-                    "hero_subtitle": "Interactive Coding Exercises",
-                    "hero_description": "Master Python through hands-on exercises and real-world projects",
-                    "features_title": "Why Learn With Us",
+                    "hero_title": "Learn by doing!",
+                    "hero_subtitle": "",
+                    "hero_description": (
+                        "Never written a line of code? Start here. Short lessons in Python, "
+                        "JavaScript, TypeScript, SQL and HTML have you writing real code from "
+                        "your first lesson."
+                    ),
+                    "features_title": "Every lesson works the same way.",
                     "features": [
                         {
-                            "title": "Interactive Exercises",
-                            "description": "Learn by doing with hands-on coding",
-                            "icon": "code",
+                            "title": "Read one short card",
+                            "description": "One idea at a time, with a working example.",
+                            "icon": "card-text",
                         },
                         {
-                            "title": "Step-by-Step Guidance",
-                            "description": "Progress at your own pace",
-                            "icon": "route",
+                            "title": "Build the answer",
+                            "description": "Drop in the missing pieces, or type them yourself.",
+                            "icon": "code-square",
                         },
                         {
-                            "title": "Real-time Feedback",
-                            "description": "Get instant feedback on your code",
-                            "icon": "check-circle",
+                            "title": "Run it for real",
+                            "description": "It runs in a safe sandbox and you see what it prints.",
+                            "icon": "terminal",
+                        },
+                        {
+                            "title": "Hints before answers",
+                            "description": "Each hint gives a little more, so you still get to solve it.",
+                            "icon": "robot",
                         },
                     ],
-                    "stats": [
-                        {
-                            "number": "50+",
-                            "label": "Exercises",
-                            "description": "Interactive coding challenges",
-                        },
-                        {
-                            "number": "10+",
-                            "label": "Courses",
-                            "description": "Structured learning paths",
-                        },
-                        {"number": "1000+", "label": "Students", "description": "Active learners"},
-                    ],
+                    # No numbers: nothing here has been measured.
+                    "stats": [],
                     "recent_posts": recent_posts_data,
                 }
             )
