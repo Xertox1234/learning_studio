@@ -1,10 +1,22 @@
 import { apiRequest } from '../utils/api'
+import { refreshAccessToken } from '../forum/services/authService'
 import type { Project, ProjectFile, ProjectSummary } from './types'
 
 export type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: string }
 
 const UNREACHABLE = 'Could not reach the server.'
 const GENERIC = 'Something went wrong. Try again.'
+const SIGNED_OUT = 'You are signed out. Sign in again in another tab, then press Try again.'
+
+// The access cookie lasts 15 minutes and apiRequest never renews it, so autosave would stop
+// for good. Requests refused at the same moment share one renewal.
+let renewing: Promise<boolean> | null = null
+function renewOnce(): Promise<boolean> {
+  renewing ??= refreshAccessToken().finally(() => {
+    renewing = null
+  })
+  return renewing
+}
 
 async function errorSentence(response: Response): Promise<string> {
   try {
@@ -24,6 +36,11 @@ async function send<T>(url: string, init: RequestInit = {}): Promise<Result<T>> 
   let response: Response
   try {
     response = await apiRequest(url, init)
+    if (response.status === 401) {
+      if (!(await renewOnce().catch(() => false))) return { ok: false, status: 401, error: SIGNED_OUT }
+      response = await apiRequest(url, init)
+      if (response.status === 401) return { ok: false, status: 401, error: SIGNED_OUT }
+    }
   } catch {
     return { ok: false, status: 0, error: UNREACHABLE }
   }

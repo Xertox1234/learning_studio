@@ -388,6 +388,124 @@ describe('useProject one save per file at a time', () => {
     expect(m.updateFile).toHaveBeenLastCalledWith(9, 2, { content: 'ab' }, { keepalive: true })
   })
 
+  it('an urgent save that overlaps another is not trusted: the latest goes once more after both answer', async () => {
+    const h = await load()
+    const answers = hangSaves()
+    act(() => h.result.current.edit(2, 'a'))
+    await act(async () => {
+      vi.advanceTimersByTime(SAVE_DELAY_MS)
+    })
+    act(() => h.result.current.edit(2, 'ab'))
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(m.updateFile).toHaveBeenCalledTimes(2)
+    await act(async () => {
+      answers[1](ok(file(2, 'index.html', 'ab')))
+    })
+    expect(h.result.current.save.state).toBe('saving')
+    expect(m.updateFile).toHaveBeenCalledTimes(2)
+    await act(async () => {
+      answers[0](ok(file(2, 'index.html', 'a')))
+    })
+    expect(m.updateFile).toHaveBeenCalledTimes(3)
+    expect(m.updateFile).toHaveBeenLastCalledWith(9, 2, { content: 'ab' }, undefined)
+    expect(h.result.current.save.state).toBe('saving')
+    await act(async () => {
+      answers[2](ok(file(2, 'index.html', 'ab')))
+    })
+    expect(h.result.current.save.state).toBe('saved')
+    expect(m.updateFile).toHaveBeenCalledTimes(3)
+  })
+
+  it('the same holds when the older save fails, or the newer one', async () => {
+    for (const failing of [0, 1]) {
+      vi.resetAllMocks()
+      const h = await load()
+      const answers = hangSaves()
+      act(() => h.result.current.edit(2, 'a'))
+      await act(async () => {
+        vi.advanceTimersByTime(SAVE_DELAY_MS)
+      })
+      act(() => h.result.current.edit(2, 'ab'))
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      await act(async () => {
+        answers[1](failing === 1 ? fail('B failed') : ok(file(2, 'index.html', 'ab')))
+      })
+      expect(h.result.current.save.state).toBe('saving')
+      await act(async () => {
+        answers[0](failing === 0 ? fail('A failed') : ok(file(2, 'index.html', 'a')))
+      })
+      expect(m.updateFile).toHaveBeenCalledTimes(3)
+      expect(m.updateFile).toHaveBeenLastCalledWith(9, 2, { content: 'ab' }, undefined)
+      expect(h.result.current.save.state).toBe('saving')
+      await act(async () => {
+        answers[2](ok(file(2, 'index.html', 'ab')))
+      })
+      expect(h.result.current.save.state).toBe('saved')
+      h.unmount()
+    }
+  })
+
+  it('after an urgent overlap a timer edit sends nothing more until both are answered', async () => {
+    const h = await load()
+    const answers = hangSaves()
+    act(() => h.result.current.edit(2, 'a'))
+    await act(async () => {
+      vi.advanceTimersByTime(SAVE_DELAY_MS)
+    })
+    act(() => h.result.current.edit(2, 'ab'))
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    act(() => h.result.current.edit(2, 'abc'))
+    await act(async () => {
+      vi.advanceTimersByTime(SAVE_DELAY_MS)
+    })
+    expect(m.updateFile).toHaveBeenCalledTimes(2)
+    await act(async () => {
+      answers[1](ok(file(2, 'index.html', 'ab')))
+    })
+    act(() => h.result.current.edit(2, 'abcd'))
+    await act(async () => {
+      vi.advanceTimersByTime(SAVE_DELAY_MS)
+    })
+    expect(m.updateFile).toHaveBeenCalledTimes(2)
+    await act(async () => {
+      answers[0](ok(file(2, 'index.html', 'a')))
+    })
+    expect(m.updateFile).toHaveBeenCalledTimes(3)
+    expect(m.updateFile).toHaveBeenLastCalledWith(9, 2, { content: 'abcd' }, undefined)
+    await act(async () => {
+      answers[2](ok(file(2, 'index.html', 'abcd')))
+    })
+    expect(h.result.current.save.state).toBe('saved')
+  })
+
+  it('a file removed while its save is in flight ends in saved, not stuck saving', async () => {
+    const h = await load()
+    const answers = hangSaves()
+    m.deleteFile.mockResolvedValue(ok(undefined))
+    act(() => h.result.current.edit(2, 'a'))
+    await act(async () => {
+      vi.advanceTimersByTime(SAVE_DELAY_MS)
+    })
+    await act(async () => {
+      await h.result.current.removeFile(2)
+    })
+    expect(h.result.current.save.state).toBe('saving')
+    await act(async () => {
+      answers[0](fail('gone', 404))
+    })
+    expect(h.result.current.save.state).toBe('saved')
+    expect(m.updateFile).toHaveBeenCalledTimes(1)
+  })
+
   it('unmount sends at once even with a save in flight', async () => {
     const h = await load()
     hangSaves()
@@ -428,6 +546,28 @@ describe('useProject edge cases', () => {
     })
     expect(h.result.current.save.state).toBe('saving')
     expect(h.result.current.project?.files.find((f) => f.id === 2)?.content).toBe('new')
+  })
+
+  it('an overlap in the old project is still settled there after the id changes', async () => {
+    m.getProject.mockImplementation(async (pid) => ok({ ...project(), id: pid }))
+    const h = renderHook(({ id }) => useProject(id), { initialProps: { id: 9 } })
+    await act(async () => {})
+    const answers = hangSaves()
+    act(() => h.result.current.edit(2, 'a'))
+    await act(async () => {
+      vi.advanceTimersByTime(SAVE_DELAY_MS)
+    })
+    act(() => h.result.current.edit(2, 'ab'))
+    h.rerender({ id: 10 })
+    expect(m.updateFile).toHaveBeenCalledTimes(2)
+    await act(async () => {})
+    await act(async () => {
+      answers[1](ok(file(2, 'index.html', 'ab')))
+      answers[0](ok(file(2, 'index.html', 'a')))
+    })
+    expect(m.updateFile).toHaveBeenCalledTimes(3)
+    expect(m.updateFile).toHaveBeenLastCalledWith(9, 2, { content: 'ab' }, undefined)
+    expect(h.result.current.save.state).toBe('saved')
   })
 
   it('ignores the answer of addFile, renameFile and rename once the project has changed', async () => {

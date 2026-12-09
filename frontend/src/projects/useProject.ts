@@ -14,6 +14,15 @@ const NO_TABS: Tabs = { openIds: [], activeId: null }
 
 const utf8Size = (text: string) => new TextEncoder().encode(text).length
 
+// The saves of one project that the server has not answered yet. A project change swaps in a new
+// ledger; the old project's late answers still finish their own work against it.
+type Ledger = {
+  counts: Map<number, number> // file -> saves in flight
+  resend: Set<number> // files to send once more when their count reaches 0
+  lastSent: Map<number, string> // file -> content of its newest save
+}
+const newLedger = (): Ledger => ({ counts: new Map(), resend: new Set(), lastSent: new Map() })
+
 export function useProject(id: number) {
   const [status, setStatus] = useState<Status>('loading')
   const [project, setProject] = useState<Project | null>(null)
@@ -38,17 +47,14 @@ export function useProject(id: number) {
   const revisions = useRef(new Map<number, number>())
   const unsaved = useRef(new Set<number>()) // edited, and no answer yet for the latest edit
   const failed = useRef(new Map<number, string>()) // last save of the file failed: file -> sentence
-  const inFlight = useRef(0)
-  const inFlightFor = useRef(new Map<number, object>()) // file -> token of its unanswered save
-  const resendAfter = useRef(new Set<number>()) // files to send again once their save is answered
+  const ledgerRef = useRef<Ledger>(newLedger())
   const sendAgain = useRef<(fileId: number) => void>(() => {}) // `send`, for its own answer handler
-  const generation = useRef(0) // bumped when the project changes; older answers are ignored
 
   const refresh = useCallback(() => {
     let next: SaveState = SAVED
     if (failed.current.size > 0) {
       next = { state: 'failed', error: failed.current.values().next().value }
-    } else if (unsaved.current.size > 0 || inFlight.current > 0) {
+    } else if (unsaved.current.size > 0 || ledgerRef.current.counts.size > 0) {
       next = { state: 'saving' }
     }
     if (next.state === saveRef.current.state && next.error === saveRef.current.error) return
@@ -61,10 +67,12 @@ export function useProject(id: number) {
     setProject(next)
   }, [])
 
-  // Sends one file's latest content. Does not wait for the answer. Only one save per
-  // file is in flight at a time: a send asked for meanwhile is queued and goes out when
-  // the answer arrives, so the server cannot apply two saves of a file out of order.
-  // `urgent` (the tab is hidden, or the hook is going away) sends at once regardless.
+  // Sends one file's latest content. Does not wait for the answer. A send asked for while a save
+  // of the file is in flight is queued and goes out once every save of it is answered, so the
+  // server cannot apply two saves of a file out of order. `urgent` (the tab is hidden, or the hook
+  // is going away) sends at once regardless; because the two may then arrive in either order, the
+  // latest content is sent once more after both are answered. A file is marked saved or failed
+  // only by the answer that leaves nothing of it in flight.
   const send = useCallback(
     (fileId: number, options: { keepalive?: boolean; urgent?: boolean } = {}) => {
       const timer = timers.current.get(fileId)
@@ -73,45 +81,58 @@ export function useProject(id: number) {
       const current = projectRef.current
       const file = current?.files.find((f) => f.id === fileId)
       if (!current || !file) return
-      if (inFlightFor.current.has(fileId) && !options.urgent) {
-        resendAfter.current.add(fileId)
+      const ledger = ledgerRef.current
+      const overlap = (ledger.counts.get(fileId) ?? 0) > 0
+      if (overlap && !options.urgent) {
+        ledger.resend.add(fileId)
         return
       }
-      resendAfter.current.delete(fileId)
+      if (overlap) ledger.resend.add(fileId)
+      else ledger.resend.delete(fileId)
       const content = file.content
       const revision = revisions.current.get(fileId) ?? 0
       const fits = utf8Size(JSON.stringify({ content })) < KEEPALIVE_MAX_BYTES
-      const token = {}
-      const gen = generation.current
-      inFlightFor.current.set(fileId, token)
+      const projectId = current.id
+      ledger.counts.set(fileId, (ledger.counts.get(fileId) ?? 0) + 1)
+      ledger.lastSent.set(fileId, content)
       failed.current.delete(fileId)
-      inFlight.current += 1
       refresh()
-      void updateFile(
-        current.id,
-        fileId,
-        { content },
-        options.keepalive ? { keepalive: fits } : undefined,
-      ).then((result) => {
-        // The answer of a project that has since been replaced touches nothing.
-        if (gen !== generation.current) return
-        inFlight.current -= 1
-        if (inFlightFor.current.get(fileId) === token) inFlightFor.current.delete(fileId)
-        const stillThere = projectRef.current?.files.some((f) => f.id === fileId)
-        if (!stillThere) {
-          refresh()
-          return
-        }
-        if (resendAfter.current.has(fileId) && !inFlightFor.current.has(fileId)) {
-          sendAgain.current(fileId)
-          return
-        }
-        if ((revisions.current.get(fileId) ?? 0) === revision) {
+      void updateFile(projectId, fileId, { content }, options.keepalive ? { keepalive: fits } : undefined).then(
+        (result) => {
+          const left = (ledger.counts.get(fileId) ?? 1) - 1
+          if (left > 0) ledger.counts.set(fileId, left)
+          else ledger.counts.delete(fileId)
+          // The project has since been replaced: finish its overlap there, touch nothing here.
+          if (ledger !== ledgerRef.current) {
+            if (left === 0 && ledger.resend.delete(fileId)) {
+              void updateFile(projectId, fileId, { content: ledger.lastSent.get(fileId) ?? content }, undefined)
+            }
+            return
+          }
+          if (left > 0) return
+          if (!projectRef.current?.files.some((f) => f.id === fileId)) {
+            ledger.resend.delete(fileId)
+            refresh()
+            return
+          }
+          if (ledger.resend.has(fileId)) {
+            sendAgain.current(fileId)
+            return
+          }
+          // Edited while in flight: the pending timer sends the newer text and settles the file.
+          if (timers.current.has(fileId)) {
+            refresh()
+            return
+          }
+          if ((revisions.current.get(fileId) ?? 0) !== revision) {
+            sendAgain.current(fileId)
+            return
+          }
           if (result.ok) unsaved.current.delete(fileId)
           else failed.current.set(fileId, result.error)
-        }
-        refresh()
-      })
+          refresh()
+        },
+      )
     },
     [refresh],
   )
@@ -122,7 +143,7 @@ export function useProject(id: number) {
 
   const flushNow = useCallback(
     (options?: { keepalive?: boolean; urgent?: boolean }) => {
-      for (const fileId of new Set([...timers.current.keys(), ...resendAfter.current])) send(fileId, options)
+      for (const fileId of new Set([...timers.current.keys(), ...ledgerRef.current.resend])) send(fileId, options)
     },
     [send],
   )
@@ -130,13 +151,10 @@ export function useProject(id: number) {
   useEffect(() => {
     mounted.current = true
     let cancelled = false
-    generation.current += 1
-    inFlightFor.current.clear()
-    resendAfter.current.clear()
+    ledgerRef.current = newLedger()
     revisions.current.clear()
     unsaved.current.clear()
     failed.current.clear()
-    inFlight.current = 0
     projectRef.current = null
     saveRef.current = SAVED
     void getProject(id).then((result) => {
@@ -280,7 +298,7 @@ export function useProject(id: number) {
       if (stale !== undefined) clearTimeout(stale)
       timers.current.delete(fileId)
       revisions.current.delete(fileId)
-      resendAfter.current.delete(fileId)
+      ledgerRef.current.resend.delete(fileId)
       unsaved.current.delete(fileId)
       failed.current.delete(fileId)
       const latest = projectRef.current
