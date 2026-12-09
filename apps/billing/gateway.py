@@ -28,7 +28,8 @@ def construct_event(payload: bytes, sig_header: str) -> dict[str, Any]:
     event = stripe.Webhook.construct_event(
         payload, sig_header, settings.STRIPE_WEBHOOK_SECRET
     )
-    return event.to_dict()
+    data: dict[str, Any] = event.to_dict()
+    return data
 
 
 def retrieve_subscription(subscription_id: str) -> dict[str, Any]:
