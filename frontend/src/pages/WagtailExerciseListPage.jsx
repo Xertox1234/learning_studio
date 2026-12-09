@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import { usePageTitle } from '../utils/usePageTitle'
 import { 
   Search, 
   Filter, 
@@ -20,6 +21,7 @@ const WagtailExerciseListPage = () => {
   const [searchParams, setSearchParams] = useSearchParams()
   const { isAuthenticated } = useAuth()
   
+  usePageTitle('Exercises')
   const [exercises, setExercises] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)

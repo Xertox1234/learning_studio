@@ -7,6 +7,7 @@ import { tutorAccess } from '../components/step-player/tutorMode'
 import MultipleChoiceQuiz from '../components/code-editor/MultipleChoiceQuiz'
 import EditableCodePlayground from '../components/code-editor/EditableCodePlayground'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
+import { usePageTitle } from '../utils/usePageTitle'
 import { 
   BookOpen, 
   Clock, 
@@ -26,6 +27,7 @@ const WagtailExercisePage = () => {
   const { isAuthenticated, user } = useAuth()
   
   const [exercise, setExercise] = useState(null)
+  usePageTitle(exercise?.title)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   // The tutor chat of a fill-in-the-blank exercise is open: the exercise takes the whole row.

@@ -58,6 +58,11 @@ describe('StepBasedExercisePage', () => {
     vi.restoreAllMocks()
   })
 
+  it("names the exercise in the browser tab", async () => {
+    await show()
+    expect(document.title).toBe('Steps | Learning Studio')
+  })
+
   it('stays on a fill-blank step after a correct check, so the learner can run it', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     await show()

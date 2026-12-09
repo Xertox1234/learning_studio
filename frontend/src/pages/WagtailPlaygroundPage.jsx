@@ -4,9 +4,11 @@ import { apiRequest } from '../utils/api'
 import { EditableCodePlayground } from '../components/code-editor'
 import { Loader2, AlertCircle, Code } from 'lucide-react'
 import { sanitizeHTML } from '../utils/sanitize'
+import { usePageTitle } from '../utils/usePageTitle'
 
 export default function WagtailPlaygroundPage() {
   const [playgroundData, setPlaygroundData] = useState(null)
+  usePageTitle(playgroundData?.title)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const navigate = useNavigate()

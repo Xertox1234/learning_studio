@@ -40,7 +40,7 @@ export default function WagtailCourseDetailPage() {
     }
   }, [isAuthenticated, course])
 
-  usePageTitle(course?.title)
+  usePageTitle(course?.seo_title || course?.title)
 
   // Add structured data for SEO when course is loaded
   useEffect(() => {
