@@ -5,12 +5,15 @@
 
 from collections.abc import Mapping
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
 
 from .models import Subscription
+
+if TYPE_CHECKING:
+    from apps.users.models import User as UserModel
 
 User = get_user_model()
 
@@ -43,17 +46,20 @@ def apply_subscription(sub: Subscription) -> None:
     user.save(update_fields=["subscribed_until"])
 
 
-def sync_stripe_subscription(stripe_sub: Mapping[str, Any], user: Any) -> Subscription:
+def sync_stripe_subscription(
+    stripe_sub: Mapping[str, Any], user: "UserModel"
+) -> Subscription:
     """Copy a Stripe subscription onto the user's row and apply it."""
     with transaction.atomic():
         sub, _ = Subscription.objects.select_for_update().get_or_create(
             user=user, defaults={"stripe_customer_id": stripe_sub["customer"]}
         )
         items = (stripe_sub.get("items") or {}).get("data") or []
+        sub.user = user
         sub.stripe_customer_id = stripe_sub["customer"]
         sub.stripe_subscription_id = stripe_sub["id"]
         sub.status = stripe_sub["status"]
-        sub.price_id = (items[0].get("price") or {}).get("id", "") if items else ""
+        sub.price_id = ((items[0].get("price") or {}).get("id") or "") if items else ""
         period_end = period_end_of(stripe_sub)
         if period_end is not None:
             sub.current_period_end = period_end
@@ -69,7 +75,7 @@ def sync_stripe_subscription(stripe_sub: Mapping[str, Any], user: Any) -> Subscr
 
 def user_for_customer(
     customer_id: str, metadata: Mapping[str, str] | None
-) -> Any | None:
+) -> "UserModel | None":
     """The user a Stripe customer belongs to: stored row first, then metadata."""
     row = (
         Subscription.objects.select_related("user")

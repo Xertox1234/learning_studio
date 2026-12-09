@@ -1,0 +1,222 @@
+"""Tests for the Stripe webhook: signed, idempotent, driven by a fresh retrieve."""
+
+import hashlib
+import hmac
+import json
+import time
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.test import Client, TestCase, override_settings
+
+from apps.billing.models import StripeEvent, Subscription
+
+User = get_user_model()
+
+URL = "/api/v1/billing/webhook/"
+SECRET = "whsec_test"
+
+
+def signed_post(client: Client, payload: dict[str, Any], secret: str = SECRET) -> Any:
+    body = json.dumps(payload)
+    ts = int(time.time())
+    sig = hmac.new(secret.encode(), f"{ts}.{body}".encode(), hashlib.sha256).hexdigest()
+    return client.post(
+        URL,
+        data=body,
+        content_type="application/json",
+        HTTP_STRIPE_SIGNATURE=f"t={ts},v1={sig}",
+    )
+
+
+def event(event_id: str, event_type: str, obj: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": event_id,
+        "object": "event",
+        "type": event_type,
+        "data": {"object": obj},
+    }
+
+
+def stripe_sub(
+    user_id: int | None, status: str = "active", period_end: int | None = None
+) -> dict[str, Any]:
+    if period_end is None:
+        period_end = int((datetime.now(UTC) + timedelta(days=30)).timestamp())
+    return {
+        "id": "sub_123",
+        "customer": "cus_123",
+        "status": status,
+        "cancel_at_period_end": False,
+        "cancel_at": None,
+        "metadata": {"user_id": str(user_id)} if user_id is not None else {},
+        "items": {
+            "data": [{"price": {"id": "price_1"}, "current_period_end": period_end}]
+        },
+    }
+
+
+@override_settings(STRIPE_SECRET_KEY="sk_test_x", STRIPE_WEBHOOK_SECRET=SECRET)
+class WebhookTests(TestCase):
+    def setUp(self) -> None:
+        self.user = User.objects.create_user(
+            username="payer", email="payer@example.com", password="pw-12345-xyz"
+        )
+        self.client = Client()
+        patcher = mock.patch("apps.billing.gateway.retrieve_subscription")
+        self.retrieve = patcher.start()
+        self.addCleanup(patcher.stop)
+        self.retrieve.return_value = stripe_sub(self.user.pk)
+
+    def test_bad_signature_400(self) -> None:
+        resp = signed_post(
+            self.client,
+            event("evt_1", "customer.subscription.updated", {"id": "sub_123"}),
+            secret="whsec_wrong",
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(StripeEvent.objects.count(), 0)
+
+    def test_garbage_payload_400(self) -> None:
+        resp = self.client.post(
+            URL,
+            data="not json",
+            content_type="application/json",
+            headers={"stripe-signature": "t=1,v1=abc"},
+        )
+        self.assertEqual(resp.status_code, 400)
+
+    @override_settings(STRIPE_WEBHOOK_SECRET="")
+    def test_no_webhook_secret_503(self) -> None:
+        resp = signed_post(
+            self.client,
+            event("evt_1", "customer.subscription.updated", {"id": "sub_123"}),
+        )
+        self.assertEqual(resp.status_code, 503)
+
+    def test_get_not_allowed(self) -> None:
+        self.assertEqual(self.client.get(URL).status_code, 405)
+
+    def test_duplicate_event_applied_once(self) -> None:
+        ev = event("evt_dup", "customer.subscription.updated", {"id": "sub_123"})
+        self.assertEqual(signed_post(self.client, ev).status_code, 200)
+        self.assertEqual(signed_post(self.client, ev).status_code, 200)
+        self.assertEqual(self.retrieve.call_count, 1)
+        self.assertEqual(StripeEvent.objects.filter(event_id="evt_dup").count(), 1)
+
+    def test_subscription_updated_sets_date(self) -> None:
+        resp = signed_post(
+            self.client,
+            event("evt_1", "customer.subscription.updated", {"id": "sub_123"}),
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.retrieve.assert_called_once_with("sub_123")
+        self.user.refresh_from_db()
+        self.assertIsNotNone(self.user.subscribed_until)
+        self.assertEqual(Subscription.objects.get(user=self.user).status, "active")
+
+    def test_checkout_completed_uses_session_subscription(self) -> None:
+        resp = signed_post(
+            self.client,
+            event(
+                "evt_2",
+                "checkout.session.completed",
+                {"id": "cs_1", "subscription": "sub_123"},
+            ),
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.retrieve.assert_called_once_with("sub_123")
+        self.user.refresh_from_db()
+        self.assertIsNotNone(self.user.subscribed_until)
+
+    def test_checkout_completed_without_subscription_200(self) -> None:
+        resp = signed_post(
+            self.client,
+            event(
+                "evt_2b",
+                "checkout.session.completed",
+                {"id": "cs_1", "subscription": None},
+            ),
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.retrieve.assert_not_called()
+
+    def test_invoice_paid_reads_parent_subscription_details(self) -> None:
+        invoice = {
+            "id": "in_1",
+            "parent": {"subscription_details": {"subscription": "sub_123"}},
+        }
+        resp = signed_post(self.client, event("evt_3", "invoice.paid", invoice))
+        self.assertEqual(resp.status_code, 200)
+        self.retrieve.assert_called_once_with("sub_123")
+        self.user.refresh_from_db()
+        self.assertIsNotNone(self.user.subscribed_until)
+
+    def test_subscription_deleted_keeps_date(self) -> None:
+        signed_post(
+            self.client,
+            event("evt_a", "customer.subscription.updated", {"id": "sub_123"}),
+        )
+        self.user.refresh_from_db()
+        before = self.user.subscribed_until
+        self.retrieve.return_value = stripe_sub(self.user.pk, status="canceled")
+        resp = signed_post(
+            self.client,
+            event("evt_b", "customer.subscription.deleted", {"id": "sub_123"}),
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.subscribed_until, before)
+        self.assertEqual(Subscription.objects.get(user=self.user).status, "canceled")
+
+    def test_out_of_order_events_end_in_stripe_state(self) -> None:
+        self.retrieve.return_value = stripe_sub(self.user.pk, status="canceled")
+        signed_post(
+            self.client,
+            event("evt_new", "customer.subscription.deleted", {"id": "sub_123"}),
+        )
+        signed_post(
+            self.client,
+            event(
+                "evt_old",
+                "customer.subscription.updated",
+                {"id": "sub_123", "status": "active"},
+            ),
+        )
+        self.assertEqual(Subscription.objects.get(user=self.user).status, "canceled")
+
+    def test_unknown_customer_logged_and_200(self) -> None:
+        self.retrieve.return_value = stripe_sub(None)
+        with self.assertLogs("apps.billing", level="WARNING"):
+            resp = signed_post(
+                self.client,
+                event("evt_u", "customer.subscription.updated", {"id": "sub_123"}),
+            )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(Subscription.objects.count(), 0)
+        self.assertTrue(StripeEvent.objects.filter(event_id="evt_u").exists())
+
+    def test_unhandled_event_200(self) -> None:
+        resp = signed_post(
+            self.client, event("evt_x", "charge.refunded", {"id": "ch_1"})
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.retrieve.assert_not_called()
+
+    def test_failure_rolls_back_event_so_stripe_retries(self) -> None:
+        self.retrieve.side_effect = RuntimeError("stripe down")
+        client = Client(raise_request_exception=False)
+        resp = signed_post(
+            client, event("evt_f", "customer.subscription.updated", {"id": "sub_123"})
+        )
+        self.assertEqual(resp.status_code, 500)
+        self.assertFalse(StripeEvent.objects.filter(event_id="evt_f").exists())
+
+    def test_csrf_exempt(self) -> None:
+        client = Client(enforce_csrf_checks=True)
+        resp = signed_post(
+            client, event("evt_c", "customer.subscription.updated", {"id": "sub_123"})
+        )
+        self.assertEqual(resp.status_code, 200)
