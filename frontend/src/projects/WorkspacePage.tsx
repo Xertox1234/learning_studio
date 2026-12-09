@@ -3,8 +3,17 @@ import { Link, useParams } from 'react-router-dom'
 import CodePane from './CodePane'
 import EditorTabs, { PANEL_ID, tabDomId } from './EditorTabs'
 import FileList from './FileList'
+import PreviewPane from './PreviewPane'
 import TopBar from './TopBar'
+import { useIsDesktop } from './useIsDesktop'
 import { useProject } from './useProject'
+
+type Pane = 'files' | 'code' | 'preview'
+const PANES: { id: Pane; label: string }[] = [
+  { id: 'files', label: 'Files' },
+  { id: 'code', label: 'Code' },
+  { id: 'preview', label: 'Preview' },
+]
 
 function Notice({ children }: { children: string }) {
   return (
@@ -20,6 +29,9 @@ function Notice({ children }: { children: string }) {
 function Workspace({ id }: { id: number }) {
   const p = useProject(id)
   const [filesExpanded, setFilesExpanded] = useState(true)
+  const desktop = useIsDesktop()
+  const [pane, setPane] = useState<Pane>('code')
+  const hide = (id: Pane) => !desktop && pane !== id
 
   if (p.status === 'loading') {
     return (
@@ -44,20 +56,40 @@ function Workspace({ id }: { id: number }) {
         onRetry={p.retry}
         onFlush={p.flush}
       />
-      <div className={`grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)_minmax(0,1fr)] md:grid-rows-1 ${columns}`}>
-        <div className="min-h-0 overflow-hidden">
+      {!desktop && (
+        <div role="group" aria-label="Panes" className="flex border-b border-edge bg-panel">
+          {PANES.map(({ id: paneId, label }) => (
+            <button
+              key={paneId}
+              type="button"
+              aria-pressed={pane === paneId}
+              onClick={() => setPane(paneId)}
+              className={`min-h-11 flex-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus ${
+                pane === paneId ? 'bg-wash text-strong' : 'text-muted'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className={`grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] ${columns}`}>
+        <div data-pane="files" hidden={hide('files')} className="min-h-0 overflow-hidden">
           <FileList
             files={files}
             activeId={p.activeId}
             expanded={filesExpanded}
             onToggle={() => setFilesExpanded((v) => !v)}
-            onOpen={p.open}
+            onOpen={(fileId) => {
+              p.open(fileId)
+              setPane('code')
+            }}
             onAdd={p.addFile}
             onRename={p.renameFile}
             onRemove={p.removeFile}
           />
         </div>
-        <div className="flex min-h-0 flex-col overflow-hidden">
+        <div data-pane="code" hidden={hide('code')} className="flex min-h-0 flex-col overflow-hidden">
           <EditorTabs files={openFiles} activeId={p.activeId} onSelect={p.open} onClose={p.close} />
           <div
             id={PANEL_ID}
@@ -73,7 +105,14 @@ function Workspace({ id }: { id: number }) {
             )}
           </div>
         </div>
-        <div data-testid="preview-slot" className="min-h-0 overflow-auto border-edge bg-panel md:border-l" />
+        <div data-testid="preview-slot" hidden={hide('preview')} className="min-h-0 overflow-hidden border-edge bg-panel md:border-l">
+          <PreviewPane
+            key={p.project.id}
+            files={files}
+            onCreateIndex={() => void p.addFile('index.html')}
+            beforeRefresh={p.flush}
+          />
+        </div>
       </div>
     </div>
   )

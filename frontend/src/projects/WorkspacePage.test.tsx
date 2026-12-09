@@ -1,4 +1,4 @@
-import { render, screen, cleanup, within } from '@testing-library/react'
+import { render, screen, cleanup, within, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -224,11 +224,6 @@ describe('files and tabs', () => {
     expect(screen.queryByRole('button', { name: 'script.js' })).toBeNull()
   })
 
-  it('leaves a placeholder for the preview', () => {
-    mockHook.mockReturnValue(build())
-    renderAt()
-    expect(screen.getByTestId('preview-slot')).toBeTruthy()
-  })
 })
 
 describe('states', () => {
@@ -249,5 +244,135 @@ describe('states', () => {
     mockHook.mockReturnValue(build({ status: 'loading', project: null }))
     renderAt()
     expect(screen.getByRole('status').textContent).toBe('Loading your project…')
+  })
+})
+
+describe('the preview pane', () => {
+  it('shows the live preview in the right-hand slot, with the project flushed before a refresh', async () => {
+    const hook = build()
+    mockHook.mockReturnValue(hook)
+    renderAt()
+    const slot = screen.getByTestId('preview-slot')
+    expect(within(slot).getByTitle('Preview of your page')).toBeTruthy()
+    await userEvent.click(within(slot).getByRole('button', { name: 'Refresh preview' }))
+    expect(hook.flush).toHaveBeenCalledTimes(1)
+  })
+
+  it('creates index.html through addFile when it is missing', async () => {
+    const hook = build({
+      project: { id: 7, name: 'My page', kind: 'web', updated_at: '', files: [file(2, 'style.css')] },
+    })
+    mockHook.mockReturnValue(hook)
+    renderAt()
+    await userEvent.click(screen.getByRole('button', { name: 'Create index.html' }))
+    expect(hook.addFile).toHaveBeenCalledWith('index.html')
+  })
+})
+
+describe('the phone layout', () => {
+  type Listener = (e: { matches: boolean }) => void
+  let listeners: Listener[]
+  let matches: boolean
+
+  beforeEach(() => {
+    listeners = []
+    matches = false
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      get matches() {
+        return matches
+      },
+      media: query,
+      addEventListener: (_: string, l: Listener) => listeners.push(l),
+      removeEventListener: (_: string, l: Listener) => {
+        listeners = listeners.filter((x) => x !== l)
+      },
+    })) as unknown as typeof window.matchMedia
+  })
+  afterEach(() => {
+    // @ts-expect-error jsdom has no matchMedia; restore that
+    delete window.matchMedia
+  })
+
+  const paneOf = (el: HTMLElement) => el.closest('[data-pane]') as HTMLElement
+
+  it('asks for the md breakpoint', () => {
+    mockHook.mockReturnValue(build())
+    renderAt()
+    expect(window.matchMedia).toHaveBeenCalledWith('(min-width: 768px)')
+  })
+
+  it('shows one pane at a time, starting with Code', async () => {
+    mockHook.mockReturnValue(build())
+    renderAt()
+    const files = screen.getByRole('button', { name: 'Files' })
+    const code = screen.getByRole('button', { name: 'Code' })
+    const preview = screen.getByRole('button', { name: 'Preview' })
+    expect(code.getAttribute('aria-pressed')).toBe('true')
+    expect(files.getAttribute('aria-pressed')).toBe('false')
+    const editor = screen.getByLabelText('editor index.html')
+    expect(paneOf(editor).hidden).toBe(false)
+    expect(screen.getByTestId('preview-slot').hidden).toBe(true)
+    expect(paneOf(screen.getByRole('button', { name: 'index.html', hidden: true })).hidden).toBe(true)
+
+    await userEvent.click(preview)
+    expect(preview.getAttribute('aria-pressed')).toBe('true')
+    expect(code.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByTestId('preview-slot').hidden).toBe(false)
+    expect(paneOf(editor).hidden).toBe(true)
+
+    await userEvent.click(files)
+    expect(files.getAttribute('aria-pressed')).toBe('true')
+    expect(paneOf(screen.getByRole('button', { name: 'index.html' })).hidden).toBe(false)
+    expect(screen.getByTestId('preview-slot').hidden).toBe(true)
+  })
+
+  it('keeps the editor and the running preview mounted while switching', async () => {
+    mockHook.mockReturnValue(build())
+    renderAt()
+    const editor = screen.getByLabelText('editor index.html') as HTMLTextAreaElement
+    const frame = screen.getByTitle('Preview of your page')
+    await userEvent.click(screen.getByRole('button', { name: 'Preview' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Code' }))
+    expect(screen.getByLabelText('editor index.html')).toBe(editor)
+    expect(editor.value).toBe('content index.html')
+    expect(screen.getByTitle('Preview of your page')).toBe(frame)
+  })
+
+  it('moves to Code when a file is chosen from the list', async () => {
+    const hook = build()
+    mockHook.mockReturnValue(hook)
+    renderAt()
+    await userEvent.click(screen.getByRole('button', { name: 'Files' }))
+    await userEvent.click(screen.getByRole('button', { name: 'script.js' }))
+    expect(hook.open).toHaveBeenCalledWith(3)
+    expect(screen.getByRole('button', { name: 'Code' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('shows every pane and no switcher on a wide screen, and follows changes', () => {
+    mockHook.mockReturnValue(build())
+    renderAt()
+    expect(screen.getByRole('button', { name: 'Preview' })).toBeTruthy()
+    matches = true
+    act(() => listeners.forEach((l) => l({ matches: true })))
+    expect(screen.queryByRole('button', { name: 'Preview', pressed: false })).toBeNull()
+    expect(screen.getByTestId('preview-slot').hidden).toBe(false)
+    expect(paneOf(screen.getByLabelText('editor index.html')).hidden).toBe(false)
+  })
+
+  it('stops listening when the page goes away', () => {
+    mockHook.mockReturnValue(build())
+    const view = renderAt()
+    expect(listeners).toHaveLength(1)
+    view.unmount()
+    expect(listeners).toHaveLength(0)
+  })
+})
+
+describe('without matchMedia', () => {
+  it('shows every pane and no switcher', () => {
+    mockHook.mockReturnValue(build())
+    renderAt()
+    expect(screen.queryByRole('button', { name: 'Code' })).toBeNull()
+    expect(screen.getByTestId('preview-slot').hidden).toBe(false)
   })
 })
