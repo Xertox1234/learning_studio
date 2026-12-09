@@ -18,8 +18,7 @@ Including another URLconf
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.shortcuts import render
-from django.urls import include, path
+from django.urls import include, path, re_path
 from django.views.i18n import JavaScriptCatalog
 
 # from apps.learning.views import (
@@ -28,7 +27,14 @@ from django.views.i18n import JavaScriptCatalog
 #     enroll_course, submit_exercise, test_exercise_interface_view
 # )
 # from apps.users.views import dashboard_view
-from apps.frontend.views import forum_home_view, react_login_view, react_register_view
+from apps.frontend.views import (
+    blog_view,
+    forum_home_view,
+    home_view,
+    playground_view,
+    react_login_view,
+    react_register_view,
+)
 
 # Legacy Django views - DEPRECATED: Migrating to React SPA
 # Most views disabled, but execute_code_view kept for deprecation message
@@ -63,11 +69,7 @@ urlpatterns = [
     # path('exercises/<int:exercise_id>/submit/', submit_exercise, name='submit_exercise'),
     # path('my-courses/', my_courses_view, name='my_courses'),
     # path('enroll/<int:course_id>/', enroll_course, name='enroll_course'),
-    path(
-        "playground/",
-        lambda request: render(request, "learning/code_playground_modern.html"),
-        name="playground",
-    ),
+    path("playground/", playground_view, name="playground"),
     # wagtail_ai puts a <script> for its translation catalogue on every admin
     # page, the sign-in page included, but registers the catalogue among the
     # admin URLs, which all require a login. Serve the same view at the same
@@ -87,6 +89,10 @@ urlpatterns = [
     # The React forum. Above the Wagtail catch-all because the forum package's
     # index page has this address too.
     path("forum/", forum_home_view, name="forum_home"),
+    # The React landing page and blog, for the same reason: Wagtail's home page,
+    # blog index and posts have these addresses, with the 2025 templates.
+    path("", home_view, name="home"),
+    re_path(r"^blog/(?P<rest>.*)$", blog_view, name="blog"),
     # Wagtail pages (catch-all - must be last)
     path("", include("wagtail.urls")),
 ]
