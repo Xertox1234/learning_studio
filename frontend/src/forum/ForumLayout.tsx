@@ -19,7 +19,7 @@ export default function ForumLayout() {
   return (
     <AnnouncerProvider>
       <UnreadNotificationsProvider>
-        <div className="forum-root mx-auto flex w-full max-w-[1500px] bg-surface">
+        <div className="forum-root mx-auto flex w-full max-w-7xl bg-ground">
           <div className="min-w-0 flex-1">
             <Suspense
               fallback={
@@ -32,11 +32,13 @@ export default function ForumLayout() {
             </Suspense>
           </div>
           {/* Empty until a page portals its modules in; hidden below `xl`,
-              where RailSlot does not mount them at all. */}
+              where RailSlot does not mount them at all. `app-rail` hides it
+              while it is empty (forum.css), so a page without modules gets
+              the full width. */}
           <aside
             id={RAIL_CONTAINER_ID}
             aria-label="Forum sidebar"
-            className="hidden w-[320px] flex-none flex-col gap-4 border-l border-line px-5 py-8 xl:flex"
+            className="app-rail hidden w-[300px] flex-none flex-col gap-4 py-8 pr-8 xl:flex"
           />
         </div>
       </UnreadNotificationsProvider>

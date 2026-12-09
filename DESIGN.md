@@ -206,7 +206,7 @@ components:
 
 The single design record for the frontend. crafting-ui, Impeccable and cook all read and update this file; do not start a second one. The frontmatter above holds the tokens and is normative; the prose says where and why they apply. Token names are `<theme>-<role>`: `midnight-*` is Blue, `frost-*` is Light, `graphite-*` is Dark. The component tokens use Blue, the lead theme.
 
-Status (2026-12-06): **phase 1 mockups drawn for the whole site except the forum**, in all three themes. Colours approved on the lesson puzzle card (2026-12-05); Blue leads. The forum is phase 2: it has these colours and fonts (PRs #123, #124); its full redesign is not drawn yet. Nothing is wired into the React app yet, so these tokens were extracted from the mockups. Mockups: [lesson mockups canvas](https://claude.ai/artifact/Fa84uPzFHg8928oNc1ZWsS).
+Status (2026-12-06): **phase 1 mockups drawn for the whole site except the forum**, in all three themes. Colours approved on the lesson puzzle card (2026-12-05); Blue leads. The forum was phase 2: it has these colours and fonts (PRs #123, #124) and was restyled to this file in PR #129 (restyle only: `forum.css`, `ForumLayout.tsx` and `components/ui/`; page markup stays upstream's). Nothing is wired into the React app yet, so these tokens were extracted from the mockups. Mockups: [lesson mockups canvas](https://claude.ai/artifact/Fa84uPzFHg8928oNc1ZWsS).
 
 ## Overview
 
@@ -408,7 +408,7 @@ Home, the course list, course detail and the blog are public (owner, 2026-12-06;
 
 ## Open
 
-- **Not drawn yet:** the quiz card, empty states beyond Profile's, 404 and error pages, featured images and the AI summary on blog posts. The forum's redesign (phase 2) is not drawn; it already follows the themes and fonts.
+- **Not drawn yet:** the quiz card, empty states beyond Profile's, 404 and error pages, featured images and the AI summary on blog posts. The forum was restyled without mockups: its boards are captures of the real pages (PR #129). Its dialogs, poll card and error states were not captured.
 - **Gaps in the app that the mockups assume away:** there are no `/profile` or `/settings` routes; the Dashboard page is a stub; the footer links to pages that do not exist; the nav still shows "Exercise Demo".
 - **Mockup copy is invented** (lesson text, blog posts, the user "Sam Rivera"); the database only holds test pages.
 - **Motion plan** (crafting-ui parts 3–4): not written yet beyond the verdict band.

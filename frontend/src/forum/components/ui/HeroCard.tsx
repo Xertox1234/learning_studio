@@ -16,7 +16,7 @@ export default function HeroCard({ eyebrow, title, description, actions, art }: 
       <div className={`grid items-center gap-8 ${art ? 'md:grid-cols-[1.25fr_0.75fr]' : ''}`}>
         <div className="flex flex-col items-start gap-3.5">
           {eyebrow && (
-            <span className="font-mono text-micro tracking-[0.18em] text-secondary uppercase">
+            <span className="font-mono text-meta text-secondary">
               {eyebrow}
             </span>
           )}
