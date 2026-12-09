@@ -8,6 +8,7 @@ const DEFAULT_ENTRY = 'index.html'
 const NAVIGATION_LIMIT = 5
 const NAVIGATION_WINDOW_MS = 3000
 const NAVIGATION_STOPPED = 'The preview stopped following links because the page kept changing page by itself.'
+const RELOAD_STOPPED = 'The preview stopped reloading because the page kept reloading itself.'
 
 type Built = { html: string } | { missing: string }
 
@@ -47,6 +48,7 @@ export default function PreviewPane({
   const enabledRef = useRef(true)
   const navigationsRef = useRef<number[]>([])
   const stoppedRef = useRef(false)
+  const stopNoticeRef = useRef(NAVIGATION_STOPPED) // what the console says while stopped
   const focusHeadingRef = useRef(false)
   const focusFrameRef = useRef(false) // the old frame had focus: give it to the new one
   const nextId = useRef(0)
@@ -105,17 +107,38 @@ export default function PreviewPane({
       // The refresh goes ahead; a failed save shows in the top bar.
     }
     if (!mountedRef.current || request !== requestRef.current) return
-    if (!filesRef.current.some((f) => f.name === entryRef.current)) entryRef.current = DEFAULT_ENTRY
+    // Names are matched ignoring case, as buildPreview and the frame's fetch do; the entry keeps the real name.
+    const entry = entryRef.current.toLowerCase()
+    entryRef.current = filesRef.current.find((f) => f.name.toLowerCase() === entry)?.name ?? DEFAULT_ENTRY
     const result = buildPreview(filesRef.current, entryRef.current)
     htmlRef.current = 'html' in result ? result.html : null
     renderedRef.current = filesRef.current
     setBuilt(result)
     clearConsole()
     // Still stopped: the notice must outlive the console being emptied for the new frame.
-    if (stoppedRef.current) pushEntry({ level: 'warn', text: NAVIGATION_STOPPED })
+    if (stoppedRef.current) pushEntry({ level: 'warn', text: stopNoticeRef.current })
     focusFrameRef.current = frame.current !== null && document.activeElement === frame.current
     setGeneration((g) => g + 1)
   }, [clearConsole, pushEntry])
+
+  // Navigations and self-reloads share one rolling limit, so a page that keeps changing or reloading
+  // itself stops after NAVIGATION_LIMIT in NAVIGATION_WINDOW_MS. False once stopped.
+  const allowAnother = useCallback(
+    (notice: string) => {
+      if (stoppedRef.current) return false
+      const now = Date.now()
+      const recent = navigationsRef.current.filter((t) => now - t < NAVIGATION_WINDOW_MS)
+      if (recent.length >= NAVIGATION_LIMIT) {
+        stoppedRef.current = true
+        stopNoticeRef.current = notice
+        pushEntry({ level: 'warn', text: notice })
+        return false
+      }
+      navigationsRef.current = [...recent, now]
+      return true
+    },
+    [pushEntry],
+  )
 
   const schedule = useCallback(() => {
     if (timerRef.current !== null) clearTimeout(timerRef.current)
@@ -124,26 +147,23 @@ export default function PreviewPane({
 
   usePreviewMessages(frame, {
     onReady() {
-      // Each window gets its page once: a page that posts "ready" itself cannot make the shell reload it
-      // over and over, and a late "ready" from an old frame cannot use up the new frame's answer.
+      // Only the current frame's window is heard (usePreviewMessages checks event.source). Its first
+      // "ready" is always answered. A later one means the page reloaded itself (location.reload(), a
+      // meta refresh, a form that was sent) and the shell is back: answer it too, within the shared
+      // limit, so a page that reloads on load cannot loop for ever.
       const win = frame.current?.contentWindow
-      if (!win || htmlRef.current === null || answeredRef.current === win) return
+      if (!win || htmlRef.current === null) return
+      if (answeredRef.current === win && !allowAnother(RELOAD_STOPPED)) return
       answeredRef.current = win
       win.postMessage({ type: 'render', html: htmlRef.current }, '*')
     },
     onConsole: pushEntry,
     onNavigate(file) {
       if (stoppedRef.current) return
-      const target = filesRef.current.find((f) => f.name === file)
-      if (!target || !target.name.toLowerCase().endsWith('.html')) return
-      const now = Date.now()
-      const recent = navigationsRef.current.filter((t) => now - t < NAVIGATION_WINDOW_MS)
-      if (recent.length >= NAVIGATION_LIMIT) {
-        stoppedRef.current = true
-        pushEntry({ level: 'warn', text: NAVIGATION_STOPPED })
-        return
-      }
-      navigationsRef.current = [...recent, now]
+      const wanted = file.toLowerCase()
+      const target = filesRef.current.find((f) => f.name.toLowerCase() === wanted)
+      if (!target || !wanted.endsWith('.html')) return
+      if (!allowAnother(NAVIGATION_STOPPED)) return
       entryRef.current = target.name
       void refresh()
     },

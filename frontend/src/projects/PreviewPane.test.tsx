@@ -20,6 +20,7 @@ function send(data: unknown, source: MessageEventSource | null) {
 }
 const frameTick = () => advance(20)
 const log = () => screen.getByRole('log', { name: 'Console output' })
+const RELOAD_STOP = 'The preview stopped reloading because the page kept reloading itself.'
 
 let beforeRefresh: Mock<() => Promise<void>>
 let onCreateIndex: Mock<() => Promise<string | null>>
@@ -63,13 +64,31 @@ describe('the frame', () => {
     expect(message.html).toContain('Home page')
   })
 
-  it('answers only the first ready of a frame, so a page cannot loop itself', () => {
+  it('answers a page that reloads itself again, but stops a reload loop and says so', async () => {
     mount()
     const win = frame().contentWindow as Window
     const post = vi.spyOn(win, 'postMessage')
     send({ type: 'ready' }, win)
     send({ type: 'ready' }, win)
-    expect(post).toHaveBeenCalledTimes(1)
+    expect(post).toHaveBeenCalledTimes(2)
+    expect((post.mock.calls[1][0] as { html: string }).html).toContain('Home page')
+    for (let i = 0; i < 8; i++) send({ type: 'ready' }, win)
+    // The first answer is free; five reloads inside three seconds are answered, then no more.
+    expect(post).toHaveBeenCalledTimes(1 + 5)
+    await frameTick()
+    expect(within(log()).getByText(RELOAD_STOP)).toBeTruthy()
+  })
+
+  it('answers reloads that come slowly', async () => {
+    mount()
+    const win = frame().contentWindow as Window
+    const post = vi.spyOn(win, 'postMessage')
+    send({ type: 'ready' }, win)
+    for (let i = 0; i < 8; i++) {
+      await advance(1000)
+      send({ type: 'ready' }, win)
+    }
+    expect(post).toHaveBeenCalledTimes(9)
   })
 
   it('ignores a ready from another window', () => {
@@ -320,6 +339,21 @@ describe('links between pages', () => {
     expect(beforeRefresh).not.toHaveBeenCalled()
   })
 
+  it('navigate matches file names whatever their case and renders the real file', async () => {
+    mount()
+    const before = frame()
+    send({ type: 'navigate', file: 'About.html' }, before.contentWindow)
+    await settle()
+    expect(frame()).not.toBe(before)
+    const post = await rendered(frame().contentWindow as Window)
+    expect((post.mock.calls[0][0] as { html: string }).html).toContain('About page')
+    // The entry is kept through a later refresh, under its real name.
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh preview' }))
+    await settle()
+    const again = await rendered(frame().contentWindow as Window)
+    expect((again.mock.calls[0][0] as { html: string }).html).toContain('About page')
+  })
+
   it('navigate from another window does nothing', async () => {
     mount()
     const before = frame()
@@ -403,20 +437,23 @@ describe('a page that keeps navigating by itself', () => {
 })
 
 describe('answering ready per window', () => {
-  it('answers each new frame once, and the old window once at most', async () => {
+  it('answers each new frame, its own reloads, and never a previous frame', async () => {
     mount()
     const oldWin = frame().contentWindow as Window
     const oldPost = vi.spyOn(oldWin, 'postMessage')
-    send({ type: 'ready' }, oldWin)
     send({ type: 'ready' }, oldWin)
     expect(oldPost).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: 'Refresh preview' }))
     await settle()
     const win = frame().contentWindow as Window
     const post = vi.spyOn(win, 'postMessage')
+    send({ type: 'ready' }, oldWin)
+    expect(oldPost).toHaveBeenCalledTimes(1)
     send({ type: 'ready' }, win)
     send({ type: 'ready' }, win)
-    expect(post).toHaveBeenCalledTimes(1)
+    expect(post).toHaveBeenCalledTimes(2)
+    send({ type: 'ready' }, oldWin)
+    expect(oldPost).toHaveBeenCalledTimes(1)
   })
 })
 
