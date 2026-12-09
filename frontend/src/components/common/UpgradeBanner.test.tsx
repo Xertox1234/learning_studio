@@ -28,6 +28,11 @@ describe('UpgradeBanner', () => {
     expect(screen.getByRole('button', { name: 'Dismiss' })).toBeTruthy()
   })
 
+  it("sits in the site's own column, the one the header and the page use", () => {
+    mount()
+    expect(screen.getByRole('status').firstElementChild?.classList.contains('container-custom')).toBe(true)
+  })
+
   it('has a 44px Dismiss target', () => {
     mount()
     expect(screen.getByRole('button', { name: 'Dismiss' }).className).toContain('min-h-11')

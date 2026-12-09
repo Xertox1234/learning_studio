@@ -39,7 +39,8 @@ export default function UpgradeBanner({ onDismiss }: { onDismiss?: () => void })
 
   return (
     <div role="status" className="bg-wash border-b border-edge">
-      <div className="mx-auto flex max-w-[1120px] items-start gap-3 px-4 sm:px-6">
+      {/* The Navbar's own column, so the banner's edges line up with the brand mark and the page. */}
+      <div className="container-custom flex items-start gap-3">
         <Info aria-hidden className="mt-3 h-5 w-5 flex-none text-accent" />
         <p className="flex-1 py-3 text-[15px] leading-6 text-strong">{UPGRADE_NOTE}</p>
         <button
