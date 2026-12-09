@@ -1,7 +1,10 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { askTutor, type TutorTarget } from './askTutor'
 import StepFooter, { type StepStatus } from './StepFooter'
 import { MOVE_SECONDS, StepTutorProvider } from './StepTutor'
+import { UPGRADE_NOTE } from './tutorMode'
 
 // The real robot needs WebGL; this stand-in records what it was told to show.
 const avatarProps = vi.fn()
@@ -12,6 +15,12 @@ vi.mock('../tutor', async (original) => ({
     return <div data-testid="robot" />
   },
 }))
+
+vi.mock('./askTutor', async (original) => ({
+  ...(await original<typeof import('./askTutor')>()),
+  askTutor: vi.fn(),
+}))
+const ask = vi.mocked(askTutor)
 
 const primary = { label: 'Check', enabled: true, run: () => {} }
 const footer = (status: StepStatus, key = 'a') => (
@@ -72,6 +81,56 @@ describe('the tutor robot in the lesson footer', () => {
       expect(shown().paused).toBe(false)
       act(() => vi.advanceTimersByTime(MOVE_SECONDS * 1000))
       expect(shown().paused).toBe(true)
+    })
+  })
+
+  describe('tutor mode', () => {
+    // A card whose hints the server holds, so hint mode has a button to offer.
+    const lesson = (target: Partial<TutorTarget>) => (
+      <StepTutorProvider chat={{ pageId: 7, cardKey: 'x-1', storedHints: true, ...target }}>
+        {footer('answering')}
+      </StepTutorProvider>
+    )
+    const cost = /A question takes 2 points/
+
+    beforeEach(() => ask.mockReset())
+
+    it('switches to hints, with the upgrade note, when the trial ends mid-lesson', async () => {
+      ask.mockResolvedValue({
+        ok: true, say: 'Try the loop.', expression: 'neutral', remaining: 5, cardPoints: null, mode: 'scripted', last: false, closing: false,
+      })
+      render(lesson({ costsPoints: true, mode: 'ai', courseIsFree: false }))
+      const user = userEvent.setup()
+      await user.click(screen.getByRole('button', { name: 'Ask the tutor' }))
+      expect(screen.getByText(cost)).toBeTruthy()
+      expect(screen.queryByText(UPGRADE_NOTE)).toBeNull()
+      await user.type(screen.getByRole('textbox', { name: 'Your question' }), 'Help{Enter}')
+      await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull())
+      const panel = screen.getByRole('dialog', { name: 'Hints' })
+      expect(panel.textContent).toContain('Tutor: Try the loop.')
+      expect(panel.textContent).toContain(UPGRADE_NOTE)
+      expect(screen.queryByText(cost)).toBeNull()
+      // The box that had focus is gone; focus goes to the hint button in its place.
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next hint' }))
+    })
+
+    it('switches without the upgrade note on a free course', async () => {
+      ask.mockResolvedValue({
+        ok: true, say: 'Try the loop.', expression: 'neutral', remaining: 5, cardPoints: null, mode: 'scripted', last: false, closing: false,
+      })
+      render(lesson({ mode: 'ai', courseIsFree: true }))
+      const user = userEvent.setup()
+      await user.click(screen.getByRole('button', { name: 'Ask the tutor' }))
+      await user.type(screen.getByRole('textbox', { name: 'Your question' }), 'Help{Enter}')
+      await waitFor(() => expect(screen.getByRole('dialog', { name: 'Hints' })).toBeTruthy())
+      expect(screen.queryByText(UPGRADE_NOTE)).toBeNull()
+    })
+
+    it('says nothing about points in hint mode, even on a card that would cost them', async () => {
+      render(lesson({ costsPoints: true, mode: 'scripted' }))
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Hints' }))
+      expect(screen.queryByText(cost)).toBeNull()
+      expect(screen.queryByText(/points|free\./)).toBeNull()
     })
   })
 })

@@ -1,13 +1,10 @@
 import { useEffect, useRef } from 'react'
+import { hintLabel } from './hintLabel'
 import { isTyping } from './isTyping'
 import type { Puzzle } from './usePuzzle'
 
 /** The note shown once a hint has been used or after a wrong check. */
 export const HINT_NOTE = 'Hints are free. The third shows the answer.'
-
-function label(left: number): string {
-  return left === 1 ? 'Show answer' : `Hint · ${left} left`
-}
 
 /**
  * Asks for the next generated hint. H does the same from anywhere on the page,
@@ -62,7 +59,7 @@ export default function HintButton({
         if (last && focused) onAnswerShown?.()
       }}
     >
-      {label(hintsLeft)}
+      {hintLabel(hintsLeft)}
       {shortcut && (
         <kbd className="pz-hint-kbd" aria-hidden>
           H

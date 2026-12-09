@@ -11,6 +11,7 @@ import { ReadOnlyCodeBlock, RunButtonCodeEditor } from '../components/code-edito
 import StepPlayer from '../components/step-player/StepPlayer'
 import { lessonCards } from '../components/step-player/lessonCards'
 import { useLessonPosition } from '../components/step-player/useLessonPosition'
+import { tutorAccess } from '../components/step-player/tutorMode'
 import { useTheme } from '../contexts/ThemeContext'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
 import { sanitizeHTML } from '../utils/sanitize'
@@ -282,6 +283,8 @@ export default function WagtailLessonPage() {
   // The lesson whose progress has been read; until then, whether help costs points is unknown.
   const [progressSlug, setProgressSlug] = useState(null)
   const pointsSettled = completed ? true : lesson !== null && progressSlug === lesson.slug ? false : null
+  // Which tutor this learner gets here: the AI, or the card's own hints.
+  const tutor = tutorAccess(lesson?.course_is_free, user?.can_use_ai)
   // The lesson the learner reached the end of, and the one whose progress failed to save.
   const [finishedSlug, setFinishedSlug] = useState(null)
   const [saveFailedSlug, setSaveFailedSlug] = useState(null)
@@ -585,8 +588,10 @@ export default function WagtailLessonPage() {
           pageId={lesson.id}
           pointsSettled={pointsSettled}
           cardPoints={cardPoints}
-          // Not known yet counts as unlocked; the server refuses anyway.
-          aiLocked={user?.can_use_ai === false}
+          // Not known yet counts as AI; the server decides each answer's mode anyway.
+          tutorMode={tutor.mode}
+          aiUpgrade={tutor.upgrade}
+          courseIsFree={lesson.course_is_free}
           courseTitle={lesson.course?.title}
           lessonTitle={lesson.title}
         />

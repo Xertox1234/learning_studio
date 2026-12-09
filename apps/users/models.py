@@ -78,6 +78,13 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         blank=True,
         help_text="AI features are on until this time. Payment code will set it; staff may set it by hand.",
     )
+    ai_access_emailed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text=(
+            "When the 'your free AI help ends' email went out. Set by send_ai_access_emails."
+        ),
+    )
     website = models.URLField(blank=True)
     github_username = models.CharField(max_length=100, blank=True)
     linkedin_url = models.URLField(blank=True)

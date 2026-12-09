@@ -444,7 +444,7 @@ export default function WagtailCoursesPage() {
                   {/* Price and CTA */}
                   <div className="flex items-center justify-between mb-4">
                     <div className="text-lg font-semibold">
-                      {!course.is_free && <span className="text-accent">${course.price}</span>}
+                      {!course.is_free && course.price && <span className="text-accent">${course.price}</span>}
                     </div>
                     <Link
                       to={`/courses/${course.slug}`}

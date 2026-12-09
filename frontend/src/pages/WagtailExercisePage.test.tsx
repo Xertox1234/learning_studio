@@ -3,11 +3,17 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import WagtailExercisePage from './WagtailExercisePage'
 
-vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: false }) }))
+const auth = vi.hoisted(() => ({ isAuthenticated: false, user: null as null | { can_use_ai: boolean } }))
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
 vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
-  default: ({ hintTarget, tutor }: { hintTarget?: unknown; tutor?: unknown }) => (
+  default: ({ hintTarget, tutor, onChatOpenChange }: {
+    hintTarget?: unknown
+    tutor?: unknown
+    onChatOpenChange?: (open: boolean) => void
+  }) => (
     <>
+      <button onClick={() => onChatOpenChange?.(true)}>mock open chat</button>
       <div data-testid="fill-blank">{JSON.stringify(hintTarget)}</div>
       <div data-testid="tutor">{JSON.stringify(tutor)}</div>
     </>
@@ -40,6 +46,7 @@ const show = async (extra: Record<string, unknown>) => {
 describe('WagtailExercisePage', () => {
   beforeEach(() => vi.spyOn(console, 'log').mockImplementation(() => {}))
   afterEach(() => {
+    auth.user = null
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
@@ -47,8 +54,34 @@ describe('WagtailExercisePage', () => {
   it('shows a fill-in-the-blank exercise in the blank editor', async () => {
     await show({ exercise_type: 'fill_blank' })
     expect(screen.getByTestId('fill-blank').textContent).toBe('{"pageId":1,"puzzleKey":""}')
-    expect(screen.getByTestId('tutor').textContent).toBe('{"pageId":1,"cardKey":"","costsPoints":false,"locked":false}')
+    expect(JSON.parse(screen.getByTestId('tutor').textContent ?? '')).toEqual({
+      pageId: 1, cardKey: '', costsPoints: false, mode: 'ai', upgrade: false,
+    })
     expect(screen.queryByTestId('playground')).toBeNull()
+  })
+
+  it('gives the exercise the full width on a wide screen while the tutor chat is open', async () => {
+    await show({ exercise_type: 'fill_blank', show_sidebar: true, exercise_content: [] })
+    const main = screen.getByTestId('fill-blank').closest('.lg\\:col-span-2') as HTMLElement
+    expect(main.className).not.toContain('xl:col-span-3')
+    fireEvent.click(screen.getByRole('button', { name: 'mock open chat' }))
+    expect(main.className).toContain('xl:col-span-3')
+  })
+
+  it('gives the hints, with no upgrade note, on a free course', async () => {
+    auth.user = { can_use_ai: true }
+    await show({ exercise_type: 'fill_blank', course_is_free: true })
+    expect(JSON.parse(screen.getByTestId('tutor').textContent ?? '')).toMatchObject({
+      mode: 'scripted', upgrade: false, courseIsFree: true,
+    })
+  })
+
+  it('gives the hints and the upgrade note when AI help has ended', async () => {
+    auth.user = { can_use_ai: false }
+    await show({ exercise_type: 'fill_blank', course_is_free: false })
+    expect(JSON.parse(screen.getByTestId('tutor').textContent ?? '')).toMatchObject({
+      mode: 'scripted', upgrade: true, courseIsFree: false,
+    })
   })
 
   // Only the blank editor draws its own title, so the other types keep the

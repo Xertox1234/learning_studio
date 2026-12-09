@@ -10,6 +10,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { generateCourseSchema, injectStructuredData } from '../utils/schema'
 import { sanitizeHTML } from '../utils/sanitize'
 import clsx from 'clsx'
+import { useSuppressUpgradeBanner } from '../components/common/upgradeBannerVisibility'
 
 export default function WagtailCourseDetailPage() {
   const { courseSlug } = useParams()
@@ -23,6 +24,9 @@ export default function WagtailCourseDetailPage() {
   const [activeTab, setActiveTab] = useState('overview')
   const [enrollmentStatus, setEnrollmentStatus] = useState(null)
   const [enrollmentLoading, setEnrollmentLoading] = useState(false)
+  // A free course's tutor is scripted for everyone, so "your AI help ended" does not apply here.
+  // A priced course is paid even if its old "free" box is still ticked.
+  useSuppressUpgradeBanner(course?.is_free === true && !course?.price)
 
   useEffect(() => {
     fetchCourse()
@@ -500,7 +504,7 @@ export default function WagtailCourseDetailPage() {
                                   </div>
                                 ) : (
                                   <span className="text-sm text-muted">
-                                    {course.is_free ? 'Enroll to access' : 'Purchase required'}
+                                    {course.is_free ? 'Enroll to access' : course.price ? 'Purchase required' : null}
                                   </span>
                                 )}
                               </div>
@@ -537,7 +541,7 @@ export default function WagtailCourseDetailPage() {
             {/* Enrollment Card */}
             <div className="bg-panel border border-edge rounded-lg p-6">
               <div className="text-center mb-6">
-                {!course.is_free && <div className="text-3xl font-bold text-accent mb-2">${course.price}</div>}
+                {!course.is_free && course.price && <div className="text-3xl font-bold text-accent mb-2">${course.price}</div>}
                 {course.enrollment_limit && (
                   <p className="text-sm text-muted">
                     Limited to {course.enrollment_limit} students

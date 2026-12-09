@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
-import type { LessonBlock, LessonCard } from './lessonCards'
+import { cardTitle, hasStoredHints, type LessonBlock, type LessonCard } from './lessonCards'
 import PuzzleStep from './PuzzleStep'
 import QuizStep, { type QuizValue } from './QuizStep'
 import StepFooter, { type Primary } from './StepFooter'
 import { StepTutorProvider } from './StepTutor'
+import type { TutorMode } from './tutorMode'
 import '../puzzle/puzzle.css'
 import './step-player.css'
 
@@ -28,8 +29,12 @@ interface Props {
   pointsSettled?: boolean | null
   /** What tutor help has left each card worth, by block id, as the server last said. */
   cardPoints?: Record<string, number>
-  /** The learner has no AI (trial over, no subscription): the tutor chat says so instead. */
-  aiLocked?: boolean
+  /** AI answers questions, or 'scripted': the tutor hands out the card's own hints. Default AI. */
+  tutorMode?: TutorMode
+  /** The hints are there because the learner's AI help ended: the tutor panel says how it comes back. */
+  aiUpgrade?: boolean
+  /** The lesson's course is free: a switch to hints mid-visit brings no upgrade note. */
+  courseIsFree?: boolean
   /** A first card before the lesson's own, e.g. its title and objectives. */
   opening?: ReactNode
   /** Shown on the completion screen, above its button, e.g. a link to the next lesson. */
@@ -112,7 +117,9 @@ export default function StepPlayer({
   fullScreen = false,
   pointsSettled = false,
   cardPoints,
-  aiLocked = false,
+  tutorMode = 'ai',
+  aiUpgrade = false,
+  courseIsFree,
   opening,
   closing,
   courseTitle,
@@ -126,13 +133,37 @@ export default function StepPlayer({
   // means the same card whether or not an opening card is shown.
   const lead = opening ? 1 : 0
   const total = cards.length + lead
-  const playerClass = fullScreen ? 'pz-vars sp-player sp-player-full' : 'pz-vars sp-player'
+  const [chatOpen, setChatOpen] = useState(false)
   const [index, setIndex] = useState(() =>
     initialIndex > 0 && cards.length > 0 ? Math.min(initialIndex, cards.length - 1) + lead : 0,
   )
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, total)), [total])
   const stage = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+  const header = useRef<HTMLElement>(null)
+  const empty = cards.length === 0
+
+  // The open chat's column starts under the sticky header, so the CSS needs the
+  // header's height. Without a measure the CSS falls back to 61px, one row.
+  useEffect(() => {
+    const element = header.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(([entry]) => {
+      const height = entry?.borderBoxSize?.[0]?.blockSize ?? element.getBoundingClientRect().height
+      if (height > 0) root.current?.style.setProperty('--sp-head-h', `${Math.round(height)}px`)
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [empty])
   const finished = cards.length > 0 && index >= total
+  // The finished screen has no footer, so no chat is drawn there: the card keeps its full width.
+  const playerClass = [
+    'pz-vars sp-player',
+    fullScreen && 'sp-player-full',
+    chatOpen && !finished && 'sp-chat-open',
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   const onCompleteRef = useRef(onComplete)
   useEffect(() => {
@@ -233,12 +264,20 @@ export default function StepPlayer({
           pageId,
           cardKey: cardBlock?.id ?? '',
           costsPoints: !scored ? false : pointsSettled === null ? null : !pointsSettled,
-          locked: aiLocked,
+          mode: tutorMode,
+          upgrade: aiUpgrade,
+          courseIsFree,
+          // Read from the card's blocks as the server reads them: a reading card is keyed by its
+          // first block (often a heading), and its exercise may sit further down.
+          // A puzzle card walks its own hints instead (PuzzleStep hands the puzzle to the panel).
+          storedHints: card?.kind === 'reading' ? card.blocks.some(hasStoredHints) : hasStoredHints(cardBlock),
+          // Counted as the header counts, the opening card included.
+          cardLabel: cardTitle(card) || `Card ${Math.min(index, total - 1) + 1}`,
         }
 
   return (
-    <div className={playerClass}>
-      <header className="sp-header">
+    <div ref={root} className={playerClass}>
+      <header ref={header} className="sp-header">
         <button
           type="button"
           className="sp-icon-btn"
@@ -271,7 +310,7 @@ export default function StepPlayer({
         </p>
       </header>
       <div className="sp-stage" ref={stage} tabIndex={-1} role="group" aria-label="Lesson card">
-        <StepTutorProvider chat={chat} knownWorth={cardPoints}>
+        <StepTutorProvider chat={chat} knownWorth={cardPoints} onOpenChange={setChatOpen}>
           {body}
         </StepTutorProvider>
       </div>

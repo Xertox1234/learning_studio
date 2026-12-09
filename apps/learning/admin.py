@@ -551,7 +551,7 @@ class TutorExchangeAdmin(admin.ModelAdmin):
         "cost_usd",
         "created_at",
     )
-    list_filter = ("status", "flagged", "created_at")
+    list_filter = ("status", "scripted", "flagged", "created_at")
     list_select_related = ("user", "page")
     search_fields = ("user__username", "question", "reply")
     date_hierarchy = "created_at"

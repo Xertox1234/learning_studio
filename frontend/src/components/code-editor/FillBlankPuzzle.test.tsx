@@ -269,10 +269,59 @@ describe('FillBlankPuzzle shortcuts', () => {
     expect(screen.getByTestId('robot')).toBeTruthy()
   })
 
+  // The column layout itself is container-query CSS (step-player.css), which jsdom does not lay out.
+  it('marks the exercise while the tutor chat is open, so the chat can take its own column', () => {
+    const { container } = render(
+      <FillBlankPuzzle exerciseData={exercise()} tutor={{ pageId: 5, cardKey: '', costsPoints: false }} />,
+    )
+    const layout = container.querySelector('.fb-layout')!
+    expect(layout.classList.contains('fb-chat-open')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Ask the tutor' }))
+    expect(layout.classList.contains('fb-chat-open')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Close the tutor chat' }))
+    expect(layout.classList.contains('fb-chat-open')).toBe(false)
+  })
+
   it('no tutor without a target', () => {
     render(<FillBlankPuzzle exerciseData={exercise()} />)
     expect(screen.queryByRole('button', { name: 'Ask the tutor' })).toBeNull()
     expect(screen.queryByTestId('robot')).toBeNull()
+  })
+
+  it("in hint mode, the panel walks the exercise's own hints, one sequence with its Hint button", () => {
+    render(
+      <FillBlankPuzzle
+        exerciseData={exercise()}
+        tutor={{ pageId: 5, cardKey: '', costsPoints: false, mode: 'scripted' }}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Hints' }))
+    const panel = screen.getByRole('dialog', { name: 'Hints' })
+    const hint = panel.querySelector<HTMLButtonElement>('.sp-chat-hint')!
+    expect(hint.textContent).toBe('Hint · 3 left')
+    fireEvent.click(hint)
+    expect(screen.getByRole('log').querySelectorAll('.sp-chat-tutor')).toHaveLength(1)
+    // The row's own Hint button counted it: both now offer the second hint.
+    expect(screen.getAllByRole('button', { name: /^Hint · 2 left/ })).toHaveLength(2)
+    expect(hint.textContent).toBe('Hint · 2 left')
+  })
+
+  it('speaks a hint once: its own live region stays quiet while the hints panel is open', () => {
+    render(
+      <FillBlankPuzzle
+        exerciseData={exercise()}
+        tutor={{ pageId: 5, cardKey: '', costsPoints: false, mode: 'scripted' }}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Hints' }))
+    fireEvent.click(screen.getByRole('dialog', { name: 'Hints' }).querySelector<HTMLButtonElement>('.sp-chat-hint')!)
+    const said = screen.getByRole('log').querySelector('.sp-chat-tutor')?.textContent?.replace('Tutor: ', '') ?? ''
+    expect(said).not.toBe('')
+    const region = document.querySelector('.p-4 + [role="status"]')
+    expect(region?.textContent).not.toContain(said)
+    // Closed, the row's region says it again for the next hint.
+    fireEvent.click(screen.getByRole('button', { name: 'Close hints' }))
+    expect(region?.textContent).toContain(said)
   })
 
   it('has no unnamed button (the old floating assistant is gone)', () => {
