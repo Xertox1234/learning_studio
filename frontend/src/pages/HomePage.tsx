@@ -280,7 +280,7 @@ export default function HomePage() {
               <p className="lp-hero__sub">
                 Never written a line of code? Start here. Short lessons in Python, JavaScript, TypeScript, SQL and HTML
                 have you writing real code from your first lesson. Run it, see what it does, and when you get stuck,
-                an AI tutor helps you through.
+                the tutor beside every lesson helps you through.
               </p>
               <div className="lp-actions">
                 <Link to={start.to} className="lp-btn lp-btn--go">
@@ -315,7 +315,7 @@ export default function HomePage() {
             </h2>
             <p>
               Start with one language and add the next when you are ready. Learn with short lesson cards, practice
-              exercises, an open playground and an AI tutor.
+              exercises, an open playground and a tutor on every lesson.
             </p>
             <p className="lp-head__start">New to coding? Start with Python.</p>
           </div>
@@ -547,8 +547,9 @@ export default function HomePage() {
           <div className="lp-head">
             <h2 id="lp-tutor-title">A tutor that reads your code, not just your question.</h2>
             <p>
-              Every lesson has an AI tutor beside it. It knows which card you are on, so you never have to explain where
-              you are.
+              Every lesson has a tutor beside it. It knows which card you are on, so you never have to explain where
+              you are. During your free trial and with a subscription it is an AI you can ask anything. On free
+              courses, and after the trial without a subscription, it gives you the card&apos;s hints, one at a time.
             </p>
           </div>
           <div className="lp-tutor__stage lp-lit" data-shot="tutor">
