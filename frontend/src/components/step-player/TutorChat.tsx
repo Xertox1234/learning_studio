@@ -181,7 +181,8 @@ export default function TutorChat({ chat, puzzle }: { chat: TutorChatState; puzz
   const onHint = (): void => {
     if (puzzle) {
       // The puzzle's own hint, the very one its card button gives; the log hears of it from the puzzle.
-      puzzle.hint()
+      // Focus stays on the panel button, not the blank the hint rings.
+      puzzle.hint({ focus: false })
     } else if (!pending) {
       send(false)
     }

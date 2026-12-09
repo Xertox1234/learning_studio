@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { Info } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { UPGRADE_NOTE } from '../step-player/tutorMode'
+import { useUpgradeBannerSuppressed } from './upgradeBannerVisibility'
 
 const DISMISS_KEY = 'upgrade-banner-dismissed'
 
@@ -23,9 +24,10 @@ export default function UpgradeBanner({ onDismiss }: { onDismiss?: () => void })
   const { user } = useAuth() as { user?: { can_use_ai?: boolean } | null }
   const { pathname } = useLocation()
   const [dismissed, setDismissed] = useState(wasDismissed)
+  const suppressed = useUpgradeBannerSuppressed()
 
   const onExercise = pathname.startsWith('/exercises/') || pathname.startsWith('/step-exercises/')
-  if (user?.can_use_ai !== false || onExercise || dismissed) return null
+  if (user?.can_use_ai !== false || onExercise || suppressed || dismissed) return null
 
   const dismiss = () => {
     try {

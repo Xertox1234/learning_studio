@@ -23,8 +23,11 @@ export interface Puzzle {
    * (the card's button, H, or the hints panel), so the panel can show them all.
    */
   hintMessages: readonly string[]
-  /** Use the next hint. Does nothing once the puzzle is correct or no hints are left. */
-  hint: () => void
+  /**
+   * Use the next hint. Does nothing once the puzzle is correct or no hints are left.
+   * A hint rings its gap and moves focus there; `{ focus: false }` leaves focus where it is.
+   */
+  hint: (options?: { focus?: boolean }) => void
 }
 
 interface Current {
@@ -72,18 +75,22 @@ export function usePuzzle(input: PuzzleSpec, target?: HintTarget): Puzzle {
 
   const pageId = target?.pageId
   const puzzleKey = target?.puzzleKey
-  const hint = useCallback(() => {
-    if (store.isLocked()) return
-    const next = nextHint(spec, store, used)
-    if (!next) return
-    next.apply(store)
-    setCurrent((c) =>
-      c.store === store ? { ...c, used: c.used + 1, messages: [...c.messages, next.message] } : c,
-    )
-    if (pageId !== undefined && puzzleKey !== undefined) {
-      recordHint({ pageId, puzzleKey }, next.level)
-    }
-  }, [spec, store, used, pageId, puzzleKey])
+  const hint = useCallback(
+    (options?: { focus?: boolean }) => {
+      if (store.isLocked()) return
+      const next = nextHint(spec, store, used)
+      if (!next) return
+      if (options?.focus === false) store.withoutFocus(() => next.apply(store))
+      else next.apply(store)
+      setCurrent((c) =>
+        c.store === store ? { ...c, used: c.used + 1, messages: [...c.messages, next.message] } : c,
+      )
+      if (pageId !== undefined && puzzleKey !== undefined) {
+        recordHint({ pageId, puzzleKey }, next.level)
+      }
+    },
+    [spec, store, used, pageId, puzzleKey],
+  )
 
   return {
     store,

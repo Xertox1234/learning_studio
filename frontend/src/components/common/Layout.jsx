@@ -5,6 +5,7 @@ import Navbar from './Navbar'
 import Footer from './Footer'
 import AuthDebug from './AuthDebug'
 import UpgradeBanner from './UpgradeBanner'
+import { UpgradeBannerProvider } from './UpgradeBannerProvider'
 
 export default function Layout() {
   const mainContentRef = useRef(null)
@@ -30,6 +31,7 @@ export default function Layout() {
   }
 
   return (
+    <UpgradeBannerProvider>
     <div className="min-h-dvh flex flex-col bg-canvas" data-theme={onLanding ? 'midnight' : undefined}>
       {/* Skip to main content link for keyboard users (WCAG 2.4.1) */}
       <a
@@ -55,5 +57,6 @@ export default function Layout() {
       <Footer />
       {import.meta.env.DEV && <AuthDebug />}
     </div>
+    </UpgradeBannerProvider>
   )
 }

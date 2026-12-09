@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { generateCourseSchema, injectStructuredData } from '../utils/schema'
 import { sanitizeHTML } from '../utils/sanitize'
 import clsx from 'clsx'
+import { useSuppressUpgradeBanner } from '../components/common/upgradeBannerVisibility'
 
 export default function WagtailCourseDetailPage() {
   const { courseSlug } = useParams()
@@ -22,6 +23,8 @@ export default function WagtailCourseDetailPage() {
   const [activeTab, setActiveTab] = useState('overview')
   const [enrollmentStatus, setEnrollmentStatus] = useState(null)
   const [enrollmentLoading, setEnrollmentLoading] = useState(false)
+  // A free course's tutor is scripted for everyone, so "your AI help ended" does not apply here.
+  useSuppressUpgradeBanner(course?.is_free === true)
 
   useEffect(() => {
     fetchCourse()

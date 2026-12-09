@@ -572,6 +572,25 @@ describe('the tutor chat above the robot', () => {
       expect(shown().expression).not.toBe('thinking')
     })
 
+    it("keeps focus on the panel's button after a panel hint, and the card button still focuses the blank", async () => {
+      render(card())
+      const user = await openChat()
+      await user.click(panelButton()!)
+      expect(document.activeElement).toBe(panelButton())
+      await user.click(panelButton()!)
+      expect(document.activeElement).toBe(panelButton())
+      // Out of hints, focus moves on to Close, as before.
+      await user.click(panelButton()!)
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close hints' }))
+    })
+
+    it("the card's own Hint button still takes focus to the ringed blank", async () => {
+      render(card())
+      const user = userEvent.setup()
+      await user.click(cardButton()!)
+      expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Blank 1 of 1' }))
+    })
+
     it('shows a hint taken with the card button or H, once, even while the panel was closed', async () => {
       render(card())
       const user = userEvent.setup()
