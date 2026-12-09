@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { sanitizeHTML } from '../utils/sanitize'
 import FillBlankPuzzle from '../components/code-editor/FillBlankPuzzle'
+import { tutorAccess } from '../components/step-player/tutorMode'
 import MultipleChoiceQuiz from '../components/code-editor/MultipleChoiceQuiz'
 import EditableCodePlayground from '../components/code-editor/EditableCodePlayground'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
@@ -141,7 +142,7 @@ const WagtailExercisePage = () => {
             exerciseData={exercise}
             hintTarget={{ pageId: exercise.id, puzzleKey: '' }}
             // Exercises cost no points. Locked only once the server has said there is no AI.
-            tutor={{ pageId: exercise.id, cardKey: '', costsPoints: false, locked: user?.can_use_ai === false }}
+            tutor={{ pageId: exercise.id, cardKey: '', costsPoints: false, ...tutorAccess(exercise.course_is_free, user?.can_use_ai), courseIsFree: exercise.course_is_free }}
             onSubmit={handleExerciseSubmit}
             onValidate={handleValidation}
             className={fullscreen ? 'h-dvh' : 'min-h-[500px]'}

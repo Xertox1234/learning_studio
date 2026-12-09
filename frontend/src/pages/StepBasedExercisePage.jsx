@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { sanitizeHTML } from '../utils/sanitize'
 import FillBlankPuzzle from '../components/code-editor/FillBlankPuzzle'
+import { tutorAccess } from '../components/step-player/tutorMode'
 import RunButtonCodeEditor from '../components/code-editor/RunButtonCodeEditor'
 import MultipleChoiceQuiz from '../components/code-editor/MultipleChoiceQuiz'
 import AuthorHints from '../components/code-editor/AuthorHints'
@@ -264,7 +265,7 @@ const StepBasedExercisePage = () => {
             exerciseData={stepData}
             hintTarget={{ pageId: exercise.id, puzzleKey: `step-${stepIndex}` }}
             // Exercises cost no points. Locked only once the server has said there is no AI.
-            tutor={{ pageId: exercise.id, cardKey: `step-${stepIndex}`, costsPoints: false, locked: user?.can_use_ai === false }}
+            tutor={{ pageId: exercise.id, cardKey: `step-${stepIndex}`, costsPoints: false, ...tutorAccess(exercise.course_is_free, user?.can_use_ai), courseIsFree: exercise.course_is_free }}
             onSubmit={(code, executionResult, answers) =>
               handleStepSubmit(stepIndex, code, executionResult, answers)
             }

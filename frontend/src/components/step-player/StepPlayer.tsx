@@ -5,6 +5,7 @@ import PuzzleStep from './PuzzleStep'
 import QuizStep, { type QuizValue } from './QuizStep'
 import StepFooter, { type Primary } from './StepFooter'
 import { StepTutorProvider } from './StepTutor'
+import type { TutorMode } from './tutorMode'
 import '../puzzle/puzzle.css'
 import './step-player.css'
 
@@ -28,8 +29,10 @@ interface Props {
   pointsSettled?: boolean | null
   /** What tutor help has left each card worth, by block id, as the server last said. */
   cardPoints?: Record<string, number>
-  /** The learner has no AI (trial over, no subscription): the tutor chat says so instead. */
-  aiLocked?: boolean
+  /** AI answers questions, or 'scripted': the tutor hands out the card's own hints. Default AI. */
+  tutorMode?: TutorMode
+  /** The hints are there because the learner's AI help ended: the tutor panel says how it comes back. */
+  aiUpgrade?: boolean
   /** A first card before the lesson's own, e.g. its title and objectives. */
   opening?: ReactNode
   /** Shown on the completion screen, above its button, e.g. a link to the next lesson. */
@@ -112,7 +115,8 @@ export default function StepPlayer({
   fullScreen = false,
   pointsSettled = false,
   cardPoints,
-  aiLocked = false,
+  tutorMode = 'ai',
+  aiUpgrade = false,
   opening,
   closing,
   courseTitle,
@@ -233,7 +237,8 @@ export default function StepPlayer({
           pageId,
           cardKey: cardBlock?.id ?? '',
           costsPoints: !scored ? false : pointsSettled === null ? null : !pointsSettled,
-          locked: aiLocked,
+          mode: tutorMode,
+          upgrade: aiUpgrade,
         }
 
   return (

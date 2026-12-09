@@ -30,12 +30,12 @@ const step = (n: number) => ({
   template: '{{BLANK_1}}', solutions: { '1': 'x' }, alternative_solutions: { '1': ["'x'"] }, hints: [],
 })
 
-const show = async () => {
+const show = async (extra: Record<string, unknown> = {}) => {
   vi.stubGlobal('fetch', vi.fn(async () => ({
     ok: true,
     json: async () => ({
       id: 1, title: 'Steps', slug: 'steps', description: '<p>Two steps.</p>', difficulty: 'easy',
-      require_sequential: true, total_points: 10, steps: [step(1), step(2)],
+      require_sequential: true, total_points: 10, steps: [step(1), step(2)], ...extra,
     }),
   })))
   render(
@@ -87,17 +87,26 @@ describe('StepBasedExercisePage', () => {
   it('asks the tutor about the step on screen, at no points cost', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     await show()
-    expect(screen.getByText('Tutor {"pageId":1,"cardKey":"step-0","costsPoints":false,"locked":false}')).toBeTruthy()
+    expect(screen.getByText('Tutor {"pageId":1,"cardKey":"step-0","costsPoints":false,"mode":"ai","upgrade":false}')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'mock check' }))
     fireEvent.click(screen.getByRole('button', { name: /Next Step/ }))
     await screen.findByText('Showing Step 2')
-    expect(screen.getByText('Tutor {"pageId":1,"cardKey":"step-1","costsPoints":false,"locked":false}')).toBeTruthy()
+    expect(screen.getByText('Tutor {"pageId":1,"cardKey":"step-1","costsPoints":false,"mode":"ai","upgrade":false}')).toBeTruthy()
   })
 
-  it('locks the tutor for a learner the server says has no AI', async () => {
+  const tutor = () => JSON.parse((screen.getByText(/^Tutor /).textContent ?? '').slice('Tutor '.length))
+
+  it('gives the hints, with no upgrade note, on a free course', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    auth.user = { can_use_ai: true }
+    await show({ course_is_free: true })
+    expect(tutor()).toMatchObject({ mode: 'scripted', upgrade: false, courseIsFree: true })
+  })
+
+  it('gives the hints and the upgrade note when AI help has ended', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     auth.user = { can_use_ai: false }
-    await show()
-    expect(screen.getByText(/Tutor .*"locked":true/)).toBeTruthy()
+    await show({ course_is_free: false })
+    expect(tutor()).toMatchObject({ mode: 'scripted', upgrade: true, courseIsFree: false })
   })
 })

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { MessageCircle, Send, X } from 'lucide-react'
+import { Info, MessageCircle, Send, X } from 'lucide-react'
 import { CARD_FLOOR, CARD_POINTS, TUTOR_COST } from './askTutor'
+import { UPGRADE_NOTE, type TutorMode } from './tutorMode'
 import { remainingNote } from './tutorNotes'
 
 export interface ChatEntry {
@@ -22,15 +23,19 @@ export interface TutorChatState {
   costsPoints: boolean | null
   /** What this card is worth after the questions asked on it, once the server has said. */
   cardPoints: number | null
-  /** No AI for this learner: the panel says so in place of the message box. */
-  locked: boolean
+  /** AI answers questions; 'scripted' hands out the card's own hints, one per press of a button. */
+  mode: TutorMode
+  /** The hints are there because the learner's AI help ended: the panel says how it comes back. */
+  upgrade: boolean
+  /** A hint has been shown in this panel, so the button asks for the next one. */
+  hinted: boolean
   setOpen: (open: boolean) => void
   setDraft: (draft: string) => void
   send: () => void
 }
 
-/** Matches AI_LOCKED_MESSAGE in apps/users/access.py, which a refused question gets. */
-export const AI_LOCKED_NOTE = 'AI help comes with a subscription.'
+/** What the hint button asks the server in hint mode, where the learner types nothing. */
+export const HINT_QUESTION = 'Next hint'
 
 // Where Escape belongs to something else: a code editor uses it to let go of
 // Tab, and a hint or menu closes itself with it.
@@ -43,14 +48,16 @@ function withCode(text: string): ReactNode[] {
 
 /** The button on the robot and the chat panel that opens above it. */
 export default function TutorChat({ chat }: { chat: TutorChatState }) {
-  const { open, entries, draft, pending, error, remaining, costsPoints, cardPoints, locked, setOpen, setDraft, send } = chat
+  const { open, entries, draft, pending, error, remaining, costsPoints, cardPoints, mode, upgrade, hinted, setOpen, setDraft, send } =
+    chat
+  const scripted = mode === 'scripted'
   const panelId = useId()
   const inputId = useId()
   const costId = useId()
-  const lockedId = useId()
+  const upgradeId = useId()
   const trigger = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
-  const close = useRef<HTMLButtonElement>(null)
+  const hint = useRef<HTMLButtonElement>(null)
   const log = useRef<HTMLDivElement>(null)
   // Focus follows the learner's own click or key, never a card change that redraws the panel.
   const moveFocus = useRef(false)
@@ -58,15 +65,15 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
   useEffect(() => {
     if (!moveFocus.current) return
     moveFocus.current = false
-    // Locked, there is no message box: focus goes to Close, still inside the panel.
-    if (open) (input.current ?? close.current)?.focus()
+    // In hint mode there is no message box: focus goes to the hint button.
+    if (open) (input.current ?? hint.current)?.focus()
     else trigger.current?.focus()
   }, [open])
 
-  // Locked while open (the trial ended): the message box that had focus is gone.
+  // Switched to hints while open (the trial ended): the message box that had focus is gone.
   useEffect(() => {
-    if (locked && open && (document.activeElement === document.body || !document.activeElement)) close.current?.focus()
-  }, [locked, open])
+    if (scripted && open && (document.activeElement === document.body || !document.activeElement)) hint.current?.focus()
+  }, [scripted, open])
 
   useEffect(() => {
     const element = log.current
@@ -105,7 +112,12 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
 
   const onKeyDown = (event: KeyboardEvent): void => {
     // Mod+Enter is Check / Continue everywhere else on the page; here it sends.
+    // In hint mode it does nothing: the button says what will happen, a shortcut would not.
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+      if (scripted) {
+        event.preventDefault()
+        return
+      }
       event.preventDefault()
       send()
     }
@@ -125,17 +137,29 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
         <span className="sr-only">Ask the tutor</span>
       </button>
       {open && (
-        <section ref={panel} id={panelId} className="sp-chat" role="dialog" aria-label="Tutor chat" aria-describedby={locked ? lockedId : undefined} onKeyDown={onKeyDown}>
+        <section
+          ref={panel}
+          id={panelId}
+          className="sp-chat"
+          role="dialog"
+          aria-label={scripted ? 'Hints' : 'Tutor chat'}
+          aria-describedby={upgrade ? upgradeId : undefined}
+          onKeyDown={onKeyDown}
+        >
           <header className="sp-chat-head">
-            <h2 className="sp-chat-title">Ask the tutor</h2>
-            <button ref={close} type="button" className="sp-icon-btn sp-chat-close" onClick={() => toggle(false)} aria-label="Close the tutor chat">
+            <h2 className="sp-chat-title">{scripted ? 'Hints' : 'Ask the tutor'}</h2>
+            <button type="button" className="sp-icon-btn sp-chat-close" onClick={() => toggle(false)} aria-label="Close the tutor chat">
               <X aria-hidden />
             </button>
           </header>
           {/* Scrollable, so it takes keyboard focus. */}
           <div ref={log} className="sp-chat-log" role="log" aria-live="polite" aria-label="Conversation" tabIndex={0}>
-            {entries.length === 0 && !locked && (
-              <p className="sp-chat-empty">Stuck on this card? Ask me. I give hints, not answers.</p>
+            {entries.length === 0 && (
+              <p className="sp-chat-empty">
+                {scripted
+                  ? "Stuck? I'll show you this card's hints, one at a time."
+                  : 'Stuck on this card? Ask me. I give hints, not answers.'}
+              </p>
             )}
             {entries.map((entry) => (
               <p key={entry.id} className={`sp-chat-msg sp-chat-${entry.from}`}>
@@ -150,10 +174,21 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
               {error}
             </p>
           )}
-          {locked ? (
-            <p id={lockedId} className="sp-chat-locked">
-              {AI_LOCKED_NOTE}
-            </p>
+          {scripted ? (
+            <div className="sp-chat-hints">
+              {/* Stays focusable while a hint is on its way: it is the panel's only control. */}
+              <button
+                ref={hint}
+                type="button"
+                className="pz-hint sp-chat-hint"
+                aria-disabled={pending || undefined}
+                onClick={() => {
+                  if (!pending) send()
+                }}
+              >
+                {hinted ? 'Next hint' : 'Show a hint'}
+              </button>
+            </div>
           ) : (
             <>
               <form className="sp-chat-form" onSubmit={onSubmit}>
@@ -188,6 +223,12 @@ export default function TutorChat({ chat }: { chat: TutorChatState }) {
                     : `A question takes ${TUTOR_COST} points off this card. It keeps at least ${CARD_FLOOR} of ${CARD_POINTS}.`}
               </p>
             </>
+          )}
+          {upgrade && (
+            <p id={upgradeId} className="sp-chat-upgrade">
+              <Info aria-hidden className="sp-chat-upgrade-icon" />
+              <span>{UPGRADE_NOTE}</span>
+            </p>
           )}
           {/* Mounted with the panel, empty, so the words are read out when they arrive. */}
           <p className="sp-chat-note sp-chat-remaining" role="status">

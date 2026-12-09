@@ -469,13 +469,38 @@
   padding: 10px;
   border-top: 1px solid var(--pz-border);
 }
-/* In place of the message box when the learner has no AI. */
-.sp-chat-locked {
-  margin: 0;
-  padding: 12px 16px;
+/* Hint mode: one full-width button in place of the message box. It is the
+   lesson's Hint pill (.pz-hint: --t-wash fill, --t-ring edge, 44px). */
+.sp-chat-hints {
+  padding: 10px;
   border-top: 1px solid var(--pz-border);
-  color: var(--pz-fg);
-  font-weight: 600;
+}
+.sp-chat-hint {
+  width: 100%;
+  justify-content: center;
+}
+.sp-chat-hint[aria-disabled='true'] {
+  cursor: default;
+}
+/* Why the hints are there when AI help ended: words only, on a quiet band. */
+.sp-chat-upgrade {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 10px 16px;
+  background: var(--t-wash);
+  border-top: 1px solid var(--t-edge);
+  border-bottom: 1px solid var(--t-edge);
+  color: var(--t-text-strong);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.sp-chat-upgrade-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
 }
 .sp-chat-input {
   flex: 1;

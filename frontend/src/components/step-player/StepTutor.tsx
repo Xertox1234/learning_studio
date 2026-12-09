@@ -22,7 +22,7 @@ import {
 } from '../tutor'
 import { askTutor, type TutorTarget } from './askTutor'
 import type { StepStatus } from './StepFooter'
-import TutorChat, { type ChatEntry, type TutorChatState } from './TutorChat'
+import TutorChat, { HINT_QUESTION, type ChatEntry, type TutorChatState } from './TutorChat'
 import { remainingNote } from './tutorNotes'
 
 // The tutor robot in the footer's left corner. Every card draws its own
@@ -108,15 +108,22 @@ export function StepTutorProvider({
 
   const pageId = target?.pageId
   const cardKey = target?.cardKey
-  // Only a server that said no makes it locked; not knowing yet is not locked.
-  // A trial can also end while the page is open: the refusal locks the chat then.
-  const [refused, setRefused] = useState(false)
-  const locked = target?.locked === true || refused
+  // The page says which tutor this learner gets. A trial can also end while
+  // the page is open: an answer that comes back scripted switches the chat to
+  // hints for the rest of the visit.
+  const [switched, setSwitched] = useState(false)
+  const scripted = target?.mode === 'scripted' || switched
+  const mode = scripted ? 'scripted' : 'ai'
+  // Switched mid-visit, the hints are there because the AI help ended, unless the course is free.
+  const upgrade = target?.mode === 'scripted' ? target.upgrade === true : switched && target?.courseIsFree !== true
+  // A hint has been shown in this panel, so the button offers the next one.
+  const [hinted, setHinted] = useState(false)
   // Two quick presses of Enter arrive before `pending` has been drawn.
   const busy = useRef(false)
   const send = useCallback(() => {
-    const text = draft.trim()
-    if (locked || !text || busy.current || pageId === undefined || cardKey === undefined) return
+    // In hint mode there is no question: the button asks for the next hint.
+    const text = scripted ? HINT_QUESTION : draft.trim()
+    if (!text || busy.current || pageId === undefined || cardKey === undefined) return
     busy.current = true
     const show = (expression: Expression, gesture?: Gesture): void => {
       counter.current += 1
@@ -128,10 +135,11 @@ export function StepTutorProvider({
       setEntries((list) => [...list, { id, from, text: words }])
       return id
     }
-    setDraft('')
+    if (!scripted) setDraft('')
     setFailure({ text: '', cardKey })
     setPending(true)
-    const asked = say('learner', text)
+    // A button press is not a question, so it gets no bubble of its own.
+    const asked = scripted ? null : say('learner', text)
     show('thinking', 'think')
     void askTutor({ pageId, cardKey }, text).then((answer) => {
       busy.current = false
@@ -144,29 +152,29 @@ export function StepTutorProvider({
       }
       if (answer.ok) {
         say('tutor', answer.say)
+        if (answer.mode === 'scripted') {
+          setSwitched(true)
+          setHinted(true)
+        }
         const points = answer.cardPoints
         if (points !== null) setWorth((known) => ({ ...known, [cardKey]: points }))
         show(answer.expression, answer.gesture)
-      } else if (answer.locked) {
-        // The note in place of the message box says why; the question goes unasked.
-        setRefused(true)
-        setEntries((list) => list.filter((entry) => entry.id !== asked))
-        show('worried')
       } else {
         setFailure({ text: answer.error, cardKey })
         // Hand the question back to send again, unless the learner has started another.
-        if (!latest.current.draft) {
+        if (asked !== null && !latest.current.draft) {
           setDraft(text)
           setEntries((list) => list.filter((entry) => entry.id !== asked))
         }
         show('worried')
       }
     })
-  }, [locked, draft, pageId, cardKey])
+  }, [scripted, draft, pageId, cardKey])
 
   const error = failure.cardKey === cardKey ? failure.text : ''
   // null: not known yet whether the lesson was finished, so the chat says nothing about cost.
-  const costsPoints = target?.costsPoints === undefined ? false : target.costsPoints
+  // Hints never cost points.
+  const costsPoints = scripted || target?.costsPoints === undefined ? false : target.costsPoints
   // A reply in this visit is newer than what the lesson opened with.
   const cardPoints = cardKey === undefined ? null : (worth[cardKey] ?? knownWorth?.[cardKey] ?? null)
 
@@ -183,12 +191,14 @@ export function StepTutorProvider({
             remaining,
             costsPoints,
             cardPoints,
-            locked,
+            mode,
+            upgrade,
+            hinted,
             setOpen: changeOpen,
             setDraft,
             send,
           },
-    [pageId, open, entries, draft, pending, error, remaining, costsPoints, cardPoints, locked, changeOpen, send],
+    [pageId, open, entries, draft, pending, error, remaining, costsPoints, cardPoints, mode, upgrade, hinted, changeOpen, send],
   )
   const stage = useMemo(() => ({ node, report, chat }), [node, chat])
 

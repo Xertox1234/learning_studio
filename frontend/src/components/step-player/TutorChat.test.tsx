@@ -1,10 +1,10 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { askTutor, type TutorAnswer } from './askTutor'
+import { askTutor, type TutorAnswer, type TutorTarget } from './askTutor'
 import StepFooter from './StepFooter'
 import { StepTutorProvider } from './StepTutor'
-import { AI_LOCKED_NOTE } from './TutorChat'
+import { UPGRADE_NOTE } from './tutorMode'
 
 // The real robot needs WebGL; this stand-in records what it was told to show.
 const avatarProps = vi.fn()
@@ -28,6 +28,7 @@ const reply = (fields: Partial<Extract<TutorAnswer, { ok: true }>> = {}): TutorA
   gesture: 'point',
   remaining: 40,
   cardPoints: null,
+  mode: 'ai',
   ...fields,
 })
 const shown = () => avatarProps.mock.calls.at(-1)?.[0]
@@ -277,45 +278,85 @@ describe('the tutor chat above the robot', () => {
     }
   })
 
-  it('shows the subscription note and no message box when locked', async () => {
-    render(
-      <StepTutorProvider chat={{ pageId: 7, cardKey: 'card-1', costsPoints: false, locked: true }}>
+  describe('in hint mode', () => {
+    const hints = (extra: Partial<TutorTarget> = {}) => (
+      <StepTutorProvider chat={{ pageId: 7, cardKey: 'card-1', costsPoints: true, mode: 'scripted', ...extra }}>
         <StepFooter status="answering" explanation={null} primary={{ label: 'Check', enabled: true, run: check }} />
-      </StepTutorProvider>,
+      </StepTutorProvider>
     )
-    const user = await openChat()
-    const panel = screen.getByRole('dialog', { name: 'Tutor chat' })
-    expect(panel.textContent).toContain(AI_LOCKED_NOTE)
-    expect(screen.queryByRole('textbox')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
-    // Focus lands inside the panel, so Escape and Tab still work from there.
-    expect(panel.contains(document.activeElement)).toBe(true)
-    await user.keyboard('{Control>}{Enter}{/Control}')
-    expect(ask).not.toHaveBeenCalled()
+
+    it('is titled Hints and offers one button in place of the question box', async () => {
+      ask.mockResolvedValue(reply({ say: 'Look at the loop.', mode: 'scripted' }))
+      render(hints())
+      await openChat()
+      const panel = screen.getByRole('dialog', { name: 'Hints' })
+      expect(screen.getByRole('heading', { name: 'Hints' })).toBeTruthy()
+      expect(panel.textContent).toContain("Stuck? I'll show you this card's hints, one at a time.")
+      expect(screen.queryByRole('textbox')).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
+      // Hints are free: no word about points, even on a card that would cost them.
+      expect(panel.textContent).not.toMatch(/points|free\./)
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Show a hint' }))
+    })
+
+    it('asks for the next hint, shows it without a question bubble, then offers the next', async () => {
+      ask.mockResolvedValue(reply({ say: 'Look at the loop.', mode: 'scripted' }))
+      render(hints())
+      const user = await openChat()
+      await user.click(screen.getByRole('button', { name: 'Show a hint' }))
+      expect(ask).toHaveBeenCalledWith(expect.objectContaining({ pageId: 7, cardKey: 'card-1' }), 'Next hint')
+      const log = screen.getByRole('log')
+      await waitFor(() => expect(log.textContent).toContain('Tutor: Look at the loop.'))
+      expect(log.textContent).not.toContain('You:')
+      const next = screen.getByRole('button', { name: 'Next hint' })
+      expect(document.activeElement).toBe(next)
+      await user.click(next)
+      expect(ask).toHaveBeenCalledTimes(2)
+    })
+
+    it('does nothing extra on Mod+Enter', async () => {
+      render(hints())
+      const user = await openChat()
+      await user.keyboard('{Control>}{Enter}{/Control}')
+      expect(ask).not.toHaveBeenCalled()
+      expect(check).not.toHaveBeenCalled()
+    })
+
+    it('keeps the hint button focusable while a hint is on its way', async () => {
+      ask.mockReturnValue(new Promise(() => {}))
+      render(hints())
+      const user = await openChat()
+      const button = screen.getByRole('button', { name: 'Show a hint' })
+      await user.click(button)
+      expect((button as HTMLButtonElement).disabled).toBe(false)
+      expect(button.getAttribute('aria-disabled')).toBe('true')
+      expect(document.activeElement).toBe(button)
+      await user.click(button)
+      expect(ask).toHaveBeenCalledTimes(1)
+    })
+
+    it('says why the AI is gone when its help ended', async () => {
+      render(hints({ upgrade: true }))
+      await openChat()
+      const panel = screen.getByRole('dialog', { name: 'Hints' })
+      expect(panel.textContent).toContain(UPGRADE_NOTE)
+      const described = document.getElementById(panel.getAttribute('aria-describedby') ?? '')
+      expect(described?.textContent).toBe(UPGRADE_NOTE)
+    })
+
+    it('has no upgrade note on a free course', async () => {
+      render(hints({ upgrade: false }))
+      await openChat()
+      expect(screen.getByRole('dialog', { name: 'Hints' }).textContent).not.toContain(UPGRADE_NOTE)
+    })
   })
 
-  it('tells a screen reader why the locked panel has no message box', async () => {
-    render(
-      <StepTutorProvider chat={{ pageId: 7, cardKey: 'card-1', costsPoints: false, locked: true }}>
-        <StepFooter status="answering" explanation={null} primary={{ label: 'Check', enabled: true, run: check }} />
-      </StepTutorProvider>,
-    )
+  it('has no upgrade note and keeps its question box with the AI tutor', async () => {
+    render(lesson())
     await openChat()
     const panel = screen.getByRole('dialog', { name: 'Tutor chat' })
-    const described = document.getElementById(panel.getAttribute('aria-describedby') ?? '')
-    expect(described?.textContent).toBe(AI_LOCKED_NOTE)
-  })
-
-  it('locks itself when the trial ends while the page is open', async () => {
-    ask.mockResolvedValue({ ok: false, error: AI_LOCKED_NOTE, remaining: null, locked: true })
-    render(lesson())
-    const user = await openChat()
-    await user.type(screen.getByRole('textbox', { name: 'Your question' }), 'Help')
-    await user.click(screen.getByRole('button', { name: 'Send' }))
-    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull())
-    expect(screen.getByRole('dialog', { name: 'Tutor chat' }).textContent).toContain(AI_LOCKED_NOTE)
-    expect(ask).toHaveBeenCalledTimes(1)
-    // The box that had focus is gone; focus stays in the panel.
-    expect(screen.getByRole('button', { name: 'Close the tutor chat' })).toBe(document.activeElement)
+    expect(screen.getByRole('heading', { name: 'Ask the tutor' })).toBeTruthy()
+    expect(panel.textContent).not.toContain(UPGRADE_NOTE)
+    expect(screen.getByRole('textbox', { name: 'Your question' })).toBeTruthy()
   })
 })
