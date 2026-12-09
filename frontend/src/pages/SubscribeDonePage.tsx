@@ -16,7 +16,9 @@ export default function SubscribeDonePage() {
   const [done, setDone] = useState(false)
   // checkAuth is a new function on every render; a ref keeps the effect from re-running.
   const checkAuthRef = useRef(checkAuth)
-  checkAuthRef.current = checkAuth
+  useEffect(() => {
+    checkAuthRef.current = checkAuth
+  })
 
   useEffect(() => {
     let cancelled = false
