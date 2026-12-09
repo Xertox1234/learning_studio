@@ -11,11 +11,11 @@ vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({ user: { can_use_ai: false }, isAuthenticated: true }),
 }))
 
-function serve(isFree: boolean) {
+function serve(isFree: boolean, price: string | null = null) {
   const course = {
     id: 1, title: 'A course', slug: 'a', short_description: 'Short', lesson_count: 3,
     difficulty_level: 'easy', categories: [], skill_level: null, instructor: null,
-    is_free: isFree, price: null,
+    is_free: isFree, price,
   }
   get.mockImplementation(async (url: string) => {
     if (url === '/learning/courses/a/') return { data: course }
@@ -49,6 +49,12 @@ describe('upgrade banner on the course detail page', () => {
     serve(true)
     await show()
     await waitFor(() => expect(screen.queryByText(/free AI help/i)).toBeNull())
+  })
+
+  it('still shows on a priced course whose old free box is ticked', async () => {
+    serve(true, '19.00')
+    await show()
+    expect(screen.getByText(/free AI help/i)).toBeTruthy()
   })
 
   it('still shows on a paid course', async () => {

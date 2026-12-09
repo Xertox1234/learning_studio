@@ -1024,7 +1024,7 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
             ],
             "course": {"id": course.id, "slug": course.slug, "title": course.title},
             # The lesson is a child of this course, so it is the nearest one.
-            "course_is_free": course.is_free,
+            "course_is_free": course.tutor_is_free,
             "navigation": {
                 "previous": _lesson_link(lessons[index - 1] if index > 0 else None),
                 "next": _lesson_link(lessons[index + 1] if index + 1 < len(lessons) else None),

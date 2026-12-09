@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 from datetime import timezone as dt_timezone
+from decimal import Decimal
 from typing import Any
 
 from django.contrib.auth import get_user_model
@@ -161,6 +162,16 @@ class TutorModeTests(TestCase):
             self.assertEqual(tutor_mode(lapsed, page, now=NOW), "scripted")
             self.assertEqual(tutor_mode(subscribed, page, now=NOW), "ai")
             self.assertEqual(tutor_mode(staff, page, now=NOW), "ai")
+
+    def test_priced_course_is_paid_even_if_ticked_free(self) -> None:
+        # Old rows kept the former default is_free=True; a price means it is paid.
+        CoursePage.objects.filter(pk=self.course.pk).update(is_free=True, price=Decimal("19.00"))
+        subscribed = self._user(OLD, subscribed_until=NOW + timedelta(days=1))
+        lapsed = self._user(NOW - timedelta(days=4))
+        for page in (self.lesson, self.course_exercise, self.lesson_exercise):
+            self.assertFalse(is_free_course_page(page))
+            self.assertEqual(tutor_mode(subscribed, page, now=NOW), "ai")
+            self.assertEqual(tutor_mode(lapsed, page, now=NOW), "scripted")
 
     def test_course_of_finds_nearest_course(self) -> None:
         self.assertEqual(course_of(self.lesson_exercise), self.course)

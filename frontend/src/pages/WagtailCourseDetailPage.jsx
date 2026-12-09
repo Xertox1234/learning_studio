@@ -24,7 +24,8 @@ export default function WagtailCourseDetailPage() {
   const [enrollmentStatus, setEnrollmentStatus] = useState(null)
   const [enrollmentLoading, setEnrollmentLoading] = useState(false)
   // A free course's tutor is scripted for everyone, so "your AI help ended" does not apply here.
-  useSuppressUpgradeBanner(course?.is_free === true)
+  // A priced course is paid even if its old "free" box is still ticked.
+  useSuppressUpgradeBanner(course?.is_free === true && !course?.price)
 
   useEffect(() => {
     fetchCourse()

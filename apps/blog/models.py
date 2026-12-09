@@ -825,6 +825,15 @@ class CoursePage(Page):
             models.Index(fields=["featured", "difficulty_level"], name="course_page_feat_diff_idx"),
         ]
 
+    @property
+    def tutor_is_free(self) -> bool:
+        """Whether the tutor treats this course as free: ticked free and no price.
+
+        Courses made before the default changed keep is_free=True; a price means
+        it is paid, so those never lose the AI for trial users and subscribers.
+        """
+        return self.is_free and not self.price
+
     def get_context(self, request):
         context = super().get_context(request)
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from django.contrib.auth import get_user_model
@@ -84,6 +85,13 @@ class CourseIsFreeTests(TestCase):
                 lesson = self.lesson(self.course(slug, is_free))
                 data = self.get(f"/api/v1/learning/courses/{slug}/lessons/{lesson.slug}/")
                 self.assertIs(data["course_is_free"], is_free)
+
+    def test_lesson_detail_priced_course_ticked_free_is_paid(self) -> None:
+        course = self.course("priced-c", True)
+        CoursePage.objects.filter(pk=course.pk).update(price=Decimal("19.00"))
+        lesson = self.lesson(course)
+        data = self.get(f"/api/v1/learning/courses/priced-c/lessons/{lesson.slug}/")
+        self.assertIs(data["course_is_free"], False)
 
     def test_exercise_detail_under_a_lesson(self) -> None:
         for slug, is_free in (("free-c", True), ("paid-c", False)):

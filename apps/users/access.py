@@ -39,7 +39,7 @@ def course_of(page: Page) -> CoursePage | None:
 
 def is_free_course_page(page: Page) -> bool:
     course = course_of(page)
-    return course is not None and course.is_free
+    return course is not None and course.tutor_is_free
 
 
 def tutor_mode(user: User, page: Page, now: datetime | None = None) -> TutorMode:
