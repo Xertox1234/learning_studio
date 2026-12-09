@@ -14,5 +14,5 @@ class DebugPagesRemovedTests(TestCase):
     def test_page_with_the_old_navbar_still_renders(self) -> None:
         response = self.client.get("/accounts/login/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Coding Exercises")  # the navbar's Practice menu
+        self.assertContains(response, "bi-puzzle me-1")  # the navbar's Exercises link
         self.assertNotContains(response, "Exercise Interface")

@@ -75,7 +75,7 @@ class HomePage(Page):
     )
 
     # Features section
-    features_title = models.CharField(max_length=255, default="Why Learn With Us?")
+    features_title = models.CharField(max_length=255, default="Every lesson works the same way.")
     features = StreamField(
         [
             (

@@ -1,5 +1,5 @@
 ---
-status: pending
+status: complete
 priority: p3
 issue_id: "038"
 tags: [content, templates, legacy]
@@ -26,6 +26,20 @@ Found on 2026-12-09 while doing todo 037.
 - `templates/blog/home_page.html`: the sample editor is labelled "AI-Assisted" and its comment says "AI suggests".
 - `apps/blog/models.py` line 78: `HomePage.features_title` defaults to "Why Learn With Us?". Changing it needs a migration.
 - `apps/blog/management/commands/create_sample_wagtail_content.py`: only its home page was reworded; its sample courses, lessons and posts have not been read for claims. `create_structured_content_examples.py` and `create_interactive_python_course.py` have not been read either.
+
+## Done on 2026-12-09
+
+The owner chose option 1: "Remove dead parts one by one."
+
+- `templates/base/home.html` deleted.
+- The subscribe boxes are gone from both blog templates.
+- Footer: only links that lead somewhere are left (courses, exercises, privacy, terms); the social icons are gone; the year is the current one.
+- Navbar: "Courses" and "Exercises" are plain links; the "Coming soon!" community menu, the notification bell with its fixed count of 3, the menu entries that led to `#` and the assistant button (its dialog no longer exists) are gone.
+- The sample editor on the old home page no longer says "AI-Assisted" or "AI suggests".
+- `HomePage.features_title` defaults to "Every lesson works the same way." (migration `0021`).
+- Test: `test_the_old_page_offers_nothing_that_does_not_exist` in `apps/blog/test_seed_site.py`.
+
+The seed commands' sample text is todo 039. Retiring the old templates altogether (option 2) was not chosen.
 
 ## Proposed Solution
 

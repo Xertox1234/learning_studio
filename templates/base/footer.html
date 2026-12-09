@@ -12,57 +12,17 @@
                 <p class="text-light-emphasis">
                     Never written a line of code? Start here. Short lessons in Python, JavaScript, TypeScript, SQL and HTML have you writing real code from your first lesson.
                 </p>
-                <div class="d-flex gap-3">
-                    <a href="#" class="text-light-emphasis">
-                        <i class="bi bi-github fs-4"></i>
-                    </a>
-                    <a href="#" class="text-light-emphasis">
-                        <i class="bi bi-twitter fs-4"></i>
-                    </a>
-                    <a href="#" class="text-light-emphasis">
-                        <i class="bi bi-linkedin fs-4"></i>
-                    </a>
-                    <a href="#" class="text-light-emphasis">
-                        <i class="bi bi-discord fs-4"></i>
-                    </a>
-                </div>
             </div>
             
             <!-- Learning Resources -->
             <div class="col-lg-1 col-md-6 mb-4" style="flex: 0 0 12% !important; max-width: 12% !important;">
                 <h6 class="fw-bold mb-3">Learning</h6>
                 <ul class="list-unstyled">
-                    <li class="mb-2"><a href="/api/v1/courses/" class="text-light-emphasis text-decoration-none">Browse Courses</a></li>
-                    <li class="mb-2"><a href="/api/v1/exercises/" class="text-light-emphasis text-decoration-none">Practice Exercises</a></li>
-                    <li class="mb-2"><a href="/api/v1/learning-paths/" class="text-light-emphasis text-decoration-none">Learning Paths</a></li>
-                    <li class="mb-2"><a href="#" class="text-light-emphasis text-decoration-none">Certifications</a></li>
-                    <li class="mb-2"><a href="#" class="text-light-emphasis text-decoration-none">Progress Tracking</a></li>
+                    <li class="mb-2"><a href="/courses" class="text-light-emphasis text-decoration-none">Browse Courses</a></li>
+                    <li class="mb-2"><a href="/exercises" class="text-light-emphasis text-decoration-none">Practice Exercises</a></li>
                 </ul>
             </div>
             
-            <!-- Community -->
-            <div class="col-lg-1 col-md-6 mb-4" style="flex: 0 0 12% !important; max-width: 12% !important;">
-                <h6 class="fw-bold mb-3">Community</h6>
-                <ul class="list-unstyled">
-                    <li class="mb-2"><a href="/api/v1/discussions/" class="text-light-emphasis text-decoration-none">Discussions</a></li>
-                    <li class="mb-2"><a href="/api/v1/study-groups/" class="text-light-emphasis text-decoration-none">Study Groups</a></li>
-                    <li class="mb-2"><a href="/api/v1/peer-reviews/" class="text-light-emphasis text-decoration-none">Code Reviews</a></li>
-                    <li class="mb-2"><a href="/api/v1/learning-sessions/" class="text-light-emphasis text-decoration-none">Live Sessions</a></li>
-                    <li class="mb-2"><a href="#" class="text-light-emphasis text-decoration-none">Events</a></li>
-                </ul>
-            </div>
-            
-            <!-- Support -->
-            <div class="col-lg-2 col-md-6 mb-4" style="flex: 0 0 13% !important; max-width: 13% !important;">
-                <h6 class="fw-bold mb-3">Support</h6>
-                <ul class="list-unstyled">
-                    <li class="mb-2"><a href="#" class="text-light-emphasis text-decoration-none">Help Center</a></li>
-                    <li class="mb-2"><a href="#" class="text-light-emphasis text-decoration-none">Documentation</a></li>
-                    <li class="mb-2"><a href="#" class="text-light-emphasis text-decoration-none">API Reference</a></li>
-                    <li class="mb-2"><a href="#" class="text-light-emphasis text-decoration-none">Contact Us</a></li>
-                    <li class="mb-2"><a href="#" class="text-light-emphasis text-decoration-none">Report Bug</a></li>
-                </ul>
-            </div>
         </div>
         
         <hr class="my-4 border-secondary">
@@ -71,14 +31,13 @@
         <div class="row align-items-center">
             <div class="col-md-6">
                 <p class="mb-0 text-light-emphasis">
-                    &copy; 2024 Learning Studio. All rights reserved.
+                    &copy; {% now "Y" %} Learning Studio. All rights reserved.
                 </p>
             </div>
             <div class="col-md-6 text-md-end">
                 <div class="d-flex justify-content-md-end gap-3">
-                    <a href="#" class="text-light-emphasis text-decoration-none small">Privacy Policy</a>
-                    <a href="#" class="text-light-emphasis text-decoration-none small">Terms of Service</a>
-                    <a href="#" class="text-light-emphasis text-decoration-none small">Cookie Policy</a>
+                    <a href="/privacy" class="text-light-emphasis text-decoration-none small">Privacy Policy</a>
+                    <a href="/terms" class="text-light-emphasis text-decoration-none small">Terms of Service</a>
                 </div>
             </div>
         </div>

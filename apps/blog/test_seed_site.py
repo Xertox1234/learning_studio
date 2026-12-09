@@ -7,6 +7,7 @@ every language the product teaches rather than Python alone.
 
 from io import StringIO
 
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache
 from django.core.management import call_command
@@ -91,6 +92,29 @@ class SeededSiteTextTests(TestCase):
             self.assertNotIn(claim, lowered)
         self.assertIn("Never written a line of code?", html)
         self.assertIn("Write your first line today.", html)
+
+    def test_the_old_page_offers_nothing_that_does_not_exist(self) -> None:
+        """No dead links, no subscribe box, no made-up notification count (todo 038)."""
+        bare = HomePage(title="Learning Studio", slug="bare")
+        for user in (AnonymousUser(), get_user_model()(username="member")):
+            request = RequestFactory().get("/")
+            request.user = user
+            html = render_to_string(
+                "blog/home_page.html", {"page": bare, "request": request, "user": user}
+            )
+            # The member's menu opens from a link to "#"; that one is a real control.
+            self.assertEqual(html.count('href="#"'), 1 if user.is_authenticated else 0)
+            for dead in (
+                "/api/v1/",
+                "coming-soon",
+                "Subscribe",
+                "notification-count",
+                "aiAssistantModal",
+                "Certifications",
+                "2024",
+            ):
+                self.assertNotIn(dead, html)
+            self.assertIn('href="/privacy"', html)
         self.assertIn("Hints before answers", html)
 
 
