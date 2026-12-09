@@ -27,14 +27,14 @@ The owner chose to remove the sample post. The command no longer creates one, an
 
 The home page fields, the blog index intro and the categories were rewritten in the command.
 
-- **Home page**: the hero now uses the React landing page's wording ("Learn by doing!" and its paragraph naming Python, JavaScript, TypeScript, SQL and HTML). The feature cards reuse the landing page's own card text. No stats are seeded, because none has been measured.
+- **Home page**: the hero now uses the React landing page's wording ("Learn by doing!" and its paragraph naming Python, JavaScript, TypeScript, SQL and HTML). The feature cards are the landing page's three lesson steps and its "Hints before answers" card. No stats are seeded, because none has been measured.
 - **Old template** (`templates/blog/home_page.html`): the stats section shows only when the page has stats. Before, an empty field brought back hardcoded numbers ("10,000+", "94% Success Rate").
 - **Categories**: Python, JavaScript, TypeScript, SQL, HTML and "Learning to code". "AI & Machine Learning", "Web Development", "Tips & Tricks" and "Student Success" are no longer created.
 - **Tests**: `apps/blog/test_seed_site.py`.
 
 Still to do by hand, on each server that ran the old command: the command does not change a home page or categories that already exist. Edit the home page and rename or delete the old categories in the Wagtail admin there. The development database was not touched.
 
-The other hardcoded wording in the old Bootstrap templates is todo 037.
+The other hardcoded wording, in the old Bootstrap templates, a second seed command and the home page API's fallback, is todo 037.
 
 ## What the command wrote (the sample post is gone; the rest remains)
 

@@ -24,6 +24,8 @@ Found on 2026-12-09 while finishing todo 036.
 - `templates/base/footer.html` line 74 and around: "Students: 10,000+", "Exercises: 500+", "Courses: 50+", "Success Rate: 94%", and "AI-powered programming education platform designed to help you master Python".
 - `templates/blog/blog_page.html` line 255: "Join 10,000+ Python developers. No spam, unsubscribe anytime."
 - `templates/base/navbar.html`: course category links for Python Programming, Web Development and Data Science.
+- `apps/blog/management/commands/create_sample_wagtail_content.py` lines 149 to 150: a second seed command that writes a home page titled "Master Python Programming" with the subtitle "AI-Powered Learning Platform". Its other sample text has not been read for claims.
+- `apps/api/views/wagtail.py` lines 324 to 325: the home page API's fallback, used when there is no home page, answers "Learn Python Programming" and "Interactive Coding Exercises".
 
 ## Proposed Solution
 

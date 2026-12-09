@@ -66,31 +66,17 @@ class Command(BaseCommand):
                 {
                     "type": "feature",
                     "value": {
+                        "title": "Run it for real",
+                        "description": "It runs in a safe sandbox and you see what it prints.",
+                        "icon": "bi bi-terminal",
+                    },
+                },
+                {
+                    "type": "feature",
+                    "value": {
                         "title": "Hints before answers",
                         "description": "Each hint gives a little more, so you still get to solve it.",
                         "icon": "bi bi-robot",
-                    },
-                },
-                {
-                    "type": "feature",
-                    "value": {
-                        "title": "Exercises",
-                        "description": (
-                            "Short challenges on one skill at a time. Fill the gaps, fix the bug "
-                            "or write it yourself, and get checked at once."
-                        ),
-                        "icon": "bi bi-check2-square",
-                    },
-                },
-                {
-                    "type": "feature",
-                    "value": {
-                        "title": "Playground",
-                        "description": (
-                            "An open editor with nothing to solve. Write anything, run it, "
-                            "and see what it prints."
-                        ),
-                        "icon": "bi bi-terminal",
                     },
                 },
             ]
