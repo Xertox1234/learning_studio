@@ -67,6 +67,50 @@ outside this design.
    Both say the free courses keep their tutor, and that AI help comes back with a subscription. Neither
    names a price or says "no card needed".
 
+## Look (Impeccable shape brief; boards on the design canvas)
+
+Visual authority is DESIGN.md (Lit Instruments): Blue first, then Light and Dark, existing `--t-*` roles
+only, phone type on the lesson-phone scale. The three parts are small changes inside an established
+world, so they reuse its pieces rather than adding new ones.
+
+**Job.** A learner whose AI help has ended, or anyone on a free course, opens the tutor and must see at
+once that it hands out the card's own hints, not answers to their question, and that it's free. A
+lapsed learner should also learn, once and calmly, why the AI is gone and how it comes back. Anti-goals:
+nagging, a fake chat that ignores what was typed, anything that reads as an error or a lock.
+
+**(a) The tutor panel in hint mode** (same panel, same place: above the robot in the lesson bar).
+- Title "Hints" in place of "Ask the tutor". The empty state says "Stuck? I'll show you this card's hints,
+  one at a time."
+- **No text box.** The form becomes one full-width secondary button, "Show a hint" (then "Next hint"),
+  44px, `--t-wash` fill with the `--t-ring` edge, like the lesson's Hint button. It sends a fixed question
+  ("Next hint") to the same endpoint. A box that invites a question the tutor won't read is the
+  dishonest choice; a button says what will happen. (Plan Task 7 assumed the typed form stays: this
+  replaces that, if approved.)
+- Replies are tutor bubbles, as now. The closing line is the same bubble; the button stays and repeats it.
+- No points note (hints are free). The "messages left today" line stays: hints count toward the limit.
+- **Upgrade note** (only when the hints are there because AI help ended, never on a free course): the
+  panel's last row, `UPGRADE_NOTE` in `--t-text-s` at the note size, on a `--t-wash` band with an info
+  icon, above the "left today" line. Words only: no button or link until payments exist. Not a coloured
+  stripe, not error-red.
+- Focus: opening the panel moves focus to the button (it was the text box). Escape and the rest are
+  unchanged. Mod+Enter does nothing extra in hint mode.
+- Phone: the panel already fills the width above the bar; the button is full width.
+
+**(b) The site banner** (Layout, under the header, above `<main>`; not on `/exercises/*` or
+`/step-exercises/*`, nor in lessons, which have no Layout).
+- One row in the 1120 column: info icon, `UPGRADE_NOTE` in `--t-text-s` 15px, and a text button
+  "Dismiss" (44px tall) at the end. `--t-wash` band with a `--t-edge` bottom rule, no shadow, no glow.
+- `role="status"`. Dismiss hides it for the browser session (sessionStorage), and focus goes to `<main>`.
+- Phone: the text wraps; Dismiss stays at the end of the row, top-aligned.
+
+**(c) Course card and detail for a paid course with no price.** The card's side shows nothing where a
+free course shows its "Free" tag; the detail page shows no price and no "Purchase required". A course
+with a price set still shows it.
+
+Boards: `ScriptedTutor` and `ScriptedTutorPhone` (the Blue lesson card with the hints panel open: a hint,
+the closing line, the upgrade note), `UpgradeBanner` and `UpgradeBannerPhone` (Courses with the banner,
+and a paid course card with no price).
+
 ## Out of scope
 
 - Payments, and blocking paid course content for non-subscribers.
