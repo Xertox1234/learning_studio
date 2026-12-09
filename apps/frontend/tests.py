@@ -78,10 +78,6 @@ class ReactFallbackTests(BuiltAppTestCase):
         self.assertEqual(response.status_code, 301)
         self.assertEqual(response["Location"], "/courses/new-course/")
 
-    def test_django_playground_page_renders(self) -> None:
-        # Its navigation bar linked to routes that no longer exist.
-        self.assertEqual(self.client.get("/playground/").status_code, 200)
-
 
 class AuthPageTests(BuiltAppTestCase):
     """/login/ and /register/ serve the current app, not the 2025 webpack bundle."""
@@ -137,6 +133,62 @@ class ForumHomeTests(BuiltAppTestCase):
         self.assertIn("react/assets/", response.content.decode())
 
 
+class WagtailAddressesReactOwnsTests(BuiltAppTestCase):
+    """The front page, the blog and the playground are the React app.
+
+    Wagtail (or an old Django template) has a page at each of these addresses,
+    so Django never answered 404 there and the fallback middleware never ran:
+    visitors got the 2025 Bootstrap pages instead of the app.
+    """
+
+    @classmethod
+    def setUpTestData(cls) -> None:
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        # The home and blog pages: without them Wagtail answers 404 and the
+        # blog tests would pass through the fallback middleware anyway.
+        call_command("create_wagtail_site", stdout=StringIO())
+
+    def test_these_addresses_serve_the_react_app(self) -> None:
+        for path in ("/", "/blog/", "/blog/some-post/", "/playground/"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("react/assets/", response.content.decode())
+                self.assertTemplateNotUsed(response, "blog/home_page.html")
+                self.assertTemplateNotUsed(response, "blog/blog_index_page.html")
+                self.assertTemplateNotUsed(response, "learning/code_playground_modern.html")
+
+    @override_settings(DEBUG=True)
+    def test_they_serve_the_app_in_development_too(self) -> None:
+        for path in ("/", "/blog/", "/playground/"):
+            with self.subTest(path=path):
+                self.assertIn("react/assets/", self.client.get(path).content.decode())
+
+    def test_a_query_string_does_not_change_the_answer(self) -> None:
+        response = self.client.get("/?utm_source=x")
+        self.assertIn("react/assets/", response.content.decode())
+
+    def test_other_methods_still_reach_wagtail(self) -> None:
+        for path in ("/", "/blog/"):
+            with self.subTest(path=path):
+                response = self.client.post(path)
+                self.assertNotIn("react/assets/", response.content.decode())
+
+    def test_addresses_without_the_slash_reach_the_app(self) -> None:
+        for path in ("/blog", "/playground"):
+            with self.subTest(path=path):
+                response = self.client.get(path, headers={"Accept": "text/html"}, follow=True)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("react/assets/", response.content.decode())
+
+    def test_wagtail_admin_is_not_the_app(self) -> None:
+        response = self.client.get("/admin/login/")
+        self.assertNotIn("react/assets/", response.content.decode())
+
+
 class NoBuildTests(TestCase):
     """A checkout where `npm run build` has not been run."""
 
@@ -154,6 +206,22 @@ class NoBuildTests(TestCase):
     def test_react_route_stays_a_404(self) -> None:
         response = self.client.get("/dashboard/", headers={"Accept": "text/html"})
         self.assertEqual(response.status_code, 404)
+
+    def test_wagtail_and_the_old_playground_answer_without_a_build(self) -> None:
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        call_command("create_wagtail_site", stdout=StringIO())
+        home = self.client.get("/")
+        self.assertEqual(home.status_code, 200)
+        self.assertTemplateUsed(home, "blog/home_page.html")
+        blog = self.client.get("/blog/")
+        self.assertEqual(blog.status_code, 200)
+        self.assertTemplateUsed(blog, "blog/blog_index_page.html")
+        playground = self.client.get("/playground/")
+        self.assertEqual(playground.status_code, 200)
+        self.assertTemplateUsed(playground, "learning/code_playground_modern.html")
 
 
 class StaticReferenceTests(SimpleTestCase):

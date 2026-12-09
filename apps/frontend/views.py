@@ -98,3 +98,46 @@ def forum_home_view(request: HttpRequest) -> HttpResponse:
             return app
     page: HttpResponse = wagtail_serve(request, "forum/")
     return page
+
+
+def _app_or_wagtail(request: HttpRequest, wagtail_path: str) -> HttpResponse:
+    """The React app for a browser's page request; otherwise the Wagtail page."""
+    if request.method in ("GET", "HEAD"):
+        app = built_react_app()
+        if app.status_code == 200:
+            return app
+    page: HttpResponse = wagtail_serve(request, wagtail_path)
+    return page
+
+
+def home_view(request: HttpRequest) -> HttpResponse:
+    """
+    Serve the React landing page at /.
+
+    Wagtail's home page has this address and an old Bootstrap template, so
+    Django never answered 404 here and ReactAppFallbackMiddleware never ran:
+    visitors to the front page got the 2025 site. As with /forum/, Wagtail
+    still answers when there is no build on disk or for another method.
+    """
+    return _app_or_wagtail(request, "")
+
+
+def blog_view(request: HttpRequest, rest: str = "") -> HttpResponse:
+    """
+    Serve the React blog at /blog/ and below, for the same reason as home_view:
+    the Wagtail blog index and its posts live at these addresses.
+    """
+    return _app_or_wagtail(request, f"blog/{rest}")
+
+
+def playground_view(request: HttpRequest) -> HttpResponse:
+    """
+    Serve the React playground at /playground/.
+
+    The address used to render an old Django template. That template still
+    answers when there is no build on disk.
+    """
+    app = built_react_app()
+    if app.status_code == 200:
+        return app
+    return render(request, "learning/code_playground_modern.html")
