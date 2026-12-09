@@ -64,9 +64,7 @@ def webhook(request: HttpRequest) -> HttpResponse:
     if not settings.STRIPE_WEBHOOK_SECRET:
         return HttpResponse(status=503)
     try:
-        event = gateway.construct_event(
-            request.body, request.headers.get("Stripe-Signature", "")
-        )
+        event = gateway.construct_event(request.body, request.headers.get("Stripe-Signature", ""))
     except (stripe.SignatureVerificationError, ValueError):
         return HttpResponse(status=400)
 
@@ -82,9 +80,7 @@ def webhook(request: HttpRequest) -> HttpResponse:
             return HttpResponse(status=200)
         sub_id = subscription_id_from(event["data"]["object"], event_type)
         if not sub_id:
-            logger.info(
-                "Stripe event %s (%s) has no subscription", event_id, event_type
-            )
+            logger.info("Stripe event %s (%s) has no subscription", event_id, event_type)
             return HttpResponse(status=200)
         try:
             stripe_sub = gateway.retrieve_subscription(sub_id)
@@ -143,9 +139,7 @@ ALREADY_SUBSCRIBED = {"detail": "already subscribed; use Manage billing"}
 def _provider_error(exc: stripe.StripeError) -> Response:
     # Log the class only: Stripe error text can carry request details.
     logger.error("Stripe call failed: %s", type(exc).__name__)
-    return Response(
-        {"detail": "payment provider error"}, status=status.HTTP_502_BAD_GATEWAY
-    )
+    return Response({"detail": "payment provider error"}, status=status.HTTP_502_BAD_GATEWAY)
 
 
 def _plan(price: Mapping[str, Any]) -> dict[str, Any]:
@@ -259,9 +253,7 @@ def checkout_confirm(request: Request) -> Response:
         return _not_configured()
     session_id = _body(request).get("session_id")
     if not isinstance(session_id, str) or not session_id:
-        return Response(
-            {"detail": "session_id is required"}, status=status.HTTP_400_BAD_REQUEST
-        )
+        return Response({"detail": "session_id is required"}, status=status.HTTP_400_BAD_REQUEST)
     user = _user(request)
     try:
         session = gateway.retrieve_checkout_session(session_id)
@@ -290,9 +282,7 @@ def portal(request: Request) -> Response:
         return _not_configured()
     row = Subscription.objects.filter(user=_user(request)).first()
     if row is None:
-        return Response(
-            {"detail": "no billing account"}, status=status.HTTP_404_NOT_FOUND
-        )
+        return Response({"detail": "no billing account"}, status=status.HTTP_404_NOT_FOUND)
     try:
         url = gateway.create_portal_session(
             row.stripe_customer_id, f"{settings.FRONTEND_BASE_URL}/subscribe"

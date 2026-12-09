@@ -15,9 +15,7 @@ from apps.billing.models import Subscription
 User = get_user_model()
 
 
-def stripe_sub(
-    sub_id: str, customer: str, status: str, end: datetime
-) -> dict[str, Any]:
+def stripe_sub(sub_id: str, customer: str, status: str, end: datetime) -> dict[str, Any]:
     return {
         "id": sub_id,
         "customer": customer,
@@ -25,9 +23,7 @@ def stripe_sub(
         "cancel_at_period_end": False,
         "cancel_at": None,
         "items": {
-            "data": [
-                {"price": {"id": "price_1"}, "current_period_end": int(end.timestamp())}
-            ]
+            "data": [{"price": {"id": "price_1"}, "current_period_end": int(end.timestamp())}]
         },
     }
 
@@ -51,9 +47,7 @@ class SyncCommandTests(TestCase):
 
     @mock.patch("apps.billing.gateway.is_configured", return_value=True)
     @mock.patch("apps.billing.gateway.retrieve_subscription")
-    def test_sync_command_updates_row(
-        self, retrieve: mock.Mock, _cfg: mock.Mock
-    ) -> None:
+    def test_sync_command_updates_row(self, retrieve: mock.Mock, _cfg: mock.Mock) -> None:
         row = self.make_row(1)
         end = datetime.now(UTC) + timedelta(days=30)
         retrieve.return_value = stripe_sub("sub_1", "cus_1", "active", end)
@@ -68,9 +62,7 @@ class SyncCommandTests(TestCase):
 
     @mock.patch("apps.billing.gateway.is_configured", return_value=True)
     @mock.patch("apps.billing.gateway.retrieve_subscription")
-    def test_sync_command_continues_after_error(
-        self, retrieve: mock.Mock, _cfg: mock.Mock
-    ) -> None:
+    def test_sync_command_continues_after_error(self, retrieve: mock.Mock, _cfg: mock.Mock) -> None:
         first = self.make_row(1)
         second = self.make_row(2)
         end = datetime.now(UTC) + timedelta(days=30)
@@ -114,9 +106,7 @@ class SyncCommandTests(TestCase):
 
     @mock.patch("apps.billing.gateway.is_configured", return_value=False)
     @mock.patch("apps.billing.gateway.retrieve_subscription")
-    def test_sync_command_without_keys(
-        self, retrieve: mock.Mock, _cfg: mock.Mock
-    ) -> None:
+    def test_sync_command_without_keys(self, retrieve: mock.Mock, _cfg: mock.Mock) -> None:
         self.make_row(1)
         out = self.run_command()
         retrieve.assert_not_called()

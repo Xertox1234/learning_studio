@@ -28,9 +28,7 @@ def construct_event(payload: bytes, sig_header: str) -> dict[str, Any]:
 
     Raises `stripe.SignatureVerificationError` (bad signature) or `ValueError` (bad payload).
     """
-    event = stripe.Webhook.construct_event(
-        payload, sig_header, settings.STRIPE_WEBHOOK_SECRET
-    )
+    event = stripe.Webhook.construct_event(payload, sig_header, settings.STRIPE_WEBHOOK_SECRET)
     data: dict[str, Any] = event.to_dict()
     return data
 

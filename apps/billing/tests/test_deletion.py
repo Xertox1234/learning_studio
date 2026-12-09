@@ -19,9 +19,7 @@ class DeletionTests(TestCase):
             username="gone", email="gone@example.com", password="pw-12345-xyz"
         )
 
-    def make_row(
-        self, status: str = "active", sub_id: str | None = "sub_9"
-    ) -> Subscription:
+    def make_row(self, status: str = "active", sub_id: str | None = "sub_9") -> Subscription:
         return Subscription.objects.create(
             user=self.user,
             stripe_customer_id="cus_9",
@@ -31,9 +29,7 @@ class DeletionTests(TestCase):
 
     @mock.patch("apps.billing.gateway.is_configured", return_value=True)
     @mock.patch("apps.billing.gateway.cancel_subscription_now")
-    def test_soft_delete_cancels_and_removes_row(
-        self, cancel: mock.Mock, _cfg: mock.Mock
-    ) -> None:
+    def test_soft_delete_cancels_and_removes_row(self, cancel: mock.Mock, _cfg: mock.Mock) -> None:
         self.make_row()
         self.user.soft_delete()
         cancel.assert_called_once_with("sub_9")
@@ -104,9 +100,7 @@ class DeletionTests(TestCase):
                     stripe_subscription_id=f"sub_{status}",
                     status="active",
                 )
-                cancel.side_effect = stripe.InvalidRequestError(
-                    "already canceled", "id"
-                )
+                cancel.side_effect = stripe.InvalidRequestError("already canceled", "id")
                 retrieve.return_value = {"id": f"sub_{status}", "status": status}
                 user.soft_delete()
                 retrieve.assert_called_with(f"sub_{status}")
@@ -151,9 +145,7 @@ class DeletionTests(TestCase):
     # --- deletion by any other route (I2)
     @mock.patch("apps.billing.gateway.is_configured", return_value=True)
     @mock.patch("apps.billing.gateway.cancel_subscription_now")
-    def test_hard_delete_cancels_at_stripe(
-        self, cancel: mock.Mock, _cfg: mock.Mock
-    ) -> None:
+    def test_hard_delete_cancels_at_stripe(self, cancel: mock.Mock, _cfg: mock.Mock) -> None:
         self.make_row()
         pk = self.user.pk
         self.user.hard_delete()
@@ -163,9 +155,7 @@ class DeletionTests(TestCase):
 
     @mock.patch("apps.billing.gateway.is_configured", return_value=True)
     @mock.patch("apps.billing.gateway.cancel_subscription_now")
-    def test_queryset_delete_cancels_at_stripe(
-        self, cancel: mock.Mock, _cfg: mock.Mock
-    ) -> None:
+    def test_queryset_delete_cancels_at_stripe(self, cancel: mock.Mock, _cfg: mock.Mock) -> None:
         self.make_row()
         pk = self.user.pk
         User.objects.filter(pk=pk).delete()
@@ -175,9 +165,7 @@ class DeletionTests(TestCase):
 
     @mock.patch("apps.billing.gateway.is_configured", return_value=True)
     @mock.patch("apps.billing.gateway.cancel_subscription_now")
-    def test_delete_stripe_error_aborts_delete(
-        self, cancel: mock.Mock, _cfg: mock.Mock
-    ) -> None:
+    def test_delete_stripe_error_aborts_delete(self, cancel: mock.Mock, _cfg: mock.Mock) -> None:
         self.make_row()
         pk = self.user.pk
         cancel.side_effect = stripe.APIConnectionError("boom")
@@ -193,9 +181,7 @@ class DeletionTests(TestCase):
                 assert Subscription.objects.filter(stripe_customer_id="cus_9").exists()
 
     @mock.patch("apps.billing.gateway.is_configured", return_value=False)
-    def test_soft_delete_unconfigured_with_live_subscription_refuses(
-        self, _cfg: mock.Mock
-    ) -> None:
+    def test_soft_delete_unconfigured_with_live_subscription_refuses(self, _cfg: mock.Mock) -> None:
         self.make_row()
         with self.assertRaises(ImproperlyConfigured):
             self.user.soft_delete()

@@ -39,14 +39,10 @@ def cancel_for_deleted_user(user: "UserModel") -> None:
         except stripe.InvalidRequestError:
             # Our status may be stale: Stripe refuses to cancel what has ended.
             if not _ended_at_stripe(sub_id):
-                logger.exception(
-                    "Could not cancel the Stripe subscription for user %s", user.pk
-                )
+                logger.exception("Could not cancel the Stripe subscription for user %s", user.pk)
                 raise
         except stripe.StripeError:
-            logger.exception(
-                "Could not cancel the Stripe subscription for user %s", user.pk
-            )
+            logger.exception("Could not cancel the Stripe subscription for user %s", user.pk)
             raise
     row.delete()
 

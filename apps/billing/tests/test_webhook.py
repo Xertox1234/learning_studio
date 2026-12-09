@@ -21,9 +21,7 @@ URL = "/api/v1/billing/webhook/"
 SECRET = "whsec_test"
 
 
-def signed_post(
-    client: Client, payload: dict[str, Any] | str, secret: str = SECRET
-) -> Any:
+def signed_post(client: Client, payload: dict[str, Any] | str, secret: str = SECRET) -> Any:
     body = payload if isinstance(payload, str) else json.dumps(payload)
     ts = int(time.time())
     sig = hmac.new(secret.encode(), f"{ts}.{body}".encode(), hashlib.sha256).hexdigest()
@@ -56,9 +54,7 @@ def stripe_sub(
         "cancel_at_period_end": False,
         "cancel_at": None,
         "metadata": {"user_id": str(user_id)} if user_id is not None else {},
-        "items": {
-            "data": [{"price": {"id": "price_1"}, "current_period_end": period_end}]
-        },
+        "items": {"data": [{"price": {"id": "price_1"}, "current_period_end": period_end}]},
     }
 
 
@@ -171,9 +167,7 @@ class WebhookTests(TestCase):
 
     def test_deleted_or_inactive_user_not_synced(self) -> None:
         Subscription.objects.create(user=self.user, stripe_customer_id="cus_123")
-        for n, (field, value) in enumerate(
-            [("is_deleted", True), ("is_active", False)]
-        ):
+        for n, (field, value) in enumerate([("is_deleted", True), ("is_active", False)]):
             with self.subTest(field):
                 User.objects.all_with_deleted().filter(pk=self.user.pk).update(
                     **{"is_deleted": False, "is_active": True, field: value}
@@ -283,9 +277,7 @@ class WebhookTests(TestCase):
         self.assertTrue(StripeEvent.objects.filter(event_id="evt_u").exists())
 
     def test_unhandled_event_200(self) -> None:
-        resp = signed_post(
-            self.client, event("evt_x", "charge.refunded", {"id": "ch_1"})
-        )
+        resp = signed_post(self.client, event("evt_x", "charge.refunded", {"id": "ch_1"}))
         self.assertEqual(resp.status_code, 200)
         self.retrieve.assert_not_called()
 

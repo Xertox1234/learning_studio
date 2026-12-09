@@ -13,9 +13,7 @@ User = get_user_model()
 
 class ModelTests(TestCase):
     def test_one_subscription_per_user(self) -> None:
-        user = User.objects.create_user(
-            username="a", email="a@example.com", password="x"
-        )
+        user = User.objects.create_user(username="a", email="a@example.com", password="x")
         Subscription.objects.create(user=user, stripe_customer_id="cus_1")
         with self.assertRaises(IntegrityError), transaction.atomic():
             Subscription.objects.create(user=user, stripe_customer_id="cus_2")
@@ -70,9 +68,7 @@ class FrontendUrlCheckTests(TestCase):
     def test_quiet_in_debug(self) -> None:
         self.assertEqual(check_frontend_base_url(None), [])
 
-    @override_settings(
-        STRIPE_SECRET_KEY="", DEBUG=False, FRONTEND_BASE_URL="http://localhost:3000"
-    )
+    @override_settings(STRIPE_SECRET_KEY="", DEBUG=False, FRONTEND_BASE_URL="http://localhost:3000")
     def test_quiet_without_stripe(self) -> None:
         self.assertEqual(check_frontend_base_url(None), [])
 

@@ -14,9 +14,7 @@ if TYPE_CHECKING:
 MIN_TRIAL_LEFT = timedelta(hours=48, minutes=5)
 
 
-def trial_end_for(
-    user: "UserModel", sub: Subscription | None, now: datetime
-) -> int | None:
+def trial_end_for(user: "UserModel", sub: Subscription | None, now: datetime) -> int | None:
     """Unix time the free trial ends, when some of it is left and not yet used up.
 
     None once the learner has had a subscription, or when under 48 h 5 min remain.

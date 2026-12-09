@@ -11,9 +11,7 @@ class Subscription(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="billing"
     )
     stripe_customer_id = models.CharField(max_length=64, unique=True)
-    stripe_subscription_id = models.CharField(
-        max_length=64, unique=True, null=True, blank=True
-    )
+    stripe_subscription_id = models.CharField(max_length=64, unique=True, null=True, blank=True)
     status = models.CharField(max_length=32, blank=True)
     price_id = models.CharField(max_length=64, blank=True)
     current_period_end = models.DateTimeField(null=True, blank=True)

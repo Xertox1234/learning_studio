@@ -20,18 +20,14 @@ class Command(BaseCommand):
             self.stdout.write("Stripe is not configured.")
             return
         synced = 0
-        rows = Subscription.objects.exclude(stripe_subscription_id=None).select_related(
-            "user"
-        )
+        rows = Subscription.objects.exclude(stripe_subscription_id=None).select_related("user")
         for row in rows:
             assert row.stripe_subscription_id is not None  # nosec B101
             try:
                 stripe_sub = gateway.retrieve_subscription(row.stripe_subscription_id)
                 sync_stripe_subscription(stripe_sub, row.user)
             except Exception:
-                logger.exception(
-                    "Could not sync the subscription of user %s", row.user_id
-                )
+                logger.exception("Could not sync the subscription of user %s", row.user_id)
                 continue
             synced += 1
         self.stdout.write(f"Synced {synced} subscriptions.")

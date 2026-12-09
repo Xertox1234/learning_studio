@@ -7,8 +7,12 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from apps.billing.models import Subscription
-from apps.billing.sync import (apply_subscription, period_end_of,
-                               sync_stripe_subscription, user_for_customer)
+from apps.billing.sync import (
+    apply_subscription,
+    period_end_of,
+    sync_stripe_subscription,
+    user_for_customer,
+)
 
 User = get_user_model()
 
@@ -79,9 +83,7 @@ class SyncTests(TestCase):
         assert row.status == "active"
 
     def test_new_active_subscription_replaces_row(self) -> None:
-        sync_stripe_subscription(
-            {**stripe_sub(status="canceled"), "id": "sub_old"}, self.user
-        )
+        sync_stripe_subscription({**stripe_sub(status="canceled"), "id": "sub_old"}, self.user)
         row = sync_stripe_subscription({**stripe_sub(), "id": "sub_new"}, self.user)
         row.refresh_from_db()
         assert row.stripe_subscription_id == "sub_new"

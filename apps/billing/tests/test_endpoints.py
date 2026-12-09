@@ -68,15 +68,11 @@ class EndpointTests(TestCase):
         self.addCleanup(expire.stop)
 
     def expire_trial(self) -> None:
-        User.objects.filter(pk=self.user.pk).update(
-            date_joined=timezone.now() - timedelta(days=10)
-        )
+        User.objects.filter(pk=self.user.pk).update(date_joined=timezone.now() - timedelta(days=10))
         self.user.refresh_from_db()
 
     def checkout(self, price_id: str = "price_1") -> Any:
-        return self.api.post(
-            reverse("api:billing-checkout"), {"price_id": price_id}, format="json"
-        )
+        return self.api.post(reverse("api:billing-checkout"), {"price_id": price_id}, format="json")
 
     # --- configuration and auth
     def test_all_endpoints_503_without_keys(self) -> None:
@@ -135,9 +131,7 @@ class EndpointTests(TestCase):
     # --- checkout
     @mock.patch(f"{G}.create_checkout_session")
     @mock.patch(f"{G}.create_customer", return_value="cus_1")
-    def test_checkout_rejects_unknown_price_400(
-        self, cc: mock.Mock, cs: mock.Mock
-    ) -> None:
+    def test_checkout_rejects_unknown_price_400(self, cc: mock.Mock, cs: mock.Mock) -> None:
         response = self.checkout("price_other")
         assert response.status_code == 400
         cc.assert_not_called()
@@ -171,26 +165,20 @@ class EndpointTests(TestCase):
 
     @mock.patch(f"{G}.create_checkout_session")
     @mock.patch(f"{G}.create_customer")
-    def test_checkout_409_for_live_unpaid_states(
-        self, cc: mock.Mock, cs: mock.Mock
-    ) -> None:
+    def test_checkout_409_for_live_unpaid_states(self, cc: mock.Mock, cs: mock.Mock) -> None:
         for status in ("past_due", "unpaid", "paused", "incomplete"):
             with self.subTest(status):
                 Subscription.objects.all().delete()
                 self._subscribe(status)
                 response = self.checkout()
                 assert response.status_code == 409
-                assert response.json() == {
-                    "detail": "already subscribed; use Manage billing"
-                }
+                assert response.json() == {"detail": "already subscribed; use Manage billing"}
         cc.assert_not_called()
         cs.assert_not_called()
 
     @mock.patch(f"{G}.create_checkout_session", return_value={"url": "https://c/1"})
     @mock.patch(f"{G}.create_customer")
-    def test_checkout_allowed_for_ended_subscriptions(
-        self, cc: mock.Mock, cs: mock.Mock
-    ) -> None:
+    def test_checkout_allowed_for_ended_subscriptions(self, cc: mock.Mock, cs: mock.Mock) -> None:
         for status in ("incomplete_expired", "canceled", ""):
             with self.subTest(status):
                 Subscription.objects.all().delete()
@@ -214,9 +202,7 @@ class EndpointTests(TestCase):
     def test_checkout_409_when_stripe_has_a_live_subscription(
         self, cc: mock.Mock, cs: mock.Mock
     ) -> None:
-        Subscription.objects.create(
-            user=self.user, stripe_customer_id="cus_1", status=""
-        )
+        Subscription.objects.create(user=self.user, stripe_customer_id="cus_1", status="")
         self.list_live.return_value = [stripe_sub("active")]
         response = self.checkout()
         assert response.status_code == 409
@@ -231,14 +217,10 @@ class EndpointTests(TestCase):
         assert self.user.subscribed_until is not None
 
     @mock.patch(f"{G}.create_customer", return_value="cus_1")
-    def test_checkout_expires_open_sessions_before_creating(
-        self, cc: mock.Mock
-    ) -> None:
+    def test_checkout_expires_open_sessions_before_creating(self, cc: mock.Mock) -> None:
         calls = mock.Mock()
         calls.attach_mock(self.expire_open, "expire")
-        with mock.patch(
-            f"{G}.create_checkout_session", return_value={"url": "https://c/1"}
-        ) as cs:
+        with mock.patch(f"{G}.create_checkout_session", return_value={"url": "https://c/1"}) as cs:
             calls.attach_mock(cs, "create")
             assert self.checkout().status_code == 200
         names = [c[0] for c in calls.mock_calls]
@@ -269,9 +251,7 @@ class EndpointTests(TestCase):
         assert kwargs["customer"] == "cus_1"
         assert kwargs["client_reference_id"] == str(self.user.pk)
         assert kwargs["line_items"] == [{"price": "price_1", "quantity": 1}]
-        assert kwargs["subscription_data"] == {
-            "metadata": {"user_id": str(self.user.pk)}
-        }
+        assert kwargs["subscription_data"] == {"metadata": {"user_id": str(self.user.pk)}}
         assert kwargs["success_url"] == (
             "https://app.example/subscribe/done?session_id={CHECKOUT_SESSION_ID}"
         )
@@ -303,9 +283,7 @@ class EndpointTests(TestCase):
 
     @mock.patch(f"{G}.create_checkout_session", return_value={"url": "https://c/1"})
     @mock.patch(f"{G}.create_customer", return_value="cus_1")
-    def test_no_trial_end_after_previous_subscription(
-        self, cc: mock.Mock, cs: mock.Mock
-    ) -> None:
+    def test_no_trial_end_after_previous_subscription(self, cc: mock.Mock, cs: mock.Mock) -> None:
         Subscription.objects.create(
             user=self.user,
             stripe_customer_id="cus_1",
@@ -352,16 +330,12 @@ class EndpointTests(TestCase):
         fresh = User(date_joined=now)
         used = Subscription(had_subscription=True)
         assert trial_end_for(fresh, used, now) is None
-        assert (
-            trial_end_for(fresh, Subscription(had_subscription=False), now) is not None
-        )
+        assert trial_end_for(fresh, Subscription(had_subscription=False), now) is not None
 
     # --- confirm
     def confirm(self, session_id: str | None = "cs_1") -> Any:
         body = {"session_id": session_id} if session_id is not None else {}
-        return self.api.post(
-            reverse("api:billing-checkout-confirm"), body, format="json"
-        )
+        return self.api.post(reverse("api:billing-checkout-confirm"), body, format="json")
 
     def test_confirm_missing_id_400(self) -> None:
         assert self.confirm(None).status_code == 400
@@ -404,18 +378,14 @@ class EndpointTests(TestCase):
         assert not can_use_ai(self.user)
 
     @mock.patch(f"{G}.retrieve_checkout_session")
-    def test_confirm_without_subscription_returns_row_status(
-        self, rcs: mock.Mock
-    ) -> None:
+    def test_confirm_without_subscription_returns_row_status(self, rcs: mock.Mock) -> None:
         self.expire_trial()
         rcs.return_value = {
             "client_reference_id": str(self.user.pk),
             "subscription": None,
         }
         assert self.confirm().json() == {"status": None, "can_use_ai": False}
-        Subscription.objects.create(
-            user=self.user, stripe_customer_id="cus_1", status="past_due"
-        )
+        Subscription.objects.create(user=self.user, stripe_customer_id="cus_1", status="past_due")
         assert self.confirm().json() == {"status": "past_due", "can_use_ai": False}
 
     @mock.patch(f"{G}.retrieve_checkout_session")
@@ -472,14 +442,9 @@ class EndpointTests(TestCase):
         assert data["status"] == "active"
         assert data["cancel_at_period_end"] is True
         assert data["price_id"] == "price_1"
-        assert (
-            datetime.fromisoformat(data["current_period_end"].replace("Z", "+00:00"))
-            == end
-        )
+        assert datetime.fromisoformat(data["current_period_end"].replace("Z", "+00:00")) == end
 
     def test_status_null_period_end(self) -> None:
-        Subscription.objects.create(
-            user=self.user, stripe_customer_id="cus_1", status="active"
-        )
+        Subscription.objects.create(user=self.user, stripe_customer_id="cus_1", status="active")
         data = self.api.get(reverse("api:billing-status")).json()
         assert data["current_period_end"] is None

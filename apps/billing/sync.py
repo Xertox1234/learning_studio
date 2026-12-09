@@ -33,9 +33,7 @@ def period_end_of(stripe_sub: Mapping[str, Any]) -> datetime | None:
     """Latest `current_period_end` across the subscription's items, as aware UTC."""
     items = (stripe_sub.get("items") or {}).get("data") or []
     stamps = [
-        item["current_period_end"]
-        for item in items
-        if item.get("current_period_end") is not None
+        item["current_period_end"] for item in items if item.get("current_period_end") is not None
     ]
     if not stamps:
         return None
@@ -54,9 +52,7 @@ def apply_subscription(sub: Subscription) -> None:
     user.save(update_fields=["subscribed_until"])
 
 
-def sync_stripe_subscription(
-    stripe_sub: Mapping[str, Any], user: "UserModel"
-) -> Subscription:
+def sync_stripe_subscription(stripe_sub: Mapping[str, Any], user: "UserModel") -> Subscription:
     """Copy a Stripe subscription onto the user's row and apply it."""
     with transaction.atomic():
         sub, _ = Subscription.objects.select_for_update().get_or_create(
@@ -77,8 +73,7 @@ def sync_stripe_subscription(
         if period_end is not None:
             sub.current_period_end = period_end
         sub.cancel_at_period_end = bool(
-            stripe_sub.get("cancel_at_period_end")
-            or stripe_sub.get("cancel_at") is not None
+            stripe_sub.get("cancel_at_period_end") or stripe_sub.get("cancel_at") is not None
         )
         sub.had_subscription = True
         sub.save()
@@ -86,15 +81,9 @@ def sync_stripe_subscription(
     return sub
 
 
-def user_for_customer(
-    customer_id: str, metadata: Mapping[str, str] | None
-) -> "UserModel | None":
+def user_for_customer(customer_id: str, metadata: Mapping[str, str] | None) -> "UserModel | None":
     """The user a Stripe customer belongs to: stored row first, then metadata."""
-    row = (
-        Subscription.objects.select_related("user")
-        .filter(stripe_customer_id=customer_id)
-        .first()
-    )
+    row = Subscription.objects.select_related("user").filter(stripe_customer_id=customer_id).first()
     if row is not None:
         return row.user
     raw = (metadata or {}).get("user_id")
