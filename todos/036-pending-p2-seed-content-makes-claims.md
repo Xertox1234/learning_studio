@@ -19,7 +19,11 @@ The sample post is the part visitors see: the React app lists it on `/blog` and 
 
 Found on 2026-12-08 while checking PR 126.
 
-## What the command writes today
+## Done on 2026-12-08
+
+The owner chose to remove the sample post. The command no longer creates one, and the post in the development database was unpublished (not deleted). Any other server that ran the old command still has its copy: unpublish or delete it in the Wagtail admin there. The home page and category wording below is still open.
+
+## What the command wrote (the sample post is gone; the rest remains)
 
 - **Sample post** (lines 231 to 296): the slug `welcome-python-learning-studio`; the intro "Discover how our AI-powered platform is revolutionizing the way people learn Python programming."; a callout saying the AI assistant "has helped students debug over 50,000 code snippets and provided personalized learning paths for thousands of learners"; promises of "Success Stories" and "AI & Machine Learning" articles; Python named as the only language throughout.
 - **Home page fields** (lines 41 to 92): "Master Python with AI-Powered Learning", "Join thousands mastering Python", courses "created by experienced Python developers and educators". The React landing page does not read these; they show only where there is no React build.
