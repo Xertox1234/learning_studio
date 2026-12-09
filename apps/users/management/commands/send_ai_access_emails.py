@@ -91,6 +91,7 @@ class Command(BaseCommand):
             except Exception:
                 logger.exception("Could not send the AI access email to user %s", user.pk)
                 continue
+            # A failed save means the learner is emailed again next run (at-least-once, on purpose).
             user.ai_access_emailed_at = timezone.now()
             user.save(update_fields=["ai_access_emailed_at"])
             if has_ended:

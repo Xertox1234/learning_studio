@@ -114,10 +114,32 @@ class SendAIAccessEmailsTests(TestCase):
         b = self._user(10)
         out = self._run("--dry-run")
         self.assertEqual(len(mail.outbox), 0)
-        self.assertIn("1", out)
+        self.assertEqual(out.strip(), 'Would send 1 "ends tomorrow" and 1 "has ended" emails.')
         for u in (a, b):
             u.refresh_from_db()
             self.assertIsNone(u.ai_access_emailed_at)
+
+    def test_bodies_are_exact(self) -> None:
+        self._user(2.5, first_name="Ada")
+        self._user(10, first_name="Bo")
+        self._run()
+        bodies = {m.subject: m.body for m in mail.outbox}
+        self.assertEqual(
+            bodies[ENDS_TOMORROW],
+            "Hi Ada,\n\n"
+            "Your free AI help on Python Learning Studio ends tomorrow. After that, the tutor on "
+            "paid courses answers with the card's hints instead of AI.\n\n"
+            "The free beginner courses always use the hint tutor. AI help comes back with a "
+            "subscription.\n",
+        )
+        self.assertEqual(
+            bodies[HAS_ENDED],
+            "Hi Bo,\n\n"
+            "Your free AI help on Python Learning Studio has ended. On paid courses, the tutor now "
+            "answers with the card's hints instead of AI.\n\n"
+            "The free beginner courses always use the hint tutor. AI help comes back with a "
+            "subscription.\n",
+        )
 
     def test_bodies_make_no_price_promise(self) -> None:
         self._user(2.5)
