@@ -18,6 +18,7 @@ from wagtail.rich_text import expand_db_html
 from apps.api.content_serializers.common import sanitize_rich_text
 from apps.api.content_serializers.streamfield import serialize_streamfield
 from apps.api.request_user import signed_in_user
+from apps.users.access import is_free_course_page
 
 logger = logging.getLogger(__name__)
 
@@ -1022,6 +1023,8 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
                 for block in lesson.resources
             ],
             "course": {"id": course.id, "slug": course.slug, "title": course.title},
+            # The lesson is a child of this course, so it is the nearest one.
+            "course_is_free": course.is_free,
             "navigation": {
                 "previous": _lesson_link(lessons[index - 1] if index > 0 else None),
                 "next": _lesson_link(lessons[index + 1] if index + 1 < len(lessons) else None),
@@ -1413,6 +1416,7 @@ def exercise_detail(
                 "time_limit": exercise.time_limit,
                 "max_attempts": exercise.max_attempts,
                 "language": exercise.programming_language,  # Alias for frontend compatibility
+                "course_is_free": is_free_course_page(exercise),
                 "lesson": (
                     {"id": lesson.id, "title": lesson.title, "slug": lesson.slug, "url": lesson.url}
                     if lesson
@@ -1599,6 +1603,7 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
                 "steps": steps,
                 "step_count": len(steps),
                 "general_hints": general_hints,
+                "course_is_free": is_free_course_page(exercise),
                 "lesson": (
                     {"id": lesson.id, "title": lesson.title, "slug": lesson.slug, "url": lesson.url}
                     if lesson
