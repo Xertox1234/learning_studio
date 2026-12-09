@@ -1239,7 +1239,8 @@ def build_arm(
 # --- animation clips -------------------------------------------------------
 
 # A clip is a list of (frame, pose, lift). The pose uses the same keys and
-# world-axis XYZ degrees as pose(); a bone it leaves out is at rest. Lift
+# world-axis XYZ degrees as pose(); a bone it leaves out is at rest, except
+# the arms, which take the standing pose (see _STAND). Lift
 # raises the whole body off the floor, in metres. 24 frames is one second.
 #   X  positive nods the head forward; negative swings an arm or scarf tail forward
 #   Y  positive raises the right arm out to the side, negative the left
@@ -1261,9 +1262,9 @@ _WAVE: dict[str, Turn] = {
 _PEER: dict[str, Turn] = {
     "torso": (10, 0, 0),
     "head": (6, 16, -10),
-    "shoulder.L": (-30, -14, 0),
+    "shoulder.L": (-30, -32, 0),
     "elbow.L": (-55, 0, 0),
-    "shoulder.R": (-30, 14, 0),
+    "shoulder.R": (-30, 32, 0),
     "elbow.R": (-55, 0, 0),
     "scarf0": (-10, 0, 0),
     "scarf1": (-10, 0, 0),
@@ -1272,8 +1273,8 @@ _PEER_OTHER: dict[str, Turn] = {**_PEER, "head": (6, -16, 10), "torso": (10, 0, 
 _CROUCH: dict[str, Turn] = {
     "torso": (8, 0, 0),
     "head": (6, 0, 0),
-    "shoulder.L": (25, -8, 0),
-    "shoulder.R": (25, 8, 0),
+    "shoulder.L": (25, -38, 0),
+    "shoulder.R": (25, 38, 0),
 }
 # In the air: arms flung out, legs tucked, scarf tails flying.
 _JUMP: dict[str, Turn] = {
@@ -1289,6 +1290,31 @@ _JUMP: dict[str, Turn] = {
     "scarf1": (-34, 0, 0),
     "scarf1b": (-24, 0, 0),
 }
+# How Orb stands: arms held out from the body with the palms forward, as in the
+# reference pictures. With the bones at rest the arms hang straight down against
+# the black body and cannot be seen. An arm takes this pose in any key that does
+# not set its shoulder.
+_STAND: dict[str, Turn] = {
+    "shoulder.L": (0, -44, 0),
+    "shoulder.R": (0, 44, 0),
+    "elbow.L": (-10, 12, 0),
+    "elbow.R": (-10, -12, 0),
+    "hand.L": (0, 0, 80),
+    "hand.R": (0, 0, -80),
+}
+
+
+def standing(turns: dict[str, Turn]) -> dict[str, Turn]:
+    """The key's pose, with the standing pose for each arm whose shoulder it leaves out."""
+    out = dict(turns)
+    for side in ("L", "R"):
+        if f"shoulder.{side}" not in turns:
+            for joint in ("shoulder", "elbow", "hand"):
+                name = f"{joint}.{side}"
+                out.setdefault(name, _STAND[name])
+    return out
+
+
 # Celebrations. Both arms up and out in a V, as high as the head lets them show.
 _ARMS_V: dict[str, Turn] = {
     "shoulder.L": (0, -118, 0),
@@ -1372,8 +1398,9 @@ CLIPS: dict[str, Clip] = {
             {
                 "torso": (1.5, 0, 0),
                 "head": (-2, 3, 0),
-                "shoulder.L": (0, -5, 0),
-                "shoulder.R": (0, 5, 0),
+                **_STAND,
+                "shoulder.L": (0, -49, 0),
+                "shoulder.R": (0, 49, 0),
                 "scarf0": (0, 3, 0),
                 "scarf0b": (0, 3, 0),
                 "scarf1": (0, -2, 0),
@@ -1480,7 +1507,8 @@ def build_clips(rig: bpy.types.Object) -> list[str]:
     for name, keys in CLIPS.items():
         anim.action = bpy.data.actions.new(f"orb_{name}")
         previous: dict[str, Quaternion] = {}
-        for frame, turns, lift in keys:
+        for frame, key, lift in keys:
+            turns = standing(key)
             # Key every bone, so a clip never inherits a pose from another one.
             for bone in rig.pose.bones:
                 rotation = bone_turn(bone.bone, turns.get(bone.name, (0, 0, 0)))
