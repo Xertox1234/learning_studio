@@ -30,7 +30,8 @@ const content = (hook: Awaited<ReturnType<typeof load>>, id: number) =>
 
 beforeEach(() => {
   vi.useFakeTimers()
-  m.updateFile.mockReset().mockImplementation(async (_p, id, patch) => ok(file(id, 'x', patch.content)))
+  vi.resetAllMocks()
+  m.updateFile.mockImplementation(async (_p, id, patch) => ok(file(id, 'x', patch.content)))
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -295,5 +296,175 @@ describe('useProject autosave', () => {
     expect(m.updateFile).toHaveBeenCalledWith(9, 1, { content: 'a' }, undefined)
     vi.advanceTimersByTime(SAVE_DELAY_MS * 2)
     expect(m.updateFile).toHaveBeenCalledTimes(1)
+  })
+})
+
+type Answer = Awaited<ReturnType<typeof api.updateFile>>
+// Makes every updateFile call hang until the test answers it.
+function hangSaves() {
+  const answers: Array<(v: Answer) => void> = []
+  m.updateFile.mockImplementation(() => new Promise<Answer>((res) => answers.push(res)))
+  return answers
+}
+
+describe('useProject one save per file at a time', () => {
+  it('queues a flush behind an unanswered save, then sends the newest content once', async () => {
+    const h = await load()
+    const answers = hangSaves()
+    act(() => h.result.current.edit(2, 'a'))
+    await act(async () => {
+      vi.advanceTimersByTime(SAVE_DELAY_MS)
+    })
+    act(() => h.result.current.edit(2, 'ab'))
+    await act(async () => {
+      await h.result.current.flush()
+    })
+    expect(m.updateFile).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      answers[0](ok(file(2, 'index.html', 'a')))
+    })
+    expect(m.updateFile).toHaveBeenCalledTimes(2)
+    expect(m.updateFile).toHaveBeenLastCalledWith(9, 2, { content: 'ab' }, undefined)
+    expect(h.result.current.save.state).toBe('saving')
+    await act(async () => {
+      answers[1](ok(file(2, 'index.html', 'ab')))
+    })
+    expect(h.result.current.save.state).toBe('saved')
+    expect(m.updateFile).toHaveBeenCalledTimes(2)
+  })
+
+  it('still sends the queued content when the first save fails', async () => {
+    const h = await load()
+    const answers = hangSaves()
+    act(() => h.result.current.edit(2, 'a'))
+    await act(async () => {
+      vi.advanceTimersByTime(SAVE_DELAY_MS)
+    })
+    act(() => h.result.current.edit(2, 'ab'))
+    await act(async () => {
+      await h.result.current.flush()
+    })
+    expect(m.updateFile).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      answers[0](fail('Too big.'))
+    })
+    expect(m.updateFile).toHaveBeenCalledTimes(2)
+    expect(m.updateFile).toHaveBeenLastCalledWith(9, 2, { content: 'ab' }, undefined)
+    expect(h.result.current.save.state).toBe('saving')
+  })
+
+  it('a timer that fires during an unanswered save waits for the answer, and retry queues too', async () => {
+    const h = await load()
+    const answers = hangSaves()
+    act(() => h.result.current.edit(2, 'a'))
+    await act(async () => {
+      vi.advanceTimersByTime(SAVE_DELAY_MS)
+    })
+    act(() => h.result.current.edit(2, 'ab'))
+    await act(async () => {
+      vi.advanceTimersByTime(SAVE_DELAY_MS)
+    })
+    act(() => h.result.current.retry())
+    expect(m.updateFile).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      answers[0](ok(file(2, 'index.html', 'a')))
+    })
+    expect(m.updateFile).toHaveBeenCalledTimes(2)
+  })
+
+  it('a hidden page sends at once even with a save in flight', async () => {
+    const h = await load()
+    hangSaves()
+    act(() => h.result.current.edit(2, 'a'))
+    await act(async () => {
+      vi.advanceTimersByTime(SAVE_DELAY_MS)
+    })
+    act(() => h.result.current.edit(2, 'ab'))
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(m.updateFile).toHaveBeenCalledTimes(2)
+    expect(m.updateFile).toHaveBeenLastCalledWith(9, 2, { content: 'ab' }, { keepalive: true })
+  })
+
+  it('unmount sends at once even with a save in flight', async () => {
+    const h = await load()
+    hangSaves()
+    act(() => h.result.current.edit(2, 'a'))
+    await act(async () => {
+      vi.advanceTimersByTime(SAVE_DELAY_MS)
+    })
+    act(() => h.result.current.edit(2, 'ab'))
+    h.unmount()
+    expect(m.updateFile).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('useProject edge cases', () => {
+  it('ignores an edit to a file that is not in the project', async () => {
+    const h = await load()
+    act(() => h.result.current.edit(999, 'x'))
+    expect(h.result.current.save.state).toBe('saved')
+    await act(async () => {
+      vi.advanceTimersByTime(SAVE_DELAY_MS)
+    })
+    expect(m.updateFile).not.toHaveBeenCalled()
+  })
+
+  it('sends a pending save to the old project when id changes, and ignores its answer', async () => {
+    m.getProject.mockImplementation(async (pid) => ok({ ...project(), id: pid }))
+    const h = renderHook(({ id }) => useProject(id), { initialProps: { id: 9 } })
+    await act(async () => {})
+    const answers = hangSaves()
+    act(() => h.result.current.edit(2, 'old'))
+    h.rerender({ id: 10 })
+    expect(m.updateFile).toHaveBeenCalledWith(9, 2, { content: 'old' }, undefined)
+    await act(async () => {})
+    expect(h.result.current.project?.id).toBe(10)
+    act(() => h.result.current.edit(2, 'new'))
+    await act(async () => {
+      answers[0](fail('old failed'))
+    })
+    expect(h.result.current.save.state).toBe('saving')
+    expect(h.result.current.project?.files.find((f) => f.id === 2)?.content).toBe('new')
+  })
+
+  it('ignores the answer of addFile, renameFile and rename once the project has changed', async () => {
+    m.getProject.mockImplementation(async (pid) => ok({ ...project(), id: pid }))
+    const h = renderHook(({ id }) => useProject(id), { initialProps: { id: 9 } })
+    await act(async () => {})
+    const slow = <T,>() => {
+      let done!: (v: T) => void
+      const promise = new Promise<T>((res) => (done = res))
+      return { promise, done }
+    }
+    const created = slow<Awaited<ReturnType<typeof api.createFile>>>()
+    const renamed = slow<Awaited<ReturnType<typeof api.updateFile>>>()
+    const project9 = slow<Awaited<ReturnType<typeof api.renameProject>>>()
+    m.createFile.mockReturnValue(created.promise)
+    m.updateFile.mockReturnValue(renamed.promise)
+    m.renameProject.mockReturnValue(project9.promise)
+    let results: Array<string | null> = []
+    let pending: Promise<Array<string | null>>
+    act(() => {
+      pending = Promise.all([
+        h.result.current.addFile('z.js'),
+        h.result.current.renameFile(2, 'q.html'),
+        h.result.current.rename('Else'),
+      ])
+    })
+    h.rerender({ id: 10 })
+    await act(async () => {})
+    await act(async () => {
+      created.done(ok(file(77, 'z.js')))
+      renamed.done(ok(file(2, 'q.html')))
+      project9.done(ok({ ...project(), id: 9, name: 'Else' }))
+      results = await pending
+    })
+    expect(results).toEqual([null, null, null])
+    expect(h.result.current.project?.id).toBe(10)
+    expect(h.result.current.project?.name).toBe('Mine')
+    expect(h.result.current.project?.files.map((f) => f.name)).toEqual(['style.css', 'index.html', 'app.js'])
   })
 })

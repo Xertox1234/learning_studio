@@ -39,6 +39,10 @@ export function useProject(id: number) {
   const unsaved = useRef(new Set<number>()) // edited, and no answer yet for the latest edit
   const failed = useRef(new Map<number, string>()) // last save of the file failed: file -> sentence
   const inFlight = useRef(0)
+  const inFlightFor = useRef(new Map<number, object>()) // file -> token of its unanswered save
+  const resendAfter = useRef(new Set<number>()) // files to send again once their save is answered
+  const sendAgain = useRef<(fileId: number) => void>(() => {}) // `send`, for its own answer handler
+  const generation = useRef(0) // bumped when the project changes; older answers are ignored
 
   const refresh = useCallback(() => {
     let next: SaveState = SAVED
@@ -57,25 +61,52 @@ export function useProject(id: number) {
     setProject(next)
   }, [])
 
-  // Sends one file's latest content now. Does not wait for the answer.
+  // Sends one file's latest content. Does not wait for the answer. Only one save per
+  // file is in flight at a time: a send asked for meanwhile is queued and goes out when
+  // the answer arrives, so the server cannot apply two saves of a file out of order.
+  // `urgent` (the tab is hidden, or the hook is going away) sends at once regardless.
   const send = useCallback(
-    (fileId: number, keepalive?: boolean) => {
+    (fileId: number, options: { keepalive?: boolean; urgent?: boolean } = {}) => {
       const timer = timers.current.get(fileId)
       if (timer !== undefined) clearTimeout(timer)
       timers.current.delete(fileId)
       const current = projectRef.current
       const file = current?.files.find((f) => f.id === fileId)
       if (!current || !file) return
+      if (inFlightFor.current.has(fileId) && !options.urgent) {
+        resendAfter.current.add(fileId)
+        return
+      }
+      resendAfter.current.delete(fileId)
       const content = file.content
       const revision = revisions.current.get(fileId) ?? 0
       const fits = utf8Size(JSON.stringify({ content })) < KEEPALIVE_MAX_BYTES
+      const token = {}
+      const gen = generation.current
+      inFlightFor.current.set(fileId, token)
       failed.current.delete(fileId)
       inFlight.current += 1
       refresh()
-      void updateFile(current.id, fileId, { content }, keepalive ? { keepalive: fits } : undefined).then((result) => {
+      void updateFile(
+        current.id,
+        fileId,
+        { content },
+        options.keepalive ? { keepalive: fits } : undefined,
+      ).then((result) => {
+        // The answer of a project that has since been replaced touches nothing.
+        if (gen !== generation.current) return
         inFlight.current -= 1
+        if (inFlightFor.current.get(fileId) === token) inFlightFor.current.delete(fileId)
         const stillThere = projectRef.current?.files.some((f) => f.id === fileId)
-        if (stillThere && (revisions.current.get(fileId) ?? 0) === revision) {
+        if (!stillThere) {
+          refresh()
+          return
+        }
+        if (resendAfter.current.has(fileId) && !inFlightFor.current.has(fileId)) {
+          sendAgain.current(fileId)
+          return
+        }
+        if ((revisions.current.get(fileId) ?? 0) === revision) {
           if (result.ok) unsaved.current.delete(fileId)
           else failed.current.set(fileId, result.error)
         }
@@ -85,9 +116,13 @@ export function useProject(id: number) {
     [refresh],
   )
 
+  useEffect(() => {
+    sendAgain.current = (fileId) => send(fileId)
+  }, [send])
+
   const flushNow = useCallback(
-    (keepalive?: boolean) => {
-      for (const fileId of [...timers.current.keys()]) send(fileId, keepalive)
+    (options?: { keepalive?: boolean; urgent?: boolean }) => {
+      for (const fileId of new Set([...timers.current.keys(), ...resendAfter.current])) send(fileId, options)
     },
     [send],
   )
@@ -95,6 +130,9 @@ export function useProject(id: number) {
   useEffect(() => {
     mounted.current = true
     let cancelled = false
+    generation.current += 1
+    inFlightFor.current.clear()
+    resendAfter.current.clear()
     revisions.current.clear()
     unsaved.current.clear()
     failed.current.clear()
@@ -115,7 +153,9 @@ export function useProject(id: number) {
     const pending = timers.current
     return () => {
       cancelled = true
-      flushNow()
+      // A save that fails after this point cannot be reported to the learner. The page
+      // using this hook must wait for `save.state === 'saved'` before navigating away.
+      flushNow({ urgent: true })
       for (const timer of pending.values()) clearTimeout(timer)
       pending.clear()
       mounted.current = false
@@ -124,7 +164,7 @@ export function useProject(id: number) {
 
   useEffect(() => {
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') flushNow(true)
+      if (document.visibilityState === 'hidden') flushNow({ keepalive: true, urgent: true })
     }
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       if (saveRef.current.state !== 'saved') {
@@ -157,7 +197,7 @@ export function useProject(id: number) {
   const edit = useCallback(
     (fileId: number, content: string) => {
       const current = projectRef.current
-      if (!current) return
+      if (!current || !current.files.some((f) => f.id === fileId)) return
       putProject({ ...current, files: current.files.map((f) => (f.id === fileId ? { ...f, content } : f)) })
       revisions.current.set(fileId, (revisions.current.get(fileId) ?? 0) + 1)
       unsaved.current.add(fileId)
@@ -188,7 +228,8 @@ export function useProject(id: number) {
       if (!current) return 'Something went wrong. Try again.'
       const result = await createFile(current.id, name)
       if (!result.ok) return result.error
-      const latest = projectRef.current ?? current
+      if (projectRef.current?.id !== current.id) return null
+      const latest = projectRef.current
       putProject({ ...latest, files: [...latest.files, result.data] })
       open(result.data.id)
       return null
@@ -202,7 +243,8 @@ export function useProject(id: number) {
       if (!current) return 'Something went wrong. Try again.'
       const result = await updateFile(current.id, fileId, { name })
       if (!result.ok) return result.error
-      const latest = projectRef.current ?? current
+      if (projectRef.current?.id !== current.id) return null
+      const latest = projectRef.current
       // Keep the local content: the answer may predate an edit made while it was on its way.
       putProject({
         ...latest,
@@ -233,13 +275,15 @@ export function useProject(id: number) {
         }
         return result.error
       }
+      if (projectRef.current?.id !== current.id) return null
       const stale = timers.current.get(fileId)
       if (stale !== undefined) clearTimeout(stale)
       timers.current.delete(fileId)
       revisions.current.delete(fileId)
+      resendAfter.current.delete(fileId)
       unsaved.current.delete(fileId)
       failed.current.delete(fileId)
-      const latest = projectRef.current ?? current
+      const latest = projectRef.current
       putProject({ ...latest, files: latest.files.filter((f) => f.id !== fileId) })
       close(fileId)
       refresh()
@@ -254,7 +298,8 @@ export function useProject(id: number) {
       if (!current) return 'Something went wrong. Try again.'
       const result = await renameProject(current.id, name)
       if (!result.ok) return result.error
-      const latest = projectRef.current ?? current
+      if (projectRef.current?.id !== current.id) return null
+      const latest = projectRef.current
       putProject({ ...latest, name: result.data.name, updated_at: result.data.updated_at })
       return null
     },
