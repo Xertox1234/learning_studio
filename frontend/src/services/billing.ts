@@ -5,8 +5,15 @@ export type Plan = {
   product_name: string
   unit_amount: number | null
   currency: string
-  interval: string
-  interval_count: number
+  interval: string | null
+  interval_count: number | null
+}
+
+/** A plan that can be shown and bought: Stripe gave it an amount and an interval. */
+export type PricedPlan = Plan & { unit_amount: number; interval: string; interval_count: number }
+
+export function isPriced(plan: Plan): plan is PricedPlan {
+  return plan.unit_amount !== null && plan.interval !== null && plan.interval_count !== null
 }
 
 export type BillingStatus = {
@@ -36,7 +43,7 @@ export async function fetchPlans(): Promise<NotConfigured | { configured: true; 
   if (response.status === 503) return { configured: false }
   if (!response.ok) throw await failure(response, 'Loading plans')
   const data = await response.json()
-  return { configured: true, plans: (data.plans ?? data) as Plan[] }
+  return { configured: true, plans: data.plans as Plan[] }
 }
 
 export async function fetchStatus(): Promise<BillingStatus | NotConfigured> {
@@ -76,9 +83,11 @@ export async function confirmCheckout(
   return await response.json()
 }
 
-export function formatPrice(plan: Plan, locale?: string): string {
-  const amount = new Intl.NumberFormat(locale, { style: 'currency', currency: plan.currency.toUpperCase() })
-    .format((plan.unit_amount ?? 0) / 100)
+export function formatPrice(plan: PricedPlan, locale?: string): string {
+  const format = new Intl.NumberFormat(locale, { style: 'currency', currency: plan.currency.toUpperCase() })
+  // Stripe sends amounts in the currency's minor unit: pence for GBP, whole yen for JPY.
+  const digits = format.resolvedOptions().maximumFractionDigits ?? 2
+  const amount = format.format(plan.unit_amount / 10 ** digits)
   const unit = plan.interval
   const every = plan.interval_count === 1 ? `per ${unit}` : `every ${plan.interval_count} ${unit}s`
   return `${amount} ${every}`

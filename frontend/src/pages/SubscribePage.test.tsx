@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -85,6 +85,57 @@ describe('SubscribePage', () => {
     expect(
       await screen.findByText('Renews automatically. Cancel any time from Manage billing.'),
     ).toBeTruthy()
+  })
+
+  it('leaves out plans without an amount or interval', async () => {
+    billing.fetchPlans.mockResolvedValue({
+      configured: true,
+      plans: [
+        ...plans,
+        { id: 'price_a', product_name: 'No amount', unit_amount: null, currency: 'gbp', interval: 'month', interval_count: 1 },
+        { id: 'price_o', product_name: 'One-off', unit_amount: 500, currency: 'gbp', interval: null, interval_count: null },
+      ],
+    })
+    renderPage()
+    expect(await screen.findByText('Monthly')).toBeTruthy()
+    expect(screen.queryByText('No amount')).toBeNull()
+    expect(screen.queryByText('One-off')).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Subscribe' })).toHaveLength(2)
+  })
+
+  for (const status of ['past_due', 'unpaid']) {
+    it(`shows the failed-payment line for ${status}`, async () => {
+      billing.fetchStatus.mockResolvedValue({
+        status, current_period_end: '2027-01-15T12:00:00Z', cancel_at_period_end: false, price_id: 'price_m',
+      })
+      renderPage()
+      expect(
+        await screen.findByText("Your last payment didn't go through. Update your card in Manage billing."),
+      ).toBeTruthy()
+      expect(screen.queryByText(/Your subscription (renews|ends) on/)).toBeNull()
+      expect(screen.getByRole('button', { name: 'Manage billing' })).toBeTruthy()
+    })
+  }
+
+  it('shows the paused line', async () => {
+    billing.fetchStatus.mockResolvedValue({
+      status: 'paused', current_period_end: '2027-01-15T12:00:00Z', cancel_at_period_end: false, price_id: 'price_m',
+    })
+    renderPage()
+    expect(await screen.findByText('Your subscription is paused.')).toBeTruthy()
+    expect(screen.queryByText(/Your subscription (renews|ends) on/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Manage billing' })).toBeTruthy()
+  })
+
+  it('makes the buttons usable again when the page comes back from the cache', async () => {
+    billing.startCheckout.mockResolvedValue('https://checkout.stripe.com/c/abc')
+    renderPage()
+    const buttons = await screen.findAllByRole('button', { name: 'Subscribe' })
+    await userEvent.click(buttons[0])
+    await waitFor(() => expect(assign).toHaveBeenCalled())
+    expect((buttons[0] as HTMLButtonElement).disabled).toBe(true)
+    act(() => { window.dispatchEvent(new Event('pageshow')) })
+    expect((buttons[0] as HTMLButtonElement).disabled).toBe(false)
   })
 
   it('shows an error message when checkout fails', async () => {

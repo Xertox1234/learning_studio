@@ -10,6 +10,8 @@ vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ checkAuth }) }))
 
 const SUCCESS = "You're subscribed. The AI tutor is back."
 const PENDING = 'Your payment is still being confirmed. This page will update.'
+const GAVE_UP =
+  'Your payment is still being confirmed. It can take a few minutes. Check the Subscription page again soon.'
 
 function renderAt(url: string) {
   render(<MemoryRouter initialEntries={[url]}><SubscribeDonePage /></MemoryRouter>)
@@ -55,12 +57,27 @@ describe('SubscribeDonePage', () => {
     expect(checkAuth).toHaveBeenCalled()
   })
 
-  it('stops polling after 5 tries', async () => {
+  it('stops polling after 5 tries and points to the Subscription page', async () => {
     vi.useFakeTimers()
     billing.fetchStatus.mockResolvedValue({ status: null })
     renderAt('/subscribe/done')
+    await act(async () => { await vi.advanceTimersByTimeAsync(4 * 3000) })
+    expect(screen.getByText(PENDING)).toBeTruthy()
     await act(async () => { await vi.advanceTimersByTimeAsync(60000) })
     expect(billing.fetchStatus).toHaveBeenCalledTimes(5)
-    expect(screen.getByText(PENDING)).toBeTruthy()
+    expect(screen.queryByText(PENDING)).toBeNull()
+    expect(screen.getByRole('status').textContent).toBe(GAVE_UP)
+    expect(screen.getByRole('link', { name: 'Subscription page' }).getAttribute('href')).toBe('/subscribe')
+    expect(document.querySelector('[class*="animate-spin"]')).toBeNull()
+  })
+
+  it('gives up the same way when the last poll fails', async () => {
+    vi.useFakeTimers()
+    billing.fetchStatus.mockRejectedValue(new Error('502'))
+    renderAt('/subscribe/done')
+    await act(async () => { await vi.advanceTimersByTimeAsync(60000) })
+    expect(billing.fetchStatus).toHaveBeenCalledTimes(5)
+    expect(screen.getByRole('status').textContent).toBe(GAVE_UP)
+    expect(document.querySelector('[class*="animate-spin"]')).toBeNull()
   })
 })

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
-  fetchPlans, fetchStatus, formatPrice, openPortal, startCheckout,
-  type BillingStatus, type Plan,
+  fetchPlans, fetchStatus, formatPrice, isPriced, openPortal, startCheckout,
+  type BillingStatus, type PricedPlan,
 } from '../services/billing'
 import { CircleAlert } from 'lucide-react'
 import { usePageTitle } from '../utils/usePageTitle'
@@ -10,12 +10,14 @@ import { panelClass, primaryClass, titleClass } from './subscribeStyles'
 // Statuses for which the backend refuses a new checkout.
 const SUBSCRIBED = ['active', 'trialing', 'past_due', 'unpaid', 'paused']
 const ERROR_TEXT = 'Something went wrong. Try again.'
+const PAYMENT_FAILED_TEXT = "Your last payment didn't go through. Update your card in Manage billing."
+const PAUSED_TEXT = 'Your subscription is paused.'
 
 type View =
   | { kind: 'loading' }
   | { kind: 'unconfigured' }
   | { kind: 'error' }
-  | { kind: 'plans'; plans: Plan[] }
+  | { kind: 'plans'; plans: PricedPlan[] }
   | { kind: 'subscribed'; status: BillingStatus }
 
 function formatDate(iso: string): string {
@@ -49,7 +51,7 @@ export default function SubscribePage() {
         }
         const plans = await fetchPlans()
         if (cancelled) return
-        setView('plans' in plans ? { kind: 'plans', plans: plans.plans } : { kind: 'unconfigured' })
+        setView('plans' in plans ? { kind: 'plans', plans: plans.plans.filter(isPriced) } : { kind: 'unconfigured' })
       } catch {
         if (!cancelled) setView({ kind: 'error' })
       }
@@ -58,6 +60,14 @@ export default function SubscribePage() {
     return () => {
       cancelled = true
     }
+  }, [])
+
+  // Back from Stripe through the browser's page cache, the page is restored as it
+  // was left, buttons still disabled; make them usable again.
+  useEffect(() => {
+    const reset = () => setBusy(false)
+    window.addEventListener('pageshow', reset)
+    return () => window.removeEventListener('pageshow', reset)
   }, [])
 
   async function go(getUrl: () => Promise<string>) {
@@ -79,7 +89,11 @@ export default function SubscribePage() {
       {view.kind === 'error' && <ErrorLine className="mt-6" />}
       {view.kind === 'subscribed' && (
         <section className={`mt-6 ${panelClass}`}>
-          {view.status.current_period_end && (
+          {(view.status.status === 'past_due' || view.status.status === 'unpaid') && (
+            <p className="text-default">{PAYMENT_FAILED_TEXT}</p>
+          )}
+          {view.status.status === 'paused' && <p className="text-default">{PAUSED_TEXT}</p>}
+          {(view.status.status === 'active' || view.status.status === 'trialing') && view.status.current_period_end && (
             <p className="text-default">
               {view.status.cancel_at_period_end ? 'Your subscription ends on ' : 'Your subscription renews on '}
               {formatDate(view.status.current_period_end)}.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CircleCheck, LoaderCircle } from 'lucide-react'
+import { CircleCheck, Clock, LoaderCircle } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { confirmCheckout, fetchStatus } from '../services/billing'
 import { usePageTitle } from '../utils/usePageTitle'
@@ -16,6 +16,7 @@ export default function SubscribeDonePage() {
   const [params] = useSearchParams()
   const sessionId = params.get('session_id')
   const [done, setDone] = useState(false)
+  const [gaveUp, setGaveUp] = useState(false)
   // checkAuth is a new function on every render; a ref keeps the effect from re-running.
   const checkAuthRef = useRef(checkAuth)
   useEffect(() => {
@@ -42,7 +43,9 @@ export default function SubscribeDonePage() {
         } catch {
           // try again on the next tick
         }
-        if (!cancelled && tries < POLL_TRIES) poll()
+        if (cancelled) return
+        if (tries < POLL_TRIES) poll()
+        else setGaveUp(true)
       }, POLL_MS)
     }
 
@@ -78,6 +81,17 @@ export default function SubscribeDonePage() {
               Go to your courses
             </Link>
           </>
+        ) : gaveUp ? (
+          <p role="status" className="flex items-start gap-2 text-default">
+            <Clock aria-hidden className="mt-0.5 h-5 w-5 flex-none text-muted" />
+            <span>
+              Your payment is still being confirmed. It can take a few minutes. Check the{' '}
+              <Link to="/subscribe" className="font-semibold text-accent underline underline-offset-2">
+                Subscription page
+              </Link>{' '}
+              again soon.
+            </span>
+          </p>
         ) : (
           <p role="status" className="flex items-start gap-2 text-default">
             <LoaderCircle aria-hidden className="mt-0.5 h-5 w-5 flex-none text-accent motion-safe:animate-spin" />

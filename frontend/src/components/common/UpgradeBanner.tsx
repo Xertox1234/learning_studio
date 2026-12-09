@@ -17,7 +17,8 @@ function wasDismissed(): boolean {
 
 /**
  * One calm row under the header for a learner whose free AI help has ended.
- * Subscribe leads to the plan page; Dismiss hides it for the browser session; the layout moves focus to <main> afterwards.
+ * Subscribe leads to the plan page; Dismiss hides it for the browser session;
+ * the layout moves focus to <main> afterwards.
  */
 export default function UpgradeBanner({ onDismiss }: { onDismiss?: () => void }) {
   const { user } = useAuth() as { user?: { can_use_ai?: boolean } | null }

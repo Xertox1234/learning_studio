@@ -552,6 +552,17 @@
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
+  border-radius: 2px;
+}
+@media (hover: hover) {
+  .sp-chat-upgrade-link:hover {
+    color: var(--t-accent);
+    text-decoration-thickness: 2px;
+  }
+}
+.sp-chat-upgrade-link:focus-visible {
+  outline: 2px solid var(--t-focus);
+  outline-offset: 2px;
 }
 .sp-chat-upgrade-icon {
   flex: none;
