@@ -54,6 +54,11 @@ def sync_stripe_subscription(
         sub, _ = Subscription.objects.select_for_update().get_or_create(
             user=user, defaults={"stripe_customer_id": stripe_sub["customer"]}
         )
+        other = sub.stripe_subscription_id not in (None, stripe_sub["id"])
+        if other and stripe_sub["status"] not in ACCESS_STATUSES:
+            # A late event for an old, dead subscription must not overwrite the
+            # row of the live one.
+            return sub
         items = (stripe_sub.get("items") or {}).get("data") or []
         sub.user = user
         sub.stripe_customer_id = stripe_sub["customer"]

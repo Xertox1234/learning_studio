@@ -187,6 +187,25 @@ class WebhookTests(TestCase):
         )
         self.assertEqual(Subscription.objects.get(user=self.user).status, "canceled")
 
+    def test_late_event_for_old_subscription_keeps_live_row(self) -> None:
+        self.retrieve.return_value = {**stripe_sub(self.user.pk), "id": "sub_new"}
+        signed_post(
+            self.client,
+            event("evt_n", "customer.subscription.updated", {"id": "sub_new"}),
+        )
+        self.retrieve.return_value = {
+            **stripe_sub(self.user.pk, status="canceled"),
+            "id": "sub_old",
+        }
+        resp = signed_post(
+            self.client,
+            event("evt_o", "customer.subscription.deleted", {"id": "sub_old"}),
+        )
+        self.assertEqual(resp.status_code, 200)
+        row = Subscription.objects.get(user=self.user)
+        self.assertEqual(row.stripe_subscription_id, "sub_new")
+        self.assertEqual(row.status, "active")
+
     def test_unknown_customer_logged_and_200(self) -> None:
         self.retrieve.return_value = stripe_sub(None)
         with self.assertLogs("apps.billing", level="WARNING"):

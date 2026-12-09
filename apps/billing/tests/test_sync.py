@@ -69,6 +69,24 @@ class SyncTests(TestCase):
         self.user.refresh_from_db()
         assert self.user.subscribed_until == datetime.fromtimestamp(second, tz=UTC)
 
+    def test_stale_other_subscription_does_not_overwrite(self) -> None:
+        new = {**stripe_sub(), "id": "sub_new"}
+        sync_stripe_subscription(new, self.user)
+        old = {**stripe_sub(status="canceled"), "id": "sub_old"}
+        row = sync_stripe_subscription(old, self.user)
+        row.refresh_from_db()
+        assert row.stripe_subscription_id == "sub_new"
+        assert row.status == "active"
+
+    def test_new_active_subscription_replaces_row(self) -> None:
+        sync_stripe_subscription(
+            {**stripe_sub(status="canceled"), "id": "sub_old"}, self.user
+        )
+        row = sync_stripe_subscription({**stripe_sub(), "id": "sub_new"}, self.user)
+        row.refresh_from_db()
+        assert row.stripe_subscription_id == "sub_new"
+        assert row.status == "active"
+
     def test_never_shortens_staff_date(self) -> None:
         long = datetime.now(UTC).replace(microsecond=0) + timedelta(days=365)
         self.user.subscribed_until = long
