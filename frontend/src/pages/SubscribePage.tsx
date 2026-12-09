@@ -3,7 +3,9 @@ import {
   fetchPlans, fetchStatus, formatPrice, openPortal, startCheckout,
   type BillingStatus, type Plan,
 } from '../services/billing'
+import { CircleAlert } from 'lucide-react'
 import { usePageTitle } from '../utils/usePageTitle'
+import { panelClass, primaryClass, titleClass } from './subscribeStyles'
 
 // Statuses for which the backend refuses a new checkout.
 const SUBSCRIBED = ['active', 'trialing', 'past_due', 'unpaid', 'paused']
@@ -20,8 +22,14 @@ function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-const buttonClass =
-  'min-h-11 rounded-md bg-accent px-4 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-60'
+function ErrorLine({ className = '' }: { className?: string }) {
+  return (
+    <p role="alert" className={`flex items-start gap-2 text-default ${className}`}>
+      <CircleAlert aria-hidden className="mt-0.5 h-5 w-5 flex-none text-danger" />
+      {ERROR_TEXT}
+    </p>
+  )
+}
 
 export default function SubscribePage() {
   usePageTitle('Subscription')
@@ -64,20 +72,26 @@ export default function SubscribePage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="text-3xl font-medium tracking-tight text-head">Subscription</h1>
-      {view.kind === 'loading' && <p className="mt-6 text-default">Loading…</p>}
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:py-12">
+      <h1 className={titleClass}>Subscription</h1>
+      {view.kind === 'loading' && <p role="status" className="mt-6 text-muted">Loading…</p>}
       {view.kind === 'unconfigured' && <p className="mt-6 text-default">Subscriptions are not open yet.</p>}
-      {view.kind === 'error' && <p role="alert" className="mt-6 text-default">{ERROR_TEXT}</p>}
+      {view.kind === 'error' && <ErrorLine className="mt-6" />}
       {view.kind === 'subscribed' && (
-        <section className="mt-6 rounded-lg border border-edge bg-panel p-4">
+        <section className={`mt-6 ${panelClass}`}>
           {view.status.current_period_end && (
             <p className="text-default">
               {view.status.cancel_at_period_end ? 'Your subscription ends on ' : 'Your subscription renews on '}
               {formatDate(view.status.current_period_end)}.
             </p>
           )}
-          <button type="button" className={`mt-4 ${buttonClass}`} disabled={busy} onClick={() => go(openPortal)}>
+          <button
+            type="button"
+            className={`mt-5 ${primaryClass}`}
+            disabled={busy}
+            aria-busy={busy || undefined}
+            onClick={() => go(openPortal)}
+          >
             Manage billing
           </button>
         </section>
@@ -86,13 +100,14 @@ export default function SubscribePage() {
         <>
           <ul className="mt-6 grid gap-4 sm:grid-cols-2">
             {view.plans.map((plan) => (
-              <li key={plan.id} className="rounded-lg border border-edge bg-panel p-4">
-                <h2 className="text-xl font-semibold text-head">{plan.product_name}</h2>
-                <p className="mt-2 text-default">{formatPrice(plan)}</p>
+              <li key={plan.id} className={`flex flex-col ${panelClass}`}>
+                <h2 className="text-lg leading-[26px] font-semibold text-strong">{plan.product_name}</h2>
+                <p className="mt-1 text-lg tabular-nums text-default">{formatPrice(plan)}</p>
                 <button
                   type="button"
-                  className={`mt-4 ${buttonClass}`}
+                  className={`mt-5 self-start ${primaryClass}`}
                   disabled={busy}
+                  aria-busy={busy || undefined}
                   onClick={() => go(() => startCheckout(plan.id))}
                 >
                   Subscribe
@@ -100,10 +115,10 @@ export default function SubscribePage() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-sm text-default">Renews automatically. Cancel any time from Manage billing.</p>
+          <p className="mt-4 text-sm text-muted">Renews automatically. Cancel any time from Manage billing.</p>
         </>
       )}
-      {failed && <p role="alert" className="mt-4 text-default">{ERROR_TEXT}</p>}
-    </main>
+      {failed && <ErrorLine className="mt-4" />}
+    </div>
   )
 }

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { CircleCheck, LoaderCircle } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { confirmCheckout, fetchStatus } from '../services/billing'
 import { usePageTitle } from '../utils/usePageTitle'
+import { panelClass, primaryClass, titleClass } from './subscribeStyles'
 
 const POLL_MS = 3000
 const POLL_TRIES = 5
@@ -63,20 +65,26 @@ export default function SubscribeDonePage() {
   }, [sessionId])
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="text-3xl font-medium tracking-tight text-head">Subscription</h1>
-      <section className="mt-6 rounded-lg border border-edge bg-panel p-4">
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:py-12">
+      <h1 className={titleClass}>Subscription</h1>
+      <section className={`mt-6 ${panelClass}`}>
         {done ? (
           <>
-            <p role="status" className="text-default">You're subscribed. The AI tutor is back.</p>
-            <Link to="/courses" className="mt-4 inline-block font-medium text-head underline underline-offset-2 hover:text-accent">
+            <p role="status" className="flex items-start gap-2 text-strong">
+              <CircleCheck aria-hidden className="mt-0.5 h-5 w-5 flex-none text-success" />
+              You're subscribed. The AI tutor is back.
+            </p>
+            <Link to="/courses" className={`mt-5 ${primaryClass}`}>
               Go to your courses
             </Link>
           </>
         ) : (
-          <p role="status" className="text-default">Your payment is still being confirmed. This page will update.</p>
+          <p role="status" className="flex items-start gap-2 text-default">
+            <LoaderCircle aria-hidden className="mt-0.5 h-5 w-5 flex-none text-accent motion-safe:animate-spin" />
+            Your payment is still being confirmed. This page will update.
+          </p>
         )}
       </section>
-    </main>
+    </div>
   )
 }
