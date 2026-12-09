@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 
 const secondaryButton =
@@ -19,6 +19,8 @@ export default function NameField({ label, initial = '', onSubmit, onClose }: Pr
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const submitting = useRef(false)
+  const input = useRef<HTMLInputElement>(null)
+  const errorId = useId()
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -38,6 +40,7 @@ export default function NameField({ label, initial = '', onSubmit, onClose }: Pr
     submitting.current = false
     setBusy(false)
     setError(refusal)
+    input.current?.focus()
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -48,7 +51,11 @@ export default function NameField({ label, initial = '', onSubmit, onClose }: Pr
   }
 
   return (
-    <form className="flex min-w-0 flex-wrap items-center gap-2" onSubmit={(e) => void submit(e)}>
+    <form
+      className="flex min-w-0 flex-wrap items-center gap-2"
+      onSubmit={(e) => void submit(e)}
+      onKeyDown={onKeyDown}
+    >
       <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-default">
         {label}
         <input
@@ -58,7 +65,9 @@ export default function NameField({ label, initial = '', onSubmit, onClose }: Pr
             setDraft(e.target.value)
             setError(null)
           }}
-          onKeyDown={onKeyDown}
+          ref={input}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
           className="min-w-0 rounded-lg border border-edge bg-canvas px-2 py-1 text-sm text-strong focus-visible:outline-2 focus-visible:outline-focus"
         />
       </label>
@@ -69,7 +78,7 @@ export default function NameField({ label, initial = '', onSubmit, onClose }: Pr
         Cancel
       </button>
       {error && (
-        <p role="alert" className="w-full text-sm text-danger">
+        <p id={errorId} role="alert" className="w-full text-sm text-danger">
           {error}
         </p>
       )}

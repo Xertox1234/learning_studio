@@ -1,4 +1,4 @@
-import { render, screen, cleanup, waitFor, within } from '@testing-library/react'
+import { render, screen, cleanup, waitFor, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import FileList from './FileList'
@@ -134,5 +134,45 @@ describe('FileList', () => {
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Could not delete the file.')
     expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('keeps one name on the toggle whether open or closed', () => {
+    setup({ expanded: true })
+    expect(screen.getByRole('button', { name: 'Files' }).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('Escape on a button inside the add form cancels it', async () => {
+    setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Add file' }))
+    screen.getByRole('button', { name: 'Save' }).focus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByLabelText('File name')).toBeNull()
+  })
+
+  it('after a refusal focus returns to the field, which points at the error', async () => {
+    setup({ onAdd: vi.fn().mockResolvedValue('A file with that name already exists.') })
+    await userEvent.click(screen.getByRole('button', { name: 'Add file' }))
+    const field = screen.getByLabelText('File name')
+    await userEvent.type(field, 'style.css')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const alert = await screen.findByRole('alert')
+    expect(document.activeElement).toBe(field)
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+    expect(field.getAttribute('aria-describedby')).toBe(alert.id)
+  })
+
+  it('submits once even if the form is submitted twice (the guard is not hollow)', async () => {
+    let resolve: (v: string | null) => void = () => {}
+    const onAdd = vi.fn().mockReturnValue(new Promise((r) => (resolve = r)))
+    setup({ onAdd })
+    await userEvent.click(screen.getByRole('button', { name: 'Add file' }))
+    const field = screen.getByLabelText('File name')
+    await userEvent.type(field, 'a.js')
+    const form = field.closest('form') as HTMLFormElement
+    fireEvent.submit(form)
+    fireEvent.submit(form)
+    expect(onAdd).toHaveBeenCalledTimes(1)
+    resolve(null)
+    await waitFor(() => expect(screen.queryByLabelText('File name')).toBeNull())
   })
 })

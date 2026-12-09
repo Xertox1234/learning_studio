@@ -45,10 +45,11 @@ function Workspace({ id }: { id: number }) {
 
   const files = p.project.files
   const openFiles = p.openIds.flatMap((fileId) => files.find((f) => f.id === fileId) ?? [])
-  const columns = filesExpanded ? 'md:grid-cols-[240px_1fr_40%]' : 'md:grid-cols-[3.5rem_1fr_40%]'
+  const columns = filesExpanded ? 'md:grid-cols-[240px_minmax(0,1fr)_40%]' : 'md:grid-cols-[3.5rem_minmax(0,1fr)_40%]'
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-canvas">
+    <main className="flex h-dvh flex-col overflow-hidden bg-canvas">
+      <h1 className="sr-only">{p.project.name}</h1>
       <TopBar
         name={p.project.name}
         save={p.save}
@@ -93,13 +94,17 @@ function Workspace({ id }: { id: number }) {
           <EditorTabs files={openFiles} activeId={p.activeId} onSelect={p.open} onClose={p.close} />
           <div
             id={PANEL_ID}
-            role="tabpanel"
+            role={openFiles.length === 0 ? undefined : 'tabpanel'}
             tabIndex={-1}
-            aria-labelledby={p.activeId === null ? undefined : tabDomId(p.activeId)}
-            className="min-h-0 flex-1 overflow-hidden focus:outline-none"
+            aria-labelledby={p.activeId === null || openFiles.length === 0 ? undefined : tabDomId(p.activeId)}
+            className="min-h-0 flex-1 overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
           >
             {openFiles.length === 0 ? (
-              <p className="p-4 text-sm text-muted">No file is open. Choose one from the list.</p>
+              <p className="p-4 text-sm text-muted">
+                {files.length === 0
+                  ? 'This project has no files. Add one to start.'
+                  : 'No file is open. Choose one from the list.'}
+              </p>
             ) : (
               <CodePane files={openFiles} activeId={p.activeId} onEdit={p.edit} />
             )}
@@ -114,7 +119,7 @@ function Workspace({ id }: { id: number }) {
           />
         </div>
       </div>
-    </div>
+    </main>
   )
 }
 

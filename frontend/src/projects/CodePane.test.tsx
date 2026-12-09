@@ -1,8 +1,10 @@
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 
+const seen: { extensions: unknown[] }[] = []
 vi.mock('@uiw/react-codemirror', () => ({
-  default: ({ value, onChange }: { value: string; onChange: (text: string) => void }) => (
+  default: ({ value, onChange, extensions }: { value: string; onChange: (text: string) => void; extensions: unknown[] }) => (
+    seen.push({ extensions }),
     <textarea aria-label="editor" value={value} onChange={(e) => onChange(e.target.value)} />
   ),
 }))
@@ -52,5 +54,21 @@ describe('CodePane', () => {
   it('has the escape-hatch help text', () => {
     render(<CodePane files={files} activeId={1} onEdit={vi.fn()} />)
     expect(document.getElementById('editor-help')?.textContent).toBe('Press Escape, then Tab, to leave the editor')
+  })
+
+  it('picks the language from the file name, and follows a rename', () => {
+    const languageOf = () => {
+      const first = seen[seen.length - 1].extensions[0] as { language?: { name: string } } | unknown[]
+      return Array.isArray(first) ? 'plain' : first.language?.name
+    }
+    const one = (name: string) => [{ id: 1, name, content: '', updated_at: '' }]
+    const view = render(<CodePane files={one('a.html')} activeId={1} onEdit={vi.fn()} />)
+    expect(languageOf()).toBe('html')
+    view.rerender(<CodePane files={one('a.css')} activeId={1} onEdit={vi.fn()} />)
+    expect(languageOf()).toBe('css')
+    view.rerender(<CodePane files={one('a.js')} activeId={1} onEdit={vi.fn()} />)
+    expect(languageOf()).toBe('javascript')
+    view.rerender(<CodePane files={one('a.txt')} activeId={1} onEdit={vi.fn()} />)
+    expect(languageOf()).toBe('plain')
   })
 })

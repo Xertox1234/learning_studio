@@ -14,6 +14,8 @@ type Props = {
   onClose: (fileId: number) => void
 }
 
+const CLOSE_HELP_ID = 'editor-tabs-close-help'
+
 export default function EditorTabs({ files, activeId, onSelect, onClose }: Props) {
   const focusActive = useRef(false)
 
@@ -25,7 +27,18 @@ export default function EditorTabs({ files, activeId, onSelect, onClose }: Props
     ;(target ?? document.getElementById(PANEL_ID))?.focus()
   }, [activeId, files.length])
 
+  function closeTab(fileId: number) {
+    focusActive.current = true
+    onClose(fileId)
+  }
+
   function onKeyDown(event: KeyboardEvent, index: number) {
+    if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
+    if (event.key === 'Delete') {
+      event.preventDefault()
+      closeTab(files[index].id)
+      return
+    }
     let next: number
     if (event.key === 'ArrowRight') next = (index + 1) % files.length
     else if (event.key === 'ArrowLeft') next = (index - 1 + files.length) % files.length
@@ -38,7 +51,13 @@ export default function EditorTabs({ files, activeId, onSelect, onClose }: Props
     document.getElementById(tabDomId(target.id))?.focus()
   }
 
+  if (files.length === 0) return null
+
   return (
+    <>
+      <span id={CLOSE_HELP_ID} className="sr-only">
+        Press Delete to close this tab
+      </span>
     <div role="tablist" aria-label="Open files" className="flex overflow-x-auto border-b border-edge bg-panel">
       {files.map((file, index) => {
         const active = file.id === activeId
@@ -54,6 +73,8 @@ export default function EditorTabs({ files, activeId, onSelect, onClose }: Props
               id={tabDomId(file.id)}
               aria-selected={active}
               aria-controls={PANEL_ID}
+              aria-keyshortcuts="Delete"
+              aria-describedby={CLOSE_HELP_ID}
               tabIndex={active ? 0 : -1}
               onClick={() => onSelect(file.id)}
               onKeyDown={(e) => onKeyDown(e, index)}
@@ -66,10 +87,9 @@ export default function EditorTabs({ files, activeId, onSelect, onClose }: Props
             <button
               type="button"
               aria-label={`Close ${file.name}`}
-              onClick={() => {
-                focusActive.current = true
-                onClose(file.id)
-              }}
+              aria-hidden="true"
+              tabIndex={-1}
+              onClick={() => closeTab(file.id)}
               className="px-2 py-2 text-sm text-muted hover:text-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
             >
               <span aria-hidden="true">×</span>
@@ -78,5 +98,6 @@ export default function EditorTabs({ files, activeId, onSelect, onClose }: Props
         )
       })}
     </div>
+    </>
   )
 }

@@ -40,7 +40,16 @@ export default function TopBar({ name, save, onRename, onRetry, onFlush }: Props
   }, [renaming])
 
   function onBack(event: MouseEvent) {
-    if (save.state === 'saved') return
+    if (
+      save.state === 'saved' ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return
     event.preventDefault()
     // A failed save stays where the learner can see it; a pending one is waited for.
     leaving.current = save.state === 'saving'
@@ -80,7 +89,7 @@ export default function TopBar({ name, save, onRename, onRetry, onFlush }: Props
         )}
       </div>
       <div className="flex items-center gap-2">
-        <span role="status" className={`text-sm ${save.state === 'failed' ? 'text-danger' : 'text-muted'}`}>
+        <span role="status" aria-live={save.state === 'saving' ? 'off' : 'polite'} className={`text-sm ${save.state === 'failed' ? 'text-danger' : 'text-muted'}`}>
           {SAVE_LABEL[save.state]}
           {save.state === 'failed' && save.error ? `. ${save.error}` : ''}
         </span>

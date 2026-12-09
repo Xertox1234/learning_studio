@@ -128,7 +128,7 @@ export default function FileList({ files, activeId, expanded, onToggle, onOpen, 
           onClick={onToggle}
           className="rounded px-2 py-1 text-sm font-semibold text-strong hover:bg-wash focus-visible:outline-2 focus-visible:outline-focus"
         >
-          {expanded ? 'Hide files' : 'Files'}
+          Files
         </button>
         {expanded && (
           <button

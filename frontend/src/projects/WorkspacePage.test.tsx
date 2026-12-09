@@ -1,4 +1,4 @@
-import { render, screen, cleanup, within, act } from '@testing-library/react'
+import { render, screen, cleanup, within, act, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -59,7 +59,7 @@ describe('top bar', () => {
   it('shows the name and the save state in a status region', () => {
     mockHook.mockReturnValue(build({ save: { state: 'saving' } }))
     renderAt()
-    expect(screen.getByText('My page')).toBeTruthy()
+    expect(within(screen.getByRole('banner')).getByText('My page')).toBeTruthy()
     expect(within(screen.getByRole('status')).getByText('Saving…')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
   })
@@ -184,7 +184,7 @@ describe('files and tabs', () => {
     const hook = build()
     mockHook.mockReturnValue(hook)
     renderAt()
-    await userEvent.click(screen.getByRole('button', { name: 'Close style.css' }))
+    await userEvent.click(screen.getByLabelText('Close style.css'))
     expect(hook.close).toHaveBeenCalledWith(2)
     expect(hook.removeFile).not.toHaveBeenCalled()
   })
@@ -193,7 +193,7 @@ describe('files and tabs', () => {
     const hook = build()
     mockHook.mockReturnValue(hook)
     const view = renderAt()
-    await userEvent.click(screen.getByRole('button', { name: 'Close index.html' }))
+    await userEvent.click(screen.getByLabelText('Close index.html'))
     mockHook.mockReturnValue({ ...hook, openIds: [2], activeId: 2 })
     view.rerender(
       <MemoryRouter initialEntries={['/projects/7']}>
@@ -216,7 +216,7 @@ describe('files and tabs', () => {
   it('collapses the file panel; the toggle has aria-expanded', async () => {
     mockHook.mockReturnValue(build())
     renderAt()
-    const toggle = screen.getByRole('button', { name: 'Hide files' })
+    const toggle = screen.getByRole('button', { name: 'Files' })
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     await userEvent.click(toggle)
     const collapsed = screen.getByRole('button', { name: 'Files' })
@@ -374,5 +374,141 @@ describe('without matchMedia', () => {
     renderAt()
     expect(screen.queryByRole('button', { name: 'Code' })).toBeNull()
     expect(screen.getByTestId('preview-slot').hidden).toBe(false)
+  })
+})
+
+describe('fix round 1', () => {
+  const rerenderWith = (view: ReturnType<typeof renderAt>, hook: unknown) => {
+    mockHook.mockReturnValue(hook)
+    view.rerender(
+      <MemoryRouter initialEntries={['/projects/7']}>
+        <Routes>
+          <Route path="/projects" element={<p>list page</p>} />
+          <Route path="/projects/:id" element={<WorkspacePage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+  }
+
+  it('keeps the close buttons out of the tab order and the accessibility tree', async () => {
+    mockHook.mockReturnValue(build())
+    renderAt()
+    const close = screen.getByLabelText('Close style.css')
+    expect(close.tabIndex).toBe(-1)
+    expect(close.getAttribute('aria-hidden')).toBe('true')
+    screen.getAllByRole('tab')[0].focus()
+    await userEvent.tab()
+    expect(document.activeElement?.getAttribute('aria-label') ?? '').not.toMatch(/^Close /)
+    expect(document.activeElement?.getAttribute('role')).not.toBe('tab')
+  })
+
+  it('still closes a tab with the mouse', async () => {
+    const hook = build()
+    mockHook.mockReturnValue(hook)
+    renderAt()
+    await userEvent.click(screen.getByLabelText('Close style.css'))
+    expect(hook.close).toHaveBeenCalledWith(2)
+  })
+
+  it('Delete on a focused tab closes it, Backspace does not, and the file is never removed', async () => {
+    const hook = build()
+    mockHook.mockReturnValue(hook)
+    renderAt()
+    const tab = screen.getByRole('tab', { name: 'style.css' })
+    expect(tab.getAttribute('aria-keyshortcuts')).toBe('Delete')
+    expect(document.getElementById(tab.getAttribute('aria-describedby') as string)?.textContent).toBe(
+      'Press Delete to close this tab',
+    )
+    tab.focus()
+    await userEvent.keyboard('{Backspace}')
+    expect(hook.close).not.toHaveBeenCalled()
+    await userEvent.keyboard('{Delete}')
+    expect(hook.close).toHaveBeenCalledWith(2)
+    expect(hook.removeFile).not.toHaveBeenCalled()
+  })
+
+  it('ignores tab arrow keys held with a modifier', async () => {
+    const hook = build()
+    mockHook.mockReturnValue(hook)
+    renderAt()
+    screen.getAllByRole('tab')[0].focus()
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}{Meta>}{ArrowRight}{/Meta}{Control>}{End}{/Control}')
+    expect(hook.open).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['meta', { metaKey: true }],
+    ['ctrl', { ctrlKey: true }],
+    ['shift', { shiftKey: true }],
+    ['alt', { altKey: true }],
+  ])('does not hijack a %s-click on My projects while unsaved', (_name, modifier) => {
+    const hook = build({ save: { state: 'saving' } })
+    mockHook.mockReturnValue(hook)
+    renderAt()
+    const link = screen.getByRole('link', { name: 'My projects' })
+    const notPrevented = fireEvent.click(link, modifier)
+    expect(notPrevented).toBe(true)
+    expect(hook.flush).not.toHaveBeenCalled()
+  })
+
+  it('stays on the page when My projects is clicked while Not saved', async () => {
+    const hook = build({ save: { state: 'failed', error: 'Could not save.' } })
+    mockHook.mockReturnValue(hook)
+    renderAt()
+    await userEvent.click(screen.getByRole('link', { name: 'My projects' }))
+    expect(screen.queryByText('list page')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+  })
+
+  it('does not announce the autosave cycle, but keeps the status region', () => {
+    mockHook.mockReturnValue(build({ save: { state: 'saving' } }))
+    renderAt()
+    expect(screen.getByRole('status').getAttribute('aria-live')).toBe('off')
+  })
+
+  it('announces Saved and Not saved', () => {
+    mockHook.mockReturnValue(build({ save: { state: 'failed' } }))
+    renderAt()
+    expect(screen.getByRole('status').getAttribute('aria-live')).not.toBe('off')
+  })
+
+  it('has a main landmark and a hidden heading with the project name', () => {
+    mockHook.mockReturnValue(build())
+    renderAt()
+    const main = screen.getByRole('main')
+    expect(within(main).getByRole('heading', { level: 1, name: 'My page' })).toBeTruthy()
+  })
+
+  it('shows no tablist and no tabpanel when nothing is open, and says what to do', () => {
+    mockHook.mockReturnValue(build({ openIds: [], activeId: null }))
+    renderAt()
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.queryByRole('tabpanel')).toBeNull()
+    expect(screen.getByText('No file is open. Choose one from the list.')).toBeTruthy()
+  })
+
+  it('says the project has no files when it has none', () => {
+    mockHook.mockReturnValue(
+      build({ openIds: [], activeId: null, project: { id: 7, name: 'My page', kind: 'web', updated_at: '', files: [] } }),
+    )
+    renderAt()
+    expect(screen.getByText('This project has no files. Add one to start.')).toBeTruthy()
+  })
+
+  it('gives the empty editor panel a visible focus style', () => {
+    mockHook.mockReturnValue(build({ openIds: [], activeId: null }))
+    renderAt()
+    const panel = document.getElementById('editor-panel') as HTMLElement
+    expect(panel.className).not.toContain('focus:outline-none')
+    expect(panel.className).toContain('focus-visible:outline-focus')
+  })
+
+  it('moves focus to the panel when the last tab closes', async () => {
+    const hook = build({ openIds: [1], activeId: 1 })
+    mockHook.mockReturnValue(hook)
+    const view = renderAt()
+    await userEvent.click(screen.getByLabelText('Close index.html'))
+    rerenderWith(view, { ...hook, openIds: [], activeId: null })
+    expect(document.activeElement).toBe(document.getElementById('editor-panel'))
   })
 })
