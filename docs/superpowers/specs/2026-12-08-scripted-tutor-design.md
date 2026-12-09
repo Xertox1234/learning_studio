@@ -49,7 +49,8 @@ outside this design.
    - free course: "That's all the hints I have for this one. Have another read of the card and try again."
    - card with no hints at all: the same closing line straight away.
    Scripted replies are stored as `TutorExchange` rows like AI ones, so the chat history shows them. They
-   count toward the daily message limit, and they never cost lesson points.
+   count toward the daily message limit, and they never cost lesson points. (Since (a2): a puzzle card's
+   hints are local and count toward nothing; only server-served stored hints count.)
 4. **The page tells the UI the mode.** The tutor's page data carries `tutor_mode`. In scripted mode the
    chat shows no points-cost note, and the panel is labelled as hints rather than AI. Today's locked state
    (the form hidden behind "AI help comes with a subscription.") goes away: learners can always ask.
@@ -94,7 +95,7 @@ nagging, a fake chat that ignores what was typed, anything that reads as an erro
   dishonest choice; a button says what will happen. (Plan Task 7 assumed the typed form stays: this
   replaces that, if approved.)
 - Replies are tutor bubbles, as now. The closing line is the same bubble; the button stays and repeats it.
-- No points note (hints are free). The "messages left today" line stays: hints count toward the limit.
+- No points note (hints are free). The "messages left today" line stays: server-served hints count toward the limit (puzzle hints, local since (a2), do not).
 - **Upgrade note** (only when the hints are there because AI help ended, never on a free course): the
   panel's last row, `UPGRADE_NOTE` in `--t-text-s` at the note size, on a `--t-wash` band with an info
   icon, above the "left today" line. Words only: no button or link until payments exist. Not a coloured
@@ -102,6 +103,27 @@ nagging, a fake chat that ignores what was typed, anything that reads as an erro
 - Focus: opening the panel moves focus to the button (it was the text box). Escape and the rest are
   unchanged. Mod+Enter does nothing extra in hint mode.
 - Phone (below 1024px): the panel fills the width above the bar; the button is full width.
+
+**(a2) One hint sequence (owner, 2026-12-09, after the Impeccable critique).** This overrides the earlier
+lines on the closing line and the pointer.
+- The panel walks the card's own hints, never a second set. Where the card has a puzzle (`usePuzzle`:
+  lesson `fill_blank_code`, `tap_build_code`, `multiple_choice_code`; the exercise page's puzzle; a step
+  exercise's fill-in step) the panel button calls that puzzle's `hint()`, shows its message as a bubble,
+  and uses the card button's own label ("Hint · 3 left", then "Show answer" for the third). A hint taken
+  with the card's button or H appears in the panel too. These hints are local: no request, not gated by
+  and not counted toward the daily limit.
+- Where the card has no puzzle but stored hints (a lesson `interactive_exercise`, an exercise page's
+  progressive hints and hint blocks with no puzzle, a step's plain or progressive hints), the panel asks
+  the server, as before; `PUZZLE_POINTER` is gone, and puzzle cards return no stored hints.
+- A card with no hints at all (reading, `quiz`, code example) says "There are no hints on this card." and
+  shows no hint button. The upgrade note stays.
+- The closing line is "That's all the hints I have for this one." for everyone, shown once per card after
+  the last hint (or once the puzzle is solved); then the button goes and focus moves to the panel's close
+  button. No subscription clause: the upgrade note already says it. `SCRIPTED_PAID_END` and
+  `SCRIPTED_FREE_END` become this one line.
+- The log marks each card: a quiet divider row (muted, 13px) naming the card when the card changes.
+- If the trial ends mid-session on a puzzle card, the server's scripted reply is not shown: the panel turns
+  to hint mode with the local button focused and the upgrade note.
 
 **(b) The site banner** (Layout, under the header, above `<main>`; not on `/exercises/*` or
 `/step-exercises/*`, nor in lessons, which have no Layout).
