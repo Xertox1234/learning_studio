@@ -28,18 +28,21 @@ command sends the access emails.
   burgundy, mauve; use the existing `--t-*` role tokens only (no hard-coded colours; the CI colour guard checks).
 - Exact strings (tests pin them):
   - `SCRIPTED_PAID_END = "That's all the help I have for this one. The AI tutor can go further — it comes with a subscription."`
-  - `SCRIPTED_FREE_END = "That's all the hints I have for this one. Try the card again from the top."`
+  - `SCRIPTED_FREE_END = "That's all the hints I have for this one. Have another read of the card and try again."`
   - `PUZZLE_POINTER = "Press Hint on the card, or H on your keyboard. It gives up to three hints, and the last one shows the answer."`
   - `UPGRADE_NOTE = "Your free AI help has ended. Subscribe to get the AI tutor back."`
-  - Email subjects: `"Your free AI help ends tomorrow"` and `"Your free AI help has ended"`.
+  - Email subjects: `"Your free AI help ends tomorrow"` and `"Your free AI help has ended"`; bodies as in
+    Task 7 (owner-approved 2026-12-08, word for word).
 - Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
 ## Rulings made while planning (spec details the code forced)
 
-1. **Lesson puzzles have no stored hints.** Their hints are generated in the browser from the answer (owner's
-   rule, `puzzle-hints` work), so a scripted reply on a puzzle card (`fill_blank_code`,
-   `multiple_choice_code`, `tap_build_code`) is first `PUZZLE_POINTER`, then the closing line. Lesson hints
-   come only from `interactive_exercise.hints`; quizzes and reading cards have none.
+1. **Lesson puzzles mostly have no stored hints.** Their hints are generated in the browser from the answer
+   (owner's rule, `puzzle-hints` work). A `fill_blank_code` card gives its optional per-blank `ai_hints`
+   (JSON `{"1": "...", "2": "..."}`, in blank-number order), then `PUZZLE_POINTER`; `multiple_choice_code`
+   and `tap_build_code` give `PUZZLE_POINTER`; `interactive_exercise` gives its `hints`; quizzes and reading
+   cards have none and get the closing line straight away. **Owner accepted this 2026-12-08** ("Acceptable as
+   described"): no new authoring field.
 2. **Exercise hints:** `progressive_hints` (`title: content`), then the `hints` StreamField's `hint_text`, in
    that order. A step: its `hint`, then its `progressive_hints`.
 3. **The upgrade banner lives in two places.** Lessons are full-screen with no site layout, and the site layout
@@ -49,9 +52,17 @@ command sends the access emails.
 4. **`course_is_free` is a top-level payload field**, computed from the nearest `CoursePage` ancestor. The
    exercise views' existing `course` object guesses the grandparent, which is wrong for an exercise placed
    directly under a course, so it is not used for this.
-5. **Scripted rows** are `TutorExchange` rows with `scripted=True`, saved straight as answered, `model=""`,
-   cost 0. They count toward the daily limit, never toward lesson points, and the model never sees them in
-   its history.
+5. **Scripted rows** are `TutorExchange` rows with `scripted=True`, created already answered (reply filled)
+   inside the same user lock that counts the daily limit, `model=""`, cost 0. They count toward the daily
+   limit, never toward lesson points, and the model never sees them in its history.
+6. **The hint position restarts.** Nothing reloads old chats, so `already` counts scripted rows on the card
+   within `HISTORY_WINDOW` (12 hours) only; a learner back the next day starts from the first hint again.
+7. **Existing courses stay as they are** (owner, 2026-12-08: "Leave them as they are"): no data migration;
+   only the default changes. Every existing course stays free, so its tutor is scripted for everyone until
+   the owner unticks it.
+8. **A paid course with no price shows no price.** Course cards and the detail page print `$` + price
+   whenever `is_free` is off, which would show a bare "$" once new courses default to not-free. Show the
+   price only when one is set, and no "Purchase required" text without a price.
 
 ## Review Focus
 
@@ -123,7 +134,8 @@ command sends the access emails.
   - step-exercise, steps stored out of order (`step_number` 2 then 1); `step-0` is step_number 1, whose
     `hint="Think loops"` and `progressive_hints='[{"content":"Use range"}]'` → `["Think loops", "Use range"]`.
   - lesson `interactive_exercise` block with `hints=["One","Two"]` → `["One","Two"]`; `fill_blank_code`
-    block → `[PUZZLE_POINTER]`; a `quiz` block → `[]`; a reading card (`paragraph` id) → `[]`; key `""` →
+    block with `ai_hints='{"2": "Second", "1": "First"}'` → `["First", "Second", PUZZLE_POINTER]`, without
+    `ai_hints` (or with bad JSON) → `[PUZZLE_POINTER]`; `tap_build_code` → `[PUZZLE_POINTER]`; a `quiz` block → `[]`; a reading card (`paragraph` id) → `[]`; key `""` →
     `[]`.
   - `scripted_hints(lesson, "nope")` and `scripted_hints(exercise, "step-0")` raise `UnknownCard`.
   - `scripted_reply(..., already=0, ...)` is the first hint; `already=len(hints)` gives `SCRIPTED_PAID_END`
@@ -165,13 +177,17 @@ Order in `ask_tutor`: page (404) → `tutor.card_context` (400 for an unknown ca
     trial user → 200, `mode == "scripted"`, third ask (hints exhausted) gives `SCRIPTED_FREE_END`.
   - `test_scripted_counts_toward_daily_limit`: `TUTOR_DAILY_LIMIT=1` override, second scripted ask → 429.
   - `test_unknown_card_is_400_when_scripted`.
+  - `test_hint_position_restarts_after_12_hours`: one scripted row on the card backdated 13 hours → the next
+    ask gets `"One"` again.
   - `test_ai_history_skips_scripted_rows`: scripted row on the card, then the user subscribes and asks →
     the `history` passed to the patched `tutor.answer` is empty; response `mode == "ai"`.
 - [ ] **Step 2: Run** `$TMPDIR/mt.sh test apps.api.tests.test_tutor` — Expected: the new tests FAIL (403 or
   missing field).
-- [ ] **Step 3: Implement** the field, migration, view branch (`already` = this learner's answered
-  `scripted=True` rows on this page and card, no time window, counted inside the same transaction as the
-  reserve so two quick asks can't get the same hint), `_history` filter (`scripted=False`), the
+- [ ] **Step 3: Implement** the field, migration, view branch, `_history` filter. Scripted path: one
+  `transaction.atomic()` with the same `select_for_update` user lock as `_reserve` — check the daily limit,
+  count `already` (this learner's `scripted=True` rows on this page and card created within
+  `HISTORY_WINDOW`), compute the reply, create the row already answered. Factor the lock-and-count out of
+  `_reserve` so both paths share it. Add `scripted` to `TutorExchangeAdmin.list_filter`. Then the (`scripted=False`), the
   `questions_by_card` filter, and `"mode": "ai"` on the AI response.
 - [ ] **Step 4: Run** `apps.api.tests.test_tutor`, `apps.api.tests.test_lesson_points` (if present; else the
   module that tests `lesson_points`), `apps.users.tests.test_ai_access` — Expected: PASS.
@@ -211,7 +227,9 @@ Order in `ask_tutor`: page (404) → `tutor.card_context` (400 for an unknown ca
     `tutorAccess(courseIsFree: boolean | undefined, canUseAi: boolean | undefined): { mode: 'ai' | 'scripted';
     upgrade: boolean }` — free → `{scripted, upgrade: false}`; `canUseAi === false` → `{scripted, upgrade: true}`;
     otherwise `{ai, false}` (unknown is not locked).
-  - `TutorTarget`: drop `locked`; add `mode?: 'ai' | 'scripted'` and `upgrade?: boolean`.
+  - `TutorTarget`: drop `locked`; add `mode?: 'ai' | 'scripted'`, `upgrade?: boolean` and
+    `courseIsFree?: boolean`. When an answer comes back scripted while the target said ai (the trial ended
+    mid-session), the chat switches to scripted and sets `upgrade = courseIsFree !== true`.
   - `TutorAnswer` ok variant: add `mode: 'ai' | 'scripted'` (`data.mode === 'scripted'` → scripted, else ai).
     Drop the failure variant's `locked` and the 403 branch (a 403 with words shows its words).
   - `StepPlayer`: replace prop `aiLocked` with `tutorMode?: 'ai' | 'scripted'` and `aiUpgrade?: boolean`.
@@ -223,8 +241,8 @@ Order in `ask_tutor`: page (404) → `tutor.card_context` (400 for an unknown ca
   - `askTutor.test.ts`: `mode: 'scripted'` in the body → answer `mode === 'scripted'`; missing → `'ai'`.
   - `TutorChat.test.tsx`: scripted → the form is present, no points-cost note, heading/label reads "Hints";
     `upgrade` → `UPGRADE_NOTE` visible inside the panel; ai → no note.
-  - `StepTutor` (in its test file): target `mode: 'ai'` and an answer with `mode: 'scripted'` → the chat
-    switches to scripted (no cost note after); `costsPoints` true with scripted → no cost note.
+  - `StepTutor` (in its test file): target `mode: 'ai'`, `courseIsFree: false` and an answer with
+    `mode: 'scripted'` → the chat switches to scripted (no cost note after) and shows `UPGRADE_NOTE`; `costsPoints` true with scripted → no cost note.
   - Page tests (`WagtailLessonPage`, `WagtailExercisePage`, `StepBasedExercisePage`): `course_is_free: true`
     with `can_use_ai: true` → the tutor target has `mode: 'scripted'`, `upgrade: false`; paid +
     `can_use_ai: false` → `mode: 'scripted'`, `upgrade: true`. Delete the old locked-note tests.
@@ -240,6 +258,8 @@ Order in `ask_tutor`: page (404) → `tutor.card_context` (400 for an unknown ca
 **Files:**
 - Create: `frontend/src/components/common/UpgradeBanner.tsx` (+ `.test.tsx`)
 - Modify: `frontend/src/components/common/Layout.*` (render it above `<main>`)
+- Modify: `frontend/src/pages/WagtailCoursesPage.jsx` (~line 445), `WagtailCourseDetailPage.jsx` (~503, ~540):
+  price only when `course.price` is set; no "Purchase required" without a price (Ruling 8). Tests beside them.
 
 **Interfaces:**
 - Consumes: `UPGRADE_NOTE` from `tutorMode.ts`; `useAuth()` user.
@@ -247,7 +267,8 @@ Order in `ask_tutor`: page (404) → `tutor.card_context` (400 for an unknown ca
   "Dismiss", 44px target) when `user?.can_use_ai === false`, the path doesn't start with `/exercises/` or
   `/step-exercises/`, and sessionStorage `upgrade-banner-dismissed` isn't `"1"`. Dismiss sets it and hides.
 
-- [ ] **Step 1: Write the failing tests:** shown for a lapsed user on `/courses`; hidden for `can_use_ai: true`,
+- [ ] **Step 1: Write the failing tests:** course card and detail page with `is_free: false, price: null`
+  show no "$" and no "Purchase required"; with `price: "19.00"` they show it. Banner: shown for a lapsed user on `/courses`; hidden for `can_use_ai: true`,
   for a guest, on `/exercises/x` and `/step-exercises/x`; Dismiss hides it and it stays hidden on re-render.
 - [ ] **Step 2: Run** `npx vitest run --configLoader runner src/components/common/UpgradeBanner.test.tsx` —
   Expected: FAIL.
@@ -269,26 +290,33 @@ Order in `ask_tutor`: page (404) → `tutor.card_context` (400 for an unknown ca
 **Interfaces:**
 - Consumes: `TRIAL_DAYS`, `can_use_ai` (Task 1 file).
 - Produces: `manage.py send_ai_access_emails [--dry-run]`. Candidates: active, not staff, non-blank email,
-  `ai_access_emailed_at` null, `can_use_ai(user) is False` or the trial ends within 24 hours with no
-  subscription. Ends within 24h → subject "Your free AI help ends tomorrow"; trial over → "Your free AI help
+  `ai_access_emailed_at` null, `subscribed_until` null (anyone who ever subscribed is left out: a lapsed
+  subscriber's AI wasn't "free"), and the trial ended or ends within 24 hours. Ends within 24h → subject "Your free AI help ends tomorrow"; trial over → "Your free AI help
   has ended". One `send_mail` per learner; set `ai_access_emailed_at` only after it succeeds; a failure is
   logged and the run goes on. `--dry-run` prints the two counts and sends nothing. Output line:
   `Sent N "ends tomorrow" and M "has ended" emails.`
 
-Body (both emails; first line differs, greeting uses `first_name` or `username`):
+Bodies, owner-approved word for word (greeting uses `first_name`, else `username`):
 ```
 Hi {name},
 
-{Your free AI help on Python Learning Studio ends tomorrow. | Your free AI help on Python Learning Studio has ended.}
-On paid courses, the tutor now answers with the card's hints instead of AI.
-The free foundation courses keep their hint tutor as before.
-AI help comes back with a subscription.
+Your free AI help on Python Learning Studio ends tomorrow. After that, the tutor on paid courses answers with the card's hints instead of AI.
+
+The free beginner courses always use the hint tutor. AI help comes back with a subscription.
+```
+```
+Hi {name},
+
+Your free AI help on Python Learning Studio has ended. On paid courses, the tutor now answers with the card's hints instead of AI.
+
+The free beginner courses always use the hint tutor. AI help comes back with a subscription.
 ```
 
 - [ ] **Step 1: Write the failing tests** (use `mail.outbox`, `freezegun` if installed, else pass `now` via
   `date_joined` arithmetic):
   - joined 2.5 days ago → one "ends tomorrow" email, field set; joined 1 day ago → nothing.
-  - joined 10 days ago → one "has ended" email; subscribed, staff, inactive, blank email → nothing.
+  - joined 10 days ago → one "has ended" email; subscribed, lapsed subscriber (`subscribed_until`
+    last week), staff, inactive, blank email → nothing.
   - running twice → second run sends nothing.
   - `send_mail` patched to raise for one user → the other still gets theirs; the failed one's field stays null.
   - `--dry-run` → no mail, no field set. Bodies contain no `$`, no "price", no "no card".
