@@ -1,9 +1,9 @@
 {% extends 'base/base.html' %}
 {% load static wagtailcore_tags wagtailimages_tags %}
 
-{% block title %}{{ page.title }} - AI-Powered Programming Education{% endblock %}
+{% block title %}{{ page.seo_title|default:page.title }}{% endblock %}
 
-{% block meta_description %}Master Python programming with our AI-powered platform. Interactive lessons, coding exercises, and community support for learners of all levels.{% endblock %}
+{% block meta_description %}{{ page.search_description|default:"Never written a line of code? Start here. Short lessons in Python, JavaScript, TypeScript, SQL and HTML have you writing real code from your first lesson." }}{% endblock %}
 
 {% block content %}
 <!-- Hero Section -->
@@ -12,9 +12,7 @@
         <div class="row align-items-center min-vh-50">
             <div class="col-lg-6">
                 <h1 class="display-4 fw-bold mb-4">
-                    {{ page.hero_title|default:"Master Python with" }}
-                    <span class="text-gradient">AI-Powered</span>
-                    Learning
+                    {{ page.hero_title|default:"Learn by doing!" }}
                 </h1>
                 {% if page.hero_subtitle %}
                     <h2 class="h4 mb-3">{{ page.hero_subtitle }}</h2>
@@ -25,9 +23,7 @@
                     </div>
                 {% else %}
                     <p class="lead mb-4">
-                        Join thousands of learners mastering Python through interactive lessons, 
-                        real-time code execution, and AI-powered assistance. From beginner to expert, 
-                        we've got you covered.
+                        Never written a line of code? Start here. Short lessons in Python, JavaScript, TypeScript, SQL and HTML have you writing real code from your first lesson. Run it, see what it does, and when you get stuck, the tutor beside every lesson helps you through.
                     </p>
                 {% endif %}
                 <div class="d-flex gap-3 flex-wrap">
@@ -40,7 +36,7 @@
                         </a>
                     {% else %}
                         <a href="{% url 'account_signup' %}" class="btn btn-light btn-lg">
-                            <i class="bi bi-person-plus me-2"></i>Start Learning Free
+                            <i class="bi bi-person-plus me-2"></i>Start learning
                         </a>
                         <a href="#features" class="btn btn-outline-light btn-lg">
                             <i class="bi bi-play-circle me-2"></i>See How It Works
@@ -70,11 +66,11 @@
     <span style="color: #c586c0;">return</span> <span style="color: #ce9178;">f"Welcome to Learning Studio, {name}!"</span>
 
 <span style="color: #6a9955;"># Interactive exercise with real-time feedback</span>
-<span style="color: #dcdcaa;">print</span>(<span style="color: #dcdcaa;">greet_learner</span>(<span style="color: #ce9178;">"Future Python Developer"</span>))</pre>
+<span style="color: #dcdcaa;">print</span>(<span style="color: #dcdcaa;">greet_learner</span>(<span style="color: #ce9178;">"new coder"</span>))</pre>
                             </div>
                             <div class="code-output success p-2" style="background: #2d3748; color: #e2e8f0; font-family: 'Fira Code', monospace; font-size: 0.875rem;">
                                 <div class="text-success mb-1"><i class="bi bi-check-circle"></i> Code executed successfully</div>
-                                Welcome to Learning Studio, Future Python Developer!
+                                Welcome to Learning Studio, new coder!
                             </div>
                         </div>
                     </div>
@@ -110,8 +106,7 @@
 <section id="features" class="py-5">
     <div class="container">
         <div class="text-center mb-5">
-            <h2 class="display-5 fw-bold mb-3">{{ page.features_title|default:"Why Choose Our Platform?" }}</h2>
-            <p class="lead text-muted">Experience the future of programming education with AI-powered features</p>
+            <h2 class="display-5 fw-bold mb-3">{{ page.features_title|default:"Every lesson works the same way." }}</h2>
         </div>
         
         <div class="row g-4">
@@ -132,48 +127,51 @@
                     {% endif %}
                 {% endfor %}
             {% else %}
-                <!-- Default features -->
-                <div class="col-lg-4">
+                <!-- Default features: the landing page's own lesson steps -->
+                <div class="col-lg-3 col-md-6">
+                    <div class="card h-100 hover-lift">
+                        <div class="card-body text-center p-4">
+                            <div class="mb-3">
+                                <i class="bi bi-card-text display-4 text-primary"></i>
+                            </div>
+                            <h5 class="card-title">Read one short card</h5>
+                            <p class="card-text">One idea at a time, with a working example.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <div class="card h-100 hover-lift">
+                        <div class="card-body text-center p-4">
+                            <div class="mb-3">
+                                <i class="bi bi-code-square display-4 text-primary"></i>
+                            </div>
+                            <h5 class="card-title">Build the answer</h5>
+                            <p class="card-text">Drop in the missing pieces, or type them yourself.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
+                    <div class="card h-100 hover-lift">
+                        <div class="card-body text-center p-4">
+                            <div class="mb-3">
+                                <i class="bi bi-terminal display-4 text-primary"></i>
+                            </div>
+                            <h5 class="card-title">Run it for real</h5>
+                            <p class="card-text">It runs in a safe sandbox and you see what it prints.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-3 col-md-6">
                     <div class="card h-100 hover-lift">
                         <div class="card-body text-center p-4">
                             <div class="mb-3">
                                 <i class="bi bi-robot display-4 text-primary"></i>
                             </div>
-                            <h5 class="card-title">AI-Powered Assistance</h5>
-                            <p class="card-text">
-                                Get instant help with code explanations, error debugging, and personalized hints 
-                                powered by advanced AI technology.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="col-lg-4">
-                    <div class="card h-100 hover-lift">
-                        <div class="card-body text-center p-4">
-                            <div class="mb-3">
-                                <i class="bi bi-terminal display-4 text-success"></i>
-                            </div>
-                            <h5 class="card-title">Real-Time Code Execution</h5>
-                            <p class="card-text">
-                                Practice coding with instant feedback. Run Python code directly in your browser 
-                                with our secure, containerized execution environment.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="col-lg-4">
-                    <div class="card h-100 hover-lift">
-                        <div class="card-body text-center p-4">
-                            <div class="mb-3">
-                                <i class="bi bi-chat-dots display-4 text-info"></i>
-                            </div>
-                            <h5 class="card-title">Community Forum</h5>
-                            <p class="card-text">
-                                Ask questions, share knowledge, and connect with fellow Python learners 
-                                in our active community forum.
-                            </p>
+                            <h5 class="card-title">Hints before answers</h5>
+                            <p class="card-text">Each hint gives a little more, so you still get to solve it.</p>
                         </div>
                     </div>
                 </div>
@@ -227,14 +225,13 @@
     <div class="container text-center">
         <div class="row justify-content-center">
             <div class="col-lg-8">
-                <h2 class="display-5 fw-bold mb-3">Ready to Start Your Python Journey?</h2>
+                <h2 class="display-5 fw-bold mb-3">Write your first line today.</h2>
                 <p class="lead mb-4">
-                    Join our community of learners and start building amazing things with Python today. 
-                    Get started for free and unlock your programming potential.
+                    Pick a language, open the first card, and run something you built in the next few minutes.
                 </p>
                 {% if not user.is_authenticated %}
                     <a href="{% url 'account_signup' %}" class="btn btn-light btn-lg me-3">
-                        <i class="bi bi-person-plus me-2"></i>Sign Up Free
+                        <i class="bi bi-person-plus me-2"></i>Sign up
                     </a>
                     <a href="{% url 'account_login' %}" class="btn btn-outline-light btn-lg">
                         <i class="bi bi-box-arrow-in-right me-2"></i>Login

@@ -1,5 +1,5 @@
 ---
-status: pending
+status: complete
 priority: p3
 issue_id: "037"
 tags: [content, templates, legacy]
@@ -26,6 +26,19 @@ Found on 2026-12-09 while finishing todo 036.
 - `templates/base/navbar.html`: course category links for Python Programming, Web Development and Data Science.
 - `apps/blog/management/commands/create_sample_wagtail_content.py` lines 149 to 150: a second seed command that writes a home page titled "Master Python Programming" with the subtitle "AI-Powered Learning Platform". Its other sample text has not been read for claims.
 - `apps/api/views/wagtail.py` lines 324 to 325: the home page API's fallback, used when there is no home page, answers "Learn Python Programming" and "Interactive Coding Exercises".
+
+## Done on 2026-12-09
+
+Option 1 below, using only text the React landing page already carries.
+
+- `templates/blog/home_page.html`: no words added after the hero title; the title is the page's own (`seo_title`, else `title`); the description, the fallback hero paragraph, the default feature cards and the closing section use the landing page's text; the buttons say "Start learning" and "Sign up".
+- `templates/base/footer.html`: the numbers column and "Powered by AI" are gone; the description is the shared one.
+- `templates/base/base.html`, `templates/blog/blog_index_page.html`, `templates/blog/blog_page.html`: descriptions reworded; "Join 10,000+ Python developers. No spam, unsubscribe anytime." removed.
+- `apps/api/views/wagtail.py`: the home page API's fallback uses the landing page's text and sends no stats.
+- `create_sample_wagtail_content.py`: its home page is seeded like `create_wagtail_site`'s, with no stats.
+- Tests in `apps/blog/test_seed_site.py`.
+
+What is left is todo 038.
 
 ## Proposed Solution
 
