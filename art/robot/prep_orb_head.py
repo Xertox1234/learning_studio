@@ -29,6 +29,9 @@ CENTRE = (-0.053, 0.0, 0.64)  # middle of the helmet; the model is not centred o
 HEAD_SIZE = 0.665  # the helmet's width without ears, height and depth, averaged
 NECK_CUT = 0.295  # just under the chin; everything below is neck and collar
 KEEP = 0.10  # share of the triangles kept
+TIDY = 4  # passes that straighten the line between glass and shell
+SMOOTH_GLASS = 14  # smoothing passes over the visor glass
+SMOOTH_ALL = 2  # smoothing passes over the whole helmet
 
 # The grid the visor is traced on: the model's front, seen along y.
 _X0, _Z0, _CELL, _N = -0.36, 0.30, 0.004, 160
@@ -188,6 +191,28 @@ def prepare() -> dict[str, Any]:
             pieces.append(piece)
         pieces.sort(key=len)
         bmesh.ops.delete(bm, geom=[v for piece in pieces[:-1] for v in piece], context="VERTS")
+        # Tidy the line between glass and shell: a face mostly surrounded by the other kind
+        # joins it. Without this the line zigzags triangle by triangle and glints.
+        for _ in range(TIDY):
+            flips = []
+            for f in bm.faces:
+                if f.material_index == 2:
+                    continue  # eyes count as glass here and are left as they are
+                near = [
+                    min(g.material_index, 1) for e in f.edges for g in e.link_faces if g is not f
+                ]
+                if near and sum(1 for m in near if m != f.material_index) * 2 > len(near):
+                    flips.append(f)
+            for f in flips:
+                f.material_index = 1 - f.material_index
+        # Smooth the sculpt's small lumps: the glass a good deal, the shell only lightly so its
+        # panel lines stay.
+        glass_verts = [v for v in bm.verts if all(f.material_index >= 1 for f in v.link_faces)]
+        for verts, rounds in ((glass_verts, SMOOTH_GLASS), (list(bm.verts), SMOOTH_ALL)):
+            for _ in range(rounds):
+                bmesh.ops.smooth_vert(
+                    bm, verts=verts, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True
+                )
         scale = 2.0 / HEAD_SIZE  # to head radii
         for v in bm.verts:
             v.co = (
