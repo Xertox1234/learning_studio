@@ -1,9 +1,12 @@
 """Every call to Stripe goes through this module, so tests can mock it."""
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import stripe
 from django.conf import settings
+
+if TYPE_CHECKING:
+    from apps.users.models import User as UserModel
 
 
 class NotConfigured(Exception):
@@ -37,3 +40,47 @@ def retrieve_subscription(subscription_id: str) -> dict[str, Any]:
     sub = client().v1.subscriptions.retrieve(subscription_id)
     data: dict[str, Any] = sub.to_dict()
     return data
+
+
+def list_prices(ids: list[str]) -> list[dict[str, Any]]:
+    """Each configured price with its product expanded, as plain dicts."""
+    prices: list[dict[str, Any]] = []
+    for price_id in ids:
+        price = client().v1.prices.retrieve(price_id, params={"expand": ["product"]})
+        prices.append(price.to_dict())
+    return prices
+
+
+def create_customer(user: "UserModel") -> str:
+    """A new Stripe customer for the user; returns its id."""
+    customer = client().v1.customers.create(
+        params={"email": user.email, "metadata": {"user_id": str(user.pk)}}
+    )
+    return str(customer.id)
+
+
+def create_checkout_session(idempotency_key: str, **params: Any) -> dict[str, Any]:
+    """A subscription Checkout Session, as a plain dict."""
+    session = client().v1.checkout.sessions.create(
+        params=params,  # type: ignore[arg-type]
+        options={"idempotency_key": idempotency_key},
+    )
+    data: dict[str, Any] = session.to_dict()
+    return data
+
+
+def retrieve_checkout_session(session_id: str) -> dict[str, Any]:
+    """A Checkout Session with its subscription expanded, as a plain dict."""
+    session = client().v1.checkout.sessions.retrieve(
+        session_id, params={"expand": ["subscription"]}
+    )
+    data: dict[str, Any] = session.to_dict()
+    return data
+
+
+def create_portal_session(customer_id: str, return_url: str) -> str:
+    """A billing-portal session for the customer; returns its URL."""
+    session = client().v1.billing_portal.sessions.create(
+        params={"customer": customer_id, "return_url": return_url}
+    )
+    return str(session.url)
