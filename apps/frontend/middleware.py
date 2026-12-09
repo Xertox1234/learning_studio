@@ -7,6 +7,7 @@ from typing import Callable
 from django.http import HttpRequest, HttpResponse
 from django.utils.cache import patch_vary_headers
 
+from .head_tags import head_for_request
 from .views import built_react_app
 
 # First path segments that the React router owns (frontend/src/App.jsx).
@@ -59,8 +60,14 @@ class ReactAppFallbackMiddleware:
             return response
 
         # The answer at this address depends on Accept; tell caches so.
-        if "text/html" in request.headers.get("Accept", ""):
-            app = built_react_app()
+        accept = request.headers.get("Accept", "")
+        # A public course is sent with its own head tags (head_tags.py). The
+        # programs those tags are for often ask for "*/*" or name no type at
+        # all, so for such a page that is enough; every other address still
+        # needs a client that asks for HTML.
+        head = head_for_request(request)
+        if "text/html" in accept or (head is not None and (not accept or "*/*" in accept)):
+            app = built_react_app(head)
             # No build on disk: the 404 is more honest than a 503.
             if app.status_code == 200:
                 response = app

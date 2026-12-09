@@ -1,0 +1,151 @@
+"""
+A page's own title, description and picture in the React app's <head>.
+
+The built app is one empty page for every address, so a program that does
+not run JavaScript (every link-preview fetcher, some search crawlers) saw
+"Learning Studio" and the site's general description whatever was shared.
+For a blog post and a course, Django knows better: it fills these tags in
+before sending the page.
+
+Every value here comes from the CMS. Each is escaped, and none is ever used
+as a regular-expression replacement string.
+"""
+
+import logging
+import re
+from dataclasses import dataclass
+
+from django.http import HttpRequest
+from django.utils.html import escape
+from wagtail.models import Page, Site
+
+logger = logging.getLogger(__name__)
+
+SITE_NAME = "Learning Studio"
+
+# Link previews crop to about 1.91:1.
+_IMAGE_FILTER = "fill-1200x630"
+
+# One segment after blog/ or courses/, with or without the closing slash.
+_ADDRESS = re.compile(r"^/(blog|courses)/([-\w]+)/?$")
+
+_TITLE = re.compile(r"<title>.*?</title>", re.IGNORECASE | re.DOTALL)
+# The tags this module writes; the page's own copies are taken out first.
+_REPLACED_META = re.compile(
+    r"[ \t]*<meta\s+(?:name=\"description\"|"
+    r"property=\"og:(?:type|title|description|url|image)\")[^>]*>\n?",
+    re.IGNORECASE,
+)
+_HEAD_END = re.compile(r"</head>", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class PageHead:
+    """What one page says about itself. All plain text, not yet escaped."""
+
+    title: str
+    description: str
+    kind: str  # Open Graph type: "article" or "website"
+    url: str
+    image_url: str | None = None
+
+
+def head_for_request(request: HttpRequest) -> PageHead | None:
+    """The head for the blog post or course at this address, if there is one.
+
+    Uses the rule the API uses for the page's body (live, public, by slug),
+    so head and body always describe the same page. Never raises: a page
+    that cannot be described gets the app's general head.
+    """
+    match = _ADDRESS.match(request.path)
+    if match is None:
+        return None
+    section, slug = match.groups()
+    try:
+        return _blog_head(request, slug) if section == "blog" else _course_head(request, slug)
+    except Exception:
+        logger.exception("Could not build head tags for %s", request.path)
+        return None
+
+
+def _blog_head(request: HttpRequest, slug: str) -> PageHead | None:
+    from apps.blog.models import BlogPage
+
+    post = (
+        BlogPage.objects.live().public().select_related("featured_image").filter(slug=slug).first()
+    )
+    if post is None:
+        return None
+    return PageHead(
+        title=post.seo_title or post.title,
+        description=post.search_description or post.intro,
+        kind="article",
+        url=_absolute(request, post, f"/blog/{post.slug}"),
+        image_url=_image_url(request, post, post.featured_image),
+    )
+
+
+def _course_head(request: HttpRequest, slug: str) -> PageHead | None:
+    from apps.blog.models import CoursePage
+
+    course = (
+        CoursePage.objects.live().public().select_related("course_image").filter(slug=slug).first()
+    )
+    if course is None:
+        return None
+    return PageHead(
+        title=course.seo_title or course.title,
+        description=course.search_description or course.short_description,
+        kind="website",
+        url=_absolute(request, course, f"/courses/{course.slug}"),
+        image_url=_image_url(request, course, course.course_image),
+    )
+
+
+def _absolute(request: HttpRequest, page: Page, path: str) -> str:
+    """A full address on the page's own site, not on whatever Host was sent."""
+    if not path.startswith("/"):
+        return path  # already absolute (media on another host)
+    site = page.get_site() or Site.find_for_request(request)
+    root = site.root_url if site is not None else request.build_absolute_uri("/")
+    return root.rstrip("/") + path
+
+
+def _image_url(request: HttpRequest, page: Page, image: object | None) -> str | None:
+    if image is None:
+        return None
+    try:
+        rendition = image.get_rendition(_IMAGE_FILTER)  # type: ignore[attr-defined]
+    except Exception:
+        # A picture whose file is gone must not cost the page its title.
+        logger.warning("No preview picture for page %s", page.pk, exc_info=True)
+        return None
+    return _absolute(request, page, rendition.url)
+
+
+def with_head(html: str, head: PageHead) -> str:
+    """The app's page with this page's title, description and picture."""
+    if _HEAD_END.search(html) is None:
+        return html
+
+    title = escape(head.title)
+    tags = [
+        f'<meta name="description" content="{escape(head.description)}" />',
+        f'<meta property="og:type" content="{escape(head.kind)}" />',
+        f'<meta property="og:title" content="{title}" />',
+        f'<meta property="og:description" content="{escape(head.description)}" />',
+        f'<meta property="og:url" content="{escape(head.url)}" />',
+    ]
+    if head.image_url:
+        tags.append(f'<meta property="og:image" content="{escape(head.image_url)}" />')
+    title_tag = f"<title>{title} | {SITE_NAME}</title>"
+
+    # Function replacements throughout: a replacement *string* would read a
+    # backslash in an editor's title as a group reference.
+    html = _REPLACED_META.sub("", html)
+    html, swapped = _TITLE.subn(lambda _m: title_tag, html, count=1)
+    if not swapped:
+        tags.insert(0, title_tag)
+    # </head> sits two spaces in; the tags go four in, like their neighbours.
+    block = "  " + "\n    ".join(tags) + "\n  "
+    return _HEAD_END.sub(lambda m: block + m.group(0), html, count=1)

@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { BookOpen, Clock, Users, Star, Filter, Search, ChevronLeft, ChevronRight, Award } from 'lucide-react'
 import { api } from '../utils/api'
+import { usePageTitle } from '../utils/usePageTitle'
 import clsx from 'clsx'
 
 export default function WagtailCoursesPage() {
+  usePageTitle('Courses')
   const [courses, setCourses] = useState([])
   const [skillLevels, setSkillLevels] = useState([])
   const [categories, setCategories] = useState([])

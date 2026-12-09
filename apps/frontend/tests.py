@@ -9,12 +9,27 @@ from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.test import SimpleTestCase, TestCase, override_settings
 
+from apps.frontend.head_tags import PageHead, with_head
+
 # What a Vite build's index.html looks like, as far as these tests care.
-BUILT_INDEX_HTML = (
-    "<!doctype html><html><head>"
-    '<script type="module" src="/static/react/assets/main-test.js"></script>'
-    '</head><body><div id="root"></div></body></html>'
-)
+# The head has the tags frontend/index.html has, laid out as Vite leaves them.
+BUILT_INDEX_HTML = """<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Learning Studio</title>
+    <meta name="description" content="The general description." />
+    <meta property="og:site_name" content="Learning Studio" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Learning Studio" />
+    <meta property="og:description" content="The general description." />
+    <script type="module" crossorigin src="/static/react/assets/main-test.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
+"""
 
 
 class BuiltAppTestCase(TestCase):
@@ -187,6 +202,229 @@ class WagtailAddressesReactOwnsTests(BuiltAppTestCase):
     def test_wagtail_admin_is_not_the_app(self) -> None:
         response = self.client.get("/admin/login/")
         self.assertNotIn("react/assets/", response.content.decode())
+
+
+class PageHeadTagTests(BuiltAppTestCase):
+    """A blog post and a course are sent with their own title and description.
+
+    Link-preview fetchers and some crawlers do not run the app, so what
+    Django sends in <head> is all they ever read.
+    """
+
+    @classmethod
+    def setUpTestData(cls) -> None:
+        from datetime import date
+
+        from django.contrib.auth import get_user_model
+        from wagtail.models import Site
+
+        from apps.blog.models import (
+            BlogIndexPage,
+            BlogPage,
+            CoursePage,
+            LearningIndexPage,
+            SkillLevel,
+        )
+
+        home = Site.objects.get(is_default_site=True).root_page
+        blog = home.add_child(instance=BlogIndexPage(title="Blog", slug="blog"))
+        cls.post = blog.add_child(
+            instance=BlogPage(
+                title="Loops, slowly",
+                slug="loops-slowly",
+                date=date(2026, 12, 1),
+                intro="What a loop does, one step at a time.",
+            )
+        )
+        cls.draft = blog.add_child(
+            instance=BlogPage(
+                title="Not ready", slug="not-ready", date=date(2026, 12, 1), intro="x", live=False
+            )
+        )
+        teacher = get_user_model().objects.create_user(
+            username="head-teacher", email="head-teacher@example.com", password="testpass123"
+        )
+        skill = SkillLevel.objects.create(name="Beginner", slug="beginner-head-tags", order=1)
+        learn = home.add_child(instance=LearningIndexPage(title="Learn", slug="learn"))
+        cls.course = learn.add_child(
+            instance=CoursePage(
+                title="First steps",
+                slug="first-steps",
+                course_code="H1",
+                short_description="Write your first program.",
+                detailed_description="d",
+                difficulty_level="beginner",
+                estimated_duration=1,
+                is_free=True,
+                instructor=teacher,
+                skill_level=skill,
+            )
+        )
+
+    def page(self, address: str, **headers: str) -> str:
+        response = self.client.get(address, headers=headers)
+        self.assertEqual(response.status_code, 200)
+        html: str = response.content.decode()
+        return html
+
+    def assert_general_head(self, html: str) -> None:
+        self.assertIn("<title>Learning Studio</title>", html)
+        self.assertIn('content="The general description."', html)
+
+    def test_a_blog_post_carries_its_own_head(self) -> None:
+        for address in ("/blog/loops-slowly/", "/blog/loops-slowly"):
+            with self.subTest(address=address):
+                html = self.page(address)
+                self.assertIn("<title>Loops, slowly | Learning Studio</title>", html)
+                self.assertEqual(html.count("<title>"), 1)
+                self.assertIn(
+                    '<meta name="description" content="What a loop does, one step at a time." />',
+                    html,
+                )
+                self.assertIn('<meta property="og:title" content="Loops, slowly" />', html)
+                self.assertIn('<meta property="og:type" content="article" />', html)
+                self.assertIn(
+                    '<meta property="og:url" content="http://localhost/blog/loops-slowly" />', html
+                )
+                # The general tags are gone, not left beside the new ones.
+                self.assertNotIn("The general description.", html)
+                self.assertEqual(html.count('property="og:title"'), 1)
+                self.assertEqual(html.count('property="og:type"'), 1)
+                # The rest of the page is untouched.
+                self.assertIn('<meta property="og:site_name" content="Learning Studio" />', html)
+                self.assertIn("react/assets/main-test.js", html)
+                self.assertIn('<div id="root"></div>', html)
+
+    def test_the_search_fields_win_when_an_editor_filled_them_in(self) -> None:
+        self.post.seo_title = "Loops for beginners"
+        self.post.search_description = "A gentle look at loops."
+        self.post.save()
+        html = self.page("/blog/loops-slowly/")
+        self.assertIn("<title>Loops for beginners | Learning Studio</title>", html)
+        self.assertIn('<meta name="description" content="A gentle look at loops." />', html)
+
+    def test_text_from_the_cms_is_escaped(self) -> None:
+        self.post.title = '</title><script>alert(1)</script> "quoted" \\1 \\g<0> & more'
+        self.post.intro = '"><img src=x onerror=alert(1)>'
+        self.post.save()
+        html = self.page("/blog/loops-slowly/")
+        self.assertNotIn("<script>alert(1)", html)
+        self.assertNotIn("<img", html)
+        self.assertEqual(html.count("<title>"), 1)
+        self.assertEqual(html.count("</title>"), 1)
+        self.assertIn(
+            "<title>&lt;/title&gt;&lt;script&gt;alert(1)&lt;/script&gt; &quot;quoted&quot;"
+            " \\1 \\g&lt;0&gt; &amp; more | Learning Studio</title>",
+            html,
+        )
+        self.assertIn('content="&quot;&gt;&lt;img src=x onerror=alert(1)&gt;" />', html)
+
+    def test_other_blog_addresses_keep_the_general_head(self) -> None:
+        for address in ("/blog/", "/blog/not-ready/", "/blog/no-such-post/", "/blog/a/b/"):
+            with self.subTest(address=address):
+                self.assert_general_head(self.page(address))
+
+    def test_a_post_behind_a_login_keeps_the_general_head(self) -> None:
+        from wagtail.models import PageViewRestriction
+
+        PageViewRestriction.objects.create(
+            page=self.post, restriction_type=PageViewRestriction.LOGIN
+        )
+        self.assert_general_head(self.page("/blog/loops-slowly/"))
+
+    def test_a_course_carries_its_own_head(self) -> None:
+        html = self.page("/courses/first-steps", Accept="text/html")
+        self.assertIn("<title>First steps | Learning Studio</title>", html)
+        self.assertIn('<meta name="description" content="Write your first program." />', html)
+        self.assertIn('<meta property="og:type" content="website" />', html)
+        self.assertIn(
+            '<meta property="og:url" content="http://localhost/courses/first-steps" />', html
+        )
+
+    def test_a_course_answers_clients_that_name_no_type(self) -> None:
+        # Link-preview fetchers send "*/*" or no Accept header at all.
+        for headers in ({"Accept": "*/*"}, {}):
+            with self.subTest(headers=headers):
+                html = self.page("/courses/first-steps/", **headers)
+                self.assertIn("<title>First steps | Learning Studio</title>", html)
+
+    def test_a_course_still_answers_404_to_a_client_that_wants_json(self) -> None:
+        response = self.client.get("/courses/first-steps/", headers={"Accept": "application/json"})
+        self.assertEqual(response.status_code, 404)
+
+    def test_other_react_addresses_still_need_a_client_that_asks_for_html(self) -> None:
+        for address in ("/courses/", "/courses/no-such-course/", "/dashboard/"):
+            with self.subTest(address=address):
+                response = self.client.get(address, headers={"Accept": "*/*"})
+                self.assertEqual(response.status_code, 404)
+        self.assert_general_head(self.page("/courses/no-such-course/", Accept="text/html"))
+
+    def test_a_lesson_address_keeps_the_general_head(self) -> None:
+        self.assert_general_head(
+            self.page("/courses/first-steps/lessons/hello", Accept="text/html")
+        )
+
+    def test_a_post_with_a_picture_names_it_by_its_full_address(self) -> None:
+        from wagtail.images import get_image_model
+        from wagtail.images.tests.utils import get_test_image_file
+
+        with tempfile.TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            image = get_image_model().objects.create(
+                title="Loop", file=get_test_image_file(filename="loop.png")
+            )
+            self.post.featured_image = image
+            self.post.save()
+            html = self.page("/blog/loops-slowly/")
+            self.assertRegex(
+                html,
+                r'<meta property="og:image" content="http://localhost/[^"]*fill-1200x630[^"]*" />',
+            )
+
+            # The file has gone missing: the page keeps its title, without a picture.
+            image.renditions.all().delete()
+            Path(image.file.path).unlink()
+            with self.assertLogs("apps.frontend.head_tags", level="WARNING"):
+                html = self.page("/blog/loops-slowly/")
+            self.assertIn("<title>Loops, slowly | Learning Studio</title>", html)
+            self.assertNotIn("og:image", html)
+
+    def test_a_failed_lookup_costs_the_page_nothing(self) -> None:
+        from unittest import mock
+
+        with mock.patch("apps.frontend.head_tags._blog_head", side_effect=RuntimeError("boom")):
+            with self.assertLogs("apps.frontend.head_tags", level="ERROR"):
+                self.assert_general_head(self.page("/blog/loops-slowly/"))
+
+
+class WithHeadTests(SimpleTestCase):
+    """The rewrite itself, on pages shaped unlike the real build."""
+
+    def head(self) -> "PageHead":
+        return PageHead(
+            title="T", description="D", kind="article", url="https://x.test/blog/t", image_url=None
+        )
+
+    def test_a_page_without_a_head_is_left_alone(self) -> None:
+        self.assertEqual(with_head("<h1>Not built</h1>", self.head()), "<h1>Not built</h1>")
+
+    def test_a_page_without_a_title_gets_one(self) -> None:
+        html = with_head("<html><head></head><body></body></html>", self.head())
+        self.assertEqual(html.count("<title>T | Learning Studio</title>"), 1)
+        self.assertIn('<meta name="description" content="D" />', html)
+
+    def test_a_picture_is_named_when_there_is_one(self) -> None:
+        head = PageHead(
+            title="T",
+            description="D",
+            kind="article",
+            url="https://x.test/blog/t",
+            image_url='https://x.test/media/a"b.jpg',
+        )
+        html = with_head("<html><head><title>x</title></head></html>", head)
+        self.assertIn(
+            '<meta property="og:image" content="https://x.test/media/a&quot;b.jpg" />', html
+        )
+        self.assertNotIn("og:image", with_head("<html><head></head></html>", self.head()))
 
 
 class NoBuildTests(TestCase):
