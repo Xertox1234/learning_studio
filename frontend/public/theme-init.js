@@ -28,6 +28,4 @@
   else if (saved === 'dark') theme = 'midnight';
   else theme = prefersDark ? 'midnight' : 'frost';
   root.setAttribute('data-theme', theme);
-  if (theme === 'frost') root.classList.remove('dark');
-  else root.classList.add('dark');
 })();

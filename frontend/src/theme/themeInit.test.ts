@@ -37,11 +37,11 @@ describe('public/theme-init.js', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation((key: string) =>
       key === 'theme' ? saved : null,
     )
-    document.documentElement.classList.add('dark') // must be removed for frost
     runInit()
     const root = document.documentElement
     expect(root.getAttribute('data-theme')).toBe(expected)
-    expect(root.classList.contains('dark')).toBe(expected !== 'frost')
+    // data-theme is the only theme hook; the script sets no class.
+    expect(root.classList.contains('dark')).toBe(false)
   })
 
   it('falls back to the device preference when localStorage throws', () => {
@@ -51,13 +51,11 @@ describe('public/theme-init.js', () => {
     })
     expect(runInit).not.toThrow()
     expect(document.documentElement.getAttribute('data-theme')).toBe('midnight')
-    expect(document.documentElement.classList.contains('dark')).toBe(true)
   })
 
   it('uses frost when matchMedia is missing and nothing is saved', () => {
     vi.stubGlobal('matchMedia', undefined)
     runInit()
     expect(document.documentElement.getAttribute('data-theme')).toBe('frost')
-    expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
 })

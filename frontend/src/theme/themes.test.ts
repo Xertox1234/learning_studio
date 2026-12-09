@@ -22,25 +22,26 @@ describe('applyTheme', () => {
     localStorage.clear()
   })
 
-  it('sets data-theme, the dark class and localStorage for a dark theme', () => {
+  it('sets data-theme and localStorage', () => {
     applyTheme('graphite')
     const root = document.documentElement
     expect(root.getAttribute('data-theme')).toBe('graphite')
-    expect(root.classList.contains('dark')).toBe(true)
     expect(localStorage.theme).toBe('graphite')
   })
 
-  it('sets the dark class for midnight too', () => {
-    applyTheme('midnight')
-    expect(document.documentElement.classList.contains('dark')).toBe(true)
-  })
+  it.each(['frost', 'graphite', 'midnight'] as const)(
+    'never sets a dark class (%s): data-theme is the only theme hook',
+    (theme) => {
+      applyTheme(theme)
+      expect(document.documentElement.classList.contains('dark')).toBe(false)
+    },
+  )
 
-  it('removes the dark class for frost', () => {
+  it('switches back to frost', () => {
     applyTheme('graphite')
     applyTheme('frost')
     const root = document.documentElement
     expect(root.getAttribute('data-theme')).toBe('frost')
-    expect(root.classList.contains('dark')).toBe(false)
     expect(localStorage.theme).toBe('frost')
   })
 
@@ -48,7 +49,6 @@ describe('applyTheme', () => {
     const el = document.createElement('div')
     applyTheme('midnight', el)
     expect(el.getAttribute('data-theme')).toBe('midnight')
-    expect(el.classList.contains('dark')).toBe(true)
     expect(localStorage.getItem('theme')).toBeNull()
   })
 

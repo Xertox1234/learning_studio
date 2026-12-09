@@ -89,7 +89,7 @@
 }
 
 /* ───────── carried over from plant_id_community web/src/index.css (commit 4893594f) ───────── */
-/* Mode selectors rewritten: [data-mode='dark'] -> .dark, [data-mode='light'] -> :root:not(.dark). */
+/* Upstream's [data-mode] selectors are gone: colours come from the --t-* role tokens. */
 
 
 /* ───────── per-forum themes ─────────
