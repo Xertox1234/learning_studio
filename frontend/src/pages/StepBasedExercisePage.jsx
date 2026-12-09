@@ -33,6 +33,8 @@ const StepBasedExercisePage = () => {
   const [exercise, setExercise] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  // The tutor chat of a fill-in-the-blank exercise is open: the exercise takes the whole row.
+  const [chatOpen, setChatOpen] = useState(false)
   const [currentStep, setCurrentStep] = useState(0)
   const [stepCompletion, setStepCompletion] = useState({})
   const [showCelebration, setShowCelebration] = useState(false)
@@ -264,7 +266,7 @@ const StepBasedExercisePage = () => {
             key={stepIndex}
             exerciseData={stepData}
             hintTarget={{ pageId: exercise.id, puzzleKey: `step-${stepIndex}` }}
-            // Exercises cost no points. Locked only once the server has said there is no AI.
+            // Exercises cost no points. The tutor is the AI or the card's hints; not known yet counts as AI.
             tutor={{ pageId: exercise.id, cardKey: `step-${stepIndex}`, costsPoints: false, ...tutorAccess(exercise.course_is_free, user?.can_use_ai), courseIsFree: exercise.course_is_free }}
             onSubmit={(code, executionResult, answers) =>
               handleStepSubmit(stepIndex, code, executionResult, answers)
@@ -272,6 +274,7 @@ const StepBasedExercisePage = () => {
             onValidate={(results, answers) =>
               handleStepValidation(stepIndex, results, answers)
             }
+            onChatOpenChange={setChatOpen}
             className="min-h-[400px]"
           />
         )
@@ -571,9 +574,11 @@ const StepBasedExercisePage = () => {
 
         {/* Current Step Content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Content */}
-          <div className="lg:col-span-2">
-            <div className="bg-panel rounded-2xl shadow-lg overflow-hidden border border-edge">
+          {/* Main Content. With the tutor chat open on a wide screen it takes the
+              whole row, so the chat's column fits beside the editor; the sidebar goes below. */}
+          <div className={chatOpen ? 'lg:col-span-2 xl:col-span-3' : 'lg:col-span-2'}>
+            {/* Clip, not hidden: the tutor chat's column is sticky, and hidden would stop it following the page. */}
+            <div className="bg-panel rounded-2xl shadow-lg overflow-clip border border-edge">
               <div className="p-6 border-b border-edge">
                 <h2 className="text-xl font-semibold text-strong flex items-center">
                   <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-info-wash text-accent mr-3">

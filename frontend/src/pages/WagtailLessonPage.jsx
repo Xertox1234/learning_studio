@@ -591,6 +591,7 @@ export default function WagtailLessonPage() {
           // Not known yet counts as AI; the server decides each answer's mode anyway.
           tutorMode={tutor.mode}
           aiUpgrade={tutor.upgrade}
+          courseIsFree={lesson.course_is_free}
           courseTitle={lesson.course?.title}
           lessonTitle={lesson.title}
         />

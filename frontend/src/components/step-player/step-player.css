@@ -376,6 +376,11 @@
   left: auto;
   right: 0;
 }
+/* The fill-in-the-blank exercise with a tutor: the container its chat column is measured against. */
+.fb-layout {
+  container: exercise / inline-size;
+  position: relative;
+}
 /* Tutor chat: a panel that opens above the robot. */
 .sp-chat {
   position: absolute;
@@ -1051,8 +1056,6 @@
        never closer than 24px to the edge. */
     --sp-col-left: max(24px, calc((100cqw - 1176px) / 2));
     --sp-col-right: max(24px, calc(100cqw - var(--sp-col-left) - 1176px));
-    /* The full-screen header: 44px button, 8px padding twice, 1px rule. */
-    --sp-head-h: 61px;
   }
   .sp-player-full.sp-chat-open .sp-card {
     width: auto;
@@ -1084,10 +1087,63 @@
   .sp-player-full.sp-chat-open .sp-chat {
     left: var(--sp-col-left);
     right: auto;
-    top: calc(var(--sp-head-h) + 24px + 100% - 100dvh);
+    /* --sp-head-h is measured by StepPlayer; 61px is the one-row full-screen
+       header (44px button, 8px padding twice, 1px rule). */
+    top: calc(var(--sp-head-h, 61px) + 24px + 100% - 100dvh);
     /* Clear of the robot's head, which stands above the bar. */
     bottom: calc(100% + 32px);
     width: 360px;
     max-height: none;
+  }
+}
+
+/* On an exercise page (FillBlankPuzzle) the same rule: on a layout 1024px or
+   wider the open chat is a 360px column, here on the right, where the robot
+   ends the button row; the exercise moves 32px clear of it. FillBlankPuzzle
+   sets .fb-chat-open on .fb-layout while the panel is open.
+
+   The robot's slot leaves the button row and becomes the column: absolute in
+   .fb-layout, its full height. The panel sticks 24px from the top of the
+   screen in the slot's first row, and the robot stands in the second, at
+   the column's foot, level with the button row it left. The pages wrap the
+   exercise in overflow: clip, not hidden, so that sticky still follows the page. */
+@container exercise (min-width: 1024px) {
+  .fb-chat-open > .fill-blank-exercise {
+    margin-right: 392px;
+  }
+  .fb-chat-open .fb-tutor .sp-tutor-slot {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 360px;
+    margin: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    justify-items: end;
+  }
+  .fb-chat-open .fb-tutor .sp-tutor-stand,
+  .fb-chat-open .fb-tutor .sp-tutor-ask {
+    grid-area: 2 / 1;
+    width: 84px;
+  }
+  .fb-chat-open .fb-tutor .sp-tutor-ask {
+    position: relative;
+    inset: auto;
+    margin: 40px 0 10px;
+  }
+  .fb-chat-open .fb-tutor .sp-chat {
+    grid-area: 1 / 1;
+    position: sticky;
+    top: 24px;
+    align-self: start;
+    justify-self: stretch;
+    inset: 24px auto auto;
+    width: auto;
+    height: min(calc(100% - 12px), calc(100dvh - 48px));
+    max-height: none;
+    /* Sticky keeps the margin box inside the slot, not inside its grid row: this
+       margin (the robot's 105px and a 12px gap) keeps the panel clear of the robot. */
+    margin-bottom: 117px;
   }
 }

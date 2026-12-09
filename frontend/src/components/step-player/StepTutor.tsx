@@ -126,8 +126,9 @@ export function StepTutorProvider({
   const mode = scripted ? 'scripted' : 'ai'
   // Switched mid-visit, the hints are there because the AI help ended, unless the course is free.
   const upgrade = target?.mode === 'scripted' ? target.upgrade === true : switched && target?.courseIsFree !== true
-  // A hint has been shown in this panel, so the button offers the next one.
-  const [hinted, setHinted] = useState(false)
+  // The cards that got a hint in this visit, so their button offers the next one.
+  // The server counts hints per card, so another card starts at its first.
+  const [hintedCards, setHintedCards] = useState<ReadonlySet<string>>(() => new Set())
   // Two quick presses of Enter arrive before `pending` has been drawn.
   const busy = useRef(false)
   const send = useCallback(() => {
@@ -162,9 +163,10 @@ export function StepTutorProvider({
       }
       if (answer.ok) {
         say('tutor', answer.say)
-        if (answer.mode === 'scripted') {
-          setSwitched(true)
-          setHinted(true)
+        if (answer.mode === 'scripted') setSwitched(true)
+        // Hint mode stays once the page said so, even if the learner has since subscribed.
+        if (scripted || answer.mode === 'scripted') {
+          setHintedCards((cards) => (cards.has(cardKey) ? cards : new Set(cards).add(cardKey)))
         }
         const points = answer.cardPoints
         if (points !== null) setWorth((known) => ({ ...known, [cardKey]: points }))
@@ -182,6 +184,7 @@ export function StepTutorProvider({
   }, [scripted, draft, pageId, cardKey])
 
   const error = failure.cardKey === cardKey ? failure.text : ''
+  const hinted = cardKey !== undefined && hintedCards.has(cardKey)
   // null: not known yet whether the lesson was finished, so the chat says nothing about cost.
   // Hints never cost points.
   const costsPoints = scripted || target?.costsPoints === undefined ? false : target.costsPoints

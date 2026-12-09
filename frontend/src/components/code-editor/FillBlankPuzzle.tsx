@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from 'react'
 import { CheckCircle, Play, XCircle } from 'lucide-react'
 import {
   HINT_NOTE,
@@ -53,6 +53,11 @@ interface Props {
   hintTarget?: HintTarget
   /** What the tutor robot is asked about; omitted, no robot is shown. */
   tutor?: TutorTarget
+  /**
+   * Told when the tutor chat opens or closes, so a page with a sidebar can give
+   * the exercise room for the chat's column.
+   */
+  onChatOpenChange?: (open: boolean) => void
 }
 
 const noop = () => {}
@@ -71,6 +76,7 @@ export default function FillBlankPuzzle({
   className = '',
   hintTarget,
   tutor,
+  onChatOpenChange,
 }: Props) {
   const parsed = useMemo(
     () =>
@@ -82,6 +88,21 @@ export default function FillBlankPuzzle({
   )
   // The timer's clock; Start over starts it again.
   const [startTime, setStartTime] = useState(Date.now)
+  // While the tutor chat is open it takes a column of its own on a wide layout (step-player.css).
+  const [chatOpen, setChatOpen] = useState(false)
+  const changeChat = useCallback(
+    (open: boolean) => {
+      setChatOpen(open)
+      onChatOpenChange?.(open)
+    },
+    [onChatOpenChange],
+  )
+  // Gone (e.g. the next step is a quiz), its chat is closed too.
+  const onChatOpenChangeRef = useRef(onChatOpenChange)
+  useEffect(() => {
+    onChatOpenChangeRef.current = onChatOpenChange
+  }, [onChatOpenChange])
+  useEffect(() => () => onChatOpenChangeRef.current?.(false), [])
 
   const page = (
     <div className={`fill-blank-exercise ${className}`}>
@@ -103,7 +124,14 @@ export default function FillBlankPuzzle({
     </div>
   )
   // The robot stands in the button row; StepTutorSlot draws nothing without a provider.
-  return tutor ? <StepTutorProvider chat={tutor}>{page}</StepTutorProvider> : page
+  if (!tutor) return page
+  return (
+    <div className={chatOpen ? 'fb-layout fb-chat-open' : 'fb-layout'}>
+      <StepTutorProvider chat={tutor} onOpenChange={changeChat}>
+        {page}
+      </StepTutorProvider>
+    </div>
+  )
 }
 
 function Header({ exerciseData, startTime }: { exerciseData: ExerciseData; startTime: number }) {

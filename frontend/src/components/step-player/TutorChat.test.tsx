@@ -347,7 +347,30 @@ describe('the tutor chat above the robot', () => {
     it('has no upgrade note on a free course', async () => {
       render(hints({ upgrade: false }))
       await openChat()
-      expect(screen.getByRole('dialog', { name: 'Hints' }).textContent).not.toContain(UPGRADE_NOTE)
+      const panel = screen.getByRole('dialog', { name: 'Hints' })
+      expect(panel.textContent).not.toContain(UPGRADE_NOTE)
+      expect(panel.getAttribute('aria-describedby')).toBeNull()
+    })
+
+    it('offers "Next hint" per card, as the server counts hints per card', async () => {
+      ask.mockResolvedValue(reply({ say: 'Look at the loop.', mode: 'scripted' }))
+      const { rerender } = render(hints({ cardKey: 'card-1' }))
+      const user = await openChat()
+      await user.click(screen.getByRole('button', { name: 'Show a hint' }))
+      await screen.findByRole('button', { name: 'Next hint' })
+      rerender(hints({ cardKey: 'card-2' }))
+      expect(screen.getByRole('button', { name: 'Show a hint' })).toBeTruthy()
+      rerender(hints({ cardKey: 'card-1' }))
+      expect(screen.getByRole('button', { name: 'Next hint' })).toBeTruthy()
+    })
+
+    it('offers the next hint even when the server answered with the AI', async () => {
+      // The page said hints, but the learner has since subscribed: the panel stays as it is.
+      ask.mockResolvedValue(reply({ say: 'Here is why.', mode: 'ai' }))
+      render(hints())
+      const user = await openChat()
+      await user.click(screen.getByRole('button', { name: 'Show a hint' }))
+      expect(await screen.findByRole('button', { name: 'Next hint' })).toBeTruthy()
     })
   })
 

@@ -1,11 +1,12 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StrictMode } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { api } from '../../utils/api'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { api, apiRequest } from '../../utils/api'
 import StepPlayer from './StepPlayer'
 import { lessonCards, type LessonBlock, type LessonCard } from './lessonCards'
+import { UPGRADE_NOTE } from './tutorMode'
 
-vi.mock('../../utils/api', () => ({ api: { post: vi.fn(() => Promise.resolve()) } }))
+vi.mock('../../utils/api', () => ({ api: { post: vi.fn(() => Promise.resolve()) }, apiRequest: vi.fn() }))
 
 beforeAll(() => {
   const emptyRect = (): DOMRect => new DOMRect(0, 0, 0, 0)
@@ -245,6 +246,49 @@ describe('StepPlayer', () => {
     fireEvent.click(button('Ask the tutor'))
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(root.classList.contains('sp-chat-open')).toBe(false)
+  })
+
+  it('tells the chat column how tall the header is, as the header measures', () => {
+    let measure: ResizeObserverCallback = () => {}
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          measure = callback
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const { container } = render(
+      <StepPlayer cards={lessonCards([{ type: 'text', value: '<p>Read.</p>' }])} renderReading={renderReading} onExit={() => {}} fullScreen />,
+    )
+    const root = container.querySelector('.sp-player') as HTMLElement
+    act(() => measure([{ borderBoxSize: [{ blockSize: 75, inlineSize: 1280 }] } as unknown as ResizeObserverEntry], {} as ResizeObserver))
+    expect(root.style.getPropertyValue('--sp-head-h')).toBe('75px')
+  })
+
+  it('shows no upgrade note on a free course when an answer comes back as a hint', async () => {
+    vi.mocked(apiRequest).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve({ say: 'Look at the loop.', mode: 'scripted' }),
+    } as Response)
+    render(
+      <StepPlayer
+        cards={lessonCards([{ type: 'text', value: '<p>Read.</p>', id: 'read-1' }])}
+        renderReading={renderReading}
+        onExit={() => {}}
+        pageId={41}
+        tutorMode="ai"
+        courseIsFree
+      />,
+    )
+    fireEvent.click(button('Ask the tutor'))
+    fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Help' } })
+    fireEvent.submit(screen.getByLabelText('Your question').closest('form')!)
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Hints' })).toBeTruthy())
+    expect(screen.queryByText(UPGRADE_NOTE)).toBeNull()
   })
 
   it('gives the card its full width on the finished screen, where no chat is drawn', () => {

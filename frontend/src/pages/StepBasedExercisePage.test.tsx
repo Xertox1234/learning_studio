@@ -7,10 +7,11 @@ const auth = vi.hoisted(() => ({ user: null as null | { can_use_ai: boolean } })
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true, user: auth.user }) }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
 vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
-  default: ({ exerciseData, onValidate, onSubmit, hintTarget, tutor }: {
+  default: ({ exerciseData, onValidate, onSubmit, hintTarget, tutor, onChatOpenChange }: {
     exerciseData: { title: string; alternativeSolutions?: unknown }
     hintTarget?: unknown
     tutor?: unknown
+    onChatOpenChange?: (open: boolean) => void
     onValidate: (r: Record<string, boolean>, a: Record<string, string>) => void
     onSubmit: (code: string, result: object, a: Record<string, string>) => void
   }) => (
@@ -19,6 +20,8 @@ vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
       <p>Alternatives {JSON.stringify(exerciseData.alternativeSolutions)}</p>
       <p>Target {JSON.stringify(hintTarget)}</p>
       <p>Tutor {JSON.stringify(tutor)}</p>
+      <button onClick={() => onChatOpenChange?.(true)}>mock open chat</button>
+      <button onClick={() => onChatOpenChange?.(false)}>mock close chat</button>
       <button onClick={() => onValidate({ '1': true }, { '1': 'x' })}>mock check</button>
       <button onClick={() => onSubmit('x', { output: 'ok', success: true }, { '1': 'x' })}>mock run</button>
     </div>
@@ -92,6 +95,17 @@ describe('StepBasedExercisePage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Next Step/ }))
     await screen.findByText('Showing Step 2')
     expect(screen.getByText('Tutor {"pageId":1,"cardKey":"step-1","costsPoints":false,"mode":"ai","upgrade":false}')).toBeTruthy()
+  })
+
+  it('gives the exercise the full width on a wide screen while the tutor chat is open', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    await show()
+    const main = screen.getByText('Showing Step 1').closest('.lg\\:col-span-2') as HTMLElement
+    expect(main.className).not.toContain('xl:col-span-3')
+    fireEvent.click(screen.getByRole('button', { name: 'mock open chat' }))
+    expect(main.className).toContain('xl:col-span-3')
+    fireEvent.click(screen.getByRole('button', { name: 'mock close chat' }))
+    expect(main.className).not.toContain('xl:col-span-3')
   })
 
   const tutor = () => JSON.parse((screen.getByText(/^Tutor /).textContent ?? '').slice('Tutor '.length))

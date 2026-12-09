@@ -269,6 +269,19 @@ describe('FillBlankPuzzle shortcuts', () => {
     expect(screen.getByTestId('robot')).toBeTruthy()
   })
 
+  // The column layout itself is container-query CSS (step-player.css), which jsdom does not lay out.
+  it('marks the exercise while the tutor chat is open, so the chat can take its own column', () => {
+    const { container } = render(
+      <FillBlankPuzzle exerciseData={exercise()} tutor={{ pageId: 5, cardKey: '', costsPoints: false }} />,
+    )
+    const layout = container.querySelector('.fb-layout')!
+    expect(layout.classList.contains('fb-chat-open')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Ask the tutor' }))
+    expect(layout.classList.contains('fb-chat-open')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Close the tutor chat' }))
+    expect(layout.classList.contains('fb-chat-open')).toBe(false)
+  })
+
   it('no tutor without a target', () => {
     render(<FillBlankPuzzle exerciseData={exercise()} />)
     expect(screen.queryByRole('button', { name: 'Ask the tutor' })).toBeNull()

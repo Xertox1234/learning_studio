@@ -33,6 +33,8 @@ interface Props {
   tutorMode?: TutorMode
   /** The hints are there because the learner's AI help ended: the tutor panel says how it comes back. */
   aiUpgrade?: boolean
+  /** The lesson's course is free: a switch to hints mid-visit brings no upgrade note. */
+  courseIsFree?: boolean
   /** A first card before the lesson's own, e.g. its title and objectives. */
   opening?: ReactNode
   /** Shown on the completion screen, above its button, e.g. a link to the next lesson. */
@@ -117,6 +119,7 @@ export default function StepPlayer({
   cardPoints,
   tutorMode = 'ai',
   aiUpgrade = false,
+  courseIsFree,
   opening,
   closing,
   courseTitle,
@@ -136,6 +139,22 @@ export default function StepPlayer({
   )
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, total)), [total])
   const stage = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+  const header = useRef<HTMLElement>(null)
+  const empty = cards.length === 0
+
+  // The open chat's column starts under the sticky header, so the CSS needs the
+  // header's height. Without a measure the CSS falls back to 61px, one row.
+  useEffect(() => {
+    const element = header.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(([entry]) => {
+      const height = entry?.borderBoxSize?.[0]?.blockSize ?? element.getBoundingClientRect().height
+      if (height > 0) root.current?.style.setProperty('--sp-head-h', `${Math.round(height)}px`)
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [empty])
   const finished = cards.length > 0 && index >= total
   // The finished screen has no footer, so no chat is drawn there: the card keeps its full width.
   const playerClass = [
@@ -247,11 +266,12 @@ export default function StepPlayer({
           costsPoints: !scored ? false : pointsSettled === null ? null : !pointsSettled,
           mode: tutorMode,
           upgrade: aiUpgrade,
+          courseIsFree,
         }
 
   return (
-    <div className={playerClass}>
-      <header className="sp-header">
+    <div ref={root} className={playerClass}>
+      <header ref={header} className="sp-header">
         <button
           type="button"
           className="sp-icon-btn"
