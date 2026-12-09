@@ -21,7 +21,7 @@ Found on 2026-12-08 while checking PR 126.
 
 ## Done on 2026-12-08
 
-The owner chose to remove the sample post. The command no longer creates one, and the post in the development database was unpublished (not deleted). Any other server that ran the old command still has its copy: unpublish or delete it in the Wagtail admin there. The home page and category wording below is still open.
+The owner chose to remove the sample post. The command no longer creates one, and the post in the development database was deleted. Any other server that ran the old command still has its copy: unpublish or delete it in the Wagtail admin there. The home page and category wording below is still open.
 
 ## What the command wrote (the sample post is gone; the rest remains)
 
