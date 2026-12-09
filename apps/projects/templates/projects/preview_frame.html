@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Preview</title>
+</head>
+<body>
+<p>This page shows a project preview inside the workspace.</p>
+<script>
+window.addEventListener("message", function (event) {
+  var data = event.data;
+  if (event.source !== window.parent || !data || data.type !== "render" || typeof data.html !== "string") {
+    return;
+  }
+  document.open();
+  document.write(data.html);
+  document.close();
+});
+window.parent.postMessage({ type: "ready" }, "*");
+</script>
+</body>
+</html>

@@ -21,6 +21,7 @@ export default defineConfig(({ command }) => ({
         changeOrigin: true,
       },
       // Proxy authentication endpoints
+      '/preview-frame': { target: 'http://localhost:8000', changeOrigin: true },
       '/accounts': {
         target: 'http://localhost:8000',
         changeOrigin: true,
