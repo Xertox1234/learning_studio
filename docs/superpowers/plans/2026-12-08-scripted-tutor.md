@@ -11,7 +11,8 @@ own hints without calling the model, storing them as `TutorExchange` rows flagge
 `course_is_free`, so the React tutor shows the right labels before the first question. A daily management
 command sends the access emails.
 
-**Tech Stack:** Django 6.1, Wagtail 8.1, DRF, PostgreSQL; React 19, TypeScript, Vitest.
+**Tech Stack:** Django 6.1, Wagtail 8.1, DRF, PostgreSQL; React 19, TypeScript, Vitest; Impeccable (shape,
+critique, audit, clarify, polish) and the Claude Design canvas for the three on-screen parts.
 
 **Spec:** `docs/superpowers/specs/2026-12-08-scripted-tutor-design.md`
 
@@ -32,7 +33,7 @@ command sends the access emails.
   - `PUZZLE_POINTER = "Press Hint on the card, or H on your keyboard. It gives up to three hints, and the last one shows the answer."`
   - `UPGRADE_NOTE = "Your free AI help has ended. Subscribe to get the AI tutor back."`
   - Email subjects: `"Your free AI help ends tomorrow"` and `"Your free AI help has ended"`; bodies as in
-    Task 7 (owner-approved 2026-12-08, word for word).
+    Task 5 (owner-approved 2026-12-08, word for word).
 - Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
 ## Rulings made while planning (spec details the code forced)
@@ -73,7 +74,7 @@ command sends the access emails.
 3. A **free-course page while OpenRouter isn't configured** still answers (scripted must not hit the
    `is_set_up` 503). Pinned in Task 3.
 4. The **email command run twice** sends nothing the second time, and a **failed send** leaves the learner
-   for tomorrow. Pinned in Task 7.
+   for tomorrow. Pinned in Task 5.
 5. A **page with no course above it** (an orphan exercise) is treated as paid, and a staff user is always AI.
    Pinned in Task 1.
 
@@ -211,72 +212,7 @@ Order in `ask_tutor`: page (404) → `tutor.card_context` (400 for an unknown ca
 - [ ] **Step 4: Run** the module and `apps.api.tests.test_query_performance` — Expected: PASS.
 - [ ] **Step 5: Commit** `feat(api): lesson and exercise pages say if their course is free`.
 
-### Task 5: The React tutor shows the mode
-
-**Files:**
-- Modify: `frontend/src/components/step-player/askTutor.ts`, `TutorChat.tsx`, `StepTutor.tsx`,
-  `StepPlayer.tsx`, `step-player.css`, `frontend/src/pages/WagtailLessonPage.jsx`,
-  `WagtailExercisePage.jsx`, `StepBasedExercisePage.jsx`
-- Create: `frontend/src/components/step-player/tutorMode.ts`
-- Test: the matching `*.test.ts(x)` files beside each
-
-**Interfaces:**
-- Consumes: payload `course_is_free`; current user `can_use_ai`; response `mode`.
-- Produces:
-  - `tutorMode.ts`: `export const UPGRADE_NOTE` (Global Constraints) and
-    `tutorAccess(courseIsFree: boolean | undefined, canUseAi: boolean | undefined): { mode: 'ai' | 'scripted';
-    upgrade: boolean }` — free → `{scripted, upgrade: false}`; `canUseAi === false` → `{scripted, upgrade: true}`;
-    otherwise `{ai, false}` (unknown is not locked).
-  - `TutorTarget`: drop `locked`; add `mode?: 'ai' | 'scripted'`, `upgrade?: boolean` and
-    `courseIsFree?: boolean`. When an answer comes back scripted while the target said ai (the trial ended
-    mid-session), the chat switches to scripted and sets `upgrade = courseIsFree !== true`.
-  - `TutorAnswer` ok variant: add `mode: 'ai' | 'scripted'` (`data.mode === 'scripted'` → scripted, else ai).
-    Drop the failure variant's `locked` and the 403 branch (a 403 with words shows its words).
-  - `StepPlayer`: replace prop `aiLocked` with `tutorMode?: 'ai' | 'scripted'` and `aiUpgrade?: boolean`.
-  - `TutorChatState`: drop `locked`; add `mode` and `upgrade`. Remove `AI_LOCKED_NOTE`, `.sp-chat-locked`
-    and the focus-to-Close effect.
-
-- [ ] **Step 1: Write the failing tests:**
-  - `tutorMode.test.ts`: the three cases above, and `(undefined, undefined)` → ai.
-  - `askTutor.test.ts`: `mode: 'scripted'` in the body → answer `mode === 'scripted'`; missing → `'ai'`.
-  - `TutorChat.test.tsx`: scripted → the form is present, no points-cost note, heading/label reads "Hints";
-    `upgrade` → `UPGRADE_NOTE` visible inside the panel; ai → no note.
-  - `StepTutor` (in its test file): target `mode: 'ai'`, `courseIsFree: false` and an answer with
-    `mode: 'scripted'` → the chat switches to scripted (no cost note after) and shows `UPGRADE_NOTE`; `costsPoints` true with scripted → no cost note.
-  - Page tests (`WagtailLessonPage`, `WagtailExercisePage`, `StepBasedExercisePage`): `course_is_free: true`
-    with `can_use_ai: true` → the tutor target has `mode: 'scripted'`, `upgrade: false`; paid +
-    `can_use_ai: false` → `mode: 'scripted'`, `upgrade: true`. Delete the old locked-note tests.
-- [ ] **Step 2: Run** `npx vitest run --configLoader runner src/components/step-player src/pages` —
-  Expected: the new tests FAIL.
-- [ ] **Step 3: Implement.** The scripted panel label is "Hints" (AI: unchanged). The in-panel upgrade note
-  uses the existing panel text tokens, no new colours.
-- [ ] **Step 4: Run** the same command, then `npm run type-check` and `npm run lint` — Expected: all PASS.
-- [ ] **Step 5: Commit** `feat(tutor-ui): scripted tutor and the in-panel upgrade note`.
-
-### Task 6: The upgrade banner
-
-**Files:**
-- Create: `frontend/src/components/common/UpgradeBanner.tsx` (+ `.test.tsx`)
-- Modify: `frontend/src/components/common/Layout.*` (render it above `<main>`)
-- Modify: `frontend/src/pages/WagtailCoursesPage.jsx` (~line 445), `WagtailCourseDetailPage.jsx` (~503, ~540):
-  price only when `course.price` is set; no "Purchase required" without a price (Ruling 8). Tests beside them.
-
-**Interfaces:**
-- Consumes: `UPGRADE_NOTE` from `tutorMode.ts`; `useAuth()` user.
-- Produces: `UpgradeBanner` — renders `role="status"` with `UPGRADE_NOTE` and a Dismiss button (accessible name
-  "Dismiss", 44px target) when `user?.can_use_ai === false`, the path doesn't start with `/exercises/` or
-  `/step-exercises/`, and sessionStorage `upgrade-banner-dismissed` isn't `"1"`. Dismiss sets it and hides.
-
-- [ ] **Step 1: Write the failing tests:** course card and detail page with `is_free: false, price: null`
-  show no "$" and no "Purchase required"; with `price: "19.00"` they show it. Banner: shown for a lapsed user on `/courses`; hidden for `can_use_ai: true`,
-  for a guest, on `/exercises/x` and `/step-exercises/x`; Dismiss hides it and it stays hidden on re-render.
-- [ ] **Step 2: Run** `npx vitest run --configLoader runner src/components/common/UpgradeBanner.test.tsx` —
-  Expected: FAIL.
-- [ ] **Step 3: Implement** with role tokens only.
-- [ ] **Step 4: Run** it, `npm test`, `npm run type-check`, `npm run lint`, `npm run build` — Expected: PASS.
-- [ ] **Step 5: Commit** `feat(ui): upgrade banner for learners whose AI help ended`.
-
-### Task 7: The access emails
+### Task 5: The access emails
 
 **Files:**
 - Modify: `apps/users/models.py` (`ai_access_emailed_at = models.DateTimeField(null=True, blank=True,
@@ -325,7 +261,122 @@ The free beginner courses always use the hint tutor. AI help comes back with a s
 - [ ] **Step 4: Run** it and `makemigrations --check --dry-run` — Expected: PASS, "No changes detected".
 - [ ] **Step 5: Commit** `feat(users): emails when free AI help is ending or has ended`.
 
-### Task 8: Docs and the full check
+### Task 6: Shape and draw the three on-screen parts (STOP for the owner's approval)
+
+Owner's ruling 2026-12-08: use Impeccable to cut median-AI design choices — shape first, canvas boards,
+review after the build. Skip `bolder`, `colorize`, `typeset`, `overdrive`, `init`, and never `impeccable login`;
+run the CLI with `DO_NOT_TRACK=1`.
+
+**Files:**
+- Modify: `docs/superpowers/specs/2026-12-08-scripted-tutor-design.md` (new section "Look", the approved brief)
+- Canvas: artifact `75ffd74d-9d62-47e7-b3b1-7bc1916071a1` (read its `SKILL.md`, `list_files` first; publish
+  with `publish_files` mode `patch` on the live version)
+
+**Interfaces:**
+- Consumes: copy constants (Global Constraints); `DESIGN.md` at the repo root (Lit Instruments, themes
+  midnight/frost/graphite = Blue/Light/Dark, the phone type scale); the live tutor panel
+  (`frontend/src/components/step-player/TutorChat.tsx`, `step-player.css`) and `Layout`.
+- Produces: the brief that Tasks 7 and 8 build to — for each part: placement, tokens used (existing `--t-*`
+  roles only), type sizes, states, phone vs desktop, focus/keyboard behaviour.
+
+The three parts: (a) the tutor panel in scripted mode (the "Hints" label, how it reads as not-AI, the
+in-panel `UPGRADE_NOTE`, the closing lines); (b) the site upgrade banner with Dismiss; (c) a course card and
+course detail with `is_free` off and no price.
+
+- [ ] **Step 1:** Run `DO_NOT_TRACK=1 ~/.claude/skills/impeccable/scripts/impeccable context --target
+  frontend/src/components/step-player/TutorChat.tsx` and follow `reference/shape.md` for the three parts.
+- [ ] **Step 2:** Write the brief into the spec's "Look" section.
+- [ ] **Step 3:** Draw boards on the canvas: `ScriptedTutor` + `ScriptedTutorPhone` (lesson card with the
+  hints panel open: a hint reply, a closing line, the upgrade note), `UpgradeBanner` + `UpgradeBannerPhone`
+  (Courses page with the strip, and with a no-price course card). Blue theme; reuse the published boards'
+  CSS (lesson: `Blue.dc.html`/`Phone.dc.html`; site frame: `Courses.dc.html`/`CoursesPhone.dc.html`).
+  Measure board heights, don't guess. Contrast ≥ 4.5:1 for text.
+- [ ] **Step 4:** Commit the spec change; publish the boards; send the owner screenshots of the four
+  boards. **STOP until the owner approves.** Their changes go into the brief and boards before Task 7.
+
+### Task 7: The React tutor shows the mode
+
+**Files:**
+- Modify: `frontend/src/components/step-player/askTutor.ts`, `TutorChat.tsx`, `StepTutor.tsx`,
+  `StepPlayer.tsx`, `step-player.css`, `frontend/src/pages/WagtailLessonPage.jsx`,
+  `WagtailExercisePage.jsx`, `StepBasedExercisePage.jsx`
+- Create: `frontend/src/components/step-player/tutorMode.ts`
+- Test: the matching `*.test.ts(x)` files beside each
+
+**Interfaces:**
+- Consumes: the approved brief (Task 6); payload `course_is_free`; current user `can_use_ai`; response `mode`.
+- Produces:
+  - `tutorMode.ts`: `export const UPGRADE_NOTE` (Global Constraints) and
+    `tutorAccess(courseIsFree: boolean | undefined, canUseAi: boolean | undefined): { mode: 'ai' | 'scripted';
+    upgrade: boolean }` — free → `{scripted, upgrade: false}`; `canUseAi === false` → `{scripted, upgrade: true}`;
+    otherwise `{ai, false}` (unknown is not locked).
+  - `TutorTarget`: drop `locked`; add `mode?: 'ai' | 'scripted'`, `upgrade?: boolean` and
+    `courseIsFree?: boolean`. When an answer comes back scripted while the target said ai (the trial ended
+    mid-session), the chat switches to scripted and sets `upgrade = courseIsFree !== true`.
+  - `TutorAnswer` ok variant: add `mode: 'ai' | 'scripted'` (`data.mode === 'scripted'` → scripted, else ai).
+    Drop the failure variant's `locked` and the 403 branch (a 403 with words shows its words).
+  - `StepPlayer`: replace prop `aiLocked` with `tutorMode?: 'ai' | 'scripted'` and `aiUpgrade?: boolean`.
+  - `TutorChatState`: drop `locked`; add `mode` and `upgrade`. Remove `AI_LOCKED_NOTE`, `.sp-chat-locked`
+    and the focus-to-Close effect.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `tutorMode.test.ts`: the three cases above, and `(undefined, undefined)` → ai.
+  - `askTutor.test.ts`: `mode: 'scripted'` in the body → answer `mode === 'scripted'`; missing → `'ai'`.
+  - `TutorChat.test.tsx`: scripted → the form is present, no points-cost note, heading/label reads "Hints";
+    `upgrade` → `UPGRADE_NOTE` visible inside the panel; ai → no note.
+  - `StepTutor` (in its test file): target `mode: 'ai'`, `courseIsFree: false` and an answer with
+    `mode: 'scripted'` → the chat switches to scripted (no cost note after) and shows `UPGRADE_NOTE`; `costsPoints` true with scripted → no cost note.
+  - Page tests (`WagtailLessonPage`, `WagtailExercisePage`, `StepBasedExercisePage`): `course_is_free: true`
+    with `can_use_ai: true` → the tutor target has `mode: 'scripted'`, `upgrade: false`; paid +
+    `can_use_ai: false` → `mode: 'scripted'`, `upgrade: true`. Delete the old locked-note tests.
+- [ ] **Step 2: Run** `npx vitest run --configLoader runner src/components/step-player src/pages` —
+  Expected: the new tests FAIL.
+- [ ] **Step 3: Implement** to the approved brief (placement, tokens, sizes, states). Existing `--t-*` role
+  tokens only, no new colours.
+- [ ] **Step 4: Run** the same command, then `npm run type-check` and `npm run lint` — Expected: all PASS.
+- [ ] **Step 5: Commit** `feat(tutor-ui): scripted tutor and the in-panel upgrade note`.
+
+### Task 8: The upgrade banner
+
+**Files:**
+- Create: `frontend/src/components/common/UpgradeBanner.tsx` (+ `.test.tsx`)
+- Modify: `frontend/src/components/common/Layout.*` (render it above `<main>`)
+- Modify: `frontend/src/pages/WagtailCoursesPage.jsx` (~line 445), `WagtailCourseDetailPage.jsx` (~503, ~540):
+  price only when `course.price` is set; no "Purchase required" without a price (Ruling 8). Tests beside them.
+
+**Interfaces:**
+- Consumes: the approved brief (Task 6); `UPGRADE_NOTE` from `tutorMode.ts`; `useAuth()` user.
+- Produces: `UpgradeBanner` — renders `role="status"` with `UPGRADE_NOTE` and a Dismiss button (accessible name
+  "Dismiss", 44px target) when `user?.can_use_ai === false`, the path doesn't start with `/exercises/` or
+  `/step-exercises/`, and sessionStorage `upgrade-banner-dismissed` isn't `"1"`. Dismiss sets it and hides.
+
+- [ ] **Step 1: Write the failing tests:** course card and detail page with `is_free: false, price: null`
+  show no "$" and no "Purchase required"; with `price: "19.00"` they show it. Banner: shown for a lapsed user on `/courses`; hidden for `can_use_ai: true`,
+  for a guest, on `/exercises/x` and `/step-exercises/x`; Dismiss hides it and it stays hidden on re-render.
+- [ ] **Step 2: Run** `npx vitest run --configLoader runner src/components/common/UpgradeBanner.test.tsx` —
+  Expected: FAIL.
+- [ ] **Step 3: Implement** to the approved brief, with role tokens only.
+- [ ] **Step 4: Run** it, `npm test`, `npm run type-check`, `npm run lint`, `npm run build` — Expected: PASS.
+- [ ] **Step 5: Commit** `feat(ui): upgrade banner for learners whose AI help ended`.
+
+### Task 9: Impeccable review of the built parts
+
+**Files:** whatever the findings touch, within Tasks 7–8's files.
+
+- [ ] **Step 1:** With the dev server running (`.claude/launch.json` / `npm run dev`, backend on 8000, a copy
+  database — never migrate the shared dev DB), run `/impeccable critique` and then `/impeccable audit` on a
+  lesson with the scripted tutor open and on `/courses` with the banner, at 1440 wide and 390×844, Blue
+  theme, plus one Light check. Use `impeccable shot` for the captures.
+- [ ] **Step 2:** `/impeccable clarify` on unpinned microcopy only ("Hints", "Dismiss", empty states). The
+  owner-approved strings in Global Constraints and Task 5 are not changed.
+- [ ] **Step 3:** Fix every P0 and P1 finding, and P2s that contradict the approved brief; list the rest for
+  the owner. Each fix keeps its component test green (add a test where a finding is behaviour, not looks).
+- [ ] **Step 4:** `/impeccable polish` on the same targets; re-run `npm test`, `npm run type-check`,
+  `npm run lint`.
+- [ ] **Step 5:** Compare against the approved boards; send the owner before/after screenshots.
+- [ ] **Step 6: Commit** `fix(ui): impeccable review of the scripted tutor and banner`.
+
+### Task 10: Docs and the full check
 
 **Files:**
 - Modify: `CLAUDE.md` ("What the code will not tell you": one bullet on free courses and tutor modes — "A

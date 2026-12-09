@@ -60,7 +60,7 @@ outside this design.
    browser session.
 6. **Email.** `manage.py send_ai_access_emails`, run once a day. It writes one email per learner, once,
    recorded in a new `User.ai_access_emailed_at`. Skips staff, anyone who has ever had a subscription,
-   inactive accounts and accounts with no email. The wording is owner-approved (in the plan, Task 7).
+   inactive accounts and accounts with no email. The wording is owner-approved (in the plan, Task 5).
    - trial ends within the next 24 hours: "Your free AI help ends tomorrow."
    - trial already over (every existing account the first time it runs, or anyone a missed day skipped):
      "Your free AI help has ended."
@@ -79,6 +79,8 @@ outside this design.
   authoring field.
 - Existing courses keep `is_free` as stored.
 - Email wording approved.
+- The three on-screen parts are shaped with Impeccable and drawn on the design canvas for approval
+  before they are built, then critiqued, audited and polished after (plan Tasks 6 and 9).
 
 ## Calls I made (owner to check)
 
