@@ -117,6 +117,7 @@ LOCAL_APPS = [
     "apps.api",
     "apps.blog",
     "apps.frontend",
+    "apps.projects",
 ]
 
 # Forum: the shared package, then this project's integration. forum_host must
@@ -451,6 +452,11 @@ X_FRAME_OPTIONS = "DENY"
 # 🔒 CRITICAL SECURITY SETTING: Require Docker for all code execution
 # This prevents the dangerous exec() fallback (CVE-2024-EXEC-001)
 CODE_EXECUTION_REQUIRE_DOCKER = config("CODE_EXECUTION_REQUIRE_DOCKER", default=True, cast=bool)
+
+# Project workspace limits: projects per learner, files per project, characters per file.
+PROJECTS_MAX_PER_USER = 20
+PROJECTS_MAX_FILES = 20
+PROJECTS_MAX_FILE_CHARS = 100_000
 
 # Session Configuration
 SESSION_COOKIE_AGE = 86400  # 24 hours
