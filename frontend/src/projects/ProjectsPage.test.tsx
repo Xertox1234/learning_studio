@@ -184,6 +184,100 @@ describe('ProjectsPage', () => {
     expect(api.deleteProject).not.toHaveBeenCalled()
   })
 
+  it('puts focus back on the Rename button after Enter and after Escape', async () => {
+    listed([summary(1, 'Old name', ago(MIN))])
+    vi.mocked(api.renameProject).mockResolvedValue({
+      ok: true,
+      data: { ...summary(1, 'New name', ago(0)), files: [] },
+    })
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Rename Old name' }))
+    await userEvent.type(screen.getByLabelText('Project name'), '{Escape}')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Rename Old name' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Rename Old name' }))
+    const input = screen.getByLabelText('Project name')
+    await userEvent.clear(input)
+    await userEvent.type(input, 'New name{Enter}')
+    const renamed = await screen.findByRole('button', { name: 'Rename New name' })
+    expect(document.activeElement).toBe(renamed)
+  })
+
+  it('sends a rename once when submitted twice quickly', async () => {
+    listed([summary(1, 'Old name', ago(MIN))])
+    let finish: (v: Awaited<ReturnType<typeof api.renameProject>>) => void = () => {}
+    vi.mocked(api.renameProject).mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Rename Old name' }))
+    const input = screen.getByLabelText('Project name')
+    await userEvent.clear(input)
+    await userEvent.type(input, 'New name{Enter}{Enter}')
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(api.renameProject).toHaveBeenCalledTimes(1)
+
+    finish({ ok: true, data: { ...summary(1, 'New name', ago(0)), files: [] } })
+    expect(await screen.findByRole('link', { name: 'New name' })).toBeTruthy()
+  })
+
+  it('skips the request when the name is unchanged, and clears the error on typing', async () => {
+    listed([summary(1, 'Same', ago(MIN))])
+    vi.mocked(api.renameProject).mockResolvedValue({ ok: false, status: 400, error: 'Too long.' })
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Rename Same' }))
+    await userEvent.type(screen.getByLabelText('Project name'), '{Enter}')
+    expect(api.renameProject).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Rename Same' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Rename Same' }))
+    await userEvent.type(screen.getByLabelText('Project name'), 'x{Enter}')
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    await userEvent.type(screen.getByLabelText('Project name'), 'y')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('keeps the row and shows the sentence when a delete is refused', async () => {
+    listed([summary(1, 'Stuck', ago(MIN))])
+    vi.mocked(api.deleteProject).mockResolvedValue({ ok: false, status: 500, error: 'Something went wrong. Try again.' })
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Stuck' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Something went wrong. Try again.')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Stuck' })).toBeTruthy()
+  })
+
+  it('moves focus to the heading after a successful delete', async () => {
+    listed([summary(1, 'Gone', ago(MIN))])
+    vi.mocked(api.deleteProject).mockResolvedValue({ ok: true, data: undefined })
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Gone' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'My projects' }))
+  })
+
+  it('ignores Escape while a delete is in flight', async () => {
+    listed([summary(1, 'Slow', ago(MIN))])
+    let finish: (v: Awaited<ReturnType<typeof api.deleteProject>>) => void = () => {}
+    vi.mocked(api.deleteProject).mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Slow' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('dialog')).toBeTruthy()
+
+    finish({ ok: true, data: undefined })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
   it('shows the empty state', async () => {
     listed([])
     renderPage()

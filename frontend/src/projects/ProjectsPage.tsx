@@ -87,7 +87,8 @@ export default function ProjectsPage() {
   const [renameError, setRenameError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<ProjectSummary | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
-  const returnFocusTo = useRef<HTMLElement | null>(null)
+  const focusRenameFor = useRef<number | null>(null)
+  const [renameBusy, setRenameBusy] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const deletedOne = useRef(false)
 
@@ -128,6 +129,15 @@ export default function ProjectsPage() {
     else setActionError(result.error)
   }
 
+  // After the rename field closes, focus goes back to that row's Rename button.
+  useEffect(() => {
+    if (renamingId === null && focusRenameFor.current !== null) {
+      const id = focusRenameFor.current
+      focusRenameFor.current = null
+      document.querySelector<HTMLElement>(`[data-rename-id="${id}"]`)?.focus()
+    }
+  }, [renamingId, projects])
+
   function startRename(project: ProjectSummary) {
     setRenamingId(project.id)
     setDraft(project.name)
@@ -135,19 +145,33 @@ export default function ProjectsPage() {
   }
 
   function cancelRename() {
+    focusRenameFor.current = renamingId
     setRenamingId(null)
     setRenameError(null)
   }
 
   async function submitRename(event: FormEvent, project: ProjectSummary) {
     event.preventDefault()
+    if (renameBusy) return
+    const name = draft.trim()
+    if (name === project.name) {
+      cancelRename()
+      return
+    }
+    setRenameBusy(true)
     const result = await renameProject(project.id, draft)
+    setRenameBusy(false)
     if (!result.ok) {
       setRenameError(result.error)
       return
     }
-    setProjects((list) =>
-      list && list.map((p) => (p.id === project.id ? { ...p, name: result.data.name, updated_at: result.data.updated_at } : p)).sort(newestFirst),
+    const { name: newName, updated_at } = result.data
+    setProjects(
+      (list) =>
+        list &&
+        list
+          .map((p) => (p.id === project.id ? { ...p, name: newName, updated_at } : p))
+          .sort(newestFirst),
     )
     cancelRename()
   }
@@ -160,9 +184,8 @@ export default function ProjectsPage() {
   }
 
   function closeDialog() {
-    setDeleting(null)
-    // The dialog's focus hook restores focus too; this covers the row having been removed.
-    returnFocusTo.current?.focus()
+    // useModalFocus returns focus to the button that opened the dialog.
+    if (!deleteBusy) setDeleting(null)
   }
 
   async function confirmDelete() {
@@ -238,12 +261,15 @@ export default function ProjectsPage() {
                       <input
                         autoFocus
                         value={draft}
-                        onChange={(e) => setDraft(e.target.value)}
+                        onChange={(e) => {
+                          setDraft(e.target.value)
+                          setRenameError(null)
+                        }}
                         onKeyDown={onRenameKey}
                         className="rounded-lg border border-edge bg-canvas px-3 py-2 text-strong focus-visible:outline-2 focus-visible:outline-focus"
                       />
                     </label>
-                    <button type="submit" className={secondaryButton}>
+                    <button type="submit" className={secondaryButton} disabled={renameBusy}>
                       Save
                     </button>
                     <button type="button" className={secondaryButton} onClick={cancelRename}>
@@ -271,6 +297,7 @@ export default function ProjectsPage() {
                         type="button"
                         className={secondaryButton}
                         aria-label={`Rename ${project.name}`}
+                        data-rename-id={project.id}
                         onClick={() => startRename(project)}
                       >
                         Rename
@@ -279,10 +306,7 @@ export default function ProjectsPage() {
                         type="button"
                         className={dangerButton}
                         aria-label={`Delete ${project.name}`}
-                        onClick={(e) => {
-                          returnFocusTo.current = e.currentTarget
-                          setDeleting(project)
-                        }}
+                        onClick={() => setDeleting(project)}
                       >
                         Delete
                       </button>
