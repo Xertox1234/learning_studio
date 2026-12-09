@@ -310,6 +310,7 @@ REST_FRAMEWORK = {
     # 🔒 SECURITY: Rate limiting for file uploads (CWE-400, CVE-2024-FILE-001)
     "DEFAULT_THROTTLE_RATES": {
         "file_upload": "10/minute",  # Limit file uploads to prevent abuse
+        "projects": "300/minute",  # Project and file autosave (apps/api/views/projects.py)
         # Forum API (see apps/forum_host/throttling.py)
         # Counted per user, or per IP for guests. Reads are loose because
         # pages poll, and because a classroom of guests can share one IP.
