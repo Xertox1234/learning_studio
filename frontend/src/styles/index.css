@@ -7,11 +7,6 @@
 /* Fonts and animations still live in the JS config; colours are the roles below. */
 @config "../../tailwind.config.js";
 
-/* The forum's dark: classes follow the `.dark` class on <html>, which
-   theme-init.js and applyTheme set for graphite and midnight. App code uses
-   role utilities instead (the colour guard rejects dark: outside src/forum). */
-@custom-variant dark (&:where(.dark, .dark *));
-
 /*
  * Role utilities: bg-canvas, text-default, border-edge, ring-focus and so on.
  * Names avoid everything src/forum/forum.css registers (surface, ok, warn,

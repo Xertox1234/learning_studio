@@ -24,7 +24,7 @@ describe('ThemeProvider', () => {
     render(<ThemeProvider><Probe /></ThemeProvider>)
     expect(screen.getByTestId('theme').textContent).toBe('midnight')
     expect(document.documentElement.getAttribute('data-theme')).toBe('midnight')
-    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
     // Not rewritten on mount: only an explicit choice is saved.
     expect(localStorage.getItem('theme')).toBe('dark')
   })
@@ -38,7 +38,7 @@ describe('ThemeProvider', () => {
   it('works without matchMedia (jsdom) and defaults to frost', () => {
     render(<ThemeProvider><Probe /></ThemeProvider>)
     expect(screen.getByTestId('theme').textContent).toBe('frost')
-    expect(document.documentElement.classList.contains('dark')).toBe(false)
+    expect(document.documentElement.getAttribute('data-theme')).toBe('frost')
   })
 
   it('setTheme switches theme, attribute and storage', () => {

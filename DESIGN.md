@@ -206,7 +206,7 @@ components:
 
 The single design record for the frontend. crafting-ui, Impeccable and cook all read and update this file; do not start a second one. The frontmatter above holds the tokens and is normative; the prose says where and why they apply. Token names are `<theme>-<role>`: `midnight-*` is Blue, `frost-*` is Light, `graphite-*` is Dark. The component tokens use Blue, the lead theme.
 
-Status (2026-12-06): **phase 1 mockups drawn for the whole site except the forum**, in all three themes. Colours approved on the lesson puzzle card (2026-12-05); Blue leads. The forum gets these colours and a full redesign as phase 2. Nothing is wired into the React app yet, so these tokens were extracted from the mockups. Mockups: [lesson mockups canvas](https://claude.ai/artifact/Fa84uPzFHg8928oNc1ZWsS).
+Status (2026-12-06): **phase 1 mockups drawn for the whole site except the forum**, in all three themes. Colours approved on the lesson puzzle card (2026-12-05); Blue leads. The forum is phase 2: it has these colours and fonts (PRs #123, #124); its full redesign is not drawn yet. Nothing is wired into the React app yet, so these tokens were extracted from the mockups. Mockups: [lesson mockups canvas](https://claude.ai/artifact/Fa84uPzFHg8928oNc1ZWsS).
 
 ## Overview
 
@@ -272,7 +272,7 @@ The labels the learner sees are not the internal names (owner, 2026-12-06):
 
 ### As built (role tokens)
 The colours above ship as role tokens (branch `feat/theme-tokens`):
-- **Variables.** `frontend/src/styles/tokens.css` holds `--t-<role>` per `html[data-theme="frost|midnight|graphite"]`. Midnight and graphite also set `class="dark"`; nothing keys on it any more (the forum maps its own `--gt-*` names onto the role tokens in `src/forum/forum.css` and follows all three themes), so it can go once the `dark` custom variant in `index.css` is dropped. `frontend/public/theme-init.js` sets the attribute before first paint; the profile field `UserProfile.theme` (blank = never chosen) wins once the learner signs in.
+- **Variables.** `frontend/src/styles/tokens.css` holds `--t-<role>` per `html[data-theme="frost|midnight|graphite"]`. `data-theme` is the only theme hook: there is no `dark` class and no `dark:` variant (removed 2026-12-08). The forum maps its own `--gt-*` names onto the role tokens in `src/forum/forum.css` and follows all three themes. `frontend/public/theme-init.js` sets the attribute before first paint; the profile field `UserProfile.theme` (blank = never chosen) wins once the learner signs in.
 - **Utilities.** An `@theme inline` block in `frontend/src/styles/index.css` maps them to Tailwind: surfaces `bg-canvas`, `bg-panel`, `bg-panel-raised`, `bg-code`, `bg-footer`, `bg-chip`, `bg-wash`, `bg-wash-strong`; the primary action `bg-go` / `text-on-go` (`go-hover`, `go-press`); status `text-success` + `bg-success-wash`, `text-danger` + `bg-danger-wash`, `bg-info-wash`; text `text-strong`, `text-default`, `text-muted`, `text-head`, `text-accent`, `text-code-plain`, `text-line-number`, `text-syntax-*`; edges `border-edge`, `border-edge-strong`, `border-chip-edge`; focus `outline-focus`.
 - **Renames.** This file's `ok` is the utility `success` and `warn` is `danger`; raised surfaces are `panel` and `panel-raised`; body text is `text-default`. The forum registers `surface`, `ok`, `warn`, `primary`, `line`, `ink` and others, and `@theme` names are global, so app utilities avoid them. Text-only roles live under `--text-color-*`, so `bg-muted` does not exist.
 - **Edges.** `ring` and `edge` are decorative and sit below 3:1 (owner, 2026-12-06); anything that identifies a control uses `edge-strong` or `chip-edge`, and focus always uses `focus`.
@@ -408,7 +408,7 @@ Home, the course list, course detail and the blog are public (owner, 2026-12-06;
 
 ## Open
 
-- **Not drawn yet:** the quiz card, empty states beyond Profile's, 404 and error pages, featured images and the AI summary on blog posts. The forum is phase 2.
+- **Not drawn yet:** the quiz card, empty states beyond Profile's, 404 and error pages, featured images and the AI summary on blog posts. The forum's redesign (phase 2) is not drawn; it already follows the themes and fonts.
 - **Gaps in the app that the mockups assume away:** there are no `/profile` or `/settings` routes; the Dashboard page is a stub; the footer links to pages that do not exist; the nav still shows "Exercise Demo".
 - **Mockup copy is invented** (lesson text, blog posts, the user "Sam Rivera"); the database only holds test pages.
 - **Motion plan** (crafting-ui parts 3–4): not written yet beyond the verdict band.
