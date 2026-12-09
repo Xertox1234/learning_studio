@@ -441,14 +441,25 @@
 .sp-chat-log > :first-child {
   margin-top: auto;
 }
+/* Nothing said yet: the log gives its room to the empty state below it, which
+   then rests just above the button as before. */
+.sp-chat-log:empty {
+  min-height: 0;
+  padding-block: 0;
+}
 .sp-chat-log:focus-visible {
   outline: 2px solid var(--pz-ring);
   outline-offset: -2px;
 }
+/* Beside the log, not in it, so a card change is not announced as a message. */
 .sp-chat-empty {
   margin: 0;
-  padding: 4px 0;
+  padding: 4px 16px 10px;
   color: var(--pz-muted-fg);
+}
+.sp-chat-log:empty + .sp-chat-empty {
+  margin-top: auto;
+  padding-top: 14px;
 }
 /* Where the next card's part of the conversation starts: a quiet labelled rule. */
 .sp-chat-divider {

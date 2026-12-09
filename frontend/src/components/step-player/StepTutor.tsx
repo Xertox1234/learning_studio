@@ -1,5 +1,4 @@
 import {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -26,17 +25,11 @@ import type { StepStatus } from './StepFooter'
 import TutorChat, { HINT_QUESTION, type ChatEntry, type TutorChatState } from './TutorChat'
 import { HINTS_END } from './tutorMode'
 import { remainingNote } from './tutorNotes'
+import { TutorStageContext } from './tutorStage'
 
 // The tutor robot in the footer's left corner. Every card draws its own
 // footer, so the robot lives in one DOM node that the player owns and each
 // footer adopts: the 3D scene is loaded once and survives from card to card.
-
-interface TutorStage {
-  node: HTMLElement
-  report: (cue: TutorCue) => void
-  /** The conversation, when the lesson has a tutor to ask. */
-  chat: TutorChatState | null
-}
 
 /** What the robot shows for the chat: thinking, then the reply's own face and gesture. */
 interface ChatMood {
@@ -53,8 +46,6 @@ const CHAT_GESTURE_IDS = 100_000
 
 /** How long the robot moves after a cue. WCAG 2.2.2 allows five seconds. */
 export const MOVE_SECONDS = 5
-
-const TutorStageContext = createContext<TutorStage | null>(null)
 
 function cueFor(status: StepStatus): TutorCue {
   if (status === 'correct') return 'correct'
@@ -166,11 +157,12 @@ export function StepTutorProvider({
 
   /**
    * Copies a puzzle card's own hint messages into the log, whoever asked for
-   * them (the card's button, H or the panel), and closes the card after the last.
+   * them (the card's button, H or the panel), and closes the card after the last
+   * or once the puzzle is solved (a solved store is locked, so that is final).
    * Hint mode only: with the AI the panel is a conversation, not the hints.
    */
   const syncPuzzle = useCallback(
-    (puzzle: Pick<Puzzle, 'hintMessages' | 'hintsLeft'>) => {
+    (puzzle: Pick<Puzzle, 'hintMessages' | 'hintsLeft' | 'status'>) => {
       if (!scripted || cardKey === undefined) return
       const messages = puzzle.hintMessages
       const already = copied.current[cardKey] ?? 0
@@ -179,13 +171,10 @@ export function StepTutorProvider({
         show('happy', 'point')
       }
       copied.current[cardKey] = messages.length
-      if (puzzle.hintsLeft === 0) closeCard(cardKey, cardLabel)
+      if (puzzle.hintsLeft === 0 || puzzle.status === 'correct') closeCard(cardKey, cardLabel)
     },
     [scripted, cardKey, cardLabel, say, show, closeCard],
   )
-  const closeThisCard = useCallback(() => {
-    if (cardKey !== undefined) closeCard(cardKey, cardLabel)
-  }, [cardKey, cardLabel, closeCard])
 
   // Two quick presses of Enter arrive before `pending` has been drawn.
   const busy = useRef(false)
@@ -221,8 +210,8 @@ export function StepTutorProvider({
           show('neutral')
         } else if (answer.ok) {
           const hints = scripted || answer.mode === 'scripted'
-          // The closing line is said once per card, by closeCard.
-          if (!(hints && answer.say === HINTS_END)) say('tutor', [answer.say], cardKey, label)
+          // The closing line is said once per card, by closeCard, in the client's words.
+          if (!(hints && answer.closing)) say('tutor', [answer.say], cardKey, label)
           if (answer.mode === 'scripted') setSwitched(true)
           // Hint mode stays once the page said so, even if the learner has since subscribed.
           if (hints) {
@@ -280,7 +269,6 @@ export function StepTutorProvider({
             setDraft,
             send,
             syncPuzzle,
-            closeCard: closeThisCard,
           },
     [
       pageId,
@@ -302,7 +290,6 @@ export function StepTutorProvider({
       changeOpen,
       send,
       syncPuzzle,
-      closeThisCard,
     ],
   )
   const stage = useMemo(() => ({ node, report, chat }), [node, chat])
@@ -369,9 +356,12 @@ export function StepTutorSlot({ status, puzzle }: { status: StepStatus; puzzle?:
   const syncPuzzle = stage?.chat?.syncPuzzle
   const hintMessages = puzzle?.hintMessages
   const hintsLeft = puzzle?.hintsLeft
+  const puzzleStatus = puzzle?.status
   useEffect(() => {
-    if (syncPuzzle && hintMessages && hintsLeft !== undefined) syncPuzzle({ hintMessages, hintsLeft })
-  }, [syncPuzzle, hintMessages, hintsLeft])
+    if (syncPuzzle && hintMessages && hintsLeft !== undefined && puzzleStatus !== undefined) {
+      syncPuzzle({ hintMessages, hintsLeft, status: puzzleStatus })
+    }
+  }, [syncPuzzle, hintMessages, hintsLeft, puzzleStatus])
 
   if (!stage) return null
   return (

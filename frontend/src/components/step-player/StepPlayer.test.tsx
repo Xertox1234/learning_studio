@@ -326,6 +326,33 @@ describe('StepPlayer', () => {
       expect(String(sent?.body)).toContain('"card_key":"x-1"')
     })
 
+    it('offers the hints of an exercise further down a card that opens with a heading, keyed by the heading', async () => {
+      serverSays({ say: 'Use def', mode: 'scripted', hint: true, hints_left: 0 })
+      mount([
+        { type: 'heading', value: 'Functions', id: 'h-1' },
+        { type: 'text', value: '<p>Read</p>', id: 't-1' },
+        exercise,
+        puzzle,
+      ])
+      fireEvent.click(button('Hints'))
+      expect(screen.getByRole('dialog', { name: 'Hints' }).textContent).not.toContain(NO_HINTS)
+      fireEvent.click(button('Show a hint'))
+      await waitFor(() => expect(screen.getByRole('log').textContent).toContain('Tutor: Use def'))
+      const sent = vi.mocked(apiRequest).mock.calls.at(-1)?.[1] as RequestInit | undefined
+      expect(String(sent?.body)).toContain('"card_key":"h-1"')
+    })
+
+    it('copies a hint once under StrictMode', () => {
+      render(
+        <StrictMode>
+          <StepPlayer cards={lessonCards([puzzle])} renderReading={renderReading} onExit={() => {}} pageId={41} tutorMode="scripted" />
+        </StrictMode>,
+      )
+      fireEvent.click(button('Hints'))
+      fireEvent.click(screen.getByRole('dialog', { name: 'Hints' }).querySelector<HTMLButtonElement>('.sp-chat-hint')!)
+      expect(screen.getByRole('log').querySelectorAll('.sp-chat-tutor')).toHaveLength(1)
+    })
+
     it("walks a puzzle card's own hints, asking the server nothing", () => {
       mount([quiz, puzzle])
       fireEvent.click(screen.getByRole('radio', { name: /def/ }))

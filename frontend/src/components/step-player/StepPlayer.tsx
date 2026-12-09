@@ -267,9 +267,10 @@ export default function StepPlayer({
           mode: tutorMode,
           upgrade: aiUpgrade,
           courseIsFree,
-          // Read from the block the server is asked about, so both agree on what the card has.
+          // Read from the card's blocks as the server reads them: a reading card is keyed by its
+          // first block (often a heading), and its exercise may sit further down.
           // A puzzle card walks its own hints instead (PuzzleStep hands the puzzle to the panel).
-          storedHints: hasStoredHints(cardBlock),
+          storedHints: card?.kind === 'reading' ? card.blocks.some(hasStoredHints) : hasStoredHints(cardBlock),
           // Counted as the header counts, the opening card included.
           cardLabel: cardTitle(card) || `Card ${Math.min(index, total - 1) + 1}`,
         }

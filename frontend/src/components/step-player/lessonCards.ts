@@ -48,15 +48,21 @@ function valueOf(block: LessonBlock): BlockValue {
   return block.value && typeof block.value === 'object' ? (block.value as BlockValue) : {}
 }
 
+/** A hint's words without markup, as the server's `_plain` reads rich text. */
+function plainText(hint: string): string {
+  return hint.replace(/<[^>]*>/g, '').trim()
+}
+
 /**
- * The block carries hints of its own that the server's hint tutor hands out
- * (today only an interactive exercise has a `hints` list). Read from the data,
- * not the block type, so the panel knows before anyone presses.
+ * The block carries hints that the server's hint tutor hands out. Same rule
+ * as `_lesson_hints` in apps/api/services/scripted_tutor.py: only an
+ * interactive exercise, and only hints with words left once the tags are
+ * stripped. Read from the page data, so the panel knows before anyone presses.
  */
 export function hasStoredHints(block: LessonBlock | undefined): boolean {
-  if (!block) return false
+  if (block?.type !== 'interactive_exercise') return false
   const { hints } = valueOf(block)
-  return Array.isArray(hints) && hints.some((hint) => typeof hint === 'string' && hint.trim() !== '')
+  return Array.isArray(hints) && hints.some((hint) => typeof hint === 'string' && plainText(hint) !== '')
 }
 
 /** A card's own title: a puzzle's, or the heading a reading card opens with. '' for none. */

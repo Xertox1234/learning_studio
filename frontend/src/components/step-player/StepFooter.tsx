@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react'
 import { Check } from 'lucide-react'
 import type { Puzzle } from '../puzzle'
 import { StepTutorSlot } from './StepTutor'
+import { useHintsPanelOpen } from './tutorStage'
 
 export type StepStatus = 'answering' | 'correct' | 'incorrect' | 'reading'
 
@@ -116,7 +117,7 @@ export default function StepFooter({
   status,
   explanation,
   primary,
-  message,
+  message: messageProp,
   aside,
   puzzle,
   note,
@@ -129,6 +130,9 @@ export default function StepFooter({
   checking = false,
   reason,
 }: Props) {
+  // A puzzle's hint is shown and spoken by the hints panel while it is open, so it is said once.
+  const hintsPanelOpen = useHintsPanelOpen()
+  const message = puzzle && hintsPanelOpen ? undefined : messageProp
   const nextId = useId()
   const blocked = !primary.enabled && primary.blocked !== undefined
   const primaryRef = useRef(primary)

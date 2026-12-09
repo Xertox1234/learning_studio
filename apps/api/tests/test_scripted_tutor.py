@@ -196,10 +196,46 @@ class ScriptedHintsTests(TestCase):
         self.assertEqual(scripted_hints(page, "p1"), [])
         self.assertEqual(scripted_hints(page, "m1"), [])
         self.assertEqual(scripted_hints(page, "q1"), [])
-        self.assertEqual(scripted_hints(page, "t1"), [])
+        # The text and the exercise after it are one reading card, keyed by the text.
+        self.assertEqual(scripted_hints(page, "t1"), ["One", "Two"])
         self.assertEqual(scripted_hints(page, ""), [])
         with self.assertRaises(UnknownCard):
             scripted_hints(page, "nope")
+
+    def test_reading_card_led_by_a_heading_gives_its_exercise_hints(self) -> None:
+        def exercise(hints: list[str]) -> dict[str, Any]:
+            return {
+                "title": "T",
+                "instructions": "<p>i</p>",
+                "starter_code": "",
+                "solution": "s",
+                "hints": hints,
+            }
+
+        page = self.lesson(
+            [
+                {"type": "heading", "value": "Loops", "id": "h1"},
+                {"type": "text", "value": "<p>Read</p>", "id": "t1"},
+                # An exercise whose hints are all blank is passed over.
+                {"type": "interactive_exercise", "value": exercise(["  "]), "id": "x0"},
+                {"type": "interactive_exercise", "value": exercise(["One", "Two"]), "id": "x1"},
+                {"type": "heading", "value": "Next", "id": "h2"},
+                {"type": "interactive_exercise", "value": exercise(["Other"]), "id": "x2"},
+                {"type": "text", "value": "<p>Alone</p>", "id": "t3"},
+                {
+                    "type": "quiz",
+                    "value": {"question": "Q?", "options": ["a"], "correct_answer": 0},
+                    "id": "q1",
+                },
+                {"type": "interactive_exercise", "value": exercise(["After quiz"]), "id": "x3"},
+            ]
+        )
+        # The card is the run from the heading to the next heading; its key stays the heading's.
+        self.assertEqual(scripted_hints(page, "h1"), ["One", "Two"])
+        self.assertEqual(scripted_hints(page, "h2"), ["Other"])
+        # A quiz ends the run: the exercise after it is a card of its own.
+        self.assertEqual(scripted_hints(page, "t3"), [])
+        self.assertEqual(scripted_hints(page, "x3"), ["After quiz"])
 
     def test_reply_walks_the_hints_then_closes(self) -> None:
         page = self.lesson(

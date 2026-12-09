@@ -45,10 +45,8 @@ export interface TutorChatState {
   setDraft: (draft: string) => void
   /** Ask the server. `local`: the card has a puzzle, whose own hints win if the answer turns to hints. */
   send: (local?: boolean) => void
-  /** Copy the puzzle's hint messages into the log; after the last, close the card. */
-  syncPuzzle: (puzzle: Pick<Puzzle, 'hintMessages' | 'hintsLeft'>) => void
-  /** Say the closing line for this card, once. */
-  closeCard: () => void
+  /** Copy the puzzle's hint messages into the log; after the last, or once solved, close the card. */
+  syncPuzzle: (puzzle: Pick<Puzzle, 'hintMessages' | 'hintsLeft' | 'status'>) => void
 }
 
 /** What the hint button asks the server in hint mode, where the learner types nothing. */
@@ -96,12 +94,13 @@ export default function TutorChat({ chat, puzzle }: { chat: TutorChatState; puzz
     setOpen,
     setDraft,
     send,
-    closeCard,
   } = chat
   const scripted = mode === 'scripted'
   // Where this card's hints come from: its puzzle, the server, or nowhere.
   const source = puzzle ? 'puzzle' : storedHints ? 'stored' : 'none'
-  const showHint = scripted && !closed && (puzzle ? puzzle.hintsLeft > 0 : source === 'stored')
+  // A solved puzzle has nothing left to give: syncPuzzle has closed the card, and the button goes.
+  const showHint =
+    scripted && !closed && (puzzle ? puzzle.hintsLeft > 0 && puzzle.status !== 'correct' : source === 'stored')
   const panelId = useId()
   const inputId = useId()
   const costId = useId()
@@ -182,9 +181,7 @@ export default function TutorChat({ chat, puzzle }: { chat: TutorChatState; puzz
   const onHint = (): void => {
     if (puzzle) {
       // The puzzle's own hint, the very one its card button gives; the log hears of it from the puzzle.
-      // Solved, there is nothing left to give: the panel says so instead.
-      if (puzzle.status === 'correct') closeCard()
-      else puzzle.hint()
+      puzzle.hint()
     } else if (!pending) {
       send(false)
     }
@@ -244,23 +241,31 @@ export default function TutorChat({ chat, puzzle }: { chat: TutorChatState; puzz
               <X aria-hidden />
             </button>
           </header>
-          {/* Scrollable, so it takes keyboard focus. */}
-          <div ref={log} className="sp-chat-log" role="log" aria-live="polite" aria-label="Conversation" tabIndex={0}>
+          {/* Scrollable, so it takes keyboard focus once there is something in it. */}
+          <div
+            ref={log}
+            className="sp-chat-log"
+            role="log"
+            aria-live="polite"
+            aria-label="Conversation"
+            tabIndex={rows.length > 0 || (pending && !scripted) ? 0 : undefined}
+          >
             {rows}
-            {scripted && source === 'none' ? (
-              <p className="sp-chat-empty">{NO_HINTS}</p>
-            ) : (
-              !saidHere && (
-                <p className="sp-chat-empty">
-                  {scripted
-                    ? "Stuck? I'll show you this card's hints, one at a time."
-                    : 'Stuck on this card? Ask me. I give hints, not answers.'}
-                </p>
-              )
-            )}
             {/* A stored hint is read, not thought up: hint mode shows no "Thinking…". */}
             {pending && !scripted && <p className="sp-chat-msg sp-chat-tutor sp-chat-pending">Thinking…</p>}
           </div>
+          {/* Beside the log, not in it: a card change is not a new message to announce. */}
+          {scripted && source === 'none' ? (
+            <p className="sp-chat-empty">{NO_HINTS}</p>
+          ) : (
+            !saidHere && (
+              <p className="sp-chat-empty">
+                {scripted
+                  ? "Stuck? I'll show you this card's hints, one at a time."
+                  : 'Stuck on this card? Ask me. I give hints, not answers.'}
+              </p>
+            )
+          )}
           {error && (
             <p className="sp-chat-error" role="alert">
               {error}
@@ -322,9 +327,10 @@ export default function TutorChat({ chat, puzzle }: { chat: TutorChatState; puzz
               <span>{UPGRADE_NOTE}</span>
             </p>
           )}
-          {/* Mounted with the panel, empty, so the words are read out when they arrive. */}
+          {/* Mounted with the panel, empty, so the words are read out when they arrive.
+              In hint mode only a card whose hints come from the server spends a message. */}
           <p className="sp-chat-note sp-chat-remaining" role="status">
-            {remainingNote(remaining)}
+            {!scripted || source === 'stored' ? remainingNote(remaining) : ''}
           </p>
         </section>
       )}

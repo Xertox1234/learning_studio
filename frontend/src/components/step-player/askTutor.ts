@@ -43,6 +43,8 @@ export type TutorAnswer =
       mode: TutorMode
       /** A scripted reply that ends the card's hints: its last hint, or the closing line itself. */
       last: boolean
+      /** The reply is the closing line itself (`hint: false`), not a hint: the panel says that in its own words. */
+      closing: boolean
     }
   /** `remaining` is set when the failed message still counted toward today's limit. */
   | {
@@ -83,6 +85,7 @@ export async function askTutor(target: TutorTarget, message: string): Promise<Tu
       cardPoints: typeof data.card_points === 'number' ? data.card_points : null,
       mode: data.mode === 'scripted' ? 'scripted' : 'ai',
       last: data.hint === false || data.hints_left === 0,
+      closing: data.hint === false,
     }
   } catch {
     return { ok: false, error: FALLBACK, remaining: null }

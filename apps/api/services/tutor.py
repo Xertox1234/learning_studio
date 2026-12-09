@@ -253,29 +253,33 @@ def card_context(page: TutorPage, card_key: str) -> str:
     return _lesson_context(page, card_key)
 
 
-def _lesson_context(page: LessonPage, card_key: str) -> str:
-    """A lesson card as text.
+def lesson_card_blocks(page: LessonPage, card_key: str) -> list[Any]:
+    """The blocks of the lesson card named by `card_key`. Raises UnknownCard.
 
     A puzzle or quiz is one block. A reading card is a run of blocks, from
     the one named up to the next heading or interactive block, as
     `lessonCards.ts` groups them.
     """
-    parts = [f"Lesson: {page.title}"]
-    if not card_key:
-        parts.append(re.sub(r"\s+", " ", strip_tags(page.intro)).strip())
-        return "\n".join(parts)[:MAX_CONTEXT]
-
     blocks = list(page.content)
     start = next((i for i, block in enumerate(blocks) if block.id == card_key), None)
     if start is None:
         raise UnknownCard(card_key)
-
-    parts.append(_describe(blocks[start]))
+    run = [blocks[start]]
     if blocks[start].block_type not in OWN_CARD:
         for block in blocks[start + 1 :]:
             if block.block_type in OWN_CARD or block.block_type == "heading":
                 break
-            parts.append(_describe(block))
+            run.append(block)
+    return run
+
+
+def _lesson_context(page: LessonPage, card_key: str) -> str:
+    """A lesson card as text: its blocks, as `lesson_card_blocks` finds them."""
+    parts = [f"Lesson: {page.title}"]
+    if not card_key:
+        parts.append(re.sub(r"\s+", " ", strip_tags(page.intro)).strip())
+        return "\n".join(parts)[:MAX_CONTEXT]
+    parts.extend(_describe(block) for block in lesson_card_blocks(page, card_key))
     return "\n\n".join(part for part in parts if part)[:MAX_CONTEXT]
 
 

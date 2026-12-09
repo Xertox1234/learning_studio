@@ -6,6 +6,10 @@ can treat both tutors alike.
 Puzzle cards (fill in, tap to build, multiple choice) have no stored hints
 here: the browser walks the puzzle's own generated hints, so the panel and the
 card's Hint button give one sequence.
+
+An exercise page's and a step's stored hints are served only when such a page
+gets a tutor without a puzzle; today the tutor appears only beside a puzzle
+there, so those paths answer just a question asked when the trial ends mid-visit.
 """
 
 from __future__ import annotations
@@ -13,7 +17,14 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from apps.api.services.tutor import STEP_KEY, TutorPage, UnknownCard, _plain, _sorted_steps
+from apps.api.services.tutor import (
+    STEP_KEY,
+    TutorPage,
+    UnknownCard,
+    _plain,
+    _sorted_steps,
+    lesson_card_blocks,
+)
 from apps.blog.models import ExercisePage, LessonPage, StepBasedExercisePage
 
 # One closing line for free and lapsed learners alike: for a lapsed learner the
@@ -67,18 +78,22 @@ def _step_hints(page: StepBasedExercisePage, card_key: str) -> list[str]:
 
 
 def _lesson_hints(page: LessonPage, card_key: str) -> list[str]:
-    """Only a lesson's `interactive_exercise` has stored hints.
+    """The hints of the first `interactive_exercise` in the card that has any.
 
-    Puzzle blocks have none here (their hints are generated in the browser),
-    and nor have reading, quiz or code-example blocks.
+    A reading card is keyed by its first block, often a heading, so the
+    exercise can sit further down the card. Only an interactive exercise has
+    stored hints: puzzle blocks have none here (their hints are generated in
+    the browser), and nor have reading, quiz or code-example blocks.
+    frontend/src/components/step-player/lessonCards.ts `hasStoredHints` keeps
+    the same rule, so the panel knows before anyone presses.
     """
     if not card_key:
         return []
-    block = next((b for b in page.content if b.id == card_key), None)
-    if block is None:
-        raise UnknownCard(card_key)
-    if block.block_type == "interactive_exercise":
-        return [text for text in (_plain(h) for h in block.value.get("hints") or []) if text]
+    for block in lesson_card_blocks(page, card_key):
+        if block.block_type == "interactive_exercise":
+            hints = [text for text in (_plain(h) for h in block.value.get("hints") or []) if text]
+            if hints:
+                return hints
     return []
 
 

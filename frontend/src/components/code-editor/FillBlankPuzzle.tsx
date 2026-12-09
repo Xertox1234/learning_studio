@@ -12,6 +12,7 @@ import {
 import type { PuzzleState } from '../puzzle/puzzleStore'
 import ExerciseTimerJs from './ExerciseTimer'
 import { StepTutorProvider, StepTutorSlot } from '../step-player/StepTutor'
+import { useHintsPanelOpen } from '../step-player/tutorStage'
 import type { TutorTarget } from '../step-player/askTutor'
 import '../step-player/step-player.css'
 import { executeCode } from '../../utils/api'
@@ -210,8 +211,11 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
   const canCheck = complete && status === 'answering'
   const solved = status === 'correct'
   const hintIsNewer = hintsAtCheck === null || hintsLeft < hintsAtCheck
+  // The hints panel shows and speaks the hint while it is open, so it is said once.
+  const hintsPanelOpen = useHintsPanelOpen()
   const showHint =
     !justStartedOver &&
+    !hintsPanelOpen &&
     Boolean(hintMessage) &&
     (status === 'answering' || (status === 'incorrect' && hintIsNewer))
   const showNote = !solved && (hintsLeft < 3 || wrongOnce)

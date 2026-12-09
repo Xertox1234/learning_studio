@@ -14,6 +14,17 @@ describe('hasStoredHints', () => {
     expect(hasStoredHints({ type: 'code_example', value: { code: 'print(1)' } })).toBe(false)
     expect(hasStoredHints(undefined)).toBe(false)
   })
+
+  it('follows the server: only an interactive exercise, and hints that are empty once tags are stripped', () => {
+    expect(hasStoredHints({ type: 'interactive_exercise', value: { title: 'T', hints: ['<p></p>', '<p> </p>'] } })).toBe(
+      false,
+    )
+    expect(hasStoredHints({ type: 'interactive_exercise', value: { title: 'T', hints: ['<p></p>', '<b>Two</b>'] } })).toBe(
+      true,
+    )
+    // A block type the server reads no hints from.
+    expect(hasStoredHints({ type: 'code_example', value: { code: 'x', hints: ['One'] } })).toBe(false)
+  })
 })
 
 describe('cardTitle', () => {

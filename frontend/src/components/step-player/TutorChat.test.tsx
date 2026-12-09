@@ -1,7 +1,9 @@
+import { StrictMode } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fromFillBlankBlock, HintButton, PuzzleCard, usePuzzle, type PuzzleSpec } from '../puzzle'
+import { recordHint } from '../puzzle/recordHint'
 import { askTutor, type TutorAnswer, type TutorTarget } from './askTutor'
 import StepFooter from './StepFooter'
 import { StepTutorProvider } from './StepTutor'
@@ -11,6 +13,8 @@ vi.mock('../../utils/api', async (original) => ({
   ...(await original<typeof import('../../utils/api')>()),
   api: { post: vi.fn(() => Promise.resolve()) },
 }))
+// Counted, so a panel hint is seen to be recorded once.
+vi.mock('../puzzle/recordHint', () => ({ recordHint: vi.fn() }))
 
 // CodeMirror measures text; jsdom has no layout.
 beforeAll(() => {
@@ -44,6 +48,7 @@ const reply = (fields: Partial<Extract<TutorAnswer, { ok: true }>> = {}): TutorA
   cardPoints: null,
   mode: 'ai',
   last: false,
+  closing: false,
   ...fields,
 })
 const shown = () => avatarProps.mock.calls.at(-1)?.[0]
@@ -73,9 +78,9 @@ const greet = ((): PuzzleSpec => {
   return parsed.spec
 })()
 
-/** A puzzle card as PuzzleStep draws it: the card, and a footer with its Hint button and the robot. */
+/** A puzzle card as PuzzleStep draws it: the card, and a footer with its Hint button, the robot and the hint's words. */
 function PuzzleCardWithFooter({ spec = greet }: { spec?: PuzzleSpec }) {
-  const puzzle = usePuzzle(spec)
+  const puzzle = usePuzzle(spec, { pageId: 7, puzzleKey: 'p1' })
   return (
     <>
       <PuzzleCard puzzle={puzzle} spec={spec} isDark={false} onEnter={() => {}} />
@@ -83,6 +88,7 @@ function PuzzleCardWithFooter({ spec = greet }: { spec?: PuzzleSpec }) {
         status={puzzle.status === 'correct' ? 'correct' : 'answering'}
         explanation={null}
         primary={{ label: 'Check', enabled: puzzle.complete, run: () => puzzle.check() }}
+        message={puzzle.hintMessage || undefined}
         aside={<HintButton puzzle={puzzle} />}
         puzzle={puzzle}
       />
@@ -365,15 +371,38 @@ describe('the tutor chat above the robot', () => {
       expect(ask).toHaveBeenCalledTimes(1)
     })
 
-    it('shows the closing line once when the server answers with it', async () => {
-      ask.mockResolvedValue(reply({ say: HINTS_END, mode: 'scripted', last: true }))
+    it('shows the closing line once when the server answers with it, known by the reply, not its words', async () => {
+      // The server's copy of the line, worded differently: still said once, in the client's words.
+      ask.mockResolvedValue(reply({ say: 'No more hints here.', mode: 'scripted', last: true, closing: true }))
       render(hints())
       const user = await openChat()
       await user.click(screen.getByRole('button', { name: 'Show a hint' }))
       const log = screen.getByRole('log')
       await waitFor(() => expect(log.textContent).toContain(HINTS_END))
       expect(log.textContent?.split(HINTS_END)).toHaveLength(2)
+      expect(log.textContent).not.toContain('No more hints here.')
       expect(screen.queryByRole('button', { name: HINT_BUTTON })).toBeNull()
+    })
+
+    it('keeps the empty state and the no-hints line out of the live log', async () => {
+      const { rerender } = render(hints())
+      await openChat()
+      const panel = screen.getByRole('dialog', { name: 'Hints' })
+      expect(panel.textContent).toContain('Stuck?')
+      expect(screen.getByRole('log').textContent).not.toContain('Stuck?')
+      rerender(hints({ cardKey: 'card-2', storedHints: false }))
+      expect(panel.textContent).toContain(NO_HINTS)
+      expect(screen.getByRole('log').textContent).not.toContain(NO_HINTS)
+    })
+
+    it('says how few messages are left only on a card whose hints cost one', async () => {
+      ask.mockResolvedValue(reply({ say: 'Look at the loop.', mode: 'scripted', remaining: 2 }))
+      const { rerender } = render(hints())
+      const user = await openChat()
+      await user.click(screen.getByRole('button', { name: 'Show a hint' }))
+      expect(await screen.findByText('2 tutor messages left today')).toBeTruthy()
+      rerender(hints({ cardKey: 'card-2', storedHints: false }))
+      expect(screen.queryByText(/messages? left today/)).toBeNull()
     })
 
     it('says a card has no hints, offers no button, and keeps the upgrade note', async () => {
@@ -569,20 +598,77 @@ describe('the tutor chat above the robot', () => {
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close hints' }))
     })
 
-    it('closes the card once when pressed after the puzzle is solved', async () => {
+    it('closes the card once as soon as the puzzle is solved, with no press', async () => {
       render(card())
       const user = await openChat()
       await user.type(screen.getByRole('textbox', { name: 'Blank 1 of 1' }), 'name')
-      await user.click(screen.getByRole('button', { name: /^Check/ }))
-      // Solved: the card's own button is gone, the panel's stays until it has said so.
+      const checkButton = screen.getByRole('button', { name: /^Check/ })
+      await user.click(checkButton)
+      // Solved: neither hint button is left, and the panel has said so once.
       expect(cardButton()).toBeNull()
-      expect(panelButton()?.textContent).toBe('Hint · 3 left')
-      await user.click(panelButton()!)
+      expect(panelButton()).toBeNull()
       const log = screen.getByRole('log')
       expect(log.textContent?.split(HINTS_END)).toHaveLength(2)
       expect(log.textContent).not.toContain('Line 1')
-      expect(panelButton()).toBeNull()
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close hints' }))
+      // The learner's own place is kept: focus stays on the button they pressed, never on <body>.
+      expect(document.activeElement).toBe(checkButton)
+    })
+
+    it('records each hint given from the panel once', async () => {
+      vi.mocked(recordHint).mockClear()
+      render(card())
+      const user = await openChat()
+      await user.click(panelButton()!)
+      await user.click(panelButton()!)
+      expect(vi.mocked(recordHint).mock.calls).toEqual([
+        [{ pageId: 7, puzzleKey: 'p1' }, 1],
+        [{ pageId: 7, puzzleKey: 'p1' }, 2],
+      ])
+    })
+
+    it('copies each hint once under StrictMode', async () => {
+      render(<StrictMode>{card()}</StrictMode>)
+      const user = await openChat()
+      await user.click(panelButton()!)
+      await user.click(cardButton()!)
+      const rows = screen.getByRole('log').querySelectorAll('.sp-chat-tutor')
+      expect(rows).toHaveLength(2)
+      await user.click(panelButton()!)
+      expect(screen.getByRole('log').querySelectorAll('.sp-chat-tutor')).toHaveLength(4)
+      expect(screen.getByRole('log').textContent?.split(HINTS_END)).toHaveLength(2)
+    })
+
+    it('still gives a local hint while the daily limit is used up and its error shows', async () => {
+      ask.mockResolvedValue({ ok: false, error: "You have used all of today's tutor messages.", remaining: 0 })
+      const { rerender } = render(card({ mode: 'ai' }))
+      const user = await openChat()
+      await user.type(screen.getByRole('textbox', { name: 'Your question' }), 'Help{Enter}')
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      // The page now says hints (a later render after the trial ended).
+      rerender(card())
+      expect(screen.getByRole('alert')).toBeTruthy()
+      await user.click(panelButton()!)
+      expect(screen.getByRole('log').textContent).toContain('Line 1: a 4-character answer.')
+      expect(ask).toHaveBeenCalledTimes(1)
+      // Nothing here spends a message, so the count is not shown (M6).
+      expect(screen.queryByText(/messages? left today/)).toBeNull()
+    })
+
+    it('speaks each hint once: the footer stays quiet while the hints panel is open', async () => {
+      render(card())
+      const verdict = () => document.querySelector('.sp-verdict')?.textContent ?? ''
+      const user = userEvent.setup()
+      // Closed panel: the footer says the hint, as before.
+      await user.click(cardButton()!)
+      expect(verdict()).toContain('Line 1: a 4-character answer.')
+      await openChat()
+      expect(verdict()).not.toContain('Line 1')
+      await user.click(panelButton()!)
+      const bubbles = screen.getByRole('log').querySelectorAll('.sp-chat-tutor')
+      expect(bubbles).toHaveLength(2)
+      const second = (bubbles[1]?.textContent ?? '').replace('Tutor: ', '')
+      expect(second).not.toBe('')
+      expect(verdict()).not.toContain(second)
     })
 
     it('turns to hints when the trial ends mid-session, without the server reply', async () => {

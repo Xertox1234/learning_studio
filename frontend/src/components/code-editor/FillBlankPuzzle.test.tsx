@@ -306,6 +306,24 @@ describe('FillBlankPuzzle shortcuts', () => {
     expect(hint.textContent).toBe('Hint · 2 left')
   })
 
+  it('speaks a hint once: its own live region stays quiet while the hints panel is open', () => {
+    render(
+      <FillBlankPuzzle
+        exerciseData={exercise()}
+        tutor={{ pageId: 5, cardKey: '', costsPoints: false, mode: 'scripted' }}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Hints' }))
+    fireEvent.click(screen.getByRole('dialog', { name: 'Hints' }).querySelector<HTMLButtonElement>('.sp-chat-hint')!)
+    const said = screen.getByRole('log').querySelector('.sp-chat-tutor')?.textContent?.replace('Tutor: ', '') ?? ''
+    expect(said).not.toBe('')
+    const region = document.querySelector('.p-4 + [role="status"]')
+    expect(region?.textContent).not.toContain(said)
+    // Closed, the row's region says it again for the next hint.
+    fireEvent.click(screen.getByRole('button', { name: 'Close hints' }))
+    expect(region?.textContent).toContain(said)
+  })
+
   it('has no unnamed button (the old floating assistant is gone)', () => {
     render(<FillBlankPuzzle exerciseData={exercise()} tutor={{ pageId: 5, cardKey: '', costsPoints: false }} />)
     for (const each of screen.getAllByRole('button')) {
