@@ -747,7 +747,10 @@ class CoursePage(Page):
         blank=True,
         help_text="Course price (leave blank for free)",
     )
-    is_free = models.BooleanField(default=True, help_text="Is this course free?")
+    is_free = models.BooleanField(
+        default=False,
+        help_text="Free courses are open to everyone; their tutor answers from hints, never AI.",
+    )
     enrollment_limit = models.PositiveIntegerField(
         null=True, blank=True, help_text="Maximum number of students (leave blank for unlimited)"
     )
