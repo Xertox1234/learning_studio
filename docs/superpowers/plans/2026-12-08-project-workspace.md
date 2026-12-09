@@ -125,7 +125,7 @@
   - no `index.html` → `{ missing: 'index.html' }`; `entry: 'about.html'` builds that file.
   - an empty entry file still builds.
 - [ ] **Step 2: Run** `cd frontend && npx vitest run src/projects/buildPreview.test.ts` — expected: FAIL.
-- [ ] **Step 3: Implement.** Parse with `DOMParser`, serialise with `'<!doctype html>' + documentElement.outerHTML`. Escape `</script` as `<\/script` in inlined JS, `</style` as `<\/style` in inlined CSS, and `<` as `<` in the JSON block. The runtime caps a console text at 2,000 characters and posts to `window.parent` with target `"*"`.
+- [ ] **Step 3: Implement.** Parse with `DOMParser`, serialise with `'<!doctype html>' + documentElement.outerHTML`. Escape `</script` as `<\/script` in inlined JS, `</style` as `<\/style` in inlined CSS, and `<` as `\u003c` in the JSON block. The runtime caps a console text at 2,000 characters and posts to `window.parent` with target `"*"`.
 - [ ] **Step 4: Run** the test file and `npm run type-check` — expected: PASS.
 - [ ] **Step 5: Commit** `feat(projects): build the preview page from a project's files`.
 
@@ -179,7 +179,7 @@
 
 **Interfaces:**
 - Consumes: `useProject` (Task 5). `tokenEditorTheme` and `useTheme` (`isDark = theme !== 'frost'`, as `EditableCodePlayground.jsx:33` does).
-- Produces: `WorkspacePage` renders a slot `<PreviewPane files entry onNavigate beforeRefresh />` (Task 8); until Task 8 lands, render a placeholder element with `data-testid="preview-slot"`.
+- Produces: `WorkspacePage` leaves a slot for the preview pane, which Task 8 builds (its props are defined there); in this task render only a placeholder element with `data-testid="preview-slot"`.
 - Fixed copy: save states "Saving…", "Saved", "Not saved"; button "Try again"; back link "My projects"; missing project "This project does not exist." with a link to `/projects`.
 
 - [ ] **Step 1: Write failing tests:**
