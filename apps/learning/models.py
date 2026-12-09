@@ -785,6 +785,8 @@ class TutorExchange(models.Model):
     cost_usd = models.DecimalField(max_digits=10, decimal_places=6, default=0)
     # The reply held more code than a hint should; kept for review.
     flagged = models.BooleanField(default=False)
+    # Answered from the card's hints, not the model: free and never shown to it.
+    scripted = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

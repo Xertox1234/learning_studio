@@ -17,10 +17,10 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from wagtail.models import Page
 
-from apps.api.services import lesson_points, tutor
+from apps.api.services import lesson_points, scripted_tutor, tutor
 from apps.blog.models import ExercisePage, LessonPage, StepBasedExercisePage
 from apps.learning.models import TutorExchange
-from apps.users.access import AI_LOCKED_MESSAGE, can_use_ai
+from apps.users.access import course_of, tutor_mode
 from apps.users.models import User
 
 # Earlier questions on the same card are shown to the model for this long.
@@ -51,6 +51,16 @@ def _card_points(user: User, page: Page, card_key: str) -> int | None:
     return lesson_points.card_points(lesson_points.questions_by_card(user, page).get(card_key, 0))
 
 
+def _limit_reply() -> Response:
+    return Response(
+        {
+            "error": "You have used all of today's tutor messages. They come back tomorrow.",
+            "remaining": 0,
+        },
+        status=status.HTTP_429_TOO_MANY_REQUESTS,
+    )
+
+
 def _reserve(
     user: User, page: Page, card_key: str, message: str
 ) -> tuple[TutorExchange, int] | None:
@@ -76,6 +86,55 @@ def _reserve(
     return exchange, limit - sent - 1
 
 
+def _answer_scripted(user: User, page: Page, card_key: str, message: str) -> Response:
+    """Reply from the card's own hints: no model, no cost, no points.
+
+    Locks the learner's row as `_reserve` does, so two requests at once can
+    neither take the last message nor be given the same hint twice.
+    """
+    limit = settings.TUTOR_DAILY_LIMIT
+    with transaction.atomic():
+        User.objects.select_for_update().filter(pk=user.pk).first()
+        sent = _sent_today(user)
+        if sent >= limit:
+            return _limit_reply()
+        already = TutorExchange.objects.filter(
+            user=user,
+            page=page,
+            card_key=card_key,
+            scripted=True,
+            created_at__gte=timezone.now() - HISTORY_WINDOW,
+        ).count()
+        hints = scripted_tutor.scripted_hints(cast(tutor.TutorPage, page), card_key)
+        course = course_of(page)
+        say = scripted_tutor.scripted_reply(
+            cast(tutor.TutorPage, page), card_key, already, course is not None and course.is_free
+        )
+        is_hint = already < len(hints)
+        emotion, gesture = ("happy", "point") if is_hint else ("neutral", "none")
+        TutorExchange.objects.create(
+            user=user,
+            page=page,
+            card_key=card_key,
+            question=message,
+            reply=say,
+            emotion=emotion,
+            gesture=gesture,
+            status=TutorExchange.Status.ANSWERED,
+            scripted=True,
+        )
+    return Response(
+        {
+            "say": say,
+            "emotion": emotion,
+            "gesture": gesture,
+            "remaining": limit - sent - 1,
+            "card_points": None,
+            "mode": "scripted",
+        }
+    )
+
+
 def _history(user: User, page: Page, card_key: str) -> list[TutorExchange]:
     """The learner's last answered turns on this card, oldest first.
 
@@ -87,6 +146,7 @@ def _history(user: User, page: Page, card_key: str) -> list[TutorExchange]:
         page=page,
         card_key=card_key,
         status=TutorExchange.Status.ANSWERED,
+        scripted=False,
         flagged=False,
         created_at__gte=timezone.now() - HISTORY_WINDOW,
     ).exclude(question="")[: tutor.HISTORY_TURNS]
@@ -107,10 +167,15 @@ def ask_tutor(request: Request) -> Response:
     if not isinstance(page, TUTOR_PAGES):
         raise Http404
 
-    # Owner rule: AI is for the free trial and for subscribers. Checked before
-    # the daily limit, so a refused learner leaves no row behind.
-    if not can_use_ai(user):
-        return Response({"error": AI_LOCKED_MESSAGE}, status=status.HTTP_403_FORBIDDEN)
+    try:
+        context = tutor.card_context(page, card_key)
+    except tutor.UnknownCard:
+        raise serializers.ValidationError({"card_key": "This is not a card of the page."}) from None
+
+    # Free courses, and learners past the trial without a subscription, get the
+    # card's own hints instead of the model. The server decides, not the page.
+    if tutor_mode(user, page) == "scripted":
+        return _answer_scripted(user, page, card_key, data["message"])
 
     if not tutor.is_set_up():
         return Response(
@@ -118,21 +183,10 @@ def ask_tutor(request: Request) -> Response:
             status=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
 
-    try:
-        context = tutor.card_context(page, card_key)
-    except tutor.UnknownCard:
-        raise serializers.ValidationError({"card_key": "This is not a card of the page."}) from None
-
     history = _history(user, page, card_key)
     reserved = _reserve(user, page, card_key, data["message"])
     if reserved is None:
-        return Response(
-            {
-                "error": "You have used all of today's tutor messages. They come back tomorrow.",
-                "remaining": 0,
-            },
-            status=status.HTTP_429_TOO_MANY_REQUESTS,
-        )
+        return _limit_reply()
     exchange, remaining = reserved
 
     try:
@@ -173,5 +227,6 @@ def ask_tutor(request: Request) -> Response:
             "gesture": reply.gesture,
             "remaining": remaining,
             "card_points": _card_points(user, page, card_key),
+            "mode": "ai",
         }
     )

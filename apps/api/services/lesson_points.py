@@ -50,7 +50,9 @@ def card_points(questions: int) -> int:
 
 
 def questions_by_card(user: User, page: LessonPage) -> dict[str, int]:
-    """How many tutor questions the learner asked on each card, failed ones left out.
+    """How many tutor questions the learner asked on each card.
+
+    Failed ones and scripted hints (no model, no cost) are left out.
 
     A question still waiting for its reply counts: a learner who asks and
     then finishes the lesson before the answer arrives still gets the help.
@@ -58,6 +60,7 @@ def questions_by_card(user: User, page: LessonPage) -> dict[str, int]:
     asked = TutorExchange.objects.filter(
         user=user,
         page=page,
+        scripted=False,
         status__in=[TutorExchange.Status.ANSWERED, TutorExchange.Status.PENDING],
     )
     rows = asked.values("card_key").annotate(asked=Count("id"))

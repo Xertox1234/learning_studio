@@ -21,7 +21,8 @@ from rest_framework import status
 from rest_framework.test import APIClient
 from wagtail.models import Page, PageViewRestriction
 
-from apps.api.services import tutor
+from apps.api.services import lesson_points, tutor
+from apps.api.services.scripted_tutor import SCRIPTED_FREE_END, SCRIPTED_PAID_END
 from apps.blog.models import (
     CoursePage,
     ExercisePage,
@@ -31,7 +32,6 @@ from apps.blog.models import (
     WagtailLessonProgress,
 )
 from apps.learning.models import TutorExchange
-from apps.users.access import AI_LOCKED_MESSAGE
 
 User = get_user_model()
 
@@ -69,7 +69,7 @@ class TutorTests(TestCase):
                 detailed_description="d",
                 difficulty_level="beginner",
                 estimated_duration=1,
-                is_free=True,
+                is_free=False,
                 instructor=owner,
                 skill_level=skill,
                 live=True,
@@ -149,6 +149,7 @@ class TutorTests(TestCase):
                 "gesture": "point",
                 "remaining": 2,
                 "card_points": 8,
+                "mode": "ai",
             },
         )
         row = TutorExchange.objects.get()
@@ -506,16 +507,115 @@ class TutorTests(TestCase):
         self.complete.assert_not_called()
         self.assertFalse(TutorExchange.objects.exists())
 
-    def test_locked_user_gets_403_and_no_row(self) -> None:
+    # Scripted mode: free courses, and learners past the trial without a subscription.
+
+    def lapse(self) -> None:
         self.learner.date_joined = timezone.now() - timedelta(days=10)
         self.learner.save(update_fields=["date_joined"])
-        for page_id, key in ((self.lesson.pk, "q1"), (self.exercise().pk, "")):
-            with self.subTest(page_id=page_id):
-                response = self.ask(page_id=page_id, card_key=key)
-                self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-                self.assertEqual(response.json()["error"], AI_LOCKED_MESSAGE)
-        self.assertEqual(TutorExchange.objects.count(), 0)
+
+    def hinted_lesson(self) -> LessonPage:
+        page: LessonPage = self.course.add_child(
+            instance=LessonPage(
+                title="Hinted",
+                slug="hinted",
+                lesson_number=2,
+                estimated_duration="5 minutes",
+                intro="<p>i</p>",
+                live=True,
+                content=[
+                    {
+                        "type": "interactive_exercise",
+                        "value": {
+                            "title": "T",
+                            "instructions": "<p>i</p>",
+                            "starter_code": "",
+                            "solution": "s",
+                            "hints": ["One", "Two"],
+                        },
+                        "id": "x1",
+                    }
+                ],
+            )
+        )
+        return page
+
+    def test_lapsed_user_gets_scripted_hint(self) -> None:
+        self.lapse()
+        page = self.hinted_lesson()
+        with patch.object(tutor, "answer") as answer:
+            first = self.ask(page_id=page.pk, card_key="x1")
+            second = self.ask(page_id=page.pk, card_key="x1")
+        answer.assert_not_called()
         self.complete.assert_not_called()
+        self.assertEqual(first.status_code, status.HTTP_200_OK)
+        self.assertEqual(first.json()["say"], "One")
+        self.assertEqual(first.json()["mode"], "scripted")
+        self.assertEqual(first.json()["emotion"], "happy")
+        self.assertEqual(first.json()["gesture"], "point")
+        self.assertEqual(first.json()["remaining"], 2)
+        self.assertEqual(second.json()["say"], "Two")
+        rows = TutorExchange.objects.all()
+        self.assertEqual(rows.count(), 2)
+        for row in rows:
+            self.assertTrue(row.scripted)
+            self.assertEqual(row.status, TutorExchange.Status.ANSWERED)
+            self.assertEqual(row.cost_usd, Decimal(0))
+
+    def test_scripted_closing_line_is_neutral(self) -> None:
+        self.lapse()
+        response = self.ask()
+        self.assertEqual(response.json()["say"], SCRIPTED_PAID_END)
+        self.assertEqual(response.json()["emotion"], "neutral")
+        self.assertEqual(response.json()["gesture"], "none")
+
+    def test_scripted_costs_no_points(self) -> None:
+        self.lapse()
+        response = self.ask()
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIsNone(response.json()["card_points"])
+        self.assertEqual(lesson_points.questions_by_card(self.learner, self.lesson), {})
+
+    def test_free_course_scripted_without_openrouter(self) -> None:
+        self.course.is_free = True
+        self.course.save()
+        page = self.hinted_lesson()
+        with override_settings(TUTOR_DAILY_LIMIT=5), patch.object(
+            tutor, "is_set_up", return_value=False
+        ):
+            replies = [self.ask(page_id=page.pk, card_key="x1") for _ in range(3)]
+        self.assertEqual([r.status_code for r in replies], [200, 200, 200])
+        self.assertEqual({r.json()["mode"] for r in replies}, {"scripted"})
+        self.assertEqual(replies[2].json()["say"], SCRIPTED_FREE_END)
+
+    def test_scripted_counts_toward_daily_limit(self) -> None:
+        self.lapse()
+        with override_settings(TUTOR_DAILY_LIMIT=1):
+            self.assertEqual(self.ask().status_code, status.HTTP_200_OK)
+            response = self.ask()
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+    def test_unknown_card_is_400_when_scripted(self) -> None:
+        self.lapse()
+        self.assertEqual(self.ask(card_key="nope").status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(TutorExchange.objects.exists())
+
+    def test_hint_position_restarts_after_12_hours(self) -> None:
+        self.lapse()
+        page = self.hinted_lesson()
+        self.assertEqual(self.ask(page_id=page.pk, card_key="x1").json()["say"], "One")
+        TutorExchange.objects.update(created_at=timezone.now() - timedelta(hours=13))
+        self.assertEqual(self.ask(page_id=page.pk, card_key="x1").json()["say"], "One")
+
+    def test_ai_history_skips_scripted_rows(self) -> None:
+        self.lapse()
+        self.ask()
+        self.assertEqual(TutorExchange.objects.filter(scripted=True).count(), 1)
+        self.learner.subscribed_until = timezone.now() + timedelta(days=30)
+        self.learner.save(update_fields=["subscribed_until"])
+        with patch.object(tutor, "answer", wraps=tutor.answer) as answer:
+            response = self.ask()
+        self.assertEqual(response.json()["mode"], "ai")
+        self.assertEqual(answer.call_args.args[2], [])
 
     def test_subscribed_user_past_the_trial_is_answered(self) -> None:
         self.learner.date_joined = timezone.now() - timedelta(days=10)

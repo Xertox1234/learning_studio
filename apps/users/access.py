@@ -17,7 +17,6 @@ from apps.users.models import User
 
 TRIAL_DAYS = 3
 TutorMode = Literal["ai", "scripted"]
-AI_LOCKED_MESSAGE = "AI help comes with a subscription."
 
 
 def can_use_ai(user: User, now: datetime | None = None) -> bool:
