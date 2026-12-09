@@ -39,10 +39,7 @@ The owner chose option 1: "Remove dead parts one by one."
 - `HomePage.features_title` defaults to "Every lesson works the same way." (migration `0021`).
 - Test: `test_the_old_page_offers_nothing_that_does_not_exist` in `apps/blog/test_seed_site.py`.
 
-## Still open
-
-- The sample courses, lessons and posts of `create_sample_wagtail_content.py`, `create_structured_content_examples.py` and `create_interactive_python_course.py` have not been read for claims. They write only into a database a developer seeds by hand.
-- Retiring the old templates altogether (option 2) was not chosen.
+The seed commands' sample text is todo 039. Retiring the old templates altogether (option 2) was not chosen.
 
 ## Proposed Solution
 
