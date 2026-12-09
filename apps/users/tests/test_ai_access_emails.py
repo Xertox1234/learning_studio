@@ -28,7 +28,7 @@ class SendAIAccessEmailsTests(TestCase):
             "password": "x",
         }
         fields.update(extra)
-        user = User.objects.create_user(**fields)
+        user: User = User.objects.create_user(**fields)
         user.date_joined = timezone.now() - timedelta(days=joined_days_ago)
         user.save(update_fields=["date_joined"])
         return user
@@ -124,7 +124,7 @@ class SendAIAccessEmailsTests(TestCase):
         self._user(10)
         self._run()
         for message in mail.outbox:
-            lowered = (message.subject + message.body).lower()
+            lowered = f"{message.subject} {message.body}".lower()
             self.assertNotIn("$", lowered)
             self.assertNotIn("price", lowered)
             self.assertNotIn("no card", lowered)
