@@ -1,10 +1,15 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render as rtlRender, screen, waitFor, type RenderOptions } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { askTutor, type TutorTarget } from './askTutor'
 import StepFooter, { type StepStatus } from './StepFooter'
 import { MOVE_SECONDS, StepTutorProvider } from './StepTutor'
 import { UPGRADE_NOTE } from './tutorMode'
+
+// The upgrade note holds a router Link, so every render sits in a router.
+const render = (ui: React.ReactElement, options?: RenderOptions) =>
+  rtlRender(ui, { wrapper: MemoryRouter, ...options })
 
 // The real robot needs WebGL; this stand-in records what it was told to show.
 const avatarProps = vi.fn()

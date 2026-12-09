@@ -71,6 +71,8 @@ const privacy: LegalDocument = {
           'Fonts: pages load their typefaces from Google Fonts, which receives your IP address when it serves them.',
         ],
         'Some of these companies are outside the country you live in. We may also disclose information when the law requires it.',
+        'Stripe, our payment processor, receives your email address and your payment details when you subscribe. We never see or store your card number.',
+        'If you delete your account, Stripe keeps its record of your past payments and invoices, as tax law requires.',
       ],
     },
     {
@@ -130,6 +132,7 @@ const terms: LegalDocument = {
       heading: 'Free trial and paid access',
       body: [
         'A new account starts with a three-day free trial. After the trial, course work needs a paid subscription. The price, what it covers and how to cancel are shown to you before you pay, and those details form part of these terms.',
+        'Payments are processed by Stripe.',
       ],
     },
     {

@@ -33,6 +33,15 @@ describe('UpgradeBanner', () => {
     expect(screen.getByRole('status').firstElementChild?.classList.contains('container-custom')).toBe(true)
   })
 
+  it('banner links to /subscribe, before Dismiss', () => {
+    mount()
+    const link = screen.getByRole('link', { name: 'Subscribe' })
+    expect(link.getAttribute('href')).toBe('/subscribe')
+    expect(link.className).toContain('min-h-11')
+    const dismiss = screen.getByRole('button', { name: 'Dismiss' })
+    expect(link.compareDocumentPosition(dismiss) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('has a 44px Dismiss target', () => {
     mount()
     expect(screen.getByRole('button', { name: 'Dismiss' }).className).toContain('min-h-11')

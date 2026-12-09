@@ -547,6 +547,12 @@
   font-size: 0.8rem;
   line-height: 1.4;
 }
+.sp-chat-upgrade-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .sp-chat-upgrade-icon {
   flex: none;
   width: 16px;

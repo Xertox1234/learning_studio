@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { Info, MessageCircle, Send, X } from 'lucide-react'
 import { hintLabel, type Puzzle } from '../puzzle'
 import { CARD_FLOOR, CARD_POINTS, TUTOR_COST } from './askTutor'
@@ -325,7 +326,12 @@ export default function TutorChat({ chat, puzzle }: { chat: TutorChatState; puzz
           {upgrade && (
             <p id={upgradeId} className="sp-chat-upgrade">
               <Info aria-hidden className="sp-chat-upgrade-icon" />
-              <span>{UPGRADE_NOTE}</span>
+              <span>
+                {UPGRADE_NOTE}{' '}
+                <Link to="/subscribe" className="sp-chat-upgrade-link">
+                  Subscribe
+                </Link>
+              </span>
             </p>
           )}
           {/* Mounted with the panel, empty, so the words are read out when they arrive.
