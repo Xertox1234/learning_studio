@@ -45,8 +45,8 @@ export interface TutorChatState {
   setDraft: (draft: string) => void
   /** Ask the server. `local`: the card has a puzzle, whose own hints win if the answer turns to hints. */
   send: (local?: boolean) => void
-  /** Copy the puzzle's hint messages into the log; after the last, or once solved, close the card. */
-  syncPuzzle: (puzzle: Pick<Puzzle, 'hintMessages' | 'hintsLeft' | 'status'>) => void
+  /** Copy the puzzle's hint messages into the log; after the last, close the card. */
+  syncPuzzle: (puzzle: Pick<Puzzle, 'hintMessages' | 'hintsLeft'>) => void
 }
 
 /** What the hint button asks the server in hint mode, where the learner types nothing. */
@@ -98,7 +98,7 @@ export default function TutorChat({ chat, puzzle }: { chat: TutorChatState; puzz
   const scripted = mode === 'scripted'
   // Where this card's hints come from: its puzzle, the server, or nowhere.
   const source = puzzle ? 'puzzle' : storedHints ? 'stored' : 'none'
-  // A solved puzzle has nothing left to give: syncPuzzle has closed the card, and the button goes.
+  // A solved puzzle has nothing left to give: the button goes, with no closing line.
   const showHint =
     scripted && !closed && (puzzle ? puzzle.hintsLeft > 0 && puzzle.status !== 'correct' : source === 'stored')
   const panelId = useId()

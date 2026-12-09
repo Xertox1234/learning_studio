@@ -118,8 +118,8 @@ lines on the closing line and the pointer.
 - A card with no hints at all (reading, `quiz`, code example) says "There are no hints on this card." and
   shows no hint button. The upgrade note stays.
 - The closing line is "That's all the hints I have for this one." for everyone, shown once per card after
-  the last hint (or once the puzzle is solved); then the button goes and focus moves to the panel's close
-  button. No subscription clause: the upgrade note already says it. `SCRIPTED_PAID_END` and
+  the last hint; a solved puzzle just loses the button. Either way, if the button had focus, focus moves to
+  the panel's close button. No subscription clause: the upgrade note already says it. `SCRIPTED_PAID_END` and
   `SCRIPTED_FREE_END` become this one line.
 - The log marks each card: a quiet divider row (muted, 13px) naming the card when the card changes.
 - If the trial ends mid-session on a puzzle card, the server's scripted reply is not shown: the panel turns

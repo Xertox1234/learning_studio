@@ -598,20 +598,35 @@ describe('the tutor chat above the robot', () => {
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close hints' }))
     })
 
-    it('closes the card once as soon as the puzzle is solved, with no press', async () => {
+    it('drops the hint button once the puzzle is solved, without the closing line', async () => {
       render(card())
       const user = await openChat()
       await user.type(screen.getByRole('textbox', { name: 'Blank 1 of 1' }), 'name')
       const checkButton = screen.getByRole('button', { name: /^Check/ })
       await user.click(checkButton)
-      // Solved: neither hint button is left, and the panel has said so once.
+      // Solved: neither hint button is left, and the card's own success state is the last word.
       expect(cardButton()).toBeNull()
       expect(panelButton()).toBeNull()
       const log = screen.getByRole('log')
-      expect(log.textContent?.split(HINTS_END)).toHaveLength(2)
+      expect(log.textContent).not.toContain(HINTS_END)
       expect(log.textContent).not.toContain('Line 1')
       // The learner's own place is kept: focus stays on the button they pressed, never on <body>.
       expect(document.activeElement).toBe(checkButton)
+    })
+
+    it('after a hint, a solved puzzle still says no closing line, and focus on the gone button moves to Close', async () => {
+      render(card())
+      const user = await openChat()
+      await user.click(panelButton()!)
+      await user.type(screen.getByRole('textbox', { name: 'Blank 1 of 1' }), 'name')
+      panelButton()!.focus()
+      // Checked while the panel's hint button holds focus (a click event moves no focus).
+      act(() => {
+        fireEvent.click(screen.getByRole('button', { name: /^Check/ }))
+      })
+      expect(panelButton()).toBeNull()
+      expect(screen.getByRole('log').textContent).not.toContain(HINTS_END)
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close hints' }))
     })
 
     it('records each hint given from the panel once', async () => {

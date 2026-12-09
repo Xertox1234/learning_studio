@@ -157,12 +157,13 @@ export function StepTutorProvider({
 
   /**
    * Copies a puzzle card's own hint messages into the log, whoever asked for
-   * them (the card's button, H or the panel), and closes the card after the last
-   * or once the puzzle is solved (a solved store is locked, so that is final).
+   * them (the card's button, H or the panel), and closes the card after the last.
+   * A solved puzzle is not closed: it just loses the button (TutorChat's
+   * showHint), and its own success state is the last word.
    * Hint mode only: with the AI the panel is a conversation, not the hints.
    */
   const syncPuzzle = useCallback(
-    (puzzle: Pick<Puzzle, 'hintMessages' | 'hintsLeft' | 'status'>) => {
+    (puzzle: Pick<Puzzle, 'hintMessages' | 'hintsLeft'>) => {
       if (!scripted || cardKey === undefined) return
       const messages = puzzle.hintMessages
       const already = copied.current[cardKey] ?? 0
@@ -171,7 +172,7 @@ export function StepTutorProvider({
         show('happy', 'point')
       }
       copied.current[cardKey] = messages.length
-      if (puzzle.hintsLeft === 0 || puzzle.status === 'correct') closeCard(cardKey, cardLabel)
+      if (puzzle.hintsLeft === 0) closeCard(cardKey, cardLabel)
     },
     [scripted, cardKey, cardLabel, say, show, closeCard],
   )
@@ -356,12 +357,9 @@ export function StepTutorSlot({ status, puzzle }: { status: StepStatus; puzzle?:
   const syncPuzzle = stage?.chat?.syncPuzzle
   const hintMessages = puzzle?.hintMessages
   const hintsLeft = puzzle?.hintsLeft
-  const puzzleStatus = puzzle?.status
   useEffect(() => {
-    if (syncPuzzle && hintMessages && hintsLeft !== undefined && puzzleStatus !== undefined) {
-      syncPuzzle({ hintMessages, hintsLeft, status: puzzleStatus })
-    }
-  }, [syncPuzzle, hintMessages, hintsLeft, puzzleStatus])
+    if (syncPuzzle && hintMessages && hintsLeft !== undefined) syncPuzzle({ hintMessages, hintsLeft })
+  }, [syncPuzzle, hintMessages, hintsLeft])
 
   if (!stage) return null
   return (
