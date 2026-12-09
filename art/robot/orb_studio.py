@@ -354,12 +354,10 @@ def rim_glow(
 # (front three-quarter and back). Each shot has its own lights because the camera swaps sides.
 # They were chosen by score: mean brightness difference inside the outline, after aligning on the head.
 
-# Passed to build(): hips swayed to one side, and the face opening bevelled down to the glass.
+# Passed to build(): hips swayed to one side.
 # build() keeps options from one call to the next, so "fist" is named here to switch it back off.
 REFERENCE_BUILD = {
     "hip_sway": -0.018,
-    "open_r": 0.86,
-    "bevel_in": 0.765,
     "glass_r": 0.93,
     "fist": False,
 }

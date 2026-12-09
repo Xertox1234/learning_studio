@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 import bmesh
 import bpy
@@ -25,12 +25,19 @@ Profile = Sequence[tuple[float, float]]
 
 # Proportions, measured from the reference renders (total height = 1).
 P: dict[str, Any] = {
-    "head_r": 0.296,
-    "head_z": 0.770,
-    "open_r": 0.88,  # face opening, as a fraction of the head radius
-    "lip": 0.032,  # lip thickness, same unit
+    "head_r": 0.266,  # the references measure 0.296; the owner asked for a head a tenth smaller
+    "head_z": 0.740,
+    "head_square": 2.3,  # 2 is a ball; higher squares the head off
+    "jaw": 0.05,  # how much narrower the head is at the jaw
+    "open_w": 0.78,  # visor opening: half width, as a fraction of the head radius
+    "open_h": 0.64,  # half height
+    "open_square": 3.4,  # 2 is an oval; higher squares the corners
+    "chin": 0.14,  # how much narrower the opening is at the chin
+    "rim": 0.022,  # height of the raised rim round the opening
     "glass_r": 0.93,  # inner glass sphere
-    "bevel_in": 0.0,  # above 0: bevel the opening down to the glass at this radius (fraction of head radius)
+    "panels": True,  # panel seams on the shell
+    "seam_w": 0.018,  # half width of a seam
+    "seam_d": 0.016,  # depth of a seam
     "eye_az": 27.6,  # degrees left and right of centre
     "eye_el": 4.2,  # degrees above centre
     "eye_w": 5.2,  # half width, degrees
@@ -333,46 +340,174 @@ def eye_material(stripes: int = 14, strength: float = 8.0) -> bpy.types.Material
 # --- parts -----------------------------------------------------------------
 
 
+def _opening(phi: float) -> tuple[float, float]:
+    """The visor opening's edge at an angle round the face: (x, z) in head radii.
+
+    A rounded square, a little narrower at the chin than at the brow.
+    """
+    a, b, n = P["open_w"], P["open_h"], P["open_square"]
+    c, s = math.cos(phi), math.sin(phi)
+    rho = (abs(c / a) ** n + abs(s / b) ** n) ** (-1.0 / n)
+    x, z = rho * c, rho * s
+    if z < 0:
+        k = min(-z / b, 1.0)
+        x *= 1.0 - P["chin"] * k * k * (3 - 2 * k)
+    return x, z
+
+
+def _head_shape(d: Vector) -> Vector:
+    """Where the shell's surface lies along a direction from the head's centre, in head radii.
+
+    A ball squared off a little, and narrower towards the jaw.
+    """
+    n = P["head_square"]
+    p = d * (abs(d.x) ** n + abs(d.y) ** n + abs(d.z) ** n) ** (-1.0 / n)
+    if p.z < 0:
+        k = min(-p.z, 1.0)
+        p.x *= 1.0 - P["jaw"] * k * k
+    return p
+
+
+# Panel seams on the shell: (plane normal, plane offset, where it runs), in head radii from the
+# head's centre; x is his left, y his back, z up. A strip runs over the top from brow to nape,
+# crossed twice; one seam runs along each side of the crown and one round the jaw.
+_STRIP = 0.27
+_JAW = (Vector((0.0, -0.20, 0.98)), -0.40)
+Seam = tuple[tuple[float, float, float], float, Callable[[Vector], bool]]
+
+
+def _on_strip(p: Vector) -> bool:
+    """Where the strip's two seams run: over the top, and down the back as far as the jaw seam."""
+    return p.z > 0.15 or (p.y > 0.3 and p.dot(_JAW[0]) > _JAW[1])
+
+
+_SEAMS: list[Seam] = [
+    ((1, 0, 0), _STRIP, _on_strip),
+    ((-1, 0, 0), _STRIP, _on_strip),
+    ((0, -1, 0), 0.50, lambda p: abs(p.x) < _STRIP and p.z > 0),
+    ((0, 1, 0), 0.50, lambda p: abs(p.x) < _STRIP and p.z > 0),
+    ((0, 0.24, 0.97), 0.36, lambda p: abs(p.x) > _STRIP),
+    (_JAW[0].to_tuple(), _JAW[1], lambda p: True),
+]
+
+
+def cut_seams(bm: bmesh.types.BMesh, R: float, zone: Any) -> None:
+    """Sink a narrow groove into the shell along each seam. Faces with zone 1 are left alone."""
+    w, depth = P["seam_w"], P["seam_d"]
+    seams = [(Vector(normal).normalized(), offset, where) for normal, offset, where in _SEAMS]
+    for n, offset, where in seams:
+        # Four cuts: the groove's two rims and the two edges of its floor.
+        for k in (-1.0, -0.4, 0.4, 1.0):
+            faces = [f for f in bm.faces if f[zone] == 0 and where(f.calc_center_median() / R)]
+            edges = {e for f in faces for e in f.edges}
+            verts = {v for f in faces for v in f.verts}
+            bmesh.ops.bisect_plane(
+                bm,
+                geom=[*faces, *edges, *verts],
+                dist=1e-6,
+                plane_co=n * (offset + k * w) * R,
+                plane_no=n,
+            )
+    creases: set[bmesh.types.BMVert] = set()  # verts on a groove's rim or on the edge of its floor
+    for v in bm.verts:
+        if any(f[zone] for f in v.link_faces):
+            continue
+        p = v.co / R
+        dip = 0.0
+        for n, offset, where in seams:
+            if where(p):
+                d = abs(p.dot(n) - offset)
+                dip = max(dip, min(1.0, (w - d) / (0.6 * w)))
+                if min(abs(d - w), abs(d - 0.4 * w)) < 1e-4:
+                    creases.add(v)
+        if dip > 0:
+            v.co -= v.co.normalized() * depth * R * dip
+    # Smooth shading would blur a groove this narrow into a dent, so its edges are marked sharp.
+    for edge in bm.edges:
+        if edge.verts[0] in creases and edge.verts[1] in creases:
+            edge.smooth = False
+
+
+def build_shell(name: str) -> bpy.types.Object:
+    """The head shell, centred on the origin: a squared-off ball with a visor opening at the front.
+
+    Round the opening the shell steps up into a raised rim, then bevels down to the glass.
+    """
+    R, g = P["head_r"], P["glass_r"]
+    detail = P["detail"]
+    cols = max(8, int(round(128 * detail / 4)) * 4)
+    n_main = max(6, round(38 * detail))
+    rim0, rim1 = 0.885, 0.905  # where the rim steps up, as a fraction of the way to the opening
+    ts = [rim0 * i / n_main for i in range(1, n_main + 1)]
+    ts += [rim0 + (rim1 - rim0) * i / 3 for i in (1, 2, 3)]
+    ts += [rim1 + (1 - rim1) * i / 4 for i in (1, 2, 3, 4)]
+    first_rim_row = n_main  # rows from here on are rim and bevel: no seams
+
+    bm = bmesh.new()
+    zone = bm.faces.layers.int.new("zone")
+    rings: list[list[bmesh.types.BMVert]] = [[bm.verts.new((0.0, R, 0.0))]]
+    rings += [[] for _ in range(len(ts) + 6)]
+    for j in range(cols):
+        phi = 2 * math.pi * j / cols
+        ex, ez = _opening(phi)
+        theta1 = math.asin(min(math.hypot(ex, ez), 0.98))
+        turn = (math.atan2(ez, ex) - phi + math.pi) % (2 * math.pi) - math.pi
+        edge = Vector()
+        for i, t in enumerate(ts):
+            theta, a = math.pi + (theta1 - math.pi) * t, phi + turn * t
+            d = Vector(
+                (math.sin(theta) * math.cos(a), -math.cos(theta), math.sin(theta) * math.sin(a))
+            )
+            k = min(max((t - rim0) / (rim1 - rim0), 0.0), 1.0)
+            edge = _head_shape(d) * (1.0 + P["rim"] * k * k * (3 - 2 * k))
+            rings[1 + i].append(bm.verts.new(edge * R))
+        # The rim's rounded edge, then the bevel down to the glass and on behind it.
+        # (fraction of the edge's distance from the axis, depth); depth None: measured from the glass.
+        lip: list[tuple[float, float | None, float]] = [
+            (0.992, edge.y - 0.008, 0.0),
+            (0.972, edge.y - 0.007, 0.0),
+            (0.958, edge.y + 0.006, 0.0),
+            (0.900, None, -0.012),
+            (0.885, None, 0.020),
+            (0.870, None, 0.090),
+        ]
+        for i, (f, y, behind) in enumerate(lip):
+            x, z = edge.x * f, edge.z * f
+            if y is None:
+                y = -math.sqrt(max(g * g - x * x - z * z, 0.0)) + behind
+            rings[1 + len(ts) + i].append(bm.verts.new(Vector((x, y, z)) * R))
+    for row, (lower, upper) in enumerate(zip(rings, rings[1:])):
+        for i in range(cols):
+            j = (i + 1) % cols
+            if len(lower) == 1:
+                face = bm.faces.new((lower[0], upper[j], upper[i]))
+            else:
+                face = bm.faces.new((lower[i], lower[j], upper[j], upper[i]))
+            face[zone] = 1 if row >= first_rim_row else 0
+    if P["panels"]:
+        cut_seams(bm, R, zone)
+    bm.faces.layers.int.remove(zone)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    return _new_object(name, mesh, None)
+
+
 def build_head(
     root: bpy.types.Object, mat: bpy.types.Material, glass: bpy.types.Material
 ) -> bpy.types.Object:
     R = P["head_r"]
     head = empty("OrbHeadJoint", (0, 0, P["neck_z"]), root)
     centre = Vector((0, 0, P["head_z"]))
-    # Lathe axis points forward (-Y).
-    forward = Matrix.Translation(centre) @ Matrix.Rotation(math.radians(90), 4, "X")
-    open_r, lip = P["open_r"], P["lip"]
-    theta0 = math.degrees(math.asin(open_r))
-    shell = [(0.0, -1.0)] + arc((0.0, 0.0), 1.0, 180 - 6, theta0, 30)
-    edge_h = math.cos(math.radians(theta0))
-    bevel_in = P.get("bevel_in", 0.0)
-    if bevel_in > 0:
-        # A broad bevel from the shell down to the glass, meeting it with no gap.
-        glass_h = math.sqrt(max(P["glass_r"] ** 2 - bevel_in**2, 0.0))
-        shell += [
-            (open_r - 0.010, edge_h + 0.004),
-            (open_r - 0.010, edge_h + 0.004),
-            (bevel_in + 0.012, glass_h + 0.010),
-            (bevel_in + 0.012, glass_h + 0.010),
-            (bevel_in - 0.020, glass_h - 0.020),
-            (bevel_in - 0.050, glass_h - 0.090),
-        ]
-    else:
-        # Rounded lip rolling into the opening, then an inner wall going back.
-        shell += [
-            (open_r - lip * 0.35, edge_h + lip * 0.22),
-            (open_r - lip * 0.75, edge_h + lip * 0.12),
-            (open_r - lip, edge_h - lip * 0.25),
-            (open_r - lip * 1.02, edge_h - lip * 1.4),
-            (open_r - lip * 0.9, edge_h - lip * 3.0),
-        ]
-    shell = [(r * R, h * R) for r, h in shell]
-    under(
-        lathe("OrbHeadShell", shell, None, 96, matrix=forward, smooth=3), head
-    ).data.materials.append(mat)
+    shell = build_shell("OrbHeadShell")
+    shell.data.transform(Matrix.Translation(centre))
+    under(shell, head).data.materials.append(mat)
 
+    # The glass: part of a ball inside the shell, its axis pointing forward (-Y).
+    forward = Matrix.Translation(centre) @ Matrix.Rotation(math.radians(90), 4, "X")
     g = P["glass_r"] * R
-    cap = arc((0.0, 0.0), g, 75, 0, 20)
+    cap = arc((0.0, 0.0), g, 84, 0, 22)
     cap[-1] = (0.0, g)
     under(
         lathe("OrbFaceGlass", cap, None, 96, matrix=forward, smooth=2), head
