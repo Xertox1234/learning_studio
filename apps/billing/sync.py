@@ -20,6 +20,10 @@ User = get_user_model()
 # Statuses that give AI access. Everything else leaves the user's date alone.
 ACCESS_STATUSES = frozenset({"active", "trialing"})
 
+# Statuses where the customer still holds a live Stripe subscription, so a new
+# Checkout would create a second one.
+BLOCKS_NEW_CHECKOUT = ACCESS_STATUSES | frozenset({"past_due", "unpaid", "paused"})
+
 
 def period_end_of(stripe_sub: Mapping[str, Any]) -> datetime | None:
     """Latest `current_period_end` across the subscription's items, as aware UTC."""

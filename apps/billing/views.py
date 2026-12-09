@@ -25,7 +25,8 @@ from apps.users.access import can_use_ai
 from . import gateway
 from .checkout import trial_end_for
 from .models import StripeEvent, Subscription
-from .sync import ACCESS_STATUSES, sync_stripe_subscription, user_for_customer
+from .sync import (BLOCKS_NEW_CHECKOUT, sync_stripe_subscription,
+                   user_for_customer)
 
 User = get_user_model()
 
@@ -185,7 +186,7 @@ def checkout(request: Request) -> Response:
         with transaction.atomic():
             locked = User.objects.select_for_update().get(pk=user.pk)
             existing = Subscription.objects.filter(user=locked).first()
-            if existing is not None and existing.status in ACCESS_STATUSES:
+            if existing is not None and existing.status in BLOCKS_NEW_CHECKOUT:
                 return Response(
                     {"detail": "already subscribed; use Manage billing"},
                     status=status.HTTP_409_CONFLICT,

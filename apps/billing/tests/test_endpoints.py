@@ -163,6 +163,35 @@ class EndpointTests(TestCase):
         assert self.checkout().status_code == 409
         cs.assert_not_called()
 
+    @mock.patch(f"{G}.create_checkout_session")
+    @mock.patch(f"{G}.create_customer")
+    def test_checkout_409_for_live_unpaid_states(
+        self, cc: mock.Mock, cs: mock.Mock
+    ) -> None:
+        for status in ("past_due", "unpaid", "paused"):
+            with self.subTest(status):
+                Subscription.objects.all().delete()
+                self._subscribe(status)
+                response = self.checkout()
+                assert response.status_code == 409
+                assert response.json() == {
+                    "detail": "already subscribed; use Manage billing"
+                }
+        cc.assert_not_called()
+        cs.assert_not_called()
+
+    @mock.patch(f"{G}.create_checkout_session", return_value={"url": "https://c/1"})
+    @mock.patch(f"{G}.create_customer")
+    def test_checkout_allowed_for_incomplete_and_canceled(
+        self, cc: mock.Mock, cs: mock.Mock
+    ) -> None:
+        for status in ("incomplete", "incomplete_expired", "canceled", ""):
+            with self.subTest(status):
+                Subscription.objects.all().delete()
+                self._subscribe(status)
+                assert self.checkout().status_code == 200
+        cc.assert_not_called()
+
     @mock.patch(f"{G}.create_checkout_session", return_value={"url": "https://c/1"})
     @mock.patch(f"{G}.create_customer", return_value="cus_1")
     def test_checkout_creates_customer_once(self, cc: mock.Mock, cs: mock.Mock) -> None:
