@@ -5,6 +5,7 @@ import {
   User, Calendar, ArrowRight, ChevronRight, Target, AlertCircle, Lock
 } from 'lucide-react'
 import { api } from '../utils/api'
+import { usePageTitle } from '../utils/usePageTitle'
 import { useAuth } from '../contexts/AuthContext'
 import { generateCourseSchema, injectStructuredData } from '../utils/schema'
 import { sanitizeHTML } from '../utils/sanitize'
@@ -35,14 +36,13 @@ export default function WagtailCourseDetailPage() {
     }
   }, [isAuthenticated, course])
 
+  usePageTitle(course?.title)
+
   // Add structured data for SEO when course is loaded
   useEffect(() => {
     if (course) {
       const schema = generateCourseSchema(course)
       injectStructuredData(schema)
-      
-      // Update page title and meta description
-      document.title = `${course.title} - Learning Studio`
       
       // Update meta description
       const metaDescription = document.querySelector('meta[name="description"]')

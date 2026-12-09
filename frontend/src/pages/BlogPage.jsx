@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Calendar, Clock, User, FileText, Search, Tag, ChevronLeft, ChevronRight } from 'lucide-react'
 import { api } from '../utils/api'
+import { usePageTitle } from '../utils/usePageTitle'
 import clsx from 'clsx'
 
 export default function BlogPage() {
+  usePageTitle('Blog')
   const [posts, setPosts] = useState([])
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)

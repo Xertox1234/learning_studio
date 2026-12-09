@@ -6,6 +6,8 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from wagtail.views import serve as wagtail_serve
 
+from .head_tags import PageHead, head_for_request, with_head
+
 
 def react_app_view(request, path=""):
     """
@@ -25,9 +27,10 @@ def react_app_view(request, path=""):
     return built_react_app()
 
 
-def built_react_app() -> HttpResponse:
+def built_react_app(head: PageHead | None = None) -> HttpResponse:
     """
-    The built React app's page from settings.REACT_BUILD_DIR, as Vite wrote it.
+    The built React app's page from settings.REACT_BUILD_DIR, as Vite wrote it,
+    or with one page's own title, description and picture when `head` is given.
 
     Vite builds with the base /static/react/ (frontend/vite.config.js), so the
     page already names its files by the addresses Django serves them at.
@@ -37,6 +40,8 @@ def built_react_app() -> HttpResponse:
     if os.path.exists(react_html_path):
         with open(react_html_path, "r", encoding="utf-8") as f:
             html_content = f.read()
+        if head is not None:
+            html_content = with_head(html_content, head)
 
         return HttpResponse(html_content, content_type="text/html")
     return HttpResponse(
@@ -103,7 +108,8 @@ def forum_home_view(request: HttpRequest) -> HttpResponse:
 def _app_or_wagtail(request: HttpRequest, wagtail_path: str) -> HttpResponse:
     """The React app for a browser's page request; otherwise the Wagtail page."""
     if request.method in ("GET", "HEAD"):
-        app = built_react_app()
+        # A blog post is sent with its own head tags; see head_tags.py.
+        app = built_react_app(head_for_request(request))
         if app.status_code == 200:
             return app
     page: HttpResponse = wagtail_serve(request, wagtail_path)
