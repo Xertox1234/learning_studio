@@ -1,0 +1,85 @@
+import { apiRequest } from '../utils/api'
+
+export type Plan = {
+  id: string
+  product_name: string
+  unit_amount: number | null
+  currency: string
+  interval: string
+  interval_count: number
+}
+
+export type BillingStatus = {
+  status: string | null
+  current_period_end?: string | null
+  cancel_at_period_end?: boolean
+  price_id?: string
+}
+
+export type NotConfigured = { configured: false }
+
+const BASE = '/api/v1/billing'
+
+async function failure(response: Response, what: string): Promise<Error> {
+  let detail = ''
+  try {
+    const body = await response.json()
+    if (body && typeof body.detail === 'string') detail = body.detail
+  } catch {
+    // no JSON body
+  }
+  return new Error(detail || `${what} failed (${response.status})`)
+}
+
+export async function fetchPlans(): Promise<NotConfigured | { configured: true; plans: Plan[] }> {
+  const response = await apiRequest(`${BASE}/plans/`)
+  if (response.status === 503) return { configured: false }
+  if (!response.ok) throw await failure(response, 'Loading plans')
+  const data = await response.json()
+  return { configured: true, plans: (data.plans ?? data) as Plan[] }
+}
+
+export async function fetchStatus(): Promise<BillingStatus | NotConfigured> {
+  const response = await apiRequest(`${BASE}/status/`)
+  if (response.status === 503) return { configured: false }
+  if (!response.ok) throw await failure(response, 'Loading subscription')
+  return (await response.json()) as BillingStatus
+}
+
+async function postForUrl(path: string, body: object | undefined, what: string): Promise<string> {
+  const response = await apiRequest(`${BASE}/${path}`, {
+    method: 'POST',
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  })
+  if (!response.ok) throw await failure(response, what)
+  const data = await response.json()
+  if (typeof data.url !== 'string') throw new Error(`${what} returned no URL`)
+  return data.url
+}
+
+export function startCheckout(priceId: string): Promise<string> {
+  return postForUrl('checkout/', { price_id: priceId }, 'Checkout')
+}
+
+export function openPortal(): Promise<string> {
+  return postForUrl('portal/', undefined, 'Billing portal')
+}
+
+export async function confirmCheckout(
+  sessionId: string,
+): Promise<{ status: string | null; can_use_ai: boolean }> {
+  const response = await apiRequest(`${BASE}/checkout/confirm/`, {
+    method: 'POST',
+    body: JSON.stringify({ session_id: sessionId }),
+  })
+  if (!response.ok) throw await failure(response, 'Confirming payment')
+  return await response.json()
+}
+
+export function formatPrice(plan: Plan, locale?: string): string {
+  const amount = new Intl.NumberFormat(locale, { style: 'currency', currency: plan.currency.toUpperCase() })
+    .format((plan.unit_amount ?? 0) / 100)
+  const unit = plan.interval
+  const every = plan.interval_count === 1 ? `per ${unit}` : `every ${plan.interval_count} ${unit}s`
+  return `${amount} ${every}`
+}
