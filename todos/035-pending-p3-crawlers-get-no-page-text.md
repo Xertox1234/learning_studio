@@ -23,7 +23,7 @@ Found on 2026-12-08 while checking PR 126.
 
 - `frontend/index.html` carries a static description and Open Graph tags (added 2026-12-08). They are the same for every address.
 - `apps/frontend/views.py`: `built_react_app()` returns the built `index.html` unchanged; `_app_or_wagtail` (used for `/` and `/blog/...`) falls back to Wagtail only when there is no build.
-- `frontend/src/pages/WagtailCourseDetailPage.jsx` sets `document.title` and the description in the browser, and `LegalPage.tsx` sets the title. No other page does. That helps tabs and JavaScript-running crawlers only.
+- `frontend/src/pages/WagtailCourseDetailPage.jsx` sets `document.title` and the description in the browser, and `LegalPage.tsx` sets the title. No other page did when this was written (see "Done" below). That helps tabs and JavaScript-running crawlers only.
 - `BlogPage` has `title`, `seo_title`, `search_description`, `intro` and `featured_image`.
 
 ## Done on 2026-12-09
