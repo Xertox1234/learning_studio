@@ -6,7 +6,7 @@ Date: 2026-12-08. Project 1 of 2 (workspace → AI chat with "Apply").
 
 The owner is moving the product "away from just python and more towards full stack and coding with AI". The playground becomes a place where a learner builds small web projects: several files, an editor, and a live preview of the page they are making, saved to their account so they can come back to it. Project 2 adds an AI panel that suggests code the learner applies. This document covers project 1 only, and leaves room for project 2.
 
-Today's playground does not work: `/playground` asks `GET /api/v1/wagtail/playground/`, which answers 501, so the page shows "Failed to Load Playground".
+Today's playground at `/playground` is a single editor that runs Python (its server route was a stub until commit `479b67b` on 2026-12-08). It stays as it is; the workspace is a new, separate screen.
 
 ## Decided by the owner
 
