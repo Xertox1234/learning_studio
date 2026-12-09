@@ -189,6 +189,7 @@ function runRuntime(files: Record<string, string> = {}, _clicks = false, noDocum
   const handlers: Record<string, Handler[]> = {}
   const realFetch = vi.fn()
   const clicks: Handler[] = []
+  const clickOptions: unknown[] = []
   const win: Record<string, unknown> = {
     __PROJECT_FILES__: files,
     parent: { postMessage: (msg: Record<string, unknown>) => posted.push(msg) },
@@ -196,12 +197,19 @@ function runRuntime(files: Record<string, string> = {}, _clicks = false, noDocum
     addEventListener: (type: string, fn: Handler) => {
       ;(handlers[type] ||= []).push(fn)
     },
-    document: noDocument ? undefined : { addEventListener: (_t: string, fn: Handler) => clicks.push(fn) },
+    document: noDocument
+      ? undefined
+      : {
+          addEventListener: (_t: string, fn: Handler, options?: unknown) => {
+            clicks.push(fn)
+            clickOptions.push(options)
+          },
+        },
     fetch: realFetch,
     Response,
   }
   new Function('window', PREVIEW_RUNTIME)(win)
-  return { win, posted, handlers, realFetch, clicks }
+  return { win, posted, handlers, realFetch, clicks, clickOptions }
 }
 
 describe('PREVIEW_RUNTIME', () => {
@@ -266,6 +274,31 @@ describe('PREVIEW_RUNTIME', () => {
     clicks[0]({ target: { closest: () => link }, preventDefault })
     expect(posted).toEqual([{ type: 'navigate', file: 'About.html' }])
     expect(preventDefault).toHaveBeenCalled()
+  })
+
+  it('listens to link clicks in the bubble phase, after the page\'s own handlers', () => {
+    const { clickOptions } = runRuntime()
+    expect(clickOptions[0] === true || (clickOptions[0] as { capture?: boolean } | undefined)?.capture === true).toBe(false)
+  })
+
+  it('leaves a click alone when the page already prevented it', () => {
+    const { clicks, posted } = runRuntime()
+    const preventDefault = vi.fn()
+    for (const href of ['about.html', 'https://example.com/']) {
+      clicks[0]({ target: { closest: () => ({ getAttribute: () => href }) }, preventDefault, defaultPrevented: true })
+    }
+    expect(posted).toEqual([])
+    expect(preventDefault).not.toHaveBeenCalled()
+  })
+
+  it('a javascript: link does nothing and logs nothing', () => {
+    const { clicks, posted } = runRuntime()
+    for (const href of ['javascript:void(0)', ' JavaScript:go()']) {
+      const preventDefault = vi.fn()
+      clicks[0]({ target: { closest: () => ({ getAttribute: () => href }) }, preventDefault })
+      expect(preventDefault).toHaveBeenCalled()
+    }
+    expect(posted).toEqual([])
   })
 })
 

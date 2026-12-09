@@ -33,6 +33,9 @@ function Workspace({ id }: { id: number }) {
   const [pane, setPane] = useState<Pane>('code')
   const hide = (id: Pane) => !desktop && pane !== id
   const [indexError, setIndexError] = useState<string | null>(null)
+  const hasIndex = p.project?.files.some((f) => f.name.toLowerCase() === 'index.html') ?? false
+  // Once index.html exists an old refusal is over; it must not come back if the file is deleted later.
+  if (hasIndex && indexError !== null) setIndexError(null)
   // Choosing a file on a phone hides the Files pane, with focus inside it: move focus to the editor panel.
   const focusPanelRef = useRef(false)
   useEffect(() => {
@@ -54,7 +57,6 @@ function Workspace({ id }: { id: number }) {
 
   const files = p.project.files
   const openFiles = p.openIds.flatMap((fileId) => files.find((f) => f.id === fileId) ?? [])
-  const hasIndex = files.some((f) => f.name.toLowerCase() === 'index.html')
   const columns = filesExpanded ? 'md:grid-cols-[240px_minmax(0,1fr)_40%]' : 'md:grid-cols-[3.5rem_minmax(0,1fr)_40%]'
 
   return (
@@ -93,7 +95,8 @@ function Workspace({ id }: { id: number }) {
             onToggle={desktop ? () => setFilesExpanded((v) => !v) : undefined}
             onOpen={(fileId) => {
               p.open(fileId)
-              focusPanelRef.current = true
+              // On a wide screen every pane stays shown, so nothing hides under the focus.
+              if (!desktop) focusPanelRef.current = true
               setPane('code')
             }}
             onAdd={p.addFile}
@@ -133,7 +136,17 @@ function Workspace({ id }: { id: number }) {
               files={files}
               onCreateIndex={() => {
                 setIndexError(null)
-                p.addFile('index.html').then(setIndexError, () => setIndexError('Something went wrong. Try again.'))
+                return p.addFile('index.html').then(
+                  (refusal) => {
+                    setIndexError(refusal)
+                    return refusal
+                  },
+                  () => {
+                    const sentence = 'Something went wrong. Try again.'
+                    setIndexError(sentence)
+                    return sentence
+                  },
+                )
               }}
               beforeRefresh={p.flush}
             />

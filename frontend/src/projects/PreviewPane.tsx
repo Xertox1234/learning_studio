@@ -21,7 +21,8 @@ export default function PreviewPane({
   beforeRefresh,
 }: {
   files: ProjectFile[]
-  onCreateIndex(): void
+  /** Resolves to the refusal sentence, or null once index.html exists. */
+  onCreateIndex(): Promise<string | null>
   beforeRefresh(): Promise<void>
 }) {
   const [built, setBuilt] = useState<Built>(() => buildPreview(files, DEFAULT_ENTRY))
@@ -47,6 +48,7 @@ export default function PreviewPane({
   const navigationsRef = useRef<number[]>([])
   const stoppedRef = useRef(false)
   const focusHeadingRef = useRef(false)
+  const focusFrameRef = useRef(false) // the old frame had focus: give it to the new one
   const nextId = useRef(0)
   const bufferRef = useRef<ConsoleEntry[]>([])
   const rafRef = useRef<number | null>(null)
@@ -109,8 +111,11 @@ export default function PreviewPane({
     renderedRef.current = filesRef.current
     setBuilt(result)
     clearConsole()
+    // Still stopped: the notice must outlive the console being emptied for the new frame.
+    if (stoppedRef.current) pushEntry({ level: 'warn', text: NAVIGATION_STOPPED })
+    focusFrameRef.current = frame.current !== null && document.activeElement === frame.current
     setGeneration((g) => g + 1)
-  }, [clearConsole])
+  }, [clearConsole, pushEntry])
 
   const schedule = useCallback(() => {
     if (timerRef.current !== null) clearTimeout(timerRef.current)
@@ -153,10 +158,22 @@ export default function PreviewPane({
     if (enabledRef.current) schedule()
   }, [files, schedule, resetNavigations])
 
-  // Turning Auto-refresh on shows what was edited while it was off.
+  // Turning Auto-refresh on shows what was edited while it was off; turning it off cancels the countdown.
   useEffect(() => {
-    if ((auto || missing) && !sameFiles(filesRef.current, renderedRef.current)) schedule()
+    if (!(auto || missing)) {
+      if (timerRef.current !== null) clearTimeout(timerRef.current)
+      timerRef.current = null
+      return
+    }
+    if (!sameFiles(filesRef.current, renderedRef.current)) schedule()
   }, [auto, missing, schedule])
+
+  useEffect(() => {
+    if (focusFrameRef.current) {
+      focusFrameRef.current = false
+      frame.current?.focus()
+    }
+  }, [generation])
 
   useEffect(() => {
     if (!missing && focusHeadingRef.current) {
@@ -210,7 +227,14 @@ export default function PreviewPane({
               type="button"
               onClick={() => {
                 focusHeadingRef.current = true
-                onCreateIndex()
+                onCreateIndex().then(
+                  (refusal) => {
+                    if (refusal !== null) focusHeadingRef.current = false
+                  },
+                  () => {
+                    focusHeadingRef.current = false
+                  },
+                )
               }}
               className="min-h-11 rounded-lg bg-wash px-3 py-2 text-sm font-medium text-strong transition-colors hover:bg-wash-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >

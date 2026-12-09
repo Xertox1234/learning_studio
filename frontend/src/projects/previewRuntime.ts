@@ -91,14 +91,16 @@ export const PREVIEW_RUNTIME: string = String.raw`(function () {
     });
 
     part(function () {
-    // links
+    // links: in the bubble phase, so a page that handles its own link (preventDefault) wins
     win.document.addEventListener('click', function (e) {
+      if (e.defaultPrevented) return;
       var t = e.target;
       var a = t && t.closest ? t.closest('a[href]') : null;
       if (!a) return;
       var href = a.getAttribute('href') || '';
       if (href.charAt(0) === '#') return;
       e.preventDefault();
+      if (/^\s*javascript:/i.test(href)) return;
       if (!SCHEME.test(href) && href.slice(0, 2) !== '//' && href.charAt(0) !== '/') {
         var name = clean(href);
         if (/\.html$/i.test(name)) {
@@ -107,7 +109,7 @@ export const PREVIEW_RUNTIME: string = String.raw`(function () {
         }
       }
       report('warn', 'Links to other sites are switched off in the preview.');
-    }, true);
+    });
     });
 
     part(function () {

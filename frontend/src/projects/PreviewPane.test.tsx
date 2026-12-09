@@ -22,7 +22,7 @@ const frameTick = () => advance(20)
 const log = () => screen.getByRole('log', { name: 'Console output' })
 
 let beforeRefresh: Mock<() => Promise<void>>
-let onCreateIndex: Mock<() => void>
+let onCreateIndex: Mock<() => Promise<string | null>>
 
 function mount(files: ProjectFile[] = FILES) {
   const ui = (f: ProjectFile[]) => <PreviewPane files={f} onCreateIndex={onCreateIndex} beforeRefresh={beforeRefresh} />
@@ -33,7 +33,7 @@ function mount(files: ProjectFile[] = FILES) {
 beforeEach(() => {
   vi.useFakeTimers()
   beforeRefresh = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
-  onCreateIndex = vi.fn<() => void>()
+  onCreateIndex = vi.fn<() => Promise<string | null>>().mockResolvedValue(null)
 })
 afterEach(() => {
   cleanup()
@@ -196,7 +196,9 @@ describe('refreshing', () => {
 describe('the console', () => {
   it('is a log region, empty at first, and shows level and file:line as text', async () => {
     mount()
-    expect(within(log()).getByText('Nothing logged yet.')).toBeTruthy()
+    expect(screen.getByText('Nothing logged yet.')).toBeTruthy()
+    expect(log().getAttribute('aria-live')).toBe('off')
+    expect(within(log()).queryByText('Nothing logged yet.')).toBeNull()
     send({ type: 'console', level: 'error', text: 'boom', file: 'script.js', line: 3 }, frame().contentWindow)
     send({ type: 'console', level: 'log', text: 'plain' }, frame().contentWindow)
     await frameTick()
@@ -207,7 +209,7 @@ describe('the console', () => {
     expect(entries[0].textContent).toContain('script.js:3')
     expect(entries[1].textContent).toContain('log')
     expect(entries[1].textContent).not.toContain(':')
-    expect(within(log()).queryByText('Nothing logged yet.')).toBeNull()
+    expect(screen.queryByText('Nothing logged yet.')).toBeNull()
   })
 
   it('shows markup as text and never as an element', async () => {
@@ -260,7 +262,7 @@ describe('the console', () => {
     await frameTick()
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
     expect(within(log()).queryAllByTestId('console-entry')).toHaveLength(0)
-    expect(within(log()).getByText('Nothing logged yet.')).toBeTruthy()
+    expect(screen.getByText('Nothing logged yet.')).toBeTruthy()
   })
 
   it('is emptied by a refresh', async () => {
@@ -345,6 +347,22 @@ describe('a page that keeps navigating by itself', () => {
     await frameTick()
     expect(within(log()).getByText(STOP)).toBeTruthy()
     expect(within(log()).getAllByTestId('console-entry')[0].textContent).toContain('warn')
+  })
+
+  it('keeps the notice when it arrives while the last refresh is still on its way', async () => {
+    mount()
+    await navigateMany(4)
+    let release: () => void = () => {}
+    beforeRefresh.mockReturnValueOnce(new Promise<void>((r) => (release = r)))
+    send({ type: 'navigate', file: 'about.html' }, frame().contentWindow)
+    await settle()
+    send({ type: 'navigate', file: 'about.html' }, frame().contentWindow)
+    await frameTick()
+    release()
+    await settle()
+    await frameTick()
+    expect(beforeRefresh).toHaveBeenCalledTimes(5)
+    expect(within(log()).getByText(STOP)).toBeTruthy()
   })
 
   it('stops even with Auto-refresh off', async () => {
@@ -469,6 +487,15 @@ describe('the refresh timer', () => {
     expect(beforeRefresh).toHaveBeenCalledTimes(1)
   })
 
+  it('turning Auto-refresh off cancels a refresh that was about to happen', async () => {
+    const { setFiles } = mount()
+    setFiles([file(1, 'index.html', '<h1>Changed</h1>'), ABOUT, CSS])
+    await advance(300)
+    fireEvent.click(screen.getByRole('switch', { name: 'Auto-refresh' }))
+    await advance(REFRESH_DELAY_MS * 2)
+    expect(beforeRefresh).not.toHaveBeenCalled()
+  })
+
   it('turning Auto-refresh back on with nothing changed does not refresh', async () => {
     mount()
     const toggle = screen.getByRole('switch', { name: 'Auto-refresh' })
@@ -488,6 +515,66 @@ describe('focus after creating index.html', () => {
     setFiles([INDEX, ABOUT, CSS])
     await advance(REFRESH_DELAY_MS)
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Preview' }))
+  })
+
+  it('does not take focus later when creating index.html failed', async () => {
+    onCreateIndex.mockResolvedValue('Too many files.')
+    const { setFiles } = mount([ABOUT, CSS])
+    const button = screen.getByRole('button', { name: 'Create index.html' })
+    button.focus()
+    fireEvent.click(button)
+    await settle()
+    const elsewhere = screen.getByRole('button', { name: 'Refresh preview' })
+    elsewhere.focus()
+    setFiles([INDEX, ABOUT, CSS])
+    await advance(REFRESH_DELAY_MS)
+    expect(document.activeElement).toBe(elsewhere)
+  })
+})
+
+describe('the console for keyboard and screen reader users', () => {
+  it('can be reached with Tab and shows where focus is', () => {
+    mount()
+    expect(log().tabIndex).toBe(0)
+    expect(log().className).toContain('focus-visible:outline-focus')
+  })
+
+  it('announces a short summary about a second after the last entry', async () => {
+    mount()
+    const summary = within(screen.getByRole('region', { name: 'Console' })).getByRole('status')
+    expect(summary.textContent).toBe('')
+    send({ type: 'console', level: 'log', text: 'a' }, frame().contentWindow)
+    send({ type: 'console', level: 'error', text: 'b' }, frame().contentWindow)
+    await frameTick()
+    send({ type: 'console', level: 'warn', text: 'c' }, frame().contentWindow)
+    await frameTick()
+    expect(summary.textContent).toBe('')
+    await advance(1000)
+    expect(summary.textContent).toBe('3 console messages, 1 error')
+    send({ type: 'console', level: 'log', text: 'd' }, frame().contentWindow)
+    await frameTick()
+    await advance(1000)
+    expect(summary.textContent).toBe('4 console messages, 1 error')
+  })
+
+  it('follows new entries again after the console is emptied', async () => {
+    mount()
+    const el = log()
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 1000 })
+    Object.defineProperty(el, 'clientHeight', { configurable: true, value: 100 })
+    Object.defineProperty(el, 'scrollTop', { configurable: true, writable: true, value: 300 })
+    fireEvent.scroll(el)
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    await frameTick()
+    send({ type: 'console', level: 'log', text: 'x' }, frame().contentWindow)
+    await frameTick()
+    expect(el.scrollTop).toBe(1000)
+  })
+
+  it('cannot squeeze the preview on a short screen', () => {
+    mount()
+    const strip = screen.getByRole('region', { name: 'Console' })
+    expect(strip.className).toMatch(/max-h-\[30dvh\]/)
   })
 })
 

@@ -60,22 +60,22 @@ describe('top bar', () => {
     mockHook.mockReturnValue(build({ save: { state: 'saving' } }))
     renderAt()
     expect(within(screen.getByRole('banner')).getByText('My page')).toBeTruthy()
-    expect(within(screen.getByRole('status')).getByText('Saving…')).toBeTruthy()
+    expect(within(within(screen.getByRole('banner')).getByRole('status')).getByText('Saving…')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
   })
 
   it('shows Saved', () => {
     mockHook.mockReturnValue(build())
     renderAt()
-    expect(screen.getByRole('status').textContent).toBe('Saved')
+    expect(within(screen.getByRole('banner')).getByRole('status').textContent).toBe('Saved')
   })
 
   it('shows Not saved with Try again, which calls retry', async () => {
     const hook = build({ save: { state: 'failed', error: 'That file is too large.' } })
     mockHook.mockReturnValue(hook)
     renderAt()
-    expect(screen.getByRole('status').textContent).toContain('Not saved')
-    expect(screen.getByRole('status').textContent).toContain('That file is too large.')
+    expect(within(screen.getByRole('banner')).getByRole('status').textContent).toContain('Not saved')
+    expect(within(screen.getByRole('banner')).getByRole('status').textContent).toContain('That file is too large.')
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(hook.retry).toHaveBeenCalledTimes(1)
   })
@@ -140,7 +140,7 @@ describe('leaving with the back link', () => {
       </MemoryRouter>,
     )
     expect(screen.queryByText('list page')).toBeNull()
-    expect(screen.getByRole('status').textContent).toContain('Not saved')
+    expect(within(screen.getByRole('banner')).getByRole('status').textContent).toContain('Not saved')
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
   })
 })
@@ -395,6 +395,19 @@ describe('the phone layout', () => {
     expect(document.activeElement).toBe(document.getElementById('editor-panel'))
   })
 
+  it('a file chosen on a wide screen does not pull focus later on a phone', async () => {
+    matches = true
+    mockHook.mockReturnValue(build())
+    renderAt()
+    await userEvent.click(screen.getByRole('button', { name: 'script.js' }))
+    matches = false
+    act(() => listeners.forEach((l) => l({ matches: false })))
+    await userEvent.click(screen.getByRole('button', { name: 'Files' }))
+    const code = screen.getByRole('button', { name: 'Code' })
+    await userEvent.click(code)
+    expect(document.activeElement).toBe(code)
+  })
+
   it('stops listening when the page goes away', () => {
     mockHook.mockReturnValue(build())
     const view = renderAt()
@@ -424,6 +437,15 @@ describe('Create index.html', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Create index.html' }))
     await screen.findByRole('alert')
     mockHook.mockReturnValue(build({ addFile }))
+    view.rerender(
+      <MemoryRouter initialEntries={['/projects/7']}>
+        <Routes>
+          <Route path="/projects/:id" element={<WorkspacePage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.queryByRole('alert')).toBeNull()
+    mockHook.mockReturnValue(build({ ...noIndex, addFile }))
     view.rerender(
       <MemoryRouter initialEntries={['/projects/7']}>
         <Routes>
@@ -530,13 +552,13 @@ describe('fix round 1', () => {
   it('does not announce the autosave cycle, but keeps the status region', () => {
     mockHook.mockReturnValue(build({ save: { state: 'saving' } }))
     renderAt()
-    expect(screen.getByRole('status').getAttribute('aria-live')).toBe('off')
+    expect(within(screen.getByRole('banner')).getByRole('status').getAttribute('aria-live')).toBe('off')
   })
 
   it('announces Saved and Not saved', () => {
     mockHook.mockReturnValue(build({ save: { state: 'failed' } }))
     renderAt()
-    expect(screen.getByRole('status').getAttribute('aria-live')).not.toBe('off')
+    expect(within(screen.getByRole('banner')).getByRole('status').getAttribute('aria-live')).not.toBe('off')
   })
 
   it('has a main landmark and a hidden heading with the project name', () => {
