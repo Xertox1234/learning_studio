@@ -112,9 +112,14 @@ def scripted_hints(page: TutorPage, card_key: str) -> list[str]:
     return _lesson_hints(page, card_key)
 
 
-def scripted_reply(page: TutorPage, card_key: str, already: int, free_course: bool) -> str:
-    """The next hint after `already` have been given, else the closing line."""
+def scripted_reply(
+    page: TutorPage, card_key: str, already: int, free_course: bool
+) -> tuple[str, bool]:
+    """The next hint after `already` have been given, else the closing line.
+
+    Returns the text and whether it is a hint (False for the closing line).
+    """
     hints = scripted_hints(page, card_key)
     if 0 <= already < len(hints):
-        return hints[already]
-    return SCRIPTED_FREE_END if free_course else SCRIPTED_PAID_END
+        return hints[already], True
+    return (SCRIPTED_FREE_END if free_course else SCRIPTED_PAID_END), False

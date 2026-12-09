@@ -37,7 +37,7 @@ class TutorQuestionSerializer(serializers.Serializer):
 
 
 def _sent_today(user: User) -> int:
-    """Every message sent today, answered or not: each one was a call to the model."""
+    """Every tutor message sent today, scripted or AI, answered or not."""
     midnight = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
     return TutorExchange.objects.filter(user=user, created_at__gte=midnight).count()
 
@@ -61,6 +61,17 @@ def _limit_reply() -> Response:
     )
 
 
+def _lock_and_count(user: User) -> int | None:
+    """Lock the learner's row and return the messages left today, or None when none are.
+
+    Call it inside a `transaction.atomic()` and create the row under the same
+    lock, so two requests at once cannot both take the last message.
+    """
+    User.objects.select_for_update().filter(pk=user.pk).first()
+    left = settings.TUTOR_DAILY_LIMIT - _sent_today(user)
+    return left if left > 0 else None
+
+
 def _reserve(
     user: User, page: Page, card_key: str, message: str
 ) -> tuple[TutorExchange, int] | None:
@@ -70,11 +81,9 @@ def _reserve(
     both take the last message. The lock ends here, before the model is called.
     Returns the pending row and the messages left after this one.
     """
-    limit = settings.TUTOR_DAILY_LIMIT
     with transaction.atomic():
-        User.objects.select_for_update().filter(pk=user.pk).first()
-        sent = _sent_today(user)
-        if sent >= limit:
+        left = _lock_and_count(user)
+        if left is None:
             return None
         exchange = TutorExchange.objects.create(
             user=user,
@@ -83,7 +92,7 @@ def _reserve(
             question=message,
             status=TutorExchange.Status.PENDING,
         )
-    return exchange, limit - sent - 1
+    return exchange, left - 1
 
 
 def _answer_scripted(user: User, page: Page, card_key: str, message: str) -> Response:
@@ -92,11 +101,9 @@ def _answer_scripted(user: User, page: Page, card_key: str, message: str) -> Res
     Locks the learner's row as `_reserve` does, so two requests at once can
     neither take the last message nor be given the same hint twice.
     """
-    limit = settings.TUTOR_DAILY_LIMIT
     with transaction.atomic():
-        User.objects.select_for_update().filter(pk=user.pk).first()
-        sent = _sent_today(user)
-        if sent >= limit:
+        left = _lock_and_count(user)
+        if left is None:
             return _limit_reply()
         already = TutorExchange.objects.filter(
             user=user,
@@ -105,12 +112,10 @@ def _answer_scripted(user: User, page: Page, card_key: str, message: str) -> Res
             scripted=True,
             created_at__gte=timezone.now() - HISTORY_WINDOW,
         ).count()
-        hints = scripted_tutor.scripted_hints(cast(tutor.TutorPage, page), card_key)
         course = course_of(page)
-        say = scripted_tutor.scripted_reply(
+        say, is_hint = scripted_tutor.scripted_reply(
             cast(tutor.TutorPage, page), card_key, already, course is not None and course.is_free
         )
-        is_hint = already < len(hints)
         emotion, gesture = ("happy", "point") if is_hint else ("neutral", "none")
         TutorExchange.objects.create(
             user=user,
@@ -128,7 +133,7 @@ def _answer_scripted(user: User, page: Page, card_key: str, message: str) -> Res
             "say": say,
             "emotion": emotion,
             "gesture": gesture,
-            "remaining": limit - sent - 1,
+            "remaining": left - 1,
             "card_points": None,
             "mode": "scripted",
         }

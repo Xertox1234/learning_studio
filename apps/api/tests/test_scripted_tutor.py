@@ -226,10 +226,12 @@ class ScriptedHintsTests(TestCase):
         )
         self.assertEqual(scripted_reply(page, "x1", 0, False), "One")
         self.assertEqual(scripted_reply(page, "x1", 1, True), "Two")
-        self.assertEqual(scripted_reply(page, "x1", 2, False), SCRIPTED_PAID_END)
-        self.assertEqual(scripted_reply(page, "x1", 2, True), SCRIPTED_FREE_END)
-        self.assertEqual(scripted_reply(page, "t1", 0, False), SCRIPTED_PAID_END)
-        self.assertEqual(scripted_reply(page, "t1", 0, True), SCRIPTED_FREE_END)
+        self.assertEqual(scripted_reply(page, "x1", 2, False)[0], SCRIPTED_PAID_END)
+        self.assertEqual(scripted_reply(page, "x1", 2, True)[0], SCRIPTED_FREE_END)
+        self.assertEqual(scripted_reply(page, "t1", 0, False)[0], SCRIPTED_PAID_END)
+        self.assertEqual(scripted_reply(page, "t1", 0, True)[0], SCRIPTED_FREE_END)
+        self.assertEqual(scripted_reply(page, "x1", 1, True)[1], True)
+        self.assertEqual(scripted_reply(page, "x1", 2, True)[1], False)
 
     def test_copy_constants(self) -> None:
         self.assertEqual(
