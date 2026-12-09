@@ -11,6 +11,7 @@ import CodePlaygroundPage from './pages/CodePlaygroundPage'
 import WagtailPlaygroundPage from './pages/WagtailPlaygroundPage'
 import DashboardPage from './pages/DashboardPage'
 import ProjectsPage from './projects/ProjectsPage'
+import WorkspacePage from './projects/WorkspacePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import BlogPage from './pages/BlogPage'
@@ -96,6 +97,16 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <WagtailLessonPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* The project workspace is full screen too. Signed-in members only. */}
+              <Route
+                path="/projects/:id"
+                element={
+                  <ProtectedRoute>
+                    <WorkspacePage />
                   </ProtectedRoute>
                 }
               />

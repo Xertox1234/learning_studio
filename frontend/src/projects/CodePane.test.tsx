@@ -1,0 +1,56 @@
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+
+vi.mock('@uiw/react-codemirror', () => ({
+  default: ({ value, onChange }: { value: string; onChange: (text: string) => void }) => (
+    <textarea aria-label="editor" value={value} onChange={(e) => onChange(e.target.value)} />
+  ),
+}))
+vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost' }) }))
+
+const { default: CodePane, languageFor } = await import('./CodePane')
+
+afterEach(cleanup)
+
+describe('languageFor', () => {
+  it.each([
+    ['index.html', 'html'],
+    ['style.css', 'css'],
+    ['script.js', 'javascript'],
+    ['SCRIPT.JS', 'javascript'],
+    ['data.json', 'plain'],
+    ['notes.txt', 'plain'],
+    ['logo.svg', 'plain'],
+    ['README', 'plain'],
+  ])('%s is %s', (name, language) => {
+    expect(languageFor(name)).toBe(language)
+  })
+})
+
+describe('CodePane', () => {
+  const files = [
+    { id: 1, name: 'index.html', content: '<h1>Hi</h1>', updated_at: '' },
+    { id: 2, name: 'style.css', content: 'h1 {}', updated_at: '' },
+  ]
+
+  it('calls edit with the file id and the new text', () => {
+    const onEdit = vi.fn()
+    render(<CodePane files={files} activeId={2} onEdit={onEdit} />)
+    const [, css] = screen.getAllByLabelText('editor', { selector: 'textarea' })
+    fireEvent.change(css, { target: { value: 'h1 { color: red }' } })
+    expect(onEdit).toHaveBeenCalledWith(2, 'h1 { color: red }')
+  })
+
+  it('keeps every open file mounted and hides the inactive ones', () => {
+    render(<CodePane files={files} activeId={1} onEdit={vi.fn()} />)
+    const editors = document.querySelectorAll('textarea')
+    expect(editors).toHaveLength(2)
+    expect((editors[0].parentElement as HTMLElement).hidden).toBe(false)
+    expect((editors[1].parentElement as HTMLElement).hidden).toBe(true)
+  })
+
+  it('has the escape-hatch help text', () => {
+    render(<CodePane files={files} activeId={1} onEdit={vi.fn()} />)
+    expect(document.getElementById('editor-help')?.textContent).toBe('Press Escape, then Tab, to leave the editor')
+  })
+})
