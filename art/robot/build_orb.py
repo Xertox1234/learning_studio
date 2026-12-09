@@ -14,14 +14,19 @@ The model is 1 unit tall, stands on z = 0 and faces -Y.
 from __future__ import annotations
 
 import math
+import os
 import re
 from typing import Any, Callable, Sequence
 
 import bmesh
 import bpy
 from mathutils import Euler, Matrix, Quaternion, Vector
+from mathutils.bvhtree import BVHTree
 
 Profile = Sequence[tuple[float, float]]
+
+# The helmet head, made from the owner's sculpted model by prep_orb_head.py. Not in git.
+HEAD_ASSET = "/Volumes/U34Bolt/learning_studio/robot2/assets/orb_head.blend"
 
 # Proportions, measured from the reference renders (total height = 1).
 P: dict[str, Any] = {
@@ -36,6 +41,8 @@ P: dict[str, Any] = {
     "rim": 0.022,  # height of the raised rim round the opening
     "glass_r": 0.93,  # inner glass sphere
     "panels": True,  # panel seams on the shell
+    "head": "helmet",  # the sculpted helmet in HEAD_ASSET; "plain" (or no file) builds the shell above
+    "helmet_scale": 1.0,  # size of the helmet against head_r
     "seam_w": 0.018,  # half width of a seam
     "seam_d": 0.016,  # depth of a seam
     "eye_az": 27.6,  # degrees left and right of centre
@@ -500,6 +507,26 @@ def build_head(
     R = P["head_r"]
     head = empty("OrbHeadJoint", (0, 0, P["neck_z"]), root)
     centre = Vector((0, 0, P["head_z"]))
+    if P["head"] == "helmet" and os.path.exists(HEAD_ASSET):
+        # The owner's sculpted helmet: one mesh, already sorted into shell, glass and eyes.
+        with bpy.data.libraries.load(HEAD_ASSET) as (_, picked):
+            picked.objects = ["OrbHeadSource"]
+        helmet = picked.objects[0]
+        helmet.name = helmet.data.name = "OrbHeadShell"
+        bpy.context.scene.collection.objects.link(helmet)
+        helmet.data.transform(Matrix.Translation(centre) @ Matrix.Scale(R * P["helmet_scale"], 4))
+        # Slots are filled in place: clearing them would reset every face to slot 0.
+        helmet.data.materials[0], helmet.data.materials[1] = mat, glass
+        under(helmet, head)
+        surface = BVHTree.FromPolygons(
+            [v.co.copy() for v in helmet.data.vertices],
+            [tuple(p.vertices) for p in helmet.data.polygons],
+        )
+        eye_mat = eye_material()
+        for side in ("L", "R"):
+            eye = helmet_eye(f"OrbEye.{side}", surface, helmet[f"eye_{side}"], centre.y - 2 * R)
+            under(eye, head).data.materials.append(eye_mat)
+        return head
     shell = build_shell("OrbHeadShell")
     shell.data.transform(Matrix.Translation(centre))
     under(shell, head).data.materials.append(mat)
@@ -523,9 +550,6 @@ def build_head(
 
 def build_eye(name: str, centre: Vector, radius: float, sign: int) -> bpy.types.Object:
     """An oval patch lying on the glass sphere, with a 0..1 UV square."""
-    bm = bmesh.new()
-    uv_layer = bm.loops.layers.uv.new("UVMap")
-    rings, spokes = 6, 28
     az0, el0 = math.radians(P["eye_az"] * sign), math.radians(P["eye_el"])
     half_w, half_h = math.radians(P["eye_w"]), math.radians(P["eye_h"])
 
@@ -537,6 +561,41 @@ def build_eye(name: str, centre: Vector, radius: float, sign: int) -> bpy.types.
         )
         return centre + position, (0.5 + u / 2, 0.5 + v / 2)
 
+    return eye_patch(name, point)
+
+
+def helmet_eye(name: str, surface: BVHTree, box: Sequence[float], front: float) -> bpy.types.Object:
+    """A rounded-square patch laid on the helmet's visor, with a 0..1 UV square.
+
+    box is the eye's centre x, centre z, half width and half height in head radii, measured from
+    the head's centre; front is a y in front of the helmet to look from.
+    """
+    R = P["head_r"] * P["helmet_scale"]
+    x0, z0, half_w, half_h = (value * R for value in box)
+    z0 += P["head_z"]
+    lift = 0.006 * R  # clear of the visor, so the two surfaces do not flicker
+
+    def point(u: float, v: float) -> tuple[Vector, tuple[float, float]]:
+        r = math.hypot(u, v)
+        if r > 1e-9:
+            # Push the round grid out to a rounded square.
+            k = (abs(u / r) ** 4 + abs(v / r) ** 4) ** -0.25
+            u, v = u * k, v * k
+        x, z = x0 + u * half_w * 0.94, z0 + v * half_h * 0.94
+        hit = surface.ray_cast(Vector((x, front, z)), Vector((0, 1, 0)))[0]
+        y = hit.y if hit is not None else front
+        return Vector((x, y - lift, z)), (0.5 + u / 2, 0.5 + v / 2)
+
+    return eye_patch(name, point)
+
+
+def eye_patch(
+    name: str, point: Callable[[float, float], tuple[Vector, tuple[float, float]]]
+) -> bpy.types.Object:
+    """A disc of faces; point(u, v) places each vertex of the unit disc and gives its UV."""
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    rings, spokes = 6, 28
     grid = [[point(0, 0)]]
     for ring in range(1, rings + 1):
         t = ring / rings
