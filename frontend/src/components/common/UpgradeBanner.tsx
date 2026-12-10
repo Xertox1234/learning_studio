@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Info } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { UPGRADE_NOTE } from '../step-player/tutorMode'
@@ -17,8 +17,8 @@ function wasDismissed(): boolean {
 
 /**
  * One calm row under the header for a learner whose free AI help has ended.
- * Words only: no button or link to a plan until payments exist. Dismiss hides
- * it for the browser session; the layout moves focus to <main> afterwards.
+ * Subscribe leads to the plan page; Dismiss hides it for the browser session;
+ * the layout moves focus to <main> afterwards.
  */
 export default function UpgradeBanner({ onDismiss }: { onDismiss?: () => void }) {
   const { user } = useAuth() as { user?: { can_use_ai?: boolean } | null }
@@ -45,6 +45,9 @@ export default function UpgradeBanner({ onDismiss }: { onDismiss?: () => void })
       <div className="container-custom flex items-start gap-3">
         <Info aria-hidden className="mt-3 h-5 w-5 flex-none text-accent" />
         <p className="flex-1 py-3 text-[15px] leading-6 text-strong">{UPGRADE_NOTE}</p>
+        <Link to="/subscribe" className="inline-flex min-h-11 flex-none items-center px-2 text-[15px] font-medium text-head underline underline-offset-2 hover:text-accent">
+          Subscribe
+        </Link>
         <button
           type="button"
           onClick={dismiss}

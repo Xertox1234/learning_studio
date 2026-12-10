@@ -76,7 +76,10 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
     subscribed_until = models.DateTimeField(
         null=True,
         blank=True,
-        help_text="AI features are on until this time. Payment code will set it; staff may set it by hand.",
+        help_text=(
+            "AI features are on until this time. Set by billing from Stripe; "
+            "staff may set it by hand for users without a subscription."
+        ),
     )
     ai_access_emailed_at = models.DateTimeField(
         null=True,
@@ -192,6 +195,12 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
             # Idempotent check - skip if already deleted
             if user.is_deleted:
                 return
+
+            # End any Stripe subscription first. A failure rolls the whole
+            # deletion back, so nobody is left billed with no account.
+            from apps.billing.deletion import cancel_for_deleted_user
+
+            cancel_for_deleted_user(user)
 
             # Mark as deleted
             user.is_deleted = True

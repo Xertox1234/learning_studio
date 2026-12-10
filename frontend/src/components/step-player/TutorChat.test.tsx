@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render as rtlRender, screen, waitFor, type RenderOptions } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fromFillBlankBlock, HintButton, PuzzleCard, usePuzzle, type PuzzleSpec } from '../puzzle'
 import { recordHint } from '../puzzle/recordHint'
@@ -38,6 +39,10 @@ vi.mock('./askTutor', async (original) => ({
   askTutor: vi.fn(),
 }))
 const ask = vi.mocked(askTutor)
+
+// The upgrade note holds a router Link, so every render sits in a router.
+const render = (ui: React.ReactElement, options?: RenderOptions) =>
+  rtlRender(ui, { wrapper: MemoryRouter, ...options })
 
 const reply = (fields: Partial<Extract<TutorAnswer, { ok: true }>> = {}): TutorAnswer => ({
   ok: true,
@@ -405,6 +410,14 @@ describe('the tutor chat above the robot', () => {
       expect(screen.queryByText(/messages? left today/)).toBeNull()
     })
 
+    it('tutor upgrade note links to /subscribe', async () => {
+      render(hints({ upgrade: true }))
+      await openChat()
+      const link = screen.getByRole('link', { name: 'Subscribe' })
+      expect(link.getAttribute('href')).toBe('/subscribe')
+      expect(link.closest('.sp-chat-upgrade')).not.toBeNull()
+    })
+
     it('says a card has no hints, offers no button, and keeps the upgrade note', async () => {
       render(hints({ storedHints: false, upgrade: true }))
       await openChat()
@@ -509,7 +522,7 @@ describe('the tutor chat above the robot', () => {
       const panel = screen.getByRole('dialog', { name: 'Hints' })
       expect(panel.textContent).toContain(UPGRADE_NOTE)
       const described = document.getElementById(panel.getAttribute('aria-describedby') ?? '')
-      expect(described?.textContent).toBe(UPGRADE_NOTE)
+      expect(described?.textContent).toBe(`${UPGRADE_NOTE} Subscribe`)
     })
 
     it('has no upgrade note on a free course', async () => {

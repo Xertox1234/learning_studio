@@ -56,4 +56,12 @@ describe('Navbar theme picker', () => {
     await userEvent.click(within(menu).getAllByRole('radio')[2])
     expect(screen.getByTestId('user-menu')).toBeTruthy()
   })
+
+  it('user menu has Subscription linking to /subscribe', async () => {
+    mockUser = { username: 'ada' }
+    mount()
+    await userEvent.click(screen.getByRole('button', { name: /ada/i }))
+    const link = within(screen.getByTestId('user-menu')).getByRole('link', { name: 'Subscription' })
+    expect(link.getAttribute('href')).toBe('/subscribe')
+  })
 })

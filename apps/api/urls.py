@@ -58,6 +58,7 @@ app_name = "api"
 urlpatterns = [
     # API Root
     path("v1/", include(router.urls)),
+    path("v1/billing/", include("apps.billing.urls")),
     # Authentication endpoints for React frontend
     path("v1/auth/user/", auth_views.current_user, name="current-user"),
     path("v1/auth/theme/", auth_views.theme_preference, name="auth-theme"),
