@@ -2,9 +2,11 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Target } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { usePageTitle } from '../utils/usePageTitle'
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  usePageTitle('Dashboard');
 
   const getDisplayName = (user) => {
     if (user.first_name || user.last_name) {

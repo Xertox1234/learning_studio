@@ -118,6 +118,7 @@ LOCAL_APPS = [
     "apps.blog",
     "apps.frontend",
     "apps.projects",
+    "apps.billing",
 ]
 
 # Forum: the shared package, then this project's integration. forum_host must
@@ -525,6 +526,18 @@ TUTOR_MODELS = config(
 )
 # Messages one learner may send the tutor in a day (UTC).
 TUTOR_DAILY_LIMIT = config("TUTOR_DAILY_LIMIT", default=50, cast=int)
+
+# Stripe payments (apps/billing). Without STRIPE_SECRET_KEY every billing
+# endpoint but the webhook answers 503; STRIPE_WEBHOOK_SECRET verifies webhooks.
+STRIPE_SECRET_KEY = config("STRIPE_SECRET_KEY", default="")
+STRIPE_WEBHOOK_SECRET = config("STRIPE_WEBHOOK_SECRET", default="")
+# Comma-separated Stripe Price ids offered at checkout.
+STRIPE_PRICE_IDS: list[str] = [
+    p.strip() for p in config("STRIPE_PRICE_IDS", default="").split(",") if p.strip()
+]
+STRIPE_AUTOMATIC_TAX = config("STRIPE_AUTOMATIC_TAX", default=False, cast=bool)
+# Where Stripe sends the learner back to (no trailing slash).
+FRONTEND_BASE_URL = config("FRONTEND_BASE_URL", default="http://localhost:3000").rstrip("/")
 
 # Wagtail AI Configuration
 WAGTAIL_AI = {

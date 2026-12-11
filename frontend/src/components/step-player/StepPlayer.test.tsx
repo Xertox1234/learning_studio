@@ -1,11 +1,12 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StrictMode } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { api } from '../../utils/api'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { api, apiRequest } from '../../utils/api'
 import StepPlayer from './StepPlayer'
 import { lessonCards, type LessonBlock, type LessonCard } from './lessonCards'
+import { NO_HINTS, UPGRADE_NOTE } from './tutorMode'
 
-vi.mock('../../utils/api', () => ({ api: { post: vi.fn(() => Promise.resolve()) } }))
+vi.mock('../../utils/api', () => ({ api: { post: vi.fn(() => Promise.resolve()) }, apiRequest: vi.fn() }))
 
 beforeAll(() => {
   const emptyRect = (): DOMRect => new DOMRect(0, 0, 0, 0)
@@ -223,6 +224,177 @@ describe('StepPlayer', () => {
     expect(screen.getByText('Lesson complete')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Next lesson' })).toBeTruthy()
     expect(onComplete).toHaveBeenCalledTimes(1)
+  })
+
+  // The column layout itself is container-query CSS (step-player.css), which jsdom does not lay out.
+  it('marks the player while the tutor chat is open, so the chat can take its own column', () => {
+    const { container } = render(
+      <StepPlayer
+        cards={lessonCards([{ type: 'text', value: '<p>Read this.</p>', id: 'read-1' }])}
+        renderReading={renderReading}
+        onExit={() => {}}
+        pageId={41}
+        fullScreen
+      />,
+    )
+    const root = container.querySelector('.sp-player')!
+    expect(root.classList.contains('sp-chat-open')).toBe(false)
+    fireEvent.click(button('Ask the tutor'))
+    expect(root.classList.contains('sp-chat-open')).toBe(true)
+    fireEvent.click(button('Close the tutor chat'))
+    expect(root.classList.contains('sp-chat-open')).toBe(false)
+    fireEvent.click(button('Ask the tutor'))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(root.classList.contains('sp-chat-open')).toBe(false)
+  })
+
+  it('tells the chat column how tall the header is, as the header measures', () => {
+    let measure: ResizeObserverCallback = () => {}
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          measure = callback
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const { container } = render(
+      <StepPlayer cards={lessonCards([{ type: 'text', value: '<p>Read.</p>' }])} renderReading={renderReading} onExit={() => {}} fullScreen />,
+    )
+    const root = container.querySelector('.sp-player') as HTMLElement
+    act(() => measure([{ borderBoxSize: [{ blockSize: 75, inlineSize: 1280 }] } as unknown as ResizeObserverEntry], {} as ResizeObserver))
+    expect(root.style.getPropertyValue('--sp-head-h')).toBe('75px')
+  })
+
+  it('shows no upgrade note on a free course when an answer comes back as a hint', async () => {
+    vi.mocked(apiRequest).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve({ say: 'Look at the loop.', mode: 'scripted' }),
+    } as Response)
+    render(
+      <StepPlayer
+        cards={lessonCards([{ type: 'text', value: '<p>Read.</p>', id: 'read-1' }])}
+        renderReading={renderReading}
+        onExit={() => {}}
+        pageId={41}
+        tutorMode="ai"
+        courseIsFree
+      />,
+    )
+    fireEvent.click(button('Ask the tutor'))
+    fireEvent.change(screen.getByLabelText('Your question'), { target: { value: 'Help' } })
+    fireEvent.submit(screen.getByLabelText('Your question').closest('form')!)
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Hints' })).toBeTruthy())
+    expect(screen.queryByText(UPGRADE_NOTE)).toBeNull()
+  })
+
+  describe('the hints panel', () => {
+    const exercise: LessonBlock = {
+      type: 'interactive_exercise',
+      value: { title: 'Try it', instructions: '<p>Go</p>', hints: ['Use def'] },
+      id: 'x-1',
+    }
+    const puzzle: LessonBlock = { ...blocks[2]!, id: 'fill-1' }
+    const quiz: LessonBlock = { ...blocks[1]!, id: 'quiz-1' }
+    const mount = (lesson: LessonBlock[]) =>
+      render(
+        <StepPlayer cards={lessonCards(lesson)} renderReading={renderReading} onExit={() => {}} pageId={41} tutorMode="scripted" />,
+      )
+    const serverSays = (body: Record<string, unknown>) =>
+      vi.mocked(apiRequest).mockResolvedValue({ ok: true, status: 200, json: () => Promise.resolve(body) } as Response)
+
+    beforeEach(() => vi.mocked(apiRequest).mockReset())
+
+    it('says a reading card has no hints, from the page data alone', () => {
+      mount([{ type: 'text', value: '<p>Functions start with def.</p>', id: 'read-1' }, puzzle])
+      fireEvent.click(button('Hints'))
+      expect(screen.getByRole('dialog', { name: 'Hints' }).textContent).toContain(NO_HINTS)
+      expect(screen.queryByRole('button', { name: /^(Show a hint|Next hint)$/ })).toBeNull()
+      expect(document.querySelector('.sp-chat-hint')).toBeNull()
+    })
+
+    it('asks the server on a card whose block stores hints', async () => {
+      serverSays({ say: 'Use def', mode: 'scripted', hint: true, hints_left: 1 })
+      mount([exercise, puzzle])
+      fireEvent.click(button('Hints'))
+      fireEvent.click(button('Show a hint'))
+      await waitFor(() => expect(screen.getByRole('log').textContent).toContain('Tutor: Use def'))
+      const sent = vi.mocked(apiRequest).mock.calls.at(-1)?.[1] as RequestInit | undefined
+      expect(String(sent?.body)).toContain('"card_key":"x-1"')
+    })
+
+    it('offers the hints of an exercise further down a card that opens with a heading, keyed by the heading', async () => {
+      serverSays({ say: 'Use def', mode: 'scripted', hint: true, hints_left: 0 })
+      mount([
+        { type: 'heading', value: 'Functions', id: 'h-1' },
+        { type: 'text', value: '<p>Read</p>', id: 't-1' },
+        exercise,
+        puzzle,
+      ])
+      fireEvent.click(button('Hints'))
+      expect(screen.getByRole('dialog', { name: 'Hints' }).textContent).not.toContain(NO_HINTS)
+      fireEvent.click(button('Show a hint'))
+      await waitFor(() => expect(screen.getByRole('log').textContent).toContain('Tutor: Use def'))
+      const sent = vi.mocked(apiRequest).mock.calls.at(-1)?.[1] as RequestInit | undefined
+      expect(String(sent?.body)).toContain('"card_key":"h-1"')
+    })
+
+    it('copies a hint once under StrictMode', () => {
+      render(
+        <StrictMode>
+          <StepPlayer cards={lessonCards([puzzle])} renderReading={renderReading} onExit={() => {}} pageId={41} tutorMode="scripted" />
+        </StrictMode>,
+      )
+      fireEvent.click(button('Hints'))
+      fireEvent.click(screen.getByRole('dialog', { name: 'Hints' }).querySelector<HTMLButtonElement>('.sp-chat-hint')!)
+      expect(screen.getByRole('log').querySelectorAll('.sp-chat-tutor')).toHaveLength(1)
+    })
+
+    it("walks a puzzle card's own hints, asking the server nothing", () => {
+      mount([quiz, puzzle])
+      fireEvent.click(screen.getByRole('radio', { name: /def/ }))
+      fireEvent.click(button(/^Check/))
+      fireEvent.click(button(/^Continue/))
+      fireEvent.click(button('Hints'))
+      const hint = screen.getByRole('dialog', { name: 'Hints' }).querySelector<HTMLButtonElement>('.sp-chat-hint')!
+      expect(hint.textContent).toBe('Hint · 3 left')
+      fireEvent.click(hint)
+      expect(screen.getByRole('log').textContent).toContain('Line 2: a 4-character answer.')
+      expect(apiRequest).not.toHaveBeenCalled()
+    })
+
+    it("names each new card in the log's divider: its title, else its number as the header counts", async () => {
+      serverSays({ say: 'Use def', mode: 'scripted', hint: true, hints_left: 1 })
+      mount([exercise, quiz, puzzle])
+      fireEvent.click(button('Hints'))
+      fireEvent.click(button('Show a hint'))
+      await waitFor(() => expect(screen.getByRole('log').textContent).toContain('Use def'))
+      fireEvent.click(button(/^Continue/))
+      expect(screen.getByRole('log').querySelector('.sp-chat-divider')?.textContent).toBe('Card 2')
+      fireEvent.click(screen.getByRole('radio', { name: /def/ }))
+      fireEvent.click(button(/^Check/))
+      fireEvent.click(button(/^Continue/))
+      expect(screen.getByRole('log').querySelector('.sp-chat-divider')?.textContent).toBe('Greet')
+    })
+  })
+
+  it('gives the card its full width on the finished screen, where no chat is drawn', () => {
+    const { container } = render(
+      <StepPlayer
+        cards={lessonCards([{ type: 'text', value: '<p>Read this.</p>', id: 'read-1' }])}
+        renderReading={renderReading}
+        onExit={() => {}}
+        pageId={41}
+        fullScreen
+      />,
+    )
+    fireEvent.click(button('Ask the tutor'))
+    fireEvent.click(button(/continue/i))
+    expect(screen.getByText('Lesson complete')).toBeTruthy()
+    expect(container.querySelector('.sp-player')!.classList.contains('sp-chat-open')).toBe(false)
   })
 
   it('gives a way out of an empty lesson when it fills the screen', () => {

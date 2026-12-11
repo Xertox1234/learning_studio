@@ -3,8 +3,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import WagtailLessonPage from './WagtailLessonPage'
 import { api } from '../utils/api'
+import { UPGRADE_NOTE } from '../components/step-player/tutorMode'
 
-const auth = vi.hoisted(() => ({ isAuthenticated: true, loading: false }))
+const auth = vi.hoisted(() => ({
+  isAuthenticated: true,
+  loading: false,
+  user: null as null | { can_use_ai: boolean },
+}))
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
 vi.mock('../utils/api', () => ({ api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }))
@@ -31,9 +36,10 @@ const show = async ({
   content = lesson.content as unknown[],
   position = NO_POSITION as unknown,
   cardPoints = {} as Record<string, number>,
+  extra = {} as Record<string, unknown>,
 } = {}) => {
   vi.mocked(api.get).mockImplementation(async (url: string) => {
-    if (url === LESSON_URL) return ok({ ...lesson, content })
+    if (url === LESSON_URL) return ok({ ...lesson, content, ...extra })
     if (url === POSITION_URL) return ok(position)
     return ok({
       completed,
@@ -67,6 +73,7 @@ describe('WagtailLessonPage', () => {
   afterEach(() => {
     vi.clearAllMocks()
     auth.isAuthenticated = true
+    auth.user = null
     window.localStorage.clear()
   })
 
@@ -115,6 +122,45 @@ describe('WagtailLessonPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /start/i }))
     fireEvent.click(await screen.findByRole('button', { name: 'Ask the tutor' }))
     expect(await screen.findByText('This card is now worth 6 of 10 points.')).toBeTruthy()
+  })
+
+  describe('tutor mode', () => {
+    // In hint mode the trigger is named "Hints".
+    const openTutor = () => {
+      fireEvent.click(screen.getByRole('button', { name: /start/i }))
+      fireEvent.click(screen.getByRole('button', { name: /^(Ask the tutor|Hints)$/ }))
+    }
+    // A card with hints of its own, so hint mode offers its button.
+    const exercise = {
+      type: 'interactive_exercise',
+      id: 'x-1',
+      value: { title: 'Try it', instructions: '<p>Go</p>', hints: ['Use range'] },
+    }
+
+    it('gives the hints, with no upgrade note, on a free course', async () => {
+      auth.user = { can_use_ai: true }
+      await show({ content: [exercise], extra: { course_is_free: true } })
+      openTutor()
+      const panel = await screen.findByRole('dialog', { name: 'Hints' })
+      expect(screen.getByRole('button', { name: 'Show a hint' })).toBeTruthy()
+      expect(panel.textContent).not.toContain(UPGRADE_NOTE)
+    })
+
+    it('gives the hints and the upgrade note when AI help has ended', async () => {
+      auth.user = { can_use_ai: false }
+      await show({ extra: { course_is_free: false } })
+      openTutor()
+      const panel = await screen.findByRole('dialog', { name: 'Hints' })
+      expect(panel.textContent).toContain(UPGRADE_NOTE)
+    })
+
+    it('gives the AI tutor to a learner who has it on a paid course', async () => {
+      auth.user = { can_use_ai: true }
+      await show({ extra: { course_is_free: false } })
+      openTutor()
+      expect(await screen.findByRole('dialog', { name: 'Tutor chat' })).toBeTruthy()
+      expect(screen.getByRole('textbox', { name: 'Your question' })).toBeTruthy()
+    })
   })
 
   it('reads and records no progress for a visitor', async () => {

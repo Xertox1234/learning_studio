@@ -1,5 +1,51 @@
 import { describe, expect, it } from 'vitest'
-import { lessonCards, type LessonBlock } from './lessonCards'
+import { cardTitle, hasStoredHints, lessonCards, type LessonBlock } from './lessonCards'
+
+describe('hasStoredHints', () => {
+  it('is true for a block that carries hints of its own, as an interactive exercise does', () => {
+    expect(hasStoredHints({ type: 'interactive_exercise', value: { title: 'T', hints: ['One', 'Two'] } })).toBe(true)
+  })
+
+  it('is false for blocks without hints, or with only empty ones', () => {
+    expect(hasStoredHints({ type: 'interactive_exercise', value: { title: 'T', hints: [] } })).toBe(false)
+    expect(hasStoredHints({ type: 'interactive_exercise', value: { title: 'T', hints: ['', '  '] } })).toBe(false)
+    expect(hasStoredHints({ type: 'text', value: '<p>Read</p>' })).toBe(false)
+    expect(hasStoredHints({ type: 'quiz', value: { question: 'Q?', options: ['a'], correct_answer: 0 } })).toBe(false)
+    expect(hasStoredHints({ type: 'code_example', value: { code: 'print(1)' } })).toBe(false)
+    expect(hasStoredHints(undefined)).toBe(false)
+  })
+
+  it('follows the server: only an interactive exercise, and hints that are empty once tags are stripped', () => {
+    expect(hasStoredHints({ type: 'interactive_exercise', value: { title: 'T', hints: ['<p></p>', '<p> </p>'] } })).toBe(
+      false,
+    )
+    expect(hasStoredHints({ type: 'interactive_exercise', value: { title: 'T', hints: ['<p></p>', '<b>Two</b>'] } })).toBe(
+      true,
+    )
+    // A block type the server reads no hints from.
+    expect(hasStoredHints({ type: 'code_example', value: { code: 'x', hints: ['One'] } })).toBe(false)
+  })
+})
+
+describe('cardTitle', () => {
+  it("is a puzzle's title, or the heading a reading card opens with", () => {
+    const [puzzle, reading, quizCard, plain] = lessonCards([
+      {
+        type: 'fill_blank_code',
+        value: { title: 'Finish the greeting', template: 'print({{BLANK_1}})', solutions: { '1': 'x' } },
+      },
+      { type: 'heading', value: 'Loops' },
+      { type: 'text', value: '<p>Read</p>' },
+      { type: 'quiz', value: { question: 'Q?', options: ['a', 'b'], correct_answer: 1 } },
+      { type: 'text', value: '<p>More</p>' },
+    ])
+    expect(cardTitle(puzzle)).toBe('Finish the greeting')
+    expect(cardTitle(reading)).toBe('Loops')
+    expect(cardTitle(quizCard)).toBe('')
+    expect(cardTitle(plain)).toBe('')
+    expect(cardTitle(undefined)).toBe('')
+  })
+})
 
 const text = (v = 'Some text'): LessonBlock => ({ type: 'text', value: `<p>${v}</p>` })
 const heading = (v = 'A heading'): LessonBlock => ({ type: 'heading', value: v })

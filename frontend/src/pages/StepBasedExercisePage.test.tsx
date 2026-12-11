@@ -7,10 +7,11 @@ const auth = vi.hoisted(() => ({ user: null as null | { can_use_ai: boolean } })
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true, user: auth.user }) }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
 vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
-  default: ({ exerciseData, onValidate, onSubmit, hintTarget, tutor }: {
+  default: ({ exerciseData, onValidate, onSubmit, hintTarget, tutor, onChatOpenChange }: {
     exerciseData: { title: string; alternativeSolutions?: unknown }
     hintTarget?: unknown
     tutor?: unknown
+    onChatOpenChange?: (open: boolean) => void
     onValidate: (r: Record<string, boolean>, a: Record<string, string>) => void
     onSubmit: (code: string, result: object, a: Record<string, string>) => void
   }) => (
@@ -19,6 +20,8 @@ vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
       <p>Alternatives {JSON.stringify(exerciseData.alternativeSolutions)}</p>
       <p>Target {JSON.stringify(hintTarget)}</p>
       <p>Tutor {JSON.stringify(tutor)}</p>
+      <button onClick={() => onChatOpenChange?.(true)}>mock open chat</button>
+      <button onClick={() => onChatOpenChange?.(false)}>mock close chat</button>
       <button onClick={() => onValidate({ '1': true }, { '1': 'x' })}>mock check</button>
       <button onClick={() => onSubmit('x', { output: 'ok', success: true }, { '1': 'x' })}>mock run</button>
     </div>
@@ -30,12 +33,12 @@ const step = (n: number) => ({
   template: '{{BLANK_1}}', solutions: { '1': 'x' }, alternative_solutions: { '1': ["'x'"] }, hints: [],
 })
 
-const show = async () => {
+const show = async (extra: Record<string, unknown> = {}) => {
   vi.stubGlobal('fetch', vi.fn(async () => ({
     ok: true,
     json: async () => ({
       id: 1, title: 'Steps', slug: 'steps', description: '<p>Two steps.</p>', difficulty: 'easy',
-      require_sequential: true, total_points: 10, steps: [step(1), step(2)],
+      require_sequential: true, total_points: 10, steps: [step(1), step(2)], ...extra,
     }),
   })))
   render(
@@ -53,6 +56,11 @@ describe('StepBasedExercisePage', () => {
     auth.user = null
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
+  })
+
+  it("names the exercise in the browser tab", async () => {
+    await show()
+    expect(document.title).toBe('Steps | Learning Studio')
   })
 
   it('stays on a fill-blank step after a correct check, so the learner can run it', async () => {
@@ -87,17 +95,37 @@ describe('StepBasedExercisePage', () => {
   it('asks the tutor about the step on screen, at no points cost', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     await show()
-    expect(screen.getByText('Tutor {"pageId":1,"cardKey":"step-0","costsPoints":false,"locked":false}')).toBeTruthy()
+    expect(screen.getByText('Tutor {"pageId":1,"cardKey":"step-0","costsPoints":false,"mode":"ai","upgrade":false}')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'mock check' }))
     fireEvent.click(screen.getByRole('button', { name: /Next Step/ }))
     await screen.findByText('Showing Step 2')
-    expect(screen.getByText('Tutor {"pageId":1,"cardKey":"step-1","costsPoints":false,"locked":false}')).toBeTruthy()
+    expect(screen.getByText('Tutor {"pageId":1,"cardKey":"step-1","costsPoints":false,"mode":"ai","upgrade":false}')).toBeTruthy()
   })
 
-  it('locks the tutor for a learner the server says has no AI', async () => {
+  it('gives the exercise the full width on a wide screen while the tutor chat is open', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    await show()
+    const main = screen.getByText('Showing Step 1').closest('.lg\\:col-span-2') as HTMLElement
+    expect(main.className).not.toContain('xl:col-span-3')
+    fireEvent.click(screen.getByRole('button', { name: 'mock open chat' }))
+    expect(main.className).toContain('xl:col-span-3')
+    fireEvent.click(screen.getByRole('button', { name: 'mock close chat' }))
+    expect(main.className).not.toContain('xl:col-span-3')
+  })
+
+  const tutor = () => JSON.parse((screen.getByText(/^Tutor /).textContent ?? '').slice('Tutor '.length))
+
+  it('gives the hints, with no upgrade note, on a free course', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    auth.user = { can_use_ai: true }
+    await show({ course_is_free: true })
+    expect(tutor()).toMatchObject({ mode: 'scripted', upgrade: false, courseIsFree: true })
+  })
+
+  it('gives the hints and the upgrade note when AI help has ended', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     auth.user = { can_use_ai: false }
-    await show()
-    expect(screen.getByText(/Tutor .*"locked":true/)).toBeTruthy()
+    await show({ course_is_free: false })
+    expect(tutor()).toMatchObject({ mode: 'scripted', upgrade: true, courseIsFree: false })
   })
 })

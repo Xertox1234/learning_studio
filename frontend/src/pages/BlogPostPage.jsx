@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import { usePageTitle } from '../utils/usePageTitle'
 import { Calendar, Clock, User, ArrowLeft, ExternalLink, Copy, Check, Tag, ChevronRight } from 'lucide-react'
 import { api } from '../utils/api'
 import { ReadOnlyCodeBlock } from '../components/code-editor'
@@ -9,6 +10,7 @@ import clsx from 'clsx'
 export default function BlogPostPage() {
   const { slug } = useParams()
   const [post, setPost] = useState(null)
+  usePageTitle(post?.seo_title || post?.title)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [copiedUrl, setCopiedUrl] = useState(false)

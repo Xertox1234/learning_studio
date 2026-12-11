@@ -1,6 +1,6 @@
 ---
 status: pending
-priority: p2
+priority: p3
 issue_id: "035"
 tags: [seo, frontend, blog, wagtail, routing]
 dependencies: []
@@ -23,8 +23,20 @@ Found on 2026-12-08 while checking PR 126.
 
 - `frontend/index.html` carries a static description and Open Graph tags (added 2026-12-08). They are the same for every address.
 - `apps/frontend/views.py`: `built_react_app()` returns the built `index.html` unchanged; `_app_or_wagtail` (used for `/` and `/blog/...`) falls back to Wagtail only when there is no build.
-- `frontend/src/pages/WagtailCourseDetailPage.jsx` sets `document.title` and the description in the browser, and `LegalPage.tsx` sets the title. No other page does. That helps tabs and JavaScript-running crawlers only.
+- `frontend/src/pages/WagtailCourseDetailPage.jsx` sets `document.title` and the description in the browser, and `LegalPage.tsx` sets the title. No other page did when this was written (see "Done" below). That helps tabs and JavaScript-running crawlers only.
 - `BlogPage` has `title`, `seo_title`, `search_description`, `intro` and `featured_image`.
+
+## Done on 2026-12-09
+
+Step 1 below. `apps/frontend/head_tags.py` puts a blog post's and a course's own title, description, address and picture into the page's `<head>` before Django sends it (escaped; tests in `apps/frontend/tests.py`). A public course also answers clients that send `Accept: */*` or no `Accept` header, which is what link-preview fetchers send. The blog list, a blog post, the course list, a course and the legal pages set the browser tab's title through `frontend/src/utils/usePageTitle.ts`.
+
+Also on 2026-12-09 (second change): a lesson, an exercise, the exercise list, the playground, the dashboard, the sign-in page and the sign-up page set the tab's title. The API responses for a post and a course carry `seo_title`, and the two pages show it in the tab when an editor filled it in (`apps/api/tests/test_seo_title.py`).
+
+## Still open
+
+- **Body text for crawlers** (step 2 below). Not started; decide only if titles and descriptions are not enough.
+- **The forum** still shows the tab title "Learning Studio". Its code is an upstream copy, so a title there belongs upstream (`plant_id_community`).
+- **No picture for a page without one.** A post or course with no image gets no `og:image`, and neither does the landing page. A general share picture would need to be made first.
 
 ## Proposed Solution
 
@@ -39,4 +51,3 @@ Also give the other public React pages a `document.title` of their own (courses 
 
 - A change that writes CMS text into HTML is HTML handling: it gets the review pass however small (CLAUDE.md).
 - `BuiltAppTestCase` in `apps/frontend/tests.py` uses a stand-in `index.html` with no `<title>`; the stand-in needs one before a test can check the swap.
-- Settle the sample post's wording first (`create_wagtail_site`): its intro would otherwise be what a shared link shows.

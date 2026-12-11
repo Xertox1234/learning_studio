@@ -53,3 +53,6 @@ pillow
 python-magic
 bleach[css]
 beautifulsoup4
+
+# Payments
+stripe

@@ -18,8 +18,16 @@ export interface Puzzle {
   hintsLeft: number
   /** What the last hint said, for the live region; '' before any. */
   hintMessage: string
-  /** Use the next hint. Does nothing once the puzzle is correct or no hints are left. */
-  hint: () => void
+  /**
+   * Every hint message shown so far on this puzzle, oldest first, whoever asked
+   * (the card's button, H, or the hints panel), so the panel can show them all.
+   */
+  hintMessages: readonly string[]
+  /**
+   * Use the next hint. Does nothing once the puzzle is correct or no hints are left.
+   * A hint rings its gap and moves focus there; `{ focus: false }` leaves focus where it is.
+   */
+  hint: (options?: { focus?: boolean }) => void
 }
 
 interface Current {
@@ -28,11 +36,12 @@ interface Current {
   store: PuzzleStore
   /** Hints used; kept with the store so both start fresh for a new puzzle. */
   used: number
-  message: string
+  /** Every hint message so far, oldest first. */
+  messages: readonly string[]
 }
 
 function fresh(key: string, spec: PuzzleSpec): Current {
-  return { key, spec, store: new PuzzleStore(spec), used: 0, message: '' }
+  return { key, spec, store: new PuzzleStore(spec), used: 0, messages: [] }
 }
 
 /**
@@ -49,7 +58,7 @@ export function usePuzzle(input: PuzzleSpec, target?: HintTarget): Puzzle {
     current = fresh(key, input)
     setCurrent(current)
   }
-  const { spec, store, used, message } = current
+  const { spec, store, used, messages } = current
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot)
 
   const marks = Object.values(snap.marks)
@@ -66,16 +75,22 @@ export function usePuzzle(input: PuzzleSpec, target?: HintTarget): Puzzle {
 
   const pageId = target?.pageId
   const puzzleKey = target?.puzzleKey
-  const hint = useCallback(() => {
-    if (store.isLocked()) return
-    const next = nextHint(spec, store, used)
-    if (!next) return
-    next.apply(store)
-    setCurrent((c) => (c.store === store ? { ...c, used: c.used + 1, message: next.message } : c))
-    if (pageId !== undefined && puzzleKey !== undefined) {
-      recordHint({ pageId, puzzleKey }, next.level)
-    }
-  }, [spec, store, used, pageId, puzzleKey])
+  const hint = useCallback(
+    (options?: { focus?: boolean }) => {
+      if (store.isLocked()) return
+      const next = nextHint(spec, store, used)
+      if (!next) return
+      if (options?.focus === false) store.withoutFocus(() => next.apply(store))
+      else next.apply(store)
+      setCurrent((c) =>
+        c.store === store ? { ...c, used: c.used + 1, messages: [...c.messages, next.message] } : c,
+      )
+      if (pageId !== undefined && puzzleKey !== undefined) {
+        recordHint({ pageId, puzzleKey }, next.level)
+      }
+    },
+    [spec, store, used, pageId, puzzleKey],
+  )
 
   return {
     store,
@@ -83,7 +98,8 @@ export function usePuzzle(input: PuzzleSpec, target?: HintTarget): Puzzle {
     complete: store.isComplete(),
     check,
     hintsLeft: 3 - used,
-    hintMessage: message,
+    hintMessage: messages.at(-1) ?? '',
+    hintMessages: messages,
     hint,
   }
 }

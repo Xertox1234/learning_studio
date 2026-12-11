@@ -326,6 +326,8 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget, sh
         primary={primary}
         message={message}
         aside={<HintButton puzzle={puzzle} shortcut={shortcuts} onAnswerShown={() => (focusCheck.current = true)} />}
+        // The tutor's hints panel walks the same hints as the Hint button beside it.
+        puzzle={puzzle}
         primaryButtonRef={checkButton}
         note={showNote ? HINT_NOTE : null}
         score={score}

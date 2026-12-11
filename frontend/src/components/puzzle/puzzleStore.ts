@@ -52,6 +52,19 @@ export class PuzzleStore {
     return marks.length > 0 && marks.every((m) => m === 'correct')
   }
 
+  /** Set while a hint is applied for a caller that keeps its own focus: widgets must not take it. */
+  keepFocus = false
+
+  /** Run a change that must not move focus (a hint pressed from the tutor panel). */
+  withoutFocus(change: () => void): void {
+    this.keepFocus = true
+    try {
+      change()
+    } finally {
+      this.keepFocus = false
+    }
+  }
+
   getSnapshot = (): PuzzleState => this.state
 
   subscribe = (listener: Listener): (() => void) => {

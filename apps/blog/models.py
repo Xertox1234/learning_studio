@@ -75,7 +75,7 @@ class HomePage(Page):
     )
 
     # Features section
-    features_title = models.CharField(max_length=255, default="Why Learn With Us?")
+    features_title = models.CharField(max_length=255, default="Every lesson works the same way.")
     features = StreamField(
         [
             (
@@ -783,7 +783,10 @@ class CoursePage(ServedByReact, Page):
         blank=True,
         help_text="Course price (leave blank for free)",
     )
-    is_free = models.BooleanField(default=True, help_text="Is this course free?")
+    is_free = models.BooleanField(
+        default=False,
+        help_text="Free courses are open to everyone; their tutor answers from hints, never AI.",
+    )
     enrollment_limit = models.PositiveIntegerField(
         null=True, blank=True, help_text="Maximum number of students (leave blank for unlimited)"
     )
@@ -857,6 +860,15 @@ class CoursePage(ServedByReact, Page):
             # Featured + difficulty combination (filtered listings)
             models.Index(fields=["featured", "difficulty_level"], name="course_page_feat_diff_idx"),
         ]
+
+    @property
+    def tutor_is_free(self) -> bool:
+        """Whether the tutor treats this course as free: ticked free and no price.
+
+        Courses made before the default changed keep is_free=True; a price means
+        it is paid, so those never lose the AI for trial users and subscribers.
+        """
+        return self.is_free and not self.price
 
     def get_context(self, request):
         context = super().get_context(request)

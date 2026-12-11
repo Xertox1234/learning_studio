@@ -38,7 +38,7 @@ export default function Footer() {
               <span className="text-xl font-bold text-head">Learning Studio</span>
             </Link>
             <p className="text-sm text-muted max-w-xs">
-              Short lessons in Python, JavaScript, TypeScript, SQL and HTML, with real code to run and an AI tutor
+              Short lessons in Python, JavaScript, TypeScript, SQL and HTML, with real code to run and a tutor
               beside you.
             </p>
           </div>

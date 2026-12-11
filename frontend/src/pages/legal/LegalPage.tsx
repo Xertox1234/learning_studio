@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { usePageTitle } from '../../utils/usePageTitle'
 import { LEGAL, type LegalDoc } from './content'
 
 /** The privacy policy or the terms of service. The text lives in ./content.ts. */
@@ -7,13 +7,7 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
   const { title, version, intro, sections } = LEGAL[doc]
   const other: LegalDoc = doc === 'privacy' ? 'terms' : 'privacy'
 
-  useEffect(() => {
-    const previous = document.title
-    document.title = `${title} | Learning Studio`
-    return () => {
-      document.title = previous
-    }
-  }, [title])
+  usePageTitle(title)
 
   return (
     <div className="container-custom py-12">

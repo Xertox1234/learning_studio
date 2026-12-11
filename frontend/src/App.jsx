@@ -26,6 +26,8 @@ import StepBasedExercisePage from './pages/StepBasedExercisePage'
 import CodeMirrorDemoPage from './pages/CodeMirrorDemoPage'
 import MinimalInteractiveDemo from './pages/MinimalInteractiveDemo'
 import TestPage from './pages/TestPage'
+import SubscribePage from './pages/SubscribePage'
+import SubscribeDonePage from './pages/SubscribeDonePage'
 
 // The robot's test bench loads on demand, so three.js stays out of the main bundle.
 const TutorAvatarDemoPage = React.lazy(() => import('./pages/TutorAvatarDemoPage'))
@@ -143,6 +145,8 @@ function App() {
                   <Route path="minimal-code-demo" element={<MinimalInteractiveDemo />} />
                   <Route path="dashboard" element={<DashboardPage />} />
                   <Route path="projects" element={<ProjectsPage />} />
+                  <Route path="subscribe" element={<SubscribePage />} />
+                  <Route path="subscribe/done" element={<SubscribeDonePage />} />
                 </Route>
               </Route>
 

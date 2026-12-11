@@ -3,10 +3,12 @@ import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { sanitizeHTML } from '../utils/sanitize'
 import FillBlankPuzzle from '../components/code-editor/FillBlankPuzzle'
+import { tutorAccess } from '../components/step-player/tutorMode'
 import RunButtonCodeEditor from '../components/code-editor/RunButtonCodeEditor'
 import MultipleChoiceQuiz from '../components/code-editor/MultipleChoiceQuiz'
 import AuthorHints from '../components/code-editor/AuthorHints'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
+import { usePageTitle } from '../utils/usePageTitle'
 import {
   BookOpen,
   Clock,
@@ -30,8 +32,11 @@ const StepBasedExercisePage = () => {
   const { isAuthenticated, user } = useAuth()
   
   const [exercise, setExercise] = useState(null)
+  usePageTitle(exercise?.title)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  // The tutor chat of a fill-in-the-blank exercise is open: the exercise takes the whole row.
+  const [chatOpen, setChatOpen] = useState(false)
   const [currentStep, setCurrentStep] = useState(0)
   const [stepCompletion, setStepCompletion] = useState({})
   const [showCelebration, setShowCelebration] = useState(false)
@@ -263,14 +268,15 @@ const StepBasedExercisePage = () => {
             key={stepIndex}
             exerciseData={stepData}
             hintTarget={{ pageId: exercise.id, puzzleKey: `step-${stepIndex}` }}
-            // Exercises cost no points. Locked only once the server has said there is no AI.
-            tutor={{ pageId: exercise.id, cardKey: `step-${stepIndex}`, costsPoints: false, locked: user?.can_use_ai === false }}
+            // Exercises cost no points. The tutor is the AI or the card's hints; not known yet counts as AI.
+            tutor={{ pageId: exercise.id, cardKey: `step-${stepIndex}`, costsPoints: false, ...tutorAccess(exercise.course_is_free, user?.can_use_ai), courseIsFree: exercise.course_is_free }}
             onSubmit={(code, executionResult, answers) =>
               handleStepSubmit(stepIndex, code, executionResult, answers)
             }
             onValidate={(results, answers) =>
               handleStepValidation(stepIndex, results, answers)
             }
+            onChatOpenChange={setChatOpen}
             className="min-h-[400px]"
           />
         )
@@ -570,9 +576,11 @@ const StepBasedExercisePage = () => {
 
         {/* Current Step Content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Content */}
-          <div className="lg:col-span-2">
-            <div className="bg-panel rounded-2xl shadow-lg overflow-hidden border border-edge">
+          {/* Main Content. With the tutor chat open on a wide screen it takes the
+              whole row, so the chat's column fits beside the editor; the sidebar goes below. */}
+          <div className={chatOpen ? 'lg:col-span-2 xl:col-span-3' : 'lg:col-span-2'}>
+            {/* Clip, not hidden: the tutor chat's column is sticky, and hidden would stop it following the page. */}
+            <div className="bg-panel rounded-2xl shadow-lg overflow-clip border border-edge">
               <div className="p-6 border-b border-edge">
                 <h2 className="text-xl font-semibold text-strong flex items-center">
                   <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-info-wash text-accent mr-3">

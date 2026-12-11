@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import HintButton from './HintButton'
+import { hintLabel } from './hintLabel'
 import PuzzleCard from './PuzzleCard'
 import { fromFillBlankBlock } from './parse'
 import type { ParseResult, PuzzleSpec } from './types'
@@ -70,6 +71,12 @@ describe('HintButton', () => {
     fireEvent.keyDown(document.body, { key: 'h', repeat: true })
     fireEvent.keyDown(document.body, { key: 'h', repeat: true })
     expect(hintButton()?.textContent).toContain('Hint · 2 left')
+  })
+
+  it('exports its label, so the hints panel names the next hint the same way', () => {
+    expect(hintLabel(3)).toBe('Hint · 3 left')
+    expect(hintLabel(2)).toBe('Hint · 2 left')
+    expect(hintLabel(1)).toBe('Show answer')
   })
 
   it('Ctrl+H does nothing', () => {

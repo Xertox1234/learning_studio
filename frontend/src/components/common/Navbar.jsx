@@ -15,7 +15,8 @@ import {
   ChevronDown,
   Settings,
   FileText,
-  MessagesSquare
+  MessagesSquare,
+  CreditCard
 } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -41,6 +42,7 @@ export default function Navbar() {
   const userMenuItems = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Profile', href: '/profile', icon: User },
+    { name: 'Subscription', href: '/subscribe', icon: CreditCard },
     { name: 'Settings', href: '/settings', icon: Settings },
   ]
 

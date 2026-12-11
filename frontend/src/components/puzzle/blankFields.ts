@@ -96,7 +96,7 @@ class TextFieldWidget extends WidgetType {
     const sync = (): void => {
       const s = store.getSnapshot()
       const hinted = s.hinted === def.id
-      if (hinted && !wasHinted) input.focus()
+      if (hinted && !wasHinted && !store.keepFocus) input.focus()
       wasHinted = hinted
       const value = s.text[def.id] ?? ''
       if (input.value !== value) input.value = value

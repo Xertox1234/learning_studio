@@ -146,74 +146,51 @@ class Command(BaseCommand):
         home_page = HomePage(
             title="Learning Studio",
             slug="home",
-            hero_title="Master Python Programming",
-            hero_subtitle="AI-Powered Learning Platform",
-            hero_description="<p>Join thousands mastering Python through interactive lessons, real-time code execution, and AI-powered assistance.</p>",
-            features_title="Why Learn With Us?",
+            hero_title="Learn by doing!",
+            hero_description=(
+                "<p>Never written a line of code? Start here. Short lessons in Python, "
+                "JavaScript, TypeScript, SQL and HTML have you writing real code from "
+                "your first lesson. Run it, see what it does, and when you get stuck, "
+                "the tutor beside every lesson helps you through.</p>"
+            ),
+            features_title="Every lesson works the same way.",
             features=json.dumps(
                 [
                     {
                         "type": "feature",
                         "value": {
-                            "title": "AI-Powered Assistance",
-                            "description": "Get instant help with code explanations and debugging",
-                            "icon": "bi bi-robot",
+                            "title": "Read one short card",
+                            "description": "One idea at a time, with a working example.",
+                            "icon": "bi bi-card-text",
                         },
                     },
                     {
                         "type": "feature",
                         "value": {
-                            "title": "Real-Time Code Execution",
-                            "description": "Practice coding with instant feedback in your browser",
+                            "title": "Build the answer",
+                            "description": "Drop in the missing pieces, or type them yourself.",
+                            "icon": "bi bi-code-square",
+                        },
+                    },
+                    {
+                        "type": "feature",
+                        "value": {
+                            "title": "Run it for real",
+                            "description": "It runs in a safe sandbox and you see what it prints.",
                             "icon": "bi bi-terminal",
                         },
                     },
                     {
                         "type": "feature",
                         "value": {
-                            "title": "Collaborative Learning",
-                            "description": "Join study groups and learn with a supportive community",
-                            "icon": "bi bi-people",
+                            "title": "Hints before answers",
+                            "description": "Each hint gives a little more, so you still get to solve it.",
+                            "icon": "bi bi-robot",
                         },
                     },
                 ]
             ),
-            stats=json.dumps(
-                [
-                    {
-                        "type": "stat",
-                        "value": {
-                            "number": "10,000+",
-                            "label": "Active Learners",
-                            "description": "Growing community of Python enthusiasts",
-                        },
-                    },
-                    {
-                        "type": "stat",
-                        "value": {
-                            "number": "500+",
-                            "label": "Coding Exercises",
-                            "description": "Interactive programming challenges",
-                        },
-                    },
-                    {
-                        "type": "stat",
-                        "value": {
-                            "number": "50+",
-                            "label": "Courses",
-                            "description": "Comprehensive learning paths",
-                        },
-                    },
-                    {
-                        "type": "stat",
-                        "value": {
-                            "number": "94%",
-                            "label": "Success Rate",
-                            "description": "Student completion percentage",
-                        },
-                    },
-                ]
-            ),
+            # No stats: nothing here has been measured, so no numbers are seeded.
         )
         parent.add_child(instance=home_page)
 
