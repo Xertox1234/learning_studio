@@ -16,3 +16,12 @@ class DebugPagesRemovedTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "bi-puzzle me-1")  # the navbar's Exercises link
         self.assertNotContains(response, "Exercise Interface")
+
+    def test_account_pages_link_nowhere_dead(self) -> None:
+        """The old sign-in shell offered "Need Help?", which led to "#"."""
+        for url in ("/accounts/login/", "/accounts/password/reset/"):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertNotContains(response, 'href="#"')
+                self.assertNotContains(response, "Need Help?")
