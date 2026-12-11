@@ -117,6 +117,7 @@ LOCAL_APPS = [
     "apps.api",
     "apps.blog",
     "apps.frontend",
+    "apps.projects",
     "apps.billing",
 ]
 
@@ -310,6 +311,7 @@ REST_FRAMEWORK = {
     # 🔒 SECURITY: Rate limiting for file uploads (CWE-400, CVE-2024-FILE-001)
     "DEFAULT_THROTTLE_RATES": {
         "file_upload": "10/minute",  # Limit file uploads to prevent abuse
+        "projects": "300/minute",  # Project and file autosave (apps/api/views/projects.py)
         # Forum API (see apps/forum_host/throttling.py)
         # Counted per user, or per IP for guests. Reads are loose because
         # pages poll, and because a classroom of guests can share one IP.
@@ -452,6 +454,11 @@ X_FRAME_OPTIONS = "DENY"
 # 🔒 CRITICAL SECURITY SETTING: Require Docker for all code execution
 # This prevents the dangerous exec() fallback (CVE-2024-EXEC-001)
 CODE_EXECUTION_REQUIRE_DOCKER = config("CODE_EXECUTION_REQUIRE_DOCKER", default=True, cast=bool)
+
+# Project workspace limits: projects per learner, files per project, characters per file.
+PROJECTS_MAX_PER_USER = 20
+PROJECTS_MAX_FILES = 20
+PROJECTS_MAX_FILE_CHARS = 100_000
 
 # Session Configuration
 SESSION_COOKIE_AGE = 86400  # 24 hours

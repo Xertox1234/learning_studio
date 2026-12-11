@@ -61,6 +61,7 @@ A fresh database has no users. Create one with `manage.py createsuperuser`; the 
 - **Pinned tool choices.** Tailwind 4 runs through `@tailwindcss/vite`, so there is no PostCSS config to add. ESLint uses the flat config in `frontend/eslint.config.js`. TypeScript stays on 6 until typescript-eslint supports 7.
 - **Code execution needs Docker and has no fallback.** Do not add a non-Docker path.
 - **User-supplied HTML.** Render it through `sanitizeHTML`, `sanitizeStrict` or `sanitizeRich` from `frontend/src/utils/sanitize.js`; never pass unsanitised content to `dangerouslySetInnerHTML`. The copied forum code uses its own `createSafeMarkup` from `frontend/src/forum/utils/sanitize.ts`; leave that as upstream has it.
+- **Project preview frame.** `/preview-frame/` (`apps/projects/views.py`) is the page the workspace's sandboxed iframe loads; it is security code: its `sandbox` list stays exactly `allow-scripts allow-forms`, its policy is `PREVIEW_CSP`, and a change to it gets the review pass. Vite proxies it in development.
 - **Scheduled jobs.** Nothing in the app schedules work, so the server must run these from cron or its host's scheduler, each once a day:
   - `manage.py prune_tutor_chats` deletes tutor chat rows older than 90 days; without it, learners' questions are kept for ever.
   - `manage.py send_ai_access_emails` sends the "AI help ends tomorrow" or "has ended" email, whichever applies, one email per account in total.

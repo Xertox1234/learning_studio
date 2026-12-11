@@ -41,6 +41,8 @@ vi.mock('./pages/CodePlaygroundPage', () => stub('playground-legacy'))
 vi.mock('./pages/CodeMirrorDemoPage', () => stub('cm'))
 vi.mock('./pages/MinimalInteractiveDemo', () => stub('minimal'))
 vi.mock('./pages/DashboardPage', () => stub('dashboard'))
+vi.mock('./projects/ProjectsPage', () => stub('projects'))
+vi.mock('./projects/WorkspacePage', () => stub('workspace'))
 
 const { default: App } = await import('./App')
 
@@ -73,6 +75,8 @@ describe('route access', () => {
     '/step-exercises/some-exercise',
     '/playground',
     '/dashboard',
+    '/projects',
+    '/projects/7',
   ])('sends a guest from %s to log in', (path) => {
     visit(path)
     expect(screen.getByText('page:login')).toBeTruthy()
@@ -82,5 +86,17 @@ describe('route access', () => {
     auth.isAuthenticated = true
     visit('/dashboard')
     expect(screen.getByText('page:dashboard')).toBeTruthy()
+  })
+
+  it('lets a member open My projects', () => {
+    auth.isAuthenticated = true
+    visit('/projects')
+    expect(screen.getByText('page:projects')).toBeTruthy()
+  })
+
+  it('lets a member open a project workspace', () => {
+    auth.isAuthenticated = true
+    visit('/projects/7')
+    expect(screen.getByText('page:workspace')).toBeTruthy()
   })
 })

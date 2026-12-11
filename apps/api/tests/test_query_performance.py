@@ -294,3 +294,26 @@ class QueryPerformanceTests(TestCase):
         self.assertLessEqual(
             query_count, 12, f"Homepage used {query_count} queries, expected <= 12"
         )
+
+    def test_project_list_query_count(self) -> None:
+        """The project list costs the same for 5 projects of 3 files as for 1."""
+        from apps.projects.models import Project, ProjectFile
+
+        def list_queries() -> int:
+            reset_queries()
+            client = APIClient()
+            client.force_authenticate(self.user)
+            response = client.get("/api/v1/projects/")
+            self.assertEqual(response.status_code, 200)
+            return len(connection.queries)
+
+        def add_project(number: int) -> None:
+            project = Project.objects.create(user=self.user, name=f"P{number}")
+            for index in range(3):
+                ProjectFile.objects.create(project=project, name=f"f{index}.txt")
+
+        add_project(0)
+        one = list_queries()
+        for number in range(1, 5):
+            add_project(number)
+        self.assertEqual(list_queries(), one)

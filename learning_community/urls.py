@@ -39,6 +39,7 @@ from apps.frontend.views import (
 # Legacy Django views - DEPRECATED: Migrating to React SPA
 # Most views disabled, but execute_code_view kept for deprecation message
 from apps.learning.views import execute_code_view
+from apps.projects.views import preview_frame
 
 urlpatterns = [
     # Django Admin (moved to different URL)
@@ -89,6 +90,7 @@ urlpatterns = [
     # The React forum. Above the Wagtail catch-all because the forum package's
     # index page has this address too.
     path("forum/", forum_home_view, name="forum_home"),
+    path("preview-frame/", preview_frame, name="preview-frame"),
     # The React landing page and blog, for the same reason: Wagtail's home page,
     # blog index and posts have these addresses, with the 2025 templates.
     path("", home_view, name="home"),

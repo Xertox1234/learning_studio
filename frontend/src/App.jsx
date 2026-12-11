@@ -10,6 +10,8 @@ import ExercisePage from './pages/ExercisePage'
 import CodePlaygroundPage from './pages/CodePlaygroundPage'
 import WagtailPlaygroundPage from './pages/WagtailPlaygroundPage'
 import DashboardPage from './pages/DashboardPage'
+import ProjectsPage from './projects/ProjectsPage'
+import WorkspacePage from './projects/WorkspacePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import BlogPage from './pages/BlogPage'
@@ -101,6 +103,16 @@ function App() {
                 }
               />
 
+              {/* The project workspace is full screen too. Signed-in members only. */}
+              <Route
+                path="/projects/:id"
+                element={
+                  <ProtectedRoute>
+                    <WorkspacePage />
+                  </ProtectedRoute>
+                }
+              />
+
               <Route path="/" element={<Layout />}>
                 {/* Anyone may read these: the home page, the course catalogue and the blog.
                     Their API views are AllowAny; enrolling still needs login. */}
@@ -132,6 +144,7 @@ function App() {
                   <Route path="codemirror-demo" element={<CodeMirrorDemoPage />} />
                   <Route path="minimal-code-demo" element={<MinimalInteractiveDemo />} />
                   <Route path="dashboard" element={<DashboardPage />} />
+                  <Route path="projects" element={<ProjectsPage />} />
                   <Route path="subscribe" element={<SubscribePage />} />
                   <Route path="subscribe/done" element={<SubscribeDonePage />} />
                 </Route>
