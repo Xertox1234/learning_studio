@@ -15,6 +15,7 @@ import {
   moodFor,
   nextTutorState,
   TutorAvatar,
+  type Character,
   type Expression,
   type Gesture,
   type TutorCue,
@@ -62,9 +63,12 @@ export function StepTutorProvider({
   chat: target,
   knownWorth,
   onOpenChange,
+  character = 'robot',
 }: {
   children: ReactNode
   chat?: TutorTarget
+  /** Which tutor robot stands in the footer. Lessons use the default. */
+  character?: Character
   /** What cards were worth when the lesson opened, so a reload still says it. */
   knownWorth?: Record<string, number>
   /** Told each time the chat panel opens or closes, e.g. so the player can give it a column. */
@@ -322,6 +326,7 @@ export function StepTutorProvider({
       {createPortal(
         <TutorAvatar
           framing="bust"
+          character={character}
           paused={stillAfter === moment}
           expression={expression}
           gesture={gestureName ? { name: gestureName, id: gestureId } : undefined}

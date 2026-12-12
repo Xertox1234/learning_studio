@@ -43,6 +43,13 @@ describe('the tutor robot in the lesson footer', () => {
     expect(shown().gesture.name).toBe('wave')
   })
 
+  it('shows the robot unless another character is asked for', () => {
+    const { rerender } = render(<StepTutorProvider>{footer('answering')}</StepTutorProvider>)
+    expect(shown().character).toBe('robot')
+    rerender(<StepTutorProvider character="floater">{footer('answering')}</StepTutorProvider>)
+    expect(shown().character).toBe('floater')
+  })
+
   it('reacts to a right and a wrong answer, then rests', () => {
     const { rerender } = render(<StepTutorProvider>{footer('answering')}</StepTutorProvider>)
     rerender(<StepTutorProvider>{footer('incorrect')}</StepTutorProvider>)
