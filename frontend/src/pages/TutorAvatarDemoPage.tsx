@@ -34,9 +34,9 @@ export default function TutorAvatarDemoPage() {
       <div className="flex w-full max-w-[360px] flex-col gap-4">
         <TutorAvatar character={character} expression={expression} gesture={gesture} speaking={speaking ? 1 : 0} />
         <div className="flex items-center gap-3">
-          {/* The size the robot has when docked in a lesson's footer. */}
+          {/* As wide as the robot's stand in a lesson's footer (.sp-tutor-slot). */}
           <TutorAvatar
-            className="!w-16 shrink-0"
+            className="!w-[84px] shrink-0"
             framing="bust"
             character={character}
             expression={expression}

@@ -75,7 +75,8 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
     // that stands on the floor. The full view leaves room for his hops.
     views: {
       full: { from: [0.28, 0.05, 2.35], at: [0.02, -0.09, 0] },
-      bust: { from: [0.08, 0.06, 1.05], at: [0.005, 0.02, 0] },
+      // Far enough back that his head stays in the picture at the top of a boost.
+      bust: { from: [0.09, 0.08, 1.2], at: [0.005, 0.04, 0] },
     },
   },
 }

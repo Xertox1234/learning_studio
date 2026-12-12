@@ -37,8 +37,8 @@
 
 /* Floater's still is framed lower than the standing robot's: his screen is his head. */
 .tutor-avatar[data-framing='bust'][data-character='floater'] .tutor-avatar__portrait {
-  transform: scale(2.2);
-  transform-origin: 47% 40%;
+  transform: scale(1.96);
+  transform-origin: 47% 25.5%;
 }
 
 .tutor-avatar__portrait[data-hidden='true'] {

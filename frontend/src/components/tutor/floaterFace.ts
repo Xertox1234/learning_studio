@@ -64,7 +64,8 @@ const HEART_SCALE = 8
 const OVERSAMPLE = 4
 /** A cell lights when the shrunk text covers it at least this much (0-255). */
 const INK_THRESHOLD = 96
-const FONT = 'ui-monospace, "Menlo", "Consolas", "DejaVu Sans Mono", monospace'
+// Menlo first, as in his clip viewer; the rest stand in where it is missing.
+const FONT = '"Menlo", "Consolas", "DejaVu Sans Mono", ui-monospace, monospace'
 
 /** Says which cells an emoticon lights: one number per cell, row by row, above zero when lit. */
 export type Rasterise = (text: string, cellsWide: number, cellsHigh: number) => ArrayLike<number>
