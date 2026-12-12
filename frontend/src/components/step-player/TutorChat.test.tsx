@@ -259,7 +259,7 @@ describe('the tutor chat above the robot', () => {
     rerender(lesson('quiz-2', 'b', true))
     expect(screen.getByText(/A question takes 2 points/)).toBeTruthy()
     rerender(lesson('text-3', 'c', false))
-    expect(screen.getByText('Questions on this card are free.')).toBeTruthy()
+    expect(screen.getByText('Asking here takes no points off this card.')).toBeTruthy()
   })
 
   it('says when few messages are left, in a status that was already there to be heard', async () => {

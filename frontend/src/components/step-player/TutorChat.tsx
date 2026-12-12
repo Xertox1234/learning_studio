@@ -316,7 +316,7 @@ export default function TutorChat({ chat, puzzle }: { chat: TutorChatState; puzz
                 {costsPoints === null
                   ? ''
                   : !costsPoints
-                  ? 'Questions on this card are free.'
+                  ? 'Asking here takes no points off this card.'
                   : cardPoints !== null
                     ? `This card is now worth ${cardPoints} of ${CARD_POINTS} points.`
                     : `A question takes ${TUTOR_COST} points off this card. It keeps at least ${CARD_FLOOR} of ${CARD_POINTS}.`}
