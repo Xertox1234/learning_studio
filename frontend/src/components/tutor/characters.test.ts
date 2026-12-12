@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { type Character, CHARACTERS, CHARACTER_SPECS, clipLoops } from './characters'
+import { type Character, CHARACTERS, CHARACTER_SPECS, clipLoops, DEFAULT_CHARACTER, isCharacter } from './characters'
 
 interface GltfJson {
   animations: { name: string }[]
@@ -64,5 +64,19 @@ describe('Floater', () => {
     const { clips } = CHARACTER_SPECS.floater
     expect(clips.happy_hop).toBe(clips.cheer)
     expect(clips.turn_point_up).toBe(clips.spin)
+  })
+})
+
+describe('choosing a tutor', () => {
+  it('knows the tutors by id and nothing else', () => {
+    for (const character of CHARACTERS) expect(isCharacter(character)).toBe(true)
+    for (const value of ['', 'ORB', 'dragon', null, undefined, 3]) expect(isCharacter(value)).toBe(false)
+    expect(isCharacter(DEFAULT_CHARACTER)).toBe(true)
+  })
+
+  it('gives each tutor a short name for the picker', () => {
+    const names = CHARACTERS.map((character) => CHARACTER_SPECS[character].name)
+    expect(new Set(names).size).toBe(CHARACTERS.length)
+    for (const name of names) expect(name.length).toBeLessThanOrEqual(12)
   })
 })

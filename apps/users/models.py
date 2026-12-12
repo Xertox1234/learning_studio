@@ -352,6 +352,15 @@ class UserProfile(models.Model):
     # Interface theme; blank means the learner has not chosen one yet
     theme = models.CharField(max_length=10, choices=THEME_CHOICES, blank=True, default="")
 
+    # The tutor character in lessons (frontend/src/components/tutor/characters.ts);
+    # blank means the learner has not chosen one, so they get the default robot
+    TUTOR_CHOICES = [
+        ("robot", "Robot"),
+        ("floater", "Floater"),
+        ("orb", "Orb"),
+    ]
+    tutor = models.CharField(max_length=10, choices=TUTOR_CHOICES, blank=True, default="")
+
     # Programming skills
     programming_languages = models.ManyToManyField("users.ProgrammingLanguage", blank=True)
     skill_level = models.CharField(

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type Reac
 import { Link } from 'react-router-dom'
 import { Info, MessageCircle, Send, X } from 'lucide-react'
 import { hintLabel, type Puzzle } from '../puzzle'
+import { type Character, CHARACTERS, CHARACTER_SPECS } from '../tutor'
 import { CARD_FLOOR, CARD_POINTS, TUTOR_COST } from './askTutor'
 import { NO_HINTS, UPGRADE_NOTE, type TutorMode } from './tutorMode'
 import { remainingNote } from './tutorNotes'
@@ -42,6 +43,10 @@ export interface TutorChatState {
   storedHints: boolean
   /** This card's hints have run out and the closing line has been said. */
   closed: boolean
+  /** The tutor standing in the footer. */
+  character: Character
+  /** Given, the panel offers the other tutors; the choice is the page's to keep. */
+  setCharacter?: (character: Character) => void
   setOpen: (open: boolean) => void
   setDraft: (draft: string) => void
   /** Ask the server. `local`: the card has a puzzle, whose own hints win if the answer turns to hints. */
@@ -71,6 +76,22 @@ function Divider({ label }: { label: string }) {
   )
 }
 
+/** The learner's choice of tutor, as native radios so arrow keys and focus come free. */
+function TutorPicker({ character, onChange }: { character: Character; onChange: (next: Character) => void }) {
+  const name = useId()
+  return (
+    <fieldset className="sp-chat-tutors">
+      <legend className="sr-only">Your tutor</legend>
+      {CHARACTERS.map((id) => (
+        <label key={id} className="sp-chat-tutor">
+          <input type="radio" name={name} value={id} checked={character === id} onChange={() => onChange(id)} />
+          {CHARACTER_SPECS[id].name}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
 /**
  * The button on the robot and the chat panel that opens above it. Given the
  * card's puzzle, the panel in hint mode walks that puzzle's own hints.
@@ -92,6 +113,8 @@ export default function TutorChat({ chat, puzzle }: { chat: TutorChatState; puzz
     cardLabel,
     storedHints,
     closed,
+    character,
+    setCharacter,
     setOpen,
     setDraft,
     send,
@@ -243,6 +266,7 @@ export default function TutorChat({ chat, puzzle }: { chat: TutorChatState; puzz
               <X aria-hidden />
             </button>
           </header>
+          {setCharacter ? <TutorPicker character={character} onChange={setCharacter} /> : null}
           {/* Scrollable, so it takes keyboard focus once there is something in it. */}
           <div
             ref={log}

@@ -7,6 +7,13 @@ export type Character = 'robot' | 'floater' | 'orb'
 
 export const CHARACTERS: readonly Character[] = ['robot', 'floater', 'orb']
 
+/** The tutor a learner gets until they choose one. */
+export const DEFAULT_CHARACTER: Character = 'robot'
+
+export function isCharacter(value: unknown): value is Character {
+  return typeof value === 'string' && (CHARACTERS as readonly string[]).includes(value)
+}
+
 /** Floater's own gestures, named as art/robot/build_floater.py names his clips. */
 export type FloaterGesture = 'wave' | 'think' | 'nod' | 'no' | 'cheer' | 'spin' | 'boost'
 
@@ -20,6 +27,8 @@ export interface CameraView {
 }
 
 export interface CharacterSpec {
+  /** The short name the tutor picker shows. */
+  name: string
   /** What a screen reader announces when no label is given. */
   label: string
   /** The gestures this character has clips of its own for. */
@@ -39,6 +48,7 @@ export interface CharacterSpec {
 
 export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
   robot: {
+    name: 'Robot',
     label: 'Tutor robot',
     gestures: ['wave', 'think', 'point', 'nod', 'happy_hop', 'turn_point_up'],
     clips: {
@@ -62,6 +72,7 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
     settleSeconds: 0,
   },
   floater: {
+    name: 'Floater',
     label: 'Floater, the tutor robot',
     gestures: ['wave', 'think', 'nod', 'no', 'cheer', 'spin', 'boost'],
     clips: {
@@ -91,6 +102,7 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
   // has the seven standard clips under their own names, and his extras keep
   // an orb_ prefix.
   orb: {
+    name: 'Orb',
     label: 'Orb, the tutor robot',
     gestures: ['wave', 'think', 'point', 'nod', 'happy_hop', 'turn_point_up', 'no', 'cheer', 'spin', 'boost'],
     clips: {
