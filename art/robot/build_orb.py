@@ -1918,7 +1918,7 @@ def show_clip(name: str | None, frame: int = 1) -> int:
     return CLIPS[name][-1][0] if name else 1
 
 
-# The raw build, not the web model. This export is heavy (about 4 MB and 120,000 triangles, with
+# The raw build, not the web model. This export is heavy (about 4 MB and 170,000 triangles, with
 # modelled eyes and orb_* clip names), so it must not land on robot2/export/orb.glb, the light tutor
 # model. Make the web model from it with tripo-models' post-build step:
 #   ~/projects/tripo-models/characters/orb/work/rebuild_from_build.sh <this file> <out dir>
