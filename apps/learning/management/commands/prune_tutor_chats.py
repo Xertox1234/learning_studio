@@ -1,4 +1,4 @@
-"""Delete tutor conversations older than the retention period."""
+"""Delete tutor and project AI conversations older than the retention period."""
 
 from __future__ import annotations
 
@@ -12,13 +12,15 @@ from django.utils import timezone
 from apps.api.services.lesson_points import scoring_keys
 from apps.blog.models import LessonPage, WagtailLessonProgress
 from apps.learning.models import LessonScore, TutorExchange
+from apps.projects.models import ProjectChatMessage
 
 
 class Command(BaseCommand):
     # Nothing in the app runs this: schedule it daily on the server (cron or
     # the host's scheduler), as CLAUDE.md says under "What the code will not tell you".
     help = (
-        "Delete tutor chat rows older than --days (default 90). Run it daily. "
+        "Delete tutor chat and project AI chat rows older than --days (default 90). "
+        "Run it daily. "
         "Answered help on a lesson the learner has not finished loses its words "
         "but is kept, because it still lowers what the card is worth."
     )
@@ -56,7 +58,9 @@ class Command(BaseCommand):
             question="", reply="", emotion="", gesture=""
         )
         deleted, _ = old.exclude(pk__in=counted.values("pk")).delete()
+        project_deleted, _ = ProjectChatMessage.objects.filter(created_at__lt=cutoff).delete()
         self.stdout.write(
             f"Deleted {deleted} tutor chat rows from before {cutoff:%Y-%m-%d}; "
-            f"emptied {kept} kept for an unfinished lesson's points."
+            f"emptied {kept} kept for an unfinished lesson's points. "
+            f"Deleted {project_deleted} project AI chat rows."
         )

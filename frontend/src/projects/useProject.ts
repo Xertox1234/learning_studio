@@ -49,8 +49,22 @@ export function useProject(id: number) {
   const failed = useRef(new Map<number, string>()) // last save of the file failed: file -> sentence
   const ledgerRef = useRef<Ledger>(newLedger())
   const sendAgain = useRef<(fileId: number) => void>(() => {}) // `send`, for its own answer handler
+  const waiters = useRef<Array<(settled: boolean) => void>>([]) // `settle` calls not yet answered
+
+  // Answers the waiting `settle` calls once every save has succeeded, or as soon as one failed.
+  const answerWaiters = useCallback(() => {
+    if (waiters.current.length === 0) return
+    let settled: boolean
+    if (failed.current.size > 0) settled = false
+    else if (unsaved.current.size === 0 && ledgerRef.current.counts.size === 0) settled = true
+    else return
+    const waiting = waiters.current
+    waiters.current = []
+    for (const resolve of waiting) resolve(settled)
+  }, [])
 
   const refresh = useCallback(() => {
+    answerWaiters()
     let next: SaveState = SAVED
     if (failed.current.size > 0) {
       next = { state: 'failed', error: failed.current.values().next().value }
@@ -60,7 +74,7 @@ export function useProject(id: number) {
     if (next.state === saveRef.current.state && next.error === saveRef.current.error) return
     saveRef.current = next
     if (mounted.current) setSave(next)
-  }, [])
+  }, [answerWaiters])
 
   const putProject = useCallback((next: Project | null) => {
     projectRef.current = next
@@ -177,6 +191,10 @@ export function useProject(id: number) {
       for (const timer of pending.values()) clearTimeout(timer)
       pending.clear()
       mounted.current = false
+      // Nobody is left to report the outcome: a waiting `settle` gets false rather than hanging.
+      const waiting = waiters.current
+      waiters.current = []
+      for (const resolve of waiting) resolve(false)
     }
   }, [id, flushNow, putProject])
 
@@ -240,11 +258,22 @@ export function useProject(id: number) {
     flushNow()
   }, [flushNow])
 
+  // Sends every pending edit now and waits: true once nothing is unsaved or in flight, false as
+  // soon as a save has failed (or one already had). `flush` stays the non-waiting version.
+  const settle = useCallback((): Promise<boolean> => {
+    if (!mounted.current) return Promise.resolve(false)
+    flushNow()
+    return new Promise<boolean>((resolve) => {
+      waiters.current.push(resolve)
+      answerWaiters()
+    })
+  }, [answerWaiters, flushNow])
+
   const addFile = useCallback(
-    async (name: string) => {
+    async (name: string, content?: string): Promise<string | null> => {
       const current = projectRef.current
       if (!current) return 'Something went wrong. Try again.'
-      const result = await createFile(current.id, name)
+      const result = await createFile(current.id, name, content)
       if (!result.ok) return result.error
       if (projectRef.current?.id !== current.id) return null
       const latest = projectRef.current
@@ -324,5 +353,5 @@ export function useProject(id: number) {
     [putProject],
   )
 
-  return { status, project, ...tabs, save, open, close, edit, addFile, renameFile, removeFile, rename, retry, flush }
+  return { status, project, ...tabs, save, open, close, edit, addFile, renameFile, removeFile, rename, retry, flush, settle }
 }

@@ -608,3 +608,124 @@ describe('useProject edge cases', () => {
     expect(h.result.current.project?.files.map((f) => f.name)).toEqual(['style.css', 'index.html', 'app.js'])
   })
 })
+
+describe('useProject settle and addFile with content', () => {
+  type Answer = Awaited<ReturnType<typeof api.updateFile>>
+  const held = () => {
+    const answers: Array<(v: Answer) => void> = []
+    m.updateFile.mockImplementation(() => new Promise<Answer>((res) => answers.push(res)))
+    return answers
+  }
+  const track = (promise: Promise<boolean>) => {
+    const box: { value: boolean | undefined } = { value: undefined }
+    void promise.then((v) => (box.value = v))
+    return box
+  }
+
+  it('resolves true at once when nothing is unsaved', async () => {
+    const h = await load()
+    let value: boolean | undefined
+    await act(async () => {
+      value = await h.result.current.settle()
+    })
+    expect(value).toBe(true)
+    expect(m.updateFile).not.toHaveBeenCalled()
+  })
+
+  it('sends pending edits now and resolves true only after the answer arrives', async () => {
+    const h = await load()
+    const answers = held()
+    act(() => h.result.current.edit(2, 'a'))
+    let box!: { value: boolean | undefined }
+    await act(async () => {
+      box = track(h.result.current.settle())
+    })
+    expect(m.updateFile).toHaveBeenCalledWith(9, 2, { content: 'a' }, undefined)
+    expect(box.value).toBeUndefined()
+    await act(async () => {
+      answers[0](ok(file(2, 'index.html', 'a')))
+    })
+    expect(box.value).toBe(true)
+  })
+
+  it('resolves false when the save fails', async () => {
+    const h = await load()
+    const answers = held()
+    act(() => h.result.current.edit(2, 'a'))
+    let box!: { value: boolean | undefined }
+    await act(async () => {
+      box = track(h.result.current.settle())
+    })
+    await act(async () => {
+      answers[0](fail('Too big.'))
+    })
+    expect(box.value).toBe(false)
+  })
+
+  it('resolves false at once when a file is already failed', async () => {
+    const h = await load()
+    m.updateFile.mockResolvedValueOnce(fail('Too big.'))
+    act(() => h.result.current.edit(2, 'a'))
+    await act(async () => {
+      vi.advanceTimersByTime(SAVE_DELAY_MS)
+    })
+    expect(h.result.current.save.state).toBe('failed')
+    let value: boolean | undefined
+    await act(async () => {
+      value = await h.result.current.settle()
+    })
+    expect(value).toBe(false)
+  })
+
+  it('with an edit made during the wait, resolves only after that edit is saved too', async () => {
+    const h = await load()
+    const answers = held()
+    act(() => h.result.current.edit(2, 'a'))
+    let box!: { value: boolean | undefined }
+    await act(async () => {
+      box = track(h.result.current.settle())
+    })
+    act(() => h.result.current.edit(2, 'ab'))
+    await act(async () => {
+      answers[0](ok(file(2, 'index.html', 'a')))
+    })
+    expect(box.value).toBeUndefined()
+    await act(async () => {
+      vi.advanceTimersByTime(SAVE_DELAY_MS)
+    })
+    expect(m.updateFile).toHaveBeenLastCalledWith(9, 2, { content: 'ab' }, undefined)
+    expect(box.value).toBeUndefined()
+    await act(async () => {
+      answers[1](ok(file(2, 'index.html', 'ab')))
+    })
+    expect(box.value).toBe(true)
+  })
+
+  it('resolves false when the hook unmounts while it waits', async () => {
+    const h = await load()
+    held()
+    act(() => h.result.current.edit(2, 'a'))
+    let box!: { value: boolean | undefined }
+    await act(async () => {
+      box = track(h.result.current.settle())
+    })
+    expect(box.value).toBeUndefined()
+    await act(async () => {
+      h.unmount()
+    })
+    expect(box.value).toBe(false)
+  })
+
+  it('addFile posts the content and the new file holds it', async () => {
+    const h = await load()
+    m.createFile.mockImplementationOnce(async (_p, name, text) => ok(file(7, name, text)))
+    let r: string | null = 'x'
+    await act(async () => {
+      r = await h.result.current.addFile('a.html', '<p>')
+    })
+    expect(r).toBeNull()
+    expect(m.createFile).toHaveBeenCalledWith(9, 'a.html', '<p>')
+    expect(content(h, 7)).toBe('<p>')
+    expect(h.result.current.activeId).toBe(7)
+  })
+})

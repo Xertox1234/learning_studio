@@ -5,6 +5,8 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
+from django.db.models.signals import pre_delete
+from django.dispatch import receiver
 from django.utils import timezone
 
 FILE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
@@ -58,3 +60,52 @@ class ProjectFile(models.Model):
     def save(self, *args: Any, **kwargs: Any) -> None:
         super().save(*args, **kwargs)
         Project.objects.filter(pk=self.project_id).update(updated_at=timezone.now())
+
+
+class ProjectChatMessage(models.Model):
+    """One question to the project AI chat and its reply.
+
+    ``files`` is a list of ``{"name": str, "content": str}`` the reply proposes.
+    Rows older than 90 days are deleted by ``manage.py prune_tutor_chats``.
+    A row whose project was deleted keeps no text and has no project.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting for the model"
+        ANSWERED = "answered", "Answered"
+        FAILED = "failed", "Failed"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="project_chat_messages",
+    )
+    # Not CASCADE: the rows are the daily limit's count, so deleting a project
+    # must not hand back its messages. ``empty_chat_of_deleted_project`` removes
+    # their words; the bare row (user, status, model, cost, time) stays.
+    project = models.ForeignKey(
+        Project, on_delete=models.SET_NULL, null=True, related_name="chat_messages"
+    )
+    question = models.TextField()
+    say = models.TextField(blank=True)
+    files = models.JSONField(default=list)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
+    model = models.CharField(max_length=100, blank=True)
+    cost_usd = models.DecimalField(max_digits=10, decimal_places=6, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        indexes = [
+            models.Index(fields=["user", "created_at"]),
+            models.Index(fields=["project", "created_at"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.project}: {self.question[:40]}"
+
+
+@receiver(pre_delete, sender=Project)
+def empty_chat_of_deleted_project(sender: type[Project], instance: Project, **kwargs: Any) -> None:
+    """The learner's words and the suggested files go with the project, the row stays."""
+    ProjectChatMessage.objects.filter(project=instance).update(question="", say="", files=[])

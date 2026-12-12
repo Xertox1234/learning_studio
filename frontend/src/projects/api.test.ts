@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiRequest } from '../utils/api'
 import { refreshAccessToken } from '../forum/services/authService'
-import { createProject, deleteFile, getProject, updateFile } from './api'
+import { createProject, deleteFile, getChat, getProject, sendChat, updateFile } from './api'
 
 vi.mock('../utils/api', () => ({ apiRequest: vi.fn() }))
 vi.mock('../forum/services/authService', () => ({ refreshAccessToken: vi.fn() }))
@@ -92,5 +92,42 @@ describe('project api', () => {
     finish(true)
     expect(await both).toEqual([{ ok: true, data: { id: 1 } }, { ok: true, data: { id: 1 } }])
     expect(renew).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('project chat api', () => {
+  it('getChat reads the state from the chat address', async () => {
+    const state = {
+      messages: [
+        { id: 1, question: 'q', say: 's', files: [{ name: 'a.html', content: '<p>' }], status: 'answered', created_at: 't' },
+      ],
+      remaining: 4,
+      limit: 5,
+    }
+    request.mockResolvedValueOnce(reply(200, JSON.stringify(state)))
+    expect(await getChat(3)).toEqual({ ok: true, data: state })
+    expect(request).toHaveBeenLastCalledWith('/api/v1/projects/3/chat/', {})
+  })
+
+  it('sendChat posts the message and returns the answer', async () => {
+    const answer = { id: 2, say: 'hi', files: [], remaining: 3 }
+    request.mockResolvedValueOnce(reply(200, JSON.stringify(answer)))
+    expect(await sendChat(3, 'help')).toEqual({ ok: true, data: answer })
+    expect(request).toHaveBeenLastCalledWith('/api/v1/projects/3/chat/', { method: 'POST', body: '{"message":"help"}' })
+  })
+
+  it('sendChat returns remaining from a 503 or 429 body', async () => {
+    const sorry = 'The AI could not answer that. Try again in a moment.'
+    request.mockResolvedValueOnce(reply(503, JSON.stringify({ error: sorry, remaining: 2 })))
+    expect(await sendChat(3, 'help')).toEqual({ ok: false, status: 503, error: sorry, remaining: 2 })
+    request.mockResolvedValueOnce(reply(429, JSON.stringify({ error: 'Limit reached.', remaining: 0 })))
+    expect(await sendChat(3, 'help')).toEqual({ ok: false, status: 429, error: 'Limit reached.', remaining: 0 })
+  })
+
+  it('leaves remaining out when the error body has no number for it', async () => {
+    request.mockResolvedValueOnce(reply(400, JSON.stringify({ error: 'x', remaining: '2' })))
+    const result = await sendChat(3, 'help')
+    expect(result).toEqual({ ok: false, status: 400, error: 'x' })
+    expect(result).not.toHaveProperty('remaining')
   })
 })

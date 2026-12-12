@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.users.models import UserProfile
@@ -118,6 +120,20 @@ class ThemeInAuthResponsesTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["user"]["theme"], "graphite")
 
+    def test_login_carries_can_use_ai_false_for_a_lapsed_account(self) -> None:
+        user = User.objects.create_user(
+            username="lapsed", email="lapsed@example.com", password="testpass123"
+        )
+        user.date_joined = timezone.now() - timedelta(days=10)
+        user.save(update_fields=["date_joined"])
+        response = APIClient().post(
+            "/api/v1/auth/login/",
+            {"email": "lapsed@example.com", "password": "testpass123"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIs(response.data["user"]["can_use_ai"], False)
+
     def test_register_carries_a_blank_theme(self) -> None:
         response = APIClient().post(
             "/api/v1/auth/register/",
@@ -131,3 +147,4 @@ class ThemeInAuthResponsesTests(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(response.data["user"]["theme"], "")
+        self.assertIs(response.data["user"]["can_use_ai"], True)

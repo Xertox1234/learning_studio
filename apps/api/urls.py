@@ -9,7 +9,16 @@ from rest_framework import permissions
 from rest_framework.routers import DefaultRouter
 
 from . import auth_views
-from .views import code_execution, lesson_position, progress, projects, puzzle_hints, tutor, wagtail
+from .views import (
+    code_execution,
+    lesson_position,
+    progress,
+    project_chat,
+    projects,
+    puzzle_hints,
+    tutor,
+    wagtail,
+)
 
 # 🔒 SECURITY: Cookie-based JWT authentication (CVE-2024-JWT-003)
 from .views.auth import CookieTokenObtainPairView, CookieTokenRefreshView
@@ -136,6 +145,11 @@ urlpatterns = [
         "v1/projects/<int:project_id>/files/<int:file_id>/",
         projects.ProjectFileDetailView.as_view(),
         name="project-file",
+    ),
+    path(
+        "v1/projects/<int:project_id>/chat/",
+        project_chat.ProjectChatView.as_view(),
+        name="project-chat",
     ),
     path(
         "v1/learning/courses/<slug:course_slug>/lessons/<slug:lesson_slug>/exercises/<slug:exercise_slug>/",

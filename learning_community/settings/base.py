@@ -312,6 +312,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "file_upload": "10/minute",  # Limit file uploads to prevent abuse
         "projects": "300/minute",  # Project and file autosave (apps/api/views/projects.py)
+        "project_chat": "6/minute",  # Project AI chat messages (apps/api/views/project_chat.py)
         # Forum API (see apps/forum_host/throttling.py)
         # Counted per user, or per IP for guests. Reads are loose because
         # pages poll, and because a classroom of guests can share one IP.
@@ -526,6 +527,24 @@ TUTOR_MODELS = config(
 )
 # Messages one learner may send the tutor in a day (UTC).
 TUTOR_DAILY_LIMIT = config("TUTOR_DAILY_LIMIT", default=50, cast=int)
+
+# The project workspace's AI chat (apps/api/services/project_chat.py), same key.
+# Tried in order, as TUTOR_MODELS.
+PROJECT_CHAT_MODELS = config(
+    "PROJECT_CHAT_MODELS",
+    default="anthropic/claude-haiku-5.5,deepseek/deepseek-v4.1-flash",
+    cast=Csv(),
+)
+# Messages one learner may send the project chat in a day (UTC), failed ones included.
+PROJECT_CHAT_DAILY_LIMIT = config("PROJECT_CHAT_DAILY_LIMIT", default=30, cast=int)
+# Output tokens one reply may use (roughly 30,000 characters of files).
+PROJECT_CHAT_MAX_TOKENS = config("PROJECT_CHAT_MAX_TOKENS", default=8000, cast=int)
+# Seconds to wait for the model; each call holds a web server thread meanwhile.
+PROJECT_CHAT_TIMEOUT = config("PROJECT_CHAT_TIMEOUT", default=60, cast=int)
+# Chat calls in flight across the site, so other requests keep free threads.
+PROJECT_CHAT_MAX_CONCURRENT = config("PROJECT_CHAT_MAX_CONCURRENT", default=3, cast=int)
+# Characters of project file content the model is shown, all files together.
+PROJECT_CHAT_CONTEXT_CHARS = config("PROJECT_CHAT_CONTEXT_CHARS", default=60000, cast=int)
 
 # Stripe payments (apps/billing). Without STRIPE_SECRET_KEY every billing
 # endpoint but the webhook answers 503; STRIPE_WEBHOOK_SECRET verifies webhooks.

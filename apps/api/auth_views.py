@@ -154,6 +154,7 @@ def register(request):
             "first_name": user.first_name,
             "last_name": user.last_name,
             "theme": _profile_theme(user),
+            "can_use_ai": can_use_ai(user),
         }
 
         # 🔒 SECURITY: Set httpOnly cookies (CVE-2024-JWT-003)
