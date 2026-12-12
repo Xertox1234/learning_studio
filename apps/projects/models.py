@@ -65,7 +65,8 @@ class ProjectChatMessage(models.Model):
 
     ``files`` is a list of ``{"name": str, "content": str}`` the reply proposes.
     Rows older than 90 days are deleted by ``manage.py prune_tutor_chats``.
-    Deleting a project deletes its messages.
+    Deleting a project deletes its messages; the day's count of them is kept
+    apart, in ``ProjectChatUsage``.
     """
 
     class Status(models.TextChoices):
@@ -96,3 +97,28 @@ class ProjectChatMessage(models.Model):
 
     def __str__(self) -> str:
         return f"{self.project}: {self.question[:40]}"
+
+
+class ProjectChatUsage(models.Model):
+    """How many project AI chat messages a learner has sent on one UTC day.
+
+    The daily limit reads this and not the messages, so that deleting a
+    project, which deletes its messages, does not hand the day's messages
+    back. It holds no chat text. ``manage.py prune_tutor_chats`` deletes old rows.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="project_chat_usage",
+    )
+    day = models.DateField()
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "day"], name="project_chat_usage_user_day")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user}: {self.count} on {self.day}"

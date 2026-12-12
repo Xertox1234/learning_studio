@@ -12,7 +12,7 @@ from django.utils import timezone
 from apps.api.services.lesson_points import scoring_keys
 from apps.blog.models import LessonPage, WagtailLessonProgress
 from apps.learning.models import LessonScore, TutorExchange
-from apps.projects.models import ProjectChatMessage
+from apps.projects.models import ProjectChatMessage, ProjectChatUsage
 
 
 class Command(BaseCommand):
@@ -59,6 +59,7 @@ class Command(BaseCommand):
         )
         deleted, _ = old.exclude(pk__in=counted.values("pk")).delete()
         project_deleted, _ = ProjectChatMessage.objects.filter(created_at__lt=cutoff).delete()
+        ProjectChatUsage.objects.filter(day__lt=cutoff.date()).delete()
         self.stdout.write(
             f"Deleted {deleted} tutor chat rows from before {cutoff:%Y-%m-%d}; "
             f"emptied {kept} kept for an unfinished lesson's points. "

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, cast
 
 from django.conf import settings
@@ -18,7 +18,7 @@ from rest_framework.views import APIView
 
 from apps.api.services import project_chat
 from apps.api.views.projects import ProjectsThrottle, _own_projects
-from apps.projects.models import Project, ProjectChatMessage
+from apps.projects.models import Project, ProjectChatMessage, ProjectChatUsage
 from apps.users.access import can_use_ai
 from apps.users.models import User
 
@@ -61,10 +61,23 @@ def _stale_before() -> datetime:
     return timezone.now() - timedelta(seconds=settings.PROJECT_CHAT_TIMEOUT + 10)
 
 
-def _sent_today(user: User) -> int:
-    """Every chat message of the learner since UTC midnight, answered or not."""
-    midnight = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
-    return ProjectChatMessage.objects.filter(user=user, created_at__gte=midnight).count()
+def _today() -> date:
+    """The UTC day, which is the day the limit counts by."""
+    return timezone.now().date()  # `now` is in UTC whatever TIME_ZONE says
+
+
+def _sent_today(user: User, day: date | None = None) -> int:
+    """Every chat message the learner sent this UTC day, answered or not.
+
+    Read from the day's counter, which outlives the messages: deleting a
+    project deletes its messages but must not give them back.
+    """
+    sent = (
+        ProjectChatUsage.objects.filter(user=user, day=day or _today())
+        .values_list("count", flat=True)
+        .first()
+    )
+    return sent or 0
 
 
 def _project(request: Request, project_id: int) -> Project:
@@ -95,7 +108,9 @@ def _reserve(
     """
     with transaction.atomic():
         User.objects.select_for_update().filter(pk=user.pk).first()
-        left = settings.PROJECT_CHAT_DAILY_LIMIT - _sent_today(user)
+        today = _today()
+        sent = _sent_today(user, today)
+        left = settings.PROJECT_CHAT_DAILY_LIMIT - sent
         if left <= 0:
             return _error(DAILY_LIMIT, status.HTTP_429_TOO_MANY_REQUESTS, remaining=0)
         waiting = ProjectChatMessage.objects.filter(
@@ -106,6 +121,10 @@ def _reserve(
         if waiting.count() >= settings.PROJECT_CHAT_MAX_CONCURRENT:
             return _error(BUSY, status.HTTP_503_SERVICE_UNAVAILABLE)
         row = ProjectChatMessage.objects.create(user=user, project=project, question=message)
+        # Safe to write what was read plus one: the learner's row is locked.
+        ProjectChatUsage.objects.update_or_create(
+            user=user, day=today, defaults={"count": sent + 1}
+        )
     return row, left - 1
 
 
