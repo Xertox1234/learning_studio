@@ -3,14 +3,21 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { type Character, CHARACTERS, CHARACTER_SPECS, clipLoops } from './characters'
 
-/** The names of the clips inside a .glb file, read from its JSON part. */
-function clipsIn(file: string): string[] {
+interface GltfJson {
+  animations: { name: string }[]
+  extensionsRequired?: string[]
+}
+
+/** The JSON part of a .glb file. */
+function gltfJson(file: string): GltfJson {
   const bytes = readFileSync(resolve(__dirname, '../../assets/tutor', file))
   const jsonLength = bytes.readUInt32LE(12)
-  const json = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString('utf8')) as {
-    animations: { name: string }[]
-  }
-  return json.animations.map((animation) => animation.name)
+  return JSON.parse(bytes.subarray(20, 20 + jsonLength).toString('utf8')) as GltfJson
+}
+
+/** The names of the clips inside a .glb file. */
+function clipsIn(file: string): string[] {
+  return gltfJson(file).animations.map((animation) => animation.name)
 }
 
 const MODEL_FILES: Record<Character, string> = { robot: 'robot.glb', floater: 'floater.glb', orb: 'orb.glb' }
@@ -22,6 +29,12 @@ describe.each(CHARACTERS)('%s', (character) => {
   it('names only clips its model file has', () => {
     const inModel = clipsIn(MODEL_FILES[character])
     for (const clip of Object.values(spec.clips)) expect(inModel).toContain(clip)
+  })
+
+  // The loader has no MeshoptDecoder: it compiles WebAssembly, which the
+  // site's script-src blocks, so a meshopt model would load only in development.
+  it('needs no meshopt decoder', () => {
+    expect(gltfJson(MODEL_FILES[character]).extensionsRequired ?? []).not.toContain('EXT_meshopt_compression')
   })
 
   it('has a clip of its own for each of its gestures', () => {
@@ -40,6 +53,7 @@ describe('holding still', () => {
   // The robot in real lessons stops as it stands; only Floater eases to rest.
   it('eases Floater to rest, well inside the time he may move, and not the robot', () => {
     expect(CHARACTER_SPECS.robot.settleSeconds).toBe(0)
+    expect(CHARACTER_SPECS.orb.settleSeconds).toBe(0)
     expect(CHARACTER_SPECS.floater.settleSeconds).toBeGreaterThan(0)
     expect(CHARACTER_SPECS.floater.settleSeconds).toBeLessThan(1)
   })

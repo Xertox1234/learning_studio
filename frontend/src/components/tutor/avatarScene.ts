@@ -23,7 +23,6 @@ import {
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import floaterTextureUrl from '@/assets/tutor/floater-basecolor.webp'
 import floaterModelUrl from '@/assets/tutor/floater.glb?url'
 import floaterLayout from '@/assets/tutor/floater.layout.json'
@@ -181,11 +180,9 @@ export async function createAvatarScene(
     const loadingColours = kit.textureUrl ? new TextureLoader().loadAsync(kit.textureUrl) : undefined
     // Both files are awaited before either can fail the scene, so a texture
     // that arrives after the model failed is still released below.
-    const [model, texture] = await Promise.allSettled([
-      // Meshopt-compressed models (Orb's) need the decoder; the others load as before.
-      new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(kit.modelUrl),
-      loadingColours,
-    ])
+    // No MeshoptDecoder: it compiles WebAssembly, which the site's script-src
+    // does not allow, so every tutor model ships without meshopt compression.
+    const [model, texture] = await Promise.allSettled([new GLTFLoader().loadAsync(kit.modelUrl), loadingColours])
     if (texture.status === 'fulfilled') colours = texture.value
     if (model.status === 'rejected') throw model.reason
     if (texture.status === 'rejected') throw texture.reason

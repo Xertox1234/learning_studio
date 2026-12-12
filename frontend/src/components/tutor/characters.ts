@@ -92,7 +92,7 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
   // an orb_ prefix.
   orb: {
     label: 'Orb, the tutor robot',
-    gestures: ['wave', 'think', 'point', 'nod', 'happy_hop', 'turn_point_up', 'no', 'cheer', 'spin'],
+    gestures: ['wave', 'think', 'point', 'nod', 'happy_hop', 'turn_point_up', 'no', 'cheer', 'spin', 'boost'],
     clips: {
       idle: 'idle',
       wave: 'wave',
