@@ -10,9 +10,8 @@ Run it headless; it starts from an empty scene, so no open file is touched:
 
     Blender -b --factory-startup --python art/robot/build_floater.py -- SOURCE.fbx OUT_DIR
 
-OUT_DIR receives floater_v8.blend, the baked pictures as PNG, export/floater.glb,
-export/floater_basecolor.webp, export/floater_roughness.webp,
-export/floater_normal.webp, export/floater.layout.json and
+OUT_DIR receives floater_v6.blend, floater_basecolor.png (the painted texture),
+export/floater.glb, export/floater_basecolor.webp, export/floater.layout.json and
 export/floater.report.json. The GLB carries no image: the web app's content
 security policy blocks the blob: URLs an embedded image needs, so the page loads
 the texture file itself and puts it on the materials (see viewer/floater.html).
@@ -25,10 +24,6 @@ the same form as the first robot's robot.layout.json.
 Tripo gave him two different arms: a full one, raised, on his left and a thin,
 half-flat one hanging on his right. The right arm is thrown away and replaced by
 a mirror copy of the left, turned at its joints to hang where the old one hung.
-
-Tripo also painted him as a bright, flat sprite. He is refinished here as old
-painted metal, rusted and grimy, and the finish is baked into pictures for the
-web page (see "The finish").
 
 Each hand is a claw of two prongs. Tripo made the claw one solid lump; the
 prongs are cut loose here and each gets a hinge bone, so the claw can open.
@@ -967,299 +962,6 @@ def materials(parts: dict[str, bpy.types.Object], sampler: Sampler) -> dict[str,
     }
 
 
-# The finish. Tripo painted him as a flat, bright sprite in the blues of the page
-# he stands on. He is refinished here as old painted metal: faded teal paint on
-# the hull, bare rusted iron on the arms, rust along edges and in patches, and
-# grime in the corners. The finish is a procedural material, laid out on a fresh
-# texture layout and baked into three pictures the web page loads: colour,
-# roughness and surface normals.
-# The arm parts that are bare iron. The shoulder blocks and forearm cuffs are hull.
-METAL_PARTS = ("UpperArm", "Elbow", "Hand", "ClawIn", "ClawOut")
-METAL_MATERIAL = "FloaterMetal"
-# Tripo's texture layout, kept while baking to tell paint from trim, and the new one.
-SOURCE_UV = "source"
-BAKE_UV = "bake"
-# The baked pictures, by the name each has inside the .blend.
-BAKED = {"colour": ATLAS, "roughness": "floater_roughness", "normal": "floater_normal"}
-BAKE_SAMPLES = 24
-BAKE_MARGIN = 8
-# How much of each finish has rusted through: a lower number is more rust.
-RUST_LEVEL = {"hull": 0.60, "iron": 0.50}
-PAINT_FADED: Rgb = (0.10, 0.27, 0.25)
-PAINT_DARK: Rgb = (0.045, 0.16, 0.16)
-RUST_DARK: Rgb = (0.025, 0.011, 0.006)
-RUST_BRIGHT: Rgb = (0.21, 0.07, 0.018)
-IRON_DARK: Rgb = (0.035, 0.03, 0.028)
-IRON_LIGHT: Rgb = (0.10, 0.085, 0.075)
-GRIME: Rgb = (0.35, 0.3, 0.26)
-
-Socket = bpy.types.NodeSocket
-
-
-class Nodes:
-    """Short ways to add the shader nodes the finish is made of."""
-
-    def __init__(self, material: bpy.types.Material) -> None:
-        self.tree = material.node_tree
-        self.at = self.tree.nodes.new("ShaderNodeTexCoord").outputs["Object"]
-
-    def put(self, value: Socket | float | Rgb, socket: Socket) -> None:
-        if isinstance(value, bpy.types.NodeSocket):
-            self.tree.links.new(value, socket)
-        elif isinstance(value, tuple):
-            socket.default_value = (*value, 1.0)
-        else:
-            socket.default_value = value
-
-    def math(self, op: str, a: Socket | float, b: Socket | float = 0.0) -> Socket:
-        node = self.tree.nodes.new("ShaderNodeMath")
-        node.operation = op
-        self.put(a, node.inputs[0])
-        self.put(b, node.inputs[1])
-        return node.outputs[0]
-
-    def span(
-        self, value: Socket, lo: float, hi: float, to: tuple[float, float] = (0.0, 1.0)
-    ) -> Socket:
-        """Where `value` lies between lo and hi, stretched onto `to` and held inside it."""
-        node = self.tree.nodes.new("ShaderNodeMapRange")
-        node.clamp = True
-        self.put(value, node.inputs["Value"])
-        node.inputs["From Min"].default_value = lo
-        node.inputs["From Max"].default_value = hi
-        node.inputs["To Min"].default_value, node.inputs["To Max"].default_value = to
-        return node.outputs["Result"]
-
-    def mix(
-        self, by: Socket | float, a: Socket | Rgb, b: Socket | Rgb, blend: str = "MIX"
-    ) -> Socket:
-        node = self.tree.nodes.new("ShaderNodeMix")
-        node.data_type = "RGBA"
-        node.blend_type = blend
-        self.put(by, node.inputs["Factor"])
-        self.put(a, node.inputs["A"])
-        self.put(b, node.inputs["B"])
-        return node.outputs["Result"]
-
-    def noise(self, scale: float, detail: float, roughness: float = 0.6) -> Socket:
-        """Noise fixed to the part, so it does not swim when the part moves."""
-        node = self.tree.nodes.new("ShaderNodeTexNoise")
-        self.tree.links.new(self.at, node.inputs["Vector"])
-        node.inputs["Scale"].default_value = scale
-        node.inputs["Detail"].default_value = detail
-        node.inputs["Roughness"].default_value = roughness
-        return node.outputs["Fac"]
-
-    def rounded(self, radius: float) -> Socket:
-        """The surface normal as if every edge were rounded off by `radius` metres."""
-        node = self.tree.nodes.new("ShaderNodeBevel")
-        node.samples = 8
-        node.inputs["Radius"].default_value = radius
-        return node.outputs["Normal"]
-
-
-def weathered(material: bpy.types.Material, finish: str) -> None:
-    """Rebuild a material as old painted metal ("hull") or bare rusted iron ("iron")."""
-    n = Nodes(material)
-    tree = material.node_tree
-    shader = next(x for x in tree.nodes if x.type == "BSDF_PRINCIPLED")
-    picture = next(x for x in tree.nodes if x.type == "TEX_IMAGE")
-    layout = tree.nodes.new("ShaderNodeUVMap")
-    layout.uv_map = SOURCE_UV
-    tree.links.new(layout.outputs["UV"], picture.inputs["Vector"])
-    for name in ("Base Color", "Emission Color"):
-        for link in list(shader.inputs[name].links):
-            tree.links.remove(link)
-    shader.inputs["Emission Strength"].default_value = 0.0
-    shader.inputs["Coat Weight"].default_value = 0.0
-
-    patches, blotches, speckle = n.noise(7, 8), n.noise(28, 10, 0.7), n.noise(160, 4)
-    # Edges: where the rounded-off normal leaves the true one. Corners: where little light reaches.
-    facing = tree.nodes.new("ShaderNodeVectorMath")
-    facing.operation = "DOT_PRODUCT"
-    tree.links.new(n.rounded(0.012), facing.inputs[0])
-    tree.links.new(tree.nodes.new("ShaderNodeNewGeometry").outputs["Normal"], facing.inputs[1])
-    edge = n.span(n.math("SUBTRACT", 1.0, facing.outputs["Value"]), 0.0, 0.2)
-    shade = tree.nodes.new("ShaderNodeAmbientOcclusion")
-    shade.samples = 8
-    shade.inputs["Distance"].default_value = 0.05
-    corner = n.math("SUBTRACT", 1.0, shade.outputs["AO"])
-
-    # Rust comes through in patches, sooner on edges and in corners, and as small chips.
-    spread = n.math(
-        "ADD",
-        n.math("ADD", n.math("MULTIPLY", patches, 0.6), n.math("MULTIPLY", blotches, 0.4)),
-        n.math("ADD", n.math("MULTIPLY", edge, 0.30), n.math("MULTIPLY", corner, 0.25)),
-    )
-    level = RUST_LEVEL[finish]
-    chips = n.span(n.math("ADD", speckle, n.math("MULTIPLY", edge, 0.35)), 0.70, 0.74)
-    rust = n.math(
-        "MAXIMUM", n.span(spread, level - 0.04, level + 0.04), n.math("MULTIPLY", chips, 0.9)
-    )
-    tone = n.span(
-        n.math("ADD", n.math("MULTIPLY", blotches, 0.6), n.math("MULTIPLY", speckle, 0.4)),
-        0.35,
-        0.7,
-    )
-    rust_colour = n.mix(tone, RUST_DARK, RUST_BRIGHT)
-
-    if finish == "hull":
-        # Tripo's blues become the paint; its greys, oranges and blacks stay, dulled.
-        parts_of = tree.nodes.new("ShaderNodeSeparateColor")
-        parts_of.mode = "HSV"
-        tree.links.new(picture.outputs["Color"], parts_of.inputs[0])
-        hue, strength = parts_of.outputs[0], parts_of.outputs[1]
-        blue = n.math(
-            "MULTIPLY", n.span(hue, 0.25, 0.30), n.math("SUBTRACT", 1.0, n.span(hue, 0.72, 0.76))
-        )
-        painted = n.math("MULTIPLY", n.span(strength, 0.15, 0.25), blue)
-        dull = tree.nodes.new("ShaderNodeHueSaturation")
-        dull.inputs["Saturation"].default_value = 0.5
-        dull.inputs["Value"].default_value = 0.35
-        tree.links.new(picture.outputs["Color"], dull.inputs["Color"])
-        clean = n.mix(painted, dull.outputs["Color"], n.mix(patches, PAINT_DARK, PAINT_FADED))
-    else:
-        clean = n.mix(blotches, IRON_DARK, IRON_LIGHT)
-    worn = n.mix(rust, clean, rust_colour)
-    grime = n.mix(n.span(corner, 0.0, 1.0 / 0.85), (1.0, 1.0, 1.0), GRIME)
-    tree.links.new(n.mix(1.0, worn, grime, "MULTIPLY"), shader.inputs["Base Color"])
-    tree.links.new(n.span(rust, 0.0, 1.0, (0.5, 0.92)), shader.inputs["Roughness"])
-    shader.inputs["Metallic"].default_value = 0.0
-
-    # Rust stands a little proud and is rough; every edge is rounded off.
-    height = n.math(
-        "ADD",
-        n.math("MULTIPLY", rust, n.math("ADD", blotches, 0.3)),
-        n.math("MULTIPLY", speckle, 0.12),
-    )
-    bump = tree.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.6
-    bump.inputs["Distance"].default_value = 0.004
-    tree.links.new(height, bump.inputs["Height"])
-    tree.links.new(n.rounded(0.006), bump.inputs["Normal"])
-    tree.links.new(bump.outputs["Normal"], shader.inputs["Normal"])
-
-
-def lay_out(objs: list[bpy.types.Object]) -> None:
-    """Give every face but the face screen's a place of its own in a new texture layout.
-
-    Tripo's layout is kept as SOURCE_UV until the bake is done. The face screen
-    keeps the 0-1 square it has: the page draws on it.
-    """
-    bpy.ops.object.select_all(action="DESELECT")
-    for obj in objs:
-        mesh = obj.data
-        mesh.uv_layers[0].name = SOURCE_UV
-        new = mesh.uv_layers.new(name=BAKE_UV, do_init=True)
-        mesh.uv_layers.active = new
-        new.active_render = True
-        screen = [i for i, m in enumerate(mesh.materials) if m and m.name == FACE_MATERIAL]
-        for poly in mesh.polygons:
-            poly.select = poly.material_index not in screen
-        obj.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
-    bpy.ops.object.mode_set(mode="OBJECT")
-
-
-def bake(objs: list[bpy.types.Object], out_dir: str) -> dict[str, str]:
-    """Render the finish into the colour, roughness and normal pictures, and save them."""
-    scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
-    scene.cycles.samples = BAKE_SAMPLES
-    scene.render.bake.margin = BAKE_MARGIN
-    scene.render.bake.use_clear = False
-    scene.render.bake.use_selected_to_active = False
-    size = bpy.data.images[ATLAS].size[0]
-    baked = [m for m in bpy.data.materials if m.name != FACE_MATERIAL and m.users]
-    targets = {}
-    for mat in baked:
-        targets[mat.name] = mat.node_tree.nodes.new("ShaderNodeTexImage")
-        mat.node_tree.nodes.active = targets[mat.name]
-    bpy.ops.object.select_all(action="DESELECT")
-    for obj in objs:
-        obj.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
-    passes = {"colour": "DIFFUSE", "roughness": "ROUGHNESS", "normal": "NORMAL"}
-    images, paths = {}, {}
-    for what, kind in passes.items():
-        image = bpy.data.images.new(f"baked_{what}", size, size, alpha=False)
-        image.colorspace_settings.name = "sRGB" if what == "colour" else "Non-Color"
-        image.generated_color = (0.5, 0.5, 1.0, 1.0) if what == "normal" else (0.1, 0.08, 0.07, 1.0)
-        for node in targets.values():
-            node.image = image
-        if kind == "DIFFUSE":
-            bpy.ops.object.bake(type=kind, pass_filter={"COLOR"})
-        else:
-            bpy.ops.object.bake(type=kind)
-        images[what] = image
-        paths[what] = os.path.join(out_dir, f"{BAKED[what]}.png")
-        image.filepath_raw = paths[what]
-        image.file_format = "PNG"
-        image.save()
-
-    # The materials now show the baked pictures, as the web page will.
-    bpy.data.images.remove(bpy.data.images[ATLAS])
-    for what, image in images.items():
-        image.name = BAKED[what]
-        image.pack()
-    for mat in baked:
-        tree = mat.node_tree
-        glow = None
-        shader = next(x for x in tree.nodes if x.type == "BSDF_PRINCIPLED")
-        if shader.inputs["Emission Color"].links:
-            glow = shader.inputs["Emission Strength"].default_value
-        for node in [x for x in tree.nodes if x.type not in ("BSDF_PRINCIPLED", "OUTPUT_MATERIAL")]:
-            tree.nodes.remove(node)
-        shown = {}
-        for what, image in images.items():
-            shown[what] = tree.nodes.new("ShaderNodeTexImage")
-            shown[what].image = image
-        tree.links.new(shown["colour"].outputs["Color"], shader.inputs["Base Color"])
-        tree.links.new(shown["roughness"].outputs["Color"], shader.inputs["Roughness"])
-        bend = tree.nodes.new("ShaderNodeNormalMap")
-        tree.links.new(shown["normal"].outputs["Color"], bend.inputs["Color"])
-        tree.links.new(bend.outputs["Normal"], shader.inputs["Normal"])
-        if glow:
-            tree.links.new(shown["colour"].outputs["Color"], shader.inputs["Emission Color"])
-            shader.inputs["Emission Strength"].default_value = glow
-    for obj in objs:
-        obj.data.uv_layers.remove(obj.data.uv_layers[SOURCE_UV])
-    return paths
-
-
-def refinish(parts: dict[str, bpy.types.Object], out_dir: str) -> dict[str, Any]:
-    """Turn the sprite paint into old painted metal and bake it (see "The finish" above).
-
-    Run this after everything that reads Tripo's colours (classify, palette,
-    materials, face_screen): they tell the parts apart by the old blues.
-    """
-    body = bpy.data.materials["FloaterBody"]
-    iron = body.copy()
-    iron.name = METAL_MATERIAL
-    metal_parts = [o for name, o in parts.items() if name.split(".")[0] in METAL_PARTS]
-    for obj in metal_parts:
-        for index, material in enumerate(obj.data.materials):
-            if material == body:
-                obj.data.materials[index] = iron
-    weathered(body, "hull")
-    weathered(iron, "iron")
-    # The old glass behind the face screen, and trim Tripo lit by mistake: hull, and dark.
-    weathered(bpy.data.materials["FloaterGlow"], "hull")
-    flame = bpy.data.materials["FloaterFlame"]
-    layout = flame.node_tree.nodes.new("ShaderNodeUVMap")
-    layout.uv_map = SOURCE_UV
-    picture = next(x for x in flame.node_tree.nodes if x.type == "TEX_IMAGE")
-    flame.node_tree.links.new(layout.outputs["UV"], picture.inputs["Vector"])
-
-    objs = list(parts.values())
-    lay_out(objs)
-    paths = bake(objs, out_dir)
-    return {"metal_parts": sorted(o.name for o in metal_parts), "pictures": paths}
-
-
 # The face screen: a panel just in front of the glass, for the page to draw on.
 FACE_MATERIAL = "FaceScreen"  # the name the web app looks for
 FACE_LIFT = 0.0015  # metres between the old glass and the panel
@@ -1421,16 +1123,18 @@ def face_screen(body: bpy.types.Object, sampler: Sampler) -> dict[str, Any]:
     }
 
 
-def write_texture(name: str, path: str) -> dict[str, Any]:
-    """Save one of the baked pictures as a WebP beside the GLB."""
-    image = bpy.data.images[name]
+def write_texture(path: str) -> dict[str, Any]:
+    """Save the base colour as a WebP beside the GLB."""
+    image = bpy.data.images[ATLAS]
     copy = image.copy()
     if max(copy.size) > TEXTURE_SIZE:
         scale = TEXTURE_SIZE / max(copy.size)
         copy.scale(int(copy.size[0] * scale), int(copy.size[1] * scale))
-    # Saved as stored, not through the scene's view transform: normals are not colours.
-    copy.file_format = "WEBP"
-    copy.save(filepath=path, quality=90)
+    settings = bpy.context.scene.render.image_settings
+    settings.file_format = "WEBP"
+    settings.color_mode = "RGB"
+    settings.quality = 90
+    copy.save_render(path)
     size = list(copy.size)
     bpy.data.images.remove(copy)
     return {"path": path, "bytes": os.path.getsize(path), "size": size}
@@ -1474,13 +1178,13 @@ def main() -> None:
     dressed = dress_back_and_top(parts["Body"], swatches)
     screen = materials(parts, sampler)
     face = face_screen(parts["Body"], sampler)
-    finish = refinish(parts, out_dir)
     lo, hi = bounds(list(parts.values()))
     root, rig = build_rig(parts, arms, hinges)
     bpy.context.scene.render.fps = FPS
     clips = build_clips(rig, hinges)
     bpy.context.view_layer.update()
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir, "floater_v8.blend"))
+    bpy.data.images[ATLAS].pack()
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir, "floater_v6.blend"))
 
     report = {
         "removed_pieces": removed,
@@ -1505,15 +1209,11 @@ def main() -> None:
         "clips": {name: round(length / FPS, 2) for name, length in clips.items()},
         "glow": screen,
         "face_screen": face,
-        "finish": finish,
         "back_and_top": {
             **dressed,
             "colours": {k: [round(c, 3) for c in v] for k, v in colours.items()},
         },
-        "textures": {
-            what: write_texture(name, os.path.join(export_dir, f"{name}.webp"))
-            for what, name in BAKED.items()
-        },
+        "texture": write_texture(os.path.join(export_dir, "floater_basecolor.webp")),
         "glb": export_glb(root, rig, os.path.join(export_dir, "floater.glb")),
     }
     with open(os.path.join(export_dir, "floater.layout.json"), "w", encoding="utf-8") as fh:

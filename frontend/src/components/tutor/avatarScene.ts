@@ -23,9 +23,7 @@ import {
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import floaterColourUrl from '@/assets/tutor/floater-basecolor.webp'
-import floaterNormalUrl from '@/assets/tutor/floater-normal.webp'
-import floaterRoughnessUrl from '@/assets/tutor/floater-roughness.webp'
+import floaterTextureUrl from '@/assets/tutor/floater-basecolor.webp'
 import floaterModelUrl from '@/assets/tutor/floater.glb?url'
 import floaterLayout from '@/assets/tutor/floater.layout.json'
 import robotModelUrl from '@/assets/tutor/robot.glb?url'
@@ -47,16 +45,16 @@ export interface AvatarScene {
   dispose(): void
 }
 
-const MAX_PIXEL_RATIO = 2
+const MAX_PIXEL_RATIO = 1.5
 
 /** What it takes to draw one character: its files, its lighting and its face. */
 interface Kit {
   modelUrl: string
   /**
-   * The model's surface, when its file does not carry it: its colours, how
-   * rough each spot is (in the green channel) and its fine relief.
+   * The model's colours, when its file does not carry them. It is pixel art,
+   * shown without smoothing.
    */
-  surface?: { colourUrl: string; roughnessUrl: string; normalUrl: string }
+  textureUrl?: string
   toneMapping: ToneMapping
   environmentIntensity: number
   lights: readonly { color: number; intensity: number; at: [number, number, number] }[]
@@ -93,15 +91,14 @@ const KITS: Record<Character, Kit> = {
     faceReflections: 0.3,
     createFace: (context, width, height) => createFaceScreen(context, width, height, robotLayout),
   },
-  // Floater is old painted metal, rusted and matt: one plain light from the
-  // front and nothing from behind, and no tone mapping, which would wash out
-  // his colours. His rust, chips and rounded edges are in his surface pictures.
+  // Floater is matt pixel art: plain light from the front, and no tone mapping,
+  // which would wash out his painted colours.
   floater: {
     modelUrl: floaterModelUrl,
-    surface: { colourUrl: floaterColourUrl, roughnessUrl: floaterRoughnessUrl, normalUrl: floaterNormalUrl },
+    textureUrl: floaterTextureUrl,
     toneMapping: NoToneMapping,
     environmentIntensity: 1,
-    lights: [{ color: 0xffffff, intensity: 2.2, at: [1.5, 2.5, 3] }],
+    lights: [{ color: 0xffffff, intensity: 1.6, at: [1.5, 2.5, 3] }],
     faceWidth: FLOATER_CELLS_WIDE,
     faceHeight: Math.round(FLOATER_CELLS_WIDE / floaterLayout.uvAspect),
     facePixelArt: true,
@@ -158,38 +155,31 @@ export async function createAvatarScene(
   const faceContext = faceCanvas.getContext('2d')
 
   let gltf
-  // The surface pictures, in the order colour, roughness, normal.
-  const surface: Texture[] = []
+  let colours: Texture | undefined
   try {
     if (!faceContext) throw new Error('2D canvas is not available')
-    const loader = new TextureLoader()
-    const urls = kit.surface ? [kit.surface.colourUrl, kit.surface.roughnessUrl, kit.surface.normalUrl] : []
-    // Every file is awaited before any can fail the scene, so a texture that
-    // arrives after the model failed is still released below.
-    const [model, ...textures] = await Promise.allSettled([
-      new GLTFLoader().loadAsync(kit.modelUrl),
-      ...urls.map((url) => loader.loadAsync(url)),
-    ])
-    for (const texture of textures) if (texture.status === 'fulfilled') surface.push(texture.value)
+    const loadingColours = kit.textureUrl ? new TextureLoader().loadAsync(kit.textureUrl) : undefined
+    // Both files are awaited before either can fail the scene, so a texture
+    // that arrives after the model failed is still released below.
+    const [model, texture] = await Promise.allSettled([new GLTFLoader().loadAsync(kit.modelUrl), loadingColours])
+    if (texture.status === 'fulfilled') colours = texture.value
     if (model.status === 'rejected') throw model.reason
-    for (const texture of textures) if (texture.status === 'rejected') throw texture.reason
+    if (texture.status === 'rejected') throw texture.reason
     gltf = model.value
   } catch (error) {
-    for (const texture of surface) texture.dispose()
+    colours?.dispose()
     environment.dispose()
     renderer.dispose()
     throw error
   }
   scene.add(gltf.scene)
 
-  const [colours, roughness, relief] = surface as (Texture | undefined)[]
-  for (const texture of surface) {
-    texture.flipY = false // glTF's v axis runs downwards
-    // Drawn far smaller than it is painted, so it needs mipmaps or it shimmers.
-    texture.anisotropy = renderer.capabilities.getMaxAnisotropy()
-    texture.needsUpdate = true
+  if (colours) {
+    colours.flipY = false // glTF's v axis runs downwards
+    colours.colorSpace = SRGBColorSpace
+    keepPixelsSharp(colours)
+    colours.needsUpdate = true
   }
-  if (colours) colours.colorSpace = SRGBColorSpace
   const face = kit.createFace(faceContext, faceCanvas.width, faceCanvas.height)
   const faceTexture = new CanvasTexture(faceCanvas)
   const faceMaterials: MeshStandardMaterial[] = []
@@ -211,11 +201,6 @@ export async function createAvatarScene(
         faceMaterials.push(material)
       } else if (colours) {
         material.map = colours
-        if (roughness) {
-          material.roughnessMap = roughness
-          material.roughness = 1 // the picture says how rough; this only scales it
-        }
-        if (relief) material.normalMap = relief
       } else {
         continue
       }
@@ -392,7 +377,7 @@ export async function createAvatarScene(
         }
       })
       faceTexture.dispose()
-      for (const texture of surface) texture.dispose()
+      colours?.dispose()
       environment.dispose()
       renderer.dispose()
       // dispose() keeps the graphics context alive; browsers allow only a few.
