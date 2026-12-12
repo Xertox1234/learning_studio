@@ -182,21 +182,14 @@ class ProjectChatView(APIView):
             )
             # A savepoint, so a refused write leaves the handler below free to mark the row.
             with transaction.atomic():
-                # The project may have been deleted while the model was thinking;
-                # its rows were emptied then and must stay empty.
-                stored = rows.filter(project__isnull=False).update(
+                # Updates nothing when the project, and so the row, was deleted meanwhile.
+                rows.update(
                     status=ProjectChatMessage.Status.ANSWERED,
                     say=reply.say,
                     files=reply.files,
                     model=reply.model,
                     cost_usd=reply.cost_usd,
                 )
-                if not stored:
-                    rows.update(
-                        status=ProjectChatMessage.Status.ANSWERED,
-                        model=reply.model,
-                        cost_usd=reply.cost_usd,
-                    )
         except project_chat.ChatUnavailable as error:
             rows.update(
                 status=ProjectChatMessage.Status.FAILED,
