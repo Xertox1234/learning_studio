@@ -12,9 +12,11 @@ as a regular-expression replacement string.
 """
 
 import logging
+import os
 import re
 from dataclasses import dataclass
 
+from django.conf import settings
 from django.http import HttpRequest
 from django.utils.html import escape
 from wagtail.models import Page
@@ -39,6 +41,11 @@ _REPLACED_META = re.compile(
     re.IGNORECASE,
 )
 _HEAD_END = re.compile(r"</head>", re.IGNORECASE)
+
+# The picture for a page with none of its own: the landing page's hero, made
+# for link previews (frontend/public/share.png; Vite copies it into the build).
+_SHARE_PICTURE = "share.png"
+_OG_IMAGE = 'property="og:image"'
 
 
 @dataclass(frozen=True)
@@ -160,3 +167,19 @@ def with_head(html: str, head: PageHead) -> str:
     # </head> sits two spaces in; the tags go four in, like their neighbours.
     block = "  " + "\n    ".join(tags) + "\n  "
     return _HEAD_END.sub(lambda m: block + m.group(0), html, count=1)
+
+
+def with_general_picture(html: str, request: HttpRequest) -> str:
+    """The app's page with the general share picture, if it names no picture.
+
+    A post or course with its own picture keeps it. A build made before the
+    picture existed gets no tag, not the address of a file that is not there.
+    """
+    if _OG_IMAGE in html or _HEAD_END.search(html) is None:
+        return html
+    if not os.path.exists(os.path.join(settings.REACT_BUILD_DIR, _SHARE_PICTURE)):
+        return html
+    # The address Django serves the build at, like the page's own files.
+    address = _absolute(request, f"{settings.STATIC_URL}react/{_SHARE_PICTURE}")
+    tag = f'  <meta property="og:image" content="{escape(address)}" />\n  '
+    return _HEAD_END.sub(lambda m: tag + m.group(0), html, count=1)

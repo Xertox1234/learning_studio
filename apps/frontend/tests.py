@@ -520,6 +520,53 @@ class SitemapTests(BuiltAppTestCase):
                 self.assertEqual(self.client.post(address).status_code, 405)
 
 
+class GeneralPictureTests(BuiltAppTestCase):
+    """A page with no picture of its own is shared with the general one."""
+
+    TAG = '<meta property="og:image" content="http://testserver/static/react/share.png" />'
+
+    @classmethod
+    def setUpTestData(cls) -> None:
+        make_post_and_course(cls)
+
+    def setUp(self) -> None:
+        picture = Path(settings.REACT_BUILD_DIR, "share.png")
+        picture.write_bytes(b"png")
+        self.addCleanup(picture.unlink, missing_ok=True)
+
+    def page(self, address: str) -> str:
+        response = self.client.get(address, headers={"Accept": "text/html"})
+        self.assertEqual(response.status_code, 200)
+        html: str = response.content.decode()
+        return html
+
+    def test_pages_without_a_picture_name_the_general_one(self) -> None:
+        for address in ("/", "/blog/", "/login/", "/forum/", "/courses", "/dashboard"):
+            with self.subTest(address=address):
+                html = self.page(address)
+                self.assertEqual(html.count(self.TAG), 1)
+                self.assertEqual(html.count("og:image"), 1)
+
+    def test_a_post_and_a_course_without_a_picture_name_it_too(self) -> None:
+        for address in ("/blog/loops-slowly/", "/courses/first-steps"):
+            with self.subTest(address=address):
+                html = self.page(address)
+                self.assertEqual(html.count(self.TAG), 1)
+                self.assertLess(html.index(self.TAG), html.index("</head>"))
+
+    def test_a_page_that_names_a_picture_keeps_its_own(self) -> None:
+        from django.test import RequestFactory
+
+        from .head_tags import with_general_picture
+
+        page = '<html><head><meta property="og:image" content="https://x.test/own.jpg" /></head></html>'
+        self.assertEqual(with_general_picture(page, RequestFactory().get("/")), page)
+
+    def test_a_build_without_the_picture_names_none(self) -> None:
+        Path(settings.REACT_BUILD_DIR, "share.png").unlink()
+        self.assertNotIn("og:image", self.page("/"))
+
+
 class WithHeadTests(SimpleTestCase):
     """The rewrite itself, on pages shaped unlike the real build."""
 

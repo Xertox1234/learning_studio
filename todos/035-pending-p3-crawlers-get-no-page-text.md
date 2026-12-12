@@ -40,10 +40,11 @@ Also `/sitemap.xml` and `/robots.txt` (`apps/frontend/sitemap.py`): the app's pa
 
 Not measured: which crawlers read the copy. Text hidden by a class is in the HTML every parser sees, but a tool that also applies the stylesheet could skip it.
 
+The general share picture, approved by the owner on 2026-12-11: `frontend/public/share.png` (the landing hero at 1200 × 630). `with_general_picture` in `apps/frontend/head_tags.py` names it on every app page that has no picture of its own.
+
 ## Still open
 
 - **The forum** still shows the tab title "Learning Studio". Its code is an upstream copy, so a title there belongs upstream (`plant_id_community`).
-- **No picture for a page without one.** A post or course with no image gets no `og:image`, and neither does the landing page. A general share picture would need to be made first.
 
 ## Proposed Solution
 
