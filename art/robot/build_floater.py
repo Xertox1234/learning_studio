@@ -10,7 +10,7 @@ Run it headless; it starts from an empty scene, so no open file is touched:
 
     Blender -b --factory-startup --python art/robot/build_floater.py -- SOURCE.fbx OUT_DIR
 
-OUT_DIR receives floater_v5.blend, floater_basecolor.png (the painted texture),
+OUT_DIR receives floater_v6.blend, floater_basecolor.png (the painted texture),
 export/floater.glb, export/floater_basecolor.webp, export/floater.layout.json and
 export/floater.report.json. The GLB carries no image: the web app's content
 security policy blocks the blob: URLs an embedded image needs, so the page loads
@@ -24,6 +24,9 @@ the same form as the first robot's robot.layout.json.
 Tripo gave him two different arms: a full one, raised, on his left and a thin,
 half-flat one hanging on his right. The right arm is thrown away and replaced by
 a mirror copy of the left, turned at its joints to hang where the old one hung.
+
+Each hand is a claw of two prongs. Tripo made the claw one solid lump; the
+prongs are cut loose here and each gets a hinge bone, so the claw can open.
 """
 
 from __future__ import annotations
@@ -441,6 +444,8 @@ PART_BONE = {
             ("Elbow", "upper_arm"),
             ("Forearm", "forearm"),
             ("Hand", "hand"),
+            ("ClawIn", "claw_in"),
+            ("ClawOut", "claw_out"),
         )
     },
 }
@@ -455,6 +460,8 @@ BONE_PARENT = {
             ("upper_arm", "shoulder"),
             ("forearm", "upper_arm"),
             ("hand", "forearm"),
+            ("claw_in", "hand"),
+            ("claw_out", "hand"),
         )
     },
     "shoulder.L": "body",
@@ -462,13 +469,23 @@ BONE_PARENT = {
 }
 
 
-ARM_PARTS = ("Shoulder", "UpperArm", "Elbow", "Forearm", "Hand")
+CLAW_PARTS = ("ClawIn", "ClawOut")  # the prong nearer his body, and the outer one
+ARM_PARTS = ("Shoulder", "UpperArm", "Elbow", "Forearm", "Hand", *CLAW_PARTS)
 # What each arm joint carries, itself and everything below it.
 ARM_CHAIN = (
-    ("upper_arm", ("UpperArm", "Elbow", "Forearm", "Hand")),
-    ("forearm", ("Forearm", "Hand")),
-    ("hand", ("Hand",)),
+    ("upper_arm", ("UpperArm", "Elbow", "Forearm", "Hand", *CLAW_PARTS)),
+    ("forearm", ("Forearm", "Hand", *CLAW_PARTS)),
+    ("hand", ("Hand", *CLAW_PARTS)),
 )
+# A claw prong's hinge: the point it turns about and the axis that opens it.
+Hinges = dict[str, tuple[Vector, Vector]]
+# Where the hand is cut and hinged, in metres from the wrist: `along` runs up the
+# hand, `across` runs from the inner prong to the outer one. The outer prong is
+# fused to the palm and is everything above CLAW_CUT. Each hinge sits on the edge
+# of its prong's foot that faces the other prong, so an opening prong sinks its
+# foot into the palm and never lifts off it.
+CLAW_CUT = 0.044
+CLAW_HINGE = {"ClawIn": (0.022, -0.030, -0.004), "ClawOut": (0.046, 0.012, -0.008)}
 
 
 def centre(obj: bpy.types.Object) -> Vector:
@@ -489,8 +506,85 @@ def arm_joints(parts: dict[str, bpy.types.Object], side: str) -> dict[str, Vecto
     }
 
 
-def mirror_arm(parts: dict[str, bpy.types.Object]) -> dict[str, Vector]:
+def islands(mesh: bpy.types.Mesh) -> list[set[int]]:
+    """The mesh's faces, grouped into pieces that share no vertex; largest first."""
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    left = set(bm.faces)
+    found: list[set[int]] = []
+    while left:
+        stack, piece = [left.pop()], set()
+        while stack:
+            face = stack.pop()
+            piece.add(face.index)
+            for vert in face.verts:
+                for other in vert.link_faces:
+                    if other in left:
+                        left.discard(other)
+                        stack.append(other)
+        found.append(piece)
+    bm.free()
+    return sorted(found, key=len, reverse=True)
+
+
+def split_off(obj: bpy.types.Object, faces: set[int], name: str) -> bpy.types.Object:
+    """Move some of an object's faces into a new object."""
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    for collection in (obj.data.vertices, obj.data.edges, obj.data.polygons):
+        collection.foreach_set("select", [False] * len(collection))
+    for index in faces:
+        obj.data.polygons[index].select = True
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_mode(type="FACE")
+    bpy.ops.mesh.separate(type="SELECTED")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    new = next(o for o in bpy.context.selected_objects if o is not obj)
+    new.name = new.data.name = name
+    return new
+
+
+def split_claws(parts: dict[str, bpy.types.Object], arm: dict[str, Vector]) -> Hinges:
+    """Cut the two prongs off his left hand and say where each one hinges.
+
+    The inner prong is already a loose piece that pokes into the palm. The outer
+    one is the top of the palm's own piece. `arm` is arm_joints() for the left.
+    """
+    hand = parts["Hand.L"]
+    mesh = hand.data
+    wrist = arm["hand"]
+    along = (wrist - arm["forearm"]).normalized()
+
+    def middle(faces: list[bpy.types.MeshPolygon]) -> Vector:
+        return sum((f.center for f in faces), Vector()) / len(faces)
+
+    palm, inner = islands(mesh)  # exactly two pieces, or the hand is not the one measured
+    inner_at = middle([mesh.polygons[i] for i in inner])
+    upper = [f for i in palm if (f := mesh.polygons[i]).center.dot(along) > inner_at.dot(along)]
+    across = middle(upper) - inner_at
+    across = (across - along * across.dot(along)).normalized()
+    axis = along.cross(across)  # a turn about this swings the hand's tip outwards
+    outer = {i for i in palm if (mesh.polygons[i].center - wrist).dot(along) > CLAW_CUT}
+
+    hinges: Hinges = {}
+    for part, opens in (("ClawOut", axis), ("ClawIn", -axis)):
+        # Cutting renumbers the faces, so the inner prong is found again after the first cut.
+        faces = outer if part == "ClawOut" else islands(mesh)[-1]
+        parts[f"{part}.L"] = split_off(hand, faces, f"Floater{part}.L")
+        a, b, c = CLAW_HINGE[part]
+        bone = "claw_in.L" if part == "ClawIn" else "claw_out.L"
+        hinges[bone] = (wrist + along * a + across * b + axis * c, opens)
+    return hinges
+
+
+def mirror_arm(
+    parts: dict[str, bpy.types.Object], left: dict[str, Vector], left_tip: Vector, hinges: Hinges
+) -> dict[str, Vector]:
     """Replace his right arm with a mirror copy of his left; return the copy's joints.
+
+    `left` and `left_tip` are the left arm's joints and the middle of its hand,
+    measured before the claw was cut up. The right claw's hinges are added to `hinges`.
 
     The copy is then turned at the shoulder, elbow and wrist until each length
     of it points the way the old right arm's did, so he still has one arm up and
@@ -501,23 +595,23 @@ def mirror_arm(parts: dict[str, bpy.types.Object]) -> dict[str, Vector]:
     aim = [b - a for a, b in zip(old_points, old_points[1:])]
 
     flip = Matrix.Scale(-1.0, 4, (1.0, 0.0, 0.0))
-    left = arm_joints(parts, "L")
-    points = [flip @ p for p in (left["upper_arm"], left["forearm"], left["hand"])]
-    points.append(flip @ centre(parts["Hand.L"]))
+    points = [flip @ p for p in (left["upper_arm"], left["forearm"], left["hand"], left_tip)]
     for part in ARM_PARTS:
-        gone, donor = parts[f"{part}.R"], parts[f"{part}.L"]
+        gone, donor = parts.get(f"{part}.R"), parts[f"{part}.L"]
         copy = donor.copy()
         copy.data = donor.data.copy()
         for collection in donor.users_collection:
             collection.objects.link(copy)
         copy.data.transform(flip)
         copy.data.flip_normals()  # a mirror turns every face inside out
-        mesh = gone.data
-        bpy.data.objects.remove(gone, do_unlink=True)
-        bpy.data.meshes.remove(mesh)
+        if gone:
+            mesh = gone.data
+            bpy.data.objects.remove(gone, do_unlink=True)
+            bpy.data.meshes.remove(mesh)
         copy.name = copy.data.name = f"Floater{part}.R"
         parts[f"{part}.R"] = copy
 
+    moved = flip  # everything done to the copied hand, for its hinges
     for i, (_, carried) in enumerate(ARM_CHAIN):
         pivot = points[i]
         was, to = points[i + 1] - pivot, aim[i].copy()
@@ -531,14 +625,20 @@ def mirror_arm(parts: dict[str, bpy.types.Object]) -> dict[str, Vector]:
             parts[f"{part}.R"].data.transform(about)
             parts[f"{part}.R"].data.update()
         points[i + 1 :] = [about @ p for p in points[i + 1 :]]
+        moved = about @ moved
+    for bone, (at, axis) in list(hinges.items()):
+        # A mirror image turns the other way about the same axis.
+        hinges[bone.replace(".L", ".R")] = (moved @ at, -(moved.to_3x3() @ axis))
     return {
         "shoulder.R": flip @ left["shoulder"],
         **{f"{bone}.R": points[i] for i, (bone, _) in enumerate(ARM_CHAIN)},
     }
 
 
-def joints(parts: dict[str, bpy.types.Object], right: dict[str, Vector]) -> dict[str, Vector]:
-    """Where each bone turns. `right` holds the right arm's joints, from mirror_arm()."""
+def joints(
+    parts: dict[str, bpy.types.Object], arms: dict[str, Vector], hinges: Hinges
+) -> dict[str, Vector]:
+    """Where each bone turns. `arms` holds both arms' joints by bone name."""
 
     def top(name: str) -> Vector:
         lo, hi = bounds([parts[name]])
@@ -547,13 +647,13 @@ def joints(parts: dict[str, bpy.types.Object], right: dict[str, Vector]) -> dict
     place = {"root": Vector((0.0, 0.0, 0.0)), "body": Vector((0.0, 0.0, 0.0))}
     place["thruster"] = top("Thruster")
     place["flame"] = top("Flame")
-    place.update({f"{bone}.L": at for bone, at in arm_joints(parts, "L").items()})
-    place.update(right)
+    place.update(arms)
+    place.update({bone: at for bone, (at, _) in hinges.items()})
     return place
 
 
 def build_rig(
-    parts: dict[str, bpy.types.Object], right: dict[str, Vector]
+    parts: dict[str, bpy.types.Object], arms: dict[str, Vector], hinges: Hinges
 ) -> tuple[bpy.types.Object, bpy.types.Object]:
     """Make the skeleton and hang every part on its bone.
 
@@ -561,7 +661,7 @@ def build_rig(
     piece and leaves for glTF as a child node of that joint. Every bone points
     along +Y with no roll, which makes its own axes the world's axes.
     """
-    place = joints(parts, right)
+    place = joints(parts, arms, hinges)
     root = bpy.data.objects.new("Floater", None)
     root.empty_display_size = 0.1
     bpy.context.scene.collection.objects.link(root)
@@ -599,7 +699,8 @@ FPS = 24
 Turn = tuple[float, float, float]
 # One key: (frame, turns in degrees about the world's X, Y, Z per bone, extras).
 # Extras: "lift" raises the whole robot (metres); "flame" scales the flame's
-# length; "squash" scales the nozzle's length. A bone a key leaves out is at rest.
+# length; "squash" scales the nozzle's length; "claw.L" and "claw.R" open that
+# hand's two prongs, in degrees each. A bone a key leaves out is at rest.
 # Axes: +X turn nods forward, +Y turn leans to his left, +Z turn faces his left.
 Key = tuple[int, dict[str, Turn], dict[str, float]]
 # His right upper arm rests 32 degrees further out than the one Tripo gave him did
@@ -699,6 +800,14 @@ CLIPS: dict[str, list[Key]] = {
         (38, {"body": (0, 0, 372)}, {"flame": 1.1}),
         (48, {"body": (0, 0, 360)}, {}),
     ],
+    # Both claws open and shut twice.
+    "snap": [
+        (0, {}, {}),
+        (8, {}, {"claw.L": 28, "claw.R": 28}),
+        (14, {}, {}),
+        (22, {}, {"claw.L": 28, "claw.R": 28}),
+        (30, {}, {}),
+    ],
     # A rocket burst: he sinks, fires, shoots up and settles.
     "boost": [
         (0, {}, {}),
@@ -719,10 +828,9 @@ FLICKER = [(1.0, 1.0), (0.92, 1.14), (1.06, 0.9), (0.96, 1.22), (1.03, 0.95), (0
 FLICKER_EVERY = 3
 
 
-def bone_turn(bone: bpy.types.Bone, degrees: Turn) -> Quaternion:
-    """A world-axis XYZ turn, carried into the bone's own rest frame."""
+def bone_turn(bone: bpy.types.Bone, turn: Matrix) -> Quaternion:
+    """A turn given in the world's axes, carried into the bone's own rest frame."""
     rest = bone.matrix_local.to_3x3()
-    turn = Euler([math.radians(d) for d in degrees], "XYZ").to_matrix()
     return (rest.inverted() @ turn @ rest).to_quaternion()
 
 
@@ -735,7 +843,7 @@ def flame_gain(keys: list[Key], frame: int) -> float:
     return a + (b - a) * ((frame - before[0]) / span if span else 0.0)
 
 
-def build_clips(rig: bpy.types.Object) -> dict[str, int]:
+def build_clips(rig: bpy.types.Object, hinges: Hinges) -> dict[str, int]:
     """Key every clip as its own Action ("floater_<name>"), stashed on a muted NLA track.
 
     The glTF exporter writes one animation per stashed Action, by name.
@@ -750,7 +858,13 @@ def build_clips(rig: bpy.types.Object) -> dict[str, int]:
         for frame, turns, extras in keys:
             # Key every bone, so a clip never inherits a pose from another one.
             for bone in bones:
-                rotation = bone_turn(bone.bone, turns.get(bone.name, (0, 0, 0)))
+                if bone.name in hinges:
+                    opened = math.radians(extras.get(f"claw.{bone.name[-1]}", 0.0))
+                    turn = Matrix.Rotation(opened, 3, hinges[bone.name][1])
+                else:
+                    degrees = turns.get(bone.name, (0, 0, 0))
+                    turn = Euler([math.radians(d) for d in degrees], "XYZ").to_matrix()
+                rotation = bone_turn(bone.bone, turn)
                 if bone.name in previous and rotation.dot(previous[bone.name]) < 0:
                     rotation.negate()  # keep to the short way round
                 previous[bone.name] = rotation
@@ -1051,7 +1165,11 @@ def main() -> None:
 
     parts, sampler, removed = clean(fbx_path)
     yaw = straighten(parts)
-    right_arm = mirror_arm(parts)
+    left_arm = arm_joints(parts, "L")
+    left_tip = centre(parts["Hand.L"])
+    hinges = split_claws(parts, left_arm)
+    arms = {f"{bone}.L": at for bone, at in left_arm.items()}
+    arms.update(mirror_arm(parts, left_arm, left_tip, hinges))
     cross_flame(parts["Flame"])
     colours = palette(parts, sampler)
     swatches = paint_swatches(colours, os.path.join(out_dir, "floater_basecolor.png"))
@@ -1059,12 +1177,12 @@ def main() -> None:
     screen = materials(parts, sampler)
     face = face_screen(parts["Body"], sampler)
     lo, hi = bounds(list(parts.values()))
-    root, rig = build_rig(parts, right_arm)
+    root, rig = build_rig(parts, arms, hinges)
     bpy.context.scene.render.fps = FPS
-    clips = build_clips(rig)
+    clips = build_clips(rig, hinges)
     bpy.context.view_layer.update()
     bpy.data.images[ATLAS].pack()
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir, "floater_v5.blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir, "floater_v6.blend"))
 
     report = {
         "removed_pieces": removed,
@@ -1081,7 +1199,11 @@ def main() -> None:
             for o in parts.values()
         },
         "bones": len(rig.data.bones),
-        "right_arm_joints": {k: [round(v, 3) for v in at] for k, at in right_arm.items()},
+        "arm_joints": {k: [round(v, 3) for v in at] for k, at in arms.items()},
+        "claw_hinges": {
+            k: {"at": [round(v, 3) for v in at], "axis": [round(v, 3) for v in axis]}
+            for k, (at, axis) in hinges.items()
+        },
         "clips": {name: round(length / FPS, 2) for name, length in clips.items()},
         "glow": screen,
         "face_screen": face,
