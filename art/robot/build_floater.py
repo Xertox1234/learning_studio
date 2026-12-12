@@ -1125,21 +1125,20 @@ def face_screen(body: bpy.types.Object, sampler: Sampler) -> dict[str, Any]:
 
 
 # The arm came out of Tripo one grey from shoulder to claw, so it read as a single
-# piece. Each part is repainted in a tone of its own: dark segments, light joints
-# and orange claws. A tone is (hue, saturation, darkest value, lightest value);
+# piece. Each part is repainted in a tone of its own: light segments and claws,
+# dark elbows and palms. A tone is (hue, saturation, darkest value, lightest value);
 # the part keeps its own light-and-dark pattern, stretched between the two values.
 ARM_TONES: dict[str, tuple[float, float, float, float]] = {
     "dark": (0.63, 0.45, 0.10, 0.36),
     "light": (0.60, 0.10, 0.36, 0.74),
-    "orange": (0.075, 0.88, 0.50, 0.92),
 }
 ARM_PAINT = {
-    "UpperArm": "dark",
-    "Elbow": "light",
-    "Forearm": "dark",
-    "Hand": "light",
-    "ClawIn": "orange",
-    "ClawOut": "orange",
+    "UpperArm": "light",
+    "Elbow": "dark",
+    "Forearm": "light",
+    "Hand": "dark",
+    "ClawIn": "light",
+    "ClawOut": "light",
 }
 ARM_PAINT_GROW = 2  # texels each part's paint spreads past its faces, to hide seams
 
