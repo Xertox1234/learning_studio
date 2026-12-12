@@ -30,16 +30,18 @@ export function useSuggestionApply(p: ApplyTarget) {
     latest.current = p
   })
 
-  const apply = useCallback(async (messageId: number, s: SuggestedFile): Promise<void> => {
+  // Resolves true once the suggestion is in the project; false when it was refused, or ignored
+  // because the same card is already applying it.
+  const apply = useCallback(async (messageId: number, s: SuggestedFile): Promise<boolean> => {
     const key = keyOf(messageId, s)
-    if (inFlight.current.has(key)) return
+    if (inFlight.current.has(key)) return false
     inFlight.current.add(key)
     setErrors((current) => without(current, key))
     try {
       const result = await applySuggestion(latest.current, s)
       if (!result.ok) {
         setErrors((current) => ({ ...current, [key]: result.error }))
-        return
+        return false
       }
       const name = s.name.toLowerCase()
       const record: Applied = result.undo
@@ -59,6 +61,7 @@ export function useSuggestionApply(p: ApplyTarget) {
         next[key] = record
         return next
       })
+      return true
     } finally {
       inFlight.current.delete(key)
     }

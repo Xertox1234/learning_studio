@@ -108,7 +108,7 @@ describe('useSuggestionApply', () => {
     let finish: (value: string | null) => void = () => {}
     const { hook, addFile } = setup([], () => new Promise((resolve) => (finish = resolve)))
     const page: SuggestedFile = { name: 'about.html', content: '<h1>' }
-    let first: Promise<void> = Promise.resolve()
+    let first: Promise<boolean> = Promise.resolve(false)
     act(() => {
       first = hook.result.current.suggestions.apply(1, page)
     })
@@ -128,5 +128,40 @@ describe('useSuggestionApply', () => {
     await act(() => apply(1, css))
     expect(addFile).not.toHaveBeenCalled()
     expect(edit).toHaveBeenCalledWith(5, 'b {}')
+  })
+
+  it('tells the caller whether the suggestion was applied', async () => {
+    let refusal: string | null = 'A project can have up to 20 files.'
+    let finish: (value: string | null) => void = () => {}
+    let slow = false
+    const { hook } = setup([file(2, 'style.css', 'a {}')], () =>
+      slow ? new Promise((resolve) => (finish = resolve)) : Promise.resolve(refusal),
+    )
+    const page: SuggestedFile = { name: 'about.html', content: '<h1>' }
+    let result: boolean | undefined
+    await act(async () => {
+      result = await hook.result.current.suggestions.apply(1, css)
+    })
+    expect(result).toBe(true)
+    await act(async () => {
+      result = await hook.result.current.suggestions.apply(2, page)
+    })
+    expect(result).toBe(false)
+    refusal = null
+    slow = true
+    let first: Promise<boolean> = Promise.resolve(false)
+    act(() => {
+      first = hook.result.current.suggestions.apply(3, page)
+    })
+    await act(async () => {
+      result = await hook.result.current.suggestions.apply(3, page)
+    })
+    // A second press while the first is still running is ignored.
+    expect(result).toBe(false)
+    await act(async () => {
+      finish(null)
+      result = await first
+    })
+    expect(result).toBe(true)
   })
 })

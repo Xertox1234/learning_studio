@@ -1,12 +1,13 @@
 import { render, screen, cleanup, within, act, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { ProjectFile } from './types'
 
 const mockHook = vi.fn()
 vi.mock('./useProject', () => ({ useProject: (id: number) => mockHook(id) }))
 vi.mock('./CodePane', () => ({
+  languageFor: () => 'plain',
   default: ({ files, activeId, onEdit }: { files: ProjectFile[]; activeId: number | null; onEdit: (id: number, t: string) => void }) => (
     <div data-testid="code-pane">
       {files.map((f) => (
@@ -15,6 +16,39 @@ vi.mock('./CodePane', () => ({
     </div>
   ),
 }))
+
+vi.mock('@uiw/react-codemirror', () => ({
+  default: ({ value }: { value: string }) => <pre data-testid="review-editor">{value}</pre>,
+}))
+vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost' }) }))
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: { can_use_ai: true } }) }))
+
+// The chat as useProjectChat returns it: ready, with no messages unless a test sets some.
+const chat = vi.hoisted(() => ({ messages: [] as unknown[] }))
+vi.mock('./useProjectChat', () => ({
+  useProjectChat: () => ({
+    status: 'ready',
+    messages: chat.messages,
+    remaining: 10,
+    waiting: false,
+    slow: false,
+    error: null,
+    send: () => Promise.resolve(true),
+  }),
+}))
+
+// The files every render hands the preview, to check a review never reaches it.
+const previewFiles = vi.hoisted(() => ({ seen: [] as { name: string }[][] }))
+vi.mock('./PreviewPane', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./PreviewPane')>()
+  const Real = actual.default
+  return {
+    default: (props: Parameters<typeof Real>[0]) => {
+      previewFiles.seen.push(props.files)
+      return <Real {...props} />
+    },
+  }
+})
 
 const { default: WorkspacePage } = await import('./WorkspacePage')
 
@@ -37,6 +71,7 @@ function build(overrides: Record<string, unknown> = {}) {
     rename: vi.fn().mockResolvedValue(null),
     retry: vi.fn(),
     flush: vi.fn().mockResolvedValue(undefined),
+    settle: vi.fn().mockResolvedValue(true),
     ...overrides,
   }
 }
@@ -52,7 +87,11 @@ function renderAt(path = '/projects/7') {
   )
 }
 
-beforeEach(() => mockHook.mockReset())
+beforeEach(() => {
+  mockHook.mockReset()
+  chat.messages = []
+  previewFiles.seen = []
+})
 afterEach(cleanup)
 
 describe('top bar', () => {
@@ -698,3 +737,352 @@ describe('fix round 1', () => {
     expect(document.activeElement).toBe(document.getElementById('editor-panel'))
   })
 })
+
+describe('AI help and the review tab', () => {
+  const REPLY = {
+    id: 41,
+    question: 'Make the heading red',
+    say: 'Here is the change.',
+    files: [
+      { name: 'style.css', content: 'h1 { color: red }' },
+      { name: 'about.html', content: '<h1>About</h1>' },
+    ],
+    status: 'answered',
+    created_at: '',
+  }
+  const SECOND = { ...REPLY, id: 42, question: 'And a page', files: [{ name: 'about.html', content: '<h1>About</h1>' }] }
+
+  type Listener = (e: { matches: boolean }) => void
+  let wide: boolean
+  let listeners: Listener[]
+  beforeEach(() => {
+    wide = true
+    listeners = []
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      get matches() {
+        return wide
+      },
+      media: query,
+      addEventListener: (_: string, l: Listener) => listeners.push(l),
+      removeEventListener: (_: string, l: Listener) => {
+        listeners = listeners.filter((x) => x !== l)
+      },
+    })) as unknown as typeof window.matchMedia
+  })
+  afterEach(() => {
+    // @ts-expect-error jsdom has no matchMedia; restore that
+    delete window.matchMedia
+  })
+
+  const card = (name: string) => screen.getAllByRole('group', { name })[0]
+  const review = (name: string) => userEvent.click(within(card(name)).getByRole('button', { name: 'Review' }))
+  const extraTab = (name: string) => screen.getByRole('tab', { name: `Suggested: ${name}` })
+  const reviewPane = (name: string) => screen.queryByRole('region', { name: `Review of ${name}` })
+
+  it('puts the AI help panel in the files column on a wide screen, hidden but kept when the column folds', async () => {
+    mockHook.mockReturnValue(build())
+    renderAt()
+    const panel = screen.getByRole('region', { name: 'AI help' })
+    const column = panel.closest('[data-testid="files-column"]') as HTMLElement
+    expect(column).toBeTruthy()
+    expect(within(column).getByRole('region', { name: 'Files' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'AI' })).toBeNull()
+    await userEvent.type(screen.getByLabelText('Ask about your project'), 'draft')
+    await userEvent.click(screen.getByRole('button', { name: 'Files' }))
+    expect(panel.closest('[hidden]')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'AI help' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Files' }))
+    expect(panel.closest('[hidden]')).toBeNull()
+    expect((screen.getByLabelText('Ask about your project') as HTMLTextAreaElement).value).toBe('draft')
+    expect(screen.getAllByRole('region', { name: 'AI help', hidden: true })).toHaveLength(1)
+  })
+
+  it('keeps a typed draft when the screen crosses the breakpoint', async () => {
+    mockHook.mockReturnValue(build())
+    renderAt()
+    await userEvent.type(screen.getByLabelText('Ask about your project'), 'draft')
+    wide = false
+    act(() => listeners.forEach((l) => l({ matches: false })))
+    await userEvent.click(screen.getByRole('button', { name: 'AI' }))
+    expect((screen.getByLabelText('Ask about your project') as HTMLTextAreaElement).value).toBe('draft')
+    wide = true
+    act(() => listeners.forEach((l) => l({ matches: true })))
+    expect((screen.getByLabelText('Ask about your project') as HTMLTextAreaElement).value).toBe('draft')
+  })
+
+  it('Apply on a card while the review shows opens the file and keeps the review tab', async () => {
+    chat.messages = [REPLY]
+    const hook = build()
+    mockHook.mockReturnValue(hook)
+    renderAt()
+    await review('about.html')
+    await userEvent.click(within(card('style.css')).getByRole('button', { name: 'Apply' }))
+    expect(hook.edit).toHaveBeenCalledWith(2, 'h1 { color: red }')
+    expect(hook.open).toHaveBeenLastCalledWith(2)
+    expect(reviewPane('about.html')).toBeNull()
+    expect(extraTab('about.html').getAttribute('aria-selected')).toBe('false')
+  })
+
+  it('a refused Apply on a card leaves the review showing', async () => {
+    chat.messages = [REPLY]
+    mockHook.mockReturnValue(build({ addFile: vi.fn().mockResolvedValue('A project can have up to 20 files.') }))
+    renderAt()
+    await review('style.css')
+    await userEvent.click(within(card('about.html')).getByRole('button', { name: 'Apply' }))
+    expect(within(card('about.html')).getByRole('alert')).toBeTruthy()
+    expect(reviewPane('style.css')).toBeTruthy()
+    expect(extraTab('style.css').getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('adding a file from the list or creating index.html hides the review', async () => {
+    chat.messages = [REPLY]
+    const hook = build({ project: { id: 7, name: 'My page', kind: 'web', updated_at: '', files: [file(2, 'style.css')] }, openIds: [2], activeId: 2 })
+    mockHook.mockReturnValue(hook)
+    renderAt()
+    await review('style.css')
+    await userEvent.click(screen.getByRole('button', { name: 'Create index.html' }))
+    expect(hook.addFile).toHaveBeenCalledWith('index.html')
+    expect(reviewPane('style.css')).toBeNull()
+    await userEvent.click(extraTab('style.css'))
+    expect(reviewPane('style.css')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Add file' }))
+    await userEvent.type(screen.getByLabelText('File name'), 'page.html{Enter}')
+    expect(hook.addFile).toHaveBeenLastCalledWith('page.html')
+    expect(reviewPane('style.css')).toBeNull()
+    expect(extraTab('style.css')).toBeTruthy()
+  })
+
+  it('makes the files column wider when it is open', () => {
+    mockHook.mockReturnValue(build())
+    renderAt()
+    const grid = screen.getByTestId('files-column').parentElement as HTMLElement
+    expect(grid.className).toContain('md:grid-cols-[320px_minmax(0,1fr)_40%]')
+  })
+
+  it('gives AI help its own pane on a phone', async () => {
+    wide = false
+    mockHook.mockReturnValue(build())
+    renderAt()
+    const ai = screen.getByRole('button', { name: 'AI' })
+    expect(screen.queryByRole('region', { name: 'AI help' })).toBeNull()
+    await userEvent.click(ai)
+    expect(ai.getAttribute('aria-pressed')).toBe('true')
+    const panel = screen.getByRole('region', { name: 'AI help' })
+    expect((panel.closest('[data-pane]') as HTMLElement).dataset.pane).toBe('ai')
+    expect(screen.getAllByRole('region', { name: 'AI help', hidden: true })).toHaveLength(1)
+    expect(screen.getByTestId('preview-slot').hidden).toBe(true)
+  })
+
+  it('Review adds a selected "Suggested" tab and shows the review, with the editors kept mounted', async () => {
+    chat.messages = [REPLY]
+    mockHook.mockReturnValue(build())
+    renderAt()
+    await review('style.css')
+    const tab = extraTab('style.css')
+    expect(tab.getAttribute('aria-selected')).toBe('true')
+    expect(tab.tabIndex).toBe(0)
+    for (const fileTab of screen.getAllByRole('tab').filter((t) => t !== tab)) {
+      expect(fileTab.getAttribute('aria-selected')).toBe('false')
+      expect(fileTab.tabIndex).toBe(-1)
+    }
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(tab.id)
+    expect(reviewPane('style.css')).toBeTruthy()
+    expect(screen.getByTestId('review-editor').textContent).toBe('h1 { color: red }')
+    const editor = screen.getByLabelText('editor index.html', { selector: 'textarea' })
+    expect(editor.closest('[hidden]')).toBeTruthy()
+  })
+
+  it('Close in the review removes the tab and gives focus back to the file tab', async () => {
+    chat.messages = [REPLY]
+    mockHook.mockReturnValue(build())
+    renderAt()
+    await review('style.css')
+    await userEvent.click(within(reviewPane('style.css') as HTMLElement).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('tab', { name: 'Suggested: style.css' })).toBeNull()
+    expect(reviewPane('style.css')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'index.html' }))
+    expect(screen.getByLabelText('editor index.html', { selector: 'textarea' }).closest('[hidden]')).toBeNull()
+  })
+
+  it('the Close button after the tabs and Delete on the tab both close the review', async () => {
+    chat.messages = [REPLY]
+    const hook = build()
+    mockHook.mockReturnValue(hook)
+    renderAt()
+    await review('style.css')
+    await userEvent.click(screen.getByRole('button', { name: 'Close Suggested: style.css' }))
+    expect(screen.queryByRole('tab', { name: 'Suggested: style.css' })).toBeNull()
+    expect(hook.close).not.toHaveBeenCalled()
+    await review('style.css')
+    extraTab('style.css').focus()
+    await userEvent.keyboard('{Delete}')
+    expect(screen.queryByRole('tab', { name: 'Suggested: style.css' })).toBeNull()
+    expect(hook.close).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'index.html' }))
+  })
+
+  it('Apply in the review edits the file, removes the tab, and the card says Applied', async () => {
+    chat.messages = [REPLY]
+    const hook = build()
+    mockHook.mockReturnValue(hook)
+    renderAt()
+    await review('style.css')
+    await userEvent.click(within(reviewPane('style.css') as HTMLElement).getByRole('button', { name: 'Apply' }))
+    expect(hook.edit).toHaveBeenCalledWith(2, 'h1 { color: red }')
+    expect(hook.open).toHaveBeenCalledWith(2)
+    expect(screen.queryByRole('tab', { name: 'Suggested: style.css' })).toBeNull()
+    expect(within(card('style.css')).getByText('Applied')).toBeTruthy()
+  })
+
+  it('keeps the tab when Apply is refused, and the card shows why', async () => {
+    chat.messages = [REPLY]
+    const hook = build({ addFile: vi.fn().mockResolvedValue('A project can have up to 20 files.') })
+    mockHook.mockReturnValue(hook)
+    renderAt()
+    await review('about.html')
+    await userEvent.click(within(reviewPane('about.html') as HTMLElement).getByRole('button', { name: 'Apply' }))
+    expect(hook.addFile).toHaveBeenCalledWith('about.html', '<h1>About</h1>')
+    expect(extraTab('about.html').getAttribute('aria-selected')).toBe('true')
+    expect(within(card('about.html')).getByRole('alert').textContent).toBe('A project can have up to 20 files.')
+  })
+
+  it('says a review already matching the file is in the project', async () => {
+    chat.messages = [REPLY]
+    const files = [file(1, 'index.html'), { ...file(2, 'style.css'), content: 'h1 { color: red }' }]
+    mockHook.mockReturnValue(build({ project: { id: 7, name: 'My page', kind: 'web', updated_at: '', files } }))
+    const view = renderAt()
+    await review('about.html')
+    // The learner makes about.html match the suggestion while the review is open.
+    rerenderWith(view, build({
+      project: { id: 7, name: 'My page', kind: 'web', updated_at: '', files: [...files, { ...file(4, 'About.html'), content: '<h1>About</h1>' }] },
+    }))
+    const pane = reviewPane('about.html') as HTMLElement
+    expect(within(pane).queryByRole('button', { name: 'Apply' })).toBeNull()
+    expect(within(pane).getByText('Already in your project')).toBeTruthy()
+  })
+
+  it('a second Review replaces the first', async () => {
+    chat.messages = [REPLY, SECOND]
+    mockHook.mockReturnValue(build())
+    renderAt()
+    await review('style.css')
+    await userEvent.click(within(screen.getAllByRole('group', { name: 'about.html' })[1]).getByRole('button', { name: 'Review' }))
+    expect(screen.queryByRole('tab', { name: 'Suggested: style.css' })).toBeNull()
+    expect(extraTab('about.html')).toBeTruthy()
+    expect(screen.getAllByRole('tab', { name: /^Suggested: / })).toHaveLength(1)
+  })
+
+  it('choosing a file hides the review but keeps its tab, and arrows reach the tab again', async () => {
+    chat.messages = [REPLY]
+    const hook = build()
+    mockHook.mockReturnValue(hook)
+    const view = renderAt()
+    await review('style.css')
+    await userEvent.click(screen.getByRole('tab', { name: 'style.css' }))
+    expect(hook.open).toHaveBeenLastCalledWith(2)
+    expect(reviewPane('style.css')).toBeNull()
+    const tab = extraTab('style.css')
+    expect(tab.getAttribute('aria-selected')).toBe('false')
+    expect(tab.tabIndex).toBe(-1)
+    // useProject would now make style.css active.
+    rerenderWith(view, { ...hook, activeId: 2 })
+    screen.getByRole('tab', { name: 'style.css' }).focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(extraTab('style.css'))
+    expect(reviewPane('style.css')).toBeTruthy()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(hook.open).toHaveBeenLastCalledWith(1)
+    expect(reviewPane('style.css')).toBeNull()
+    await userEvent.click(within(screen.getByRole('region', { name: 'Files' })).getByRole('button', { name: 'script.js' }))
+    expect(hook.open).toHaveBeenLastCalledWith(3)
+    expect(screen.getByRole('tab', { name: 'Suggested: style.css' })).toBeTruthy()
+  })
+
+  it('shows the review tab and panel when no file is open', async () => {
+    chat.messages = [REPLY]
+    mockHook.mockReturnValue(build({ openIds: [], activeId: null }))
+    renderAt()
+    await review('style.css')
+    const tab = extraTab('style.css')
+    expect(screen.getAllByRole('tab')).toEqual([tab])
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(tab.id)
+    expect(screen.queryByText('No file is open. Choose one from the list.')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Close Suggested: style.css' }))
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(document.activeElement).toBe(document.getElementById('editor-panel'))
+  })
+
+  it('never hands the suggested content to the preview', async () => {
+    chat.messages = [REPLY]
+    mockHook.mockReturnValue(build())
+    renderAt()
+    await review('about.html')
+    expect(previewFiles.seen.length).toBeGreaterThan(0)
+    for (const files of previewFiles.seen) expect(files).toBe(FILES)
+  })
+
+  it('on a phone, Review moves to the Code pane and focuses the editor panel', async () => {
+    wide = false
+    chat.messages = [REPLY]
+    mockHook.mockReturnValue(build())
+    renderAt()
+    await userEvent.click(screen.getByRole('button', { name: 'AI' }))
+    await review('style.css')
+    expect(screen.getByRole('button', { name: 'Code' }).getAttribute('aria-pressed')).toBe('true')
+    expect(document.activeElement).toBe(document.getElementById('editor-panel'))
+    expect(reviewPane('style.css')).toBeTruthy()
+  })
+
+  it('on a phone, a refused Apply in the review goes to the AI pane, where the card says why', async () => {
+    wide = false
+    chat.messages = [REPLY]
+    mockHook.mockReturnValue(build({ addFile: vi.fn().mockResolvedValue('A project can have up to 20 files.') }))
+    renderAt()
+    await userEvent.click(screen.getByRole('button', { name: 'AI' }))
+    await review('about.html')
+    await userEvent.click(within(reviewPane('about.html') as HTMLElement).getByRole('button', { name: 'Apply' }))
+    expect(screen.getByRole('button', { name: 'AI' }).getAttribute('aria-pressed')).toBe('true')
+    expect(document.activeElement).toBe(document.querySelector('[data-pane="ai"]'))
+    expect(within(card('about.html')).getByRole('alert').textContent).toBe('A project can have up to 20 files.')
+    expect(screen.getByRole('tab', { name: 'Suggested: about.html', hidden: true })).toBeTruthy()
+  })
+
+  it('drops the review when the page moves to another project', async () => {
+    chat.messages = [REPLY]
+    mockHook.mockImplementation((id: number) =>
+      build({ project: { id, name: `Project ${id}`, kind: 'web', updated_at: '', files: FILES } }),
+    )
+    render(
+      <MemoryRouter initialEntries={['/projects/7']}>
+        <Routes>
+          <Route path="/projects/:id" element={<><WorkspacePage /><GoTo8 /></>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await review('style.css')
+    expect(extraTab('style.css')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Go to 8' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Project 8' })).toBeTruthy()
+    expect(screen.queryByRole('tab', { name: 'Suggested: style.css' })).toBeNull()
+  })
+
+  function rerenderWith(view: ReturnType<typeof renderAt>, hook: unknown) {
+    mockHook.mockReturnValue(hook)
+    view.rerender(
+      <MemoryRouter initialEntries={['/projects/7']}>
+        <Routes>
+          <Route path="/projects/:id" element={<WorkspacePage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+  }
+})
+
+function GoTo8() {
+  const navigate = useNavigate()
+  return (
+    <button type="button" onClick={() => navigate('/projects/8')}>
+      Go to 8
+    </button>
+  )
+}

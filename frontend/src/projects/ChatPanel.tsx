@@ -15,7 +15,10 @@ const FAILED = 'The AI could not answer that. Try again in a moment.'
 type Props = {
   chat: ReturnType<typeof useProjectChat>
   files: ProjectFile[]
-  suggestions: ReturnType<typeof useSuggestionApply>
+  // The panel ignores what apply resolves to; the card reads the outcome from stateOf.
+  suggestions: Omit<ReturnType<typeof useSuggestionApply>, 'apply'> & {
+    apply: (messageId: number, file: SuggestedFile) => Promise<unknown>
+  }
   canUseAi: boolean
   onReview: (messageId: number, file: SuggestedFile) => void
 }
