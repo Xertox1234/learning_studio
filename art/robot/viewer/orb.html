@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orb clip viewer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #c4c9d2; color: #e8eaf0; font: 14px system-ui, sans-serif; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; padding: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: #0a0b0ee6; }
+  button { background: #1b2030; color: inherit; border: 1px solid #2f3750; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #0b7285; border-color: #22b8cf; }
+  #status { margin-left: auto; opacity: .75; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="bar"><span id="status">Loading…</span></div>
+<script type="module">
+// Clip viewer for Orb. Serve this page from the folder that holds orb.glb
+// (written by export_glb() in art/robot/build_orb.py).
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const status = document.getElementById("status");
+const bar = document.getElementById("bar");
+window.__viewer = { ready: false, clips: [], error: null, playing: null };
+
+// The eyes' stripes are a Blender node tree, which a GLB cannot carry. This
+// draws the same picture (eye_material() in build_orb.py): a blue oval that
+// is brightest in the middle, crossed by dark horizontal lines.
+function eyeTexture(stripes = 14, size = 256) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const image = ctx.createImageData(size, size);
+  const clamp = x => Math.min(1, Math.max(0, x));
+  const srgb = x => 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
+  const edge = [0.03, 0.22, 0.95], middle = [0.62, 0.84, 1.0];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = (x + 0.5) / size, v = (y + 0.5) / size;
+      const line = clamp(Math.sin(v * stripes * 2 * Math.PI) * 1.1 + 0.8);
+      const core = clamp(1 - 2 * Math.hypot(u - 0.5, v - 0.5));
+      const mix = clamp(core / 0.75);
+      const power = line * (core * 0.8 + 0.2) * 2.4;
+      const i = 4 * (y * size + x);
+      for (let c = 0; c < 3; c++) {
+        image.data[i + c] = srgb(clamp((edge[c] + (middle[c] - edge[c]) * mix) * power));
+      }
+      image.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+try {
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  // Orb is black, so he needs a light backdrop to be seen against.
+  scene.background = new THREE.Color(new URLSearchParams(location.search).get("bg") || "#c4c9d2");
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 1.0;
+  const key = new THREE.DirectionalLight(0xffffff, 2.0);
+  key.position.set(1.5, 2.5, 3);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xbfdcff, 3.0);
+  rim.position.set(-1.5, 1.5, -2);
+  scene.add(rim);
+  const camera = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 0.05, 30);
+  camera.position.set(0.9, 0.75, 3.5);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 0.5, 0);
+  controls.update();
+
+  const gltf = await new GLTFLoader().loadAsync("orb.glb");
+  scene.add(gltf.scene);
+  // The eyes lie a millimetre off the visor glass, and the glass bulges through
+  // them between their corners. The depth offset keeps the eyes in front.
+  const eye = new THREE.MeshBasicMaterial({
+    map: eyeTexture(), toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40,
+  });
+  let meshes = 0, tris = 0, bones = 0, eyes = 0;
+  gltf.scene.traverse(o => {
+    if (o.isBone) bones++;
+    if (!o.isMesh) return;
+    meshes++;
+    tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+    if (o.material.name === "OrbEye") { o.material = eye; eyes++; }
+  });
+
+  const mixer = new THREE.AnimationMixer(gltf.scene);
+  const label = clip => clip.name.replace(/^orb_/, "");
+  const actions = Object.fromEntries(gltf.animations.map(c => [label(c), mixer.clipAction(c)]));
+  const names = Object.keys(actions);
+  let current = null;
+  const buttons = {};
+  function play(name) {
+    const next = actions[name];
+    if (current && current !== next) current.fadeOut(0.25);
+    next.reset().fadeIn(0.25).play();
+    current = next;
+    window.__viewer.playing = name;
+    for (const [n, b] of Object.entries(buttons)) b.setAttribute("aria-pressed", String(n === name));
+  }
+  for (const name of names) {
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.onclick = () => play(name);
+    bar.insertBefore(b, status);
+    buttons[name] = b;
+  }
+  Object.assign(window.__viewer, { ready: true, clips: names, meshes, tris, bones, eyes, play, mixer, scene, camera, controls });
+  status.textContent = `${meshes} parts · ${Math.round(tris).toLocaleString()} triangles · ${bones} bones · ${names.length} clips`;
+  if (names.length) play(names.includes("idle") ? "idle" : names[0]);
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => { mixer.update(clock.getDelta()); renderer.render(scene, camera); });
+  addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+} catch (e) {
+  window.__viewer.error = String(e && e.stack || e);
+  status.textContent = "Error: " + e;
+}
+</script>
+</body>
+</html>
