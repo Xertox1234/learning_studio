@@ -129,9 +129,9 @@ const terms: LegalDocument = {
       ],
     },
     {
-      heading: 'Free trial and paid access',
+      heading: 'Trial and paid access',
       body: [
-        'A new account starts with a three-day free trial. After the trial, course work needs a paid subscription. The price, what it covers and how to cancel are shown to you before you pay, and those details form part of these terms.',
+        'A new account starts with a three-day trial. After the trial, course work needs a paid subscription. The price, what it covers and how to cancel are shown to you before you pay, and those details form part of these terms.',
         'Payments are processed by Stripe.',
       ],
     },
