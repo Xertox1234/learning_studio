@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Floater clip viewer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b2233; color: #e8eaf0; font: 14px system-ui, sans-serif; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; padding: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: #0a0b0ee6; }
+  button { background: #1b2030; color: inherit; border: 1px solid #2f3750; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #0b7285; border-color: #22b8cf; }
+  .gap { width: 16px; }
+  #status { margin-left: auto; opacity: .75; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="bar"><span id="status">Loading…</span></div>
+<script type="module">
+// Viewer for Floater. Serve this page from the folder that holds floater.glb,
+// floater_basecolor.webp and floater.layout.json (written by
+// art/robot/build_floater.py).
+//
+// The GLB has no image inside it, because the web app's content security policy
+// blocks the blob: URLs an embedded image needs. The page loads the texture and
+// puts it on every material; materials exported with a glow also get it as their
+// emissive map. The one exception is the material FaceScreen, the panel over the
+// monitor's glass: its UVs cover the whole 0-1 square, and the page draws the
+// face on a small 2D canvas and shows that there (floater.layout.json gives the
+// screen's shape, colours and eye positions). The faces other than the heart
+// are everyday text emoticons such as :) and ^_^, drawn with the system's fonts.
+// Query string: ?bg=%23rrggbb sets the backdrop, ?view=front|back|left|right|top|
+// threeq picks the camera, ?clip=name picks the clip to play, ?face=name the face.
+// For checks from the console: __viewer.seek("wave", 0.5) holds a clip at a time
+// in seconds; __viewer.play("idle") lets it run again; __viewer.face("happy")
+// changes the face ("test" shows a letter F, which reveals a mirrored screen).
+// Each clip puts on a face of its own (CLIP_FACE); a face button overrides it
+// until the next clip starts.
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const status = document.getElementById("status");
+const bar = document.getElementById("bar");
+const query = new URLSearchParams(location.search);
+window.__viewer = { ready: false, error: null };
+
+try {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(query.get("bg") || "#1b2233");
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  const key = new THREE.DirectionalLight(0xffffff, 1.6);
+  key.position.set(1.5, 2.5, 3);
+  scene.add(key);
+  const camera = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 0.05, 30);
+  const controls = new OrbitControls(camera, renderer.domElement);
+
+  const [gltf, texture, layout] = await Promise.all([
+    new GLTFLoader().loadAsync("floater.glb"),
+    new THREE.TextureLoader().loadAsync("floater_basecolor.webp"),
+    fetch("floater.layout.json").then(r => r.json()),
+  ]);
+  texture.flipY = false;                       // glTF's v axis runs downwards
+  texture.colorSpace = THREE.SRGBColorSpace;
+  // Pixel art on tiny UV patches: no smoothing and no mipmaps, or neighbouring
+  // patches bleed into each other.
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+
+  let meshes = 0, tris = 0;
+  const materials = new Set();
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    meshes++;
+    tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+    for (const m of [].concat(o.material)) materials.add(m);
+  });
+  // The face is pixel art on a grid of cells, one canvas pixel each; the texture's
+  // nearest-neighbour filter keeps the cells square on the model. The heart is a
+  // drawing; every other face is a text emoticon, set in a system font and
+  // snapped to the grid.
+  const CELLS_WIDE = 152, FACE_GLOW = 1.8;
+  const cellsHigh = Math.round(CELLS_WIDE / layout.uvAspect);
+  const faceCanvas = document.createElement("canvas");
+  faceCanvas.width = CELLS_WIDE;
+  faceCanvas.height = cellsHigh;
+  const pen = faceCanvas.getContext("2d", { willReadFrequently: true });
+  const faceTexture = new THREE.CanvasTexture(faceCanvas);
+  faceTexture.flipY = false;                   // glTF counts v from the top, as the canvas does
+  faceTexture.colorSpace = THREE.SRGBColorSpace;
+  faceTexture.magFilter = THREE.NearestFilter;
+  faceTexture.minFilter = THREE.LinearFilter;
+  faceTexture.generateMipmaps = false;
+
+  // Stamps a drawing made of text rows, centred on the screen; each mark is `scale` cells.
+  function stamp(rows, scale) {
+    const left = Math.round((CELLS_WIDE - rows[0].length * scale) / 2);
+    const top = Math.round((cellsHigh - rows.length * scale) / 2);
+    pen.fillStyle = layout.faceColor;
+    rows.forEach((row, y) => [...row].forEach((mark, x) => {
+      if (mark === "X") pen.fillRect(left + x * scale, top + y * scale, scale, scale);
+    }));
+  }
+
+  // Sets an emoticon as large as fits, then turns it into cells: the text is drawn
+  // four times too big, shrunk, and each cell is lit or not by how much ink it holds.
+  const OVER = 4, FONT = '"Menlo", "Hiragino Sans", "Apple Symbols", "Segoe UI Symbol", "Noto Sans", sans-serif';
+  const big = document.createElement("canvas");
+  big.width = CELLS_WIDE * OVER;
+  big.height = cellsHigh * OVER;
+  const bigPen = big.getContext("2d");
+  const small = document.createElement("canvas");
+  small.width = CELLS_WIDE;
+  small.height = cellsHigh;
+  const smallPen = small.getContext("2d", { willReadFrequently: true });
+  function emoticon(text) {
+    bigPen.clearRect(0, 0, big.width, big.height);
+    bigPen.textAlign = "center";
+    bigPen.textBaseline = "middle";
+    bigPen.fillStyle = "#fff";
+    let size = big.height * 0.5;
+    bigPen.font = `bold ${size}px ${FONT}`;
+    size *= Math.min(1, big.width * 0.9 / bigPen.measureText(text).width);
+    bigPen.font = `bold ${size}px ${FONT}`;
+    bigPen.fillText(text, big.width / 2, big.height / 2);
+    smallPen.clearRect(0, 0, small.width, small.height);
+    smallPen.drawImage(big, 0, 0, small.width, small.height);
+    const ink = smallPen.getImageData(0, 0, small.width, small.height).data;
+    pen.fillStyle = layout.faceColor;
+    for (let y = 0; y < cellsHigh; y++) for (let x = 0; x < CELLS_WIDE; x++) {
+      if (ink[(y * CELLS_WIDE + x) * 4 + 3] > 96) pen.fillRect(x, y, 1, 1);
+    }
+  }
+  const HEART = ["..XX...XX..", ".XXXX.XXXX.", "XXXXXXXXXXX", "XXXXXXXXXXX", ".XXXXXXXXX.", "..XXXXXXX..", "...XXXXX...", "....XXX....", ".....X....."];
+  // The everyday ones. All but the shrug are plain keyboard characters, so they
+  // look the same on any device.
+  const EMOTICONS = {
+    smile: ":)",
+    grin: ":D",
+    wink: ";)",
+    tongue: ":P",
+    laugh: "XD",
+    cool: "B)",
+    happy: "^_^",
+    joy: "^o^",
+    sad: ":(",
+    cry: ":'(",
+    tears: "T_T",
+    oops: ">_<",
+    gasp: ":O",
+    wow: "O_O",
+    confused: "o_O",
+    unsure: ":/",
+    meh: "-_-",
+    shrug: "¯\\_(ツ)_/¯",
+  };
+  const faces = {
+    heart: () => stamp(HEART, 8),
+    test: () => stamp(["XXXXX", "X....", "XXXX.", "X....", "X...."], 12),
+  };
+  for (const [name, text] of Object.entries(EMOTICONS)) faces[name] = () => emoticon(text);
+  function face(name) {
+    pen.fillStyle = layout.screenColor;
+    pen.fillRect(0, 0, faceCanvas.width, faceCanvas.height);
+    faces[name]();
+    faceTexture.needsUpdate = true;
+    window.__viewer.showing = name;
+    for (const [n, b] of Object.entries(faceButtons)) b.setAttribute("aria-pressed", String(n === name));
+  }
+  const faceButtons = {};
+
+  for (const m of materials) {
+    if (m.name === "FaceScreen") {
+      m.emissiveMap = faceTexture;
+      m.emissive.setRGB(1, 1, 1);
+      // The old glass was lit by the room as well as glowing; this panel only glows.
+      m.emissiveIntensity = FACE_GLOW;
+    } else {
+      m.map = texture;
+      if (m.emissive.getHex() !== 0) m.emissiveMap = texture;
+    }
+    m.needsUpdate = true;
+  }
+  scene.add(gltf.scene);
+
+  const box = new THREE.Box3().setFromObject(gltf.scene);
+  const centre = box.getCenter(new THREE.Vector3());
+  const reach = box.getSize(new THREE.Vector3()).length() * 2.1;
+  // Blender's -Y (Floater's front) is +Z here.
+  const views = {
+    front: [0, 0.1, 1], threeq: [0.7, 0.3, 1], left: [1, 0.1, 0], right: [-1, 0.1, 0],
+    back: [-0.4, 0.25, -1], top: [0, 1, 0.3], under: [0.3, -1, 0.6],
+  };
+  function look(name) {
+    const d = new THREE.Vector3(...views[name]).normalize();
+    camera.position.copy(centre).addScaledVector(d, reach);
+    controls.target.copy(centre);
+    controls.update();
+    window.__viewer.view = name;
+  }
+  for (const name of Object.keys(views)) {
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.onclick = () => look(name);
+    bar.insertBefore(b, status);
+  }
+  look(views[query.get("view")] ? query.get("view") : "threeq");
+
+  const gap = document.createElement("span");
+  gap.className = "gap";
+  bar.insertBefore(gap, status);
+  const mixer = new THREE.AnimationMixer(gltf.scene);
+  const label = clip => clip.name.replace(/^floater_/, "");
+  const actions = Object.fromEntries(gltf.animations.map(c => [label(c), mixer.clipAction(c)]));
+  const names = Object.keys(actions);
+  const buttons = {};
+  let current = null;
+  // The face each clip puts on; he goes back to the heart with idle.
+  const CLIP_FACE = { idle: "heart", wave: "grin", nod: "happy", no: "oops", think: "unsure", cheer: "joy", spin: "laugh", boost: "cool" };
+  function play(name) {
+    const next = actions[name];
+    face(CLIP_FACE[name] || "heart");
+    mixer.timeScale = 1;
+    if (current && current !== next) current.fadeOut(0.25);
+    // Idle loops; every other clip plays once, then hands back to idle.
+    next.reset().setLoop(name === "idle" ? THREE.LoopRepeat : THREE.LoopOnce, Infinity).fadeIn(0.25).play();
+    next.clampWhenFinished = true;
+    current = next;
+    window.__viewer.playing = name;
+    for (const [n, b] of Object.entries(buttons)) b.setAttribute("aria-pressed", String(n === name));
+  }
+  function seek(name, seconds) {
+    mixer.stopAllAction();
+    current = actions[name];
+    current.reset().play();
+    mixer.timeScale = 0;
+    face(CLIP_FACE[name] || "heart");
+    current.time = seconds;
+    mixer.update(0);
+    window.__viewer.playing = `${name}@${seconds}`;
+  }
+  mixer.addEventListener("finished", () => { if (actions.idle && mixer.timeScale) play("idle"); });
+  for (const name of names) {
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.onclick = () => play(name);
+    bar.insertBefore(b, status);
+    buttons[name] = b;
+  }
+  const gap2 = document.createElement("span");
+  gap2.className = "gap";
+  bar.insertBefore(gap2, status);
+  for (const name of Object.keys(faces)) {
+    if (name === "test") continue;
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.onclick = () => face(name);
+    bar.insertBefore(b, status);
+    faceButtons[name] = b;
+  }
+  let bones = 0;
+  gltf.scene.traverse(o => { if (o.isBone) bones++; });
+
+  Object.assign(window.__viewer, {
+    ready: true, meshes, tris, bones, clips: names, faces: Object.keys(faces), face, look, play, seek, mixer, scene, camera, controls,
+    materials: [...materials].map(m => m.name),
+    size: box.getSize(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)),
+  });
+  status.textContent = `${meshes} meshes · ${Math.round(tris).toLocaleString()} triangles · ${bones} bones · ${names.length} clips`;
+  if (names.length) play(actions[query.get("clip")] ? query.get("clip") : names.includes("idle") ? "idle" : names[0]);
+  if (faces[query.get("face")] || !names.length) face(faces[query.get("face")] ? query.get("face") : "heart");
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => { mixer.update(clock.getDelta()); renderer.render(scene, camera); });
+  addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+} catch (e) {
+  window.__viewer.error = String(e && e.stack || e);
+  status.textContent = "Error: " + e;
+}
+</script>
+</body>
+</html>
