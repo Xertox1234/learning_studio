@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react'
+import React, { createContext, useCallback, useContext, useState, useEffect } from 'react'
 import axios from 'axios'
 import { clearDraftsOnSignOut, refreshAccessToken } from '../forum/services/authService'
 import { moveGuestPositionsToAccount } from '../components/step-player/lessonPosition'
@@ -205,6 +205,12 @@ export function AuthProvider({ children }) {
     }
   }
 
+  // Merge fields the server has just saved (a profile choice, say) into the
+  // signed-in user, so pages read them without fetching the user again.
+  const updateUser = useCallback((fields) => {
+    setUser((current) => (current ? { ...current, ...fields } : current))
+  }, [])
+
   const value = {
     user,
     loading,
@@ -213,6 +219,7 @@ export function AuthProvider({ children }) {
     register,
     logout,
     checkAuth,
+    updateUser,
     isAuthenticated: !!user,
   }
 

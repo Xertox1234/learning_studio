@@ -12,6 +12,7 @@ import {
 import { createPortal } from 'react-dom'
 import {
   CHARACTER_SPECS,
+  DEFAULT_CHARACTER,
   FIRST_TUTOR_STATE,
   moodFor,
   nextTutorState,
@@ -64,12 +65,15 @@ export function StepTutorProvider({
   chat: target,
   knownWorth,
   onOpenChange,
-  character = 'robot',
+  character = DEFAULT_CHARACTER,
+  onCharacterChange,
 }: {
   children: ReactNode
   chat?: TutorTarget
-  /** Which tutor robot stands in the footer. Lessons use the default. */
+  /** Which tutor robot stands in the footer. */
   character?: Character
+  /** Given, the chat panel lets the learner pick another tutor. */
+  onCharacterChange?: (character: Character) => void
   /** What cards were worth when the lesson opened, so a reload still says it. */
   knownWorth?: Record<string, number>
   /** Told each time the chat panel opens or closes, e.g. so the player can give it a column. */
@@ -271,6 +275,8 @@ export function StepTutorProvider({
             cardLabel,
             storedHints,
             closed,
+            character,
+            setCharacter: onCharacterChange,
             setOpen: changeOpen,
             setDraft,
             send,
@@ -293,6 +299,8 @@ export function StepTutorProvider({
       cardLabel,
       storedHints,
       closed,
+      character,
+      onCharacterChange,
       changeOpen,
       send,
       syncPuzzle,

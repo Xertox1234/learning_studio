@@ -412,6 +412,49 @@
   padding: 6px 6px 6px 16px;
   border-bottom: 1px solid var(--pz-border);
 }
+/* The tutor picker under the panel's title: a pill per tutor, the chosen one ringed in the accent. */
+.sp-chat-tutors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--pz-border);
+}
+.sp-chat-tutor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1px var(--t-edge);
+  color: var(--t-text-strong);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.sp-chat-tutor input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.sp-chat-tutor:has(:checked) {
+  background: var(--t-wash);
+  box-shadow: inset 0 0 0 2px var(--t-accent);
+}
+.sp-chat-tutor:has(:focus-visible) {
+  outline: 2px solid var(--t-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .sp-chat-tutor:hover {
+    background: var(--t-wash);
+  }
+}
 /* DESIGN.md's Title role for a panel: Manrope 600 at 18/26, 16/22 on a phone. */
 .sp-chat-title {
   margin: 0;

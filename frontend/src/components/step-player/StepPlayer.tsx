@@ -49,8 +49,10 @@ interface Props {
   /** Shown as crumbs in the header; both are optional. */
   courseTitle?: string
   lessonTitle?: string
-  /** Which tutor robot stands in the footer. Lessons use the default. */
+  /** Which tutor robot stands in the footer. */
   tutorCharacter?: Character
+  /** Given, the tutor chat lets the learner pick another tutor. */
+  onTutorCharacterChange?: (character: Character) => void
 }
 
 function Progress({ index, total }: { index: number; total: number }) {
@@ -131,6 +133,7 @@ export default function StepPlayer({
   onIndexChange,
   progressSaved = false,
   tutorCharacter,
+  onTutorCharacterChange,
 }: Props) {
   // The opening card, when there is one, is step 0 and the lesson's cards follow it.
   // initialIndex and onIndexChange count the lesson's own cards, so a saved place
@@ -314,7 +317,13 @@ export default function StepPlayer({
         </p>
       </header>
       <div className="sp-stage" ref={stage} tabIndex={-1} role="group" aria-label="Lesson card">
-        <StepTutorProvider chat={chat} knownWorth={cardPoints} onOpenChange={setChatOpen} character={tutorCharacter}>
+        <StepTutorProvider
+          chat={chat}
+          knownWorth={cardPoints}
+          onOpenChange={setChatOpen}
+          character={tutorCharacter}
+          onCharacterChange={onTutorCharacterChange}
+        >
           {body}
         </StepTutorProvider>
       </div>
