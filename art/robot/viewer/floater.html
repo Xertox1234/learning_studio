@@ -33,7 +33,7 @@
 // monitor's glass: its UVs cover the whole 0-1 square, and the page draws the
 // face on a small 2D canvas and shows that there (floater.layout.json gives the
 // screen's shape, colours and eye positions). The faces other than the heart
-// are text emoticons such as (｡◕‿◕｡), drawn with the system's fonts.
+// are everyday text emoticons such as :) and ^_^, drawn with the system's fonts.
 // Query string: ?bg=%23rrggbb sets the backdrop, ?view=front|back|left|right|top|
 // threeq picks the camera, ?clip=name picks the clip to play, ?face=name the face.
 // For checks from the console: __viewer.seek("wave", 0.5) holds a clip at a time
@@ -143,24 +143,27 @@ try {
     }
   }
   const HEART = ["..XX...XX..", ".XXXX.XXXX.", "XXXXXXXXXXX", "XXXXXXXXXXX", ".XXXXXXXXX.", "..XXXXXXX..", "...XXXXX...", "....XXX....", ".....X....."];
+  // The everyday ones. All but the shrug are plain keyboard characters, so they
+  // look the same on any device.
   const EMOTICONS = {
-    happy: "(｡◕‿◕｡)",
-    joy: "└(^o^)┘",
-    hug: "(づ｡◕‿‿◕｡)づ",
-    sweet: "(✿◠‿◠)",
-    dance: "~(˘▾˘~)",
-    cool: "(⌐■_■)",
+    smile: ":)",
+    grin: ":D",
+    wink: ";)",
+    tongue: ":P",
+    laugh: "XD",
+    cool: "B)",
+    happy: "^_^",
+    joy: "^o^",
+    sad: ":(",
+    cry: ":'(",
+    tears: "T_T",
+    oops: ">_<",
+    gasp: ":O",
+    wow: "O_O",
+    confused: "o_O",
+    unsure: ":/",
+    meh: "-_-",
     shrug: "¯\\_(ツ)_/¯",
-    thinking: "(・_・ヾ",
-    puzzled: "¯\\(°_o)/¯",
-    surprised: "☉_☉",
-    hmm: "(¬_¬)",
-    stern: "ಠ_ಠ",
-    fight: "(ง'̀-'́)ง",
-    flip: "(╯°□°)╯︵ ┻━┻",
-    unflip: "┬─┬ノ( º _ ºノ)",
-    bear: "ʕ •ᴥ•ʔ",
-    cat: "(=^ェ^=)",
   };
   const faces = {
     heart: () => stamp(HEART, 8),
