@@ -39,6 +39,8 @@
 // For checks from the console: __viewer.seek("wave", 0.5) holds a clip at a time
 // in seconds; __viewer.play("idle") lets it run again; __viewer.face("happy")
 // changes the face ("test" shows a letter F, which reveals a mirrored screen).
+// Each clip puts on a face of its own (CLIP_FACE); a face button overrides it
+// until the next clip starts.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -226,8 +228,11 @@ try {
   const names = Object.keys(actions);
   const buttons = {};
   let current = null;
+  // The face each clip puts on; he goes back to the heart with idle.
+  const CLIP_FACE = { idle: "heart", wave: "grin", nod: "happy", no: "oops", think: "unsure", cheer: "joy", spin: "laugh", boost: "cool" };
   function play(name) {
     const next = actions[name];
+    face(CLIP_FACE[name] || "heart");
     mixer.timeScale = 1;
     if (current && current !== next) current.fadeOut(0.25);
     // Idle loops; every other clip plays once, then hands back to idle.
@@ -242,6 +247,7 @@ try {
     current = actions[name];
     current.reset().play();
     mixer.timeScale = 0;
+    face(CLIP_FACE[name] || "heart");
     current.time = seconds;
     mixer.update(0);
     window.__viewer.playing = `${name}@${seconds}`;
@@ -265,7 +271,6 @@ try {
     bar.insertBefore(b, status);
     faceButtons[name] = b;
   }
-  face(faces[query.get("face")] ? query.get("face") : "heart");
   let bones = 0;
   gltf.scene.traverse(o => { if (o.isBone) bones++; });
 
@@ -276,6 +281,7 @@ try {
   });
   status.textContent = `${meshes} meshes · ${Math.round(tris).toLocaleString()} triangles · ${bones} bones · ${names.length} clips`;
   if (names.length) play(actions[query.get("clip")] ? query.get("clip") : names.includes("idle") ? "idle" : names[0]);
+  if (faces[query.get("face")] || !names.length) face(faces[query.get("face")] ? query.get("face") : "heart");
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => { mixer.update(clock.getDelta()); renderer.render(scene, camera); });
   addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
