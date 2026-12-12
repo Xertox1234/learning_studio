@@ -3,9 +3,9 @@ import type { Framing, Gesture } from './avatarMachine'
 // The robots the tutor can be drawn as, and what differs between them. No
 // three.js and no model files here, so these rules can be tested on their own.
 
-export type Character = 'robot' | 'floater'
+export type Character = 'robot' | 'floater' | 'orb'
 
-export const CHARACTERS: readonly Character[] = ['robot', 'floater']
+export const CHARACTERS: readonly Character[] = ['robot', 'floater', 'orb']
 
 /** Floater's own gestures, named as art/robot/build_floater.py names his clips. */
 export type FloaterGesture = 'wave' | 'think' | 'nod' | 'no' | 'cheer' | 'spin' | 'boost'
@@ -86,6 +86,33 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
     },
     // He hovers, so stopped as he stands he would hang at any height.
     settleSeconds: 0.4,
+  },
+  // Orb comes from the character workshop (~/projects/tripo-models). His file
+  // has the seven standard clips under their own names, and his extras keep
+  // an orb_ prefix.
+  orb: {
+    label: 'Orb, the tutor robot',
+    gestures: ['wave', 'think', 'point', 'nod', 'happy_hop', 'turn_point_up', 'no', 'cheer', 'spin', 'boost'],
+    clips: {
+      idle: 'idle',
+      wave: 'wave',
+      think: 'think',
+      point: 'point',
+      nod: 'nod',
+      happy_hop: 'happy_hop',
+      turn_point_up: 'turn_point_up',
+      no: 'orb_no',
+      cheer: 'orb_cheer',
+      spin: 'orb_spin',
+      boost: 'orb_hop',
+    },
+    // He stands about a metre tall like the robot, but most of him is helmet,
+    // so the bust view aims higher.
+    views: {
+      full: { from: [0.3, 0.5, 2.55], at: [0, 0.45, 0] },
+      bust: { from: [0.15, 0.7, 1.5], at: [0, 0.66, 0] },
+    },
+    settleSeconds: 0,
   },
 }
 

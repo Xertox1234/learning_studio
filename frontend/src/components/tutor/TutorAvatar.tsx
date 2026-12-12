@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import floaterPortraitUrl from '@/assets/tutor/floater-portrait.webp'
+import orbPortraitUrl from '@/assets/tutor/orb-portrait.webp'
 import robotPortraitUrl from '@/assets/tutor/robot-portrait.webp'
 import { chooseMode, type Framing } from './avatarMachine'
 import { type Character, CHARACTER_SPECS } from './characters'
@@ -10,7 +11,11 @@ import './tutor-avatar.css'
 
 const TutorAvatarCanvas = lazy(() => import('./TutorAvatarCanvas'))
 
-const PORTRAITS: Record<Character, string> = { robot: robotPortraitUrl, floater: floaterPortraitUrl }
+const PORTRAITS: Record<Character, string> = {
+  robot: robotPortraitUrl,
+  floater: floaterPortraitUrl,
+  orb: orbPortraitUrl,
+}
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
