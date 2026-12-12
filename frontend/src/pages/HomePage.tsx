@@ -548,7 +548,7 @@ export default function HomePage() {
             <h2 id="lp-tutor-title">A tutor that reads your code, not just your question.</h2>
             <p>
               Every lesson has a tutor beside it. It knows which card you are on, so you never have to explain where
-              you are. During your free trial and with a subscription it is an AI you can ask anything. On free
+              you are. During your trial and with a subscription it is an AI you can ask anything. On free
               courses, and after the trial without a subscription, it gives you the card&apos;s hints, one at a time.
             </p>
           </div>
