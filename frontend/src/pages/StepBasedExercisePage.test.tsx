@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import StepBasedExercisePage from './StepBasedExercisePage'
 
@@ -60,7 +60,9 @@ describe('StepBasedExercisePage', () => {
 
   it("names the exercise in the browser tab", async () => {
     await show()
-    expect(document.title).toBe('Steps | Learning Studio')
+    // The title is set in an effect, which React runs a moment after the step
+    // is on screen, so wait for it instead of reading it straight away.
+    await waitFor(() => expect(document.title).toBe('Steps | Learning Studio'))
   })
 
   it('stays on a fill-blank step after a correct check, so the learner can run it', async () => {
