@@ -3,10 +3,8 @@ import {
   AnimationAction,
   AnimationMixer,
   CanvasTexture,
-  DataTexture,
   DirectionalLight,
   LinearFilter,
-  LinearMipmapLinearFilter,
   LoopOnce,
   LoopRepeat,
   Mesh,
@@ -15,7 +13,6 @@ import {
   NoToneMapping,
   PerspectiveCamera,
   PMREMGenerator,
-  RepeatWrapping,
   Scene,
   SRGBColorSpace,
   type Texture,
@@ -26,7 +23,9 @@ import {
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import floaterTextureUrl from '@/assets/tutor/floater-basecolor.webp'
+import floaterColourUrl from '@/assets/tutor/floater-basecolor.webp'
+import floaterNormalUrl from '@/assets/tutor/floater-normal.webp'
+import floaterRoughnessUrl from '@/assets/tutor/floater-roughness.webp'
 import floaterModelUrl from '@/assets/tutor/floater.glb?url'
 import floaterLayout from '@/assets/tutor/floater.layout.json'
 import robotModelUrl from '@/assets/tutor/robot.glb?url'
@@ -53,16 +52,14 @@ const MAX_PIXEL_RATIO = 2
 /** What it takes to draw one character: its files, its lighting and its face. */
 interface Kit {
   modelUrl: string
-  /** The model's colours, when its file does not carry them. */
-  textureUrl?: string
+  /**
+   * The model's surface, when its file does not carry it: its colours, how
+   * rough each spot is (in the green channel) and its fine relief.
+   */
+  surface?: { colourUrl: string; roughnessUrl: string; normalUrl: string }
   toneMapping: ToneMapping
   environmentIntensity: number
   lights: readonly { color: number; intensity: number; at: [number, number, number] }[]
-  /**
-   * Fine grain on bare metal: which materials get it, how many times it
-   * repeats across the model's texture, and how deep it looks (0 is flat).
-   */
-  grain?: { materials: readonly string[]; repeat: number; depth: number }
   /** The face canvas, in pixels. */
   faceWidth: number
   faceHeight: number
@@ -96,21 +93,15 @@ const KITS: Record<Character, Kit> = {
     faceReflections: 0.3,
     createFace: (context, width, height) => createFaceScreen(context, width, height, robotLayout),
   },
-  // Floater is coloured metal with a fine grain: plain light from the front and
-  // no tone mapping, which would wash out his colours. Metal shows mostly what
-  // it reflects, so his room is brighter than the robot's. Two cool lights from
-  // behind keep his outline, as they do the robot's.
+  // Floater is old painted metal, rusted and matt: one plain light from the
+  // front and nothing from behind, and no tone mapping, which would wash out
+  // his colours. His rust, chips and rounded edges are in his surface pictures.
   floater: {
     modelUrl: floaterModelUrl,
-    textureUrl: floaterTextureUrl,
+    surface: { colourUrl: floaterColourUrl, roughnessUrl: floaterRoughnessUrl, normalUrl: floaterNormalUrl },
     toneMapping: NoToneMapping,
-    environmentIntensity: 1.15,
-    grain: { materials: ['FloaterBody', 'FloaterMetal'], repeat: 72, depth: 0.18 },
-    lights: [
-      { color: 0xffffff, intensity: 1.6, at: [1.5, 2.5, 3] },
-      { color: 0xbfdcff, intensity: 1.8, at: [-1.6, 1.4, -2] },
-      { color: 0xbfdcff, intensity: 1.8, at: [1.6, 1.4, -2] },
-    ],
+    environmentIntensity: 1,
+    lights: [{ color: 0xffffff, intensity: 2.2, at: [1.5, 2.5, 3] }],
     faceWidth: FLOATER_CELLS_WIDE,
     faceHeight: Math.round(FLOATER_CELLS_WIDE / floaterLayout.uvAspect),
     facePixelArt: true,
@@ -124,57 +115,6 @@ function keepPixelsSharp(texture: Texture): void {
   texture.magFilter = NearestFilter
   texture.minFilter = LinearFilter
   texture.generateMipmaps = false
-}
-
-const GRAIN_SIZE = 128
-
-/**
- * A tile of fine grain for metal: soft noise as a height field, the normals
- * that follow from it, and a roughness that varies with it. The same numbers
- * every time, so two robots match.
- */
-function createGrain(repeat: number): { normal: DataTexture; roughness: DataTexture } {
-  const size = GRAIN_SIZE
-  const at = (x: number, y: number) => ((y + size) % size) * size + ((x + size) % size)
-  let seed = 7
-  let height = Float32Array.from({ length: size * size }, () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0
-    return seed / 2 ** 32
-  })
-  // Soften once, wrapping at the edges so the tile repeats without a seam.
-  const soft = new Float32Array(size * size)
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      let sum = 0
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) sum += height[at(x + dx, y + dy)]
-      soft[at(x, y)] = sum / 9
-    }
-  }
-  height = soft
-  const normal = new Uint8Array(size * size * 4)
-  const roughness = new Uint8Array(size * size * 4)
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const slopeX = (height[at(x + 1, y)] - height[at(x - 1, y)]) * 4
-      const slopeY = (height[at(x, y + 1)] - height[at(x, y - 1)]) * 4
-      const length = Math.hypot(slopeX, slopeY, 1)
-      const i = at(x, y) * 4
-      normal.set([127.5 - (127.5 * slopeX) / length, 127.5 - (127.5 * slopeY) / length, 127.5 + 127.5 / length, 255], i)
-      // three.js reads roughness from green and metalness from blue.
-      roughness.set([255, 255 * (0.85 + 0.5 * (height[i / 4] - 0.5)), 255, 255], i)
-    }
-  }
-  const tile = (data: Uint8Array) => {
-    const texture = new DataTexture(data, size, size)
-    texture.wrapS = texture.wrapT = RepeatWrapping
-    texture.repeat.set(repeat, repeat)
-    texture.magFilter = LinearFilter
-    texture.minFilter = LinearMipmapLinearFilter
-    texture.generateMipmaps = true
-    texture.needsUpdate = true
-    return texture
-  }
-  return { normal: tile(normal), roughness: tile(roughness) }
 }
 
 /**
@@ -218,39 +158,44 @@ export async function createAvatarScene(
   const faceContext = faceCanvas.getContext('2d')
 
   let gltf
-  let colours: Texture | undefined
+  // The surface pictures, in the order colour, roughness, normal.
+  const surface: Texture[] = []
   try {
     if (!faceContext) throw new Error('2D canvas is not available')
-    const loadingColours = kit.textureUrl ? new TextureLoader().loadAsync(kit.textureUrl) : undefined
-    // Both files are awaited before either can fail the scene, so a texture
-    // that arrives after the model failed is still released below.
-    const [model, texture] = await Promise.allSettled([new GLTFLoader().loadAsync(kit.modelUrl), loadingColours])
-    if (texture.status === 'fulfilled') colours = texture.value
+    const loader = new TextureLoader()
+    const urls = kit.surface ? [kit.surface.colourUrl, kit.surface.roughnessUrl, kit.surface.normalUrl] : []
+    // Every file is awaited before any can fail the scene, so a texture that
+    // arrives after the model failed is still released below.
+    const [model, ...textures] = await Promise.allSettled([
+      new GLTFLoader().loadAsync(kit.modelUrl),
+      ...urls.map((url) => loader.loadAsync(url)),
+    ])
+    for (const texture of textures) if (texture.status === 'fulfilled') surface.push(texture.value)
     if (model.status === 'rejected') throw model.reason
-    if (texture.status === 'rejected') throw texture.reason
+    for (const texture of textures) if (texture.status === 'rejected') throw texture.reason
     gltf = model.value
   } catch (error) {
-    colours?.dispose()
+    for (const texture of surface) texture.dispose()
     environment.dispose()
     renderer.dispose()
     throw error
   }
   scene.add(gltf.scene)
 
-  if (colours) {
-    colours.flipY = false // glTF's v axis runs downwards
-    colours.colorSpace = SRGBColorSpace
+  const [colours, roughness, relief] = surface as (Texture | undefined)[]
+  for (const texture of surface) {
+    texture.flipY = false // glTF's v axis runs downwards
     // Drawn far smaller than it is painted, so it needs mipmaps or it shimmers.
-    colours.anisotropy = renderer.capabilities.getMaxAnisotropy()
-    colours.needsUpdate = true
+    texture.anisotropy = renderer.capabilities.getMaxAnisotropy()
+    texture.needsUpdate = true
   }
+  if (colours) colours.colorSpace = SRGBColorSpace
   const face = kit.createFace(faceContext, faceCanvas.width, faceCanvas.height)
   const faceTexture = new CanvasTexture(faceCanvas)
   const faceMaterials: MeshStandardMaterial[] = []
   faceTexture.flipY = false // glTF counts v from the top, as the canvas does
   faceTexture.colorSpace = SRGBColorSpace
   if (kit.facePixelArt) keepPixelsSharp(faceTexture)
-  const grain = kit.grain ? createGrain(kit.grain.repeat) : undefined
   const dressed = new Set<MeshStandardMaterial>()
   gltf.scene.traverse((object) => {
     if (!(object instanceof Mesh)) return
@@ -266,11 +211,11 @@ export async function createAvatarScene(
         faceMaterials.push(material)
       } else if (colours) {
         material.map = colours
-        if (grain && kit.grain?.materials.includes(material.name)) {
-          material.normalMap = grain.normal
-          material.normalScale.setScalar(kit.grain.depth)
-          material.roughnessMap = grain.roughness
+        if (roughness) {
+          material.roughnessMap = roughness
+          material.roughness = 1 // the picture says how rough; this only scales it
         }
+        if (relief) material.normalMap = relief
       } else {
         continue
       }
@@ -447,9 +392,7 @@ export async function createAvatarScene(
         }
       })
       faceTexture.dispose()
-      colours?.dispose()
-      grain?.normal.dispose()
-      grain?.roughness.dispose()
+      for (const texture of surface) texture.dispose()
       environment.dispose()
       renderer.dispose()
       // dispose() keeps the graphics context alive; browsers allow only a few.
