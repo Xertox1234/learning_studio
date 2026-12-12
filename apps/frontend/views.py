@@ -6,7 +6,7 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from wagtail.views import serve as wagtail_serve
 
-from .head_tags import PageHead, head_for_request, with_head
+from .head_tags import PageHead, head_for_request, with_general_picture, with_head
 
 
 def react_app_view(request, path=""):
@@ -24,13 +24,14 @@ def react_app_view(request, path=""):
             "path": path,
         }
         return render(request, "frontend/dev_proxy.html", context)
-    return built_react_app()
+    return built_react_app(request)
 
 
-def built_react_app(head: PageHead | None = None) -> HttpResponse:
+def built_react_app(request: HttpRequest, head: PageHead | None = None) -> HttpResponse:
     """
     The built React app's page from settings.REACT_BUILD_DIR, as Vite wrote it,
     or with one page's own title, description and picture when `head` is given.
+    A page that names no picture gets the general share picture.
 
     Vite builds with the base /static/react/ (frontend/vite.config.js), so the
     page already names its files by the addresses Django serves them at.
@@ -42,6 +43,7 @@ def built_react_app(head: PageHead | None = None) -> HttpResponse:
             html_content = f.read()
         if head is not None:
             html_content = with_head(html_content, head)
+        html_content = with_general_picture(html_content, request)
 
         return HttpResponse(html_content, content_type="text/html")
     return HttpResponse(
@@ -74,14 +76,14 @@ def react_login_view(request):
     It used to render its own template with a separate webpack build of the
     app, which was last built in 2025 and sent no CSRF token. Both are gone.
     """
-    return built_react_app()
+    return built_react_app(request)
 
 
 def react_register_view(request):
     """
     Serve the React register page: the same app as every other route.
     """
-    return built_react_app()
+    return built_react_app(request)
 
 
 def forum_home_view(request: HttpRequest) -> HttpResponse:
@@ -98,7 +100,7 @@ def forum_home_view(request: HttpRequest) -> HttpResponse:
     serves the page as before.
     """
     if request.method in ("GET", "HEAD"):
-        app = built_react_app()
+        app = built_react_app(request)
         if app.status_code == 200:
             return app
     page: HttpResponse = wagtail_serve(request, "forum/")
@@ -109,7 +111,7 @@ def _app_or_wagtail(request: HttpRequest, wagtail_path: str) -> HttpResponse:
     """The React app for a browser's page request; otherwise the Wagtail page."""
     if request.method in ("GET", "HEAD"):
         # A blog post is sent with its own head tags; see head_tags.py.
-        app = built_react_app(head_for_request(request))
+        app = built_react_app(request, head_for_request(request))
         if app.status_code == 200:
             return app
     page: HttpResponse = wagtail_serve(request, wagtail_path)
@@ -143,7 +145,7 @@ def playground_view(request: HttpRequest) -> HttpResponse:
     The address used to render an old Django template. That template still
     answers when there is no build on disk.
     """
-    app = built_react_app()
+    app = built_react_app(request)
     if app.status_code == 200:
         return app
     return render(request, "learning/code_playground_modern.html")

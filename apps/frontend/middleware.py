@@ -68,7 +68,7 @@ class ReactAppFallbackMiddleware:
         # needs a client that asks for HTML.
         head = head_for_request(request)
         if "text/html" in accept or (head is not None and (not accept or "*/*" in accept)):
-            app = built_react_app(head)
+            app = built_react_app(request, head)
             # No build on disk: the 404 is more honest than a 503.
             if app.status_code == 200:
                 response = app

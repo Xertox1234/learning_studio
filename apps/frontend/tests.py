@@ -4,6 +4,7 @@ import json
 import re
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from django.conf import settings
 from django.contrib.staticfiles import finders
@@ -204,6 +205,51 @@ class WagtailAddressesReactOwnsTests(BuiltAppTestCase):
         self.assertNotIn("react/assets/", response.content.decode())
 
 
+def make_post_and_course(cls: Any) -> None:
+    """A live post, a draft and a course, kept on the test class."""
+    from datetime import date
+
+    from django.contrib.auth import get_user_model
+    from wagtail.models import Site
+
+    from apps.blog.models import BlogIndexPage, BlogPage, CoursePage, LearningIndexPage, SkillLevel
+
+    home = Site.objects.get(is_default_site=True).root_page
+    blog = home.add_child(instance=BlogIndexPage(title="Blog", slug="blog"))
+    cls.post = blog.add_child(
+        instance=BlogPage(
+            title="Loops, slowly",
+            slug="loops-slowly",
+            date=date(2026, 12, 1),
+            intro="What a loop does, one step at a time.",
+        )
+    )
+    cls.draft = blog.add_child(
+        instance=BlogPage(
+            title="Not ready", slug="not-ready", date=date(2026, 12, 1), intro="x", live=False
+        )
+    )
+    teacher = get_user_model().objects.create_user(
+        username="head-teacher", email="head-teacher@example.com", password="testpass123"
+    )
+    skill = SkillLevel.objects.create(name="Beginner", slug="beginner-head-tags", order=1)
+    learn = home.add_child(instance=LearningIndexPage(title="Learn", slug="learn"))
+    cls.course = learn.add_child(
+        instance=CoursePage(
+            title="First steps",
+            slug="first-steps",
+            course_code="H1",
+            short_description="Write your first program.",
+            detailed_description="d",
+            difficulty_level="beginner",
+            estimated_duration=1,
+            is_free=True,
+            instructor=teacher,
+            skill_level=skill,
+        )
+    )
+
+
 class PageHeadTagTests(BuiltAppTestCase):
     """A blog post and a course are sent with their own title and description.
 
@@ -213,53 +259,7 @@ class PageHeadTagTests(BuiltAppTestCase):
 
     @classmethod
     def setUpTestData(cls) -> None:
-        from datetime import date
-
-        from django.contrib.auth import get_user_model
-        from wagtail.models import Site
-
-        from apps.blog.models import (
-            BlogIndexPage,
-            BlogPage,
-            CoursePage,
-            LearningIndexPage,
-            SkillLevel,
-        )
-
-        home = Site.objects.get(is_default_site=True).root_page
-        blog = home.add_child(instance=BlogIndexPage(title="Blog", slug="blog"))
-        cls.post = blog.add_child(
-            instance=BlogPage(
-                title="Loops, slowly",
-                slug="loops-slowly",
-                date=date(2026, 12, 1),
-                intro="What a loop does, one step at a time.",
-            )
-        )
-        cls.draft = blog.add_child(
-            instance=BlogPage(
-                title="Not ready", slug="not-ready", date=date(2026, 12, 1), intro="x", live=False
-            )
-        )
-        teacher = get_user_model().objects.create_user(
-            username="head-teacher", email="head-teacher@example.com", password="testpass123"
-        )
-        skill = SkillLevel.objects.create(name="Beginner", slug="beginner-head-tags", order=1)
-        learn = home.add_child(instance=LearningIndexPage(title="Learn", slug="learn"))
-        cls.course = learn.add_child(
-            instance=CoursePage(
-                title="First steps",
-                slug="first-steps",
-                course_code="H1",
-                short_description="Write your first program.",
-                detailed_description="d",
-                difficulty_level="beginner",
-                estimated_duration=1,
-                is_free=True,
-                instructor=teacher,
-                skill_level=skill,
-            )
-        )
+        make_post_and_course(cls)
 
     def page(self, address: str, **headers: str) -> str:
         response = self.client.get(address, headers=headers)
@@ -293,7 +293,6 @@ class PageHeadTagTests(BuiltAppTestCase):
                 # The rest of the page is untouched.
                 self.assertIn('<meta property="og:site_name" content="Learning Studio" />', html)
                 self.assertIn("react/assets/main-test.js", html)
-                self.assertIn('<div id="root"></div>', html)
 
     def test_the_search_fields_win_when_an_editor_filled_them_in(self) -> None:
         self.post.seo_title = "Loops for beginners"
@@ -322,7 +321,78 @@ class PageHeadTagTests(BuiltAppTestCase):
     def test_other_blog_addresses_keep_the_general_head(self) -> None:
         for address in ("/blog/", "/blog/not-ready/", "/blog/no-such-post/", "/blog/a/b/"):
             with self.subTest(address=address):
-                self.assert_general_head(self.page(address))
+                html = self.page(address)
+                self.assert_general_head(html)
+                self.assertIn('<div id="root"></div>', html)
+
+    def test_a_blog_post_carries_its_own_words(self) -> None:
+        self.post.body = [
+            ("heading", "Counting to three"),
+            (
+                "paragraph",
+                "<p>A loop <b>repeats</b> a step.</p><ul><li>Once</li><li>Twice</li></ul>",
+            ),
+            (
+                "code",
+                {"language": "python", "code": "\n    for n in range(3):\n        print(n)\n"},
+            ),
+            ("quote", {"text": "Slow is smooth.", "attribute_name": "A teacher"}),
+            ("embed", '<iframe src="https://example.com/x"></iframe>'),
+            ("callout", {"type": "tip", "title": "Try it", "text": "<p>Change the 3.</p>"}),
+        ]
+        self.post.save()
+        html = self.page("/blog/loops-slowly/")
+        self.assertIn(
+            '<div id="root"><article class="page-copy">'
+            "<h1>Loops, slowly</h1>"
+            "<p>What a loop does, one step at a time.</p>"
+            "<h2>Counting to three</h2>"
+            "<p>A loop repeats a step.</p><p>Once</p><p>Twice</p>"
+            "<pre>    for n in range(3):\n        print(n)</pre>"
+            "<blockquote>Slow is smooth.</blockquote><p>A teacher</p>"
+            "<p>Try it</p><p>Change the 3.</p>"
+            "</article></div>",
+            html,
+        )
+        # The embed block is raw HTML and is left out.
+        self.assertNotIn("iframe", html)
+
+    def test_a_course_carries_its_own_words(self) -> None:
+        self.course.detailed_description = "<p>Six short lessons.</p><p>No setup.</p>"
+        self.course.save()
+        html = self.page("/courses/first-steps", Accept="text/html")
+        self.assertIn(
+            '<div id="root"><article class="page-copy"><h1>First steps</h1>'
+            "<p>Write your first program.</p><p>Six short lessons.</p><p>No setup.</p>"
+            "</article></div>",
+            html,
+        )
+
+    def test_words_from_the_cms_are_written_as_text(self) -> None:
+        self.post.title = "</article></div><script>alert(1)</script> \\1 \\g<0>"
+        self.post.intro = "</head><b>bold</b>"
+        self.post.body = [
+            ("heading", "<img src=x onerror=alert(2)>"),
+            (
+                "paragraph",
+                "<p>&lt;script&gt;alert(3)&lt;/script&gt; <a href='javascript:x'>go</a></p>",
+            ),
+            ("code", {"language": "html", "code": "</pre><script>alert(4)</script>"}),
+        ]
+        self.post.save()
+        html = self.page("/blog/loops-slowly/")
+        for bad in ("<script>alert", "<img", "<b>", "<a ", "javascript:"):
+            self.assertNotIn(bad, html)
+        self.assertEqual(html.count("</head>"), 1)
+        self.assertEqual(html.count("</article>"), 1)
+        self.assertEqual(html.count("<pre>"), 1)
+        self.assertIn(
+            "<h1>&lt;/article&gt;&lt;/div&gt;&lt;script&gt;alert(1)&lt;/script&gt;"
+            " \\1 \\g&lt;0&gt;</h1>",
+            html,
+        )
+        self.assertIn("<p>&lt;script&gt;alert(3)&lt;/script&gt; go</p>", html)
+        self.assertIn("<pre>&lt;/pre&gt;&lt;script&gt;alert(4)&lt;/script&gt;</pre>", html)
 
     def test_a_post_behind_a_login_keeps_the_general_head(self) -> None:
         from wagtail.models import PageViewRestriction
@@ -396,6 +466,107 @@ class PageHeadTagTests(BuiltAppTestCase):
                 self.assert_general_head(self.page("/blog/loops-slowly/"))
 
 
+class SitemapTests(BuiltAppTestCase):
+    """Crawlers cannot follow links the app has not drawn yet; this is their list."""
+
+    # The same post, draft and course as the head-tag tests.
+    @classmethod
+    def setUpTestData(cls) -> None:
+        make_post_and_course(cls)
+
+    def sitemap(self) -> str:
+        response = self.client.get("/sitemap.xml")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/xml")
+        text: str = response.content.decode()
+        return text
+
+    def test_it_lists_the_public_pages_by_their_app_addresses(self) -> None:
+        from datetime import datetime, timezone
+
+        # A page made in a test was never published through the editor.
+        self.post.last_published_at = datetime(2026, 12, 2, 9, 30, tzinfo=timezone.utc)
+        self.post.save()
+        xml = self.sitemap()
+        for address in ("/", "/courses", "/blog", "/courses/first-steps", "/blog/loops-slowly"):
+            with self.subTest(address=address):
+                self.assertIn(f"<loc>http://testserver{address}</loc>", xml)
+        self.assertEqual(xml.count("<url>"), 5)
+        self.assertIn("/blog/loops-slowly</loc><lastmod>2026-12-02</lastmod>", xml)
+        self.assertEqual(xml.count("<lastmod>"), 1)
+
+    def test_a_draft_and_a_page_behind_a_login_are_left_out(self) -> None:
+        from wagtail.models import PageViewRestriction
+
+        PageViewRestriction.objects.create(
+            page=self.course, restriction_type=PageViewRestriction.LOGIN
+        )
+        xml = self.sitemap()
+        self.assertNotIn("not-ready", xml)
+        self.assertNotIn("first-steps", xml)
+
+    def test_robots_names_the_sitemap_and_closes_nothing(self) -> None:
+        response = self.client.get("/robots.txt")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "text/plain")
+        self.assertEqual(
+            response.content.decode(),
+            "User-agent: *\nDisallow:\n\nSitemap: http://testserver/sitemap.xml\n",
+        )
+
+    def test_they_answer_only_get_and_head(self) -> None:
+        for address in ("/sitemap.xml", "/robots.txt"):
+            with self.subTest(address=address):
+                self.assertEqual(self.client.post(address).status_code, 405)
+
+
+class GeneralPictureTests(BuiltAppTestCase):
+    """A page with no picture of its own is shared with the general one."""
+
+    TAG = '<meta property="og:image" content="http://testserver/static/react/share.png" />'
+
+    @classmethod
+    def setUpTestData(cls) -> None:
+        make_post_and_course(cls)
+
+    def setUp(self) -> None:
+        picture = Path(settings.REACT_BUILD_DIR, "share.png")
+        picture.write_bytes(b"png")
+        self.addCleanup(picture.unlink, missing_ok=True)
+
+    def page(self, address: str) -> str:
+        response = self.client.get(address, headers={"Accept": "text/html"})
+        self.assertEqual(response.status_code, 200)
+        html: str = response.content.decode()
+        return html
+
+    def test_pages_without_a_picture_name_the_general_one(self) -> None:
+        for address in ("/", "/blog/", "/login/", "/forum/", "/courses", "/dashboard"):
+            with self.subTest(address=address):
+                html = self.page(address)
+                self.assertEqual(html.count(self.TAG), 1)
+                self.assertEqual(html.count("og:image"), 1)
+
+    def test_a_post_and_a_course_without_a_picture_name_it_too(self) -> None:
+        for address in ("/blog/loops-slowly/", "/courses/first-steps"):
+            with self.subTest(address=address):
+                html = self.page(address)
+                self.assertEqual(html.count(self.TAG), 1)
+                self.assertLess(html.index(self.TAG), html.index("</head>"))
+
+    def test_a_page_that_names_a_picture_keeps_its_own(self) -> None:
+        from django.test import RequestFactory
+
+        from .head_tags import with_general_picture
+
+        page = '<html><head><meta property="og:image" content="https://x.test/own.jpg" /></head></html>'
+        self.assertEqual(with_general_picture(page, RequestFactory().get("/")), page)
+
+    def test_a_build_without_the_picture_names_none(self) -> None:
+        Path(settings.REACT_BUILD_DIR, "share.png").unlink()
+        self.assertNotIn("og:image", self.page("/"))
+
+
 class WithHeadTests(SimpleTestCase):
     """The rewrite itself, on pages shaped unlike the real build."""
 
@@ -425,6 +596,41 @@ class WithHeadTests(SimpleTestCase):
             '<meta property="og:image" content="https://x.test/media/a&quot;b.jpg" />', html
         )
         self.assertNotIn("og:image", with_head("<html><head></head></html>", self.head()))
+
+
+class WithTextTests(SimpleTestCase):
+    """The root element's rewrite, on pages shaped unlike the real build."""
+
+    def test_a_root_that_is_not_empty_is_left_alone(self) -> None:
+        from .page_text import with_text
+
+        page = '<div id="root"><p>already here</p></div>'
+        self.assertEqual(with_text(page, (("h1", "T"),)), page)
+
+    def test_a_page_with_no_words_is_left_alone(self) -> None:
+        from .page_text import with_text
+
+        page = '<div id="root"></div>'
+        self.assertEqual(with_text(page, ()), page)
+        self.assertEqual(with_text(page, (("h1", ""), ("script", "x"))), page)
+
+    def test_only_this_modules_own_tags_are_written(self) -> None:
+        from .page_text import as_html
+
+        self.assertEqual(
+            as_html((("script", "alert(1)"), ("p", "kept"))),
+            '<article class="page-copy"><p>kept</p></article>',
+        )
+
+    def test_rich_text_becomes_one_line_per_paragraph(self) -> None:
+        from .page_text import rich_text_lines
+
+        self.assertEqual(
+            rich_text_lines("<p>One&nbsp;&amp; two</p><h3>Three</h3>four<br/>five"),
+            ["One & two", "Three", "four", "five"],
+        )
+        self.assertEqual(rich_text_lines(None), [])
+        self.assertEqual(rich_text_lines(""), [])
 
 
 class NoBuildTests(TestCase):
