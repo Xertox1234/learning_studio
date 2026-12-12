@@ -69,7 +69,7 @@ export default function TutorAvatarDemoPage() {
           <div className="flex items-center gap-3">
             {/* As wide as the robot's stand in a lesson's footer (.sp-tutor-slot). */}
             <TutorAvatar
-              className="!w-[84px] shrink-0"
+              className={`${character === 'floater' ? '!w-[112px]' : '!w-[84px]'} shrink-0`}
               framing="bust"
               character={character}
               expression={expression}
