@@ -71,10 +71,57 @@ class ProjectChatMessageTests(TestCase):
         self.assertEqual(row.files, [])
         self.assertEqual(row.say, "")
 
-    def test_deleting_the_project_deletes_its_messages(self) -> None:
-        self.message()
+    def test_deleting_the_project_empties_its_messages_and_keeps_them(self) -> None:
+        row = self.message("My secret plan")
+        ProjectChatMessage.objects.filter(pk=row.pk).update(
+            status=ProjectChatMessage.Status.ANSWERED,
+            say="Here it is.",
+            files=[{"name": "a.js", "content": "x"}],
+            model="m",
+            cost_usd="0.01",
+        )
+        other = Project.objects.create(user=self.user, name="Other")
+        kept = ProjectChatMessage.objects.create(user=self.user, project=other, question="Keep")
         self.project.delete()
-        self.assertFalse(ProjectChatMessage.objects.exists())
+        row.refresh_from_db()
+        self.assertIsNone(row.project)
+        self.assertEqual((row.question, row.say, row.files), ("", "", []))
+        self.assertEqual(row.status, ProjectChatMessage.Status.ANSWERED)
+        self.assertEqual(row.user, self.user)
+        self.assertEqual(row.model, "m")
+        self.assertEqual(str(row.cost_usd), "0.010000")
+        kept.refresh_from_db()
+        self.assertEqual((kept.project, kept.question), (other, "Keep"))
+
+    def test_a_queryset_delete_empties_the_messages_too(self) -> None:
+        row = self.message("Words")
+        Project.objects.filter(pk=self.project.pk).delete()
+        row.refresh_from_db()
+        self.assertIsNone(row.project)
+        self.assertEqual(row.question, "")
+
+    def test_prune_deletes_old_messages_of_a_deleted_project(self) -> None:
+        old = self.message("old")
+        ProjectChatMessage.objects.filter(pk=old.pk).update(
+            created_at=timezone.now() - timedelta(days=91)
+        )
+        self.message("recent")
+        self.project.delete()
+        call_command("prune_tutor_chats", stdout=StringIO())
+        self.assertEqual(ProjectChatMessage.objects.count(), 1)
+
+    def test_admin_lists_and_shows_a_message_of_a_deleted_project(self) -> None:
+        row = self.message("Gone")
+        self.project.delete()
+        admin_user = get_user_model().objects.create_superuser(
+            username="boss", email="boss@example.com", password="pw12345!x"
+        )
+        self.client.force_login(admin_user)
+        listing = self.client.get(reverse("admin:projects_projectchatmessage_changelist"))
+        self.assertEqual(listing.status_code, 200)
+        self.assertContains(listing, "asker")
+        page = self.client.get(reverse("admin:projects_projectchatmessage_change", args=[row.pk]))
+        self.assertEqual(page.status_code, 200)
 
     def test_deleting_the_user_deletes_their_messages(self) -> None:
         self.message()

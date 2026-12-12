@@ -175,31 +175,43 @@ class ProjectChatView(APIView):
             return reserved
         row, remaining = reserved
 
+        rows = ProjectChatMessage.objects.filter(pk=row.pk)
         try:
             reply = project_chat.answer(
                 list(project.files.all()), _history(project), message, user.pk
             )
+            # A savepoint, so a refused write leaves the handler below free to mark the row.
+            with transaction.atomic():
+                # The project may have been deleted while the model was thinking;
+                # its rows were emptied then and must stay empty.
+                stored = rows.filter(project__isnull=False).update(
+                    status=ProjectChatMessage.Status.ANSWERED,
+                    say=reply.say,
+                    files=reply.files,
+                    model=reply.model,
+                    cost_usd=reply.cost_usd,
+                )
+                if not stored:
+                    rows.update(
+                        status=ProjectChatMessage.Status.ANSWERED,
+                        model=reply.model,
+                        cost_usd=reply.cost_usd,
+                    )
         except project_chat.ChatUnavailable as error:
-            row.status = ProjectChatMessage.Status.FAILED
-            row.model = error.model
-            row.cost_usd = error.cost_usd
-            row.save(update_fields=["status", "model", "cost_usd"])
+            rows.update(
+                status=ProjectChatMessage.Status.FAILED,
+                model=error.model,
+                cost_usd=error.cost_usd,
+            )
             # The message was spent, so the learner is told how many are left.
             return _error(
                 COULD_NOT_ANSWER, status.HTTP_503_SERVICE_UNAVAILABLE, remaining=remaining
             )
         except Exception:
-            # A bug, not the model: the row must not wait for ever.
-            row.status = ProjectChatMessage.Status.FAILED
-            row.save(update_fields=["status"])
+            # A bug, or a reply the database refused: the row must not wait for ever.
+            rows.update(status=ProjectChatMessage.Status.FAILED)
             raise
 
-        row.status = ProjectChatMessage.Status.ANSWERED
-        row.say = reply.say
-        row.files = reply.files
-        row.model = reply.model
-        row.cost_usd = reply.cost_usd
-        row.save(update_fields=["status", "say", "files", "model", "cost_usd"])
         return Response(
             {"id": row.pk, "say": reply.say, "files": reply.files, "remaining": remaining}
         )

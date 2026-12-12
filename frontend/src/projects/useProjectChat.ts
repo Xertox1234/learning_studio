@@ -170,8 +170,9 @@ export function useProjectChat(projectId: number, settle: () => Promise<boolean>
       }
       putMessages(before)
 
-      if (result.status === 0) {
-        // The request may have reached the server before the connection broke: look for it.
+      if (result.status === 0 || result.status === 502 || result.status === 504) {
+        // The request may have reached the server before the connection broke or
+        // a proxy gave up waiting (Django never sends 502 or 504 itself): look for it.
         const known = new Set(before.map((message) => message.id))
         const check = await getChat(id)
         if (at !== epoch.current) return false

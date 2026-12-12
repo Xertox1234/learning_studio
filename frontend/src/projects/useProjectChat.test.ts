@@ -319,6 +319,20 @@ describe('useProjectChat send', () => {
     expect(hook.result.current.messages.at(-1)).toMatchObject({ id: 8, status: 'answered', say: 'a8' })
   })
 
+  it('a proxy that gives up with 504 is recovered like a network error', async () => {
+    const { hook } = await load(chat([msg(1)], 10))
+    m.sendChat.mockResolvedValueOnce(fail('Something went wrong. Try again.', 504))
+    m.getChat.mockResolvedValueOnce(ok(chat([msg(1), msg(8, 'pending', 'hi')], 9)))
+    let result: boolean | undefined
+    await act(async () => {
+      result = await hook.result.current.send('hi')
+    })
+    expect(result).toBe(true)
+    expect(hook.result.current.error).toBeNull()
+    expect(hook.result.current.waiting).toBe(true)
+    expect(hook.result.current.messages.map((x) => x.id)).toEqual([1, 8])
+  })
+
   it('a network error the server never saw fails the send', async () => {
     const { hook } = await load(chat([msg(1)], 10))
     m.sendChat.mockResolvedValueOnce(fail('Could not reach the server.', 0))

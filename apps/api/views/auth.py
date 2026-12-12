@@ -32,6 +32,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.api.authentication import JWTCookieAuthentication
 from apps.users import login_lockout
+from apps.users.access import can_use_ai
 
 logger = logging.getLogger(__name__)
 
@@ -208,6 +209,7 @@ class CookieTokenObtainPairView(TokenObtainPairView):
                         "first_name": user.first_name,
                         "last_name": user.last_name,
                         "theme": _profile_theme(user),
+                        "can_use_ai": can_use_ai(user),
                     }
                     response.data["user"] = user_data
                     response.data["success"] = True

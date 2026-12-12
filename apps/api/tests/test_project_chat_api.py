@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from datetime import timedelta
 from decimal import Decimal
 from types import SimpleNamespace
@@ -11,12 +12,13 @@ from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 from openai import OpenAIError
 from rest_framework.test import APIClient
 
 from apps.api.services import project_chat
+from apps.learning.tests.concurrency_utils import db_thread
 from apps.projects.models import Project, ProjectChatMessage, ProjectFile
 
 User = get_user_model()
@@ -335,6 +337,48 @@ class AnswerTests(ChatTestCase):
             self.ask()
         self.assertEqual(ProjectChatMessage.objects.get().status, FAILED)
 
+    def test_a_reply_the_database_refuses_marks_the_row_failed_and_raises(self) -> None:
+        refused = project_chat.ChatReply(
+            say="bad\x00text", files=[], model=MODEL, cost_usd=Decimal("0.001")
+        )
+        with patch.object(project_chat, "answer", return_value=refused):
+            # psycopg refuses NUL in text before it reaches PostgreSQL.
+            with self.assertRaises(ValueError):
+                self.ask()
+        row = ProjectChatMessage.objects.get()
+        self.assertEqual(row.status, FAILED)
+        self.assertEqual(row.say, "")
+
+    def test_a_project_deleted_while_the_model_thinks_keeps_its_row_empty(self) -> None:
+        files = [{"name": "style.css", "content": "button { color: blue; }"}]
+
+        def delete_then_reply(*args: Any, **kwargs: Any) -> SimpleNamespace:
+            Project.objects.filter(pk=self.project.pk).delete()
+            return model_reply("Blue now.", files)
+
+        self.complete.side_effect = delete_then_reply
+        self.assertEqual(self.ask().status_code, 200)
+        row = ProjectChatMessage.objects.get()
+        self.assertIsNone(row.project)
+        self.assertEqual((row.question, row.say, row.files), ("", "", []))
+        self.assertEqual(row.status, ANSWERED)
+        self.assertEqual(row.model, MODEL)
+        self.assertEqual(row.cost_usd, Decimal("0.004200"))
+
+    @override_settings(PROJECT_CHAT_DAILY_LIMIT=1)
+    def test_messages_sent_in_a_project_deleted_today_still_count(self) -> None:
+        self.assertEqual(self.ask().status_code, 200)
+        self.assertEqual(
+            self.client.delete(f"/api/v1/projects/{self.project.pk}/").status_code, 204
+        )
+        second = make_project(self.learner, name="Second")
+        response = self.ask(project=second)
+        self.assert_error(response, 429, DAILY)
+        self.assertEqual(response.json()["remaining"], 0)
+        listing = self.client.get(chat_url(second.pk)).json()
+        self.assertEqual(listing["messages"], [])
+        self.assertEqual(listing["remaining"], 0)
+
     def test_context_holds_this_projects_files_only(self) -> None:
         self.ask()
         messages = self.complete.call_args.args[0]
@@ -416,3 +460,40 @@ class ConversationTests(ChatTestCase):
         fresh.refresh_from_db()
         self.assertEqual(stale.status, FAILED)
         self.assertEqual(fresh.status, PENDING)
+
+
+@override_settings(
+    OPENROUTER_API_KEY="test-key",
+    PROJECT_CHAT_MODELS=[MODEL],
+    PROJECT_CHAT_DAILY_LIMIT=1,
+    PROJECT_CHAT_TIMEOUT=60,
+    PROJECT_CHAT_MAX_CONCURRENT=3,
+)
+class ConcurrencyTests(TransactionTestCase):
+    def setUp(self) -> None:
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.learner = make_user("racer")
+        self.project = make_project(self.learner)
+        complete = patch.object(project_chat, "complete", return_value=model_reply())
+        self.complete: MagicMock = complete.start()
+        self.addCleanup(complete.stop)
+
+    def test_the_daily_limit_under_two_requests_at_once(self) -> None:
+        statuses: list[int] = []
+
+        @db_thread
+        def post() -> None:
+            client = APIClient()
+            client.force_authenticate(self.learner)
+            response = client.post(chat_url(self.project.pk), {"message": "hi"}, format="json")
+            statuses.append(response.status_code)
+
+        threads = [threading.Thread(target=post) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(sorted(statuses), [200, 429])
+        self.assertEqual(self.complete.call_count, 1)
+        self.assertEqual(ProjectChatMessage.objects.count(), 1)

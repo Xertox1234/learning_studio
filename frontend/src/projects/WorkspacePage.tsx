@@ -123,6 +123,11 @@ function Workspace({ id }: { id: number }) {
 
   // The review's own Close and Apply buttons go with it: focus goes to the file tab now shown, or the panel.
   const focusTabRef = useRef(false)
+  // The review on screen now, for an Apply that finishes after another Review was pressed.
+  const reviewRef = useRef<Review | null>(null)
+  useEffect(() => {
+    reviewRef.current = review
+  }, [review])
   const activeId = p.activeId
   useEffect(() => {
     if (!focusTabRef.current || review !== null) return
@@ -169,8 +174,8 @@ function Workspace({ id }: { id: number }) {
   async function applyReview(shown: Review) {
     const applied = await suggestions.apply(shown.messageId, shown.file)
     if (applied) {
-      focusTabRef.current = true
-      // A Review pressed on another card meanwhile stays.
+      // A Review pressed on another card meanwhile stays, and keeps the focus.
+      if (reviewRef.current === shown) focusTabRef.current = true
       setReview((now) => (now === shown ? null : now))
     } else if (!desktop) {
       // The card in the AI pane says why.
