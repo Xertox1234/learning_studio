@@ -27,6 +27,7 @@ from django.views.i18n import JavaScriptCatalog
 #     enroll_course, submit_exercise, test_exercise_interface_view
 # )
 # from apps.users.views import dashboard_view
+from apps.frontend.sitemap import robots_view, sitemap_view
 from apps.frontend.views import (
     blog_view,
     forum_home_view,
@@ -91,6 +92,9 @@ urlpatterns = [
     # index page has this address too.
     path("forum/", forum_home_view, name="forum_home"),
     path("preview-frame/", preview_frame, name="preview-frame"),
+    # For crawlers: the public pages' addresses, and where that list is.
+    path("sitemap.xml", sitemap_view, name="sitemap"),
+    path("robots.txt", robots_view, name="robots"),
     # The React landing page and blog, for the same reason: Wagtail's home page,
     # blog index and posts have these addresses, with the 2025 templates.
     path("", home_view, name="home"),

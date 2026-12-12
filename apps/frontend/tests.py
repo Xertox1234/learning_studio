@@ -4,6 +4,7 @@ import json
 import re
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from django.conf import settings
 from django.contrib.staticfiles import finders
@@ -204,6 +205,51 @@ class WagtailAddressesReactOwnsTests(BuiltAppTestCase):
         self.assertNotIn("react/assets/", response.content.decode())
 
 
+def make_post_and_course(cls: Any) -> None:
+    """A live post, a draft and a course, kept on the test class."""
+    from datetime import date
+
+    from django.contrib.auth import get_user_model
+    from wagtail.models import Site
+
+    from apps.blog.models import BlogIndexPage, BlogPage, CoursePage, LearningIndexPage, SkillLevel
+
+    home = Site.objects.get(is_default_site=True).root_page
+    blog = home.add_child(instance=BlogIndexPage(title="Blog", slug="blog"))
+    cls.post = blog.add_child(
+        instance=BlogPage(
+            title="Loops, slowly",
+            slug="loops-slowly",
+            date=date(2026, 12, 1),
+            intro="What a loop does, one step at a time.",
+        )
+    )
+    cls.draft = blog.add_child(
+        instance=BlogPage(
+            title="Not ready", slug="not-ready", date=date(2026, 12, 1), intro="x", live=False
+        )
+    )
+    teacher = get_user_model().objects.create_user(
+        username="head-teacher", email="head-teacher@example.com", password="testpass123"
+    )
+    skill = SkillLevel.objects.create(name="Beginner", slug="beginner-head-tags", order=1)
+    learn = home.add_child(instance=LearningIndexPage(title="Learn", slug="learn"))
+    cls.course = learn.add_child(
+        instance=CoursePage(
+            title="First steps",
+            slug="first-steps",
+            course_code="H1",
+            short_description="Write your first program.",
+            detailed_description="d",
+            difficulty_level="beginner",
+            estimated_duration=1,
+            is_free=True,
+            instructor=teacher,
+            skill_level=skill,
+        )
+    )
+
+
 class PageHeadTagTests(BuiltAppTestCase):
     """A blog post and a course are sent with their own title and description.
 
@@ -213,53 +259,7 @@ class PageHeadTagTests(BuiltAppTestCase):
 
     @classmethod
     def setUpTestData(cls) -> None:
-        from datetime import date
-
-        from django.contrib.auth import get_user_model
-        from wagtail.models import Site
-
-        from apps.blog.models import (
-            BlogIndexPage,
-            BlogPage,
-            CoursePage,
-            LearningIndexPage,
-            SkillLevel,
-        )
-
-        home = Site.objects.get(is_default_site=True).root_page
-        blog = home.add_child(instance=BlogIndexPage(title="Blog", slug="blog"))
-        cls.post = blog.add_child(
-            instance=BlogPage(
-                title="Loops, slowly",
-                slug="loops-slowly",
-                date=date(2026, 12, 1),
-                intro="What a loop does, one step at a time.",
-            )
-        )
-        cls.draft = blog.add_child(
-            instance=BlogPage(
-                title="Not ready", slug="not-ready", date=date(2026, 12, 1), intro="x", live=False
-            )
-        )
-        teacher = get_user_model().objects.create_user(
-            username="head-teacher", email="head-teacher@example.com", password="testpass123"
-        )
-        skill = SkillLevel.objects.create(name="Beginner", slug="beginner-head-tags", order=1)
-        learn = home.add_child(instance=LearningIndexPage(title="Learn", slug="learn"))
-        cls.course = learn.add_child(
-            instance=CoursePage(
-                title="First steps",
-                slug="first-steps",
-                course_code="H1",
-                short_description="Write your first program.",
-                detailed_description="d",
-                difficulty_level="beginner",
-                estimated_duration=1,
-                is_free=True,
-                instructor=teacher,
-                skill_level=skill,
-            )
-        )
+        make_post_and_course(cls)
 
     def page(self, address: str, **headers: str) -> str:
         response = self.client.get(address, headers=headers)
@@ -461,6 +461,60 @@ class PageHeadTagTests(BuiltAppTestCase):
         with mock.patch("apps.frontend.head_tags._blog_head", side_effect=RuntimeError("boom")):
             with self.assertLogs("apps.frontend.head_tags", level="ERROR"):
                 self.assert_general_head(self.page("/blog/loops-slowly/"))
+
+
+class SitemapTests(BuiltAppTestCase):
+    """Crawlers cannot follow links the app has not drawn yet; this is their list."""
+
+    # The same post, draft and course as the head-tag tests.
+    @classmethod
+    def setUpTestData(cls) -> None:
+        make_post_and_course(cls)
+
+    def sitemap(self) -> str:
+        response = self.client.get("/sitemap.xml")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/xml")
+        text: str = response.content.decode()
+        return text
+
+    def test_it_lists_the_public_pages_by_their_app_addresses(self) -> None:
+        from datetime import datetime, timezone
+
+        # A page made in a test was never published through the editor.
+        self.post.last_published_at = datetime(2026, 12, 2, 9, 30, tzinfo=timezone.utc)
+        self.post.save()
+        xml = self.sitemap()
+        for address in ("/", "/courses", "/blog", "/courses/first-steps", "/blog/loops-slowly"):
+            with self.subTest(address=address):
+                self.assertIn(f"<loc>http://testserver{address}</loc>", xml)
+        self.assertEqual(xml.count("<url>"), 5)
+        self.assertIn("/blog/loops-slowly</loc><lastmod>2026-12-02</lastmod>", xml)
+        self.assertEqual(xml.count("<lastmod>"), 1)
+
+    def test_a_draft_and_a_page_behind_a_login_are_left_out(self) -> None:
+        from wagtail.models import PageViewRestriction
+
+        PageViewRestriction.objects.create(
+            page=self.course, restriction_type=PageViewRestriction.LOGIN
+        )
+        xml = self.sitemap()
+        self.assertNotIn("not-ready", xml)
+        self.assertNotIn("first-steps", xml)
+
+    def test_robots_names_the_sitemap_and_closes_nothing(self) -> None:
+        response = self.client.get("/robots.txt")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "text/plain")
+        self.assertEqual(
+            response.content.decode(),
+            "User-agent: *\nDisallow:\n\nSitemap: http://testserver/sitemap.xml\n",
+        )
+
+    def test_they_answer_only_get_and_head(self) -> None:
+        for address in ("/sitemap.xml", "/robots.txt"):
+            with self.subTest(address=address):
+                self.assertEqual(self.client.post(address).status_code, 405)
 
 
 class WithHeadTests(SimpleTestCase):
