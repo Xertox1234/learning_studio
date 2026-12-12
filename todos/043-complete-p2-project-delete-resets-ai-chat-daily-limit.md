@@ -1,5 +1,5 @@
 ---
-status: pending
+status: complete
 priority: p2
 issue_id: "043"
 tags: [projects, ai-chat, api, cost]
@@ -25,5 +25,9 @@ The project AI chat's daily limit (`PROJECT_CHAT_DAILY_LIMIT`, 30 by default) is
 
 ## Acceptance Criteria
 
-- [ ] A learner at the daily limit who deletes the project and asks from a new one gets 429.
-- [ ] Deleting a project still leaves no chat text behind.
+- [x] A learner at the daily limit who deletes the project and asks from a new one gets 429.
+- [x] Deleting a project still leaves no chat text behind.
+
+## Resolution
+
+Solution 1: `ProjectChatUsage` (user, day, count) in `apps/projects/models.py`, raised in `_reserve` under the lock on the learner's row. `prune_tutor_chats` deletes counts older than its cutoff.

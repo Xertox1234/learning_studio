@@ -9,7 +9,13 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.projects.models import Project, ProjectChatMessage, ProjectFile, validate_file_name
+from apps.projects.models import (
+    Project,
+    ProjectChatMessage,
+    ProjectChatUsage,
+    ProjectFile,
+    validate_file_name,
+)
 from apps.projects.starter import STARTER_FILES
 
 
@@ -99,6 +105,21 @@ class ProjectChatMessageTests(TestCase):
             out.getvalue(),
         )
         self.assertIn("Deleted 1 project AI chat rows.", out.getvalue())
+
+    def test_deleting_the_project_keeps_the_days_count(self) -> None:
+        ProjectChatUsage.objects.create(user=self.user, day=timezone.now().date(), count=3)
+        self.message()
+        self.project.delete()
+        self.assertEqual(ProjectChatUsage.objects.get().count, 3)
+
+    def test_prune_deletes_counts_older_than_ninety_days(self) -> None:
+        today = timezone.now().date()
+        for days in (91, 89):
+            ProjectChatUsage.objects.create(
+                user=self.user, day=today - timedelta(days=days), count=1
+            )
+        call_command("prune_tutor_chats", stdout=StringIO())
+        self.assertEqual(ProjectChatUsage.objects.get().day, today - timedelta(days=89))
 
     def test_admin_shows_the_question_and_reply_read_only(self) -> None:
         row = self.message("How do I centre a div?")

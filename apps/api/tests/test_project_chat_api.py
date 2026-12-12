@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import threading
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
@@ -19,7 +19,7 @@ from rest_framework.test import APIClient
 
 from apps.api.services import project_chat
 from apps.learning.tests.concurrency_utils import db_thread
-from apps.projects.models import Project, ProjectChatMessage, ProjectFile
+from apps.projects.models import Project, ProjectChatMessage, ProjectChatUsage, ProjectFile
 
 User = get_user_model()
 
@@ -77,7 +77,15 @@ def add_row(
     if ago is not None:
         ProjectChatMessage.objects.filter(pk=row.pk).update(created_at=timezone.now() - ago)
         row.refresh_from_db()
+    count_message(project.user, row.created_at.date())
     return row
+
+
+def count_message(user: Any, day: date) -> None:
+    """Count one sent message on the learner's day, as the view does."""
+    usage, _ = ProjectChatUsage.objects.get_or_create(user=user, day=day)
+    usage.count += 1
+    usage.save(update_fields=["count"])
 
 
 def make_lapsed(user: Any) -> None:
@@ -218,6 +226,7 @@ class OrderOfChecksTests(ChatTestCase):
         self.assert_error(self.ask(), 409, WAITING)
         self.complete.assert_not_called()
         self.assertEqual(ProjectChatMessage.objects.count(), 1)
+        self.assertEqual(ProjectChatUsage.objects.get().count, 1)
 
     def test_pending_message_in_another_project_gets_409(self) -> None:
         second = make_project(self.learner, name="Second")
@@ -309,6 +318,26 @@ class AnswerTests(ChatTestCase):
         response = self.ask()
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["remaining"], 0)
+
+    @override_settings(PROJECT_CHAT_DAILY_LIMIT=1)
+    def test_messages_sent_in_a_project_deleted_today_still_count(self) -> None:
+        self.assertEqual(self.ask().status_code, 200)
+        deleted = self.client.delete(f"/api/v1/projects/{self.project.pk}/")
+        self.assertEqual(deleted.status_code, 204)
+        self.assertFalse(ProjectChatMessage.objects.exists())
+        second = make_project(self.learner, name="Second")
+        response = self.ask(project=second)
+        self.assert_error(response, 429, DAILY)
+        self.assertEqual(response.json()["remaining"], 0)
+        self.assertEqual(self.complete.call_count, 1)
+        listing = self.client.get(chat_url(second.pk)).json()
+        self.assertEqual(listing["messages"], [])
+        self.assertEqual(listing["remaining"], 0)
+
+    def test_a_refused_message_is_not_counted(self) -> None:
+        add_row(self.project, PENDING)
+        self.assert_error(self.ask(), 409, WAITING)
+        self.assertEqual(ProjectChatUsage.objects.get().count, 1)
 
     def test_unusable_reply_is_stored_failed_and_counts(self) -> None:
         reply = model_reply()
@@ -478,3 +507,4 @@ class ConcurrencyTests(TransactionTestCase):
         self.assertEqual(sorted(statuses), [200, 429])
         self.assertEqual(self.complete.call_count, 1)
         self.assertEqual(ProjectChatMessage.objects.count(), 1)
+        self.assertEqual(ProjectChatUsage.objects.get().count, 1)
