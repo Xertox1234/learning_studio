@@ -138,7 +138,7 @@ describe('StepPlayer', () => {
     expect(status.textContent).toBe('')
     fireEvent.click(button(/^Hint · 3 left/))
     expect(status.textContent).toContain('Line 2: a 4-character answer.')
-    expect(screen.getByText('Hints are free. The third shows the answer.')).toBeTruthy()
+    expect(screen.getByText('Hints take no points. The third shows the answer.')).toBeTruthy()
     fireEvent.click(button(/^Hint · 2 left/))
     const show = button(/^Show answer/)
     show.focus()

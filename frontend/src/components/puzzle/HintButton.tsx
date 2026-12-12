@@ -4,7 +4,7 @@ import { isTyping } from './isTyping'
 import type { Puzzle } from './usePuzzle'
 
 /** The note shown once a hint has been used or after a wrong check. */
-export const HINT_NOTE = 'Hints are free. The third shows the answer.'
+export const HINT_NOTE = 'Hints take no points. The third shows the answer.'
 
 /**
  * Asks for the next generated hint. H does the same from anywhere on the page,

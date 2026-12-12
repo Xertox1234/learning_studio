@@ -108,7 +108,7 @@ describe('FillBlankPuzzle', () => {
     render(<FillBlankPuzzle exerciseData={exercise()} hintTarget={{ pageId: 12, puzzleKey: '' }} />)
     fireEvent.click(button(/^Hint · 3 left/))
     expect(screen.getByRole('status').textContent).toContain('Line 1: a 7-character answer.')
-    expect(screen.getByText('Hints are free. The third shows the answer.')).toBeTruthy()
+    expect(screen.getByText('Hints take no points. The third shows the answer.')).toBeTruthy()
     fireEvent.click(button(/^Hint · 2 left/))
     const show = button(/^Show answer/)
     show.focus()
