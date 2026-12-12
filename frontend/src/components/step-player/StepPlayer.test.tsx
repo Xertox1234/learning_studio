@@ -174,11 +174,11 @@ describe('StepPlayer', () => {
     })
 
     it('is free on a reading card', () => {
-      expect(said(note({}, false))).toBe('Questions on this card are free.')
+      expect(said(note({}, false))).toBe('Asking here takes no points off this card.')
     })
 
     it('is free once the lesson is finished', () => {
-      expect(said(note({ pointsSettled: true }))).toBe('Questions on this card are free.')
+      expect(said(note({ pointsSettled: true }))).toBe('Asking here takes no points off this card.')
     })
 
     it('says nothing about cost until it is known whether the lesson was finished', () => {
@@ -188,7 +188,7 @@ describe('StepPlayer', () => {
     it('is free on a quiz the server cannot score, one with no block id', () => {
       lesson[1] = { ...blocks[1]! }
       try {
-        expect(said(note())).toBe('Questions on this card are free.')
+        expect(said(note())).toBe('Asking here takes no points off this card.')
       } finally {
         lesson[1] = { ...blocks[1]!, id: 'quiz-1' }
       }
