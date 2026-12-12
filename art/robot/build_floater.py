@@ -31,6 +31,7 @@ prongs are cut loose here and each gets a hinge bone, so the claw can open.
 
 from __future__ import annotations
 
+import colorsys
 import json
 import math
 import os
@@ -1123,6 +1124,106 @@ def face_screen(body: bpy.types.Object, sampler: Sampler) -> dict[str, Any]:
     }
 
 
+# The arm came out of Tripo one grey from shoulder to claw, so it read as a single
+# piece. Each part is repainted in a tone of its own: dark segments, light joints
+# and orange claws. A tone is (hue, saturation, darkest value, lightest value);
+# the part keeps its own light-and-dark pattern, stretched between the two values.
+ARM_TONES: dict[str, tuple[float, float, float, float]] = {
+    "dark": (0.63, 0.45, 0.10, 0.36),
+    "light": (0.60, 0.10, 0.36, 0.74),
+    "orange": (0.075, 0.88, 0.50, 0.92),
+}
+ARM_PAINT = {
+    "UpperArm": "dark",
+    "Elbow": "light",
+    "Forearm": "dark",
+    "Hand": "light",
+    "ClawIn": "orange",
+    "ClawOut": "orange",
+}
+ARM_PAINT_GROW = 2  # texels each part's paint spreads past its faces, to hide seams
+
+
+def texels(me: bpy.types.Mesh, w: int, h: int) -> numpy.ndarray:
+    """The texels a mesh's faces cover, as a mask the size of the texture.
+
+    The face panel is left out: its UVs span the whole square, for the page's
+    canvas, and say nothing about this texture.
+    """
+    face = me.materials.find(FACE_MATERIAL)
+    uv = numpy.empty(len(me.loops) * 2, dtype=numpy.float32)
+    me.uv_layers[0].data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2) * (w, h)
+    mask = numpy.zeros((h, w), dtype=bool)
+    me.calc_loop_triangles()
+    for tri in me.loop_triangles:
+        if tri.material_index == face:
+            continue
+        a, b, c = uv[list(tri.loops)]
+        x0, y0 = numpy.floor(numpy.minimum(numpy.minimum(a, b), c)).astype(int) - 1
+        x1, y1 = numpy.ceil(numpy.maximum(numpy.maximum(a, b), c)).astype(int) + 1
+        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, w - 1), min(y1, h - 1)
+        det = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+        if x1 < x0 or y1 < y0 or abs(det) < 1e-9:
+            continue
+        xs, ys = numpy.meshgrid(numpy.arange(x0, x1 + 1) + 0.5, numpy.arange(y0, y1 + 1) + 0.5)
+        w0 = ((b[1] - c[1]) * (xs - c[0]) + (c[0] - b[0]) * (ys - c[1])) / det
+        w1 = ((c[1] - a[1]) * (xs - c[0]) + (a[0] - c[0]) * (ys - c[1])) / det
+        slack = -0.6 / max(math.sqrt(abs(det)), 1.0)  # thin triangles still claim texels
+        mask[y0 : y1 + 1, x0 : x1 + 1] |= (w0 >= slack) & (w1 >= slack) & (1 - w0 - w1 >= slack)
+    return mask
+
+
+def paint_arm_parts(parts: dict[str, bpy.types.Object]) -> dict[str, Any]:
+    """Repaint each part of the arm in its own tone, so the arm reads as separate parts.
+
+    Only the texture changes. The right arm is a mirror copy that uses the left
+    arm's texels, so painting the left arm's parts paints both. Run this after
+    every step that tells parts apart by Tripo's colours.
+    """
+    image = bpy.data.images[ATLAS]
+    w, h = image.size
+    px = numpy.empty(w * h * 4, dtype=numpy.float32)
+    image.pixels.foreach_get(px)
+    grid = px.reshape(h, w, 4)
+    value = grid[..., :3].max(-1)
+
+    owner = numpy.zeros((h, w), dtype=numpy.int16)  # 0 nobody, -1 not arm, else part number
+    for name, obj in parts.items():
+        if name.split(".")[0] not in ARM_PAINT:
+            owner[texels(obj.data, w, h)] = -1
+    names = list(ARM_PAINT)
+    shared = 0
+    for number, name in enumerate(names, 1):
+        mask = texels(parts[f"{name}.L"].data, w, h)
+        shared += int((mask & (owner != 0)).sum())
+        owner[mask & (owner == 0)] = number
+    for _ in range(ARM_PAINT_GROW):
+        grown = owner.copy()
+        for axis, step in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            beside = numpy.roll(owner, step, axis)
+            spread = (grown == 0) & (beside > 0)
+            grown[spread] = beside[spread]
+        owner = grown
+
+    painted: dict[str, int] = {}
+    for number, name in enumerate(names, 1):
+        mask = owner == number
+        hue, sat, dark, light = ARM_TONES[ARM_PAINT[name]]
+        lo, hi = numpy.percentile(value[mask], (3, 97))
+        t = numpy.clip((value[mask] - lo) / max(hi - lo, 1e-4), 0.0, 1.0)
+        ramp = numpy.array(
+            [colorsys.hsv_to_rgb(hue, sat, dark + (light - dark) * i / 255) for i in range(256)],
+            dtype=numpy.float32,
+        )
+        grid[..., :3][mask] = ramp[(t * 255).astype(int)]
+        painted[name] = int(mask.sum())
+    image.pixels.foreach_set(px)
+    image.update()
+    image.save()
+    return {"texels": painted, "texels_shared_with_other_parts": shared}
+
+
 def write_texture(path: str) -> dict[str, Any]:
     """Save the base colour as a WebP beside the GLB."""
     image = bpy.data.images[ATLAS]
@@ -1178,6 +1279,7 @@ def main() -> None:
     dressed = dress_back_and_top(parts["Body"], swatches)
     screen = materials(parts, sampler)
     face = face_screen(parts["Body"], sampler)
+    arm_paint = paint_arm_parts(parts)
     lo, hi = bounds(list(parts.values()))
     root, rig = build_rig(parts, arms, hinges)
     bpy.context.scene.render.fps = FPS
@@ -1209,6 +1311,7 @@ def main() -> None:
         "clips": {name: round(length / FPS, 2) for name, length in clips.items()},
         "glow": screen,
         "face_screen": face,
+        "arm_paint": arm_paint,
         "back_and_top": {
             **dressed,
             "colours": {k: [round(c, 3) for c in v] for k, v in colours.items()},
