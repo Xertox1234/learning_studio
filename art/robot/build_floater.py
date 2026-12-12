@@ -809,14 +809,6 @@ CLIPS: dict[str, list[Key]] = {
         (38, {"body": (0, 0, 372)}, {"flame": 1.1}),
         (48, {"body": (0, 0, 360)}, {}),
     ],
-    # Both claws open and shut twice.
-    "snap": [
-        (0, {}, {}),
-        (8, {}, CLAWS_OPEN),
-        (14, {}, {}),
-        (22, {}, CLAWS_OPEN),
-        (30, {}, {}),
-    ],
     # A rocket burst: he sinks, fires, shoots up and settles. Both claws fly open
     # with the burst.
     "boost": [
