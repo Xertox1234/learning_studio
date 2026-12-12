@@ -70,6 +70,14 @@ class ReactFallbackTests(BuiltAppTestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertIn("react/assets/", response.content.decode())
 
+    def test_subscription_pages_get_the_app(self) -> None:
+        # Stripe sends people back to these addresses, so they are opened directly.
+        for path in ("/subscribe/", "/subscribe/done/"):
+            with self.subTest(path=path):
+                response = self.client.get(path, headers={"Accept": "text/html"})
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("react/assets/", response.content.decode())
+
     def test_unknown_api_path_stays_a_404(self) -> None:
         response = self.client.get("/api/v1/no-such-thing/", headers={"Accept": "text/html"})
         self.assertEqual(response.status_code, 404)

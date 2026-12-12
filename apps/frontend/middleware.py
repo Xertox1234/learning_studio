@@ -25,6 +25,7 @@ REACT_ROUTES = frozenset(
         "dashboard",
         "forum",
         "projects",
+        "subscribe",
         "messages",
         "test",
         "privacy",
