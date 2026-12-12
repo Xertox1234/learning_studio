@@ -15,12 +15,15 @@ const scene: AvatarScene = {
 }
 let finishLoading: (value: AvatarScene) => void
 let failLoading: (reason: Error) => void
+const created = vi.fn()
 vi.mock('./avatarScene', () => ({
-  createAvatarScene: () =>
-    new Promise<AvatarScene>((resolve, reject) => {
+  createAvatarScene: (_canvas: HTMLCanvasElement, framing: string, character: string) => {
+    created(framing, character)
+    return new Promise<AvatarScene>((resolve, reject) => {
       finishLoading = resolve
       failLoading = reject
-    }),
+    })
+  },
 }))
 
 const base = { expression: 'neutral' as const, speaking: 0, paused: false, onReady: vi.fn(), onError: vi.fn() }
@@ -82,6 +85,15 @@ describe('TutorAvatarCanvas', () => {
     expect(scene.setGaze).toHaveBeenLastCalledWith(0, 0)
     window.dispatchEvent(new MouseEvent('pointermove', { clientX: 90, clientY: 90 }))
     expect(scene.setGaze).toHaveBeenCalledTimes(2)
+  })
+
+  it('draws the robot unless told otherwise, and builds a new scene for another character', async () => {
+    const { rerender } = render(<TutorAvatarCanvas {...base} />)
+    expect(created).toHaveBeenLastCalledWith('full', 'robot')
+    await act(async () => finishLoading(scene))
+    rerender(<TutorAvatarCanvas {...base} character="floater" />)
+    expect(scene.dispose).toHaveBeenCalledOnce()
+    expect(created).toHaveBeenLastCalledWith('full', 'floater')
   })
 
   it('reports a model that fails to load', async () => {

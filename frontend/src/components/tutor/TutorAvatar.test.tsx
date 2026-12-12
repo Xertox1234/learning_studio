@@ -122,6 +122,23 @@ describe('TutorAvatar', () => {
     expect(lastProps().paused).toBe(true)
   })
 
+  it('draws another character with its own still, name and live model', async () => {
+    setEnvironment({ reducedMotion: false, webgl: true })
+    const { container, rerender } = render(<TutorAvatar />)
+    const robotStill = container.querySelector('.tutor-avatar__portrait')?.getAttribute('src')
+    await screen.findByTestId('live-robot')
+    act(() => lastProps().onReady())
+
+    rerender(<TutorAvatar character="floater" />)
+    const picture = screen.getByRole('img', { name: 'Floater, the tutor robot' })
+    expect(picture.getAttribute('data-character')).toBe('floater')
+    const portrait = container.querySelector('.tutor-avatar__portrait')
+    expect(portrait?.getAttribute('src')).not.toBe(robotStill)
+    // His still covers the gap while his model loads.
+    expect(portrait?.getAttribute('data-hidden')).toBeNull()
+    expect(lastProps().character).toBe('floater')
+  })
+
   it('passes the bust framing on to the live robot', async () => {
     setEnvironment({ reducedMotion: false, webgl: true })
     render(<TutorAvatar framing="bust" />)

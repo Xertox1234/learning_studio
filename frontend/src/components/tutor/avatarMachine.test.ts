@@ -1,24 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import {
-  chooseMode,
-  clipAfter,
-  GESTURES,
-  isGesture,
-  loops,
-  gazeToward,
-} from './avatarMachine'
+import { chooseMode, isGesture, gazeToward } from './avatarMachine'
 
 describe('avatar clips', () => {
-  it('loops only the resting clip', () => {
-    expect(loops('idle')).toBe(true)
-    for (const gesture of GESTURES) expect(loops(gesture)).toBe(false)
-  })
-
-  it('returns to idle after any gesture', () => {
-    for (const gesture of GESTURES) expect(clipAfter(gesture)).toBe('idle')
-    expect(clipAfter('idle')).toBe('idle')
-  })
-
   it('does not count idle as a gesture', () => {
     expect(isGesture('wave')).toBe(true)
     expect(isGesture('idle')).toBe(false)

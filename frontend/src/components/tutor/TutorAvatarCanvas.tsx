@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { type Framing, type Gesture, gazeToward } from './avatarMachine'
+import { type Framing, gazeToward } from './avatarMachine'
 import { type AvatarScene, createAvatarScene } from './avatarScene'
+import type { AnyGesture, Character } from './characters'
 import type { Expression } from './faces'
 
 export interface GestureRequest {
-  name: Gesture
+  /** A gesture the character has no clip for plays its nearest one. */
+  name: AnyGesture
   /** Change this to play the same gesture again. */
   id: number
 }
@@ -16,8 +18,9 @@ interface Props {
   paused: boolean
   /** The eyes turn toward the mouse or finger, wherever it is on the page. */
   followPointer?: boolean
-  /** Changing it builds the scene again. */
+  /** Changing either of these builds the scene again. */
   framing?: Framing
+  character?: Character
   onReady: () => void
   onError: () => void
 }
@@ -30,12 +33,13 @@ export default function TutorAvatarCanvas({
   paused,
   followPointer = false,
   framing = 'full',
+  character = 'robot',
   onReady,
   onError,
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<AvatarScene | null>(null)
-  // The scene is created once per framing. It reads the newest props when it is ready,
+  // The scene is created once per framing and character. It reads the newest props when it is ready,
   // and the effects below pass on every later change.
   const latest = useRef({ expression, gesture, speaking, paused, onReady, onError })
   useEffect(() => {
@@ -52,7 +56,7 @@ export default function TutorAvatarCanvas({
     canvas.setAttribute('aria-hidden', 'true')
     host.appendChild(canvas)
     let cancelled = false
-    createAvatarScene(canvas, framing)
+    createAvatarScene(canvas, framing, character)
       .then((scene) => {
         if (cancelled) {
           scene.dispose()
@@ -75,7 +79,7 @@ export default function TutorAvatarCanvas({
       sceneRef.current = null
       canvas.remove()
     }
-  }, [framing])
+  }, [framing, character])
 
   useEffect(() => {
     sceneRef.current?.setExpression(expression)

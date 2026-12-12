@@ -1,12 +1,16 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import portraitUrl from '@/assets/tutor/robot-portrait.webp'
+import floaterPortraitUrl from '@/assets/tutor/floater-portrait.webp'
+import robotPortraitUrl from '@/assets/tutor/robot-portrait.webp'
 import { chooseMode, type Framing } from './avatarMachine'
+import { type Character, CHARACTER_SPECS } from './characters'
 import { hasWebGL } from './webglProbe'
 import type { GestureRequest } from './TutorAvatarCanvas'
 import type { Expression } from './faces'
 import './tutor-avatar.css'
 
 const TutorAvatarCanvas = lazy(() => import('./TutorAvatarCanvas'))
+
+const PORTRAITS: Record<Character, string> = { robot: robotPortraitUrl, floater: floaterPortraitUrl }
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
@@ -20,7 +24,9 @@ interface Props {
   gesture?: GestureRequest
   /** 0 to 1: how strongly the visor pulses while the tutor "speaks". */
   speaking?: number
-  /** What a screen reader announces for the picture. */
+  /** Which robot to draw. */
+  character?: Character
+  /** What a screen reader announces for the picture; each character has its own by default. */
   label?: string
   /** `bust` shows head and chest, for small spots. */
   framing?: Framing
@@ -40,7 +46,8 @@ export default function TutorAvatar({
   expression = 'neutral',
   gesture,
   speaking = 0,
-  label = 'Tutor robot',
+  character = 'robot',
+  label = CHARACTER_SPECS[character].label,
   framing = 'full',
   paused = false,
   followPointer = false,
@@ -49,6 +56,12 @@ export default function TutorAvatar({
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion)
   const [webgl, setWebgl] = useState(hasWebGL)
   const [ready, setReady] = useState(false)
+  // The robot that was ready is gone when the character changes; the next one loads afresh.
+  const [readyCharacter, setReadyCharacter] = useState(character)
+  if (readyCharacter !== character) {
+    setReadyCharacter(character)
+    setReady(false)
+  }
   const [onScreen, setOnScreen] = useState(true)
   const [tabVisible, setTabVisible] = useState(() => document.visibilityState !== 'hidden')
   const rootRef = useRef<HTMLDivElement>(null)
@@ -93,10 +106,11 @@ export default function TutorAvatar({
       aria-label={label}
       data-mode={mode}
       data-framing={framing}
+      data-character={character}
     >
       <img
         className="tutor-avatar__portrait"
-        src={portraitUrl}
+        src={PORTRAITS[character]}
         alt=""
         aria-hidden="true"
         data-hidden={showPortrait ? undefined : 'true'}
@@ -111,6 +125,7 @@ export default function TutorAvatar({
               paused={paused || !onScreen || !tabVisible}
               followPointer={followPointer && onScreen && tabVisible}
               framing={framing}
+              character={character}
               onReady={() => setReady(true)}
               onError={() => {
                 setReady(false)
