@@ -22,8 +22,9 @@
 <body>
 <div id="bar"><span id="status">Loading…</span></div>
 <script type="module">
-// Viewer for Floater. Serve this page from the folder that holds floater.glb and
-// floater_basecolor.webp (written by art/robot/build_floater.py).
+// Viewer for Floater. Serve this page from the folder that holds floater.glb,
+// floater_basecolor.webp and floater.layout.json (written by
+// art/robot/build_floater.py) and the face sheet (art/robot/floater_faces.py).
 //
 // The GLB has no image inside it, because the web app's content security policy
 // blocks the blob: URLs an embedded image needs. The page loads the texture and
@@ -31,7 +32,8 @@
 // emissive map. The one exception is the material FaceScreen, the panel over the
 // monitor's glass: its UVs cover the whole 0-1 square, and the page draws the
 // face on a small 2D canvas and shows that there (floater.layout.json gives the
-// screen's shape, colours and eye positions).
+// screen's shape, colours and eye positions). The faces other than the heart
+// come from the sprite sheet floater_faces.png.
 // Query string: ?bg=%23rrggbb sets the backdrop, ?view=front|back|left|right|top|
 // threeq picks the camera, ?clip=name picks the clip to play, ?face=name the face.
 // For checks from the console: __viewer.seek("wave", 0.5) holds a clip at a time
@@ -62,10 +64,12 @@ try {
   const camera = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 0.05, 30);
   const controls = new OrbitControls(camera, renderer.domElement);
 
-  const [gltf, texture, layout] = await Promise.all([
+  const [gltf, texture, layout, sheetInfo, sheet] = await Promise.all([
     new GLTFLoader().loadAsync("floater.glb"),
     new THREE.TextureLoader().loadAsync("floater_basecolor.webp"),
     fetch("floater.layout.json").then(r => r.json()),
+    fetch("floater_faces.json").then(r => r.json()),
+    new THREE.ImageLoader().loadAsync("floater_faces.png"),
   ]);
   texture.flipY = false;                       // glTF's v axis runs downwards
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -84,14 +88,16 @@ try {
     tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
     for (const m of [].concat(o.material)) materials.add(m);
   });
-  // The face: pixel art on a grid two cells to each pixel of his original picture,
-  // which was 19 pixels across the glass.
-  const CELLS_WIDE = 38, CELL_PX = 8, FACE_GLOW = 1.8;
-  const cellsHigh = Math.round(CELLS_WIDE / layout.uvAspect);
+  // The face is drawn on a canvas one sheet cell to four canvas pixels. The heart
+  // is drawn here; the other faces are cut from the sprite sheet floater_faces.png
+  // (made by art/robot/floater_faces.py), one cell each, listed in floater_faces.json.
+  const [cellsWide, cellsHigh] = sheetInfo.cell;
+  const CELL_PX = 4, FACE_GLOW = 1.8;
   const faceCanvas = document.createElement("canvas");
-  faceCanvas.width = CELLS_WIDE * CELL_PX;
+  faceCanvas.width = cellsWide * CELL_PX;
   faceCanvas.height = cellsHigh * CELL_PX;
   const pen = faceCanvas.getContext("2d");
+  pen.imageSmoothingEnabled = false;
   const faceTexture = new THREE.CanvasTexture(faceCanvas);
   faceTexture.flipY = false;                   // glTF counts v from the top, as the canvas does
   faceTexture.colorSpace = THREE.SRGBColorSpace;
@@ -99,39 +105,27 @@ try {
   faceTexture.minFilter = THREE.LinearFilter;
   faceTexture.generateMipmaps = false;
 
-  // Stamps a drawing made of text rows, centred on a cell; scale 2 doubles each mark.
-  function stamp(rows, cx, cy, scale = 1) {
-    const left = Math.round(cx - rows[0].length * scale / 2);
-    const top = Math.round(cy - rows.length * scale / 2);
+  // Stamps a drawing made of text rows, centred on the screen; each mark is `scale` cells.
+  function stamp(rows, scale) {
+    const left = Math.round((cellsWide - rows[0].length * scale) / 2);
+    const top = Math.round((cellsHigh - rows.length * scale) / 2);
+    pen.fillStyle = layout.faceColor;
     rows.forEach((row, y) => [...row].forEach((mark, x) => {
       if (mark === "X") pen.fillRect((left + x * scale) * CELL_PX, (top + y * scale) * CELL_PX, scale * CELL_PX, scale * CELL_PX);
     }));
   }
-  const midX = CELLS_WIDE / 2, eyeY = (1 - layout.eyeV) * cellsHigh;
-  const eyeDX = layout.eyeU * CELLS_WIDE, eyeTall = Math.round(layout.eyeRadiusV * cellsHigh) * 2;
-  const block = (w, h) => Array(h).fill("X".repeat(w));
   const HEART = ["..XX...XX..", ".XXXX.XXXX.", "XXXXXXXXXXX", "XXXXXXXXXXX", ".XXXXXXXXX.", "..XXXXXXX..", "...XXXXX...", "....XXX....", ".....X....."];
-  const ARCH = [".XXXX.", "XXXXXX", "XX..XX", "XX..XX"];
-  const eyes = (left, right = left, dx = 0, dy = 0, scale = 1) => {
-    stamp(left, midX - eyeDX + dx, eyeY + dy, scale);
-    stamp(right, midX + eyeDX + dx, eyeY + dy, scale);
-  };
   const faces = {
-    heart: () => stamp(HEART, midX, cellsHigh / 2, 2),
-    neutral: () => eyes(block(4, eyeTall)),
-    happy: () => eyes(ARCH, ARCH, 0, 0, 2),
-    wink: () => eyes(block(4, eyeTall), block(8, 3)),
-    thinking: () => {
-      eyes(block(4, eyeTall - 4), undefined, 3, -3);
-      for (let i = 0; i < 3; i++) stamp(block(2, 2), midX - 4 + i * 4, cellsHigh - 5);
-    },
-    surprised: () => eyes(["XXXXXX", "XXXXXX", "XX..XX", "XX..XX", "XX..XX", "XX..XX", "XXXXXX", "XXXXXX"]),
-    test: () => stamp(["XXXXX", "X....", "XXXX.", "X....", "X...."], midX, cellsHigh / 2, 3),
+    heart: () => stamp(HEART, 4),
+    test: () => stamp(["XXXXX", "X....", "XXXX.", "X....", "X...."], 6),
   };
+  sheetInfo.names.forEach((name, i) => {
+    const x = i % sheetInfo.columns * cellsWide, y = Math.floor(i / sheetInfo.columns) * cellsHigh;
+    faces[name] = () => pen.drawImage(sheet, x, y, cellsWide, cellsHigh, 0, 0, faceCanvas.width, faceCanvas.height);
+  });
   function face(name) {
     pen.fillStyle = layout.screenColor;
     pen.fillRect(0, 0, faceCanvas.width, faceCanvas.height);
-    pen.fillStyle = layout.faceColor;
     faces[name]();
     faceTexture.needsUpdate = true;
     window.__viewer.showing = name;
