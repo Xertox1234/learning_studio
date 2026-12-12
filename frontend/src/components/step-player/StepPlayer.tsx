@@ -5,6 +5,7 @@ import PuzzleStep from './PuzzleStep'
 import QuizStep, { type QuizValue } from './QuizStep'
 import StepFooter, { type Primary } from './StepFooter'
 import { StepTutorProvider } from './StepTutor'
+import type { Character } from '../tutor'
 import type { TutorMode } from './tutorMode'
 import '../puzzle/puzzle.css'
 import './step-player.css'
@@ -48,6 +49,8 @@ interface Props {
   /** Shown as crumbs in the header; both are optional. */
   courseTitle?: string
   lessonTitle?: string
+  /** Which tutor robot stands in the footer. Lessons use the default. */
+  tutorCharacter?: Character
 }
 
 function Progress({ index, total }: { index: number; total: number }) {
@@ -127,6 +130,7 @@ export default function StepPlayer({
   initialIndex = 0,
   onIndexChange,
   progressSaved = false,
+  tutorCharacter,
 }: Props) {
   // The opening card, when there is one, is step 0 and the lesson's cards follow it.
   // initialIndex and onIndexChange count the lesson's own cards, so a saved place
@@ -310,7 +314,7 @@ export default function StepPlayer({
         </p>
       </header>
       <div className="sp-stage" ref={stage} tabIndex={-1} role="group" aria-label="Lesson card">
-        <StepTutorProvider chat={chat} knownWorth={cardPoints} onOpenChange={setChatOpen}>
+        <StepTutorProvider chat={chat} knownWorth={cardPoints} onOpenChange={setChatOpen} character={tutorCharacter}>
           {body}
         </StepTutorProvider>
       </div>

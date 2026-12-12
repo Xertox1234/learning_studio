@@ -11,10 +11,12 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  CHARACTER_SPECS,
   FIRST_TUTOR_STATE,
   moodFor,
   nextTutorState,
   TutorAvatar,
+  type Character,
   type Expression,
   type Gesture,
   type TutorCue,
@@ -62,9 +64,12 @@ export function StepTutorProvider({
   chat: target,
   knownWorth,
   onOpenChange,
+  character = 'robot',
 }: {
   children: ReactNode
   chat?: TutorTarget
+  /** Which tutor robot stands in the footer. Lessons use the default. */
+  character?: Character
   /** What cards were worth when the lesson opened, so a reload still says it. */
   knownWorth?: Record<string, number>
   /** Told each time the chat panel opens or closes, e.g. so the player can give it a column. */
@@ -307,9 +312,11 @@ export function StepTutorProvider({
   // motion that starts by itself must not run on beside the exercise.
   const [stillAfter, setStillAfter] = useState('')
   useEffect(() => {
-    const timer = window.setTimeout(() => setStillAfter(moment), MOVE_SECONDS * 1000)
+    // A character that eases to rest first is asked early, so it is still on time.
+    const moving = MOVE_SECONDS - CHARACTER_SPECS[character].settleSeconds
+    const timer = window.setTimeout(() => setStillAfter(moment), moving * 1000)
     return () => window.clearTimeout(timer)
-  }, [moment])
+  }, [moment, character])
 
   return (
     <TutorStageContext.Provider value={stage}>
@@ -322,6 +329,7 @@ export function StepTutorProvider({
       {createPortal(
         <TutorAvatar
           framing="bust"
+          character={character}
           paused={stillAfter === moment}
           expression={expression}
           gesture={gestureName ? { name: gestureName, id: gestureId } : undefined}

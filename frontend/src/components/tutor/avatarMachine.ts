@@ -15,22 +15,10 @@ export const GESTURES: readonly Gesture[] = [
   'turn_point_up',
 ]
 
-export const REST_CLIP: Clip = 'idle'
-
 export const CROSSFADE_SECONDS = 0.25
 
 export function isGesture(value: unknown): value is Gesture {
   return typeof value === 'string' && (GESTURES as readonly string[]).includes(value)
-}
-
-/** Only the resting clip repeats; a gesture plays once and hands back to it. */
-export function loops(clip: Clip): boolean {
-  return clip === REST_CLIP
-}
-
-/** The clip to play once `finished` has run to its end. */
-export function clipAfter(finished: Clip): Clip {
-  return loops(finished) ? finished : REST_CLIP
 }
 
 export type AvatarMode = 'live' | 'portrait'

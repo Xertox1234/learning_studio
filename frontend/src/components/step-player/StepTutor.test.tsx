@@ -2,6 +2,7 @@ import { act, render as rtlRender, screen, waitFor, type RenderOptions } from '@
 import { MemoryRouter } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CHARACTER_SPECS } from '../tutor/characters'
 import { askTutor, type TutorTarget } from './askTutor'
 import StepFooter, { type StepStatus } from './StepFooter'
 import { MOVE_SECONDS, StepTutorProvider } from './StepTutor'
@@ -41,6 +42,13 @@ describe('the tutor robot in the lesson footer', () => {
     expect(container.querySelector('.sp-footer [data-testid="robot"]')).not.toBeNull()
     expect(shown().expression).toBe('happy')
     expect(shown().gesture.name).toBe('wave')
+  })
+
+  it('shows the robot unless another character is asked for', () => {
+    const { rerender } = render(<StepTutorProvider>{footer('answering')}</StepTutorProvider>)
+    expect(shown().character).toBe('robot')
+    rerender(<StepTutorProvider character="floater">{footer('answering')}</StepTutorProvider>)
+    expect(shown().character).toBe('floater')
   })
 
   it('reacts to a right and a wrong answer, then rests', () => {
@@ -85,6 +93,16 @@ describe('the tutor robot in the lesson footer', () => {
       rerender(<StepTutorProvider>{footer('correct')}</StepTutorProvider>)
       expect(shown().paused).toBe(false)
       act(() => vi.advanceTimersByTime(MOVE_SECONDS * 1000))
+      expect(shown().paused).toBe(true)
+    })
+
+    it('asks a character that eases to rest early enough to be still on time', () => {
+      const settle = CHARACTER_SPECS.floater.settleSeconds
+      expect(settle).toBeGreaterThan(0)
+      render(<StepTutorProvider character="floater">{footer('answering')}</StepTutorProvider>)
+      act(() => vi.advanceTimersByTime((MOVE_SECONDS - settle) * 1000 - 1))
+      expect(shown().paused).toBe(false)
+      act(() => vi.advanceTimersByTime(1))
       expect(shown().paused).toBe(true)
     })
   })
