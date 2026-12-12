@@ -719,6 +719,8 @@ THINK: dict[str, Turn] = {
     "upper_arm.R": (-30, -7, 0),
     "forearm.R": (-70, 32, 0),
 }
+CLAWS_OPEN: dict[str, float] = {"claw.L": 28, "claw.R": 28}
+CLAWS_EASED: dict[str, float] = {"claw.L": 10, "claw.R": 10}
 CLIPS: dict[str, list[Key]] = {
     # Hovering in place. Loops: the last key equals the first.
     "idle": [
@@ -746,13 +748,14 @@ CLIPS: dict[str, list[Key]] = {
         ),
         (72, {}, {}),
     ],
+    # The raised hand waves with its claw open, a little wider on each swing out.
     "wave": [
         (0, {}, {}),
-        (6, WAVE_OUT, {}),
-        (14, WAVE_IN, {}),
-        (22, WAVE_OUT, {}),
-        (30, WAVE_IN, {}),
-        (38, WAVE_OUT, {}),
+        (6, WAVE_OUT, {"claw.L": 28}),
+        (14, WAVE_IN, {"claw.L": 18}),
+        (22, WAVE_OUT, {"claw.L": 28}),
+        (30, WAVE_IN, {"claw.L": 18}),
+        (38, WAVE_OUT, {"claw.L": 28}),
         (48, {}, {}),
     ],
     "nod": [
@@ -769,14 +772,16 @@ CLIPS: dict[str, list[Key]] = {
         (28, {"body": (0, 0, 10), "thruster": (0, 0, -4)}, {}),
         (42, {}, {}),
     ],
+    # Hand to chin; its claw eases open and shut once while he thinks.
     "think": [
         (0, {}, {}),
         (12, THINK, {}),
-        (30, {**THINK, "body": (-5, -8, 12)}, {"lift": 0.008}),
+        (30, {**THINK, "body": (-5, -8, 12)}, {"lift": 0.008, "claw.R": 18}),
         (46, THINK, {}),
         (60, {}, {}),
     ],
-    # Two hops with both arms up; the rocket fires for each hop.
+    # Two hops with both arms up; the rocket fires for each hop, and both claws
+    # spring open at the top of each.
     "cheer": [
         (0, {}, {}),
         (
@@ -784,10 +789,14 @@ CLIPS: dict[str, list[Key]] = {
             {"body": (6, 0, 0), "upper_arm.R": (0, 20, 0)},
             {"lift": -0.025, "flame": 0.6, "squash": 0.85},
         ),
-        (18, {**ARMS_UP, "body": (-6, 0, 0)}, {"lift": 0.09, "flame": 1.9, "squash": 1.1}),
-        (28, ARMS_UP, {"flame": 0.8}),
-        (38, {**ARMS_UP, "body": (-4, 0, 0)}, {"lift": 0.06, "flame": 1.6}),
-        (48, ARMS_UP, {}),
+        (
+            18,
+            {**ARMS_UP, "body": (-6, 0, 0)},
+            {"lift": 0.09, "flame": 1.9, "squash": 1.1, **CLAWS_OPEN},
+        ),
+        (28, ARMS_UP, {"flame": 0.8, **CLAWS_EASED}),
+        (38, {**ARMS_UP, "body": (-4, 0, 0)}, {"lift": 0.06, "flame": 1.6, **CLAWS_OPEN}),
+        (48, ARMS_UP, CLAWS_EASED),
         (60, {}, {}),
     ],
     # One full turn on the spot, riding the rocket.
@@ -803,21 +812,22 @@ CLIPS: dict[str, list[Key]] = {
     # Both claws open and shut twice.
     "snap": [
         (0, {}, {}),
-        (8, {}, {"claw.L": 28, "claw.R": 28}),
+        (8, {}, CLAWS_OPEN),
         (14, {}, {}),
-        (22, {}, {"claw.L": 28, "claw.R": 28}),
+        (22, {}, CLAWS_OPEN),
         (30, {}, {}),
     ],
-    # A rocket burst: he sinks, fires, shoots up and settles.
+    # A rocket burst: he sinks, fires, shoots up and settles. Both claws fly open
+    # with the burst.
     "boost": [
         (0, {}, {}),
         (8, {"body": (4, 0, 0)}, {"lift": -0.035, "flame": 0.5, "squash": 0.8}),
         (
             16,
             {"body": (-5, 0, 0), "upper_arm.R": (0, -12, 0), "upper_arm.L": (0, 14, 0)},
-            {"lift": 0.14, "flame": 2.4, "squash": 1.15},
+            {"lift": 0.14, "flame": 2.4, "squash": 1.15, **CLAWS_OPEN},
         ),
-        (30, {"body": (2, 0, 0)}, {"lift": 0.05, "flame": 1.5}),
+        (30, {"body": (2, 0, 0)}, {"lift": 0.05, "flame": 1.5, **CLAWS_EASED}),
         (48, {}, {}),
     ],
 }
