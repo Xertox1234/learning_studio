@@ -3,8 +3,10 @@ import {
   AnimationAction,
   AnimationMixer,
   CanvasTexture,
+  DataTexture,
   DirectionalLight,
   LinearFilter,
+  LinearMipmapLinearFilter,
   LoopOnce,
   LoopRepeat,
   Mesh,
@@ -13,6 +15,7 @@ import {
   NoToneMapping,
   PerspectiveCamera,
   PMREMGenerator,
+  RepeatWrapping,
   Scene,
   SRGBColorSpace,
   type Texture,
@@ -45,7 +48,7 @@ export interface AvatarScene {
   dispose(): void
 }
 
-const MAX_PIXEL_RATIO = 1.5
+const MAX_PIXEL_RATIO = 2
 
 /** What it takes to draw one character: its files, its lighting and its face. */
 interface Kit {
@@ -55,6 +58,11 @@ interface Kit {
   toneMapping: ToneMapping
   environmentIntensity: number
   lights: readonly { color: number; intensity: number; at: [number, number, number] }[]
+  /**
+   * Fine grain on bare metal: which materials get it, how many times it
+   * repeats across the model's texture, and how deep it looks (0 is flat).
+   */
+  grain?: { materials: readonly string[]; repeat: number; depth: number }
   /** The face canvas, in pixels. */
   faceWidth: number
   faceHeight: number
@@ -88,14 +96,16 @@ const KITS: Record<Character, Kit> = {
     faceReflections: 0.3,
     createFace: (context, width, height) => createFaceScreen(context, width, height, robotLayout),
   },
-  // Floater is painted, not glossy black: plain light from the front and no tone
-  // mapping, which would wash out his colours. Two cool lights from behind keep
-  // his outline, as they do the robot's.
+  // Floater is coloured metal with a fine grain: plain light from the front and
+  // no tone mapping, which would wash out his colours. Metal shows mostly what
+  // it reflects, so his room is brighter than the robot's. Two cool lights from
+  // behind keep his outline, as they do the robot's.
   floater: {
     modelUrl: floaterModelUrl,
     textureUrl: floaterTextureUrl,
     toneMapping: NoToneMapping,
-    environmentIntensity: 1,
+    environmentIntensity: 1.15,
+    grain: { materials: ['FloaterBody', 'FloaterMetal'], repeat: 72, depth: 0.18 },
     lights: [
       { color: 0xffffff, intensity: 1.6, at: [1.5, 2.5, 3] },
       { color: 0xbfdcff, intensity: 1.8, at: [-1.6, 1.4, -2] },
@@ -114,6 +124,57 @@ function keepPixelsSharp(texture: Texture): void {
   texture.magFilter = NearestFilter
   texture.minFilter = LinearFilter
   texture.generateMipmaps = false
+}
+
+const GRAIN_SIZE = 128
+
+/**
+ * A tile of fine grain for metal: soft noise as a height field, the normals
+ * that follow from it, and a roughness that varies with it. The same numbers
+ * every time, so two robots match.
+ */
+function createGrain(repeat: number): { normal: DataTexture; roughness: DataTexture } {
+  const size = GRAIN_SIZE
+  const at = (x: number, y: number) => ((y + size) % size) * size + ((x + size) % size)
+  let seed = 7
+  let height = Float32Array.from({ length: size * size }, () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return seed / 2 ** 32
+  })
+  // Soften once, wrapping at the edges so the tile repeats without a seam.
+  const soft = new Float32Array(size * size)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let sum = 0
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) sum += height[at(x + dx, y + dy)]
+      soft[at(x, y)] = sum / 9
+    }
+  }
+  height = soft
+  const normal = new Uint8Array(size * size * 4)
+  const roughness = new Uint8Array(size * size * 4)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const slopeX = (height[at(x + 1, y)] - height[at(x - 1, y)]) * 4
+      const slopeY = (height[at(x, y + 1)] - height[at(x, y - 1)]) * 4
+      const length = Math.hypot(slopeX, slopeY, 1)
+      const i = at(x, y) * 4
+      normal.set([127.5 - (127.5 * slopeX) / length, 127.5 - (127.5 * slopeY) / length, 127.5 + 127.5 / length, 255], i)
+      // three.js reads roughness from green and metalness from blue.
+      roughness.set([255, 255 * (0.85 + 0.5 * (height[i / 4] - 0.5)), 255, 255], i)
+    }
+  }
+  const tile = (data: Uint8Array) => {
+    const texture = new DataTexture(data, size, size)
+    texture.wrapS = texture.wrapT = RepeatWrapping
+    texture.repeat.set(repeat, repeat)
+    texture.magFilter = LinearFilter
+    texture.minFilter = LinearMipmapLinearFilter
+    texture.generateMipmaps = true
+    texture.needsUpdate = true
+    return texture
+  }
+  return { normal: tile(normal), roughness: tile(roughness) }
 }
 
 /**
@@ -189,6 +250,7 @@ export async function createAvatarScene(
   faceTexture.flipY = false // glTF counts v from the top, as the canvas does
   faceTexture.colorSpace = SRGBColorSpace
   if (kit.facePixelArt) keepPixelsSharp(faceTexture)
+  const grain = kit.grain ? createGrain(kit.grain.repeat) : undefined
   const dressed = new Set<MeshStandardMaterial>()
   gltf.scene.traverse((object) => {
     if (!(object instanceof Mesh)) return
@@ -204,6 +266,11 @@ export async function createAvatarScene(
         faceMaterials.push(material)
       } else if (colours) {
         material.map = colours
+        if (grain && kit.grain?.materials.includes(material.name)) {
+          material.normalMap = grain.normal
+          material.normalScale.setScalar(kit.grain.depth)
+          material.roughnessMap = grain.roughness
+        }
       } else {
         continue
       }
@@ -381,6 +448,8 @@ export async function createAvatarScene(
       })
       faceTexture.dispose()
       colours?.dispose()
+      grain?.normal.dispose()
+      grain?.roughness.dispose()
       environment.dispose()
       renderer.dispose()
       // dispose() keeps the graphics context alive; browsers allow only a few.

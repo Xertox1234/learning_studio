@@ -26,7 +26,7 @@ half-flat one hanging on his right. The right arm is thrown away and replaced by
 a mirror copy of the left, turned at its joints to hang where the old one hung.
 
 Tripo also painted him blue, the colour of the pages he appears on. He is
-repainted here: a mint hull and pale steel arms (see repaint).
+repainted here: a mint metal hull and pale steel arms (see repaint).
 
 Each hand is a claw of two prongs. Tripo made the claw one solid lump; the
 prongs are cut loose here and each gets a hinge bone, so the claw can open.
@@ -975,6 +975,8 @@ METAL_PAINT: Paint = (0.60, 0.06, 0.60, 0.98)
 # The arm parts that are bare metal. The shoulder blocks and forearm cuffs are hull.
 METAL_PARTS = ("UpperArm", "Elbow", "Hand", "ClawIn", "ClawOut")
 METAL_MATERIAL = "FloaterMetal"  # the name the web app looks for
+# The hull is metal too, a little less than the bare arms so its mint stays bright.
+HULL_METALLIC = 0.7
 # Texels the repaint spreads past a metal part's own, so smoothing finds no old colour.
 METAL_MARGIN = 3
 
@@ -1062,18 +1064,16 @@ def repaint(parts: dict[str, bpy.types.Object], path: str) -> dict[str, Any]:
     image.save()
 
     body = bpy.data.materials["FloaterBody"]
-    # No longer pixel art: the paint is smoothed, and glossy under a clear coat.
+    # No longer pixel art: the paint is smoothed, and the hull is coloured metal.
     next(n for n in body.node_tree.nodes if n.type == "TEX_IMAGE").interpolation = "Linear"
     shader = next(n for n in body.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    shader.inputs["Roughness"].default_value = 0.4
-    shader.inputs["Coat Weight"].default_value = 0.4
-    shader.inputs["Coat Roughness"].default_value = 0.15
+    shader.inputs["Metallic"].default_value = HULL_METALLIC
+    shader.inputs["Roughness"].default_value = 0.42
     steel = body.copy()
     steel.name = METAL_MATERIAL
     shader = next(n for n in steel.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     shader.inputs["Metallic"].default_value = 0.85
     shader.inputs["Roughness"].default_value = 0.4
-    shader.inputs["Coat Weight"].default_value = 0.0
     for obj in metal_parts:
         for index, material in enumerate(obj.data.materials):
             if material == body:
