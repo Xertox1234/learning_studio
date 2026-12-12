@@ -64,7 +64,11 @@ def _blog_block(kind: str, value: Any) -> list[Part]:
     if kind == "paragraph":
         return _paragraphs(value)
     if kind == "code":
-        return _plain("pre", value.get("code")) + _plain("p", value.get("caption"))
+        # Only blank lines are trimmed: the first line's indentation is code.
+        code = value.get("code")
+        code = code.strip("\n") if isinstance(code, str) else ""
+        shown: list[Part] = [("pre", code)] if code.strip() else []
+        return shown + _plain("p", value.get("caption"))
     if kind == "quote":
         return _plain("blockquote", value.get("text")) + _plain("p", value.get("attribute_name"))
     if kind == "callout":

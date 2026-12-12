@@ -32,9 +32,16 @@ Step 1 below. `apps/frontend/head_tags.py` puts a blog post's and a course's own
 
 Also on 2026-12-09 (second change): a lesson, an exercise, the exercise list, the playground, the dashboard, the sign-in page and the sign-up page set the tab's title. The API responses for a post and a course carry `seo_title`, and the two pages show it in the tab when an editor filled it in (`apps/api/tests/test_seo_title.py`).
 
+## Done on 2026-12-11
+
+Step 2 below, by its second route. `apps/frontend/page_text.py` writes a plain copy of a blog post (title, intro, body text) or a course (title, both descriptions) into `<div id="root">`; React replaces it on start, and the `.page-copy` rule in `frontend/src/styles/index.css` keeps it out of sight until then. Editors' text is reduced to words and escaped; embed blocks and pictures are left out.
+
+Also `/sitemap.xml` and `/robots.txt` (`apps/frontend/sitemap.py`): the app's page has no links before its script runs, so a crawler had no way to find a post or a course. Neither file existed before.
+
+Not measured: which crawlers read the copy. Text hidden by a class is in the HTML every parser sees, but a tool that also applies the stylesheet could skip it.
+
 ## Still open
 
-- **Body text for crawlers** (step 2 below). Not started; decide only if titles and descriptions are not enough.
 - **The forum** still shows the tab title "Learning Studio". Its code is an upstream copy, so a title there belongs upstream (`plant_id_community`).
 - **No picture for a page without one.** A post or course with no image gets no `og:image`, and neither does the landing page. A general share picture would need to be made first.
 

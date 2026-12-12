@@ -332,7 +332,10 @@ class PageHeadTagTests(BuiltAppTestCase):
                 "paragraph",
                 "<p>A loop <b>repeats</b> a step.</p><ul><li>Once</li><li>Twice</li></ul>",
             ),
-            ("code", {"language": "python", "code": "for n in range(3):\n    print(n)"}),
+            (
+                "code",
+                {"language": "python", "code": "\n    for n in range(3):\n        print(n)\n"},
+            ),
             ("quote", {"text": "Slow is smooth.", "attribute_name": "A teacher"}),
             ("embed", '<iframe src="https://example.com/x"></iframe>'),
             ("callout", {"type": "tip", "title": "Try it", "text": "<p>Change the 3.</p>"}),
@@ -345,7 +348,7 @@ class PageHeadTagTests(BuiltAppTestCase):
             "<p>What a loop does, one step at a time.</p>"
             "<h2>Counting to three</h2>"
             "<p>A loop repeats a step.</p><p>Once</p><p>Twice</p>"
-            "<pre>for n in range(3):\n    print(n)</pre>"
+            "<pre>    for n in range(3):\n        print(n)</pre>"
             "<blockquote>Slow is smooth.</blockquote><p>A teacher</p>"
             "<p>Try it</p><p>Change the 3.</p>"
             "</article></div>",
