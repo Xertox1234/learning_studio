@@ -1032,6 +1032,11 @@
   .sp-tutor-ask {
     inset: 0 0 8px;
   }
+  /* The row below tucks 8px under the stand. A robot's feet end above that;
+     Floater's flame reaches the bottom of his picture, so he is lifted clear. */
+  .sp-tutor .tutor-avatar[data-character='floater'] {
+    transform: translateY(-8px);
+  }
 }
 /* Too narrow for the robot, the verdict, a hint button and Check: the chat
    button stays, on its own. */
