@@ -58,3 +58,40 @@ class ProjectFile(models.Model):
     def save(self, *args: Any, **kwargs: Any) -> None:
         super().save(*args, **kwargs)
         Project.objects.filter(pk=self.project_id).update(updated_at=timezone.now())
+
+
+class ProjectChatMessage(models.Model):
+    """One question to the project AI chat and its reply.
+
+    ``files`` is a list of ``{"name": str, "content": str}`` the reply proposes.
+    Rows older than 90 days are deleted by ``manage.py prune_tutor_chats``.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting for the model"
+        ANSWERED = "answered", "Answered"
+        FAILED = "failed", "Failed"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="project_chat_messages",
+    )
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="chat_messages")
+    question = models.TextField()
+    say = models.TextField(blank=True)
+    files = models.JSONField(default=list)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
+    model = models.CharField(max_length=100, blank=True)
+    cost_usd = models.DecimalField(max_digits=10, decimal_places=6, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        indexes = [
+            models.Index(fields=["user", "created_at"]),
+            models.Index(fields=["project", "created_at"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.project}: {self.question[:40]}"
