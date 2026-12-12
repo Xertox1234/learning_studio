@@ -1918,6 +1918,50 @@ def show_clip(name: str | None, frame: int = 1) -> int:
     return CLIPS[name][-1][0] if name else 1
 
 
+EXPORT = "/Volumes/U34Bolt/learning_studio/robot2/export/orb.glb"
+
+
+def export_glb(path: str = EXPORT) -> dict[str, Any]:
+    """Export Orb (his parts and skeleton, not the studio) as one GLB with his clips.
+
+    The eyes' stripes are a node tree, which the exporter cannot write, so the
+    eyes leave as a plain material named "OrbEye". The viewer page finds that
+    material and draws the stripes itself on the eyes' UV map.
+    """
+    show_clip(None)
+    root = bpy.data.objects["Orb"]
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in (root, *root.children_recursive):
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = bpy.data.objects["OrbRig"]
+    # The studio's rim glow drives a material's emission from a node tree. The
+    # exporter would write that as a plain white glow, so unplug it for the export.
+    glows = []
+    for mat in bpy.data.materials:
+        bsdf = mat.node_tree.nodes.get("Principled BSDF") if mat.node_tree else None
+        if mat.name.startswith("Orb") and bsdf:
+            for link in list(bsdf.inputs["Emission Strength"].links):
+                glows.append((mat.node_tree, link.from_socket, link.to_socket))
+                mat.node_tree.links.remove(link)
+    try:
+        bpy.ops.export_scene.gltf(
+            filepath=path,
+            export_format="GLB",
+            use_selection=True,
+            # Without this the exporter also writes the other scenes in the file,
+            # such as the one holding the two-million-triangle helmet sculpt.
+            use_active_scene=True,
+            export_apply=True,
+            export_animations=True,
+            export_cameras=False,
+            export_lights=False,
+        )
+    finally:
+        for tree, source, target in glows:
+            tree.links.new(source, target)
+    return {"path": path, "bytes": os.path.getsize(path)}
+
+
 def clear() -> None:
     for obj in [o for o in bpy.data.objects if o.name.startswith("Orb")]:
         bpy.data.objects.remove(obj, do_unlink=True)
