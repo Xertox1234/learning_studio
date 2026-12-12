@@ -61,6 +61,8 @@ export default function TutorAvatar({
   if (readyCharacter !== character) {
     setReadyCharacter(character)
     setReady(false)
+    // One character's model failing to load says nothing about the next one's.
+    setWebgl(hasWebGL())
   }
   const [onScreen, setOnScreen] = useState(true)
   const [tabVisible, setTabVisible] = useState(() => document.visibilityState !== 'hidden')
