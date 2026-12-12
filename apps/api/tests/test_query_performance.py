@@ -317,3 +317,28 @@ class QueryPerformanceTests(TestCase):
         for number in range(1, 5):
             add_project(number)
         self.assertEqual(list_queries(), one)
+
+    def test_project_chat_query_count(self) -> None:
+        """The chat costs three queries however long it is: project, messages, today's count."""
+        from apps.projects.models import Project, ProjectChatMessage
+
+        project = Project.objects.create(user=self.user, name="Chat")
+        ProjectChatMessage.objects.bulk_create(
+            ProjectChatMessage(
+                user=self.user,
+                project=project,
+                question=f"q{number}",
+                say="a",
+                files=[{"name": "a.css", "content": "x"}],
+                status=ProjectChatMessage.Status.ANSWERED,
+            )
+            for number in range(60)
+        )
+        client = APIClient()
+        client.force_authenticate(self.user)
+        reset_queries()
+        response = client.get(f"/api/v1/projects/{project.pk}/chat/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()["messages"]), 50)
+        query_count = len(connection.queries)
+        self.assertLessEqual(query_count, 3, f"Project chat used {query_count} queries")

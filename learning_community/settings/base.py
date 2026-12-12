@@ -312,6 +312,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "file_upload": "10/minute",  # Limit file uploads to prevent abuse
         "projects": "300/minute",  # Project and file autosave (apps/api/views/projects.py)
+        "project_chat": "6/minute",  # Project AI chat messages (apps/api/views/project_chat.py)
         # Forum API (see apps/forum_host/throttling.py)
         # Counted per user, or per IP for guests. Reads are loose because
         # pages poll, and because a classroom of guests can share one IP.
