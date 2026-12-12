@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  CHARACTER_SPECS,
   FIRST_TUTOR_STATE,
   moodFor,
   nextTutorState,
@@ -311,9 +312,11 @@ export function StepTutorProvider({
   // motion that starts by itself must not run on beside the exercise.
   const [stillAfter, setStillAfter] = useState('')
   useEffect(() => {
-    const timer = window.setTimeout(() => setStillAfter(moment), MOVE_SECONDS * 1000)
+    // A character that eases to rest first is asked early, so it is still on time.
+    const moving = MOVE_SECONDS - CHARACTER_SPECS[character].settleSeconds
+    const timer = window.setTimeout(() => setStillAfter(moment), moving * 1000)
     return () => window.clearTimeout(timer)
-  }, [moment])
+  }, [moment, character])
 
   return (
     <TutorStageContext.Provider value={stage}>

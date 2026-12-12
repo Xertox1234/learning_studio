@@ -36,6 +36,15 @@ describe.each(CHARACTERS)('%s', (character) => {
   })
 })
 
+describe('holding still', () => {
+  // The robot in real lessons stops as it stands; only Floater eases to rest.
+  it('eases Floater to rest, well inside the time he may move, and not the robot', () => {
+    expect(CHARACTER_SPECS.robot.settleSeconds).toBe(0)
+    expect(CHARACTER_SPECS.floater.settleSeconds).toBeGreaterThan(0)
+    expect(CHARACTER_SPECS.floater.settleSeconds).toBeLessThan(1)
+  })
+})
+
 describe('Floater', () => {
   it('answers the gestures lessons ask of the robot with his nearest clips', () => {
     const { clips } = CHARACTER_SPECS.floater

@@ -30,6 +30,11 @@ export interface CharacterSpec {
    */
   clips: Record<'idle' | AnyGesture, string>
   views: Record<Framing, CameraView>
+  /**
+   * Seconds this character takes to ease back to its resting pose before it
+   * holds still. 0 for one that stops as it stands.
+   */
+  settleSeconds: number
 }
 
 export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
@@ -54,6 +59,7 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
       // Close enough that the face reads when the robot is drawn thumb-sized.
       bust: { from: [0.15, 0.52, 1.5], at: [0, 0.47, 0] },
     },
+    settleSeconds: 0,
   },
   floater: {
     label: 'Floater, the tutor robot',
@@ -78,6 +84,8 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
       // Far enough back that his head stays in the picture at the top of a boost.
       bust: { from: [0.09, 0.08, 1.2], at: [0.005, 0.04, 0] },
     },
+    // He hovers, so stopped as he stands he would hang at any height.
+    settleSeconds: 0.4,
   },
 }
 

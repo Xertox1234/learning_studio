@@ -256,30 +256,42 @@ export async function createAvatarScene(
   const timer = new Timer()
   let speaking = 0
   let time = 0
+  let paused = false
+  let gazeFrame = 0
+  // Settling: a character asked to hold still first eases to its resting pose.
+  // The clip that was playing fades out, which leaves the model as it was built.
+  let settleLeft = 0
+  let settling: AnimationAction | undefined
 
   const frame = (): void => {
     timer.update()
     const delta = Math.min(timer.getDelta(), 0.1)
     time += delta
     mixer.update(delta)
+    let settled = false
+    if (settleLeft > 0) {
+      settleLeft = Math.max(0, settleLeft - delta)
+      settled = settleLeft === 0
+    }
+    if (settled) {
+      settling = undefined
+      current = undefined
+      mixer.stopAllAction() // exactly at rest, whatever the fade left over
+    }
 
     const pulse = 0.5 + 0.5 * Math.sin(time * 14)
     if (face.update(delta, speaking)) faceTexture.needsUpdate = true
     for (const material of faceMaterials) material.emissiveIntensity = kit.faceGlow * (1 + 0.25 * speaking * pulse)
 
     renderer.render(scene, camera)
+    if (settled) holdStill()
   }
-  // Draw once now: a robot that starts paused or in a background tab must not be blank.
-  frame()
-  renderer.setAnimationLoop(frame)
 
-  let paused = false
-  let gazeFrame = 0
   // A paused robot has no frames, so its eyes get their own: the face only,
   // with the body held as it stands, until the eyes have arrived.
   const gazeStep = (): void => {
     gazeFrame = 0
-    if (!paused || !face.gazing) return
+    if (!paused || settleLeft > 0 || !face.gazing) return
     timer.update()
     if (face.update(Math.min(timer.getDelta(), 0.1), speaking)) {
       faceTexture.needsUpdate = true
@@ -287,32 +299,66 @@ export async function createAvatarScene(
     }
     if (face.gazing) gazeFrame = requestAnimationFrame(gazeStep)
   }
+  const holdStill = (): void => {
+    renderer.setAnimationLoop(null)
+    if (face.gazing && gazeFrame === 0) gazeFrame = requestAnimationFrame(gazeStep)
+  }
+
+  // Draw once now: a robot that starts paused or in a background tab must not be blank.
+  frame()
+  renderer.setAnimationLoop(frame)
 
   return {
     setExpression(expression) {
       face.setExpression(expression)
     },
     playGesture(gesture) {
+      if (settleLeft > 0) {
+        // Asked for while easing to rest: it waits, as on any paused robot,
+        // and plays when he moves again.
+        settleLeft = 0
+        settling = undefined
+        holdStill()
+      }
       play(gesture)
     },
     setSpeaking(level) {
       speaking = Math.min(1, Math.max(0, level))
     },
     setPaused(value) {
+      if (value === paused) return
       paused = value
       if (paused) {
-        renderer.setAnimationLoop(null)
-        if (face.gazing && gazeFrame === 0) gazeFrame = requestAnimationFrame(gazeStep)
+        if (spec.settleSeconds > 0 && current) {
+          // Keep drawing while the clip fades out; frame() stops the loop at rest.
+          settling = current.fadeOut(spec.settleSeconds)
+          current = undefined
+          settleLeft = spec.settleSeconds
+        } else {
+          holdStill()
+        }
       } else {
         cancelAnimationFrame(gazeFrame)
         gazeFrame = 0
+        settleLeft = 0
+        if (!current) {
+          // No gesture has taken over. Caught part-way down, the resting clip
+          // carries on where it was. Otherwise it starts again: from rest, or
+          // under a gesture that goes on fading out (it may already have ended).
+          if (settling && settling === actions.get(spec.clips.idle)) {
+            current = settling.stopFading().setEffectiveWeight(1)
+          } else {
+            play('idle')
+          }
+        }
+        settling = undefined
         timer.update() // drop the time spent paused
         renderer.setAnimationLoop(frame)
       }
     },
     setGaze(x, y) {
       face.setGaze(x, y)
-      if (paused && face.gazing && gazeFrame === 0) {
+      if (paused && settleLeft === 0 && face.gazing && gazeFrame === 0) {
         timer.update() // drop the time spent still
         gazeFrame = requestAnimationFrame(gazeStep)
       }
