@@ -10,10 +10,16 @@ Run it headless; it starts from an empty scene, so no open file is touched:
 
     Blender -b --factory-startup --python art/robot/build_floater.py -- SOURCE.fbx OUT_DIR
 
-OUT_DIR receives floater_v3.blend, floater_basecolor.png (the painted texture), export/floater.glb, export/floater_basecolor.webp
-and export/floater.report.json. The GLB carries no image: the web app's content
+OUT_DIR receives floater_v4.blend, floater_basecolor.png (the painted texture),
+export/floater.glb, export/floater_basecolor.webp, export/floater.layout.json and
+export/floater.report.json. The GLB carries no image: the web app's content
 security policy blocks the blob: URLs an embedded image needs, so the page loads
 the texture file itself and puts it on the materials (see viewer/floater.html).
+
+His face is not in the texture. The glass has a panel of its own, material
+FaceScreen, whose UVs cover the whole 0-1 square, and the page draws the face on
+a 2D canvas and shows it there. floater.layout.json says where the eyes go, in
+the same form as the first robot's robot.layout.json.
 """
 
 from __future__ import annotations
@@ -28,12 +34,15 @@ import bmesh
 import bpy
 import numpy
 from mathutils import Euler, Matrix, Quaternion, Vector
+from mathutils.bvhtree import BVHTree
 
 # Longest side of the texture written for the web, in pixels.
 TEXTURE_SIZE = 2048
 # How strongly the screen and the flame glow, as glTF emissive strength.
 SCREEN_GLOW = 1.0
 FLAME_GLOW = 1.6
+# Name of the shared texture inside the .blend.
+ATLAS = "floater_basecolor"
 
 
 class Sampler:
@@ -136,7 +145,9 @@ def clean(fbx_path: str) -> tuple[dict[str, bpy.types.Object], Sampler, int]:
     bpy.context.view_layer.objects.active = src
     src.select_set(True)
     bpy.ops.mesh.separate(type="LOOSE")
-    sampler = Sampler(bpy.data.images[0])
+    # Named here because later images (the default face) would change the order of the list.
+    bpy.data.images[0].name = ATLAS
+    sampler = Sampler(bpy.data.images[ATLAS])
 
     groups: dict[str, list[bpy.types.Object]] = {}
     removed = 0
@@ -270,7 +281,7 @@ def paint_swatches(colours: dict[str, Rgb], path: str) -> dict[str, Uv]:
     The painted texture is saved to its own file, so later copies and the packed
     image carry the squares.
     """
-    image = bpy.data.images[0]
+    image = bpy.data.images[ATLAS]
     w, h = image.size
     px = numpy.empty(w * h * 4, dtype=numpy.float32)
     image.pixels.foreach_get(px)
@@ -711,7 +722,7 @@ def is_screen(rgb: tuple[float, float, float]) -> bool:
 
 
 def materials(parts: dict[str, bpy.types.Object], sampler: Sampler) -> dict[str, Any]:
-    """Split the one Tripo material into body, glowing screen and glowing flame."""
+    """Split the one Tripo material into body, glowing trim and glowing flame."""
     base = bpy.data.materials[0]
     base.name = "FloaterBody"
     tree = base.node_tree
@@ -734,7 +745,8 @@ def materials(parts: dict[str, bpy.types.Object], sampler: Sampler) -> dict[str,
         shader.inputs["Emission Strength"].default_value = strength
         return mat
 
-    screen = glowing("FloaterScreen", SCREEN_GLOW)
+    # Not the face screen (see face_screen): the baked picture behind it and the trim that glows.
+    screen = glowing("FloaterGlow", SCREEN_GLOW)
     flame = glowing("FloaterFlame", FLAME_GLOW)
     parts["Flame"].data.materials[0] = flame
 
@@ -763,9 +775,170 @@ def materials(parts: dict[str, bpy.types.Object], sampler: Sampler) -> dict[str,
     }
 
 
+# The face screen: a panel just in front of the glass, for the page to draw on.
+FACE_MATERIAL = "FaceScreen"  # the name the web app looks for
+FACE_LIFT = 0.0015  # metres between the old glass and the panel
+GLASS_STEP = 0.001  # spacing of the rays that find the glass, in metres
+# Where the eyes sit, as fractions of the screen (see screen_layout in build_robot.py).
+FACE_EYES = {"eyeU": 0.2, "eyeV": 0.5, "eyeRadiusV": 0.2}
+# The heart he was drawn with, one character per picture pixel. The glass is 19
+# of those pixels wide.
+FACE_PIXELS_WIDE = 19
+HEART = (
+    "..XX...XX..",
+    ".XXXX.XXXX.",
+    "XXXXXXXXXXX",
+    "XXXXXXXXXXX",
+    ".XXXXXXXXX.",
+    "..XXXXXXX..",
+    "...XXXXX...",
+    "....XXX....",
+    ".....X.....",
+)
+
+
+def glass(body: bpy.types.Object) -> tuple[Vector, Vector]:
+    """Box of the glass as seen from the front: the flat area set back behind the bezel.
+
+    The body is stacked sheets, and the glass sheet runs on under the bezel's
+    sloping inner walls, so its own outline is bigger than the opening. Rays cast
+    at the front find what actually shows.
+    """
+    me = body.data
+    tree = BVHTree.FromPolygons(
+        [v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons]
+    )
+    lo, hi = bounds([body])
+    hits = []
+    for ix in range(round((hi.x - lo.x) / GLASS_STEP)):
+        for iz in range(round((hi.z - lo.z) / GLASS_STEP)):
+            start = Vector((lo.x + ix * GLASS_STEP, lo.y - 1.0, lo.z + iz * GLASS_STEP))
+            at, normal, _, _ = tree.ray_cast(start, Vector((0.0, 1.0, 0.0)))
+            # Flat, facing front, and well behind the bezel's face.
+            if at is not None and normal.y < -0.99 and at.y > lo.y + 0.015:
+                hits.append(at)
+    # The glass is the depth most of those rays stop at; the chin's recess is smaller.
+    depths: dict[int, int] = {}
+    for at in hits:
+        depths[round(at.y * 2000)] = depths.get(round(at.y * 2000), 0) + 1
+    depth = max(depths, key=lambda d: depths[d]) / 2000
+    pts = [at for at in hits if abs(at.y - depth) < 0.001]
+
+    def span(axis: int) -> tuple[float, float]:
+        """Extent along one axis, counting only the lines of rays that are mostly glass.
+
+        Ledges elsewhere on the front lie at the same depth. A line that crosses
+        only a thin one holds few hits, and a wide one is cut off from the glass.
+        """
+        lines: dict[int, int] = {}
+        for at in pts:
+            key = round(at[axis] / GLASS_STEP)
+            lines[key] = lines.get(key, 0) + 1
+        full = sorted(k for k, n in lines.items() if n > max(lines.values()) / 2)
+        # The glass is the longest unbroken run of such lines.
+        runs = [[full[0]]]
+        for k in full[1:]:
+            if k == runs[-1][-1] + 1:
+                runs[-1].append(k)
+            else:
+                runs.append([k])
+        run = max(runs, key=len)
+        return (run[0] - 0.5) * GLASS_STEP, (run[-1] + 0.5) * GLASS_STEP
+
+    (x0, x1), (z0, z1) = span(0), span(2)
+    return Vector((x0, depth, z0)), Vector((x1, depth, z1))
+
+
+def hex_colour(rgb: Rgb) -> str:
+    return "#" + "".join(f"{round(min(1.0, max(0.0, c)) * 255):02x}" for c in rgb)
+
+
+def default_face(navy: Rgb, cyan: Rgb, aspect: float) -> bpy.types.Image:
+    """The heart on the glass colour, so the .blend shows a face without the web page."""
+    w = FACE_PIXELS_WIDE
+    h = round(w / aspect)
+    grid = numpy.empty((h, w, 4), dtype=numpy.float32)
+    grid[:, :, :3] = navy
+    grid[:, :, 3] = 1.0
+    left, top = (w - len(HEART[0])) // 2, (h - len(HEART)) // 2
+    for row, line in enumerate(HEART):
+        for col, mark in enumerate(line):
+            if mark == "X":
+                grid[h - 1 - top - row, left + col, :3] = cyan  # image rows run upwards
+    image = bpy.data.images.new("floater_face", w, h)
+    image.pixels.foreach_set(grid.ravel())
+    image.pack()
+    return image
+
+
+def face_screen(body: bpy.types.Object, sampler: Sampler) -> dict[str, Any]:
+    """Give the monitor a screen the page can draw on.
+
+    Tripo baked the heart into the shared texture, on glass faces cut on a
+    diagonal. This adds one flat panel just in front of that glass, with its own
+    material and UVs that cover the whole 0-1 square: u runs to his left (+X,
+    the right of the picture seen from the front) and v runs up. The old glass
+    stays behind it, so the unwelded body gets no new hole.
+    """
+    me = body.data
+    navy, cyan = [], []
+    for p in me.polygons:
+        if p.material_index == 1 and p.normal.y < -0.99:
+            rgb = sampler.face(me, p)
+            (cyan if rgb[1] > 0.6 else navy).append(rgb)
+    colours = {
+        "screen": median_colour(navy, (0.08, 0.14, 0.4)),
+        "face": median_colour(cyan, (0.7, 0.95, 1.0)),
+    }
+
+    lo, hi = glass(body)
+    aspect = (hi.x - lo.x) / (hi.z - lo.z)
+    mat = bpy.data.materials.new(FACE_MATERIAL)
+    mat.use_nodes = True
+    shader = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    shader.inputs["Base Color"].default_value = (0.0, 0.0, 0.0, 1.0)
+    shader.inputs["Roughness"].default_value = 0.3
+    picture = mat.node_tree.nodes.new("ShaderNodeTexImage")
+    picture.image = default_face(colours["screen"], colours["face"], aspect)
+    picture.interpolation = "Closest"
+    mat.node_tree.links.new(picture.outputs["Color"], shader.inputs["Emission Color"])
+    shader.inputs["Emission Strength"].default_value = SCREEN_GLOW
+    me.materials.append(mat)
+    slot = len(me.materials) - 1
+
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    layer = bm.loops.layers.uv.verify()
+    y = lo.y - FACE_LIFT
+    corners = [(lo.x, 0.0, 0.0), (hi.x, 1.0, 0.0), (hi.x, 1.0, 1.0), (lo.x, 0.0, 1.0)]
+    verts = [bm.verts.new((x, y, lo.z if v == 0.0 else hi.z)) for x, _, v in corners]
+    panel = bm.faces.new(verts)
+    panel.normal_update()
+    if panel.normal.y > 0:
+        panel.normal_flip()
+    panel.material_index = slot
+    panel.smooth = False
+    for loop in panel.loops:
+        u = (loop.vert.co.x - lo.x) / (hi.x - lo.x)
+        v = (loop.vert.co.z - lo.z) / (hi.z - lo.z)
+        loop[layer].uv = (u, v)
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    return {
+        "box": [[round(c, 4) for c in (lo.x, y, lo.z)], [round(c, 4) for c in (hi.x, y, hi.z)]],
+        "layout": {
+            "uvAspect": round(aspect, 5),
+            **FACE_EYES,
+            "screenColor": hex_colour(colours["screen"]),
+            "faceColor": hex_colour(colours["face"]),
+        },
+    }
+
+
 def write_texture(path: str) -> dict[str, Any]:
     """Save the base colour as a WebP beside the GLB."""
-    image = bpy.data.images[0]
+    image = bpy.data.images[ATLAS]
     copy = image.copy()
     if max(copy.size) > TEXTURE_SIZE:
         scale = TEXTURE_SIZE / max(copy.size)
@@ -812,14 +985,14 @@ def main() -> None:
     swatches = paint_swatches(colours, os.path.join(out_dir, "floater_basecolor.png"))
     dressed = dress_back_and_top(parts["Body"], swatches)
     screen = materials(parts, sampler)
+    face = face_screen(parts["Body"], sampler)
     lo, hi = bounds(list(parts.values()))
     root, rig = build_rig(parts)
     bpy.context.scene.render.fps = FPS
     clips = build_clips(rig)
     bpy.context.view_layer.update()
-    bpy.data.images[0].name = "floater_basecolor"
-    bpy.data.images[0].pack()
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir, "floater_v3.blend"))
+    bpy.data.images[ATLAS].pack()
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir, "floater_v4.blend"))
 
     report = {
         "removed_pieces": removed,
@@ -837,7 +1010,8 @@ def main() -> None:
         },
         "bones": len(rig.data.bones),
         "clips": {name: round(length / FPS, 2) for name, length in clips.items()},
-        "screen": screen,
+        "glow": screen,
+        "face_screen": face,
         "back_and_top": {
             **dressed,
             "colours": {k: [round(c, 3) for c in v] for k, v in colours.items()},
@@ -845,6 +1019,8 @@ def main() -> None:
         "texture": write_texture(os.path.join(export_dir, "floater_basecolor.webp")),
         "glb": export_glb(root, rig, os.path.join(export_dir, "floater.glb")),
     }
+    with open(os.path.join(export_dir, "floater.layout.json"), "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(face["layout"]) + "\n")
     report["triangles"] = sum(p["triangles"] for p in report["parts"].values())
     with open(os.path.join(export_dir, "floater.report.json"), "w") as fh:
         json.dump(report, fh, indent=1)
