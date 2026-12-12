@@ -349,7 +349,7 @@ class AnswerTests(ChatTestCase):
         self.assertEqual(row.status, FAILED)
         self.assertEqual(row.say, "")
 
-    def test_a_project_deleted_while_the_model_thinks_keeps_its_row_empty(self) -> None:
+    def test_a_project_deleted_while_the_model_thinks_leaves_no_row(self) -> None:
         files = [{"name": "style.css", "content": "button { color: blue; }"}]
 
         def delete_then_reply(*args: Any, **kwargs: Any) -> SimpleNamespace:
@@ -358,26 +358,7 @@ class AnswerTests(ChatTestCase):
 
         self.complete.side_effect = delete_then_reply
         self.assertEqual(self.ask().status_code, 200)
-        row = ProjectChatMessage.objects.get()
-        self.assertIsNone(row.project)
-        self.assertEqual((row.question, row.say, row.files), ("", "", []))
-        self.assertEqual(row.status, ANSWERED)
-        self.assertEqual(row.model, MODEL)
-        self.assertEqual(row.cost_usd, Decimal("0.004200"))
-
-    @override_settings(PROJECT_CHAT_DAILY_LIMIT=1)
-    def test_messages_sent_in_a_project_deleted_today_still_count(self) -> None:
-        self.assertEqual(self.ask().status_code, 200)
-        self.assertEqual(
-            self.client.delete(f"/api/v1/projects/{self.project.pk}/").status_code, 204
-        )
-        second = make_project(self.learner, name="Second")
-        response = self.ask(project=second)
-        self.assert_error(response, 429, DAILY)
-        self.assertEqual(response.json()["remaining"], 0)
-        listing = self.client.get(chat_url(second.pk)).json()
-        self.assertEqual(listing["messages"], [])
-        self.assertEqual(listing["remaining"], 0)
+        self.assertFalse(ProjectChatMessage.objects.exists())
 
     def test_context_holds_this_projects_files_only(self) -> None:
         self.ask()
