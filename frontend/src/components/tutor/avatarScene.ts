@@ -50,10 +50,7 @@ const MAX_PIXEL_RATIO = 1.5
 /** What it takes to draw one character: its files, its lighting and its face. */
 interface Kit {
   modelUrl: string
-  /**
-   * The model's colours, when its file does not carry them. It is pixel art,
-   * shown without smoothing.
-   */
+  /** The model's colours, when its file does not carry them. */
   textureUrl?: string
   toneMapping: ToneMapping
   environmentIntensity: number
@@ -91,14 +88,19 @@ const KITS: Record<Character, Kit> = {
     faceReflections: 0.3,
     createFace: (context, width, height) => createFaceScreen(context, width, height, robotLayout),
   },
-  // Floater is matt pixel art: plain light from the front, and no tone mapping,
-  // which would wash out his painted colours.
+  // Floater is painted, not glossy black: plain light from the front and no tone
+  // mapping, which would wash out his colours. Two cool lights from behind keep
+  // his outline, as they do the robot's.
   floater: {
     modelUrl: floaterModelUrl,
     textureUrl: floaterTextureUrl,
     toneMapping: NoToneMapping,
     environmentIntensity: 1,
-    lights: [{ color: 0xffffff, intensity: 1.6, at: [1.5, 2.5, 3] }],
+    lights: [
+      { color: 0xffffff, intensity: 1.6, at: [1.5, 2.5, 3] },
+      { color: 0xbfdcff, intensity: 1.8, at: [-1.6, 1.4, -2] },
+      { color: 0xbfdcff, intensity: 1.8, at: [1.6, 1.4, -2] },
+    ],
     faceWidth: FLOATER_CELLS_WIDE,
     faceHeight: Math.round(FLOATER_CELLS_WIDE / floaterLayout.uvAspect),
     facePixelArt: true,
@@ -177,7 +179,8 @@ export async function createAvatarScene(
   if (colours) {
     colours.flipY = false // glTF's v axis runs downwards
     colours.colorSpace = SRGBColorSpace
-    keepPixelsSharp(colours)
+    // Drawn far smaller than it is painted, so it needs mipmaps or it shimmers.
+    colours.anisotropy = renderer.capabilities.getMaxAnisotropy()
     colours.needsUpdate = true
   }
   const face = kit.createFace(faceContext, faceCanvas.width, faceCanvas.height)

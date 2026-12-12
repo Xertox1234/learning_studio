@@ -46,6 +46,16 @@
   transform-origin: 53% 34%;
 }
 
+/* Floater gets a sticker's edge, so he reads on any page colour: a thin line
+   around his whole outline, light on the dark themes and dark on the light one.
+   The canvas and the still are see-through, so the shadows follow his shape. */
+.tutor-avatar[data-character='floater'] .tutor-avatar__portrait,
+.tutor-avatar[data-character='floater'] .tutor-avatar__live {
+  --edge: color-mix(in srgb, var(--t-text-strong) 75%, transparent);
+  filter: drop-shadow(1px 0 0 var(--edge)) drop-shadow(-1px 0 0 var(--edge)) drop-shadow(0 1px 0 var(--edge))
+    drop-shadow(0 -1px 0 var(--edge));
+}
+
 .tutor-avatar__portrait[data-hidden='true'] {
   opacity: 0;
 }

@@ -10,7 +10,7 @@ Run it headless; it starts from an empty scene, so no open file is touched:
 
     Blender -b --factory-startup --python art/robot/build_floater.py -- SOURCE.fbx OUT_DIR
 
-OUT_DIR receives floater_v6.blend, floater_basecolor.png (the painted texture),
+OUT_DIR receives floater_v7.blend, floater_basecolor.png (the painted texture),
 export/floater.glb, export/floater_basecolor.webp, export/floater.layout.json and
 export/floater.report.json. The GLB carries no image: the web app's content
 security policy blocks the blob: URLs an embedded image needs, so the page loads
@@ -24,6 +24,9 @@ the same form as the first robot's robot.layout.json.
 Tripo gave him two different arms: a full one, raised, on his left and a thin,
 half-flat one hanging on his right. The right arm is thrown away and replaced by
 a mirror copy of the left, turned at its joints to hang where the old one hung.
+
+Tripo also painted him blue, the colour of the pages he appears on. He is
+repainted here: a mint hull and pale steel arms (see repaint).
 
 Each hand is a claw of two prongs. Tripo made the claw one solid lump; the
 prongs are cut loose here and each gets a hinge bone, so the claw can open.
@@ -962,6 +965,126 @@ def materials(parts: dict[str, bpy.types.Object], sampler: Sampler) -> dict[str,
     }
 
 
+# The repaint. Tripo painted him in the blues of the page he stands on, so he was
+# hard to see there. Every blue texel is repainted mint and the arms' metal parts
+# pale steel; orange, black and the greys of the monitor stay as Tripo made them.
+# Each paint is (hue, saturation, darkest value, lightest value), hue as a 0-1 turn.
+Paint = tuple[float, float, float, float]
+HULL_PAINT: Paint = (0.45, 0.56, 0.62, 1.0)
+METAL_PAINT: Paint = (0.60, 0.06, 0.60, 0.98)
+# The arm parts that are bare metal. The shoulder blocks and forearm cuffs are hull.
+METAL_PARTS = ("UpperArm", "Elbow", "Hand", "ClawIn", "ClawOut")
+METAL_MATERIAL = "FloaterMetal"  # the name the web app looks for
+# Texels the repaint spreads past a metal part's own, so smoothing finds no old colour.
+METAL_MARGIN = 3
+
+
+def hsv(rgb: numpy.ndarray) -> tuple[numpy.ndarray, numpy.ndarray, numpy.ndarray]:
+    """Hue (0-1), saturation and value of an array of colours."""
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    top, low = rgb.max(-1), rgb.min(-1)
+    span = numpy.maximum(top - low, 1e-6)
+    hue = numpy.where(
+        top == r,
+        (g - b) / span % 6,
+        numpy.where(top == g, (b - r) / span + 2, (r - g) / span + 4),
+    )
+    hue = numpy.where(top - low < 1e-6, 0.0, hue / 6)
+    return hue, (top - low) / numpy.maximum(top, 1e-6), top
+
+
+def painted(paint: Paint, saturation: numpy.ndarray, value: numpy.ndarray) -> numpy.ndarray:
+    """One hue over an array of texels, keeping each texel's place between dark and light."""
+    hue, strength, dark, light = paint
+    s = numpy.clip(strength * (0.6 + 0.4 * saturation / 0.6), 0, 1)
+    v = dark + (light - dark) * numpy.clip((value - 0.15) / 0.75, 0, 1)
+    sector = int(hue * 6) % 6
+    f = hue * 6 - int(hue * 6)
+    p, q, t = v * (1 - s), v * (1 - f * s), v * (1 - (1 - f) * s)
+    order = [(v, t, p), (q, v, p), (p, v, t), (p, q, v), (t, p, v), (v, p, q)][sector]
+    return numpy.stack(order, axis=-1)
+
+
+def texels_under(objs: list[bpy.types.Object], w: int, h: int) -> numpy.ndarray:
+    """Which texels of a w x h texture these objects' faces are painted from."""
+    mask = numpy.zeros((h, w), dtype=bool)
+    for obj in objs:
+        mesh = obj.data
+        uv = mesh.uv_layers[0].data
+        mesh.calc_loop_triangles()
+        for tri in mesh.loop_triangles:
+            (ax, ay), (bx, by), (cx, cy) = (
+                (uv[i].uv[0] % 1.0 * w, uv[i].uv[1] % 1.0 * h) for i in tri.loops
+            )
+            x0, x1 = max(0, int(min(ax, bx, cx))), min(w - 1, int(max(ax, bx, cx)) + 1)
+            y0, y1 = max(0, int(min(ay, by, cy))), min(h - 1, int(max(ay, by, cy)) + 1)
+            ys, xs = numpy.mgrid[y0 : y1 + 1, x0 : x1 + 1] + 0.5
+            det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+            if abs(det) < 1e-9:
+                mask[y0 : y1 + 1, x0 : x1 + 1] = True  # a sliver thinner than a texel
+                continue
+            i = ((by - cy) * (xs - cx) + (cx - bx) * (ys - cy)) / det
+            j = ((cy - ay) * (xs - cx) + (ax - cx) * (ys - cy)) / det
+            near = 0.75 / max(1.0, abs(det) ** 0.5)  # also the texels the triangle only clips
+            mask[y0 : y1 + 1, x0 : x1 + 1] |= (i >= -near) & (j >= -near) & (i + j <= 1 + near)
+    for _ in range(METAL_MARGIN):
+        grown = mask.copy()
+        grown[1:] |= mask[:-1]
+        grown[:-1] |= mask[1:]
+        grown[:, 1:] |= mask[:, :-1]
+        grown[:, :-1] |= mask[:, 1:]
+        mask = grown
+    return mask
+
+
+def repaint(parts: dict[str, bpy.types.Object], path: str) -> dict[str, Any]:
+    """Repaint the hull and the arm metal, and give the metal a material of its own.
+
+    Run this after everything that reads Tripo's colours (classify, palette,
+    materials, face_screen): they tell the parts apart by the old blues.
+    """
+    image = bpy.data.images[ATLAS]
+    w, h = image.size
+    px = numpy.empty(w * h * 4, dtype=numpy.float32)
+    image.pixels.foreach_get(px)
+    rgb = px.reshape(h, w, 4)[..., :3]
+    hue, saturation, value = hsv(rgb)
+    metal_parts = [o for name, o in parts.items() if name.split(".")[0] in METAL_PARTS]
+    warm = (hue < 0.14) & (saturation > 0.4)
+    metal = texels_under(metal_parts, w, h) & ~warm & (value > 0.12)
+    hull = (hue > 0.54) & (hue < 0.72) & (saturation > 0.18) & ~metal
+    rgb[hull] = painted(HULL_PAINT, saturation, value)[hull]
+    rgb[metal] = painted(METAL_PAINT, saturation, value)[metal]
+    image.pixels.foreach_set(px)
+    image.update()
+    image.filepath_raw = path
+    image.file_format = "PNG"
+    image.save()
+
+    body = bpy.data.materials["FloaterBody"]
+    # No longer pixel art: the paint is smoothed, and glossy under a clear coat.
+    next(n for n in body.node_tree.nodes if n.type == "TEX_IMAGE").interpolation = "Linear"
+    shader = next(n for n in body.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    shader.inputs["Roughness"].default_value = 0.4
+    shader.inputs["Coat Weight"].default_value = 0.4
+    shader.inputs["Coat Roughness"].default_value = 0.15
+    steel = body.copy()
+    steel.name = METAL_MATERIAL
+    shader = next(n for n in steel.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    shader.inputs["Metallic"].default_value = 0.85
+    shader.inputs["Roughness"].default_value = 0.4
+    shader.inputs["Coat Weight"].default_value = 0.0
+    for obj in metal_parts:
+        for index, material in enumerate(obj.data.materials):
+            if material == body:
+                obj.data.materials[index] = steel
+    return {
+        "hull_texels": int(hull.sum()),
+        "metal_texels": int(metal.sum()),
+        "metal_parts": sorted(o.name for o in metal_parts),
+    }
+
+
 # The face screen: a panel just in front of the glass, for the page to draw on.
 FACE_MATERIAL = "FaceScreen"  # the name the web app looks for
 FACE_LIFT = 0.0015  # metres between the old glass and the panel
@@ -1178,13 +1301,14 @@ def main() -> None:
     dressed = dress_back_and_top(parts["Body"], swatches)
     screen = materials(parts, sampler)
     face = face_screen(parts["Body"], sampler)
+    paint = repaint(parts, os.path.join(out_dir, "floater_basecolor.png"))
     lo, hi = bounds(list(parts.values()))
     root, rig = build_rig(parts, arms, hinges)
     bpy.context.scene.render.fps = FPS
     clips = build_clips(rig, hinges)
     bpy.context.view_layer.update()
     bpy.data.images[ATLAS].pack()
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir, "floater_v6.blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir, "floater_v7.blend"))
 
     report = {
         "removed_pieces": removed,
@@ -1209,6 +1333,7 @@ def main() -> None:
         "clips": {name: round(length / FPS, 2) for name, length in clips.items()},
         "glow": screen,
         "face_screen": face,
+        "repaint": paint,
         "back_and_top": {
             **dressed,
             "colours": {k: [round(c, 3) for c in v] for k, v in colours.items()},
