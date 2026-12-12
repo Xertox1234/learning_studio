@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { usePageTitle } from '../utils/usePageTitle'
+import { excerpt } from '../utils/excerpt'
 import { 
   Search, 
   Filter, 
@@ -173,7 +174,7 @@ const WagtailExerciseListPage = () => {
 
         {/* Description */}
         <p className="text-muted mb-4 line-clamp-2">
-          {exercise.description.replace(/<[^>]*>/g, '').substring(0, 150)}...
+          {excerpt(exercise.description)}
         </p>
 
         {/* Exercise Stats */}
