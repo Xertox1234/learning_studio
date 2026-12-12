@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Floater clip viewer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b2233; color: #e8eaf0; font: 14px system-ui, sans-serif; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; padding: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: #0a0b0ee6; }
+  button { background: #1b2030; color: inherit; border: 1px solid #2f3750; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #0b7285; border-color: #22b8cf; }
+  .gap { width: 16px; }
+  #status { margin-left: auto; opacity: .75; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="bar"><span id="status">Loading…</span></div>
+<script type="module">
+// Viewer for Floater. Serve this page from the folder that holds floater.glb and
+// floater_basecolor.webp (written by art/robot/build_floater.py).
+//
+// The GLB has no image inside it, because the web app's content security policy
+// blocks the blob: URLs an embedded image needs. The page loads the texture and
+// puts it on every material; materials exported with a glow also get it as their
+// emissive map. Query string: ?bg=%23rrggbb sets the backdrop, ?view=front|back|
+// left|right|top|threeq picks the camera, ?clip=name picks the clip to play.
+// For checks from the console: __viewer.seek("wave", 0.5) holds a clip at a time
+// in seconds; __viewer.play("idle") lets it run again.
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const status = document.getElementById("status");
+const bar = document.getElementById("bar");
+const query = new URLSearchParams(location.search);
+window.__viewer = { ready: false, error: null };
+
+try {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(query.get("bg") || "#1b2233");
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  const key = new THREE.DirectionalLight(0xffffff, 1.6);
+  key.position.set(1.5, 2.5, 3);
+  scene.add(key);
+  const camera = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 0.05, 30);
+  const controls = new OrbitControls(camera, renderer.domElement);
+
+  const [gltf, texture] = await Promise.all([
+    new GLTFLoader().loadAsync("floater.glb"),
+    new THREE.TextureLoader().loadAsync("floater_basecolor.webp"),
+  ]);
+  texture.flipY = false;                       // glTF's v axis runs downwards
+  texture.colorSpace = THREE.SRGBColorSpace;
+  // Pixel art on tiny UV patches: no smoothing and no mipmaps, or neighbouring
+  // patches bleed into each other.
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+
+  let meshes = 0, tris = 0;
+  const materials = new Set();
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    meshes++;
+    tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+    for (const m of [].concat(o.material)) materials.add(m);
+  });
+  for (const m of materials) {
+    m.map = texture;
+    if (m.emissive.getHex() !== 0) m.emissiveMap = texture;
+    m.needsUpdate = true;
+  }
+  scene.add(gltf.scene);
+
+  const box = new THREE.Box3().setFromObject(gltf.scene);
+  const centre = box.getCenter(new THREE.Vector3());
+  const reach = box.getSize(new THREE.Vector3()).length() * 2.1;
+  // Blender's -Y (Floater's front) is +Z here.
+  const views = {
+    front: [0, 0.1, 1], threeq: [0.7, 0.3, 1], left: [1, 0.1, 0], right: [-1, 0.1, 0],
+    back: [-0.4, 0.25, -1], top: [0, 1, 0.3], under: [0.3, -1, 0.6],
+  };
+  function look(name) {
+    const d = new THREE.Vector3(...views[name]).normalize();
+    camera.position.copy(centre).addScaledVector(d, reach);
+    controls.target.copy(centre);
+    controls.update();
+    window.__viewer.view = name;
+  }
+  for (const name of Object.keys(views)) {
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.onclick = () => look(name);
+    bar.insertBefore(b, status);
+  }
+  look(views[query.get("view")] ? query.get("view") : "threeq");
+
+  const gap = document.createElement("span");
+  gap.className = "gap";
+  bar.insertBefore(gap, status);
+  const mixer = new THREE.AnimationMixer(gltf.scene);
+  const label = clip => clip.name.replace(/^floater_/, "");
+  const actions = Object.fromEntries(gltf.animations.map(c => [label(c), mixer.clipAction(c)]));
+  const names = Object.keys(actions);
+  const buttons = {};
+  let current = null;
+  function play(name) {
+    const next = actions[name];
+    mixer.timeScale = 1;
+    if (current && current !== next) current.fadeOut(0.25);
+    // Idle loops; every other clip plays once, then hands back to idle.
+    next.reset().setLoop(name === "idle" ? THREE.LoopRepeat : THREE.LoopOnce, Infinity).fadeIn(0.25).play();
+    next.clampWhenFinished = true;
+    current = next;
+    window.__viewer.playing = name;
+    for (const [n, b] of Object.entries(buttons)) b.setAttribute("aria-pressed", String(n === name));
+  }
+  function seek(name, seconds) {
+    mixer.stopAllAction();
+    current = actions[name];
+    current.reset().play();
+    mixer.timeScale = 0;
+    current.time = seconds;
+    mixer.update(0);
+    window.__viewer.playing = `${name}@${seconds}`;
+  }
+  mixer.addEventListener("finished", () => { if (actions.idle && mixer.timeScale) play("idle"); });
+  for (const name of names) {
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.onclick = () => play(name);
+    bar.insertBefore(b, status);
+    buttons[name] = b;
+  }
+  let bones = 0;
+  gltf.scene.traverse(o => { if (o.isBone) bones++; });
+
+  Object.assign(window.__viewer, {
+    ready: true, meshes, tris, bones, clips: names, look, play, seek, mixer, scene, camera, controls,
+    materials: [...materials].map(m => m.name),
+    size: box.getSize(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)),
+  });
+  status.textContent = `${meshes} meshes · ${Math.round(tris).toLocaleString()} triangles · ${bones} bones · ${names.length} clips`;
+  if (names.length) play(actions[query.get("clip")] ? query.get("clip") : names.includes("idle") ? "idle" : names[0]);
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => { mixer.update(clock.getDelta()); renderer.render(scene, camera); });
+  addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+} catch (e) {
+  window.__viewer.error = String(e && e.stack || e);
+  status.textContent = "Error: " + e;
+}
+</script>
+</body>
+</html>
