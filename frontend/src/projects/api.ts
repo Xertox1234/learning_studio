@@ -1,8 +1,9 @@
 import { apiRequest } from '../utils/api'
 import { refreshAccessToken } from '../forum/services/authService'
-import type { Project, ProjectFile, ProjectSummary } from './types'
+import type { ChatState, Project, ProjectFile, ProjectSummary, SuggestedFile } from './types'
 
-export type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: string }
+// `remaining` is the chat's count of questions left today, when a refusal carries it.
+export type Result<T> = { ok: true; data: T } | { ok: false; status: number; error: string; remaining?: number }
 
 const UNREACHABLE = 'Could not reach the server.'
 const GENERIC = 'Something went wrong. Try again.'
@@ -18,18 +19,20 @@ function renewOnce(): Promise<boolean> {
   return renewing
 }
 
-async function errorSentence(response: Response): Promise<string> {
+async function refusal(response: Response): Promise<{ error: string; remaining?: number }> {
   try {
     const body: unknown = await response.json()
     if (body && typeof body === 'object') {
-      const { error, detail } = body as { error?: unknown; detail?: unknown }
-      if (typeof error === 'string' && error) return error
-      if (typeof detail === 'string' && detail) return detail
+      const { error, detail, remaining } = body as { error?: unknown; detail?: unknown; remaining?: unknown }
+      const extra = typeof remaining === 'number' ? { remaining } : {}
+      if (typeof error === 'string' && error) return { error, ...extra }
+      if (typeof detail === 'string' && detail) return { error: detail, ...extra }
+      return { error: GENERIC, ...extra }
     }
   } catch {
     // Not JSON (a 500 page, say): fall through to the generic sentence.
   }
-  return GENERIC
+  return { error: GENERIC }
 }
 
 async function send<T>(url: string, init: RequestInit = {}): Promise<Result<T>> {
@@ -45,7 +48,7 @@ async function send<T>(url: string, init: RequestInit = {}): Promise<Result<T>> 
     return { ok: false, status: 0, error: UNREACHABLE }
   }
   if (!response.ok) {
-    return { ok: false, status: response.status, error: await errorSentence(response) }
+    return { ok: false, status: response.status, ...(await refusal(response)) }
   }
   if (response.status === 204) return { ok: true, data: undefined as T }
   try {
@@ -86,3 +89,13 @@ export const updateFile = (
 
 export const deleteFile = (projectId: number, fileId: number) =>
   send<void>(fileUrl(projectId, fileId), { method: 'DELETE' })
+
+const chatUrl = (projectId: number) => `/api/v1/projects/${projectId}/chat/`
+
+export const getChat = (projectId: number) => send<ChatState>(chatUrl(projectId))
+
+export const sendChat = (projectId: number, message: string) =>
+  send<{ id: number; say: string; files: SuggestedFile[]; remaining: number }>(
+    chatUrl(projectId),
+    json('POST', { message }),
+  )
