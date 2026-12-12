@@ -602,9 +602,12 @@ Turn = tuple[float, float, float]
 # length; "squash" scales the nozzle's length. A bone a key leaves out is at rest.
 # Axes: +X turn nods forward, +Y turn leans to his left, +Z turn faces his left.
 Key = tuple[int, dict[str, Turn], dict[str, float]]
+# His right upper arm rests 32 degrees further out than the one Tripo gave him did
+# (see mirror_arm). In its two big poses it turns that much less about Y than it
+# used to, and the forearm, which hangs as before, that much more.
 ARMS_UP: dict[str, Turn] = {
-    "upper_arm.R": (0, 125, 0),
-    "forearm.R": (0, 15, 0),
+    "upper_arm.R": (0, 93, 0),
+    "forearm.R": (0, 47, 0),
     "upper_arm.L": (0, -30, 0),
 }
 WAVE_OUT: dict[str, Turn] = {"body": (0, -4, 0), "forearm.L": (0, -22, 0), "hand.L": (0, -10, 0)}
@@ -612,8 +615,8 @@ WAVE_IN: dict[str, Turn] = {"body": (0, -4, 0), "forearm.L": (0, 10, 0), "hand.L
 THINK: dict[str, Turn] = {
     "body": (-4, -8, 10),
     "thruster": (0, 6, 0),
-    "upper_arm.R": (-30, 25, 0),
-    "forearm.R": (-70, 0, 0),
+    "upper_arm.R": (-30, -7, 0),
+    "forearm.R": (-70, 32, 0),
 }
 CLIPS: dict[str, list[Key]] = {
     # Hovering in place. Loops: the last key equals the first.
