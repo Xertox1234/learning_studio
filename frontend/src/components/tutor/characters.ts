@@ -81,8 +81,8 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
     // that stands on the floor. The full view leaves room for his hops.
     views: {
       full: { from: [0.28, 0.05, 2.35], at: [0.02, -0.09, 0] },
-      // Far enough back that his head stays in the picture at the top of a boost.
-      bust: { from: [0.09, 0.08, 1.2], at: [0.005, 0.04, 0] },
+      // Far enough back that both arms fit the footer's narrow stand.
+      bust: { from: [0.16, 0.05, 1.75], at: [0.035, -0.02, 0] },
     },
     // He hovers, so stopped as he stands he would hang at any height.
     settleSeconds: 0.4,

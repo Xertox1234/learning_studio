@@ -339,6 +339,10 @@
   /* It overhangs the card above; clicks must reach what is under it. */
   pointer-events: none;
 }
+/* Floater's arms swing out to the sides, so his stand is a third wider. */
+.sp-tutor-slot:has(.tutor-avatar[data-character='floater']) {
+  width: 112px;
+}
 .sp-tutor-slot:not(:has(.sp-tutor, .sp-tutor-ask)) {
   display: none;
 }
@@ -1029,6 +1033,9 @@
     width: 60px;
     margin: 0 auto -8px 0;
   }
+  .sp-tutor-slot:has(.tutor-avatar[data-character='floater']) {
+    width: 80px;
+  }
   .sp-tutor-ask {
     inset: 0 0 8px;
   }
@@ -1041,7 +1048,8 @@
 /* Too narrow for the robot, the verdict, a hint button and Check: the chat
    button stays, on its own. */
 @media (max-width: 359px) {
-  .sp-tutor-slot {
+  .sp-tutor-slot,
+  .sp-tutor-slot:has(.tutor-avatar[data-character='floater']) {
     width: 44px;
     height: 44px;
     margin: 0;
