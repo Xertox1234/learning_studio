@@ -16,6 +16,7 @@ const LABELS: Record<string, string> = {
   turn_point_up: 'turn and point up',
   robot: 'Robot',
   floater: 'Floater',
+  orb: 'Orb',
 }
 
 const label = (name: string): string => LABELS[name] ?? name

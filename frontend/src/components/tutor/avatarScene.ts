@@ -23,9 +23,12 @@ import {
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import floaterTextureUrl from '@/assets/tutor/floater-basecolor.webp'
 import floaterModelUrl from '@/assets/tutor/floater.glb?url'
 import floaterLayout from '@/assets/tutor/floater.layout.json'
+import orbModelUrl from '@/assets/tutor/orb.glb?url'
+import orbLayout from '@/assets/tutor/orb.layout.json'
 import robotModelUrl from '@/assets/tutor/robot.glb?url'
 import robotLayout from '@/assets/tutor/robot.layout.json'
 import { CROSSFADE_SECONDS, type Framing } from './avatarMachine'
@@ -105,6 +108,23 @@ const KITS: Record<Character, Kit> = {
     faceGlow: 1.8,
     createFace: (context, width, height) => createFloaterFace(context, width, height, floaterLayout),
   },
+  // Orb's face is drawn on his helmet's visor glass, as the robot's is on its
+  // screen, so he takes the robot's room, rim lights and face.
+  orb: {
+    modelUrl: orbModelUrl,
+    toneMapping: ACESFilmicToneMapping,
+    environmentIntensity: 0.7,
+    lights: [
+      { color: 0xbfdcff, intensity: 2.4, at: [-1.6, 1.4, -2] },
+      { color: 0xbfdcff, intensity: 2.4, at: [1.6, 1.4, -2] },
+    ],
+    faceWidth: ROBOT_FACE_PIXELS_WIDE,
+    faceHeight: Math.round(ROBOT_FACE_PIXELS_WIDE / orbLayout.uvAspect),
+    facePixelArt: false,
+    faceGlow: 1.7,
+    faceReflections: 0.3,
+    createFace: (context, width, height) => createFaceScreen(context, width, height, orbLayout),
+  },
 }
 
 /** Pixel art on small patches: no smoothing and no mipmaps, or neighbours bleed into each other. */
@@ -161,7 +181,11 @@ export async function createAvatarScene(
     const loadingColours = kit.textureUrl ? new TextureLoader().loadAsync(kit.textureUrl) : undefined
     // Both files are awaited before either can fail the scene, so a texture
     // that arrives after the model failed is still released below.
-    const [model, texture] = await Promise.allSettled([new GLTFLoader().loadAsync(kit.modelUrl), loadingColours])
+    const [model, texture] = await Promise.allSettled([
+      // Meshopt-compressed models (Orb's) need the decoder; the others load as before.
+      new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(kit.modelUrl),
+      loadingColours,
+    ])
     if (texture.status === 'fulfilled') colours = texture.value
     if (model.status === 'rejected') throw model.reason
     if (texture.status === 'rejected') throw texture.reason

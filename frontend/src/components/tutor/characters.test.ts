@@ -13,7 +13,7 @@ function clipsIn(file: string): string[] {
   return json.animations.map((animation) => animation.name)
 }
 
-const MODEL_FILES: Record<Character, string> = { robot: 'robot.glb', floater: 'floater.glb' }
+const MODEL_FILES: Record<Character, string> = { robot: 'robot.glb', floater: 'floater.glb', orb: 'orb.glb' }
 
 describe.each(CHARACTERS)('%s', (character) => {
   const spec = CHARACTER_SPECS[character]
