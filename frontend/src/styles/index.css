@@ -201,3 +201,15 @@
     -webkit-line-clamp: 3;
   }
 }
+/* The plain copy of a post or course that Django writes into #root for
+   programs that read HTML without running the app (apps/frontend/page_text.py).
+   React replaces it on start; until then it stays out of sight, so a person
+   sees what they saw before: the page's background, then the app. */
+.page-copy {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

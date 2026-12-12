@@ -19,6 +19,8 @@ from django.http import HttpRequest
 from django.utils.html import escape
 from wagtail.models import Page
 
+from .page_text import Part, blog_text, course_text, with_text
+
 logger = logging.getLogger(__name__)
 
 SITE_NAME = "Learning Studio"
@@ -48,6 +50,8 @@ class PageHead:
     kind: str  # Open Graph type: "article" or "website"
     url: str
     image_url: str | None = None
+    # The page's own words for the root element (page_text.py).
+    text: tuple[Part, ...] = ()
 
 
 def head_for_request(request: HttpRequest) -> PageHead | None:
@@ -82,6 +86,7 @@ def _blog_head(request: HttpRequest, slug: str) -> PageHead | None:
         kind="article",
         url=_absolute(request, f"/blog/{post.slug}"),
         image_url=_image_url(request, post, post.featured_image),
+        text=blog_text(post),
     )
 
 
@@ -99,6 +104,7 @@ def _course_head(request: HttpRequest, slug: str) -> PageHead | None:
         kind="website",
         url=_absolute(request, f"/courses/{course.slug}"),
         image_url=_image_url(request, course, course.course_image),
+        text=course_text(course),
     )
 
 
@@ -128,9 +134,10 @@ def _image_url(request: HttpRequest, page: Page, image: object | None) -> str | 
 
 
 def with_head(html: str, head: PageHead) -> str:
-    """The app's page with this page's title, description and picture."""
+    """The app's page with this page's title, description, picture and words."""
     if _HEAD_END.search(html) is None:
         return html
+    html = with_text(html, head.text)
 
     title = escape(head.title)
     tags = [
