@@ -28,6 +28,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@lezer/highlight": "^1.2.5",
+    "@met4citizen/headaudio": "^1.1.0",
     "@tanstack/react-query": "^5.90.3",
     "@tanstack/react-query-devtools": "^5.90.2",
     "@tiptap/extension-image": "^3.35.1",
