@@ -38,7 +38,7 @@ def _entries() -> list[tuple[str, datetime | None]]:
 
 @require_safe
 def sitemap_view(request: HttpRequest) -> HttpResponse:
-    """Every public page's address, for crawlers."""
+    """The front page, the two lists and every public post and course, for crawlers."""
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
