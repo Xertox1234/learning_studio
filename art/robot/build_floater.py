@@ -10,7 +10,7 @@ Run it headless; it starts from an empty scene, so no open file is touched:
 
     Blender -b --factory-startup --python art/robot/build_floater.py -- SOURCE.fbx OUT_DIR
 
-OUT_DIR receives floater_v4.blend, floater_basecolor.png (the painted texture),
+OUT_DIR receives floater_v5.blend, floater_basecolor.png (the painted texture),
 export/floater.glb, export/floater_basecolor.webp, export/floater.layout.json and
 export/floater.report.json. The GLB carries no image: the web app's content
 security policy blocks the blob: URLs an embedded image needs, so the page loads
@@ -20,6 +20,10 @@ His face is not in the texture. The glass has a panel of its own, material
 FaceScreen, whose UVs cover the whole 0-1 square, and the page draws the face on
 a 2D canvas and shows it there. floater.layout.json says where the eyes go, in
 the same form as the first robot's robot.layout.json.
+
+Tripo gave him two different arms: a full one, raised, on his left and a thin,
+half-flat one hanging on his right. The right arm is thrown away and replaced by
+a mirror copy of the left, turned at its joints to hang where the old one hung.
 """
 
 from __future__ import annotations
@@ -458,42 +462,106 @@ BONE_PARENT = {
 }
 
 
-def joints(parts: dict[str, bpy.types.Object]) -> dict[str, Vector]:
-    """Where each bone turns, measured off the parts."""
+ARM_PARTS = ("Shoulder", "UpperArm", "Elbow", "Forearm", "Hand")
+# What each arm joint carries, itself and everything below it.
+ARM_CHAIN = (
+    ("upper_arm", ("UpperArm", "Elbow", "Forearm", "Hand")),
+    ("forearm", ("Forearm", "Hand")),
+    ("hand", ("Hand",)),
+)
 
-    def centre(name: str) -> Vector:
-        lo, hi = bounds([parts[name]])
-        return (lo + hi) / 2
+
+def centre(obj: bpy.types.Object) -> Vector:
+    lo, hi = bounds([obj])
+    return (lo + hi) / 2
+
+
+def arm_joints(parts: dict[str, bpy.types.Object], side: str) -> dict[str, Vector]:
+    """Where one arm's bones turn, measured off its parts as Tripo posed them."""
+    (alo, ahi), (blo, bhi) = bounds([parts[f"Forearm.{side}"]]), bounds([parts[f"Hand.{side}"]])
+    return {
+        # An arm swings about the middle of the shoulder block it comes out of.
+        "shoulder": centre(parts[f"Shoulder.{side}"]),
+        "upper_arm": centre(parts[f"Shoulder.{side}"]),
+        "forearm": centre(parts[f"Elbow.{side}"]),
+        # The wrist is the middle of where the forearm's box and the hand's box meet.
+        "hand": (Vector(map(max, alo, blo)) + Vector(map(min, ahi, bhi))) / 2,
+    }
+
+
+def mirror_arm(parts: dict[str, bpy.types.Object]) -> dict[str, Vector]:
+    """Replace his right arm with a mirror copy of his left; return the copy's joints.
+
+    The copy is then turned at the shoulder, elbow and wrist until each length
+    of it points the way the old right arm's did, so he still has one arm up and
+    one arm down and the clips keyed on that pose still fit.
+    """
+    old = arm_joints(parts, "R")
+    old_points = [old["upper_arm"], old["forearm"], old["hand"], centre(parts["Hand.R"])]
+    aim = [b - a for a, b in zip(old_points, old_points[1:])]
+
+    flip = Matrix.Scale(-1.0, 4, (1.0, 0.0, 0.0))
+    left = arm_joints(parts, "L")
+    points = [flip @ p for p in (left["upper_arm"], left["forearm"], left["hand"])]
+    points.append(flip @ centre(parts["Hand.L"]))
+    for part in ARM_PARTS:
+        gone, donor = parts[f"{part}.R"], parts[f"{part}.L"]
+        copy = donor.copy()
+        copy.data = donor.data.copy()
+        for collection in donor.users_collection:
+            collection.objects.link(copy)
+        copy.data.transform(flip)
+        copy.data.flip_normals()  # a mirror turns every face inside out
+        mesh = gone.data
+        bpy.data.objects.remove(gone, do_unlink=True)
+        bpy.data.meshes.remove(mesh)
+        copy.name = copy.data.name = f"Floater{part}.R"
+        parts[f"{part}.R"] = copy
+
+    for i, (_, carried) in enumerate(ARM_CHAIN):
+        pivot = points[i]
+        was, to = points[i + 1] - pivot, aim[i].copy()
+        if i == 0:
+            # The shoulder is an axle through the block: swing about X only, so the
+            # round cap on the end of the upper arm stays flat in its bracket.
+            was.x = to.x = 0.0
+        turn = was.rotation_difference(to).to_matrix().to_4x4()
+        about = Matrix.Translation(pivot) @ turn @ Matrix.Translation(-pivot)
+        for part in carried:
+            parts[f"{part}.R"].data.transform(about)
+            parts[f"{part}.R"].data.update()
+        points[i + 1 :] = [about @ p for p in points[i + 1 :]]
+    return {
+        "shoulder.R": flip @ left["shoulder"],
+        **{f"{bone}.R": points[i] for i, (bone, _) in enumerate(ARM_CHAIN)},
+    }
+
+
+def joints(parts: dict[str, bpy.types.Object], right: dict[str, Vector]) -> dict[str, Vector]:
+    """Where each bone turns. `right` holds the right arm's joints, from mirror_arm()."""
 
     def top(name: str) -> Vector:
         lo, hi = bounds([parts[name]])
         return Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, hi.z))
 
-    def between(a: str, b: str) -> Vector:
-        """The middle of where two neighbouring parts' boxes meet."""
-        (alo, ahi), (blo, bhi) = bounds([parts[a]]), bounds([parts[b]])
-        return (Vector(map(max, alo, blo)) + Vector(map(min, ahi, bhi))) / 2
-
     place = {"root": Vector((0.0, 0.0, 0.0)), "body": Vector((0.0, 0.0, 0.0))}
     place["thruster"] = top("Thruster")
     place["flame"] = top("Flame")
-    for side in "LR":
-        # An arm swings about the middle of the shoulder block it comes out of.
-        place[f"shoulder.{side}"] = centre(f"Shoulder.{side}")
-        place[f"upper_arm.{side}"] = centre(f"Shoulder.{side}")
-        place[f"forearm.{side}"] = centre(f"Elbow.{side}")
-        place[f"hand.{side}"] = between(f"Forearm.{side}", f"Hand.{side}")
+    place.update({f"{bone}.L": at for bone, at in arm_joints(parts, "L").items()})
+    place.update(right)
     return place
 
 
-def build_rig(parts: dict[str, bpy.types.Object]) -> tuple[bpy.types.Object, bpy.types.Object]:
+def build_rig(
+    parts: dict[str, bpy.types.Object], right: dict[str, Vector]
+) -> tuple[bpy.types.Object, bpy.types.Object]:
     """Make the skeleton and hang every part on its bone.
 
     No skin weights: each rigid part is parented to one bone, so it moves as one
     piece and leaves for glTF as a child node of that joint. Every bone points
     along +Y with no roll, which makes its own axes the world's axes.
     """
-    place = joints(parts)
+    place = joints(parts, right)
     root = bpy.data.objects.new("Floater", None)
     root.empty_display_size = 0.1
     bpy.context.scene.collection.objects.link(root)
@@ -980,6 +1048,7 @@ def main() -> None:
 
     parts, sampler, removed = clean(fbx_path)
     yaw = straighten(parts)
+    right_arm = mirror_arm(parts)
     cross_flame(parts["Flame"])
     colours = palette(parts, sampler)
     swatches = paint_swatches(colours, os.path.join(out_dir, "floater_basecolor.png"))
@@ -987,12 +1056,12 @@ def main() -> None:
     screen = materials(parts, sampler)
     face = face_screen(parts["Body"], sampler)
     lo, hi = bounds(list(parts.values()))
-    root, rig = build_rig(parts)
+    root, rig = build_rig(parts, right_arm)
     bpy.context.scene.render.fps = FPS
     clips = build_clips(rig)
     bpy.context.view_layer.update()
     bpy.data.images[ATLAS].pack()
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir, "floater_v4.blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out_dir, "floater_v5.blend"))
 
     report = {
         "removed_pieces": removed,
@@ -1009,6 +1078,7 @@ def main() -> None:
             for o in parts.values()
         },
         "bones": len(rig.data.bones),
+        "right_arm_joints": {k: [round(v, 3) for v in at] for k, at in right_arm.items()},
         "clips": {name: round(length / FPS, 2) for name, length in clips.items()},
         "glow": screen,
         "face_screen": face,
