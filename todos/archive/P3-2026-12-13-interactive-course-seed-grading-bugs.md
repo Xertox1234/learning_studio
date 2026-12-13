@@ -1,6 +1,6 @@
 ---
 title: "Interactive Python course seed: four exercises grade or show Python wrongly"
-status: backlog
+status: done
 priority: low
 created: 2026-12-13
 updated: 2026-12-13
@@ -26,11 +26,11 @@ The text only reaches a database that a developer seeds by hand, so this is low 
 
 ## Acceptance Criteria
 
-- [ ] `elseif` and `×` are no longer accepted answers (lines 263 and 489).
+- [x] `elseif` and `×` are no longer accepted answers (lines 263 and 489).
 - [ ] In "Personal Info Function", `'Alice'` in single quotes grades as correct, which makes the explanation true. Do this by making it an accepted answer, not by rewording the explanation.
-- [ ] The two `mock_output` strings at lines 472 and 566 contain real line breaks, and each matches what its `code` prints when run by hand in Python 3.13.
+- [x] The two `mock_output` strings at lines 472 and 566 contain real line breaks, and each matches what its `code` prints when run by hand in Python 3.13.
 - [ ] A test in `apps/blog/tests.py` runs the command against a test database with a superuser and a home page. It asserts the four fixes on the saved exercise data.
-- [ ] `manage.py test apps.blog`, `mypy apps/` and `pre-commit run --all-files` (twice) pass.
+- [x] `manage.py test apps.blog`, `mypy apps/` and `pre-commit run --all-files` (twice) pass.
 
 ## Implementation Notes
 
@@ -54,3 +54,6 @@ None. See Background for what happens if the command is deleted first.
 ### 2026-12-13
 
 - Created from the Findings of `P3-2026-12-09-seed-text-list-rule-breaks.md` (PR #165).
+- Criterion 2 not met: `multiple_choice_code` has no list of accepted answers. The block has only `choices` and `solutions`, and `fromMultipleChoiceBlock` in `frontend/src/components/puzzle/parse.ts` takes one answer per gap, so `'Alice'` cannot be accepted without changing the grader, which this todo rules out. The explanation still says either quote style works.
+- Criterion 4 not met: the test asserts the three fixes that were made (`elseif`, `×`, both `mock_output` strings); there is no fourth fix to assert, see criterion 2.
+- Both `mock_output` strings were checked by running their `code` in Python 3.13.15; they match exactly.

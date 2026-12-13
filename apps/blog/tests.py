@@ -3,6 +3,7 @@ quiz) and the code playground page's template."""
 
 from __future__ import annotations
 
+import json
 from io import StringIO
 from typing import Any
 
@@ -241,6 +242,37 @@ class InteractiveCourseNeedsAHomePageTests(TestCase):
             call_command("create_interactive_python_course", stdout=StringIO())
         self.assertFalse(CoursePage.objects.exists())
         self.assertFalse(SkillLevel.objects.filter(slug="beginner").exists())
+
+
+class InteractiveCourseExerciseDataTests(TestCase):
+    """The course create_interactive_python_course writes accepts only valid
+    Python and shows expected output with real line breaks."""
+
+    def setUp(self) -> None:
+        User.objects.create_superuser("admin", "admin@example.com", "x-unused-pass-0")
+        call_command("create_interactive_python_course", stdout=StringIO())
+        self.blocks: dict[str, dict[str, Any]] = {}
+        for lesson in LessonPage.objects.all():
+            for block in lesson.content:
+                if block.block_type in ("runnable_code_example", "fill_blank_code"):
+                    self.blocks[block.value["title"]] = dict(block.value)
+
+    def test_only_python_answers_are_accepted(self) -> None:
+        age = json.loads(self.blocks["Complete the Age Checker"]["alternative_solutions"])
+        self.assertNotIn("elseif", age["2"])
+        shopping = json.loads(self.blocks["Shopping Calculator"]["alternative_solutions"])
+        self.assertNotIn("×", shopping["2"])
+
+    def test_expected_output_has_real_line_breaks(self) -> None:
+        for title, first_line in (
+            ("Personal Assistant - Demo", "Hello Alex! I'm your Python assistant."),
+            ("Your Complete Mini-Program!", "Good morning, Python Learner!"),
+        ):
+            with self.subTest(title=title):
+                output = self.blocks[title]["mock_output"]
+                self.assertNotIn("\\n", output)
+                self.assertEqual(output.split("\n")[0], first_line)
+                self.assertIn("\n\n", output)
 
 
 class PagesReactShowsTests(TestCase):
