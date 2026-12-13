@@ -17,12 +17,12 @@ The project workspace's AI chat (branch `feat/project-ai-chat`) was reviewed tas
 
 ## Checked 2026-12-13
 
-The chat is merged (PR #143), and PRs #147 and #153 changed deletion and the daily count since this list was written. The first list below was checked against `main` and turned into tasks; the "minor" lists and "Tests not written" were not re-checked line by line, so confirm each before changing code.
+The chat is merged (PR #143), and PRs #147 and #153 changed deletion and the daily count since this list was written. In the first list below, four points were confirmed against `main` and say "still" or quote the code: the tab label, the busy cap, the stale window and the close button's classes. The rest of that list, the "minor" lists and "Tests not written" were not re-checked, so reproduce each before changing code.
 
-Two batches, so the sweep can take the first without a review pass:
+Two batches. Both are application code, so each gets the one review pass on its diff:
 
-- **Batch A, frontend only** (no review pass needed beyond the usual one for application code; run the `frontend/` checks).
-- **Batch B, the chat endpoint** (`apps/api/views/project_chat.py`, `apps/api/services/project_chat.py`): gets the review pass, and the tutor's tests stay unchanged.
+- **Batch A, frontend only.** Run the `frontend/` checks.
+- **Batch B, the chat endpoint** (`apps/api/views/project_chat.py`, `apps/api/services/project_chat.py`). Gets the pass however small the change; the tutor's tests stay unchanged.
 
 ## Worth doing first
 
@@ -35,7 +35,7 @@ Two batches, so the sweep can take the first without a review pass:
 - [ ] **Ctrl+Z after Apply** reverses the change in the editor, but the card still reads "Applied" with Undo. Decide what the card should say; needs a small design choice, so do it last or ask.
 - [ ] **Review tab's close button.** On a phone it is `min-h-11` (44px) like the file tabs' "Close"; from `md` up both drop to the tab's own height (about 36px). It matches the file tabs, so the likely answer is to leave it. Measure in a browser, then close this point or change both together.
 
-### Batch B: chat endpoint (review pass)
+### Batch B: chat endpoint
 
 - [ ] **Site-wide busy cap is soft.** Still true: `_reserve` in `apps/api/views/project_chat.py` locks only the requesting user's row (`select_for_update` on `User`) before counting pending rows, so requests from different learners in the same few milliseconds can each pass `PROJECT_CHAT_MAX_CONCURRENT`. A `pg_advisory_xact_lock` on a fixed key inside the same transaction closes it. Add a test with two users.
 - [ ] **A reply that outlives the stale window.** Still true: a GET marks a pending row failed after `PROJECT_CHAT_TIMEOUT + 10` seconds (`_stale_before`), and the SDK's `timeout` is per read, not a total deadline, so a slow trickle could run longer; the answer then appears on the next load. Either keep that on purpose and say so in a comment, or give the call a total deadline.
