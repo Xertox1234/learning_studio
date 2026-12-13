@@ -1,5 +1,5 @@
 ---
-status: pending
+status: superseded
 priority: p2
 issue_id: "028"
 tags: [testing, integration, quality-assurance, phase4]
@@ -7,6 +7,10 @@ dependencies: [018, 019, 020, 021, 022, 023, 024, 025, 026, 027]
 ---
 
 # Comprehensive Integration Testing Suite (Phase 4)
+
+## Checked 2026-12-13
+
+Superseded by `028-complete-p2-integration-testing-suite.md`. The four `apps/api/tests/test_integration_*.py` files exist. Kept for history only.
 
 ## Problem Statement
 

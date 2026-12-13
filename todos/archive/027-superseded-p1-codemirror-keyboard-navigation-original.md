@@ -1,5 +1,5 @@
 ---
-status: ready
+status: superseded
 priority: p1
 issue_id: "027"
 tags: [accessibility, wcag-a, frontend, keyboard-navigation]
@@ -7,6 +7,10 @@ dependencies: []
 ---
 
 # Implement CodeMirror Keyboard Navigation for Fill-in-Blank Exercises
+
+## Checked 2026-12-13
+
+Superseded by `027-complete-p1-codemirror-keyboard-navigation.md`, which records that the work was done on 2025-10-20. Kept for history only.
 
 ## Problem Statement
 

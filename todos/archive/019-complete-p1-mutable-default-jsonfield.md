@@ -1,5 +1,5 @@
 ---
-status: ready
+status: complete
 priority: p1
 issue_id: "019"
 tags: [code-review, data-integrity, bug, django]
@@ -7,6 +7,10 @@ dependencies: []
 ---
 
 # Fix Mutable Default in JSONField Migration
+
+## Checked 2026-12-13
+
+Closed. No model has a `default=[]` or `default={}`, and `apps/learning/tests/test_mutable_defaults.py` and `test_integration_security.py` fail the build if one comes back. Note that this todo's own example is wrong: `default=list` passes the callable, which is the safe form.
 
 ## Problem Statement
 

@@ -8,6 +8,15 @@ dependencies: [028]
 
 # Deployment Preparation & Documentation (Phase 4)
 
+## Checked 2026-12-13
+
+Parked; out of date. Not for a sweep.
+
+- It was written for the October 2025 plan ("9 P1 fixes", three migrations, the `wagtail.py` split) and depends on todo 028, which is complete.
+- The owner said on 2026-12-12 that there is no live server and release is not near.
+- Since then the app gained Stripe billing, the AI tutor and project chat, three daily cron jobs and a React build served by Django, none of which this plan knows.
+- Recommendation: close this one and write a fresh release checklist when a release is planned. `CLAUDE.md` ("Scheduled jobs", "Payments", "Environment") is the current list of what a server needs.
+
 ## Problem Statement
 
 After completing all P1 fixes and integration testing, we need comprehensive deployment preparation to ensure safe, successful production rollout. This includes migration planning, documentation updates, rollback procedures, and monitoring setup.

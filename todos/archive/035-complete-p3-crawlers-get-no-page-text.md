@@ -1,5 +1,5 @@
 ---
-status: pending
+status: complete
 priority: p3
 issue_id: "035"
 tags: [seo, frontend, blog, wagtail, routing]
@@ -7,6 +7,10 @@ dependencies: []
 ---
 
 # Crawlers and link previews get the same text for every address
+
+## Checked 2026-12-13
+
+Closed. Steps 1 and 2 shipped on 2026-12-09 and 2026-12-11. The one point left, the forum's tab title, cannot be done in this repository: `frontend/src/forum/` is an upstream copy, so the title belongs in `plant_id_community` and arrives here with a re-copy. The body below says P2 in one place; the todo was filed and stayed p3.
 
 ## Problem Statement
 

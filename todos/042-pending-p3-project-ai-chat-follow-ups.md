@@ -15,17 +15,31 @@ The project workspace's AI chat (branch `feat/project-ai-chat`) was reviewed tas
 **Category**: Follow-up (robustness, tests, accessibility, wording)
 **Severity**: Low (P3)
 
+## Checked 2026-12-13
+
+The chat is merged (PR #143), and PRs #147 and #153 changed deletion and the daily count since this list was written. The first list below was checked against `main` and turned into tasks; the "minor" lists and "Tests not written" were not re-checked line by line, so confirm each before changing code.
+
+Two batches, so the sweep can take the first without a review pass:
+
+- **Batch A, frontend only** (no review pass needed beyond the usual one for application code; run the `frontend/` checks).
+- **Batch B, the chat endpoint** (`apps/api/views/project_chat.py`, `apps/api/services/project_chat.py`): gets the review pass, and the tutor's tests stay unchanged.
+
 ## Worth doing first
 
-- **Site-wide busy cap is soft.** `PROJECT_CHAT_MAX_CONCURRENT` is checked under a lock on the requesting user's row only (`apps/api/views/project_chat.py`, `_reserve`), so requests from different learners in the same few milliseconds can each pass. A `pg_advisory_xact_lock` on a fixed key inside the same transaction closes it.
-- **A reply that outlives the stale window.** A GET marks a pending row failed after timeout + 10 s. The SDK's timeout is per read, not a total deadline, so a slow trickle could run longer; the answer then appears on the next load. Either keep that on purpose and say so in a comment, or give the call a total deadline.
-- **Tab strip label.** The tablist in `frontend/src/projects/EditorTabs.tsx` is labelled "Open files" but can hold the "Suggested: …" tab. Rename to "Open tabs".
-- **Keyboard path to the review tab.** After pressing Review with the keyboard, focus stays on the Review button; the review tab is four Tab presses away. Consider moving focus to the review tab.
-- **Review tab's close button** is 36px tall, like the file tabs' (all the other new buttons are 44px).
-- **Ctrl+Z after Apply** reverses the change in the editor, but the card still reads "Applied" with Undo.
-- **The 409 sentence** "Wait for the answer to your last message." stays on screen after that answer arrives, until the next send (`useProjectChat.ts`).
-- **A failed exchange** disappears from the panel, then shows after a reload as "The AI could not answer that."
-- **GET payload.** The chat GET returns the full contents of every suggested file in the last 50 rows and is polled every 5 s while a row is pending. Revisit if it shows in logs.
+### Batch A: frontend
+
+- [ ] **Tab strip label.** Still `aria-label="Open files"` at `frontend/src/projects/EditorTabs.tsx:83`, and the strip can hold the "Suggested: …" tab. Rename to "Open tabs" and update the tests that find it by name.
+- [ ] **The 409 sentence** "Wait for the answer to your last message." stays on screen after that answer arrives, until the next send. `useProjectChat.ts` sets it at the `result.status === 409` branch and clears the error only on the next send; clear it when the pending row settles.
+- [ ] **A failed exchange** disappears from the panel, then shows after a reload as "The AI could not answer that." Make the two agree: show the failed row at once.
+- [ ] **Keyboard path to the review tab.** After pressing Review with the keyboard, focus stays on the Review button; the review tab is four Tab presses away. Move focus to the review tab. Check with a screen reader or the accessibility auditor that the move is announced.
+- [ ] **Ctrl+Z after Apply** reverses the change in the editor, but the card still reads "Applied" with Undo. Decide what the card should say; needs a small design choice, so do it last or ask.
+- [ ] **Review tab's close button.** On a phone it is `min-h-11` (44px) like the file tabs' "Close"; from `md` up both drop to the tab's own height (about 36px). It matches the file tabs, so the likely answer is to leave it. Measure in a browser, then close this point or change both together.
+
+### Batch B: chat endpoint (review pass)
+
+- [ ] **Site-wide busy cap is soft.** Still true: `_reserve` in `apps/api/views/project_chat.py` locks only the requesting user's row (`select_for_update` on `User`) before counting pending rows, so requests from different learners in the same few milliseconds can each pass `PROJECT_CHAT_MAX_CONCURRENT`. A `pg_advisory_xact_lock` on a fixed key inside the same transaction closes it. Add a test with two users.
+- [ ] **A reply that outlives the stale window.** Still true: a GET marks a pending row failed after `PROJECT_CHAT_TIMEOUT + 10` seconds (`_stale_before`), and the SDK's `timeout` is per read, not a total deadline, so a slow trickle could run longer; the answer then appears on the next load. Either keep that on purpose and say so in a comment, or give the call a total deadline.
+- [ ] **GET payload.** The chat GET returns the full contents of every suggested file in the last 50 rows and is polled every 5 s while a row is pending. Nothing to do until it shows in logs; leave unless measured.
 
 ## Backend, minor
 
@@ -56,9 +70,11 @@ The project workspace's AI chat (branch `feat/project-ai-chat`) was reviewed tas
 - A panel-level test for Applied + Undo surviving a learner's edit, and focus on a newly added card.
 - A prune test with mixed old and new rows; one chat test slices `messages[3:-1]`.
 
-## Not checkable from the repository
+## Waiting for a live server
 
-- Whether the live site's proxy lets a 60-second reply through. Ask one long question on the deployed site after release.
+There is no live server yet (owner, 2026-12-12), so these are not owed now. Move them to the release checklist when one is written.
+
+- Whether the live site's proxy lets a 60-second reply through.
 - Whether the default models finish an 8,000-token reply inside 60 seconds; one two-file question took 3.6 s on 2026-12-12.
 
 ## Rules that apply

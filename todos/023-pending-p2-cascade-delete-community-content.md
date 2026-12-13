@@ -1,12 +1,22 @@
 ---
-status: ready
-priority: p1
+status: pending
+priority: p2
 issue_id: "023"
 tags: [data-integrity, gdpr, community, high-risk]
 dependencies: [024]
 ---
 
 # Fix CASCADE Deletes Destroying Community Content
+
+## Checked 2026-12-13
+
+Rescoped; needs the owner's decision before any code. Was `ready` p1.
+
+- **The forum half is moot.** `apps/forum_integration` and `apps/forum_conversation` hold no models now; the forum is the `wagtail_forum` package, and what happens to a deleted user's posts is decided upstream.
+- **No route deletes an account's rows.** `User.soft_delete()` (todo 024) anonymises the user and keeps every row, and nothing in `apps/` calls it or `hard_delete()` outside tests: there is no delete-account endpoint and no admin action. The CASCADEs fire only if someone hard-deletes a user by hand.
+- **What is left.** `apps/learning/community_models.py` still has `on_delete=CASCADE` on its author, creator and reviewer keys (discussions, replies, study groups, peer and code reviews). Those models are served by `apps/api/viewsets/community.py` (`/api/v1/discussions/`, `study-groups/`, `peer-reviews/` and others), which no code in `frontend/src/` calls.
+- **Decide first:** are the community models staying? If not, the fix is to remove them and their routes, not to migrate them. If they stay, apply Option 1 below to `community_models.py` only, and ignore every `forum_integration` example.
+- Not for a sweep until that is settled. p2 because nothing a learner can do triggers the loss.
 
 ## Problem Statement
 
