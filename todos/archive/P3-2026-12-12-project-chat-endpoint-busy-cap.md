@@ -1,6 +1,6 @@
 ---
 title: "Project AI chat: make the site-wide busy cap hold, and settle the stale window"
-status: backlog
+status: done
 priority: low
 created: 2026-12-12
 updated: 2026-12-13
@@ -23,10 +23,10 @@ Split from the old todo 042 on 2026-12-13. Left after the final review of PR #14
 
 ## Acceptance Criteria
 
-- [ ] `_reserve` takes a transaction-level advisory lock (`pg_advisory_xact_lock` on one fixed key) inside its existing transaction, before the count, so two learners' requests cannot both pass the cap.
-- [ ] A test in `apps/api/tests/test_project_chat_api.py` uses two users and shows the cap holds.
-- [ ] The stale window is settled one way: either the model call has a total deadline shorter than the window, with a test; or the present behaviour is kept and a comment at `_stale_before` says it is on purpose and why. Say which was chosen under `## Updates`.
-- [ ] `apps/api/tests/test_tutor.py` is unchanged and passes.
+- [x] `_reserve` takes a transaction-level advisory lock (`pg_advisory_xact_lock` on one fixed key) inside its existing transaction, before the count, so two learners' requests cannot both pass the cap.
+- [x] A test in `apps/api/tests/test_project_chat_api.py` uses two users and shows the cap holds.
+- [x] The stale window is settled one way: either the model call has a total deadline shorter than the window, with a test; or the present behaviour is kept and a comment at `_stale_before` says it is on purpose and why. Say which was chosen under `## Updates`.
+- [x] `apps/api/tests/test_tutor.py` is unchanged and passes.
 
 ## Implementation Notes
 
@@ -52,3 +52,5 @@ None.
 ### 2026-12-13
 
 - Split from todo 042 during the backlog triage.
+- Implemented: `_reserve` takes `pg_advisory_xact_lock(BUSY_CAP_LOCK)` after the user-row lock and before the count. `test_the_busy_cap_under_two_learners_at_once` fails ([200, 200]) with the lock removed and passes with it.
+- Stale window: the present behaviour is kept. The `_stale_before` docstring says it is on purpose and why (the SDK timeout is per read; a late answer still lands on the next load; nothing has measured a slow reply yet). No total deadline was added.

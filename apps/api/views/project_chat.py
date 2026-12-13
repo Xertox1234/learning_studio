@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, cast
 
 from django.conf import settings
-from django.db import transaction
+from django.db import connection, transaction
 from django.http import Http404
 from django.utils import timezone
 from rest_framework import serializers, status
@@ -26,6 +26,8 @@ MAX_MESSAGE = 2000
 SHOWN_MESSAGES = 50
 HISTORY_TURNS = 6
 HISTORY_WINDOW = timedelta(hours=12)
+# The PostgreSQL advisory lock key that serialises the site-wide busy-cap count.
+BUSY_CAP_LOCK = 4_270_001
 
 NO_ACCESS = "AI help is part of a subscription."
 NOT_SET_UP = "AI help is not set up on this site yet."
@@ -57,7 +59,15 @@ def _error(message: str, code: int, **extra: Any) -> Response:
 
 
 def _stale_before() -> datetime:
-    """A pending row older than this was left by a request that died."""
+    """A pending row older than this was left by a request that died.
+
+    The window is on purpose not a hard bound on a reply. The SDK's `timeout`
+    limits each read, not the whole call, so a reply that trickles in can take
+    longer; a GET in the meantime shows the row failed, and the answer, written
+    by the still-running request, appears on the next load. That is kept
+    rather than adding a total deadline: no live server has yet measured a
+    reply that slow, and the late answer is the better outcome for the learner.
+    """
     return timezone.now() - timedelta(seconds=settings.PROJECT_CHAT_TIMEOUT + 10)
 
 
@@ -103,11 +113,16 @@ def _reserve(
     """Count the message and create its pending row, or answer why not.
 
     The learner's row is locked while counting, so two requests at once can
-    neither take the last message nor both be waiting. The lock ends here,
-    before the model is called. Returns the row and the messages left after it.
+    neither take the last message nor both be waiting. A site-wide advisory
+    lock is taken next, so requests from different learners cannot both pass
+    the busy cap. Both locks end here, before the model is called. Returns the
+    row and the messages left after it.
     """
     with transaction.atomic():
         User.objects.select_for_update().filter(pk=user.pk).first()
+        # Always after the user's row, so the two locks are taken in one order.
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_xact_lock(%s)", [BUSY_CAP_LOCK])
         today = _today()
         sent = _sent_today(user, today)
         left = settings.PROJECT_CHAT_DAILY_LIMIT - sent
