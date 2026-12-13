@@ -42,8 +42,6 @@ import robotModelUrl from '@/assets/tutor/robot.glb?url'
 import robotLayout from '@/assets/tutor/robot.layout.json'
 import shardBaseColorUrl from '@/assets/tutor/shard-basecolor.webp'
 import shardEmissiveUrl from '@/assets/tutor/shard-emissive.webp'
-import shardNormalUrl from '@/assets/tutor/shard-normal.webp'
-import shardOrmUrl from '@/assets/tutor/shard-orm.webp'
 import shardModelUrl from '@/assets/tutor/shard.glb?url'
 import shardLayout from '@/assets/tutor/shard.layout.json'
 import { CROSSFADE_SECONDS, type Framing } from './avatarMachine'
@@ -158,18 +156,16 @@ const KITS: Record<Character, Kit> = {
     faceReflections: 0.3,
     createFace: (context, width, height) => createFaceScreen(context, width, height, orbLayout),
   },
-  // Shard is dark and glossy with a face plate, so she too takes the robot's
-  // room, rim lights and face. She is the first tutor with painted textures:
-  // they are files of their own, because the loader reads a picture stored
-  // inside a model through fetch() on a blob: address, and the site's
-  // connect-src does not allow that.
+  // Shard is faceted crystal with a matt visor and a glowing star above her
+  // eyes, so she too takes the robot's room, rim lights and face. Her base
+  // colour and glow are files of their own, because the loader reads a
+  // picture stored inside a model through fetch() on a blob: address, and the
+  // site's connect-src does not allow that.
   shard: {
     modelUrl: shardModelUrl,
     modelTextures: {
       'shard-basecolor.webp': shardBaseColorUrl,
       'shard-emissive.webp': shardEmissiveUrl,
-      'shard-normal.webp': shardNormalUrl,
-      'shard-orm.webp': shardOrmUrl,
     },
     toneMapping: ACESFilmicToneMapping,
     environmentIntensity: 0.7,
