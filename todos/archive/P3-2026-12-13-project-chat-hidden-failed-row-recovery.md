@@ -1,6 +1,6 @@
 ---
 title: "Project AI chat: a failed row the screen never shows can pass for a received send"
-status: backlog
+status: done
 priority: low
 created: 2026-12-13
 updated: 2026-12-13
@@ -25,9 +25,9 @@ The learner then waits for an answer that never comes, until the poll finds the 
 
 ## Acceptance Criteria
 
-- [ ] After a send that ends in a 500, the failed exchange shows in the panel as "The AI could not answer that.", as it reads after a reload. A test in `frontend/src/projects/useProjectChat.test.ts` covers it.
-- [ ] After a 500 and then a network error on the next send that the server never saw, the send fails with the error shown and is not reported as received. A test covers it. The existing test "a failed exchange kept on screen is not taken for a new message after a network error" still passes.
-- [ ] The four `frontend/` checks in `CLAUDE.md` pass: type-check, lint, Vitest and build.
+- [x] After a send that ends in a 500, the failed exchange shows in the panel as "The AI could not answer that.", as it reads after a reload. A test in `frontend/src/projects/useProjectChat.test.ts` covers it.
+- [x] After a 500 and then a network error on the next send that the server never saw, the send fails with the error shown and is not reported as received. A test covers it. The existing test "a failed exchange kept on screen is not taken for a new message after a network error" still passes.
+- [x] The four `frontend/` checks in `CLAUDE.md` pass: type-check, lint, Vitest and build.
 
 ## Implementation Notes
 
@@ -51,3 +51,4 @@ None.
 ### 2026-12-13
 
 - Created from the DEFERRED list of the `/todo` run that produced PR #166.
+- Done: after any refusal that may have left a row (anything but 400, 401, 403, 404, 409, 429, the plain 503 and the network errors), the hook re-reads the chat and shows the server's list. If that re-read fails too, the old list stays and the gap remains until the next reload.

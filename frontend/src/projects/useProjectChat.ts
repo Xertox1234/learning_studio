@@ -8,6 +8,10 @@ export const NOT_SAVED = 'Your latest changes are not saved yet. Press Try again
 
 type Status = 'loading' | 'ready' | 'error'
 
+// Refusals the server sends before it stores the question (apps/api/views/project_chat.py), so they
+// leave no row behind. 401 is the client's own "signed out"; the 503 here is the one without `remaining`.
+const NO_ROW = new Set([400, 401, 403, 404, 429, 503])
+
 const newestPending = (messages: ChatMessage[]) => messages.at(-1)?.status === 'pending'
 
 // The chat of one project. Every answer from the server is checked against `epoch`, which moves on
@@ -187,15 +191,18 @@ export function useProjectChat(projectId: number, settle: () => Promise<boolean>
       }
       putMessages(before)
 
+      // Whether a fresh read of the chat holds a message this send left on the server. A failed
+      // exchange kept on screen has a local id, so the server's copy of it looks new.
+      const known = new Set(before.map((message) => message.id))
+      const local = before.filter((message) => message.id < 0).length
+      const leftRow = (data: ChatState) => data.messages.filter((message) => !known.has(message.id)).length > local
+
       if (result.status === 0 || result.status === 502 || result.status === 504) {
         // The request may have reached the server before the connection broke or
         // a proxy gave up waiting (Django never sends 502 or 504 itself): look for it.
-        // A failed exchange kept on screen has a local id, so the server's copy of it looks new.
-        const known = new Set(before.map((message) => message.id))
-        const local = before.filter((message) => message.id < 0).length
         const check = await getChat(id)
         if (at !== epoch.current) return false
-        if (check.ok && check.data.messages.filter((message) => !known.has(message.id)).length > local) {
+        if (check.ok && leftRow(check.data)) {
           follow(id, at, check.data)
           return true
         }
@@ -214,12 +221,29 @@ export function useProjectChat(projectId: number, settle: () => Promise<boolean>
         return false
       }
 
+      if (!NO_ROW.has(result.status)) {
+        // The server may have kept the question: an unexpected error (a 500) marks its row failed.
+        // Show the server's list, so the failed exchange is on screen as it reads after a reload,
+        // and the next send's recovery check knows its real id. If the read fails too, the old
+        // list stays and the row is hidden until the next reload.
+        const check = await getChat(id)
+        if (at !== epoch.current) return false
+        if (check.ok) {
+          putChat(check.data)
+          // A failed exchange says so in the panel, as after a 503; otherwise the sentence shows.
+          if (!leftRow(check.data)) setError(result.error)
+          if (newestPending(check.data.messages)) poll(id, at)
+          else endWait()
+          return false
+        }
+      }
+
       setError(result.error)
       if (result.remaining !== undefined) setRemaining(result.remaining)
       endWait()
       return false
     },
-    [projectId, settle, beginWait, endWait, putMessages, follow, poll],
+    [projectId, settle, beginWait, endWait, putMessages, putChat, follow, poll],
   )
 
   return { status, messages, remaining, waiting, slow, error, send }

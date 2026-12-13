@@ -389,6 +389,70 @@ describe('useProjectChat send', () => {
     expect(hook.result.current.waiting).toBe(false)
   })
 
+  it('a 500 shows the failed exchange the server kept, as it reads after a reload', async () => {
+    const { hook } = await load(chat([msg(1)], 10))
+    m.sendChat.mockResolvedValueOnce(fail('Something went wrong. Try again.', 500))
+    m.getChat.mockResolvedValueOnce(ok(chat([msg(1), msg(2, 'failed', 'one')], 9)))
+    let result: boolean | undefined
+    await act(async () => {
+      result = await hook.result.current.send('one')
+    })
+    expect(result).toBe(false)
+    expect(m.getChat).toHaveBeenCalledTimes(2)
+    expect(hook.result.current.messages.map((x) => x.id)).toEqual([1, 2])
+    expect(hook.result.current.messages.at(-1)).toMatchObject({ id: 2, question: 'one', status: 'failed' })
+    expect(hook.result.current.remaining).toBe(9)
+    // The failed exchange says so in the panel; no second alert.
+    expect(hook.result.current.error).toBeNull()
+    expect(hook.result.current.waiting).toBe(false)
+  })
+
+  it('a 500 that left no row keeps the messages and shows its sentence', async () => {
+    const { hook } = await load(chat([msg(1)], 10))
+    m.sendChat.mockResolvedValueOnce(fail('Something went wrong. Try again.', 500))
+    m.getChat.mockResolvedValueOnce(ok(chat([msg(1)], 10)))
+    await act(async () => {
+      await hook.result.current.send('one')
+    })
+    expect(hook.result.current.messages.map((x) => x.id)).toEqual([1])
+    expect(hook.result.current.error).toBe('Something went wrong. Try again.')
+    expect(hook.result.current.waiting).toBe(false)
+  })
+
+  it('a 500 whose re-read fails keeps the old messages and shows its sentence', async () => {
+    const { hook } = await load(chat([msg(1)], 10))
+    m.sendChat.mockResolvedValueOnce(fail('Something went wrong. Try again.', 500))
+    m.getChat.mockResolvedValueOnce(fail('Could not reach the server.', 0))
+    await act(async () => {
+      await hook.result.current.send('one')
+    })
+    expect(hook.result.current.messages.map((x) => x.id)).toEqual([1])
+    expect(hook.result.current.error).toBe('Something went wrong. Try again.')
+    expect(hook.result.current.waiting).toBe(false)
+  })
+
+  it('after a 500, a network error the server never saw fails the send', async () => {
+    const { hook } = await load(chat([msg(1)], 10))
+    m.sendChat.mockResolvedValueOnce(fail('Something went wrong. Try again.', 500))
+    m.getChat.mockResolvedValueOnce(ok(chat([msg(1), msg(2, 'failed', 'one')], 9)))
+    await act(async () => {
+      await hook.result.current.send('one')
+    })
+    m.sendChat.mockResolvedValueOnce(fail('Could not reach the server.', 0))
+    // The server still has only the failed row; it never saw the second question.
+    m.getChat.mockResolvedValueOnce(ok(chat([msg(1), msg(2, 'failed', 'one')], 9)))
+    let result: boolean | undefined
+    await act(async () => {
+      result = await hook.result.current.send('two')
+    })
+    expect(result).toBe(false)
+    expect(hook.result.current.error).toBe('Could not reach the server.')
+    expect(hook.result.current.messages.map((x) => x.id)).toEqual([1, 2])
+    expect(hook.result.current.waiting).toBe(false)
+    await advance(POLL_MS * 2)
+    expect(m.getChat).toHaveBeenCalledTimes(3)
+  })
+
   it('a network error with the check failing too fails the send', async () => {
     const { hook } = await load(chat([msg(1)], 10))
     m.sendChat.mockResolvedValueOnce(fail('Could not reach the server.', 0))
