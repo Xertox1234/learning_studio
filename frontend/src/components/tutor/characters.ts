@@ -101,13 +101,15 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
     // He hovers, so stopped as he stands he would hang at any height.
     settleSeconds: 0.4,
   },
-  // Orb comes from the character workshop (~/projects/tripo-models). His file
-  // has the seven standard clips under their own names, and his extras keep
-  // an orb_ prefix.
+  // Orb comes from the character workshop (~/projects/tripo-models,
+  // characters/orb2): rebuilt to Joe's standard, a chibi robot about a metre
+  // tall whose helmet is the top 45 cm. His file has the seven standard clips
+  // and his extras no, cheer and spin under their own names; boost borrows
+  // happy_hop.
   orb: {
     name: 'Orb',
     label: 'Orb, the tutor robot',
-    gestures: ['wave', 'think', 'point', 'nod', 'happy_hop', 'turn_point_up', 'no', 'cheer', 'spin', 'boost'],
+    gestures: ['wave', 'think', 'point', 'nod', 'happy_hop', 'turn_point_up', 'no', 'cheer', 'spin'],
     clips: {
       idle: 'idle',
       wave: 'wave',
@@ -116,16 +118,16 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
       nod: 'nod',
       happy_hop: 'happy_hop',
       turn_point_up: 'turn_point_up',
-      no: 'orb_no',
-      cheer: 'orb_cheer',
-      spin: 'orb_spin',
-      boost: 'orb_hop',
+      no: 'no',
+      cheer: 'cheer',
+      spin: 'spin',
+      boost: 'happy_hop',
     },
-    // He stands about a metre tall like the robot, but most of him is helmet,
-    // so the bust view aims higher.
+    // Most of him is helmet (its visor centre is 0.76 m up), so the bust
+    // view aims at the helmet and the full view at his middle.
     views: {
-      full: { from: [0.3, 0.5, 2.55], at: [0, 0.45, 0] },
-      bust: { from: [0.15, 0.7, 1.5], at: [0, 0.66, 0] },
+      full: { from: [0.3, 0.52, 2.6], at: [0, 0.48, 0] },
+      bust: { from: [0.15, 0.78, 1.5], at: [0, 0.72, 0] },
     },
     settleSeconds: 0,
   },

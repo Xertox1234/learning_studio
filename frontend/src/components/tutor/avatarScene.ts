@@ -32,6 +32,8 @@ import joeBaseColorUrl from '@/assets/tutor/joe-basecolor.webp'
 import joeEmissiveUrl from '@/assets/tutor/joe-emissive.webp'
 import joeModelUrl from '@/assets/tutor/joe.glb?url'
 import joeLayout from '@/assets/tutor/joe.layout.json'
+import orbBaseColorUrl from '@/assets/tutor/orb-basecolor.webp'
+import orbEmissiveUrl from '@/assets/tutor/orb-emissive.webp'
 import orbModelUrl from '@/assets/tutor/orb.glb?url'
 import orbLayout from '@/assets/tutor/orb.layout.json'
 import robotBaseColorUrl from '@/assets/tutor/robot-basecolor.webp'
@@ -135,10 +137,15 @@ const KITS: Record<Character, Kit> = {
     faceGlow: 1.8,
     createFace: (context, width, height) => createFloaterFace(context, width, height, floaterLayout),
   },
-  // Orb's face is drawn on his helmet's visor glass, as the robot's is on its
-  // screen, so he takes the robot's room, rim lights and face.
+  // Orb is faceted charcoal with crimson seams and a matt visor, like Joe and
+  // Shard: the robot's room, rim lights and face. His two textures are files
+  // of their own for the same reason as Shard's.
   orb: {
     modelUrl: orbModelUrl,
+    modelTextures: {
+      'orb-basecolor.webp': orbBaseColorUrl,
+      'orb-emissive.webp': orbEmissiveUrl,
+    },
     toneMapping: ACESFilmicToneMapping,
     environmentIntensity: 0.7,
     lights: [
