@@ -10,7 +10,7 @@ dependencies: []
 
 ## Checked 2026-12-13
 
-Superseded by `todos/025-pending-p3-wagtail-views-split.md`. This file's claim of 51,489 lines was wrong. Kept for history only.
+Superseded by `todos/P3-2025-10-20-wagtail-views-split.md`. This file's claim of 51,489 lines was wrong. Kept for history only.
 
 ## Problem Statement
 

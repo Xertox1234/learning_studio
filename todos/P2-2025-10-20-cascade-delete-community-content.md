@@ -1,9 +1,13 @@
 ---
-status: pending
-priority: p2
-issue_id: "023"
-tags: [data-integrity, gdpr, community, high-risk]
-dependencies: [024]
+title: "Stop user deletion from destroying community content"
+status: blocked
+priority: medium
+created: 2025-10-20
+updated: 2026-12-13
+labels: [data-integrity, gdpr, community, high-risk]
+legacy_id: "023"
+blocked_reason: "Owner decides whether the community models and course reviews stay; see Checked 2026-12-13"
+human_led: true
 ---
 
 # Fix CASCADE Deletes Destroying Community Content

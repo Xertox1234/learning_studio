@@ -1,9 +1,13 @@
 ---
-status: pending
-priority: p3
-issue_id: "044"
-tags: [tutor, voice, lip-sync, audio]
-dependencies: []
+title: "Lip sync for the tutors with HeadAudio"
+status: blocked
+priority: low
+created: 2026-12-12
+updated: 2026-12-13
+labels: [tutor, voice, lip-sync, audio]
+legacy_id: "044"
+blocked_reason: "Needs a voice source, which is the owner's call. A feature, not a sweep item"
+human_led: true
 ---
 
 # Lip sync for the tutors with HeadAudio

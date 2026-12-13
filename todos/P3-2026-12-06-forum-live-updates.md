@@ -1,9 +1,13 @@
 ---
-status: pending
-priority: p3
-issue_id: "034"
-tags: [forum, websockets, asgi, deployment, feature]
-dependencies: []
+title: "Forum threads poll for replies instead of receiving them live"
+status: blocked
+priority: low
+created: 2026-12-06
+updated: 2026-12-13
+labels: [forum, websockets, asgi, deployment, feature]
+legacy_id: "034"
+blocked_reason: "Needs a live server to build against; none exists yet"
+human_led: true
 ---
 
 # Forum threads poll for replies instead of receiving them live
