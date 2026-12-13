@@ -1,5 +1,9 @@
 # Todo #027: CodeMirror Keyboard Navigation - COMPLETED ✅
 
+## Checked 2026-12-13
+
+Archived. This is the completion record. The original plan is `027-superseded-p1-codemirror-keyboard-navigation-original.md`. The fill-in-the-blank editor it describes has since been rebuilt as `FillBlankPuzzle.tsx`.
+
 ## Status: COMPLETED
 **Completion Date:** 2025-10-20
 **Priority:** P1 Critical - WCAG 2.1.1 Level A Compliance

@@ -997,11 +997,6 @@ html:has(.landing) {
 
 .lp-tutor__robot .tutor-avatar {
   max-width: none;
-  background: radial-gradient(
-    ellipse 60% 52% at 50% 44%,
-    var(--lp-glow-cyan-soft),
-    transparent 72%
-  );
 }
 
 .lp-chat {

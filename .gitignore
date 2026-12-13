@@ -1,5 +1,7 @@
 # Dependencies
 node_modules/
+# a link to the main checkout's copy, made by scripts/todo-worktree-setup.sh
+frontend/node_modules
 venv/
 .venv/
 __pycache__/

@@ -1,5 +1,5 @@
 ---
-status: completed
+status: complete
 priority: p1
 issue_id: "026"
 tags: [code-quality, type-safety, maintainability]
@@ -8,6 +8,10 @@ completed_date: 2025-10-20
 ---
 
 # Complete Type Hints for Python Codebase
+
+## Checked 2026-12-13
+
+Closed. The frontmatter already said completed (2025-10-20); only the filename said `ready`. CI runs `mypy` on `apps/`.
 
 ## Problem Statement
 

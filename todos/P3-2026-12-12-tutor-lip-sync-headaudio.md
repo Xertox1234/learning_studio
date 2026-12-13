@@ -1,17 +1,25 @@
 ---
-status: pending
-priority: p3
-issue_id: "044"
-tags: [tutor, voice, lip-sync, audio]
-dependencies: []
+title: "Lip sync for the tutors with HeadAudio"
+status: blocked
+priority: low
+created: 2026-12-12
+updated: 2026-12-13
+labels: [tutor, voice, lip-sync, audio]
+legacy_id: "044"
+blocked_reason: "Needs a voice source, which is the owner's call. A feature, not a sweep item"
+human_led: true
 ---
 
 # Lip sync for the tutors with HeadAudio
 
+## Checked 2026-12-13
+
+Still open, and a feature, not a sweep item. It is blocked on step 1: no frontend code plays tutor speech (no `AudioContext`, no `<audio>`), and there is no text-to-speech source chosen. Choosing one is the owner's call (which voice service, what it costs per reply, whether it is part of the paid AI tutor). There are four tutors now (Robot, Floater, Orb, Shard); all go through `faceScreen.ts`, so step 4 still covers them all.
+
 ## Context
 
 - The owner asked for HeadAudio to be installed on 2026-12-12.
-- `@met4citizen/headaudio` ^1.1.0 (MIT, no dependencies) is added to `frontend/package.json` on the branch `feat/headaudio-lipsync`, which was cut from `main`. Nothing uses it yet, and nothing is committed.
+- `@met4citizen/headaudio` ^1.1.0 (MIT, no dependencies) is in `frontend/package.json` on `main` (PR #157, merged). Nothing imports it yet.
 - HeadAudio is an AudioWorklet that listens to any speech audio node and reports Oculus visemes (`viseme_aa`, `viseme_O`, `viseme_PP`, ... `viseme_sil`) with values from 0 to 1 in real time. It needs no transcript and no server.
 - Source: https://github.com/met4citizen/HeadAudio. Files: `dist/headaudio.min.mjs`, `dist/headworklet.min.mjs` and the model `dist/model-en-mixed.bin`.
 

@@ -1,12 +1,25 @@
 ---
-status: pending
-priority: p2
-issue_id: "029"
-tags: [deployment, devops, phase4, documentation]
-dependencies: [028]
+title: "Deployment preparation and documentation"
+status: blocked
+priority: medium
+created: 2025-10-20
+updated: 2026-12-13
+labels: [deployment, devops, phase4, documentation]
+legacy_id: "029"
+blocked_reason: "Describes the October 2025 plan and there is no live server; owner decides close or park"
+human_led: true
 ---
 
 # Deployment Preparation & Documentation (Phase 4)
+
+## Checked 2026-12-13
+
+Parked; out of date. Not for a sweep.
+
+- It was written for the October 2025 plan ("9 P1 fixes", three migrations, the `wagtail.py` split) and depends on todo 028, which is complete.
+- The owner said on 2026-12-12 that there is no live server and release is not near.
+- Since then the app gained Stripe billing, the AI tutor and project chat, three daily cron jobs and a React build served by Django, none of which this plan knows.
+- Recommendation: close this one and write a fresh release checklist when a release is planned. `CLAUDE.md` ("Scheduled jobs", "Payments", "Environment") is the current list of what a server needs.
 
 ## Problem Statement
 

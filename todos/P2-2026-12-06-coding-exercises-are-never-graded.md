@@ -1,12 +1,24 @@
 ---
-status: pending
-priority: p2
-issue_id: "033"
-tags: [exercises, code-execution, frontend, api, product-gap]
-dependencies: []
+title: "Coding exercises run code but are never graded"
+status: blocked
+priority: medium
+created: 2026-12-06
+updated: 2026-12-13
+labels: [exercises, code-execution, frontend, api, product-gap]
+legacy_id: "033"
+blocked_reason: "Owner decides where exercise completion is stored (step 5)"
+human_led: true
 ---
 
 # Coding exercises run code but are never graded
+
+## Checked 2026-12-13
+
+Still true, and blocked on one decision. Not for a sweep: it is a feature that touches code execution.
+
+- `.claude/rules/wagtail-pages.md` still says a `coding` exercise "grades nothing", and the only submit route is still `v1/exercises/<int:exercise_id>/submit/` for the old model.
+- **Owner decision needed (step 5):** does a completed Wagtail exercise get stored on the server, for every exercise type, or does coding only match what fill-in-the-blank and quizzes do now (React state, lost on reload)? Lessons already store points and position; exercise pages do not.
+- Once that is settled this is `ready`: plan, tests first, review pass.
 
 ## Problem Statement
 

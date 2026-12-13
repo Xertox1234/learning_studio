@@ -1,5 +1,5 @@
 ---
-status: ready
+status: superseded
 priority: p1
 issue_id: "025"
 tags: [architecture, technical-debt, refactoring, phase1]
@@ -7,6 +7,10 @@ dependencies: []
 ---
 
 # Refactor wagtail.py Monolith - Phase 1 (Blog Extraction)
+
+## Checked 2026-12-13
+
+Superseded by `todos/P3-2025-10-20-wagtail-views-split.md`. This file's claim of 51,489 lines was wrong. Kept for history only.
 
 ## Problem Statement
 

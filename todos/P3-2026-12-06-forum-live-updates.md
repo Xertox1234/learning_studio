@@ -1,12 +1,24 @@
 ---
-status: pending
-priority: p3
-issue_id: "034"
-tags: [forum, websockets, asgi, deployment, feature]
-dependencies: []
+title: "Forum threads poll for replies instead of receiving them live"
+status: blocked
+priority: low
+created: 2026-12-06
+updated: 2026-12-13
+labels: [forum, websockets, asgi, deployment, feature]
+legacy_id: "034"
+blocked_reason: "Needs a live server to build against; none exists yet"
+human_led: true
 ---
 
 # Forum threads poll for replies instead of receiving them live
+
+## Checked 2026-12-13
+
+Still true; parked. Not for a sweep.
+
+- `LIVE_UPDATES_ENABLED` is still `false` and `websocket_urlpatterns` in `learning_community/asgi.py` is still empty.
+- The work changes how production is served (gunicorn/WSGI to uvicorn/ASGI, nginx, CSP) and adds socket authentication. With no live server yet, the production half cannot be checked.
+- Pick it up when a server exists, or when the owner wants live replies in development first.
 
 ## Problem Statement
 

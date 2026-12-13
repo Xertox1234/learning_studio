@@ -1,13 +1,24 @@
 ---
-status: ready
-priority: p2
-issue_id: "025"
-tags: [architecture, technical-debt, refactoring, phase1]
-dependencies: []
-note: "CORRECTED - Original todo was inaccurate (claimed 51,489 lines, actual: 1,262 lines)"
+title: "Split apps/api/views/wagtail.py into smaller modules"
+status: blocked
+priority: low
+created: 2025-10-20
+updated: 2026-12-13
+labels: [architecture, technical-debt, refactoring, phase1]
+legacy_id: "025"
+blocked_reason: "Parked; the 2026-12-13 triage recommends closing it. Owner's call"
+human_led: true
 ---
 
 # Refactor wagtail.py - CORRECTION: Not Actually a Monolith
+
+## Checked 2026-12-13
+
+Parked; closing it is the owner's call. Was `ready` p2, and before the correction p1.
+
+- `apps/api/views/wagtail.py` is 1,834 lines today (1,262 when this was corrected). It is the largest view module but nothing depends on splitting it.
+- `.claude/rules/wagtail-pages.md` and `api.md` name this file, and `apps/api/tests/test_exercise_api_routes.py` imports from it, so a split has to move those references too.
+- Recommendation: close, and split only when a change to the file is made hard by its size. Not for a sweep.
 
 ## Problem Statement - CORRECTION
 
