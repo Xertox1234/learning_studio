@@ -110,12 +110,6 @@ Authorization: Bearer <token>
 }
 ```
 
-#### Docker Status
-```http
-GET /api/v1/docker/status/
-Authorization: Bearer <token>
-```
-
 ## Security Considerations
 
 ### Restricted Operations
@@ -183,7 +177,6 @@ kubectl apply -f k8s/service.yaml
 
 The system provides health check endpoints:
 
-- `/api/v1/docker/status/` - Docker system status
 - `/health/` - Application health check
 
 ### Metrics

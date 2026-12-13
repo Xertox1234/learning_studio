@@ -370,21 +370,6 @@ def submit_exercise_code(request, exercise_id):
         )
 
 
-@api_view(["GET"])
-@permission_classes([IsAuthenticated])
-def docker_status(request):
-    """Get Docker system status and information."""
-    try:
-        status_info = CodeExecutionService.get_docker_status()
-        return Response(status_info)
-    except Exception as e:
-        logger.error(f"Docker status error: {e}")
-        return Response(
-            {"docker_available": False, "error": str(e)},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
-
-
 @method_decorator(ratelimit(key="user", rate="10/m", method="POST", block=True), name="post")
 @method_decorator(ratelimit(key="ip", rate="30/m", method="POST", block=True), name="post")
 class CodeExecutionView(APIView):

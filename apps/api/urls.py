@@ -24,7 +24,7 @@ from .views import (
 from .views.auth import CookieTokenObtainPairView, CookieTokenRefreshView
 
 # Import from new modular structure
-from .viewsets import community, exercises, learning, user
+from .viewsets import exercises, user
 
 # API Router for ViewSets
 router = DefaultRouter()
@@ -32,15 +32,6 @@ router = DefaultRouter()
 # User Management API
 router.register(r"users", user.UserViewSet)
 router.register(r"user-profiles", user.UserProfileViewSet)
-
-# Learning Management API
-router.register(r"categories", learning.CategoryViewSet)
-router.register(r"courses", learning.CourseViewSet)
-router.register(r"lessons", learning.LessonViewSet)
-router.register(r"enrollments", learning.CourseEnrollmentViewSet, basename="courseenrollment")
-router.register(r"progress", learning.UserProgressViewSet, basename="userprogress")
-router.register(r"learning-paths", learning.LearningPathViewSet)
-router.register(r"reviews", learning.CourseReviewViewSet, basename="coursereview")
 
 # Exercise System API
 router.register(r"programming-languages", exercises.ProgrammingLanguageViewSet)
@@ -50,17 +41,6 @@ router.register(r"submissions", exercises.SubmissionViewSet, basename="submissio
 router.register(r"test-cases", exercises.TestCaseViewSet)
 router.register(r"exercise-progress", exercises.StudentProgressViewSet, basename="studentprogress")
 router.register(r"hints", exercises.ExerciseHintViewSet)
-
-# Community Features API
-router.register(r"discussions", community.DiscussionViewSet)
-router.register(r"discussion-replies", community.DiscussionReplyViewSet, basename="discussionreply")
-router.register(r"study-groups", community.StudyGroupViewSet)
-router.register(r"study-group-posts", community.StudyGroupPostViewSet, basename="studygrouppost")
-router.register(r"peer-reviews", community.PeerReviewViewSet)
-router.register(r"code-reviews", community.CodeReviewViewSet, basename="codereview")
-router.register(r"learning-buddies", community.LearningBuddyViewSet, basename="learningbuddy")
-router.register(r"learning-sessions", community.LearningSessionViewSet)
-router.register(r"notifications", community.NotificationViewSet, basename="notification")
 
 app_name = "api"
 
@@ -92,7 +72,6 @@ urlpatterns = [
         code_execution.submit_exercise_code,
         name="submit-exercise-code",
     ),
-    path("v1/docker/status/", code_execution.docker_status, name="docker-status"),
     # Blog/Wagtail API endpoints - using views for compatibility during migration
     path("v1/blog/", wagtail.blog_index, name="blog-index"),
     path("v1/blog/categories/", wagtail.blog_categories, name="blog-categories"),

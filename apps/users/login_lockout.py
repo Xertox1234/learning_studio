@@ -56,6 +56,32 @@ def find_account(identifier: str) -> Optional[Any]:
     )
 
 
+USERNAME_AT_SIGN_MESSAGE = "A username cannot contain @."
+
+
+def email_is_a_username(email: str) -> bool:
+    """True when an account's username equals this email (any case)."""
+    return get_user_model().objects.filter(username__iexact=email).exists()
+
+
+def identifiers_in_use(username: str, email: str) -> bool:
+    """
+    True when a new account's username or email would collide with an
+    existing account as find_account sees identifiers: case-insensitively,
+    and across the two fields.
+
+    Without the cross-field check one account's email could equal another's
+    username, and sign-in by that identifier (and its lockout) would mean the
+    wrong account. New usernames also may not contain "@"
+    (USERNAME_AT_SIGN_MESSAGE), so a later account's email cannot match them.
+    """
+    User = get_user_model()
+    taken = Q()
+    for identifier in (username, email):
+        taken |= Q(username__iexact=identifier) | Q(email__iexact=identifier)
+    return User.objects.filter(taken).exists()
+
+
 def account_key_for_identifier(identifier: str) -> str:
     """account_key for an identifier, looking the account up as the login backend does."""
     return account_key(find_account(identifier), identifier)

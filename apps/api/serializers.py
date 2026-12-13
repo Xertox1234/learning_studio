@@ -70,7 +70,9 @@ class UserSerializer(serializers.ModelSerializer):
             "date_joined",
             "is_active",
         ]
-        read_only_fields = ["id", "date_joined", "avatar_url"]
+        # PATCH /users/me/ may change the name and avatar only: an email change
+        # would skip allauth's verification, and is_active is the staff's.
+        read_only_fields = ["id", "username", "email", "is_active", "date_joined", "avatar_url"]
         extra_kwargs = {"avatar": {"write_only": True}}  # Don't expose file path in responses
 
     def get_avatar_url(self, obj):
@@ -103,6 +105,24 @@ class UserSerializer(serializers.ModelSerializer):
             serializers.ValidationError: If validation fails
         """
         return self.avatar_validator(value)
+
+
+class PublicUserSerializer(serializers.ModelSerializer):
+    """Another user as nested in other objects: no email or account state."""
+
+    avatar_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = ["id", "username", "first_name", "last_name", "avatar_url"]
+        read_only_fields = fields
+
+    def get_avatar_url(self, obj: Any) -> Optional[str]:
+        if not obj.avatar:
+            return None
+        request = self.context.get("request")
+        url: str = obj.avatar.url
+        return request.build_absolute_uri(url) if request else url
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
@@ -214,7 +234,7 @@ class CourseSerializer(serializers.ModelSerializer):
     - Eliminates N+1 queries by reading pre-computed database annotations
     """
 
-    instructor = UserSerializer(read_only=True)
+    instructor = PublicUserSerializer(read_only=True)
     category = CategorySerializer(read_only=True)
     category_id = serializers.IntegerField(write_only=True)
     instructor_id = serializers.IntegerField(write_only=True)
@@ -404,7 +424,7 @@ class LessonSerializer(serializers.ModelSerializer):
 class CourseEnrollmentSerializer(serializers.ModelSerializer):
     """Serializer for CourseEnrollment model."""
 
-    user = UserSerializer(read_only=True)
+    user = PublicUserSerializer(read_only=True)
     course = CourseSerializer(read_only=True)
     course_id = serializers.IntegerField(write_only=True)
 
@@ -417,7 +437,7 @@ class CourseEnrollmentSerializer(serializers.ModelSerializer):
 class UserProgressSerializer(serializers.ModelSerializer):
     """Serializer for UserProgress model."""
 
-    user = UserSerializer(read_only=True)
+    user = PublicUserSerializer(read_only=True)
     lesson = LessonSerializer(read_only=True)
     lesson_id = serializers.IntegerField(write_only=True)
 
@@ -430,7 +450,7 @@ class UserProgressSerializer(serializers.ModelSerializer):
 class LearningPathSerializer(serializers.ModelSerializer):
     """Serializer for LearningPath model."""
 
-    creator = UserSerializer(read_only=True)
+    creator = PublicUserSerializer(read_only=True)
     courses = CourseSerializer(many=True, read_only=True)
 
     class Meta:
@@ -442,7 +462,7 @@ class LearningPathSerializer(serializers.ModelSerializer):
 class CourseReviewSerializer(serializers.ModelSerializer):
     """Serializer for CourseReview model."""
 
-    user = UserSerializer(read_only=True)
+    user = PublicUserSerializer(read_only=True)
     course = CourseSerializer(read_only=True)
     course_id = serializers.IntegerField(write_only=True)
 
@@ -656,7 +676,7 @@ class ExerciseSerializer(serializers.ModelSerializer):
 class SubmissionSerializer(serializers.ModelSerializer):
     """Serializer for Submission model."""
 
-    user = UserSerializer(read_only=True)
+    user = PublicUserSerializer(read_only=True)
     exercise = ExerciseSerializer(read_only=True)
     exercise_id = serializers.IntegerField(write_only=True)
     test_results = serializers.SerializerMethodField()
@@ -695,7 +715,7 @@ class SubmissionSerializer(serializers.ModelSerializer):
 class StudentProgressSerializer(serializers.ModelSerializer):
     """Serializer for StudentProgress model."""
 
-    user = UserSerializer(read_only=True)
+    user = PublicUserSerializer(read_only=True)
     exercise = ExerciseSerializer(read_only=True)
     exercise_id = serializers.IntegerField(write_only=True)
 
@@ -848,7 +868,7 @@ class ExerciseHintSerializer(serializers.ModelSerializer):
 class DiscussionSerializer(serializers.ModelSerializer):
     """Serializer for Discussion model."""
 
-    author = UserSerializer(read_only=True)
+    author = PublicUserSerializer(read_only=True)
     course = CourseSerializer(read_only=True)
     lesson = LessonSerializer(read_only=True)
     exercise = ExerciseSerializer(read_only=True)
@@ -882,7 +902,7 @@ class DiscussionSerializer(serializers.ModelSerializer):
 class DiscussionReplySerializer(serializers.ModelSerializer):
     """Serializer for DiscussionReply model."""
 
-    author = UserSerializer(read_only=True)
+    author = PublicUserSerializer(read_only=True)
     discussion = DiscussionSerializer(read_only=True)
     parent_reply: serializers.PrimaryKeyRelatedField = serializers.PrimaryKeyRelatedField(
         read_only=True
@@ -908,7 +928,7 @@ class DiscussionReplySerializer(serializers.ModelSerializer):
 class StudyGroupSerializer(serializers.ModelSerializer):
     """Serializer for StudyGroup model."""
 
-    creator = UserSerializer(read_only=True)
+    creator = PublicUserSerializer(read_only=True)
     course = CourseSerializer(read_only=True)
     course_id = serializers.IntegerField(write_only=True, required=False, allow_null=True)
 
@@ -933,7 +953,7 @@ class StudyGroupSerializer(serializers.ModelSerializer):
 class StudyGroupPostSerializer(serializers.ModelSerializer):
     """Serializer for StudyGroupPost model."""
 
-    author = UserSerializer(read_only=True)
+    author = PublicUserSerializer(read_only=True)
     study_group = StudyGroupSerializer(read_only=True)
     study_group_id = serializers.IntegerField(write_only=True)
 
@@ -946,7 +966,7 @@ class StudyGroupPostSerializer(serializers.ModelSerializer):
 class PeerReviewSerializer(serializers.ModelSerializer):
     """Serializer for PeerReview model."""
 
-    author = UserSerializer(read_only=True)
+    author = PublicUserSerializer(read_only=True)
     programming_language = ExerciseLanguageSerializer(read_only=True)
     exercise = ExerciseSerializer(read_only=True)
     lesson = LessonSerializer(read_only=True)
@@ -969,7 +989,7 @@ class PeerReviewSerializer(serializers.ModelSerializer):
 class CodeReviewSerializer(serializers.ModelSerializer):
     """Serializer for CodeReview model."""
 
-    reviewer = UserSerializer(read_only=True)
+    reviewer = PublicUserSerializer(read_only=True)
     peer_review = PeerReviewSerializer(read_only=True)
     peer_review_id = serializers.IntegerField(write_only=True)
 
@@ -987,8 +1007,8 @@ class CodeReviewSerializer(serializers.ModelSerializer):
 class LearningBuddySerializer(serializers.ModelSerializer):
     """Serializer for LearningBuddy model."""
 
-    user1 = UserSerializer(read_only=True)
-    user2 = UserSerializer(read_only=True)
+    user1 = PublicUserSerializer(read_only=True)
+    user2 = PublicUserSerializer(read_only=True)
     user2_id = serializers.IntegerField(write_only=True)
 
     class Meta:
@@ -1000,7 +1020,7 @@ class LearningBuddySerializer(serializers.ModelSerializer):
 class LearningSessionSerializer(serializers.ModelSerializer):
     """Serializer for LearningSession model."""
 
-    organizer = UserSerializer(read_only=True)
+    organizer = PublicUserSerializer(read_only=True)
     participants = UserSerializer(many=True, read_only=True)
     participant_count = serializers.SerializerMethodField()
     is_participant = serializers.SerializerMethodField()
@@ -1023,7 +1043,7 @@ class LearningSessionSerializer(serializers.ModelSerializer):
 class NotificationSerializer(serializers.ModelSerializer):
     """Serializer for Notification model."""
 
-    user = UserSerializer(read_only=True)
+    user = PublicUserSerializer(read_only=True)
 
     class Meta:
         model = Notification

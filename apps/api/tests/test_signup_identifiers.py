@@ -1,0 +1,162 @@
+"""
+A new account's username and email may not overlap an existing account's,
+in any case or across the two fields.
+
+Sign-in (apps.users.login_lockout.find_account) matches an identifier
+case-insensitively against both fields. When two accounts could share an
+identifier, a failed sign-in was counted against one of them while the other
+was checked, and an account whose email equalled someone's username could be
+locked to lock that person out.
+"""
+
+from django.conf import settings
+from django.contrib.auth import authenticate, get_user_model
+from django.core.cache import cache
+from django.test import TestCase
+from rest_framework.test import APIClient
+
+from apps.users import login_lockout
+
+User = get_user_model()
+URL = "/api/v1/auth/register/"
+PASSWORD = "Str0ng-pass-123!"
+
+
+class RegisterIdentifierTests(TestCase):
+    def setUp(self) -> None:
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.existing = User.objects.create_user(
+            username="alice", email="alice@example.com", password=PASSWORD
+        )
+        # An account made by staff (createsuperuser) may still have an
+        # email-shaped username.
+        self.staff = User.objects.create_user(
+            username="boss@example.com", email="boss-mail@example.com", password=PASSWORD
+        )
+
+    def register(self, username: str, email: str) -> int:
+        body = {
+            "username": username,
+            "email": email,
+            "password": PASSWORD,
+            "accepted_terms": True,
+        }
+        return int(APIClient().post(URL, body, format="json").status_code)
+
+    def test_case_variants_are_refused(self) -> None:
+        self.assertEqual(self.register("Alice", "new@example.com"), 400)
+        self.assertEqual(self.register("newbie", "ALICE@example.com"), 400)
+        self.assertEqual(User.objects.count(), 2)
+
+    def test_an_email_equal_to_a_username_is_refused(self) -> None:
+        self.assertEqual(self.register("decoy", "BOSS@example.com"), 400)
+        self.assertFalse(User.objects.filter(username="decoy").exists())
+
+    def test_a_username_with_an_at_sign_is_refused(self) -> None:
+        self.assertEqual(self.register("someone@example.com", "own@example.com"), 400)
+        self.assertFalse(User.objects.filter(email="own@example.com").exists())
+
+    def test_an_email_that_is_not_an_address_is_refused(self) -> None:
+        # Every email contains "@" and no new username does, so they cannot meet.
+        self.assertEqual(self.register("x1", "carol"), 400)
+        self.assertFalse(User.objects.filter(username="x1").exists())
+
+    def test_fields_that_are_not_text_are_a_400(self) -> None:
+        for username, email in ((123, "n@example.com"), ("n", ["n@example.com"])):
+            with self.subTest(username=username, email=email):
+                body = {
+                    "username": username,
+                    "email": email,
+                    "password": PASSWORD,
+                    "accepted_terms": True,
+                }
+                response = APIClient().post(URL, body, format="json")
+                self.assertEqual(response.status_code, 400)
+
+    def test_a_distinct_account_is_created(self) -> None:
+        self.assertEqual(self.register("bob", "bob@example.com"), 200)
+        self.assertTrue(User.objects.filter(username="bob").exists())
+
+
+class AllauthSignupIdentifierTests(TestCase):
+    def setUp(self) -> None:
+        cache.clear()
+        self.addCleanup(cache.clear)
+        User.objects.create_user(
+            username="boss@example.com", email="boss-mail@example.com", password=PASSWORD
+        )
+
+    def sign_up(self, username: str, email: str) -> int:
+        response = self.client.post(
+            "/accounts/signup/",
+            {
+                "email": email,
+                "username": username,
+                "password1": PASSWORD,
+                "password2": PASSWORD,
+                "accepted_terms": "on",
+            },
+        )
+        return int(response.status_code)
+
+    def test_a_username_with_an_at_sign_is_refused(self) -> None:
+        self.assertEqual(self.sign_up("someone@example.com", "own@example.com"), 200)
+        self.assertFalse(User.objects.filter(email="own@example.com").exists())
+
+    def test_an_email_equal_to_a_username_is_refused(self) -> None:
+        self.assertEqual(self.sign_up("decoy", "boss@example.com"), 200)
+        self.assertFalse(User.objects.filter(username="decoy").exists())
+
+    def test_a_distinct_account_is_created(self) -> None:
+        self.assertEqual(self.sign_up("carol", "carol@example.com"), 302)
+        self.assertTrue(User.objects.filter(username="carol").exists())
+
+
+class BackendChainTests(TestCase):
+    def setUp(self) -> None:
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_plain_model_backend_is_not_listed(self) -> None:
+        # It would retry a sign-in the lockout's backend refused, by exact
+        # username, past the account the lockout counted against.
+        self.assertNotIn(
+            "django.contrib.auth.backends.ModelBackend", settings.AUTHENTICATION_BACKENDS
+        )
+
+    def test_a_refused_sign_in_is_not_retried_for_another_account(self) -> None:
+        # Two accounts from before the case-insensitive check.
+        first = User.objects.create_user(username="dana", email="d1@example.com", password="one")
+        User.objects.create_user(username="Dana", email="d2@example.com", password="two")
+        self.assertIsNone(authenticate(username="Dana", password="two"))
+        key = login_lockout.account_key(first, "Dana")
+        self.assertEqual(cache.get(f"login-lockout:failures:{key}"), 1)
+
+    def test_a_username_equal_to_another_accounts_email_is_not_retried(self) -> None:
+        # Accounts from before the sign-up rules: A's email is B's username.
+        a = User.objects.create_user(username="a", email="boss@example.com", password="aaa")
+        User.objects.create_user(username="boss@example.com", email="b@example.com", password="bbb")
+        # The lockout counts this against A, so allauth's backend must not
+        # go on to sign B in with B's password.
+        self.assertIsNone(authenticate(username="boss@example.com", password="bbb"))
+        key = login_lockout.account_key(a, "boss@example.com")
+        self.assertEqual(cache.get(f"login-lockout:failures:{key}"), 1)
+
+    def test_an_unknown_identifier_is_not_retried_by_secondary_address(self) -> None:
+        from allauth.account.models import EmailAddress
+
+        user = User.objects.create_user(username="eve", email="eve@example.com", password="pw")
+        EmailAddress.objects.create(user=user, email="eve2@example.com", verified=True)
+        self.assertIsNone(authenticate(username="eve2@example.com", password="pw"))
+        key = login_lockout.account_key(None, "eve2@example.com")
+        self.assertEqual(cache.get(f"login-lockout:failures:{key}"), 1)
+
+    def test_the_right_details_still_sign_in(self) -> None:
+        user = User.objects.create_user(username="fay", email="fay@example.com", password="pw")
+        self.assertEqual(authenticate(username="fay", password="pw"), user)
+        self.assertEqual(authenticate(username="FAY@example.com", password="pw"), user)
+
+    def test_permissions_still_work_through_the_custom_backend(self) -> None:
+        user = User.objects.create_superuser(username="root", email="r@example.com", password="x")
+        self.assertTrue(user.has_perm("auth.view_user"))

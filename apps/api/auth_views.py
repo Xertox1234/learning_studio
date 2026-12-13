@@ -8,6 +8,8 @@ from typing import Any
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.utils import timezone
 from django_ratelimit.decorators import ratelimit
 from rest_framework import status
@@ -18,6 +20,7 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.api.request_user import signed_in_user
+from apps.users import login_lockout
 from apps.users.access import can_use_ai
 from apps.users.consent import LEGAL_POLICY_VERSION, require_consent
 from apps.users.models import UserProfile
@@ -134,17 +137,30 @@ def register(request):
         first_name = data.get("first_name", "")
         last_name = data.get("last_name", "")
 
-        if not username or not email or not password:
+        if not all(isinstance(value, str) and value for value in (username, email, password)):
             return Response(
                 {"error": "Username, email, and password are required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Check if user already exists (prevent enumeration by being generic)
-        if (
-            User.objects.filter(username=username).exists()
-            or User.objects.filter(email=email).exists()
-        ):
+        try:
+            validate_email(email)
+        except ValidationError:
+            return Response(
+                {"error": "Enter a valid email address."}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # A username never contains "@" and an email always does, so one
+        # account's username cannot equal another's email.
+        if "@" in username:
+            return Response(
+                {"error": login_lockout.USERNAME_AT_SIGN_MESSAGE},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Case-insensitive and across both fields, as sign-in looks accounts
+        # up; one generic message, whichever field clashed.
+        if login_lockout.identifiers_in_use(username, email):
             return Response(
                 {"error": "User with these credentials already exists"},
                 status=status.HTTP_400_BAD_REQUEST,
