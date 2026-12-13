@@ -419,6 +419,37 @@ describe('useProjectChat send', () => {
     expect(hook.result.current.waiting).toBe(false)
   })
 
+  it('a 500 after the server kept the answer counts as received', async () => {
+    const { hook } = await load(chat([msg(1)], 10))
+    m.sendChat.mockResolvedValueOnce(fail('Something went wrong. Try again.', 500))
+    m.getChat.mockResolvedValueOnce(ok(chat([msg(1), msg(2, 'answered', 'one')], 9)))
+    let result: boolean | undefined
+    await act(async () => {
+      result = await hook.result.current.send('one')
+    })
+    expect(result).toBe(true)
+    expect(hook.result.current.messages.at(-1)).toMatchObject({ id: 2, status: 'answered' })
+    expect(hook.result.current.error).toBeNull()
+    expect(hook.result.current.waiting).toBe(false)
+  })
+
+  it('a 500 that left no row does not wait on another pending message, so its sentence stays', async () => {
+    const { hook } = await load(chat([msg(1)], 10))
+    m.sendChat.mockResolvedValueOnce(fail('Something went wrong. Try again.', 500))
+    // No new row, but the newest message is pending (asked from another tab, say).
+    m.getChat.mockResolvedValueOnce(ok(chat([msg(1, 'pending')], 10)))
+    let result: boolean | undefined
+    await act(async () => {
+      result = await hook.result.current.send('one')
+    })
+    expect(result).toBe(false)
+    expect(hook.result.current.error).toBe('Something went wrong. Try again.')
+    expect(hook.result.current.waiting).toBe(false)
+    await advance(POLL_MS * 2)
+    expect(m.getChat).toHaveBeenCalledTimes(2)
+    expect(hook.result.current.error).toBe('Something went wrong. Try again.')
+  })
+
   it('a 500 whose re-read fails keeps the old messages and shows its sentence', async () => {
     const { hook } = await load(chat([msg(1)], 10))
     m.sendChat.mockResolvedValueOnce(fail('Something went wrong. Try again.', 500))

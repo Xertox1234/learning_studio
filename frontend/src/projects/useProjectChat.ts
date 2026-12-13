@@ -230,11 +230,20 @@ export function useProjectChat(projectId: number, settle: () => Promise<boolean>
         if (at !== epoch.current) return false
         if (check.ok) {
           putChat(check.data)
-          // A failed exchange says so in the panel, as after a 503; otherwise the sentence shows.
-          if (!leftRow(check.data)) setError(result.error)
-          if (newestPending(check.data.messages)) poll(id, at)
-          else endWait()
-          return false
+          if (!leftRow(check.data)) {
+            // Nothing of this send was kept: the sentence shows, and no other wait is taken on.
+            setError(result.error)
+            endWait()
+            return false
+          }
+          // A failed exchange says so in the panel, as after a 503. One answered or still being
+          // answered (the error came after the server kept it) counts as received.
+          if (newestPending(check.data.messages)) {
+            poll(id, at)
+            return true
+          }
+          endWait()
+          return check.data.messages.at(-1)?.status === 'answered'
         }
       }
 
