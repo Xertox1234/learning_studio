@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import floaterPortraitUrl from '@/assets/tutor/floater-portrait.webp'
+import joePortraitUrl from '@/assets/tutor/joe-portrait.webp'
 import orbPortraitUrl from '@/assets/tutor/orb-portrait.webp'
 import robotPortraitUrl from '@/assets/tutor/robot-portrait.webp'
 import shardPortraitUrl from '@/assets/tutor/shard-portrait.webp'
@@ -17,6 +18,7 @@ const PORTRAITS: Record<Character, string> = {
   floater: floaterPortraitUrl,
   orb: orbPortraitUrl,
   shard: shardPortraitUrl,
+  joe: joePortraitUrl,
 }
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'

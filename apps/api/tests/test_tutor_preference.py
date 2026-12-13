@@ -49,8 +49,8 @@ class TutorPreferenceTests(TestCase):
         self.assertEqual(self.client.get(USER_URL).data["user"]["tutor"], "orb")
 
     def test_patch_accepts_every_tutor_the_app_draws(self) -> None:
-        # frontend/src/components/tutor/characters.ts lists the same four.
-        for tutor in ("robot", "floater", "orb", "shard"):
+        # frontend/src/components/tutor/characters.ts lists the same five.
+        for tutor in ("robot", "floater", "orb", "shard", "joe"):
             with self.subTest(tutor=tutor):
                 response = self.client.patch(TUTOR_URL, {"tutor": tutor}, format="json")
                 self.assertEqual(response.status_code, 200)

@@ -18,6 +18,7 @@ const LABELS: Record<string, string> = {
   floater: 'Floater',
   orb: 'Orb',
   shard: 'Shard',
+  joe: 'Joe',
 }
 
 const label = (name: string): string => LABELS[name] ?? name

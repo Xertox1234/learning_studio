@@ -359,6 +359,7 @@ class UserProfile(models.Model):
         ("floater", "Floater"),
         ("orb", "Orb"),
         ("shard", "Shard"),
+        ("joe", "Joe"),
     ]
     tutor = models.CharField(max_length=10, choices=TUTOR_CHOICES, blank=True, default="")
 

@@ -778,7 +778,7 @@ describe('the tutor picker in the chat panel', () => {
     const user = await openChat()
     const group = screen.getByRole('group', { name: 'Your tutor' })
     const radios = within(group).getAllByRole('radio')
-    expect(radios.map((radio) => radio.closest('label')?.textContent)).toEqual(['Robot', 'Floater', 'Orb', 'Shard'])
+    expect(radios.map((radio) => radio.closest('label')?.textContent)).toEqual(['Robot', 'Floater', 'Orb', 'Shard', 'Joe'])
     expect((within(group).getByRole('radio', { name: 'Robot' }) as HTMLInputElement).checked).toBe(true)
 
     await user.click(within(group).getByRole('radio', { name: 'Orb' }))

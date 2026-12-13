@@ -3,9 +3,9 @@ import type { Framing, Gesture } from './avatarMachine'
 // The robots the tutor can be drawn as, and what differs between them. No
 // three.js and no model files here, so these rules can be tested on their own.
 
-export type Character = 'robot' | 'floater' | 'orb' | 'shard'
+export type Character = 'robot' | 'floater' | 'orb' | 'shard' | 'joe'
 
-export const CHARACTERS: readonly Character[] = ['robot', 'floater', 'orb', 'shard']
+export const CHARACTERS: readonly Character[] = ['robot', 'floater', 'orb', 'shard', 'joe']
 
 /** The tutor a learner gets until they choose one. */
 export const DEFAULT_CHARACTER: Character = 'robot'
@@ -157,6 +157,35 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
     views: {
       full: { from: [0.33, 0.5, 3.3], at: [0.03, 0.47, 0] },
       bust: { from: [0.15, 0.72, 1.7], at: [0, 0.69, 0.3] },
+    },
+    settleSeconds: 0,
+  },
+  // Joe, a gentle-giant robot gorilla, also comes from the character workshop.
+  // His file has the seven standard clips under their own names, plus
+  // chest_tap, knuckle_lean and shrug. He is 1.74 m tall and 1.85 m across
+  // his hands, nearly twice Alto's size, so both views stand much further
+  // back and aim higher: the full view keeps both hands in the 4:5 frame, and
+  // the bust view aims at his head, which sits low between high shoulders.
+  joe: {
+    name: 'Joe',
+    label: 'Joe, the tutor gorilla',
+    gestures: ['wave', 'think', 'point', 'nod', 'happy_hop', 'turn_point_up', 'cheer'],
+    clips: {
+      idle: 'idle',
+      wave: 'wave',
+      think: 'think',
+      point: 'point',
+      nod: 'nod',
+      happy_hop: 'happy_hop',
+      turn_point_up: 'turn_point_up',
+      cheer: 'chest_tap',
+      no: 'shrug',
+      spin: 'turn_point_up',
+      boost: 'happy_hop',
+    },
+    views: {
+      full: { from: [0.64, 1.0, 5.9], at: [0, 0.86, 0] },
+      bust: { from: [0.2, 1.52, 2.3], at: [0, 1.42, 0.1] },
     },
     settleSeconds: 0,
   },
