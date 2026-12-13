@@ -1,9 +1,13 @@
 ---
-status: pending
-priority: p2
-issue_id: "029"
-tags: [deployment, devops, phase4, documentation]
-dependencies: [028]
+title: "Deployment preparation and documentation"
+status: blocked
+priority: medium
+created: 2025-10-20
+updated: 2026-12-13
+labels: [deployment, devops, phase4, documentation]
+legacy_id: "029"
+blocked_reason: "Describes the October 2025 plan and there is no live server; owner decides close or park"
+human_led: true
 ---
 
 # Deployment Preparation & Documentation (Phase 4)

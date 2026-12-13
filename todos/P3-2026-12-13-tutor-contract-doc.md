@@ -1,9 +1,11 @@
 ---
-status: pending
-priority: p3
-issue_id: "045"
-tags: [tutor, 3d, docs, avatars]
-dependencies: []
+title: "Write the tutor character contract down in one place"
+status: backlog
+priority: low
+created: 2026-12-13
+updated: 2026-12-13
+labels: [tutor, 3d, docs, avatars]
+legacy_id: "045"
 ---
 
 # Write the tutor character contract down in one place
@@ -17,9 +19,9 @@ A new tutor character has to meet a set of rules before the app can show it, and
 
 Split from todo 041 on 2026-12-13, where it was the one optional item left.
 
-## Proposed Solution
+## Implementation Notes
 
-One short section, in a `.claude/rules/` file scoped to `frontend/src/components/tutor/` so it loads when that code is read. State only what the code enforces, and name the test that enforces each point:
+One short file, `.claude/rules/tutor-characters.md`, scoped to `frontend/src/components/tutor/` so it loads when that code is read. State only what the code enforces, and name the test that enforces each point:
 
 - the seven standard clips, or a clip map to them;
 - a `FaceScreen` mesh plus a `<name>.layout.json`;
@@ -31,5 +33,10 @@ Read `characters.ts` and `characters.test.ts` first and copy the numbers from th
 
 ## Acceptance Criteria
 
-- [ ] The rule file exists, is scoped by path, and every statement in it points at the code or test that makes it true.
+- [ ] `.claude/rules/tutor-characters.md` exists, is scoped by path with `paths:` frontmatter like the other rule files, and every statement in it points at the code or test that makes it true.
 - [ ] `CLAUDE.md`'s "Path-specific rules" list names the new file.
+
+## Scope Contract
+
+- **Files in scope:** `.claude/rules/tutor-characters.md` (new), `CLAUDE.md` (one list entry).
+- No code changes. If the code and the tests disagree, report it; do not fix it here.

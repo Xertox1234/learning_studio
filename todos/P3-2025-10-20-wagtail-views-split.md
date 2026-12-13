@@ -1,10 +1,13 @@
 ---
-status: pending
-priority: p3
-issue_id: "025"
-tags: [architecture, technical-debt, refactoring, phase1]
-dependencies: []
-note: "CORRECTED - Original todo was inaccurate (claimed 51,489 lines, actual: 1,262 lines)"
+title: "Split apps/api/views/wagtail.py into smaller modules"
+status: blocked
+priority: low
+created: 2025-10-20
+updated: 2026-12-13
+labels: [architecture, technical-debt, refactoring, phase1]
+legacy_id: "025"
+blocked_reason: "Parked; the 2026-12-13 triage recommends closing it. Owner's call"
+human_led: true
 ---
 
 # Refactor wagtail.py - CORRECTION: Not Actually a Monolith

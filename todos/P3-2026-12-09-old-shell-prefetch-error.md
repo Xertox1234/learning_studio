@@ -1,9 +1,13 @@
 ---
-status: pending
-priority: p3
-issue_id: "040"
-tags: [legacy, javascript, bootstrap-shell]
-dependencies: []
+title: "The old shell's link prefetcher throws on every relative link"
+status: blocked
+priority: low
+created: 2026-12-09
+updated: 2026-12-13
+labels: [legacy, javascript, bootstrap-shell]
+legacy_id: "040"
+blocked_reason: "The Bootstrap shell is not the product UI; parked until the template redesign removes the script"
+human_led: true
 ---
 
 # The old shell's link prefetcher throws on every relative link

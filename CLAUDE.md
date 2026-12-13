@@ -75,6 +75,10 @@ A fresh database has no users. Create one with `manage.py createsuperuser`; the 
 - **Backend**: the `wagtail_forum` package, pinned to a commit in `requirements.in`. Do not copy or patch its code here; change it in `plant_id_community` and bump the pin.
 - **Host glue** is `apps/forum_host/`. **Frontend** is `frontend/src/forum/`, a TypeScript copy of the upstream forum UI with a short list of local edits that a re-copy must carry over.
 
+## Todos
+
+Known work that is not being done now lives in `todos/`, one file each; `todos/README.md` has the format. `/todo` works through the ready ones, one at a time, each in its own worktree and ending in its own pull request; `/todo-fast <path>` does one you name. Neither merges. A todo with `human_led: true` waits on the owner and is never started automatically: only a person naming it to `/todo-fast` gets past that, and nobody edits the field to get a todo moving.
+
 ## Path-specific rules
 
 The detail for four areas lives in `.claude/rules/` and loads when a matching file is read or edited. Read the rule file directly when planning work in an area before opening its code:

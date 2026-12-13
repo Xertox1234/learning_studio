@@ -1,9 +1,13 @@
 ---
-status: pending
-priority: p2
-issue_id: "033"
-tags: [exercises, code-execution, frontend, api, product-gap]
-dependencies: []
+title: "Coding exercises run code but are never graded"
+status: blocked
+priority: medium
+created: 2026-12-06
+updated: 2026-12-13
+labels: [exercises, code-execution, frontend, api, product-gap]
+legacy_id: "033"
+blocked_reason: "Owner decides where exercise completion is stored (step 5)"
+human_led: true
 ---
 
 # Coding exercises run code but are never graded
