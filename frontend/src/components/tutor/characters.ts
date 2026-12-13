@@ -151,7 +151,7 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
       boost: 'happy_hop',
     },
     // She stands on four legs facing the camera, about 0.9 m to her ear tips
-    // and a metre from nose to tail, with her head well in front of where a
+    // and 1.2 m from nose to tail, with her head well in front of where a
     // robot's is. The full view stands far enough back that she fits when she
     // turns side on; the bust view aims at her head, not at the origin.
     views: {
