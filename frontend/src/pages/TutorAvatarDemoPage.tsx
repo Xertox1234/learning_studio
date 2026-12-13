@@ -17,6 +17,7 @@ const LABELS: Record<string, string> = {
   robot: 'Robot',
   floater: 'Floater',
   orb: 'Orb',
+  shard: 'Shard',
 }
 
 const label = (name: string): string => LABELS[name] ?? name

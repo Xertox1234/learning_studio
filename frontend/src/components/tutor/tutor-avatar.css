@@ -46,6 +46,12 @@
   transform-origin: 53% 34%;
 }
 
+/* Shard's still stands further back than a robot's, so her close view enlarges it more. */
+.tutor-avatar[data-framing='bust'][data-character='shard'] .tutor-avatar__portrait {
+  transform: scale(2.2);
+  transform-origin: 42% 21%;
+}
+
 .tutor-avatar__portrait[data-hidden='true'] {
   opacity: 0;
 }

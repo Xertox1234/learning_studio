@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { type Character, CHARACTERS, CHARACTER_SPECS, clipLoops, DEFAULT_CHARACTER, isCharacter } from './characters'
@@ -6,11 +6,14 @@ import { type Character, CHARACTERS, CHARACTER_SPECS, clipLoops, DEFAULT_CHARACT
 interface GltfJson {
   animations: { name: string }[]
   extensionsRequired?: string[]
+  images?: { uri?: string; bufferView?: number }[]
 }
+
+const TUTOR_ASSETS = resolve(__dirname, '../../assets/tutor')
 
 /** The JSON part of a .glb file. */
 function gltfJson(file: string): GltfJson {
-  const bytes = readFileSync(resolve(__dirname, '../../assets/tutor', file))
+  const bytes = readFileSync(resolve(TUTOR_ASSETS, file))
   const jsonLength = bytes.readUInt32LE(12)
   return JSON.parse(bytes.subarray(20, 20 + jsonLength).toString('utf8')) as GltfJson
 }
@@ -20,7 +23,12 @@ function clipsIn(file: string): string[] {
   return gltfJson(file).animations.map((animation) => animation.name)
 }
 
-const MODEL_FILES: Record<Character, string> = { robot: 'robot.glb', floater: 'floater.glb', orb: 'orb.glb' }
+const MODEL_FILES: Record<Character, string> = {
+  robot: 'robot.glb',
+  floater: 'floater.glb',
+  orb: 'orb.glb',
+  shard: 'shard.glb',
+}
 
 describe.each(CHARACTERS)('%s', (character) => {
   const spec = CHARACTER_SPECS[character]
@@ -35,6 +43,20 @@ describe.each(CHARACTERS)('%s', (character) => {
   // site's script-src blocks, so a meshopt model would load only in development.
   it('needs no meshopt decoder', () => {
     expect(gltfJson(MODEL_FILES[character]).extensionsRequired ?? []).not.toContain('EXT_meshopt_compression')
+  })
+
+  // The loader reads a picture stored inside the model through fetch() on a
+  // blob: address, which the site's connect-src blocks: the model would load
+  // with no colours. A picture in a file of its own comes from the site.
+  it('keeps its textures in files beside the model, not inside it', () => {
+    // The scene sends each request to the built file by the name the model gives it.
+    const scene = readFileSync(resolve(__dirname, 'avatarScene.ts'), 'utf8')
+    for (const image of gltfJson(MODEL_FILES[character]).images ?? []) {
+      expect(image.bufferView).toBeUndefined()
+      expect(image.uri).toMatch(/^[\w.-]+$/)
+      expect(existsSync(resolve(TUTOR_ASSETS, image.uri as string))).toBe(true)
+      expect(scene).toContain(`'${image.uri}': `)
+    }
   })
 
   it('has a clip of its own for each of its gestures', () => {
