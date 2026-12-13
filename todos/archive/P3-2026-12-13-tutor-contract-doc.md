@@ -1,6 +1,6 @@
 ---
 title: "Write the tutor character contract down in one place"
-status: backlog
+status: done
 priority: low
 created: 2026-12-13
 updated: 2026-12-13
@@ -33,10 +33,14 @@ Read `characters.ts` and `characters.test.ts` first and copy the numbers from th
 
 ## Acceptance Criteria
 
-- [ ] `.claude/rules/tutor-characters.md` exists, is scoped by path with `paths:` frontmatter like the other rule files, and every statement in it points at the code or test that makes it true.
-- [ ] `CLAUDE.md`'s "Path-specific rules" list names the new file.
+- [x] `.claude/rules/tutor-characters.md` exists, is scoped by path with `paths:` frontmatter like the other rule files, and every statement in it points at the code or test that makes it true.
+- [x] `CLAUDE.md`'s "Path-specific rules" list names the new file.
 
 ## Scope Contract
 
 - **Files in scope:** `.claude/rules/tutor-characters.md` (new), `CLAUDE.md` (one list entry).
 - No code changes. If the code and the tests disagree, report it; do not fix it here.
+
+## Updates
+
+- 2026-12-13: Done. Two of the Implementation Notes' points have no test behind them, and the rule file says so rather than inventing one: no test or build step checks a model's size, so no size budget is written (the shipped models are 0.7 to 0.9 MB); and nothing checks the `FaceScreen` material, the layout's numbers or that face UVs survive export (`--prune-attributes false`). There are now five characters, not four (Joe was added). Code and tests do not disagree anywhere.

@@ -81,9 +81,10 @@ Known work that is not being done now lives in `todos/`, one file each; `todos/R
 
 ## Path-specific rules
 
-The detail for four areas lives in `.claude/rules/` and loads when a matching file is read or edited. Read the rule file directly when planning work in an area before opening its code:
+The detail for five areas lives in `.claude/rules/` and loads when a matching file is read or edited. Read the rule file directly when planning work in an area before opening its code:
 
 - `wagtail-pages.md`: page models, the slug-based API views, exercise format (`apps/blog/`, `apps/api/views/wagtail.py`, `apps/api/urls.py`, the code-editor components)
 - `api.md`: tested query counts and per-user data (`apps/api/`)
 - `code-execution.md`: login and rate-limit requirements, mocking the executor (`apps/api/views/code_execution.py`, `apps/api/services/`, the executors in `apps/learning/`)
 - `forum.md`: access rules, files that differ from upstream, the package pin, old forum tables (`apps/forum_host/`, `frontend/src/forum/`, `requirements.in`)
+- `tutor-characters.md`: what a new tutor character's model and spec must meet, and which test checks each point (`frontend/src/components/tutor/`, `frontend/src/assets/tutor/`)
