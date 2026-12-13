@@ -50,6 +50,13 @@
   transform-origin: 42% 21%;
 }
 
+/* Joe is nearly twice a robot's size, so his still stands much further back and his close view
+   enlarges it most, centred on his head. */
+.tutor-avatar[data-framing='bust'][data-character='joe'] .tutor-avatar__portrait {
+  transform: scale(2.5);
+  transform-origin: 48% 20%;
+}
+
 .tutor-avatar__portrait[data-hidden='true'] {
   opacity: 0;
 }

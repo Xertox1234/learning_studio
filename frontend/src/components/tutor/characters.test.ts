@@ -28,6 +28,7 @@ const MODEL_FILES: Record<Character, string> = {
   floater: 'floater.glb',
   orb: 'orb.glb',
   shard: 'shard.glb',
+  joe: 'joe.glb',
 }
 
 describe.each(CHARACTERS)('%s', (character) => {

@@ -28,6 +28,10 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import floaterTextureUrl from '@/assets/tutor/floater-basecolor.webp'
 import floaterModelUrl from '@/assets/tutor/floater.glb?url'
 import floaterLayout from '@/assets/tutor/floater.layout.json'
+import joeBaseColorUrl from '@/assets/tutor/joe-basecolor.webp'
+import joeEmissiveUrl from '@/assets/tutor/joe-emissive.webp'
+import joeModelUrl from '@/assets/tutor/joe.glb?url'
+import joeLayout from '@/assets/tutor/joe.layout.json'
 import orbModelUrl from '@/assets/tutor/orb.glb?url'
 import orbLayout from '@/assets/tutor/orb.layout.json'
 import robotBaseColorUrl from '@/assets/tutor/robot-basecolor.webp'
@@ -179,6 +183,28 @@ const KITS: Record<Character, Kit> = {
     faceGlow: 1.7,
     faceReflections: 0.3,
     createFace: (context, width, height) => createFaceScreen(context, width, height, shardLayout),
+  },
+  // Joe is dark faceted glass like Shard, with a matt screen across his eye
+  // band: the robot's room, rim lights and face. His two textures are files
+  // of their own for the same reason as hers.
+  joe: {
+    modelUrl: joeModelUrl,
+    modelTextures: {
+      'joe-basecolor.webp': joeBaseColorUrl,
+      'joe-emissive.webp': joeEmissiveUrl,
+    },
+    toneMapping: ACESFilmicToneMapping,
+    environmentIntensity: 0.7,
+    lights: [
+      { color: 0xbfdcff, intensity: 2.4, at: [-1.6, 1.4, -2] },
+      { color: 0xbfdcff, intensity: 2.4, at: [1.6, 1.4, -2] },
+    ],
+    faceWidth: ROBOT_FACE_PIXELS_WIDE,
+    faceHeight: Math.round(ROBOT_FACE_PIXELS_WIDE / joeLayout.uvAspect),
+    facePixelArt: false,
+    faceGlow: 1.7,
+    faceReflections: 0.3,
+    createFace: (context, width, height) => createFaceScreen(context, width, height, joeLayout),
   },
 }
 
