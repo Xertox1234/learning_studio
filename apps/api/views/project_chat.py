@@ -27,6 +27,8 @@ SHOWN_MESSAGES = 50
 HISTORY_TURNS = 6
 HISTORY_WINDOW = timedelta(hours=12)
 # The PostgreSQL advisory lock key that serialises the site-wide busy-cap count.
+# Advisory keys share one space across the whole database: a new advisory lock
+# anywhere in this project (or in wagtail_forum) must pick a different number.
 BUSY_CAP_LOCK = 4_270_001
 
 NO_ACCESS = "AI help is part of a subscription."
@@ -115,8 +117,10 @@ def _reserve(
     The learner's row is locked while counting, so two requests at once can
     neither take the last message nor both be waiting. A site-wide advisory
     lock is taken next, so requests from different learners cannot both pass
-    the busy cap. Both locks end here, before the model is called. Returns the
-    row and the messages left after it.
+    the busy cap. The cap and the wait check count only pending rows inside
+    the stale window (see `_stale_before`), so a reply slower than the window
+    no longer holds a slot. Both locks end here, before the model is called.
+    Returns the row and the messages left after it.
     """
     with transaction.atomic():
         User.objects.select_for_update().filter(pk=user.pk).first()
