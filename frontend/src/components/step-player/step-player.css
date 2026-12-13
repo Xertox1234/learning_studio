@@ -422,7 +422,7 @@
   border: 0;
   border-bottom: 1px solid var(--pz-border);
 }
-.sp-chat-tutor {
+.sp-chat-pick {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -435,23 +435,23 @@
   font-weight: 500;
   cursor: pointer;
 }
-.sp-chat-tutor input {
+.sp-chat-pick input {
   position: absolute;
   inset: 0;
   margin: 0;
   opacity: 0;
   cursor: pointer;
 }
-.sp-chat-tutor:has(:checked) {
+.sp-chat-pick:has(:checked) {
   background: var(--t-wash);
   box-shadow: inset 0 0 0 2px var(--t-accent);
 }
-.sp-chat-tutor:has(:focus-visible) {
+.sp-chat-pick:has(:focus-visible) {
   outline: 2px solid var(--t-focus);
   outline-offset: 2px;
 }
 @media (hover: hover) {
-  .sp-chat-tutor:hover {
+  .sp-chat-pick:hover {
     background: var(--t-wash);
   }
 }

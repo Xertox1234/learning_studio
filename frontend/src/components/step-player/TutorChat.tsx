@@ -83,7 +83,7 @@ function TutorPicker({ character, onChange }: { character: Character; onChange: 
     <fieldset className="sp-chat-tutors">
       <legend className="sr-only">Your tutor</legend>
       {CHARACTERS.map((id) => (
-        <label key={id} className="sp-chat-tutor">
+        <label key={id} className="sp-chat-pick">
           <input type="radio" name={name} value={id} checked={character === id} onChange={() => onChange(id)} />
           {CHARACTER_SPECS[id].name}
         </label>
