@@ -199,7 +199,7 @@ describe('files and tabs', () => {
     const hook = build()
     mockHook.mockReturnValue(hook)
     renderAt()
-    const tablist = screen.getByRole('tablist')
+    const tablist = screen.getByRole('tablist', { name: 'Open tabs' })
     const tabs = within(tablist).getAllByRole('tab')
     expect(tabs.map((t) => t.textContent)).toEqual(['index.html', 'style.css'])
     expect(tabs[0].getAttribute('aria-selected')).toBe('true')
@@ -1021,7 +1021,20 @@ describe('AI help and the review tab', () => {
     for (const files of previewFiles.seen) expect(files).toBe(FILES)
   })
 
-  it('on a phone, Review moves to the Code pane and focuses the editor panel', async () => {
+  it('Review pressed with the keyboard moves focus to the review tab', async () => {
+    chat.messages = [REPLY]
+    mockHook.mockReturnValue(build())
+    renderAt()
+    within(card('style.css')).getByRole('button', { name: 'Review' }).focus()
+    await userEvent.keyboard('{Enter}')
+    expect(document.activeElement).toBe(extraTab('style.css'))
+    // A second Review, on another card, moves focus to the new review's tab.
+    within(card('about.html')).getByRole('button', { name: 'Review' }).focus()
+    await userEvent.keyboard(' ')
+    expect(document.activeElement).toBe(extraTab('about.html'))
+  })
+
+  it('on a phone, Review moves to the Code pane and focuses the review tab', async () => {
     wide = false
     chat.messages = [REPLY]
     mockHook.mockReturnValue(build())
@@ -1029,7 +1042,7 @@ describe('AI help and the review tab', () => {
     await userEvent.click(screen.getByRole('button', { name: 'AI' }))
     await review('style.css')
     expect(screen.getByRole('button', { name: 'Code' }).getAttribute('aria-pressed')).toBe('true')
-    expect(document.activeElement).toBe(document.getElementById('editor-panel'))
+    expect(document.activeElement).toBe(extraTab('style.css'))
     expect(reviewPane('style.css')).toBeTruthy()
   })
 
