@@ -46,7 +46,14 @@ The executor refuses every gated todo, so a gated one is never dispatched. Do th
 git worktree add <main checkout>/.claude/worktrees/agent-todo-fast-<short name> -b todo/<todo-slug> origin/<base branch>
 ```
 
-Work only inside that folder. Follow `.claude/agents/todo-executor.md` from "Set up the checks" in Step 0 through Step 9, as written, with one change: Step 2's gate check is answered by the person's yes. Every other check in Step 2 still runs.
+Work only inside that folder. Follow `.claude/agents/todo-executor.md` from "Set up the checks" in Step 0 through Step 9, as written, with two changes:
+
+- Step 2's gate check is answered by the person's yes.
+- Step 2's status check accepts `blocked` as well, for this todo only: a gated todo is normally `blocked`, and the yes covers that too. You still do not edit the field to get started; Step 4 sets `in-progress` and Step 6 sets `done`, as for any todo. A status of `in-progress` or `done` still stops the run.
+
+Every other check in Step 2 still runs.
+
+**Agree what "done" means before any work.** Most gated todos were written as notes, not as work orders. If the todo has no `## Acceptance Criteria` section with `- [ ]` lines, or its criteria depend on the answer the person just gave, write the criteria, show them to the person and wait for their yes. Then add them to the todo, with the decision and its date under `## Updates`, as the first edit of the work. Never start on a todo whose definition of done is your own guess.
 
 ## Step 3: clean up and report
 

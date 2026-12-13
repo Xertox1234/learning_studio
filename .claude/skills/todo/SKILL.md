@@ -159,7 +159,7 @@ Read `results` and `removed` from the state file. Report, in this order:
 8. **Leftovers** from Phase 0: other worktrees, merged `todo/*` branches the owner can delete, and any worktree of this run that could not be removed.
 9. **Counts:** done, skipped, blocked, failed, left in the backlog.
 
-Then delete `<scratchpad>/todo-run/`.
+Then delete `<scratchpad>/todo-run/state.json`, that one file by name. The copied `base/` folder can stay; the next run overwrites it.
 
 ## Rules
 
