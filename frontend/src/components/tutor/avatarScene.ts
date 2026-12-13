@@ -30,6 +30,10 @@ import floaterModelUrl from '@/assets/tutor/floater.glb?url'
 import floaterLayout from '@/assets/tutor/floater.layout.json'
 import orbModelUrl from '@/assets/tutor/orb.glb?url'
 import orbLayout from '@/assets/tutor/orb.layout.json'
+import robotBaseColorUrl from '@/assets/tutor/robot-basecolor.webp'
+import robotEmissiveUrl from '@/assets/tutor/robot-emissive.webp'
+import robotNormalUrl from '@/assets/tutor/robot-normal.webp'
+import robotOrmUrl from '@/assets/tutor/robot-orm.webp'
 import robotModelUrl from '@/assets/tutor/robot.glb?url'
 import robotLayout from '@/assets/tutor/robot.layout.json'
 import shardBaseColorUrl from '@/assets/tutor/shard-basecolor.webp'
@@ -106,6 +110,12 @@ const KITS: Record<Character, Kit> = {
     // Bright room reflections on the glass read as a second pair of eyes.
     faceReflections: 0.3,
     createFace: (context, width, height) => createFaceScreen(context, width, height, robotLayout),
+    modelTextures: {
+      'robot-basecolor.webp': robotBaseColorUrl,
+      'robot-emissive.webp': robotEmissiveUrl,
+      'robot-normal.webp': robotNormalUrl,
+      'robot-orm.webp': robotOrmUrl,
+    },
   },
   // Floater is matt pixel art: plain light from the front, and no tone mapping,
   // which would wash out his painted colours.
