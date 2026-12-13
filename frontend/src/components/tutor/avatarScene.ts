@@ -47,6 +47,7 @@ import { type AnyGesture, type Character, CHARACTER_SPECS, clipLoops } from './c
 import type { Expression } from './faces'
 import { createFaceScreen, type FaceScreen } from './faceScreen'
 import { createFloaterFace, FLOATER_CELLS_WIDE } from './floaterFace'
+import type { BloomSettings, TutorBloom } from './tutorBloom'
 
 export interface AvatarScene {
   setExpression(expression: Expression): void
@@ -87,6 +88,11 @@ interface Kit {
   faceGlow: number
   /** How strongly the screen reflects the room; left as the model has it when absent. */
   faceReflections?: number
+  /**
+   * Light that what the model emits spills past its outline. Absent: none,
+   * and the character is drawn exactly as before there was any.
+   */
+  bloom?: BloomSettings
   createFace(context: CanvasRenderingContext2D, width: number, height: number): FaceScreen
 }
 
@@ -265,6 +271,7 @@ export async function createAvatarScene(
 
   let gltf
   let colours: Texture | undefined
+  let bloomModule: typeof import('./tutorBloom') | undefined
   try {
     if (!faceContext) throw new Error('2D canvas is not available')
     const loadingColours = kit.textureUrl ? new TextureLoader().loadAsync(kit.textureUrl) : undefined
@@ -272,7 +279,16 @@ export async function createAvatarScene(
     // that arrives after the model failed is still released below.
     // No MeshoptDecoder: it compiles WebAssembly, which the site's script-src
     // does not allow, so every tutor model ships without meshopt compression.
-    const [model, texture] = await Promise.allSettled([loadModel(kit.modelUrl, kit.modelTextures), loadingColours])
+    // The glow's code, only for a character that asks for a glow. It is
+    // fetched beside the model, so the tutor does not wait for it afterwards.
+    const loadingBloom = kit.bloom ? import('./tutorBloom') : undefined
+    const [model, texture, bloomCode] = await Promise.allSettled([
+      loadModel(kit.modelUrl, kit.modelTextures),
+      loadingColours,
+      loadingBloom,
+    ])
+    // Code that did not arrive only means no glow.
+    if (bloomCode.status === 'fulfilled') bloomModule = bloomCode.value
     if (texture.status === 'fulfilled') colours = texture.value
     if (model.status === 'rejected') throw model.reason
     if (texture.status === 'rejected') throw texture.reason
@@ -319,6 +335,30 @@ export async function createAvatarScene(
     }
   })
 
+  // The glow, for a character that asks for one. A GPU that cannot do it, or
+  // a glow that fails to start or fails on a frame, leaves the character
+  // drawn plainly.
+  let bloom: TutorBloom | undefined
+  if (kit.bloom && bloomModule) {
+    try {
+      bloom = bloomModule.createTutorBloom(renderer, scene, camera, kit.bloom, faceMaterials)
+    } catch {
+      bloom = undefined
+    }
+  }
+  const draw = (): void => {
+    if (bloom) {
+      try {
+        bloom.render()
+        return
+      } catch {
+        bloom.dispose()
+        bloom = undefined
+      }
+    }
+    renderer.render(scene, camera)
+  }
+
   const mixer = new AnimationMixer(gltf.scene)
   const actions = new Map<string, AnimationAction>()
   for (const clip of gltf.animations) {
@@ -357,8 +397,9 @@ export async function createAvatarScene(
     renderer.setSize(width, height, false)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
+    bloom?.setSize(width, height)
     // Resizing wipes the picture, and a paused robot has no next frame to restore it.
-    renderer.render(scene, camera)
+    draw()
   }
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
@@ -394,7 +435,7 @@ export async function createAvatarScene(
     if (face.update(delta, speaking)) faceTexture.needsUpdate = true
     for (const material of faceMaterials) material.emissiveIntensity = kit.faceGlow * (1 + 0.25 * speaking * pulse)
 
-    renderer.render(scene, camera)
+    draw()
     if (settled) holdStill()
   }
 
@@ -406,7 +447,7 @@ export async function createAvatarScene(
     timer.update()
     if (face.update(Math.min(timer.getDelta(), 0.1), speaking)) {
       faceTexture.needsUpdate = true
-      renderer.render(scene, camera)
+      draw()
     }
     if (face.gazing) gazeFrame = requestAnimationFrame(gazeStep)
   }
@@ -484,6 +525,7 @@ export async function createAvatarScene(
       faceTexture.dispose()
       colours?.dispose()
       environment.dispose()
+      bloom?.dispose()
       renderer.dispose()
       // dispose() keeps the graphics context alive; browsers allow only a few.
       renderer.forceContextLoss()
