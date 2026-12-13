@@ -4,6 +4,7 @@ import {
   AnimationMixer,
   CanvasTexture,
   DirectionalLight,
+  Group,
   LinearFilter,
   LoadingManager,
   LoopOnce,
@@ -54,12 +55,23 @@ export interface AvatarScene {
   /** 0 to 1: how strongly the visor pulses, for "speaking". */
   setSpeaking(level: number): void
   setPaused(paused: boolean): void
-  /** Turns the eyes: -1 to 1 each way, right and down positive (as the viewer sees it). */
+  /**
+   * Where the character attends: -1 to 1 each way, right and down positive (as
+   * the viewer sees it). The eyes go there at once; the body turns a little
+   * the same way, after them.
+   */
   setGaze(x: number, y: number): void
   dispose(): void
 }
 
 const MAX_PIXEL_RATIO = 1.5
+
+/** How far the body turns to the side when the gaze is all the way there, in radians (about 12 degrees). */
+const TURN_REACH = 0.21
+/** The body follows the eyes: it closes about two thirds of the gap in this time. */
+const TURN_SECONDS = 0.32
+/** Closer to its target than this, the body has arrived. */
+const TURN_REST = 0.002
 
 /** What it takes to draw one character: its files, its lighting and its face. */
 interface Kit {
@@ -283,7 +295,11 @@ export async function createAvatarScene(
     renderer.dispose()
     throw error
   }
-  scene.add(gltf.scene)
+  // The clips move the model's own parts; the turn toward what the character
+  // attends to is on a group around it, where no clip can overwrite it.
+  const body = new Group()
+  body.add(gltf.scene)
+  scene.add(body)
 
   if (colours) {
     colours.flipY = false // glTF's v axis runs downwards
@@ -369,6 +385,15 @@ export async function createAvatarScene(
   let time = 0
   let paused = false
   let gazeFrame = 0
+  let turnTarget = 0
+  const turning = (): boolean => Math.abs(turnTarget - body.rotation.y) > TURN_REST
+  /** Moves the body's turn on by `delta` seconds. True when it moved. */
+  const stepTurn = (delta: number): boolean => {
+    if (!turning()) return false
+    body.rotation.y += (turnTarget - body.rotation.y) * (1 - Math.exp(-delta / TURN_SECONDS))
+    if (!turning()) body.rotation.y = turnTarget
+    return true
+  }
   // Settling: a character asked to hold still first eases to its resting pose.
   // The clip that was playing fades out, which leaves the model as it was built.
   let settleLeft = 0
@@ -379,6 +404,7 @@ export async function createAvatarScene(
     const delta = Math.min(timer.getDelta(), 0.1)
     time += delta
     mixer.update(delta)
+    stepTurn(delta)
     let settled = false
     if (settleLeft > 0) {
       settleLeft = Math.max(0, settleLeft - delta)
@@ -398,21 +424,22 @@ export async function createAvatarScene(
     if (settled) holdStill()
   }
 
-  // A paused robot has no frames, so its eyes get their own: the face only,
-  // with the body held as it stands, until the eyes have arrived.
+  // A paused robot has no frames, so its attention gets its own: the face and
+  // the body's turn only, with the pose held as it stands, until both have arrived.
+  const attending = (): boolean => face.gazing || turning()
   const gazeStep = (): void => {
     gazeFrame = 0
-    if (!paused || settleLeft > 0 || !face.gazing) return
+    if (!paused || settleLeft > 0 || !attending()) return
     timer.update()
-    if (face.update(Math.min(timer.getDelta(), 0.1), speaking)) {
-      faceTexture.needsUpdate = true
-      renderer.render(scene, camera)
-    }
-    if (face.gazing) gazeFrame = requestAnimationFrame(gazeStep)
+    const delta = Math.min(timer.getDelta(), 0.1)
+    const faceMoved = face.update(delta, speaking)
+    if (faceMoved) faceTexture.needsUpdate = true
+    if (stepTurn(delta) || faceMoved) renderer.render(scene, camera)
+    if (attending()) gazeFrame = requestAnimationFrame(gazeStep)
   }
   const holdStill = (): void => {
     renderer.setAnimationLoop(null)
-    if (face.gazing && gazeFrame === 0) gazeFrame = requestAnimationFrame(gazeStep)
+    if (attending() && gazeFrame === 0) gazeFrame = requestAnimationFrame(gazeStep)
   }
 
   // Draw once now: a robot that starts paused or in a background tab must not be blank.
@@ -469,7 +496,8 @@ export async function createAvatarScene(
     },
     setGaze(x, y) {
       face.setGaze(x, y)
-      if (paused && settleLeft === 0 && face.gazing && gazeFrame === 0) {
+      turnTarget = Math.min(1, Math.max(-1, x)) * TURN_REACH
+      if (paused && settleLeft === 0 && attending() && gazeFrame === 0) {
         timer.update() // drop the time spent still
         gazeFrame = requestAnimationFrame(gazeStep)
       }

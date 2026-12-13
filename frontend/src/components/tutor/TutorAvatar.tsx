@@ -39,8 +39,10 @@ interface Props {
   framing?: Framing
   /** Holds the live robot still, as it stands. */
   paused?: boolean
-  /** The live robot's eyes follow the mouse or finger around the page. */
+  /** The live robot's eyes and body turn toward the mouse or finger, and toward what the learner types in. */
   followPointer?: boolean
+  /** Where the live robot looks when nothing else has its attention; straight ahead without it. */
+  restAt?: () => DOMRect | null | undefined
   className?: string
 }
 
@@ -58,6 +60,7 @@ export default function TutorAvatar({
   framing = 'full',
   paused = false,
   followPointer = false,
+  restAt,
   className,
 }: Props) {
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion)
@@ -133,6 +136,7 @@ export default function TutorAvatar({
               speaking={speaking}
               paused={paused || !onScreen || !tabVisible}
               followPointer={followPointer && onScreen && tabVisible}
+              restAt={restAt}
               framing={framing}
               character={character}
               onReady={() => setReady(true)}

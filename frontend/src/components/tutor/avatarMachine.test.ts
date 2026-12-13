@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chooseMode, isGesture, gazeToward } from './avatarMachine'
+import { chooseMode, gazeReach, isGesture, gazeToward } from './avatarMachine'
 
 describe('avatar clips', () => {
   it('does not count idle as a gesture', () => {
@@ -30,6 +30,18 @@ describe('gaze toward a point', () => {
     expect(x).toBeCloseTo(0.5)
     expect(y).toBeCloseTo(0.5)
     expect(gazeToward(box, 5000, -5000)).toEqual([1, -1])
+  })
+
+  it('turns by degrees across the page when the robot is drawn small', () => {
+    // A footer robot 105px tall in a 1280 x 800 window: a full turn is 40% of the diagonal away.
+    const reach = gazeReach(105, 1280, 800)
+    expect(reach).toBeCloseTo(603.8, 1)
+    const small = { left: 100, top: 700, width: 84, height: 105 }
+    const [x, y] = gazeToward(small, 142 + reach / 2, 727.3 - reach / 4, reach)
+    expect(x).toBeCloseTo(0.5)
+    expect(y).toBeCloseTo(-0.25)
+    // A robot that fills the window keeps its own measure.
+    expect(gazeReach(900, 1280, 800)).toBe(1080)
   })
 
   it('looks ahead when the robot has no size yet', () => {

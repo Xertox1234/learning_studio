@@ -7,6 +7,7 @@ import StepFooter, { type Primary } from './StepFooter'
 import { StepTutorProvider } from './StepTutor'
 import type { Character } from '../tutor'
 import type { TutorMode } from './tutorMode'
+import { TUTOR_GLIDE, useGlide } from './useGlide'
 import '../puzzle/puzzle.css'
 import './step-player.css'
 
@@ -163,11 +164,21 @@ export default function StepPlayer({
     return () => observer.disconnect()
   }, [empty])
   const finished = cards.length > 0 && index >= total
+  // Opening the chat moves the robot under its column and the card beside it: they glide there.
+  const chatColumn = chatOpen && !finished
+  const captureGlide = useGlide(root, TUTOR_GLIDE, chatColumn)
+  const changeChatOpen = useCallback(
+    (open: boolean) => {
+      captureGlide()
+      setChatOpen(open)
+    },
+    [captureGlide],
+  )
   // The finished screen has no footer, so no chat is drawn there: the card keeps its full width.
   const playerClass = [
     'pz-vars sp-player',
     fullScreen && 'sp-player-full',
-    chatOpen && !finished && 'sp-chat-open',
+    chatColumn && 'sp-chat-open',
   ]
     .filter(Boolean)
     .join(' ')
@@ -320,7 +331,7 @@ export default function StepPlayer({
         <StepTutorProvider
           chat={chat}
           knownWorth={cardPoints}
-          onOpenChange={setChatOpen}
+          onOpenChange={changeChatOpen}
           character={tutorCharacter}
           onCharacterChange={onTutorCharacterChange}
         >

@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AvatarScene } from './avatarScene'
 import TutorAvatarCanvas from './TutorAvatarCanvas'
 
@@ -31,6 +31,10 @@ const base = { expression: 'neutral' as const, speaking: 0, paused: false, onRea
 describe('TutorAvatarCanvas', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    document.body.replaceChildren()
   })
 
   it('plays a gesture that was asked for while the model was loading', async () => {
@@ -85,6 +89,34 @@ describe('TutorAvatarCanvas', () => {
     expect(scene.setGaze).toHaveBeenLastCalledWith(0, 0)
     window.dispatchEvent(new MouseEvent('pointermove', { clientX: 90, clientY: 90 }))
     expect(scene.setGaze).toHaveBeenCalledTimes(2)
+  })
+
+  it('looks at the field the learner is typing in, and at its resting place when the pointer leaves', async () => {
+    const lesson = { left: 300, top: 0, right: 900, bottom: 600, width: 600, height: 600 } as DOMRect
+    const hostBox = { left: 0, top: 600, right: 100, bottom: 700, width: 100, height: 100 } as DOMRect
+    const field = document.createElement('input')
+    document.body.appendChild(field)
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (this === field) return { left: 400, top: 200, right: 600, bottom: 240, width: 200, height: 40 } as DOMRect
+      return hostBox
+    })
+    render(<TutorAvatarCanvas {...base} followPointer restAt={() => lesson} />)
+    await act(async () => finishLoading(scene))
+    // Ready: it turns to the lesson, up and to the right of where it stands.
+    const [restX, restY] = vi.mocked(scene.setGaze).mock.lastCall as [number, number]
+    expect(restX).toBeGreaterThan(0)
+    expect(restY).toBeLessThan(0)
+
+    vi.mocked(scene.setGaze).mockClear()
+    field.focus()
+    expect(scene.setGaze).toHaveBeenCalledOnce()
+    const [fieldX, fieldY] = vi.mocked(scene.setGaze).mock.lastCall as [number, number]
+    expect(fieldX).toBeGreaterThan(0)
+    expect(fieldY).toBeLessThan(0)
+    expect([fieldX, fieldY]).not.toEqual([restX, restY])
+
+    document.documentElement.dispatchEvent(new MouseEvent('pointerleave'))
+    expect(scene.setGaze).toHaveBeenLastCalledWith(restX, restY)
   })
 
   it('draws the robot unless told otherwise, and builds a new scene for another character', async () => {

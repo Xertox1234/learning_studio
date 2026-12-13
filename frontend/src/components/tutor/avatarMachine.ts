@@ -40,16 +40,29 @@ const HEAD_AT = 0.26
 const FULL_TURN = 1.2
 
 /**
+ * A robot drawn small would turn all the way for anything further off than
+ * its own height, which is most of the page. So the distance for a full turn
+ * is never less than this share of the window's diagonal.
+ */
+const FULL_TURN_OF_WINDOW = 0.4
+
+/** How far away a point must be to turn the eyes of a robot this tall all the way, in pixels. */
+export function gazeReach(boxHeight: number, windowWidth: number, windowHeight: number): number {
+  return Math.max(boxHeight * FULL_TURN, Math.hypot(windowWidth, windowHeight) * FULL_TURN_OF_WINDOW)
+}
+
+/**
  * Which way the eyes turn (-1 to 1 each, right and down positive) to look
- * from the robot drawn in `box` toward a point in the window.
+ * from the robot drawn in `box` toward a point in the window. A point `reach`
+ * pixels away turns them all the way; left out, that is 1.2 robot-heights.
  */
 export function gazeToward(
   box: { left: number; top: number; width: number; height: number },
   pointX: number,
   pointY: number,
+  reach: number = box.height * FULL_TURN,
 ): [number, number] {
-  if (box.height <= 0) return [0, 0]
-  const reach = box.height * FULL_TURN
+  if (box.height <= 0 || reach <= 0) return [0, 0]
   const clamp = (value: number): number => Math.min(1, Math.max(-1, value))
   return [
     clamp((pointX - (box.left + box.width / 2)) / reach),

@@ -13,6 +13,7 @@ import type { PuzzleState } from '../puzzle/puzzleStore'
 import ExerciseTimerJs from './ExerciseTimer'
 import { StepTutorProvider, StepTutorSlot } from '../step-player/StepTutor'
 import { useHintsPanelOpen } from '../step-player/tutorStage'
+import { TUTOR_GLIDE, useGlide } from '../step-player/useGlide'
 import type { TutorTarget } from '../step-player/askTutor'
 import '../step-player/step-player.css'
 import { executeCode } from '../../utils/api'
@@ -91,12 +92,16 @@ export default function FillBlankPuzzle({
   const [startTime, setStartTime] = useState(Date.now)
   // While the tutor chat is open it takes a column of its own on a wide layout (step-player.css).
   const [chatOpen, setChatOpen] = useState(false)
+  // The robot leaves the button row for the foot of that column, and glides there.
+  const layout = useRef<HTMLDivElement>(null)
+  const captureGlide = useGlide(layout, TUTOR_GLIDE, chatOpen)
   const changeChat = useCallback(
     (open: boolean) => {
+      captureGlide()
       setChatOpen(open)
       onChatOpenChange?.(open)
     },
-    [onChatOpenChange],
+    [captureGlide, onChatOpenChange],
   )
   // Gone (e.g. the next step is a quiz), its chat is closed too.
   const onChatOpenChangeRef = useRef(onChatOpenChange)
@@ -127,7 +132,7 @@ export default function FillBlankPuzzle({
   // The robot stands in the button row; StepTutorSlot draws nothing without a provider.
   if (!tutor) return page
   return (
-    <div className={chatOpen ? 'fb-layout fb-chat-open' : 'fb-layout'}>
+    <div ref={layout} className={chatOpen ? 'fb-layout fb-chat-open' : 'fb-layout'}>
       <StepTutorProvider chat={tutor} onOpenChange={changeChat}>
         {page}
       </StepTutorProvider>

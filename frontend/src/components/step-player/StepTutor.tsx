@@ -307,6 +307,11 @@ export function StepTutorProvider({
     ],
   )
   const stage = useMemo(() => ({ node, report, chat }), [node, chat])
+  // With nothing else to attend to, the robot looks at the lesson it stands under.
+  const lessonArea = useCallback(
+    () => node.closest('.sp-player, .fb-layout')?.querySelector('.sp-card, .fill-blank-exercise')?.getBoundingClientRect(),
+    [node],
+  )
 
   // The chat's face holds until the footer has something new to say.
   const fromChat = chatMood && chatMood.turn === state.turn ? chatMood : null
@@ -339,6 +344,8 @@ export function StepTutorProvider({
           framing="bust"
           character={character}
           paused={stillAfter === moment}
+          followPointer
+          restAt={lessonArea}
           expression={expression}
           gesture={gestureName ? { name: gestureName, id: gestureId } : undefined}
         />,

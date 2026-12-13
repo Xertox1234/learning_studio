@@ -406,10 +406,23 @@ Glowing and confident, never loud.
 
 Home, the course list, course detail and the blog are public (owner, 2026-12-06; PR #63). Lessons, exercises, the playground and the dashboard need an account.
 
+## Motion plan: the tutor
+
+The tutor attends to the learner. Everything here answers something the learner did; nothing starts by itself, so the five-second limit on the tutor's own motion (`MOVE_SECONDS`, WCAG 2.2.2) stands.
+
+| Element | Trigger | What changes | Easing | What moves first | Reduced motion |
+|---|---|---|---|---|---|
+| Tutor's eyes | Pointer moves; focus enters a field; typing | Eyes turn toward the pointer, or the text cursor (the field, where the browser gives the cursor no box). A full turn is 40% of the window's diagonal away (`gazeReach`) | Exponential, about 0.09s | The eyes | Still portrait: no eyes to move |
+| Tutor's body | The same | Turns up to 12 degrees to the same side (`TURN_REACH`), also while the tutor is held still | Exponential, about 0.32s | After the eyes | Still portrait |
+| Tutor at rest | Pointer leaves the page; the window loses focus; the lesson opens | Looks at the visible part of the lesson card, not straight ahead | As above | The eyes | Still portrait |
+| Tutor, card and bar | Chat opens or closes on a layout 1024px or wider | Each slides from its old place to its new one (`useGlide`); a second press mid-way carries on from where each is | `cubic-bezier(.16,1,.3,1)`: card and bar 0.32s, tutor and its chat button 0.46s | Card and bar; the tutor arrives last | No slide: the layout changes at once |
+
+Many times a minute (pointer, typing): eyes and a small turn only, no travel. A few times a session (chat opens): the one slide.
+
 ## Open
 
 - **Not drawn yet:** the quiz card, empty states beyond Profile's, 404 and error pages, featured images and the AI summary on blog posts. The forum was restyled without mockups: its boards are captures of the real pages (PR #129). Its dialogs, poll card and error states were not captured.
 - **Gaps in the app that the mockups assume away:** there are no `/profile` or `/settings` routes; the Dashboard page is a stub; the footer links to pages that do not exist; the nav still shows "Exercise Demo".
 - **Mockup copy is invented** (lesson text, blog posts, the user "Sam Rivera"); the database only holds test pages.
-- **Motion plan** (crafting-ui parts 3–4): not written yet beyond the verdict band.
+- **Motion plan** (crafting-ui parts 3–4): written for the verdict band and the tutor (below); nothing else yet.
 - **Next:** the lesson-card restyle (project 3) builds on the role tokens; re-extract this file's frontmatter from `tokens.css` with `/impeccable document` once it lands.
