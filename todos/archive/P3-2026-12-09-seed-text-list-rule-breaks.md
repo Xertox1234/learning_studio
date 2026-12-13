@@ -1,6 +1,6 @@
 ---
 title: "List the lines in three seed commands that break the content rules"
-status: backlog
+status: done
 priority: low
 created: 2026-12-09
 updated: 2026-12-13
@@ -20,9 +20,9 @@ Todos 036 and 037 reworded the home page the seed commands write. The sample cou
 
 ## Acceptance Criteria
 
-- [ ] `todos/P3-2026-12-09-seed-text-reword-or-delete.md` has a `## Findings` section with one entry per rule-breaking line: file, line number, the quoted text and which rule it breaks.
-- [ ] All three commands are covered, and the section says so, with a count per file (a count of 0 is a valid answer).
-- [ ] No file other than that todo is changed.
+- [x] `todos/P3-2026-12-09-seed-text-reword-or-delete.md` has a `## Findings` section with one entry per rule-breaking line: file, line number, the quoted text and which rule it breaks.
+- [x] All three commands are covered, and the section says so, with a count per file (a count of 0 is a valid answer).
+- [x] No file other than that todo is changed.
 
 ## Implementation Notes
 
@@ -46,3 +46,7 @@ None.
 ### 2026-12-13
 
 - Split from todo 039 during the backlog triage.
+
+### 2026-12-13 (done)
+
+- Findings written into `todos/P3-2026-12-09-seed-text-reword-or-delete.md`: 20, 0 and 4 lines across the three commands. Criterion 3 counts only the files under `apps/` and elsewhere: this todo's own status change and its move to `todos/archive/` ride in the same pull request, as the todo process requires.
