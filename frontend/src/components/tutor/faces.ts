@@ -187,7 +187,7 @@ export const FACES = {
     kind: 'eyes',
     color: 'blue',
     eye: (pen, side) => bar(pen, 0, side === 1 ? 0.08 : 0, 1.15, 0.3, 0.08),
-    extra: (pen) => questionMark(pen, 2.35, -0.95, 0.62),
+    extra: (pen) => questionMark(pen, 2.35, -0.6, 0.5),
   },
   worried: {
     kind: 'eyes',
@@ -326,7 +326,9 @@ export const FACES = {
       ]),
   },
   heart: { kind: 'icon', color: 'pink', draw: (pen) => heart(pen, 1.45) },
-  question: { kind: 'icon', color: 'blue', draw: (pen) => questionMark(pen, 0, -0.2, 1.2) },
+  // A question mark for each eye, like love's hearts: one big icon was too tall for short, wide
+  // screens (Joe's eye band clipped its top).
+  question: { kind: 'eyes', color: 'blue', eye: (pen) => questionMark(pen, 0, -0.1, 0.78) },
 } as const satisfies Record<string, Face>
 
 export type Expression = keyof typeof FACES
