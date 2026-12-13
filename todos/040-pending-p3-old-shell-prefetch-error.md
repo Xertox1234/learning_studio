@@ -8,6 +8,13 @@ dependencies: []
 
 # The old shell's link prefetcher throws on every relative link
 
+## Checked 2026-12-13
+
+Still true; parked under the standing rule (skip Bootstrap-only fixes unless asked). Not for a sweep.
+
+- `static/js/smart-prefetch.js` has the same one-argument `new URL(url)` at line 305 (`.pathname`) as at line 364 (`.origin`), so a fix must cover both.
+- The old templates are being redesigned, which may remove the script altogether. Recommendation: close when the redesign drops `templates/base/base.html`, or fix both lines if the owner asks.
+
 ## Problem Statement
 
 On a page that uses the old Bootstrap shell (the allauth pages such as `/accounts/password/reset/`), the browser console shows `Uncaught TypeError: Failed to construct 'URL': Invalid URL` from `static/js/smart-prefetch.js`. Nothing visible breaks; the prefetch it was about to queue does not happen.

@@ -8,6 +8,14 @@ dependencies: []
 
 # Forum threads poll for replies instead of receiving them live
 
+## Checked 2026-12-13
+
+Still true; parked. Not for a sweep.
+
+- `LIVE_UPDATES_ENABLED` is still `false` and `websocket_urlpatterns` in `learning_community/asgi.py` is still empty.
+- The work changes how production is served (gunicorn/WSGI to uvicorn/ASGI, nginx, CSP) and adds socket authentication. With no live server yet, the production half cannot be checked.
+- Pick it up when a server exists, or when the owner wants live replies in development first.
+
 ## Problem Statement
 
 A forum thread picks up new replies by polling every 30 seconds. The copied forum UI can receive them live over a WebSocket, but the switch is off. `LIVE_UPDATES_ENABLED = false` in `frontend/src/forum/config/api.ts` disables it, and `.claude/rules/forum.md` lists live updates under "Not available here". Nothing is broken: this is a missing feature, not a bug.

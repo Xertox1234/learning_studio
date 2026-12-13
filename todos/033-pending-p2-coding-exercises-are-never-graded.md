@@ -8,6 +8,14 @@ dependencies: []
 
 # Coding exercises run code but are never graded
 
+## Checked 2026-12-13
+
+Still true, and blocked on one decision. Not for a sweep: it is a feature that touches code execution.
+
+- `.claude/rules/wagtail-pages.md` still says a `coding` exercise "grades nothing", and the only submit route is still `v1/exercises/<int:exercise_id>/submit/` for the old model.
+- **Owner decision needed (step 5):** does a completed Wagtail exercise get stored on the server, for every exercise type, or does coding only match what fill-in-the-blank and quizzes do now (React state, lost on reload)? Lessons already store points and position; exercise pages do not.
+- Once that is settled this is `ready`: plan, tests first, review pass.
+
 ## Problem Statement
 
 A `coding` exercise at `/exercises/<slug>` shows a code editor with a "Run" button and nothing else. The learner can run their code and read the output, but there is no "Submit", nothing checks the answer, and the exercise can never show as completed. Fill-in-the-blank exercises and quizzes are graded (in the browser); free-form coding is the one type that is not.

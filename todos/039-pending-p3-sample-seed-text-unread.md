@@ -8,6 +8,14 @@ dependencies: []
 
 # Three seed commands' sample text has not been read for claims
 
+## Checked 2026-12-13
+
+Still true. The three commands exist (33 kB, 18 kB and 41 kB of mostly text). Split in two for the sweep:
+
+- [ ] **Sweepable, no decision needed:** read each command's text and add to this file a list of every line that breaks the content rules (invented numbers or claims, "free" outside the trial line, Python-only wording). Read only; change nothing.
+- [ ] **Owner:** are the three commands still wanted at all? The product is moving from Python-only to full-stack (2026-12-08), and `create_interactive_python_course` is a Python course.
+- [ ] **After both:** reword or delete, with the owner's wording.
+
 ## Problem Statement
 
 Todos 036 and 037 reworded the home page that the seed commands write. The sample courses, lessons, exercises and blog posts the other commands write date from "Python Learning Studio" and nobody has read them against the owner's content rules (no invented numbers or claims, "free" only in the one trial line, five languages).

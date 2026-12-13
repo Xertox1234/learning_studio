@@ -1,12 +1,22 @@
 ---
-status: ready
-priority: p1
+status: pending
+priority: p2
 issue_id: "023"
 tags: [data-integrity, gdpr, community, high-risk]
 dependencies: [024]
 ---
 
 # Fix CASCADE Deletes Destroying Community Content
+
+## Checked 2026-12-13
+
+Rescoped; needs the owner's decision before any code. Was `ready` p1.
+
+- **The forum half is moot.** `apps/forum_integration` and `apps/forum_conversation` hold no models now; the forum is the `wagtail_forum` package, and what happens to a deleted user's posts is decided upstream.
+- **No learner-facing route deletes an account's rows, but the admin can.** `User.soft_delete()` (todo 024) anonymises the user and keeps every row; nothing outside tests calls it, and there is no delete-account endpoint. `User.delete()` is a real delete, though, and `User` is registered in the Django admin (`apps/users/admin.py`; `wagtail.users` is installed too), so a staff member who deletes a user there fires every CASCADE. `manage.py benchmark` also calls `user.delete()` on its own test users.
+- **What is left.** User keys with `on_delete=CASCADE` remain in `apps/learning/community_models.py` (discussions, replies, study groups, peer and code reviews) and in `apps/learning/models.py` (`CourseReview.user`, among about a dozen there and in `apps/blog/models.py`; most of those are the user's own records, such as enrolments and progress, where CASCADE is right). The shared content is served by `/api/v1/discussions/`, `study-groups/`, `peer-reviews/`, `reviews/` and others, and no code in `frontend/src/` calls any of them.
+- **Decide first:** are the community models and course reviews staying? If not, the fix is to remove them and their routes, not to migrate them. If they stay, apply Option 1 below to those models only, and ignore every `forum_integration` example. Either way, consider making the admin's delete call `soft_delete()`.
+- Not for a sweep until that is settled. p2, not p1: nothing a learner can do triggers the loss, the content at risk is shown nowhere in the React app, and there is no live server yet. It becomes p1 before release if the models stay.
 
 ## Problem Statement
 
