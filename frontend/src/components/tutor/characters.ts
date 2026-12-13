@@ -54,10 +54,12 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
       spin: 'turn_point_up',
       boost: 'happy_hop',
     },
+    // Alto stands a metre tall with his head in the top 30 cm, so both views
+    // aim higher than they did for the first, shorter robot.
     views: {
-      full: { from: [0.3, 0.5, 2.55], at: [0, 0.43, 0] },
+      full: { from: [0.3, 0.57, 2.65], at: [0, 0.5, 0] },
       // Close enough that the face reads when the robot is drawn thumb-sized.
-      bust: { from: [0.15, 0.52, 1.5], at: [0, 0.47, 0] },
+      bust: { from: [0.15, 0.84, 1.5], at: [0, 0.8, 0] },
     },
     settleSeconds: 0,
   },
