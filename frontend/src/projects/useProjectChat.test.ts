@@ -228,14 +228,36 @@ describe('useProjectChat send', () => {
     expect(hook.result.current.error).toBe('No questions left today.')
   })
 
-  it('a failed answer updates remaining from the refusal', async () => {
+  it('a failed answer stays as a failed exchange and updates remaining from the refusal', async () => {
     const { hook } = await load(chat([msg(1)], 5))
-    m.sendChat.mockResolvedValueOnce(fail('The tutor could not answer.', 503, 4))
+    m.sendChat.mockResolvedValueOnce(fail('The AI could not answer that. Try again in a moment.', 503, 4))
+    let result: boolean | undefined
     await act(async () => {
-      await hook.result.current.send('hi')
+      result = await hook.result.current.send('hi')
     })
+    expect(result).toBe(false)
     expect(hook.result.current.remaining).toBe(4)
-    expect(hook.result.current.messages.map((x) => x.id)).toEqual([1])
+    expect(hook.result.current.messages).toHaveLength(2)
+    expect(hook.result.current.messages.at(-1)).toMatchObject({ question: 'hi', status: 'failed' })
+    // The failed exchange says so in the panel, as it does after a reload; no second alert.
+    expect(hook.result.current.error).toBeNull()
+    expect(hook.result.current.waiting).toBe(false)
+  })
+
+  it('two failed answers in a row each stay, with different ids', async () => {
+    const { hook } = await load(chat([msg(1)], 5))
+    m.sendChat.mockResolvedValueOnce(fail('The AI could not answer that. Try again in a moment.', 503, 4))
+    m.sendChat.mockResolvedValueOnce(fail('The AI could not answer that. Try again in a moment.', 503, 3))
+    await act(async () => {
+      await hook.result.current.send('one')
+    })
+    await act(async () => {
+      await hook.result.current.send('two')
+    })
+    const ids = hook.result.current.messages.map((x) => x.id)
+    expect(ids).toHaveLength(3)
+    expect(new Set(ids).size).toBe(3)
+    expect(hook.result.current.messages.map((x) => x.status)).toEqual(['answered', 'failed', 'failed'])
   })
 
   it('error clears at the start of the next send', async () => {
@@ -349,6 +371,24 @@ describe('useProjectChat send', () => {
     expect(m.getChat).toHaveBeenCalledTimes(2)
   })
 
+  it('a failed exchange kept on screen is not taken for a new message after a network error', async () => {
+    const { hook } = await load(chat([msg(1)], 10))
+    m.sendChat.mockResolvedValueOnce(fail('The AI could not answer that. Try again in a moment.', 503, 9))
+    await act(async () => {
+      await hook.result.current.send('one')
+    })
+    m.sendChat.mockResolvedValueOnce(fail('Could not reach the server.', 0))
+    // The server has the failed row under its real id, and never saw the second question.
+    m.getChat.mockResolvedValueOnce(ok(chat([msg(1), msg(2, 'failed', 'one')], 9)))
+    let result: boolean | undefined
+    await act(async () => {
+      result = await hook.result.current.send('two')
+    })
+    expect(result).toBe(false)
+    expect(hook.result.current.error).toBe('Could not reach the server.')
+    expect(hook.result.current.waiting).toBe(false)
+  })
+
   it('a network error with the check failing too fails the send', async () => {
     const { hook } = await load(chat([msg(1)], 10))
     m.sendChat.mockResolvedValueOnce(fail('Could not reach the server.', 0))
@@ -379,6 +419,19 @@ describe('useProjectChat send', () => {
     await advance(POLL_MS)
     expect(hook.result.current.waiting).toBe(false)
     expect(hook.result.current.messages.at(-1)?.status).toBe('answered')
+    // The earlier answer has come, so the sentence asking to wait for it goes.
+    expect(hook.result.current.error).toBeNull()
+  })
+
+  it('a 409 whose earlier answer has already come clears the sentence at once', async () => {
+    const { hook } = await load(chat([msg(1)], 10))
+    m.sendChat.mockResolvedValueOnce(fail('Wait for the answer to your last message.', 409))
+    m.getChat.mockResolvedValueOnce(ok(chat([msg(1), msg(4)], 9)))
+    await act(async () => {
+      await hook.result.current.send('hi')
+    })
+    expect(hook.result.current.waiting).toBe(false)
+    expect(hook.result.current.error).toBeNull()
   })
 })
 

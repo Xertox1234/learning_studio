@@ -80,7 +80,7 @@ export default function EditorTabs({ files, activeId, onSelect, onClose, extraTa
       <span id={CLOSE_HELP_ID} className="sr-only">
         {CLOSE_HELP}
       </span>
-    <div role="tablist" aria-label="Open files" className="flex min-w-0 flex-1 overflow-x-auto">
+    <div role="tablist" aria-label="Open tabs" className="flex min-w-0 flex-1 overflow-x-auto">
       {files.map((file, index) => {
         const active = file.id === activeId && !extraActive
         return (

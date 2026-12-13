@@ -36,6 +36,8 @@ export function useProjectChat(projectId: number, settle: () => Promise<boolean>
   const statusRef = useRef<Status>('loading')
   const messagesRef = useRef<ChatMessage[]>([])
   const waitingRef = useRef(false) // read by `send` before React has re-rendered
+  // Ids for failed exchanges kept on screen before a reload gives their real ids; -1 is the pending one.
+  const localId = useRef(-1)
   const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const slowTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -77,6 +79,12 @@ export function useProjectChat(projectId: number, settle: () => Promise<boolean>
     setSlow(false)
   }, [clearTimers])
 
+  // The awaited answer has come: the wait ends, and so does a sentence asking to wait for it.
+  const arrived = useCallback(() => {
+    setError(null)
+    endWait()
+  }, [endWait])
+
   // Re-reads the chat every POLL_MS until the newest message is no longer pending. A failed read
   // tries again at the next interval.
   const poll = useCallback(
@@ -92,13 +100,13 @@ export function useProjectChat(projectId: number, settle: () => Promise<boolean>
             }
             putChat(result.data)
             if (newestPending(result.data.messages)) next()
-            else endWait()
+            else arrived()
           })
         }, POLL_MS)
       }
       next()
     },
-    [putChat, endWait],
+    [putChat, arrived],
   )
 
   // Applies a fresh read of the chat and keeps waiting while its newest message is pending.
@@ -106,9 +114,9 @@ export function useProjectChat(projectId: number, settle: () => Promise<boolean>
     (id: number, at: number, data: ChatState) => {
       putChat(data)
       if (newestPending(data.messages)) poll(id, at)
-      else endWait()
+      else arrived()
     },
-    [putChat, poll, endWait],
+    [putChat, poll, arrived],
   )
 
   useEffect(() => {
@@ -168,15 +176,26 @@ export function useProjectChat(projectId: number, settle: () => Promise<boolean>
         endWait()
         return true
       }
+      if (result.status === 503 && result.remaining !== undefined) {
+        // The server kept the question and marked it failed (only that 503 carries `remaining`):
+        // it stays on screen as failed, as it reads after a reload.
+        localId.current -= 1
+        putMessages([...before, { id: localId.current, question, say: '', files: [], status: 'failed', created_at: now() }])
+        setRemaining(result.remaining)
+        endWait()
+        return false
+      }
       putMessages(before)
 
       if (result.status === 0 || result.status === 502 || result.status === 504) {
         // The request may have reached the server before the connection broke or
         // a proxy gave up waiting (Django never sends 502 or 504 itself): look for it.
+        // A failed exchange kept on screen has a local id, so the server's copy of it looks new.
         const known = new Set(before.map((message) => message.id))
+        const local = before.filter((message) => message.id < 0).length
         const check = await getChat(id)
         if (at !== epoch.current) return false
-        if (check.ok && check.data.messages.some((message) => !known.has(message.id))) {
+        if (check.ok && check.data.messages.filter((message) => !known.has(message.id)).length > local) {
           follow(id, at, check.data)
           return true
         }

@@ -121,6 +121,14 @@ function Workspace({ id }: { id: number }) {
     }
   }, [pane])
 
+  // Review on a card moves focus to the review's tab, once that tab is shown (on a phone, in the Code pane).
+  const focusReviewRef = useRef(false)
+  useEffect(() => {
+    if (!focusReviewRef.current || review === null || (!desktop && pane !== 'code')) return
+    focusReviewRef.current = false
+    document.getElementById(EXTRA_TAB_ID)?.focus()
+  }, [review, desktop, pane])
+
   // The review's own Close and Apply buttons go with it: focus goes to the file tab now shown, or the panel.
   const focusTabRef = useRef(false)
   // The review on screen now, for an Apply that finishes after another Review was pressed.
@@ -160,10 +168,8 @@ function Workspace({ id }: { id: number }) {
   function showReview(messageId: number, file: SuggestedFile) {
     setReview({ messageId, file })
     setReviewShown(true)
-    if (!desktop) {
-      focusPanelRef.current = true
-      setPane('code')
-    }
+    focusReviewRef.current = true
+    if (!desktop) setPane('code')
   }
 
   function closeReview() {

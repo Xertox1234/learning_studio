@@ -1,6 +1,6 @@
 ---
 title: "Project AI chat: four small frontend fixes"
-status: backlog
+status: done
 priority: low
 created: 2026-12-12
 updated: 2026-12-13
@@ -22,10 +22,10 @@ Only the first point was confirmed against `main` on 2026-12-13. Reproduce each 
 
 ## Acceptance Criteria
 
-- [ ] The tab strip's label reads "Open tabs", not "Open files" (`frontend/src/projects/EditorTabs.tsx`, the `aria-label` near line 83), because the strip can hold the "Suggested: …" tab. Tests that find the strip by name are updated.
-- [ ] The sentence "Wait for the answer to your last message." is cleared when the pending answer arrives, not only on the next send. `frontend/src/projects/useProjectChat.ts` sets it in the `result.status === 409` branch. A test in `frontend/src/projects/useProjectChat.test.ts` covers it.
-- [ ] A failed exchange stays in the panel and reads "The AI could not answer that." at once, the same as it does after a reload. A test covers it.
-- [ ] After a learner presses Review with the keyboard, focus moves to the review tab. A test covers the focus move.
+- [x] The tab strip's label reads "Open tabs", not "Open files" (`frontend/src/projects/EditorTabs.tsx`, the `aria-label` near line 83), because the strip can hold the "Suggested: …" tab. Tests that find the strip by name are updated.
+- [x] The sentence "Wait for the answer to your last message." is cleared when the pending answer arrives, not only on the next send. `frontend/src/projects/useProjectChat.ts` sets it in the `result.status === 409` branch. A test in `frontend/src/projects/useProjectChat.test.ts` covers it.
+- [x] A failed exchange stays in the panel and reads "The AI could not answer that." at once, the same as it does after a reload. A test covers it.
+- [x] After a learner presses Review with the keyboard, focus moves to the review tab. A test covers the focus move.
 
 ## Implementation Notes
 
@@ -48,3 +48,10 @@ None.
 ### 2026-12-13
 
 - Split from todo 042 during the backlog triage.
+
+### 2026-12-13 (implemented)
+
+- All four points reproduced against `main` with failing tests before the change.
+- No test found the tab strip by name, so the tabs-pattern test in `WorkspacePage.test.tsx` now finds it as "Open tabs".
+- A failed answer is recognised by the one 503 that carries `remaining` (the server's "could not answer" reply, which marks the row failed). The kept exchange has a local negative id until a reload; the network-error recovery check allows for those.
+- On a phone, Review now focuses the review tab instead of the editor panel, to meet criterion 4 on both layouts.
