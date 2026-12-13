@@ -1,10 +1,11 @@
-import { StrictMode } from 'react'
-import { act, fireEvent, render as rtlRender, screen, waitFor, type RenderOptions } from '@testing-library/react'
+import { StrictMode, useState } from 'react'
+import { act, fireEvent, render as rtlRender, screen, waitFor, within, type RenderOptions } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fromFillBlankBlock, HintButton, PuzzleCard, usePuzzle, type PuzzleSpec } from '../puzzle'
 import { recordHint } from '../puzzle/recordHint'
+import type { Character } from '../tutor'
 import { askTutor, type TutorAnswer, type TutorTarget } from './askTutor'
 import StepFooter from './StepFooter'
 import { StepTutorProvider } from './StepTutor'
@@ -29,7 +30,7 @@ beforeAll(() => {
 const avatarProps = vi.fn()
 vi.mock('../tutor', async (original) => ({
   ...(await original<typeof import('../tutor')>()),
-  TutorAvatar: (props: { expression: string; gesture?: { name: string; id: number } }) => {
+  TutorAvatar: (props: { expression: string; gesture?: { name: string; id: number }; character?: string }) => {
     avatarProps(props)
     return <div data-testid="robot" />
   },
@@ -739,5 +740,52 @@ describe('the tutor chat above the robot', () => {
     expect(screen.getByRole('heading', { name: 'Ask the tutor' })).toBeTruthy()
     expect(panel.textContent).not.toContain(UPGRADE_NOTE)
     expect(screen.getByRole('textbox', { name: 'Your question' })).toBeTruthy()
+  })
+})
+
+describe('the tutor picker in the chat panel', () => {
+  beforeEach(() => {
+    ask.mockReset()
+    ask.mockResolvedValue(reply())
+    avatarProps.mockClear()
+  })
+
+  function PickingLesson({ onPick }: { onPick: (character: Character) => void }) {
+    const [character, setCharacter] = useState<Character>('robot')
+    return (
+      <StepTutorProvider
+        chat={{ pageId: 7, cardKey: 'card-1', costsPoints: false }}
+        character={character}
+        onCharacterChange={(next) => {
+          onPick(next)
+          setCharacter(next)
+        }}
+      >
+        <StepFooter status="answering" explanation={null} primary={{ label: 'Check', enabled: true, run: check }} />
+      </StepTutorProvider>
+    )
+  }
+
+  it('is not offered when the page keeps no choice', async () => {
+    render(lesson())
+    await openChat()
+    expect(screen.queryByRole('group', { name: 'Your tutor' })).toBeNull()
+  })
+
+  it('shows every tutor with the current one chosen, and swaps the robot on a pick', async () => {
+    const onPick = vi.fn()
+    render(<PickingLesson onPick={onPick} />)
+    const user = await openChat()
+    const group = screen.getByRole('group', { name: 'Your tutor' })
+    const radios = within(group).getAllByRole('radio')
+    expect(radios.map((radio) => radio.closest('label')?.textContent)).toEqual(['Robot', 'Floater', 'Orb', 'Shard'])
+    expect((within(group).getByRole('radio', { name: 'Robot' }) as HTMLInputElement).checked).toBe(true)
+
+    await user.click(within(group).getByRole('radio', { name: 'Orb' }))
+    expect(onPick).toHaveBeenCalledWith('orb')
+    expect((within(group).getByRole('radio', { name: 'Orb' }) as HTMLInputElement).checked).toBe(true)
+    expect(shown()?.character).toBe('orb')
+    // The panel stays open for the next question.
+    expect(screen.getByRole('dialog', { name: 'Tutor chat' })).toBeTruthy()
   })
 })

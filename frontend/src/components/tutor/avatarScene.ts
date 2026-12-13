@@ -5,8 +5,10 @@ import {
   CanvasTexture,
   DirectionalLight,
   LinearFilter,
+  LoadingManager,
   LoopOnce,
   LoopRepeat,
+  type Material,
   Mesh,
   MeshStandardMaterial,
   NearestFilter,
@@ -15,13 +17,13 @@ import {
   PMREMGenerator,
   Scene,
   SRGBColorSpace,
-  type Texture,
+  Texture,
   TextureLoader,
   Timer,
   type ToneMapping,
   WebGLRenderer,
 } from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import floaterTextureUrl from '@/assets/tutor/floater-basecolor.webp'
 import floaterModelUrl from '@/assets/tutor/floater.glb?url'
@@ -30,6 +32,12 @@ import orbModelUrl from '@/assets/tutor/orb.glb?url'
 import orbLayout from '@/assets/tutor/orb.layout.json'
 import robotModelUrl from '@/assets/tutor/robot.glb?url'
 import robotLayout from '@/assets/tutor/robot.layout.json'
+import shardBaseColorUrl from '@/assets/tutor/shard-basecolor.webp'
+import shardEmissiveUrl from '@/assets/tutor/shard-emissive.webp'
+import shardNormalUrl from '@/assets/tutor/shard-normal.webp'
+import shardOrmUrl from '@/assets/tutor/shard-orm.webp'
+import shardModelUrl from '@/assets/tutor/shard.glb?url'
+import shardLayout from '@/assets/tutor/shard.layout.json'
 import { CROSSFADE_SECONDS, type Framing } from './avatarMachine'
 import { type AnyGesture, type Character, CHARACTER_SPECS, clipLoops } from './characters'
 import type { Expression } from './faces'
@@ -57,6 +65,12 @@ interface Kit {
    * shown without smoothing.
    */
   textureUrl?: string
+  /**
+   * Where the pictures the model file names are served from, by the name the
+   * file gives each. The build renames every asset, so the names alone would
+   * not be found.
+   */
+  modelTextures?: Readonly<Record<string, string>>
   toneMapping: ToneMapping
   environmentIntensity: number
   lights: readonly { color: number; intensity: number; at: [number, number, number] }[]
@@ -124,6 +138,72 @@ const KITS: Record<Character, Kit> = {
     faceReflections: 0.3,
     createFace: (context, width, height) => createFaceScreen(context, width, height, orbLayout),
   },
+  // Shard is dark and glossy with a face plate, so she too takes the robot's
+  // room, rim lights and face. She is the first tutor with painted textures:
+  // they are files of their own, because the loader reads a picture stored
+  // inside a model through fetch() on a blob: address, and the site's
+  // connect-src does not allow that.
+  shard: {
+    modelUrl: shardModelUrl,
+    modelTextures: {
+      'shard-basecolor.webp': shardBaseColorUrl,
+      'shard-emissive.webp': shardEmissiveUrl,
+      'shard-normal.webp': shardNormalUrl,
+      'shard-orm.webp': shardOrmUrl,
+    },
+    toneMapping: ACESFilmicToneMapping,
+    environmentIntensity: 0.7,
+    lights: [
+      { color: 0xbfdcff, intensity: 2.4, at: [-1.6, 1.4, -2] },
+      { color: 0xbfdcff, intensity: 2.4, at: [1.6, 1.4, -2] },
+    ],
+    faceWidth: ROBOT_FACE_PIXELS_WIDE,
+    faceHeight: Math.round(ROBOT_FACE_PIXELS_WIDE / shardLayout.uvAspect),
+    facePixelArt: false,
+    faceGlow: 1.7,
+    faceReflections: 0.3,
+    createFace: (context, width, height) => createFaceScreen(context, width, height, shardLayout),
+  },
+}
+
+/**
+ * Loads a model file and the pictures it names. The file names them as they
+ * were saved beside it; each request is sent to where the build put that
+ * picture. GLTFLoader carries on without a picture it could not get, which
+ * would show the character in plain grey, so a missing one fails the load here.
+ */
+async function loadModel(url: string, textures: Readonly<Record<string, string>> = {}): Promise<GLTF> {
+  const manager = new LoadingManager()
+  const missing: string[] = []
+  manager.setURLModifier((requested) => textures[requested.slice(requested.lastIndexOf('/') + 1)] ?? requested)
+  manager.onError = (failed) => missing.push(failed)
+  const gltf = await new GLTFLoader(manager).loadAsync(url)
+  if (missing.length > 0) {
+    releaseModel(gltf)
+    throw new Error(`The tutor model's pictures did not load: ${missing.join(', ')}`)
+  }
+  return gltf
+}
+
+/** Frees a loaded model: its shapes, its materials and the pictures on them. */
+function releaseModel(gltf: GLTF): void {
+  const released = new Set<Texture>()
+  gltf.scene.traverse((object) => {
+    if (!(object instanceof Mesh)) return
+    object.geometry.dispose()
+    const materials: Material[] = Array.isArray(object.material) ? object.material : [object.material]
+    for (const material of materials) {
+      for (const value of Object.values(material)) {
+        if (!(value instanceof Texture) || released.has(value)) continue
+        released.add(value)
+        value.dispose()
+        // The loader decodes pictures to bitmaps, which the browser keeps until they are closed.
+        const image: unknown = value.image
+        if (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap) image.close()
+      }
+      material.dispose()
+    }
+  })
 }
 
 /** Pixel art on small patches: no smoothing and no mipmaps, or neighbours bleed into each other. */
@@ -182,7 +262,7 @@ export async function createAvatarScene(
     // that arrives after the model failed is still released below.
     // No MeshoptDecoder: it compiles WebAssembly, which the site's script-src
     // does not allow, so every tutor model ships without meshopt compression.
-    const [model, texture] = await Promise.allSettled([new GLTFLoader().loadAsync(kit.modelUrl), loadingColours])
+    const [model, texture] = await Promise.allSettled([loadModel(kit.modelUrl, kit.modelTextures), loadingColours])
     if (texture.status === 'fulfilled') colours = texture.value
     if (model.status === 'rejected') throw model.reason
     if (texture.status === 'rejected') throw texture.reason
@@ -390,13 +470,7 @@ export async function createAvatarScene(
       observer.disconnect()
       mixer.removeEventListener('finished', onFinished)
       mixer.stopAllAction()
-      gltf.scene.traverse((object) => {
-        if (object instanceof Mesh) {
-          object.geometry.dispose()
-          const materials = Array.isArray(object.material) ? object.material : [object.material]
-          for (const material of materials) material.dispose()
-        }
-      })
+      releaseModel(gltf)
       faceTexture.dispose()
       colours?.dispose()
       environment.dispose()

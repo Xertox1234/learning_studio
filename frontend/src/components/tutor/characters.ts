@@ -3,9 +3,16 @@ import type { Framing, Gesture } from './avatarMachine'
 // The robots the tutor can be drawn as, and what differs between them. No
 // three.js and no model files here, so these rules can be tested on their own.
 
-export type Character = 'robot' | 'floater' | 'orb'
+export type Character = 'robot' | 'floater' | 'orb' | 'shard'
 
-export const CHARACTERS: readonly Character[] = ['robot', 'floater', 'orb']
+export const CHARACTERS: readonly Character[] = ['robot', 'floater', 'orb', 'shard']
+
+/** The tutor a learner gets until they choose one. */
+export const DEFAULT_CHARACTER: Character = 'robot'
+
+export function isCharacter(value: unknown): value is Character {
+  return typeof value === 'string' && (CHARACTERS as readonly string[]).includes(value)
+}
 
 /** Floater's own gestures, named as art/robot/build_floater.py names his clips. */
 export type FloaterGesture = 'wave' | 'think' | 'nod' | 'no' | 'cheer' | 'spin' | 'boost'
@@ -20,6 +27,8 @@ export interface CameraView {
 }
 
 export interface CharacterSpec {
+  /** The short name the tutor picker shows. */
+  name: string
   /** What a screen reader announces when no label is given. */
   label: string
   /** The gestures this character has clips of its own for. */
@@ -39,6 +48,7 @@ export interface CharacterSpec {
 
 export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
   robot: {
+    name: 'Robot',
     label: 'Tutor robot',
     gestures: ['wave', 'think', 'point', 'nod', 'happy_hop', 'turn_point_up'],
     clips: {
@@ -65,6 +75,7 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
     settleSeconds: 0,
   },
   floater: {
+    name: 'Floater',
     label: 'Floater, the tutor robot',
     gestures: ['wave', 'think', 'nod', 'no', 'cheer', 'spin', 'boost'],
     clips: {
@@ -94,6 +105,7 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
   // has the seven standard clips under their own names, and his extras keep
   // an orb_ prefix.
   orb: {
+    name: 'Orb',
     label: 'Orb, the tutor robot',
     gestures: ['wave', 'think', 'point', 'nod', 'happy_hop', 'turn_point_up', 'no', 'cheer', 'spin', 'boost'],
     clips: {
@@ -114,6 +126,37 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
     views: {
       full: { from: [0.3, 0.5, 2.55], at: [0, 0.45, 0] },
       bust: { from: [0.15, 0.7, 1.5], at: [0, 0.66, 0] },
+    },
+    settleSeconds: 0,
+  },
+  // Shard, a crystal fox, also comes from the character workshop. Her file has
+  // the seven standard clips under their own names. Of her extras only
+  // tail_swirl has a gesture here; ear_flick, sit_listen and curl_rest are in
+  // the file with nothing to ask for them yet.
+  shard: {
+    name: 'Shard',
+    label: 'Shard, the tutor fox',
+    gestures: ['wave', 'think', 'point', 'nod', 'happy_hop', 'turn_point_up', 'spin'],
+    clips: {
+      idle: 'idle',
+      wave: 'wave',
+      think: 'think',
+      point: 'point',
+      nod: 'nod',
+      happy_hop: 'happy_hop',
+      turn_point_up: 'turn_point_up',
+      spin: 'tail_swirl',
+      no: 'think',
+      cheer: 'happy_hop',
+      boost: 'happy_hop',
+    },
+    // She stands on four legs facing the camera, about 0.9 m to her ear tips
+    // and a metre from nose to tail, with her head well in front of where a
+    // robot's is. The full view stands far enough back that she fits when she
+    // turns side on; the bust view aims at her head, not at the origin.
+    views: {
+      full: { from: [0.33, 0.5, 3.3], at: [0.03, 0.47, 0] },
+      bust: { from: [0.15, 0.72, 1.7], at: [0, 0.69, 0.3] },
     },
     settleSeconds: 0,
   },

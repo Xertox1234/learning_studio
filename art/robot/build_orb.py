@@ -1918,11 +1918,18 @@ def show_clip(name: str | None, frame: int = 1) -> int:
     return CLIPS[name][-1][0] if name else 1
 
 
-EXPORT = "/Volumes/U34Bolt/learning_studio/robot2/export/orb.glb"
+# The raw build, not the web model. This export is heavy (about 4 MB and 170,000 triangles, with
+# modelled eyes and orb_* clip names), so it must not land on robot2/export/orb.glb, the light tutor
+# model. Make the web model from it with tripo-models' post-build step:
+#   ~/projects/tripo-models/characters/orb/work/rebuild_from_build.sh <this file> <out dir>
+# which reduces it, adds the FaceScreen and the standard clips, runs optimize.sh --plain and checks it.
+EXPORT = "/Volumes/U34Bolt/learning_studio/robot2/export/orb_raw.glb"
 
 
 def export_glb(path: str = EXPORT) -> dict[str, Any]:
-    """Export Orb (his parts and skeleton, not the studio) as one GLB with his clips.
+    """Export Orb (his parts and skeleton, not the studio) as one GLB with his clips: the raw build.
+
+    This is the input to the post-build step described above EXPORT, not a file the app loads.
 
     The eyes' stripes are a node tree, which the exporter cannot write, so the
     eyes leave as a plain material named "OrbEye". The viewer page finds that

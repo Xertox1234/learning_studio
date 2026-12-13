@@ -27,9 +27,10 @@ logger = logging.getLogger(__name__)
 User = get_user_model()
 
 
-def _profile_theme(user: Any) -> str:
-    """The learner's saved interface theme ("" when never chosen)."""
-    return UserProfile.objects.get_or_create(user=user)[0].theme
+def _profile_choices(user: Any) -> dict[str, str]:
+    """The learner's saved interface theme and tutor ("" for one never chosen)."""
+    profile = UserProfile.objects.get_or_create(user=user)[0]
+    return {"theme": profile.theme, "tutor": profile.tutor}
 
 
 @api_view(["GET"])
@@ -68,7 +69,7 @@ def current_user(request):
                 }
             )
 
-        user_data["theme"] = _profile_theme(user)
+        user_data.update(_profile_choices(user))
 
         return Response({"user": user_data, "authenticated": True})
     except Exception as e:
@@ -93,6 +94,23 @@ def theme_preference(request: Request) -> Response:
     profile.theme = theme
     profile.save(update_fields=["theme", "updated_at"])
     return Response({"theme": profile.theme})
+
+
+@api_view(["PATCH"])
+@permission_classes([IsAuthenticated])
+def tutor_preference(request: Request) -> Response:
+    """Save the learner's chosen lesson tutor on their profile."""
+    allowed = [value for value, _label in UserProfile.TUTOR_CHOICES]
+    tutor = request.data.get("tutor") if hasattr(request.data, "get") else None
+    if not isinstance(tutor, str) or tutor not in allowed:
+        return Response(
+            {"tutor": f"Must be one of: {', '.join(allowed)}."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    profile, _created = UserProfile.objects.get_or_create(user=signed_in_user(request))
+    profile.tutor = tutor
+    profile.save(update_fields=["tutor", "updated_at"])
+    return Response({"tutor": profile.tutor})
 
 
 @api_view(["POST"])
@@ -153,7 +171,7 @@ def register(request):
             "email": user.email,
             "first_name": user.first_name,
             "last_name": user.last_name,
-            "theme": _profile_theme(user),
+            **_profile_choices(user),
             "can_use_ai": can_use_ai(user),
         }
 

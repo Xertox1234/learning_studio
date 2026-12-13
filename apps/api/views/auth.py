@@ -198,7 +198,7 @@ class CookieTokenObtainPairView(TokenObtainPairView):
                     user_id = token.get("user_id")
                     from django.contrib.auth import get_user_model
 
-                    from apps.api.auth_views import _profile_theme
+                    from apps.api.auth_views import _profile_choices
 
                     User = get_user_model()
                     user = User.objects.get(id=user_id)
@@ -208,7 +208,7 @@ class CookieTokenObtainPairView(TokenObtainPairView):
                         "email": user.email,
                         "first_name": user.first_name,
                         "last_name": user.last_name,
-                        "theme": _profile_theme(user),
+                        **_profile_choices(user),
                         "can_use_ai": can_use_ai(user),
                     }
                     response.data["user"] = user_data
