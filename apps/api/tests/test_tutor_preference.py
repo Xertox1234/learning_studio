@@ -48,6 +48,14 @@ class TutorPreferenceTests(TestCase):
         self.assertEqual(self._profile_tutor(self.user), "orb")
         self.assertEqual(self.client.get(USER_URL).data["user"]["tutor"], "orb")
 
+    def test_patch_accepts_every_tutor_the_app_draws(self) -> None:
+        # frontend/src/components/tutor/characters.ts lists the same four.
+        for tutor in ("robot", "floater", "orb", "shard"):
+            with self.subTest(tutor=tutor):
+                response = self.client.patch(TUTOR_URL, {"tutor": tutor}, format="json")
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(self._profile_tutor(self.user), tutor)
+
     def test_patch_leaves_the_theme_alone(self) -> None:
         self.client.patch("/api/v1/auth/theme/", {"theme": "midnight"}, format="json")
         self.client.patch(TUTOR_URL, {"tutor": "floater"}, format="json")
