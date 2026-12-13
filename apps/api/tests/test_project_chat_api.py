@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 from datetime import date, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
@@ -18,6 +19,7 @@ from openai import OpenAIError
 from rest_framework.test import APIClient
 
 from apps.api.services import project_chat
+from apps.api.views import project_chat as project_chat_view
 from apps.learning.tests.concurrency_utils import db_thread
 from apps.projects.models import Project, ProjectChatMessage, ProjectChatUsage, ProjectFile
 
@@ -508,3 +510,48 @@ class ConcurrencyTests(TransactionTestCase):
         self.assertEqual(self.complete.call_count, 1)
         self.assertEqual(ProjectChatMessage.objects.count(), 1)
         self.assertEqual(ProjectChatUsage.objects.get().count, 1)
+
+    @override_settings(PROJECT_CHAT_MAX_CONCURRENT=1)
+    def test_the_busy_cap_under_two_learners_at_once(self) -> None:
+        """Two learners ask together when one slot is free: one gets it, one is told busy.
+
+        The count is slowed so that, without the site-wide lock, both requests
+        would read it before either row exists. The model call waits until the
+        other request has finished, so the first row is still pending then.
+        """
+        second = make_user("second")
+        projects = {self.learner.pk: self.project, second.pk: make_project(second)}
+        statuses: list[int] = []
+        finished = threading.Event()
+
+        def answer_late(*args: Any, **kwargs: Any) -> SimpleNamespace:
+            finished.wait(timeout=5)
+            return model_reply()
+
+        self.complete.side_effect = answer_late
+        real_stale_before = project_chat_view._stale_before
+
+        def slow_stale_before() -> Any:
+            time.sleep(0.3)
+            return real_stale_before()
+
+        @db_thread
+        def post(user: Any) -> None:
+            client = APIClient()
+            client.force_authenticate(user)
+            project = projects[user.pk]
+            response = client.post(chat_url(project.pk), {"message": "hi"}, format="json")
+            statuses.append(response.status_code)
+            finished.set()
+
+        with patch.object(project_chat_view, "_stale_before", slow_stale_before):
+            threads = [
+                threading.Thread(target=post, args=(user,)) for user in (self.learner, second)
+            ]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+        self.assertEqual(sorted(statuses), [200, 503])
+        self.assertEqual(self.complete.call_count, 1)
+        self.assertEqual(ProjectChatMessage.objects.count(), 1)
