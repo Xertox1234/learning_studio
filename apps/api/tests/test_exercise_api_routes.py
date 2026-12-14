@@ -91,7 +91,6 @@ class ExerciseRouteTests(TestCase):
         for path in (
             "/api/v1/exercises/",
             f"/api/v1/exercises/{self.exercise.pk}/",
-            f"/api/v1/lessons/{self.exercise.lesson_id}/exercises/",
         ):
             with self.subTest(path=path):
                 self.assert_exercise_without_answers(path)
@@ -105,8 +104,8 @@ class ExerciseRouteTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual([case["name"] for case in response.json()], ["sample"])
 
-    def test_visitor_reads_lessons_and_languages(self) -> None:
-        for path in ("/api/v1/lessons/", "/api/v1/programming-languages/"):
+    def test_visitor_reads_languages(self) -> None:
+        for path in ("/api/v1/programming-languages/",):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 200)
 

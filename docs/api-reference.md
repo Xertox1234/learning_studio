@@ -59,7 +59,6 @@ urlpatterns = [
     # Docker-based code execution endpoints
     path('v1/execute/', views.execute_code, name='execute-code'),
     path('v1/exercises/<int:exercise_id>/submit/', views.submit_exercise_code, name='submit-exercise-code'),
-    path('v1/docker/status/', views.docker_status, name='docker-status'),
     
     # API Documentation (to be implemented)
     # path('docs/', include_docs_urls(title='Learning Studio API')),

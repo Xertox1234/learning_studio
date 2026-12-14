@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from django import forms
 from django.http import HttpRequest
 from django.utils import timezone
 
 from .consent import CONSENT_REQUIRED_MESSAGE, LEGAL_POLICY_VERSION
+from .login_lockout import USERNAME_AT_SIGN_MESSAGE, email_is_a_username
 
 if TYPE_CHECKING:
     from .models import User
@@ -25,6 +26,21 @@ class ConsentSignupForm(forms.Form):
     accepted_terms = forms.BooleanField(
         required=True, error_messages={"required": CONSENT_REQUIRED_MESSAGE}
     )
+
+    def clean(self) -> dict[str, Any]:
+        # allauth's own checks compare usernames with usernames and emails
+        # with emails; sign-in matches an identifier against both, so the two
+        # fields must not overlap (apps.users.login_lockout).
+        cleaned_data: dict[str, Any] = super().clean() or {}
+        username = cleaned_data.get("username")
+        if username and "@" in username:
+            self.add_error("username", USERNAME_AT_SIGN_MESSAGE)
+        email = cleaned_data.get("email")
+        if email and email_is_a_username(email):
+            # The same words as the API's register view: say nothing about
+            # which identifier belongs to an existing account.
+            self.add_error(None, "User with these credentials already exists")
+        return cleaned_data
 
     def signup(self, request: HttpRequest, user: User) -> None:
         user.policy_version_accepted = LEGAL_POLICY_VERSION

@@ -16,9 +16,6 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
-from django.urls import reverse
-from rest_framework import status
-from rest_framework.test import APITestCase
 
 from apps.learning.docker_executor import CachedCodeExecutor, DockerCodeExecutor, get_code_executor
 
@@ -534,45 +531,6 @@ class CachedCodeExecutorTests(TestCase):
         key.assert_not_called()
         self.mock_cache.get.assert_not_called()
         self.mock_cache.set.assert_not_called()
-
-
-class APIEndpointTests(APITestCase):
-    """Test the API endpoints for code execution."""
-
-    def setUp(self):
-        """Set up test environment."""
-        self.user = User.objects.create_user(
-            username="testuser", email="test@example.com", password="testpass123"
-        )
-        self.client.force_authenticate(user=self.user)
-
-        # Mock Docker
-        self.mock_docker_patcher = patch("apps.learning.docker_executor.docker")
-        self.mock_docker = self.mock_docker_patcher.start()
-        self.mock_client = MagicMock()
-        self.mock_docker.from_env.return_value = self.mock_client
-
-    def tearDown(self):
-        """Clean up test environment."""
-        self.mock_docker_patcher.stop()
-
-    def test_docker_status_endpoint(self):
-        """Test the Docker status API endpoint."""
-        url = reverse("api:docker-status")
-
-        # Mock system info
-        self.mock_client.info.return_value = {
-            "ServerVersion": "20.10.0",
-            "ContainersRunning": 2,
-            "MemTotal": 8589934592,
-            "NCPU": 4,
-        }
-
-        response = self.client.get(url)
-
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertTrue(response.data["docker_available"])
-        self.assertEqual(response.data["executor_type"], "docker")
 
 
 class PerformanceTests(TestCase):

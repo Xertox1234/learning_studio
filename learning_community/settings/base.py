@@ -256,8 +256,14 @@ SITE_ID = 1
 
 # Django Allauth Configuration
 AUTHENTICATION_BACKENDS = [
-    "apps.users.backends.EmailOrUsernameModelBackend",  # Our custom backend first
-    "django.contrib.auth.backends.ModelBackend",
+    # Subclasses ModelBackend, so permissions still work. Plain ModelBackend is
+    # not listed: it would retry a refused sign-in by exact username, past
+    # the account the lockout chose (apps.users.login_lockout.find_account).
+    # A wrong password or an unknown identifier raises PermissionDenied there,
+    # so allauth's backend below does not retry it. An inactive account with
+    # the right password returns None and does reach allauth's backend, whose
+    # inactive-account page depends on that.
+    "apps.users.backends.EmailOrUsernameModelBackend",
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
 

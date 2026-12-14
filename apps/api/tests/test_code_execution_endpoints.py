@@ -300,7 +300,7 @@ class CodeExecutionCsrfTests(TestCase):
 
     def test_jwt_cookie_login_can_still_read_without_a_token(self) -> None:
         self.log_in_by_jwt_cookie()
-        response = self.client.get(reverse("api:docker-status"))
+        response = self.client.get(reverse("api:current-user"))
         self.assertNotEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_authorization_header_needs_no_csrf_token(self) -> None:
@@ -339,6 +339,6 @@ class CodeExecutionCsrfTests(TestCase):
 
     def test_api_response_issues_the_csrf_cookie_to_a_signed_out_visitor(self) -> None:
         client = APIClient()
-        self.assertIn("csrftoken", client.get(reverse("api:docker-status")).cookies)
+        self.assertIn("csrftoken", client.get(reverse("api:current-user")).cookies)
         # Not re-sent once the client holds it.
-        self.assertNotIn("csrftoken", client.get(reverse("api:docker-status")).cookies)
+        self.assertNotIn("csrftoken", client.get(reverse("api:current-user")).cookies)

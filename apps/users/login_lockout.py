@@ -20,7 +20,7 @@ from typing import Any, Optional
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.db.models import Case, Q, When
+from django.db.models import Case, Q, QuerySet, When
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +54,41 @@ def find_account(identifier: str) -> Optional[Any]:
         .order_by("email_match", "pk")
         .first()
     )
+
+
+USERNAME_AT_SIGN_MESSAGE = "A username cannot contain @."
+
+
+def _every_account() -> QuerySet[Any]:
+    """
+    Every account, soft-deleted ones included. The default manager hides
+    them, but a soft-deleted account keeps its username, holds the unique
+    index, and can be restored, so a new account must not clash with it.
+    """
+    accounts: QuerySet[Any] = get_user_model().objects.all_with_deleted()
+    return accounts
+
+
+def email_is_a_username(email: str) -> bool:
+    """True when an account's username equals this email (any case)."""
+    return _every_account().filter(username__iexact=email).exists()
+
+
+def identifiers_in_use(username: str, email: str) -> bool:
+    """
+    True when a new account's username or email would collide with an
+    existing account as find_account sees identifiers: case-insensitively,
+    and across the two fields.
+
+    Without the cross-field check one account's email could equal another's
+    username, and sign-in by that identifier (and its lockout) would mean the
+    wrong account. New usernames also may not contain "@"
+    (USERNAME_AT_SIGN_MESSAGE), so a later account's email cannot match them.
+    """
+    taken = Q()
+    for identifier in (username, email):
+        taken |= Q(username__iexact=identifier) | Q(email__iexact=identifier)
+    return _every_account().filter(taken).exists()
 
 
 def account_key_for_identifier(identifier: str) -> str:

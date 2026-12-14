@@ -23,9 +23,12 @@ from ..throttle import FileUploadThrottle
 User = get_user_model()
 
 
-class UserViewSet(viewsets.ReadOnlyModelViewSet):
+class UserViewSet(viewsets.GenericViewSet):
     """
-    ViewSet for User model - read-only public profiles.
+    The signed-in user's own account: ``me`` and ``upload_avatar`` only.
+
+    There is no list or detail route: UserSerializer carries the email
+    address, and a list readable by visitors published every account's.
 
     Security Features:
     - File upload support with MultiPartParser for avatar uploads
