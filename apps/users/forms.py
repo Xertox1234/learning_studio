@@ -37,7 +37,9 @@ class ConsentSignupForm(forms.Form):
             self.add_error("username", USERNAME_AT_SIGN_MESSAGE)
         email = cleaned_data.get("email")
         if email and email_is_a_username(email):
-            self.add_error("email", "This email address cannot be used to sign up.")
+            # The same words as the API's register view: say nothing about
+            # which identifier belongs to an existing account.
+            self.add_error(None, "User with these credentials already exists")
         return cleaned_data
 
     def signup(self, request: HttpRequest, user: User) -> None:

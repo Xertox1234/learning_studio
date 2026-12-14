@@ -74,3 +74,23 @@ class OldCourseRoutesGoneTests(APITestCase):
             with self.subTest(path=path):
                 response = self.client.post(path, {}, format="json")
                 self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+
+class ProfileCountersReadOnlyTests(APITestCase):
+    def test_a_learner_cannot_set_their_own_counters(self) -> None:
+        from apps.users.models import UserProfile
+
+        learner = User.objects.create_user(
+            username="counter", email="counter@test.com", password="testpass123"
+        )
+        profile, _ = UserProfile.objects.get_or_create(user=learner)
+        self.client.force_authenticate(learner)
+        response = self.client.patch(
+            f"/api/v1/user-profiles/{profile.pk}/",
+            {"total_courses_completed": 999, "followers_count": 10000, "bio": "hi"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.content)
+        profile.refresh_from_db()
+        self.assertEqual(profile.total_courses_completed, 0)
+        self.assertEqual(profile.followers_count, 0)

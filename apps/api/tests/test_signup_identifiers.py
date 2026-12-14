@@ -74,6 +74,14 @@ class RegisterIdentifierTests(TestCase):
                 response = APIClient().post(URL, body, format="json")
                 self.assertEqual(response.status_code, 400)
 
+    def test_a_soft_deleted_accounts_identifiers_are_still_taken(self) -> None:
+        # It keeps its username and can be restored; a clash was a 500 (the
+        # unique index) or, in another case, a second "alice" after restore().
+        self.existing.soft_delete()
+        self.assertEqual(self.register("alice", "new@example.com"), 400)
+        self.assertEqual(self.register("Alice", "new@example.com"), 400)
+        self.assertFalse(User.objects.filter(email="new@example.com").exists())
+
     def test_a_distinct_account_is_created(self) -> None:
         self.assertEqual(self.register("bob", "bob@example.com"), 200)
         self.assertTrue(User.objects.filter(username="bob").exists())
@@ -107,6 +115,21 @@ class AllauthSignupIdentifierTests(TestCase):
     def test_an_email_equal_to_a_username_is_refused(self) -> None:
         self.assertEqual(self.sign_up("decoy", "boss@example.com"), 200)
         self.assertFalse(User.objects.filter(username="decoy").exists())
+
+    def test_the_refusal_does_not_say_which_identifier_is_taken(self) -> None:
+        response = self.client.post(
+            "/accounts/signup/",
+            {
+                "email": "boss@example.com",
+                "username": "decoy",
+                "password1": PASSWORD,
+                "password2": PASSWORD,
+                "accepted_terms": "on",
+            },
+        )
+        form = response.context["form"]
+        self.assertEqual(form.non_field_errors(), ["User with these credentials already exists"])
+        self.assertNotIn("email", form.errors)
 
     def test_a_distinct_account_is_created(self) -> None:
         self.assertEqual(self.sign_up("carol", "carol@example.com"), 302)
