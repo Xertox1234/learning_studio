@@ -279,11 +279,8 @@ export default function HomePage() {
             <HeroFilm />
             {/* Always on the page. On a wide screen the styles keep it out of sight until the clip has ended. */}
             <div className="lp-hero__card lp-glass">
-              <h1 id="lp-title">Pick the tutor that teaches the way you learn.</h1>
-              <p className="lp-hero__sub">
-                Alto, Orb, Shard and Joe are ready when you are. Choose the one you want beside you, then write real
-                code from your first lesson.
-              </p>
+              <h1 id="lp-title">Take it to the next level!</h1>
+              <p className="lp-hero__sub">Start coding with an AI tutor today!</p>
               <div className="lp-actions">
                 <Link to={start.to} className="lp-btn lp-btn--go">
                   {start.label}
