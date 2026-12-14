@@ -440,3 +440,10 @@ def test_conversation_continuity():
 - Should be completed in Phase 2 (Days 3-4)
 - Requires thorough testing on staging with production data copy
 - Consider phased rollout (forum first, then learning content)
+
+## Updates
+
+### 2026-12-13
+
+- The owner ruled that the 2025 learning models go, rows included. Branch `chore/old-apps-dead-code` (migration `learning/0012_drop_legacy_learning_models`) removes every model named under "What is left": the community models, `CourseReview`, enrolments and progress, and their routes. `manage.py benchmark` is removed too.
+- What remains of this todo: a staff member who deletes a user in the Django admin still hard-deletes, and `User.soft_delete()` is still called by nothing outside tests. Whether the admin's delete should call `soft_delete()` is the owner's call; if not, this todo can close.

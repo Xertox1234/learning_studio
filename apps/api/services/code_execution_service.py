@@ -9,7 +9,10 @@ from django.conf import settings
 from django.core.checks import CheckMessage, Error, Warning, register
 
 from apps.learning.docker_executor import get_code_executor
-from apps.learning.exercise_models import PASSING_SCORE
+
+# A graded run passes when it scores at least this percentage of its test
+# cases (execute_with_test_cases).
+PASSING_SCORE = 80
 
 logger = logging.getLogger(__name__)
 
@@ -224,32 +227,3 @@ class CodeExecutionService:
         result["is_correct"] = bool(result.get("success")) and score >= PASSING_SCORE
 
         return result
-
-    @staticmethod
-    def get_docker_status() -> Dict[str, Any]:
-        """
-        Get Docker system status and information.
-
-        Returns:
-            Dict with Docker status information
-        """
-        try:
-            docker_executor = get_code_executor()
-            system_info = docker_executor.executor.get_system_info()
-
-            return {
-                "docker_available": True,
-                "system_info": system_info,
-                "executor_type": "docker",
-                "languages_supported": ["python"],
-            }
-
-        except Exception as e:
-            logger.warning(f"Could not get Docker status: {e}")
-            return {
-                "docker_available": False,
-                "error": str(e),
-                # There is no other executor: without Docker nothing runs.
-                "executor_type": "none",
-                "languages_supported": [],
-            }

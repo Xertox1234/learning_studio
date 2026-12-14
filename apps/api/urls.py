@@ -12,7 +12,6 @@ from . import auth_views
 from .views import (
     code_execution,
     lesson_position,
-    progress,
     project_chat,
     projects,
     puzzle_hints,
@@ -24,7 +23,7 @@ from .views import (
 from .views.auth import CookieTokenObtainPairView, CookieTokenRefreshView
 
 # Import from new modular structure
-from .viewsets import exercises, user
+from .viewsets import user
 
 # API Router for ViewSets
 router = DefaultRouter()
@@ -32,15 +31,6 @@ router = DefaultRouter()
 # User Management API
 router.register(r"users", user.UserViewSet)
 router.register(r"user-profiles", user.UserProfileViewSet)
-
-# Exercise System API
-router.register(r"programming-languages", exercises.ProgrammingLanguageViewSet)
-router.register(r"exercise-types", exercises.ExerciseTypeViewSet)
-router.register(r"exercises", exercises.ExerciseViewSet)
-router.register(r"submissions", exercises.SubmissionViewSet, basename="submission")
-router.register(r"test-cases", exercises.TestCaseViewSet)
-router.register(r"exercise-progress", exercises.StudentProgressViewSet, basename="studentprogress")
-router.register(r"hints", exercises.ExerciseHintViewSet)
 
 app_name = "api"
 
@@ -63,15 +53,8 @@ urlpatterns = [
     path("v1/auth/status/", auth_views.auth_status, name="auth-status"),
     # DRF Authentication (for browsable API)
     path("auth/", include("rest_framework.urls")),
-    # Custom API endpoints
-    path("v1/code-execution/", code_execution.CodeExecutionView.as_view(), name="code-execution"),
     # Docker-based code execution endpoints
     path("v1/execute/", code_execution.execute_code, name="execute-code"),
-    path(
-        "v1/exercises/<int:exercise_id>/submit/",
-        code_execution.submit_exercise_code,
-        name="submit-exercise-code",
-    ),
     # Blog/Wagtail API endpoints - using views for compatibility during migration
     path("v1/blog/", wagtail.blog_index, name="blog-index"),
     path("v1/blog/categories/", wagtail.blog_categories, name="blog-categories"),
@@ -163,33 +146,6 @@ urlpatterns = [
         "v1/learning/courses/<slug:course_slug>/enrollment-status/",
         wagtail.wagtail_course_enrollment_status,
         name="wagtail-course-enrollment-status",
-    ),
-    path(
-        "v1/wagtail/user-enrollments/",
-        wagtail.wagtail_user_enrollments,
-        name="wagtail-user-enrollments",
-    ),
-    # Progress Tracking API endpoints
-    path(
-        "v1/lessons/<int:lesson_id>/complete/",
-        progress.mark_lesson_complete,
-        name="mark-lesson-complete",
-    ),
-    path(
-        "v1/lessons/<int:lesson_id>/progress/",
-        progress.get_lesson_progress,
-        name="get-lesson-progress",
-    ),
-    path(
-        "v1/lessons/<int:lesson_id>/position/",
-        progress.update_lesson_position,
-        name="update-lesson-position",
-    ),
-    path("v1/lessons/<int:lesson_id>/bookmark/", progress.bookmark_lesson, name="bookmark-lesson"),
-    path(
-        "v1/courses/<int:course_id>/progress/",
-        progress.get_course_progress,
-        name="get-course-progress",
     ),
     # API Schema & Docs (public)
     path(

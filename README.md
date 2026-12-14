@@ -61,14 +61,6 @@ Learning Studio is a comprehensive educational platform combining Wagtail CMS wi
 - [x] AI-powered exercise generation and feedback
 - [x] Student submission tracking and scoring
 
-### Phase 5: AI Learning Service (COMPLETE)
-- [x] LearningContentAI service class
-- [x] Integration with Wagtail AI backends
-- [x] Code explanation and error message help
-- [x] Exercise generation and hint system
-- [x] Course content improvement capabilities
-- [x] Learning path generation
-
 ### Phase 6: Community Features (COMPLETE)
 - [x] Discussion forums with threading
 - [x] Study groups and collaborative learning
@@ -160,46 +152,6 @@ Learning Studio is a comprehensive educational platform combining Wagtail CMS wi
 
 ## 🛠️ Management Commands
 
-### Performance & Caching Commands
-
-#### Cache Warming
-Preload frequently accessed data into cache for improved performance:
-
-```bash
-# Warm all caches
-python manage.py warm_cache
-
-# Warm user-specific caches
-python manage.py warm_cache --user-id=123
-
-# Quiet mode (no output)
-python manage.py warm_cache --quiet
-```
-
-#### Performance Benchmarking
-Measure API endpoint performance with detailed statistics:
-
-```bash
-# Basic benchmark (10 iterations)
-python manage.py benchmark
-
-# Custom iterations
-python manage.py benchmark --iterations=50
-
-# Warm cache before benchmarking
-python manage.py benchmark --warm-cache
-
-# Clear cache before benchmarking
-python manage.py benchmark --clear-cache
-
-# Verbose output with iteration details
-python manage.py benchmark --verbose
-```
-
-**Performance Ratings:**
-- **Response Time**: <100ms (EXCELLENT), 100-200ms (GOOD), 200-500ms (FAIR), >500ms (SLOW)
-- **Query Count**: <10 (EXCELLENT), 10-20 (GOOD), 20-50 (FAIR), >50 (POOR - N+1 queries)
-
 ### Development Commands
 
 ```bash
@@ -225,27 +177,15 @@ DJANGO_SETTINGS_MODULE=learning_community.settings.development python manage.py 
 
 ## 🔧 Technical Architecture
 
-### Performance Optimization
-- **Cache Strategies**: Response-level, QuerySet-level, and method-level caching
-- **Cache Warming**: Automatic preloading on startup and manual warming commands
-- **Cache Invalidation**: Signal-based automatic invalidation when models change
-- **Performance Middleware**: Query logging, N+1 detection, cache hit rate tracking
-- **Benchmarking Tools**: Performance testing for API endpoints with detailed metrics
-
 ### Database Models
-- **89 models** successfully created and migrated
 - **Users**: Custom user model with profiles, achievements, preferences
-- **Learning**: Courses, lessons, progress tracking, enrollments
-- **Exercises**: Programming challenges, submissions, test cases
-- **Community**: Discussions, study groups, peer reviews, notifications
-- **Content**: Wagtail pages for blog posts and tutorials
+- **Content**: Courses, lessons, exercises and blog posts are Wagtail pages (`apps/blog`)
+- **Learning**: Puzzle hint use, tutor exchanges and lesson scores, each pointing at a page
+- **Projects and billing**: the web project workspace and Stripe subscriptions
 
 ### AI Integration
 - **Wagtail AI**: Configured with OpenAI GPT-4 and Vision models
-- **LearningContentAI**: Custom service for programming education
-- **Features**: Code explanation, exercise generation, content improvement, learning path generation, error explanation, hints
-- **Graceful fallback**: Handles missing API keys elegantly with fallback content
-- **Customization**: Specialized prompts for programming education
+- **Tutor robot**: answers learners through OpenRouter (`apps/api/services/tutor.py`), or from a card's own hints when the course is free (`apps/api/services/scripted_tutor.py`)
 
 ### Code Execution
 - **Docker-based execution**: Secure, isolated containers for code execution
@@ -300,7 +240,7 @@ DJANGO_SETTINGS_MODULE=learning_community.settings.development python manage.py 
 3. ✅ **API documentation** with updated endpoints and examples
 4. ✅ **AI integration guide** for developers and content creators
 5. ✅ **Theme system guide** for customization and extension
-6. ✅ **Phase 3 Performance & Monitoring documentation** (docs/performance.md, docs/monitoring.md)
+6. ✅ **Phase 3 Performance & Monitoring documentation** (docs/monitoring.md; the performance guide is now in docs/archive/)
 
 ### Priority 2: Quality Assurance
 1. **Enhanced test coverage** for AI features and integrations
@@ -334,7 +274,7 @@ DJANGO_SETTINGS_MODULE=learning_community.settings.development python manage.py 
 - **Frontend Templates**: Bootstrap 5.3 responsive design ✅
 - **Testing**: Security and functionality test suites ✅
 - **Phase 3 Tests**: 88 comprehensive tests (86% pass rate) ✅
-- **Performance**: Cache warming, benchmarking, monitoring ✅
+- **Performance**: query-count tests and Sentry monitoring ✅
 - **System Checks**: All passing ✅
 - **Production Ready**: Docker configuration complete ✅
 
@@ -369,7 +309,7 @@ DJANGO_SETTINGS_MODULE=learning_community.settings.development python manage.py 
 ## 🚀 Success Metrics
 
 ### Core Platform (ACHIEVED ✅)
-- [x] All 89 models created and fully functional
+- [x] All models created and migrated
 - [x] AI service integration with Wagtail AI
 - [x] Docker-based secure code execution system
 - [x] Complete REST API with authentication
