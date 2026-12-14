@@ -48,8 +48,8 @@ export interface CharacterSpec {
 
 export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
   robot: {
-    name: 'Robot',
-    label: 'Tutor robot',
+    name: 'Alto',
+    label: 'Alto, the tutor robot',
     gestures: ['wave', 'think', 'point', 'nod', 'happy_hop', 'turn_point_up'],
     clips: {
       idle: 'idle',

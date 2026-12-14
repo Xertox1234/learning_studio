@@ -14,7 +14,7 @@ import { lessonCards, type LessonBlock } from '../components/step-player/lessonC
 const LABELS: Record<string, string> = {
   happy_hop: 'happy hop',
   turn_point_up: 'turn and point up',
-  robot: 'Robot',
+  robot: 'Alto',
   floater: 'Floater',
   orb: 'Orb',
   shard: 'Shard',
