@@ -117,6 +117,9 @@ const KITS: Record<Character, Kit> = {
     faceGlow: 1.7,
     // Bright room reflections on the glass read as a second pair of eyes.
     faceReflections: 0.3,
+    // Strength picked from the review sheet (tripo-models run.py NAME review).
+    // Alto's amber seams turn to an orange haze on a light page above this.
+    bloom: { strength: 0.3, radius: 0.4, face: 0.5 },
     createFace: (context, width, height) => createFaceScreen(context, width, height, robotLayout),
     modelTextures: {
       'robot-basecolor.webp': robotBaseColorUrl,
@@ -157,6 +160,8 @@ const KITS: Record<Character, Kit> = {
     facePixelArt: false,
     faceGlow: 1.7,
     faceReflections: 0.3,
+    // Strength picked from the review sheet (tripo-models run.py NAME review).
+    bloom: { strength: 0.4, radius: 0.4, face: 0.5 },
     createFace: (context, width, height) => createFaceScreen(context, width, height, orbLayout),
   },
   // Shard is faceted crystal with a matt visor and a glowing star above her
@@ -181,6 +186,8 @@ const KITS: Record<Character, Kit> = {
     facePixelArt: false,
     faceGlow: 1.7,
     faceReflections: 0.3,
+    // Strength picked from the review sheet (tripo-models run.py NAME review).
+    bloom: { strength: 0.4, radius: 0.4, face: 0.5 },
     createFace: (context, width, height) => createFaceScreen(context, width, height, shardLayout),
   },
   // Joe is dark faceted glass like Shard, with a matt screen across his eye
@@ -203,6 +210,9 @@ const KITS: Record<Character, Kit> = {
     facePixelArt: false,
     faceGlow: 1.7,
     faceReflections: 0.3,
+    // Strength picked from the review sheet (tripo-models run.py NAME review).
+    // Joe's white seams wash out his dark glass body above this.
+    bloom: { strength: 0.2, radius: 0.4, face: 0.5 },
     createFace: (context, width, height) => createFaceScreen(context, width, height, joeLayout),
   },
 }
