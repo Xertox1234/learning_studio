@@ -59,6 +59,10 @@ export interface AvatarScene {
   setPaused(paused: boolean): void
   /** Turns the eyes: -1 to 1 each way, right and down positive (as the viewer sees it). */
   setGaze(x: number, y: number): void
+  /** The glow strength the character starts with; undefined when it draws no glow. */
+  readonly glow: number | undefined
+  /** Sets the glow strength (the test bench's slider). Does nothing without a glow. */
+  setGlow(strength: number): void
   dispose(): void
 }
 
@@ -496,6 +500,13 @@ export async function createAvatarScene(
   renderer.setAnimationLoop(frame)
 
   return {
+    glow: bloom ? kit.bloom?.strength : undefined,
+    setGlow(strength) {
+      if (!bloom) return
+      bloom.setStrength(strength)
+      // A robot holding still draws no frames of its own: show the change now.
+      if (paused && settleLeft === 0) draw()
+    },
     setExpression(expression) {
       face.setExpression(expression)
     },
