@@ -345,7 +345,7 @@ class UserProfile(models.Model):
     # The tutor character in lessons (frontend/src/components/tutor/characters.ts);
     # blank means the learner has not chosen one, so they get the default robot
     TUTOR_CHOICES = [
-        ("robot", "Robot"),
+        ("robot", "Alto"),
         ("floater", "Floater"),
         ("orb", "Orb"),
         ("shard", "Shard"),
