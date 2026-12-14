@@ -112,7 +112,6 @@ jobs:
           apps.api.tests.test_login_lockout
           apps.api.tests.test_login_rate_limit
           apps.api.tests.test_client_address
-          apps.api.tests.test_cache_strategies
           apps.api.tests.test_code_execution_endpoints
           apps.api.tests.test_puzzle_hints
 

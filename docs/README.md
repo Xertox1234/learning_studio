@@ -34,11 +34,10 @@ The documents below were written between July and October 2025, before the upgra
 
 ## Testing and operations
 
-- [testing/INTEGRATION_TESTS.md](./testing/INTEGRATION_TESTS.md): the integration tests
 - [e2e-testing.md](./e2e-testing.md): Playwright tests for cookie-based login
 - [database-indexes.md](./database-indexes.md): query and index work
 - [monitoring.md](./monitoring.md): monitoring setup
 
 ## Archive
 
-[archive/](./archive/) holds reports, plans, audits and session summaries from 2025, the documents for the old django-machina forum, and four guides retired in December 2026 with the code they described (the API cache layer, the 2025 architecture overviews and the Wagtail AI setup log). They are history, not guidance.
+[archive/](./archive/) holds reports, plans, audits and session summaries from 2025, the documents for the old django-machina forum, and five guides retired in December 2026 with the code they described (the API cache layer, the 2025 architecture overviews, the Wagtail AI setup log and the integration tests for enrolment). They are history, not guidance.
