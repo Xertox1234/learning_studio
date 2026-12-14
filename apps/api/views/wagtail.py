@@ -1033,13 +1033,6 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
     )
 
 
-def nested_exercise_detail(
-    request: Request, course_slug: str, lesson_slug: str, exercise_slug: str
-) -> Response:
-    """Get detailed information about a specific exercise (nested URL structure)."""
-    return Response({"error": "Not implemented yet"}, status=501)
-
-
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def exercises_list(request: Request) -> Response:
@@ -1827,8 +1820,3 @@ def wagtail_course_enrollment_status(request: Request, course_slug: str) -> Resp
             {"error": f"Failed to get enrollment status: {str(e)}"},
             status=status.HTTP_400_BAD_REQUEST,
         )
-
-
-def wagtail_user_enrollments(request: Request) -> Response:
-    """Get user's Wagtail course enrollments."""
-    return Response({"error": "Not implemented yet"}, status=501)

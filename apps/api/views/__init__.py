@@ -2,7 +2,7 @@
 Function-based views for API endpoints.
 """
 
-from .code_execution import CodeExecutionView, execute_code, submit_exercise_code
+from .code_execution import execute_code
 from .wagtail import (
     blog_categories,
     blog_index,
@@ -17,14 +17,11 @@ from .wagtail import (
     wagtail_course_unenroll,
     wagtail_homepage,
     wagtail_playground,
-    wagtail_user_enrollments,
 )
 
 __all__ = [
     # Code Execution
     "execute_code",
-    "submit_exercise_code",
-    "CodeExecutionView",
     # Wagtail/Blog
     "blog_index",
     "blog_post_detail",
@@ -40,5 +37,4 @@ __all__ = [
     "wagtail_course_enroll",
     "wagtail_course_unenroll",
     "wagtail_course_enrollment_status",
-    "wagtail_user_enrollments",
 ]

@@ -21,7 +21,7 @@ Three seed commands write sample courses, lessons, exercises and blog posts that
 Found on 2026-12-09 while doing todo 037. The product is moving from Python-only to full-stack (owner, 2026-12-08), and `create_interactive_python_course` is a Python course, so the first question is whether the commands are still wanted at all.
 
 - `apps/blog/management/commands/create_sample_wagtail_content.py`: only `create_home_page` has been reworded.
-- `apps/learning/management/commands/create_structured_content_examples.py`
+- `apps/learning/management/commands/create_structured_content_examples.py` (deleted on 2026-12-13, see Updates)
 - `apps/blog/management/commands/create_interactive_python_course.py`
 
 ## Acceptance Criteria
@@ -101,3 +101,5 @@ These are not breaks of the rules above; they are listed so the keep-or-delete d
 ### 2026-12-13
 
 - Split from todo 039 during the backlog triage.
+
+- 2026-12-13, later: `create_structured_content_examples` is deleted on branch `chore/old-apps-dead-code`. It wrote the old `apps.learning` Course and Lesson models, which that branch drops with their seeders (owner's ruling). Two commands are left to decide on.

@@ -1,7 +1,6 @@
 """
-The router's exercise routes, and the Wagtail routes beside them, answer
-requests at all, for a visitor and for a learner, and their replies carry no
-answers.
+The Wagtail exercise routes answer requests at all, for a visitor and for a
+learner, and their replies carry no answers.
 
 Until these were repaired every one of them answered 500, which hid what
 they would have sent.
@@ -10,144 +9,18 @@ they would have sent.
 import json
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.db import connection
 from django.test import RequestFactory, TestCase
-from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 from wagtail.models import Page
 
 from apps.api.content_serializers.streamfield import serialize_streamfield
-from apps.api.mixins import ApiCallsThrottle
-from apps.api.tests.test_exercise_answers_hidden import (
-    GRADING_ANSWER,
-    HIDDEN_ANSWER,
-    SAMPLE_ANSWER,
-    has_key,
-)
-from apps.api.tests.test_exercise_submission_endpoint import make_exercise
+from apps.api.tests.test_exercise_answers_hidden import has_key
 from apps.blog.models import CoursePage, ExercisePage, LessonPage, SkillLevel, StepBasedExercisePage
-from apps.learning.exercise_models import StudentProgress, Submission
-from apps.learning.exercise_models import TestCase as ExerciseTestCase
 
 User = get_user_model()
-
-
-def add_cases(exercise: Any) -> None:
-    """One case of each kind, on top of the two make_exercise adds."""
-    ExerciseTestCase.objects.create(
-        exercise=exercise,
-        name="sample",
-        input_data="add(1, 2)",
-        expected_output=SAMPLE_ANSWER,
-        order=3,
-        is_sample=True,
-    )
-    ExerciseTestCase.objects.create(
-        exercise=exercise,
-        name="hidden sample",
-        input_data="add(3, 4)",
-        expected_output=HIDDEN_ANSWER,
-        order=4,
-        is_sample=True,
-        is_hidden=True,
-    )
-    ExerciseTestCase.objects.create(
-        exercise=exercise,
-        name="grading",
-        input_data="add(5, 6)",
-        expected_output=GRADING_ANSWER,
-        order=5,
-    )
-
-
-class ExerciseRouteTests(TestCase):
-
-    def setUp(self) -> None:
-        cache.clear()
-        self.addCleanup(cache.clear)
-        self.exercise = make_exercise()
-        add_cases(self.exercise)
-        self.learner = User.objects.create_user(
-            username="learner", email="learner@example.com", password="testpass123"
-        )
-        self.client = APIClient()
-
-    def assert_exercise_without_answers(self, path: str) -> None:
-        response = self.client.get(path)
-        self.assertEqual(response.status_code, 200, path)
-        body = response.content.decode()
-        self.assertIn("Add two", body, path)
-        self.assertIn(SAMPLE_ANSWER, body, path)
-        self.assertFalse(has_key(response.json(), "solution_code"), path)
-        self.assertNotIn("return a + b", body, path)
-        self.assertNotIn(HIDDEN_ANSWER, body, path)
-        self.assertNotIn(GRADING_ANSWER, body, path)
-
-    def test_visitor_reads_exercises(self) -> None:
-        for path in (
-            "/api/v1/exercises/",
-            f"/api/v1/exercises/{self.exercise.pk}/",
-        ):
-            with self.subTest(path=path):
-                self.assert_exercise_without_answers(path)
-
-    def test_learner_reads_exercises(self) -> None:
-        self.client.force_authenticate(self.learner)
-        self.test_visitor_reads_exercises()
-
-    def test_visitor_reads_sample_test_cases(self) -> None:
-        response = self.client.get(f"/api/v1/exercises/{self.exercise.pk}/test_cases/")
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual([case["name"] for case in response.json()], ["sample"])
-
-    def test_visitor_reads_languages(self) -> None:
-        for path in ("/api/v1/programming-languages/",):
-            with self.subTest(path=path):
-                self.assertEqual(self.client.get(path).status_code, 200)
-
-    def test_learner_reads_own_records_without_answers(self) -> None:
-        Submission.objects.create(exercise=self.exercise, user=self.learner, code="pass")
-        StudentProgress.objects.create(exercise=self.exercise, user=self.learner)
-        self.client.force_authenticate(self.learner)
-        for path in ("/api/v1/submissions/", "/api/v1/exercise-progress/"):
-            with self.subTest(path=path):
-                self.assert_exercise_without_answers(path)
-
-    def test_submissions_cannot_be_created_here(self) -> None:
-        """Code is submitted through v1/exercises/<id>/submit/ only."""
-        self.client.force_authenticate(self.learner)
-        response = self.client.post(
-            "/api/v1/submissions/",
-            {"exercise_id": self.exercise.pk, "code": "print(1)"},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 405)
-        self.assertFalse(Submission.objects.exists())
-
-    def test_exercise_list_fetches_test_cases_in_one_query(self) -> None:
-        for slug in ("second", "third", "fourth"):
-            add_cases(make_exercise(slug=slug))
-        with CaptureQueriesContext(connection) as captured:
-            self.assertEqual(self.client.get("/api/v1/exercises/").status_code, 200)
-        # Only the test cases are counted: the nested lesson serializer
-        # still costs queries per exercise.
-        self.assertEqual(sum("learning_testcase" in query["sql"] for query in captured), 1)
-
-    def test_signed_in_requests_are_limited_per_user(self) -> None:
-        """The limit counts the user, whatever X-Forwarded-For says."""
-        self.client.force_authenticate(self.learner)
-        with patch.object(ApiCallsThrottle, "get_rate", return_value="2/min"):
-            codes = [
-                self.client.get(
-                    "/api/v1/submissions/", headers={"x-forwarded-for": f"10.0.0.{n}"}
-                ).status_code
-                for n in range(3)
-            ]
-        self.assertEqual(codes, [200, 200, 429])
 
 
 class WagtailRouteTests(TestCase):

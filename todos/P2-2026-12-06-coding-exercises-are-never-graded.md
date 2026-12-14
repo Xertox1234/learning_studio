@@ -64,3 +64,11 @@ An exercise with no test cases should show no "Submit" button rather than pass e
 - [ ] Anonymous requests are refused, the rate limit applies, and an executor outage answers 503.
 - [ ] `.claude/rules/wagtail-pages.md` is updated: the "grades nothing" sentence goes.
 - [ ] Backend tests, `mypy`, `pre-commit run --all-files`, and the frontend type-check, lint, tests and build pass.
+
+## Updates
+
+### 2026-12-13
+
+- Branch `chore/old-apps-dead-code` removes `POST /api/v1/exercises/<int:exercise_id>/submit/`, the `/exercise-demo` page that called it, and the old `Exercise`, `Submission` and `StudentProgress` models, rows included (owner's ruling). "What exists today" above describes the code before that.
+- Kept for this todo: `CodeExecutionService.execute_with_test_cases` (`apps/api/services/code_execution_service.py`) still runs code against a list of test cases and scores it, a traceback on stderr counting as a fail, with `PASSING_SCORE` beside it. Steps 1 to 3 can build on it.
+- Step 5 is now simpler: there is no old progress model to reuse, so storing completion means a new model keyed to the Wagtail page, like `LessonScore`.

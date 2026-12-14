@@ -53,12 +53,10 @@ urlpatterns = [
     path('auth/', include('rest_framework.urls')),
     
     # Custom API endpoints
-    path('v1/code-execution/', views.CodeExecutionView.as_view(), name='code-execution'),
     path('v1/ai-assistance/', views.AIAssistanceView.as_view(), name='ai-assistance'),
     
     # Docker-based code execution endpoints
     path('v1/execute/', views.execute_code, name='execute-code'),
-    path('v1/exercises/<int:exercise_id>/submit/', views.submit_exercise_code, name='submit-exercise-code'),
     
     # API Documentation (to be implemented)
     # path('docs/', include_docs_urls(title='Learning Studio API')),

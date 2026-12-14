@@ -99,17 +99,6 @@ Authorization: Bearer <token>
 }
 ```
 
-#### Submit Exercise
-```http
-POST /api/v1/exercises/{exercise_id}/submit/
-Content-Type: application/json
-Authorization: Bearer <token>
-
-{
-    "code": "def add(a, b):\n    return a + b"
-}
-```
-
 ## Security Considerations
 
 ### Restricted Operations

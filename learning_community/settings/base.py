@@ -113,7 +113,6 @@ THIRD_PARTY_APPS = [
 LOCAL_APPS = [
     "apps.users",
     "apps.learning",
-    "apps.exercises",
     "apps.api",
     "apps.blog",
     "apps.frontend",
@@ -506,7 +505,6 @@ RATE_LIMIT_SETTINGS = {
     "REGISTRATION_ATTEMPTS": config(
         "RATE_LIMIT_REGISTER", default="3/m", cast=str
     ),  # 3 attempts per minute
-    "API_CALLS": config("RATE_LIMIT_API", default="100/m", cast=str),  # 100 API calls per minute
     "FORUM_POSTS": config(
         "RATE_LIMIT_FORUM_POSTS", default="10/m", cast=str
     ),  # 10 posts per minute
@@ -574,8 +572,9 @@ WAGTAIL_AI = {
             "api_key": OPENAI_API_KEY,
         },
     },
-    # The legacy BACKENDS API is still what apps/learning/services.py calls
-    # (wagtail_ai.ai.get_backend). Keep it until that module moves to PROVIDERS.
+    # wagtail-ai's own admin views still read the legacy BACKENDS for text
+    # completion and image descriptions (TEXT_COMPLETION_BACKEND and
+    # IMAGE_DESCRIPTION_BACKEND below name its entries).
     "BACKENDS": {
         "default": {
             "CLASS": "wagtail_ai.ai.openai.OpenAIBackend",

@@ -160,23 +160,13 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         """Return count of user achievements."""
         return self.achievements.count()
 
-    @property
-    def completion_rate(self):
-        """Calculate course completion rate."""
-        enrollments = self.enrollments.all()
-        if not enrollments:
-            return 0
-        completed = enrollments.filter(completed=True).count()
-        return int((completed / enrollments.count()) * 100)
-
     def soft_delete(self, reason="user_request"):
         """
         Soft delete user account (GDPR "right to be forgotten").
 
         Anonymizes personal data while preserving community contributions:
         - Forum posts remain but show "[Deleted User]"
-        - Course reviews remain for other students
-        - Enrollment history preserved for statistics
+        - Course enrollment history preserved for statistics
         - Personal data (email, name, bio) anonymized
 
         Idempotent - safe to call multiple times.

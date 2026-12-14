@@ -64,30 +64,6 @@ class NoUserListTests(APITestCase):
         self.assertEqual(self.learner.first_name, "Lee")
 
 
-class NestedUsersCarryNoEmailTests(APITestCase):
-    def test_public_user_serializer_has_no_email(self) -> None:
-        from apps.api.serializers import PublicUserSerializer
-
-        user = User.objects.create_user(
-            username="teacher", email="teacher@test.com", password="testpass123"
-        )
-        data = PublicUserSerializer(user).data
-        self.assertNotIn("email", data)
-        self.assertNotIn("is_active", data)
-        self.assertEqual(data["username"], "teacher")
-
-    def test_nested_serializers_use_the_public_one(self) -> None:
-        from apps.api import serializers as api_serializers
-
-        for name in ("CourseSerializer", "SubmissionSerializer", "DiscussionSerializer"):
-            with self.subTest(serializer=name):
-                field = getattr(api_serializers, name)().fields
-                nested = [
-                    f for f in field.values() if isinstance(f, api_serializers.UserSerializer)
-                ]
-                self.assertEqual(nested, [])
-
-
 class OldCourseRoutesGoneTests(APITestCase):
     def test_learner_cannot_create_courses_or_lessons(self) -> None:
         learner = User.objects.create_user(
