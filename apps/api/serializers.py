@@ -133,7 +133,19 @@ class UserProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = UserProfile
         fields = "__all__"
-        read_only_fields = ["user", "created_at", "updated_at"]
+        # The counters are the server's record, not the learner's to set.
+        read_only_fields = [
+            "user",
+            "created_at",
+            "updated_at",
+            "total_courses_completed",
+            "total_exercises_solved",
+            "total_study_hours",
+            "current_streak",
+            "longest_streak",
+            "followers_count",
+            "following_count",
+        ]
 
 
 class AchievementSerializer(serializers.ModelSerializer):
