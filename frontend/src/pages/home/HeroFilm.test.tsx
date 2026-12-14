@@ -82,12 +82,12 @@ describe('HeroFilm', () => {
     expect(clip()).toBeNull()
   })
 
-  it('drops a clip that has not started four seconds after the page opened', () => {
+  it('drops a clip that has not started soon after the page opened', () => {
     vi.useFakeTimers()
     stubMotion(false)
     render(<HeroFilm />)
     act(() => {
-      vi.advanceTimersByTime(3999)
+      vi.advanceTimersByTime(2499)
     })
     expect(clip()).not.toBeNull()
     act(() => {
@@ -103,7 +103,7 @@ describe('HeroFilm', () => {
     render(<HeroFilm />)
     fireEvent.playing(clip() as HTMLVideoElement)
     act(() => {
-      vi.advanceTimersByTime(8999)
+      vi.advanceTimersByTime(4999)
     })
     expect(film().dataset.phase).toBe('playing')
     act(() => {

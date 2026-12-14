@@ -260,12 +260,20 @@ html:has(.landing) {
 /* The hero is one picture with a card on its left. The picture's last frame
    keeps its left two fifths empty for the card. */
 .lp-hero__stage {
+  /* Picture and card share one cell, so the stage grows if the card's text is made larger. */
+  display: grid;
   position: relative;
+}
+
+.lp-film,
+.lp-hero__card {
+  grid-area: 1 / 1;
 }
 
 .lp-film {
   position: relative;
   aspect-ratio: 2 / 1;
+  min-height: 100%;
   overflow: hidden;
   border-radius: 32px;
   border: 1px solid var(--lp-glass-edge);
@@ -290,17 +298,24 @@ html:has(.landing) {
   transition: opacity 0.5s ease;
 }
 
+/* In at once, out slowly: the settled still is not left showing before the race starts. */
 .lp-film[data-phase='playing'] .lp-film__clip {
   opacity: 1;
+  transition-duration: 0.15s;
 }
 
 .lp-hero__card {
-  position: absolute;
-  top: 50%;
-  left: 3.5%;
+  align-self: center;
+  justify-self: start;
   width: 36%;
+  margin: 16px 0 16px 3.5%;
   padding: 36px 34px 34px;
-  transform: translateY(-50%);
+  transition: background 0.5s ease;
+}
+
+/* While the tutors and lanes pass behind the card, it is solid, so its words stay readable. */
+.lp-hero__stage:has(.lp-film[data-phase='playing']) .lp-hero__card {
+  background: var(--lp-glass-opaque);
 }
 
 .lp-hero h1 {
@@ -1431,13 +1446,17 @@ html:has(.landing) {
   }
 
   /* No room beside the tutors here: the card sits under the picture. */
+  .lp-hero__stage {
+    display: block;
+  }
+
+  .lp-film {
+    min-height: 0;
+  }
+
   .lp-hero__card {
-    position: relative;
-    top: auto;
-    left: auto;
     width: auto;
-    margin-top: 16px;
-    transform: none;
+    margin: 16px 0 0;
   }
 
   .lp-practice__grid > :first-child {

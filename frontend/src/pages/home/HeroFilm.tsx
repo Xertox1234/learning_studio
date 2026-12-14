@@ -6,9 +6,9 @@ import still from '@/assets/landing/hero/tutors-lanes-end.webp'
 type Phase = 'still' | 'playing' | 'done'
 
 /** The clip must start this soon after the page opens, or it is dropped: it never plays late. */
-const START_WITHIN_MS = 4000
-/** Once started, the clip (under five seconds long) has this long to finish before it is dropped. */
-const FINISH_WITHIN_MS = 9000
+const START_WITHIN_MS = 2500
+/** Once started, the clip (4.9 seconds long) has this long to finish before it is dropped: nothing here moves for more than five seconds. */
+const FINISH_WITHIN_MS = 5000
 
 const prefersReducedMotion = (): boolean =>
   typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
