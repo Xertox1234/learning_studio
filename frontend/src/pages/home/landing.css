@@ -310,12 +310,20 @@ html:has(.landing) {
   width: 36%;
   margin: 16px 0 16px 3.5%;
   padding: 36px 34px 34px;
-  transition: background 0.5s ease;
+  transition:
+    opacity 0.6s ease,
+    transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* While the tutors and lanes pass behind the card, it is solid, so its words stay readable. */
-.lp-hero__stage:has(.lp-film[data-phase='playing']) .lp-hero__card {
-  background: var(--lp-glass-opaque);
+/* Beside the picture, the card waits out of sight while the race runs and slides in
+   once the tutors have stopped, so it never covers them. It is only see-through, not
+   removed: a screen reader reads it at once, and a keyboard brings it into view.
+   Without the clip (less motion, data saver, a failed load) it is there from the start. */
+@media (min-width: 1101px) {
+  .lp-hero__stage:has(.lp-film__clip):not(:has(.lp-film[data-phase='done'])) .lp-hero__card:not(:focus-within) {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
 }
 
 .lp-hero h1 {

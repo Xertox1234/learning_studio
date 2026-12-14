@@ -277,7 +277,7 @@ export default function HomePage() {
         <div className="lp-wrap">
           <div className="lp-hero__stage">
             <HeroFilm />
-            {/* On the page from the first paint: the words and buttons never wait for the clip. */}
+            {/* Always on the page. On a wide screen the styles keep it out of sight until the clip has ended. */}
             <div className="lp-hero__card lp-glass">
               <h1 id="lp-title">Pick the tutor that teaches the way you learn.</h1>
               <p className="lp-hero__sub">
