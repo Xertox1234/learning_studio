@@ -43,6 +43,10 @@ interface Props {
   paused?: boolean
   /** The live robot's eyes follow the mouse or finger around the page. */
   followPointer?: boolean
+  /** Overrides the character's glow strength (the test bench's slider). */
+  glow?: number
+  /** Told the live character's own glow strength when it is ready (undefined: no glow). */
+  onGlow?: (strength: number | undefined) => void
   className?: string
 }
 
@@ -60,6 +64,8 @@ export default function TutorAvatar({
   framing = 'full',
   paused = false,
   followPointer = false,
+  glow,
+  onGlow,
   className,
 }: Props) {
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion)
@@ -137,6 +143,8 @@ export default function TutorAvatar({
               followPointer={followPointer && onScreen && tabVisible}
               framing={framing}
               character={character}
+              glow={glow}
+              onGlow={onGlow}
               onReady={() => setReady(true)}
               onError={() => {
                 setReady(false)
