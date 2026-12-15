@@ -59,4 +59,3 @@ None.
   - **Re-read fails after a 500 or a network error:** the chat is marked stale. A background read retries every `POLL_MS` until one succeeds (a token drops a read overtaken by a later send; one that finds an answer still coming waits for it). The next send reads the chat first and is not sent if that read fails, so a hidden row can no longer pass for a received send.
   - **Rows from another tab or device:** `leftRow` counts only new rows with this send's question. Text is used only to rule out other questions; identical questions are still told apart by id and count, so asking the same thing twice works. The question is trimmed as Python's `strip()` trims it, so it reads back unchanged.
   - **"Messages left" one too high:** the background read, or the next send's read, brings it back in line; a good check read after a network error is now shown too.
-
