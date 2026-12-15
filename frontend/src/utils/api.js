@@ -148,60 +148,6 @@ export const executeCode = async (code, language = 'python') => {
 }
 
 /**
- * Submit exercise with proper authentication
- */
-export const submitExercise = async (exerciseId, data) => {
-  if (!exerciseId) {
-    // No exercise to submit to (the /exercise-demo page without an id).
-    // Nothing is sent or graded, so do not report a completion or a score.
-    return {
-      success: false,
-      message: "This is a demo exercise, so nothing was submitted or saved.",
-      demo_mode: true
-    }
-  }
-  
-  try {
-    const response = await apiRequest(`/api/v1/exercises/${exerciseId}/submit/`, {
-      method: 'POST',
-      body: JSON.stringify(data)
-    })
-    
-    if (response.ok) {
-      return await response.json()
-    } else {
-      const errorText = await response.text()
-      console.error('Exercise submission failed:', response.status, errorText)
-
-      // The server refused or failed: say so. Reporting this as a success
-      // told learners their work was graded when nothing had been saved.
-      let serverMessage = ''
-      try {
-        const body = JSON.parse(errorText)
-        serverMessage = body.error || body.detail || ''
-      } catch {
-        // Not JSON; fall back to the generic message.
-      }
-      return {
-        success: false,
-        message: serverMessage || 'Your submission could not be saved. Please try again.',
-        score: 0,
-        status: response.status
-      }
-    }
-  } catch (error) {
-    console.error('Exercise submission error:', error)
-    
-    // The request never reached the server.
-    return {
-      success: false,
-      message: "Your submission could not be sent. It has not been saved; please try again.",
-      score: 0
-    }
-  }
-}
-
-/**
  * Check if user is authenticated
  * Note: With httpOnly cookies, we can't check authentication from JavaScript
  * This function is deprecated - use AuthContext.isAuthenticated instead

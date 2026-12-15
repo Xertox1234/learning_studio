@@ -17,7 +17,6 @@ RATE_LIMIT_LOGIN=5/m          # 5 login attempts per minute
 RATE_LIMIT_REGISTER=3/m       # 3 registration attempts per minute
 
 # API Rate Limits  
-RATE_LIMIT_API=100/m          # 100 general API calls per minute
 RATE_LIMIT_FORUM_POSTS=10/m   # 10 forum posts per minute
 RATE_LIMIT_CODE_EXEC=20/m     # 20 code executions per minute
 RATE_LIMIT_AI=30/h            # 30 AI assistance requests per hour
@@ -33,7 +32,6 @@ Located in `learning_community/settings/base.py`:
 RATE_LIMIT_SETTINGS = {
     'LOGIN_ATTEMPTS': config('RATE_LIMIT_LOGIN', default='5/m', cast=str),
     'REGISTRATION_ATTEMPTS': config('RATE_LIMIT_REGISTER', default='3/m', cast=str),
-    'API_CALLS': config('RATE_LIMIT_API', default='100/m', cast=str),
     'FORUM_POSTS': config('RATE_LIMIT_FORUM_POSTS', default='10/m', cast=str),
     'CODE_EXECUTION': config('RATE_LIMIT_CODE_EXEC', default='20/m', cast=str),
     'AI_REQUESTS': config('RATE_LIMIT_AI', default='30/h', cast=str),
@@ -85,16 +83,6 @@ def post_create(request):
 @method_decorator(ratelimit(key='user', rate=settings.RATE_LIMIT_SETTINGS['AI_REQUESTS'], method='POST', block=True), name='post')
 class AIAssistanceView(APIView):
     # AI assistance logic
-```
-
-### General API Protection
-**Comprehensive Coverage** - Protect all ViewSets:
-
-- **API ViewSets**: 100 requests/minute per user/IP via `RateLimitMixin`
-
-```python
-class SubmissionViewSet(RateLimitMixin, viewsets.ModelViewSet):
-    # Automatically rate limited
 ```
 
 ## Rate Limiting Keys
@@ -356,7 +344,7 @@ Test rate limits under load:
 
 ```bash
 # Use artillery.js or similar
-artillery quick --count 10 --num 20 http://localhost:8000/api/v1/courses/
+artillery quick --count 10 --num 20 http://localhost:8000/api/v1/learning/courses/
 ```
 
 ## Performance Impact

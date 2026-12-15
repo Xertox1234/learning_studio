@@ -527,7 +527,6 @@ export default function WagtailCourseDetailPage() {
                       </div>
                       <div>
                         <h3 className="text-xl font-semibold">{course.instructor.name}</h3>
-                        <p className="text-muted">{course.instructor.email}</p>
                       </div>
                     </div>
                   </div>

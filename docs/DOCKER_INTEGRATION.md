@@ -99,23 +99,6 @@ Authorization: Bearer <token>
 }
 ```
 
-#### Submit Exercise
-```http
-POST /api/v1/exercises/{exercise_id}/submit/
-Content-Type: application/json
-Authorization: Bearer <token>
-
-{
-    "code": "def add(a, b):\n    return a + b"
-}
-```
-
-#### Docker Status
-```http
-GET /api/v1/docker/status/
-Authorization: Bearer <token>
-```
-
 ## Security Considerations
 
 ### Restricted Operations
@@ -183,7 +166,6 @@ kubectl apply -f k8s/service.yaml
 
 The system provides health check endpoints:
 
-- `/api/v1/docker/status/` - Docker system status
 - `/health/` - Application health check
 
 ### Metrics

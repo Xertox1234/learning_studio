@@ -1,11 +1,10 @@
 """
 Comprehensive test suite for image upload validation.
 
-Tests file upload security for all serializers that accept images:
+Tests file upload security for the fields that accept images:
 - UserSerializer (avatar)
-- AchievementSerializer (icon)
-- ProgrammingLanguageSerializer (icon)
-- CourseSerializer (thumbnail, banner_image)
+- Achievement.icon
+- ProgrammingLanguage.icon (apps.users)
 
 Security Focus:
 - Extension whitelist enforcement
@@ -32,7 +31,6 @@ from rest_framework import serializers, status
 from rest_framework.test import APIClient
 
 from apps.api.validators import ImageUploadValidator
-from apps.learning.models import Category, Course
 from apps.users.models import Achievement, ProgrammingLanguage
 from apps.users.validators import check_image_type_detection, validate_mime_type
 
@@ -301,7 +299,7 @@ class AvatarUploadTests(ImageUploadTestCase):
 
 
 class AchievementIconUploadTests(ImageUploadTestCase):
-    """Test icon upload validation for AchievementSerializer."""
+    """Test icon upload validation for Achievement.icon."""
 
     def test_valid_achievement_icon_upload(self):
         """Test valid achievement icon upload succeeds."""
@@ -334,7 +332,7 @@ class AchievementIconUploadTests(ImageUploadTestCase):
 
 
 class ProgrammingLanguageIconUploadTests(ImageUploadTestCase):
-    """Test icon upload validation for ProgrammingLanguageSerializer."""
+    """Test icon upload validation for ProgrammingLanguage.icon."""
 
     def test_valid_language_icon_upload(self):
         """Test valid programming language icon upload succeeds."""
@@ -358,83 +356,6 @@ class ProgrammingLanguageIconUploadTests(ImageUploadTestCase):
             icon=svg_file,
         )
         self.assert_field_rejected(instance, "icon")
-
-
-class CourseImageUploadTests(ImageUploadTestCase):
-    """Test thumbnail and banner upload validation for CourseSerializer."""
-
-    def setUp(self):
-        """Set up test data including category."""
-        super().setUp()
-        self.category = Category.objects.create(
-            name="Test Category", slug="test-category", description="Test category description"
-        )
-
-    def test_valid_course_thumbnail_upload(self):
-        """Test valid course thumbnail upload succeeds."""
-        thumbnail = self.create_test_image(format="JPEG", size=(800, 600))
-
-        course = Course.objects.create(
-            title="Test Course",
-            slug="test-course",
-            description="Test course description",
-            instructor=self.user,
-            category=self.category,
-            estimated_duration=10,
-            thumbnail=thumbnail,
-        )
-
-        self.assertIsNotNone(course.thumbnail)
-
-    def test_valid_course_banner_upload(self):
-        """Test valid course banner upload succeeds."""
-        banner = self.create_test_image(format="WEBP", size=(1920, 1080))
-
-        course = Course.objects.create(
-            title="Test Course",
-            slug="test-course-2",
-            description="Test course description",
-            instructor=self.user,
-            category=self.category,
-            estimated_duration=10,
-            banner_image=banner,
-        )
-
-        self.assertIsNotNone(course.banner_image)
-
-    def test_course_thumbnail_10mb_limit(self):
-        """Test course thumbnails allow up to 10MB (larger than avatars)."""
-        # Create 9 MB image (should succeed)
-        large_thumbnail = self.create_oversized_image(size_mb=9)
-
-        # This should work because course images have 10 MB limit
-        course = Course.objects.create(
-            title="Test Course",
-            slug="test-course-large",
-            description="Test course description",
-            instructor=self.user,
-            category=self.category,
-            estimated_duration=10,
-            thumbnail=large_thumbnail,
-        )
-
-        self.assertIsNotNone(course.thumbnail)
-
-    def test_reject_gif_for_course_images(self):
-        """Test GIF files are not allowed for course images (professional imagery)."""
-        gif = self.create_test_image(format="GIF")
-
-        # GIF should be rejected for course images (allow_gif=False)
-        instance = Course(
-            title="Test Course",
-            slug="test-course-gif",
-            description="Test course description",
-            instructor=self.user,
-            category=self.category,
-            estimated_duration=10,
-            thumbnail=gif,
-        )
-        self.assert_field_rejected(instance, "thumbnail")
 
 
 class ExtensionSpoofingTests(ImageUploadTestCase):

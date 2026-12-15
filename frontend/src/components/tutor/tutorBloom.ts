@@ -33,6 +33,8 @@ export interface TutorBloom {
   render(): void
   /** Call after the renderer's own setSize, with the canvas's CSS size. */
   setSize(width: number, height: number): void
+  /** Changes how bright the spilled light is, from the next frame. */
+  setStrength(strength: number): void
   dispose(): void
 }
 
@@ -193,6 +195,9 @@ export function createTutorBloom(
       const size = bloomTargetSize(width, height)
       emission.setSize(size.width * 2, size.height * 2)
       blur.setSize(size.width * 2, size.height * 2)
+    },
+    setStrength(strength) {
+      blur.strength = Math.max(0, strength)
     },
     dispose() {
       emission.dispose()

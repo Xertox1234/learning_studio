@@ -6,7 +6,6 @@ import ProtectedRoute from './components/auth/ProtectedRoute'
 import { forumRoutes, messageRoutes } from './forum/routes'
 import ErrorBoundary from './components/common/ErrorBoundary'
 import HomePage from './pages/HomePage'
-import ExercisePage from './pages/ExercisePage'
 import CodePlaygroundPage from './pages/CodePlaygroundPage'
 import WagtailPlaygroundPage from './pages/WagtailPlaygroundPage'
 import DashboardPage from './pages/DashboardPage'
@@ -137,10 +136,8 @@ function App() {
                   <Route path="exercises" element={<WagtailExerciseListPage />} />
                   <Route path="exercises/:exerciseSlug" element={<WagtailExercisePage />} />
                   <Route path="step-exercises/:exerciseSlug" element={<StepBasedExercisePage />} />
-                  <Route path="exercise-demo/:exerciseId" element={<ExercisePage />} />
                   <Route path="playground" element={<WagtailPlaygroundPage />} />
                   <Route path="playground-legacy" element={<CodePlaygroundPage />} />
-                  <Route path="exercise-demo" element={<ExercisePage />} />
                   <Route path="codemirror-demo" element={<CodeMirrorDemoPage />} />
                   <Route path="minimal-code-demo" element={<MinimalInteractiveDemo />} />
                   <Route path="dashboard" element={<DashboardPage />} />

@@ -111,7 +111,7 @@ jobs:
           echo "Loaded /login/ and ${script}."
 
       - name: The API answers through nginx
-        run: curl -ksS --fail -o /dev/null https://localhost/api/v1/lessons/
+        run: curl -ksS --fail -o /dev/null https://localhost/api/v1/learning/courses/
 
       - name: The app's cache is the shared Redis
         # Rate limits and the sign-in lockout count in the cache; with one

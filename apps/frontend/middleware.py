@@ -18,7 +18,6 @@ REACT_ROUTES = frozenset(
         "blog",
         "exercises",
         "step-exercises",
-        "exercise-demo",
         "playground-legacy",
         "codemirror-demo",
         "minimal-code-demo",

@@ -33,16 +33,21 @@ class EmailOrUsernameModelBackend(ModelBackend):
             # this one would otherwise check the password anyway.
             raise PermissionDenied("Sign-in is locked for this account")
 
+        # A refusal raises PermissionDenied rather than returning None: None
+        # hands the same identifier to the next backend (allauth's), which
+        # would check a password the lockout is not counting, for an account
+        # it may find by another route (a username equal to this email, or a
+        # secondary address).
         if user is None:
             # Run the default password hasher once to reduce the timing
             # difference between an existing and a nonexistent user
             User().set_password(password)
             login_lockout.record_failure(key)
-            return None
+            raise PermissionDenied("No account matches these details")
 
         if not user.check_password(password):
             login_lockout.record_failure(key)
-            return None
+            raise PermissionDenied("No account matches these details")
 
         # The right password: an inactive account is refused, but not counted.
         if not self.user_can_authenticate(user):

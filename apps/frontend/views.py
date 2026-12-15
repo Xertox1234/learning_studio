@@ -1,4 +1,3 @@
-import json
 import os
 
 from django.conf import settings
@@ -7,24 +6,6 @@ from django.shortcuts import render
 from wagtail.views import serve as wagtail_serve
 
 from .head_tags import PageHead, head_for_request, with_general_picture, with_head
-
-
-def react_app_view(request, path=""):
-    """
-    Serve the React SPA for all frontend routes.
-    In development, this proxies to the Vite dev server.
-    In production, this serves the built React files.
-
-    This is the catch-all view for the React SPA routing.
-    """
-    if settings.DEBUG:
-        # Development: Proxy to Vite dev server (http://localhost:3000)
-        context = {
-            "REACT_DEV_SERVER": "http://localhost:3000",
-            "path": path,
-        }
-        return render(request, "frontend/dev_proxy.html", context)
-    return built_react_app(request)
 
 
 def built_react_app(request: HttpRequest, head: PageHead | None = None) -> HttpResponse:
@@ -48,22 +29,6 @@ def built_react_app(request: HttpRequest, head: PageHead | None = None) -> HttpR
         return HttpResponse(html_content, content_type="text/html")
     return HttpResponse(
         "<h1>React App Not Built</h1><p>Please run: cd frontend && npm run build</p>", status=503
-    )
-
-
-def api_status_view(request):
-    """
-    API endpoint to check backend status
-    """
-    return HttpResponse(
-        json.dumps(
-            {
-                "status": "ok",
-                "version": "1.0.0",
-                "mode": "development" if settings.DEBUG else "production",
-            }
-        ),
-        content_type="application/json",
     )
 
 

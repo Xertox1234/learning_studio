@@ -17,6 +17,7 @@ import iconPhone from '../assets/landing/icons/phone.webp'
 import iconPlay from '../assets/landing/icons/play.webp'
 import iconPuzzle from '../assets/landing/icons/puzzle.webp'
 import iconSparkle from '../assets/landing/icons/sparkle.webp'
+import HeroFilm from './home/HeroFilm'
 import './home/landing.css'
 
 // The real lesson editor (CodeMirror and the robot come with it), loaded after the page.
@@ -274,14 +275,12 @@ export default function HomePage() {
       <section className="lp-hero" aria-labelledby="lp-title" data-shot="flute">
         <div className="lp-hero__cloth" aria-hidden="true" />
         <div className="lp-wrap">
-          <div className="lp-stage lp-glass lp-hero__grid">
-            <div>
-              <h1 id="lp-title">Learn by doing!</h1>
-              <p className="lp-hero__sub">
-                Never written a line of code? Start here. Short lessons in Python, JavaScript, TypeScript, SQL and HTML
-                have you writing real code from your first lesson. Run it, see what it does, and when you get stuck,
-                the tutor beside every lesson helps you through.
-              </p>
+          <div className="lp-hero__stage">
+            <HeroFilm />
+            {/* Always on the page. On a wide screen the styles keep it out of sight until the clip has ended. */}
+            <div className="lp-hero__card lp-glass">
+              <h1 id="lp-title">Take it to the next level!</h1>
+              <p className="lp-hero__sub">Start coding with an AI tutor today!</p>
               <div className="lp-actions">
                 <Link to={start.to} className="lp-btn lp-btn--go">
                   {start.label}
@@ -292,6 +291,21 @@ export default function HomePage() {
                 </Link>
               </div>
               {!user && <p className="lp-terms">Your first three days are free. After that, keep learning with a subscription. <span className="lp-nowrap">Sign up today.</span></p>}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section lp-try" aria-labelledby="lp-try-title">
+        <div className="lp-wrap">
+          <div className="lp-stage lp-glass lp-hero__grid">
+            <div>
+              <h2 id="lp-try-title">Learn by doing!</h2>
+              <p className="lp-hero__sub">
+                Never written a line of code? Start here. Short lessons in Python, JavaScript, TypeScript, SQL and HTML
+                have you writing real code from your first lesson. Run it, see what it does, and when you get stuck,
+                the tutor beside every lesson helps you through.
+              </p>
             </div>
             <div className="lp-hero__art lp-pool" data-shot="hero-art">
               <Optional>
