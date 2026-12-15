@@ -1,6 +1,6 @@
 ---
 title: "Staff cannot find a deleted account by the person's email"
-status: backlog
+status: done
 priority: low
 created: 2026-12-15
 updated: 2026-12-15
@@ -28,11 +28,11 @@ If `P3-2026-12-14-deleted-users-keep-their-username.md` is done, the username go
 
 ## Acceptance Criteria
 
-- [ ] The owner's answer is recorded under `## Updates`, with its date.
-- [ ] If yes: on the Deleted accounts page, searching a soft-deleted account's original email (in any letter case) finds it, and a different address finds nothing (tests in `apps/users/tests/test_deleted_accounts_admin.py`).
-- [ ] If yes: the stored value is not the email in clear text or a plain unkeyed hash (test).
-- [ ] If no: `email` is gone from `DeletedUserAdmin.search_fields`, and the page says that search matches usernames only.
-- [ ] `manage.py makemigrations --check` passes and the backend tests pass.
+- [x] The owner's answer is recorded under `## Updates`, with its date.
+- [x] If yes: on the Deleted accounts page, searching a soft-deleted account's original email (in any letter case) finds it, and a different address finds nothing (tests in `apps/users/tests/test_deleted_accounts_admin.py`).
+- [x] If yes: the stored value is not the email in clear text or a plain unkeyed hash (test).
+- n/a (the answer was yes) — If no: `email` is gone from `DeletedUserAdmin.search_fields`, and the page says that search matches usernames only.
+- [x] `manage.py makemigrations --check` passes and the backend tests pass.
 
 ## Implementation Notes
 
@@ -55,3 +55,5 @@ If `P3-2026-12-14-deleted-users-keep-their-username.md` is done, the username go
 ### 2026-12-15
 
 - Created from a deferred `/code-review` finding on PR #182.
+- **Owner's decision (2026-12-15, in a `/todo-fast` session): yes.** A keyed hash (HMAC with `SECRET_KEY`) of the normalised email may be kept after a soft delete, only so staff can find the account on the Deleted accounts page. Erase removes it with the row.
+- Done: `deleted_email_hash` (migration 0015) holds `deleted_email_digest()`, an HMAC-SHA256 under `SECRET_KEY` of the trimmed, lower-cased address, set by `soft_delete()` before anonymising. The Deleted accounts search hashes each address in the search box and also tries `SECRET_KEY_FALLBACKS`. Restore keeps the hash, so a second delete (address still the placeholder) stays findable; a later delete with a new real address replaces it. Accounts deleted before this change have no hash; the page's search help says so.

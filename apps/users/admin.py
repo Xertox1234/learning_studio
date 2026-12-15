@@ -3,6 +3,7 @@ Admin configuration for User models.
 """
 
 import logging
+import re
 from typing import Any
 
 from django.contrib import admin, messages
@@ -24,10 +25,14 @@ from .models import (
     UserAchievement,
     UserFollow,
     UserProfile,
+    deleted_email_digests,
     soft_delete_each,
 )
 
 logger = logging.getLogger(__name__)
+
+# An address inside a search, e.g. 'bob@example.com' or 'Bob <bob@example.com>'.
+EMAIL_IN_SEARCH = re.compile(r"[^\s<>\"',;()]+@[^\s<>\"',;()]+")
 
 
 class UserProfileInline(admin.StackedInline):
@@ -125,6 +130,11 @@ class DeletedUserAdmin(admin.ModelAdmin):
     list_display = ["username", "email", "deleted_at", "deletion_reason", "date_joined"]
     list_filter = ["deletion_reason", "deleted_at"]
     search_fields = ["username", "email"]
+    search_help_text = (
+        "Username, or the email address the person had: it is matched against a "
+        "keyed hash kept at deletion, so type the whole address. Accounts deleted "
+        "before 15 December 2026 have no hash and are found by username only."
+    )
     ordering = ["-deleted_at"]
     fields = [
         "username",
@@ -158,6 +168,21 @@ class DeletedUserAdmin(admin.ModelAdmin):
     def has_delete_permission(self, request: HttpRequest, obj: Any = None) -> bool:
         # Django's own delete is off: erasing goes through erase_selected.
         return False
+
+    def get_search_results(
+        self, request: HttpRequest, queryset: QuerySet[DeletedUser], search_term: str
+    ) -> tuple[QuerySet[DeletedUser], bool]:
+        # The stored email is anonymised; a whole address also matches the
+        # hash of the original one kept at deletion.
+        results, may_have_duplicates = super().get_search_results(request, queryset, search_term)
+        digests = [
+            digest
+            for address in EMAIL_IN_SEARCH.findall(search_term)
+            for digest in deleted_email_digests(address)
+        ]
+        if digests:
+            results |= queryset.filter(deleted_email_hash__in=digests)
+        return results, may_have_duplicates
 
     def get_actions(self, request: HttpRequest, *args: Any, **kwargs: Any) -> dict[str, Any]:
         actions = super().get_actions(request, *args, **kwargs)

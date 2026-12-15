@@ -7,6 +7,7 @@ only after a confirmation page (owner's rulings, 2026-12-15).
 
 from __future__ import annotations
 
+import hashlib
 from typing import Any
 from unittest import mock
 
@@ -16,7 +17,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from apps.billing.models import Subscription
-from apps.users.models import UserProfile
+from apps.users.models import UserProfile, deleted_email_digest
 
 User = get_user_model()
 
@@ -219,6 +220,68 @@ class RestoreKeepsABanTests(DeletedAccountsAdminTestBase):
         shown = " ".join(str(message) for message in response.context["messages"])
         self.assertIn("1 of them had been deactivated", shown)
         self.assertNotIn("gonebob", shown)
+
+
+class FindByEmailTests(DeletedAccountsAdminTestBase):
+    """A keyed hash of the original email is kept at soft delete, so staff can
+    find the account by the address the person gives (owner's ruling,
+    2026-12-15)."""
+
+    def search(self, term: str) -> set[int]:
+        self.client.force_login(self.staff)
+        response = self.client.get(reverse(CHANGELIST), {"q": term})
+        return {user.pk for user in response.context["cl"].result_list}
+
+    def test_the_original_email_finds_the_account_in_any_letter_case(self) -> None:
+        self.assertEqual(self.search("bob@example.com"), {self.gone.pk})
+        self.assertEqual(self.search("  BOB@Example.COM "), {self.gone.pk})
+
+    def test_another_address_finds_nothing(self) -> None:
+        self.assertEqual(self.search("rob@example.com"), set())
+        # A live account's address does not reach this page either.
+        self.assertEqual(self.search("alice@example.com"), set())
+
+    def test_username_search_still_works(self) -> None:
+        self.assertEqual(self.search("gonebob"), {self.gone.pk})
+
+    def test_the_stored_value_is_a_keyed_hash(self) -> None:
+        stored = User.objects.all_with_deleted().get(pk=self.gone.pk).deleted_email_hash
+        self.assertEqual(stored, deleted_email_digest("bob@example.com"))
+        self.assertNotIn("bob", stored)
+        for unkeyed in (hashlib.sha256, hashlib.sha1, hashlib.md5):
+            self.assertNotEqual(stored, unkeyed(b"bob@example.com").hexdigest())
+        with self.settings(SECRET_KEY="another-key-entirely-" + "x" * 40):
+            self.assertNotEqual(stored, deleted_email_digest("bob@example.com"))
+
+    def test_live_accounts_have_no_hash(self) -> None:
+        self.assertEqual(User.objects.get(pk=self.live.pk).deleted_email_hash, "")
+
+    def test_an_address_among_other_words_still_matches(self) -> None:
+        self.assertEqual(self.search("Bob <bob@example.com>"), {self.gone.pk})
+
+    def test_a_second_delete_after_restore_still_finds_the_real_address(self) -> None:
+        user = User.objects.all_with_deleted().get(pk=self.gone.pk)
+        user.restore()
+        User.objects.get(pk=self.gone.pk).soft_delete(reason="user_request")
+        self.assertEqual(self.search("bob@example.com"), {self.gone.pk})
+
+    def test_a_new_real_address_replaces_the_hash_on_the_next_delete(self) -> None:
+        User.objects.all_with_deleted().get(pk=self.gone.pk).restore()
+        user = User.objects.get(pk=self.gone.pk)
+        user.email = "robert@example.com"
+        user.save()
+        user.soft_delete(reason="user_request")
+        self.assertEqual(self.search("robert@example.com"), {self.gone.pk})
+        self.assertEqual(self.search("bob@example.com"), set())
+
+    def test_a_hash_made_with_a_fallback_key_is_still_found(self) -> None:
+        old_key = "the-old-key-" + "y" * 50
+        User.objects.all_with_deleted().filter(pk=self.gone.pk).update(
+            deleted_email_hash=deleted_email_digest("bob@example.com", old_key)
+        )
+        self.assertEqual(self.search("bob@example.com"), set())
+        with self.settings(SECRET_KEY_FALLBACKS=[old_key]):
+            self.assertEqual(self.search("bob@example.com"), {self.gone.pk})
 
 
 class EraseTests(DeletedAccountsAdminTestBase):
