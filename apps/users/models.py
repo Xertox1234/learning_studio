@@ -288,7 +288,7 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         self.accepts_mentees = False
         self.email_notifications = False
 
-    def restore(self) -> None:
+    def restore(self) -> bool:
         """
         Restore soft-deleted user (admin recovery only).
 
@@ -299,25 +299,32 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         one deactivated (banned) first stays inactive. Accounts deleted before
         that was recorded restore as active.
 
+        Returns whether this call restored the account (False if it was not
+        deleted, or another restore got there first); self.is_active then
+        holds the restored value.
+
         Related: Todo #024 - Implement Soft Delete Infrastructure
         """
         from django.db import transaction
 
         if not self.is_deleted:
-            return  # Already active
+            return False  # Already active
 
         with transaction.atomic():
             user = User.objects.all_with_deleted().select_for_update().get(pk=self.pk)
             # Check again on the locked row: a second restore of the same
             # account would otherwise read the cleared flag and unban it.
             if not user.is_deleted:
-                return
+                return False
             user.is_deleted = False
             user.deleted_at = None
             user.deletion_reason = ""
             user.is_active = user.was_active_before_delete is not False
             user.was_active_before_delete = None
             user.save()
+        self.is_deleted = False
+        self.is_active = user.is_active
+        return True
 
     def hard_delete(self):
         """

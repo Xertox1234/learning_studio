@@ -174,19 +174,22 @@ class DeletedUserAdmin(admin.ModelAdmin):
         users = list(User.objects.deleted_only().filter(pk__in=queryset.values("pk")))
         # restore() keeps a deactivation made before the delete. All or none,
         # so a failure part-way leaves no account restored without a message.
+        restored = 0
         still_inactive = []
         with transaction.atomic():
             for user in users:
-                user.restore()
-                if User.objects.filter(pk=user.pk, is_active=False).exists():
+                if not user.restore():
+                    continue  # another request restored it first
+                restored += 1
+                if user.is_active:
+                    note = "Restored the soft-deleted account."
+                else:
                     still_inactive.append(user.username)
                     note = "Restored the soft-deleted account; left inactive, as it was before deletion."
-                else:
-                    note = "Restored the soft-deleted account."
                 self.log_change(request, user, note)
         self.message_user(
             request,
-            f"Restored {len(users)} {model_ngettext(self.opts, len(users))}. "
+            f"Restored {restored} {model_ngettext(self.opts, restored)}. "
             "Their email and name were anonymised and cannot come back, and they "
             "cannot log in until they have a real address: set each one's email "
             "under Users, then they verify it on their next login, or use "

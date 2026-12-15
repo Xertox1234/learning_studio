@@ -195,8 +195,9 @@ class RestoreKeepsABanTests(DeletedAccountsAdminTestBase):
     def test_a_second_restore_does_not_unban(self) -> None:
         banned = self.make_banned_and_deleted()
         stale = User.objects.all_with_deleted().get(pk=banned.pk)
-        banned.restore()
-        stale.restore()  # e.g. a double-submitted action
+        self.assertTrue(banned.restore())
+        self.assertFalse(banned.is_active)
+        self.assertFalse(stale.restore())  # e.g. a double-submitted action
         self.assertFalse(User.objects.get(pk=banned.pk).is_active)
 
     def test_the_history_entry_says_it_was_left_inactive(self) -> None:
