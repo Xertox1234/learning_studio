@@ -134,6 +134,7 @@ class DeletedUserAdmin(admin.ModelAdmin):
         "date_joined",
         "last_login",
         "is_active",
+        "was_active_before_delete",
         "deleted_at",
         "deletion_reason",
     ]
@@ -171,18 +172,38 @@ class DeletedUserAdmin(admin.ModelAdmin):
         if not request.user.has_perm("users.change_user"):
             raise PermissionDenied
         users = list(User.objects.deleted_only().filter(pk__in=queryset.values("pk")))
-        for user in users:
-            user.restore()
-            self.log_change(request, user, "Restored the soft-deleted account.")
+        # restore() keeps a deactivation made before the delete. All or none,
+        # so a failure part-way leaves no account restored without a message.
+        restored = 0
+        still_inactive = []
+        with transaction.atomic():
+            for user in users:
+                if not user.restore():
+                    continue  # another request restored it first
+                restored += 1
+                if user.is_active:
+                    note = "Restored the soft-deleted account."
+                else:
+                    still_inactive.append(user.username)
+                    note = "Restored the soft-deleted account; left inactive, as it was before deletion."
+                self.log_change(request, user, note)
         self.message_user(
             request,
-            f"Restored {len(users)} {model_ngettext(self.opts, len(users))}. "
+            f"Restored {restored} {model_ngettext(self.opts, restored)}. "
             "Their email and name were anonymised and cannot come back, and they "
             "cannot log in until they have a real address: set each one's email "
             "under Users, then they verify it on their next login, or use "
             '"Forgot password" if they signed in with Google or GitHub.',
             messages.SUCCESS,
         )
+        if still_inactive:
+            self.message_user(
+                request,
+                f"{len(still_inactive)} of them had been deactivated before they were "
+                f"deleted and are still inactive: {', '.join(sorted(still_inactive))}. "
+                "They cannot log in until someone ticks Active under Users.",
+                messages.WARNING,
+            )
 
     @admin.action(description="Erase the selected accounts permanently")
     def erase_selected(

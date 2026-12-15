@@ -47,10 +47,11 @@ class DeletedAccountsAdminTestBase(TestCase):
         UserProfile.objects.get_or_create(user=self.gone)
         self.gone.soft_delete(reason="admin_delete")
 
-    def post_action(self, action: str, pks: list[int], **extra: str) -> Any:
+    def post_action(self, action: str, pks: list[int], follow: bool = False, **extra: str) -> Any:
         return self.client.post(
             reverse(CHANGELIST),
             {"action": action, "_selected_action": [str(pk) for pk in pks], **extra},
+            follow=follow,
         )
 
 
@@ -141,6 +142,83 @@ class RestoreTests(DeletedAccountsAdminTestBase):
         user.restore()
         user = User.objects.get(pk=self.gone.pk)
         self.assertEqual(user.deletion_reason, "")
+
+
+class RestoreKeepsABanTests(DeletedAccountsAdminTestBase):
+    """Restore puts back the is_active the account had before its soft delete
+    (owner's ruling, 2026-12-15), so a banned account stays banned."""
+
+    def make_banned_and_deleted(self) -> Any:
+        banned = User.objects.create_user(
+            username="bannedcarl", email="carl@example.com", password="testpass123"
+        )
+        banned.is_active = False
+        banned.save()
+        banned.soft_delete(reason="terms_violation")
+        return User.objects.all_with_deleted().get(pk=banned.pk)
+
+    def test_soft_delete_records_the_flag(self) -> None:
+        self.assertIs(
+            User.objects.all_with_deleted().get(pk=self.gone.pk).was_active_before_delete, True
+        )
+        self.assertIs(self.make_banned_and_deleted().was_active_before_delete, False)
+
+    def test_an_account_inactive_before_its_delete_stays_inactive(self) -> None:
+        banned = self.make_banned_and_deleted()
+        self.client.force_login(self.staff)
+        response = self.post_action("restore_selected", [banned.pk], follow=True)
+
+        row = User.objects.get(pk=banned.pk)
+        self.assertFalse(row.is_deleted)
+        self.assertFalse(row.is_active)
+        self.assertIsNone(row.was_active_before_delete)
+        shown = [str(message) for message in response.context["messages"]]
+        self.assertTrue(any("still inactive: bannedcarl" in message for message in shown), shown)
+
+    def test_an_account_active_before_its_delete_comes_back_active(self) -> None:
+        self.client.force_login(self.staff)
+        response = self.post_action("restore_selected", [self.gone.pk], follow=True)
+
+        row = User.objects.get(pk=self.gone.pk)
+        self.assertTrue(row.is_active)
+        self.assertIsNone(row.was_active_before_delete)
+        shown = [str(message) for message in response.context["messages"]]
+        self.assertFalse(any("still inactive" in message for message in shown), shown)
+
+    def test_an_account_deleted_before_the_flag_existed_comes_back_active(self) -> None:
+        User.objects.all_with_deleted().filter(pk=self.gone.pk).update(
+            was_active_before_delete=None
+        )
+        User.objects.all_with_deleted().get(pk=self.gone.pk).restore()
+        self.assertTrue(User.objects.get(pk=self.gone.pk).is_active)
+
+    def test_a_second_restore_does_not_unban(self) -> None:
+        banned = self.make_banned_and_deleted()
+        stale = User.objects.all_with_deleted().get(pk=banned.pk)
+        self.assertTrue(banned.restore())
+        self.assertFalse(banned.is_active)
+        self.assertFalse(stale.restore())  # e.g. a double-submitted action
+        self.assertFalse(User.objects.get(pk=banned.pk).is_active)
+
+    def test_the_history_entry_says_it_was_left_inactive(self) -> None:
+        from django.contrib.admin.models import LogEntry
+
+        banned = self.make_banned_and_deleted()
+        self.client.force_login(self.staff)
+        self.post_action("restore_selected", [banned.pk])
+        entry = LogEntry.objects.filter(object_id=str(banned.pk)).latest("action_time")
+        self.assertIn("left inactive", entry.get_change_message())
+
+    def test_a_mixed_restore_names_only_the_inactive_ones(self) -> None:
+        banned = self.make_banned_and_deleted()
+        self.client.force_login(self.staff)
+        response = self.post_action("restore_selected", [self.gone.pk, banned.pk], follow=True)
+
+        self.assertTrue(User.objects.get(pk=self.gone.pk).is_active)
+        self.assertFalse(User.objects.get(pk=banned.pk).is_active)
+        shown = " ".join(str(message) for message in response.context["messages"])
+        self.assertIn("1 of them had been deactivated", shown)
+        self.assertNotIn("gonebob", shown)
 
 
 class EraseTests(DeletedAccountsAdminTestBase):

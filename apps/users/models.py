@@ -155,6 +155,14 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         blank=True,
         help_text='Reason for account deletion (e.g., "user_request", "terms_violation")',
     )
+    # is_active as it was just before the soft delete, which sets it False;
+    # restore() puts it back, so a banned account stays banned. Null for
+    # accounts deleted before this field existed: they restore as active.
+    was_active_before_delete = models.BooleanField(
+        null=True,
+        blank=True,
+        help_text="Whether the account was active when it was soft deleted",
+    )
 
     # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)
@@ -185,7 +193,7 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         """Return count of user achievements."""
         return self.achievements.count()
 
-    def soft_delete(self, reason="user_request"):
+    def soft_delete(self, reason: str = "user_request") -> None:
         """
         Soft delete user account (GDPR "right to be forgotten").
 
@@ -221,6 +229,8 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
             user.is_deleted = True
             user.deleted_at = timezone.now()
             user.deletion_reason = reason
+            # Read from the locked row, so Restore can put a ban back.
+            user.was_active_before_delete = user.is_active
             user.is_active = False  # Prevent login
 
             # Anonymize personal data
@@ -278,27 +288,43 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         self.accepts_mentees = False
         self.email_notifications = False
 
-    def restore(self):
+    def restore(self) -> bool:
         """
         Restore soft-deleted user (admin recovery only).
 
         WARNING: Cannot restore anonymized data. Only un-deletes the account.
         User must re-enter personal information after restoration.
 
+        The account gets back the is_active it had before the soft delete, so
+        one deactivated (banned) first stays inactive. Accounts deleted before
+        that was recorded restore as active.
+
+        Returns whether this call restored the account (False if it was not
+        deleted, or another restore got there first); self.is_active then
+        holds the restored value.
+
         Related: Todo #024 - Implement Soft Delete Infrastructure
         """
         from django.db import transaction
 
         if not self.is_deleted:
-            return  # Already active
+            return False  # Already active
 
         with transaction.atomic():
             user = User.objects.all_with_deleted().select_for_update().get(pk=self.pk)
+            # Check again on the locked row: a second restore of the same
+            # account would otherwise read the cleared flag and unban it.
+            if not user.is_deleted:
+                return False
             user.is_deleted = False
             user.deleted_at = None
             user.deletion_reason = ""
-            user.is_active = True
+            user.is_active = user.was_active_before_delete is not False
+            user.was_active_before_delete = None
             user.save()
+        self.is_deleted = False
+        self.is_active = user.is_active
+        return True
 
     def hard_delete(self):
         """
