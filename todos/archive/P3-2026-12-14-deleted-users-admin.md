@@ -1,6 +1,6 @@
 ---
 title: "Let staff find, restore or erase a soft-deleted account"
-status: blocked
+status: done
 priority: low
 created: 2026-12-14
 updated: 2026-12-15
@@ -24,8 +24,17 @@ Found by the `/code-review` pass on that branch, 2026-12-14. The owner ruled the
 
 ## Acceptance Criteria
 
-- [ ] A soft-deleted account can be found by staff.
-- [ ] Whatever the owner chooses for restore and erase works and is tested.
+- [x] A soft-deleted account can be found by staff.
+- [x] Whatever the owner chooses for restore and erase works and is tested.
+
+Agreed with the owner on 2026-12-15, after the rulings below:
+
+- [x] A "Deleted accounts" page in the Django admin lists only soft-deleted users, read-only (no add, no edit form), visible to staff who can view users.
+- [x] Restore brings an account back: `is_deleted`, `deleted_at` and `deletion_reason` cleared, `is_active` set; it then appears in the normal Users list again.
+- [x] Erase is offered only to superusers, first shows a confirmation page listing what will be permanently removed (the account and its related rows), and only the Yes button erases via `hard_delete()`.
+- [x] A non-superuser cannot erase, even by posting the form directly.
+- [x] Erasing does not call Stripe again for an already-cancelled subscription, or the call is harmless; checked and tested.
+- [x] Tests cover each of these.
 
 ## Updates
 
@@ -45,3 +54,6 @@ Still to check while building: what `hard_delete()` does with Stripe (the `pre_d
 
 The `status` and `human_led` fields are left for the owner to change, or for `/todo-fast` to be named on this file.
 
+Later the same day the owner named this todo to `/todo-fast`, lifting the gate for that run, and agreed the six criteria added above.
+
+Stripe, checked: `soft_delete()` cancels the subscription and deletes the `Subscription` row, so on erase the billing `pre_delete` receiver finds no row and makes no Stripe call (`test_erase_does_not_call_stripe_again`). Erase calls `hard_delete()` on a plain `User`, so that receiver, connected for `sender=User`, still runs.

@@ -2,16 +2,22 @@
 Admin configuration for User models.
 """
 
+import logging
 from typing import Any
 
 from django.contrib import admin, messages
+from django.contrib.admin import helpers
+from django.contrib.admin.utils import model_ngettext
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.core.exceptions import PermissionDenied
 from django.db.models import QuerySet
 from django.http import HttpRequest
+from django.template.response import TemplateResponse
 
 from .models import (
     ADMIN_DELETE_REASON,
     Achievement,
+    DeletedUser,
     ProgrammingLanguage,
     User,
     UserAchievement,
@@ -19,6 +25,8 @@ from .models import (
     UserProfile,
     soft_delete_each,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class UserProfileInline(admin.StackedInline):
@@ -101,6 +109,137 @@ class UserAdmin(BaseUserAdmin):
             set(),
             [],
         )
+
+
+@admin.register(DeletedUser)
+class DeletedUserAdmin(admin.ModelAdmin):
+    """Soft-deleted accounts: read-only, with Restore and Erase.
+
+    Staff who can view users see the page; those who can change users may
+    restore; only superusers may erase (owner's ruling, 2026-12-15). The
+    permissions checked are User's, not the proxy's own, so nobody needs a
+    new grant.
+    """
+
+    list_display = ["username", "email", "deleted_at", "deletion_reason", "date_joined"]
+    list_filter = ["deletion_reason", "deleted_at"]
+    search_fields = ["username", "email"]
+    ordering = ["-deleted_at"]
+    fields = [
+        "username",
+        "email",
+        "first_name",
+        "last_name",
+        "date_joined",
+        "last_login",
+        "is_active",
+        "deleted_at",
+        "deletion_reason",
+    ]
+    actions = ["restore_selected", "erase_selected"]
+
+    def has_module_permission(self, request: HttpRequest) -> bool:
+        return request.user.has_perm("users.view_user")
+
+    def has_view_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return request.user.has_perm("users.view_user")
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return False
+
+    def has_delete_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        # Django's own delete is off: erasing goes through erase_selected.
+        return False
+
+    def get_actions(self, request: HttpRequest, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        actions = super().get_actions(request, *args, **kwargs)
+        if not request.user.has_perm("users.change_user"):
+            actions.pop("restore_selected", None)
+        if not request.user.is_superuser:
+            actions.pop("erase_selected", None)
+        return actions
+
+    @admin.action(description="Restore the selected accounts")
+    def restore_selected(self, request: HttpRequest, queryset: QuerySet[DeletedUser]) -> None:
+        if not request.user.has_perm("users.change_user"):
+            raise PermissionDenied
+        users = list(User.objects.deleted_only().filter(pk__in=queryset.values("pk")))
+        for user in users:
+            user.restore()
+            self.log_change(request, user, "Restored the soft-deleted account.")
+        self.message_user(
+            request,
+            f"Restored {len(users)} {model_ngettext(self.opts, len(users))}. "
+            "Their email and name were anonymised and cannot come back: "
+            "each person sets a new email.",
+            messages.SUCCESS,
+        )
+
+    @admin.action(description="Erase the selected accounts permanently")
+    def erase_selected(
+        self, request: HttpRequest, queryset: QuerySet[DeletedUser]
+    ) -> TemplateResponse | None:
+        """Show what erasing removes; erase only after the Yes button.
+
+        Works only on accounts that are soft-deleted: the queryset comes from
+        DeletedUser's manager, and is narrowed again here.
+        """
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        queryset = queryset.filter(is_deleted=True)
+        deletable, model_count, perms_needed, protected = self.get_deleted_objects(
+            queryset, request
+        )
+        # Django's delete is off on this page (has_delete_permission), so the
+        # selected accounts themselves would show as lacking permission.
+        perms_needed.discard(str(self.opts.verbose_name))
+
+        if request.POST.get("post") == "yes" and not protected and not perms_needed:
+            erased = 0
+            for user in User.objects.deleted_only().filter(pk__in=queryset.values("pk")):
+                label = str(user)
+                try:
+                    # A plain User instance, so the billing pre_delete
+                    # receiver (sender=User) runs.
+                    user.hard_delete()
+                except Exception:
+                    logger.exception("Could not erase user %s; the account is unchanged.", user.pk)
+                    self.message_user(
+                        request,
+                        f"{label} could not be erased and is unchanged; "
+                        "the server log has the reason.",
+                        messages.ERROR,
+                    )
+                else:
+                    erased += 1
+            if erased:
+                self.message_user(
+                    request,
+                    f"Erased {erased} {model_ngettext(self.opts, erased)} permanently.",
+                    messages.SUCCESS,
+                )
+            return None
+
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "Erase accounts permanently",
+            "subtitle": None,
+            "objects_name": str(model_ngettext(queryset)),
+            "deletable_objects": [deletable],
+            "delete_confirmation_max_display": self.delete_confirmation_max_display,
+            "model_count": dict(model_count).items(),
+            "queryset": queryset,
+            "perms_lacking": perms_needed,
+            "protected": protected,
+            "opts": self.opts,
+            "action_checkbox_name": helpers.ACTION_CHECKBOX_NAME,
+            "media": self.media,
+        }
+        request.current_app = self.admin_site.name
+        return TemplateResponse(request, "admin/users/deleteduser/erase_confirmation.html", context)
 
 
 @admin.register(UserProfile)
