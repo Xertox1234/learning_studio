@@ -27,9 +27,9 @@ The text only reaches a database that a developer seeds by hand, so this is low 
 ## Acceptance Criteria
 
 - [x] `elseif` and `×` are no longer accepted answers (lines 263 and 489).
-- [ ] In "Personal Info Function", `'Alice'` in single quotes grades as correct, which makes the explanation true. Do this by making it an accepted answer, not by rewording the explanation.
+- [x] (changed by the owner, 2026-12-15) In "Personal Info Function", `'Alice'` in single quotes grades as correct, which makes the explanation true. Do this by making it an accepted answer, not by rewording the explanation.
 - [x] The two `mock_output` strings at lines 472 and 566 contain real line breaks, and each matches what its `code` prints when run by hand in Python 3.13.
-- [ ] A test in `apps/blog/tests.py` runs the command against a test database with a superuser and a home page. It asserts the four fixes on the saved exercise data.
+- [x] A test in `apps/blog/tests.py` runs the command against a test database with a superuser and a home page. It asserts the four fixes on the saved exercise data.
 - [x] `manage.py test apps.blog`, `mypy apps/` and `pre-commit run --all-files` (twice) pass.
 
 ## Implementation Notes
@@ -57,3 +57,8 @@ None. See Background for what happens if the command is deleted first.
 - Criterion 2 not met: `multiple_choice_code` has no list of accepted answers. The block has only `choices` and `solutions`, and `fromMultipleChoiceBlock` in `frontend/src/components/puzzle/parse.ts` takes one answer per gap, so `'Alice'` cannot be accepted without changing the grader, which this todo rules out. The explanation still says either quote style works.
 - Criterion 4 not met: the test asserts the three fixes that were made (`elseif`, `×`, both `mock_output` strings); there is no fourth fix to assert, see criterion 2.
 - Both `mock_output` strings were checked by running their `code` in Python 3.13.15; they match exactly.
+
+### 2026-12-15
+
+- **Owner's decision on criterion 2 (in session): swap the option instead of teaching the grader.** The `'Alice'` choice is replaced by `[Alice]`, another wrong answer, so exactly one valid quoted name is offered and the explanation ("either single or double quotes work") stays true. No grader change, no wording change. The test asserts it, which completes criterion 4.
+- Also fixed, at the owner's request to finish the PR: "String Magic" `mock_output` said the length of "Python Programmer" is 16; Python prints 17.

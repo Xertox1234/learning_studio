@@ -207,7 +207,7 @@ class Command(BaseCommand):
                         "title": "String Magic",
                         "language": "python",
                         "code": '# Combining strings\nfirst_name = "Python"\nlast_name = "Programmer"\nfull_name = first_name + " " + last_name\n\n# Repeating strings\nexcitement = "!" * 3\n\nprint(f"Full name: {full_name}")\nprint(f"Getting excited{excitement}")\nprint(f"Length of full name: {len(full_name)}")',
-                        "mock_output": "Full name: Python Programmer\nGetting excited!!!\nLength of full name: 16",
+                        "mock_output": "Full name: Python Programmer\nGetting excited!!!\nLength of full name: 17",
                         "ai_explanation": "Strings can be combined with + and repeated with *. The len() function tells us how many characters are in a string. These operations make working with text data really powerful!",
                     },
                 },
@@ -413,7 +413,7 @@ class Command(BaseCommand):
                         "choices": json.dumps(
                             {
                                 "1": ["def", "function", "create"],
-                                "2": ['"Alice"', "Alice", "'Alice'"],
+                                "2": ['"Alice"', "Alice", "[Alice]"],
                                 "3": ["30", '"30"', "'30'"],
                             }
                         ),

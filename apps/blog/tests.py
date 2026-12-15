@@ -254,7 +254,11 @@ class InteractiveCourseExerciseDataTests(TestCase):
         self.blocks: dict[str, dict[str, Any]] = {}
         for lesson in LessonPage.objects.all():
             for block in lesson.content:
-                if block.block_type in ("runnable_code_example", "fill_blank_code"):
+                if block.block_type in (
+                    "runnable_code_example",
+                    "fill_blank_code",
+                    "multiple_choice_code",
+                ):
                     self.blocks[block.value["title"]] = dict(block.value)
 
     def test_only_python_answers_are_accepted(self) -> None:
@@ -262,6 +266,22 @@ class InteractiveCourseExerciseDataTests(TestCase):
         self.assertNotIn("elseif", age["2"])
         shopping = json.loads(self.blocks["Shopping Calculator"]["alternative_solutions"])
         self.assertNotIn("×", shopping["2"])
+
+    def test_a_choice_gap_offers_exactly_one_valid_answer(self) -> None:
+        # The grader takes one answer per gap, and the explanation says either
+        # quote style works, so only one quoted name may be offered.
+        info = self.blocks["Personal Info Function"]
+        choices = json.loads(info["choices"])["2"]
+        self.assertEqual(json.loads(info["solutions"])["2"], '"Alice"')
+        self.assertNotIn("'Alice'", choices)
+        self.assertEqual(
+            sum(1 for choice in choices if "Alice" in choice and choice[0] in "\"'"), 1
+        )
+
+    def test_expected_output_matches_the_code(self) -> None:
+        self.assertTrue(
+            self.blocks["String Magic"]["mock_output"].endswith("Length of full name: 17")
+        )
 
     def test_expected_output_has_real_line_breaks(self) -> None:
         for title, first_line in (
