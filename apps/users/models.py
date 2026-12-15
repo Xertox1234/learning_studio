@@ -296,6 +296,7 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
             user = User.objects.all_with_deleted().select_for_update().get(pk=self.pk)
             user.is_deleted = False
             user.deleted_at = None
+            user.deletion_reason = ""
             user.is_active = True
             user.save()
 
@@ -357,6 +358,29 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         if self.avatar:
             self.avatar.delete(save=False)
         super().delete(*args, **kwargs)
+
+
+class DeletedUserManager(models.Manager["DeletedUser"]):
+    """Soft-deleted accounts only; the proxy below would otherwise inherit
+    UserManager, which hides exactly these rows."""
+
+    def get_queryset(self) -> models.QuerySet["DeletedUser"]:
+        return super().get_queryset().filter(is_deleted=True)
+
+
+class DeletedUser(User):  # type: ignore[django-manager-missing]
+    """A soft-deleted account, for the "Deleted accounts" admin page.
+
+    A proxy: same table, no columns of its own. Restore and erase go through
+    User (restore(), hard_delete()), so signals see the User sender.
+    """
+
+    objects: ClassVar[DeletedUserManager] = DeletedUserManager()  # type: ignore[assignment]
+
+    class Meta:
+        proxy = True
+        verbose_name = "deleted account"
+        verbose_name_plural = "deleted accounts"
 
 
 class UserProfile(models.Model):
