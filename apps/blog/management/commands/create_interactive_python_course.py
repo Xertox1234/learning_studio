@@ -207,7 +207,7 @@ class Command(BaseCommand):
                         "title": "String Magic",
                         "language": "python",
                         "code": '# Combining strings\nfirst_name = "Python"\nlast_name = "Programmer"\nfull_name = first_name + " " + last_name\n\n# Repeating strings\nexcitement = "!" * 3\n\nprint(f"Full name: {full_name}")\nprint(f"Getting excited{excitement}")\nprint(f"Length of full name: {len(full_name)}")',
-                        "mock_output": "Full name: Python Programmer\nGetting excited!!!\nLength of full name: 16",
+                        "mock_output": "Full name: Python Programmer\nGetting excited!!!\nLength of full name: 17",
                         "ai_explanation": "Strings can be combined with + and repeated with *. The len() function tells us how many characters are in a string. These operations make working with text data really powerful!",
                     },
                 },
@@ -260,7 +260,7 @@ class Command(BaseCommand):
                         "language": "python",
                         "template": '# Complete this age checking program\nage = 16\n\n{{BLANK_1}} age >= 18:\n    print("You can vote!")\n{{BLANK_2}} age >= 16:\n    print("You can drive!")\nelse:\n    print("Keep growing!")',
                         "solutions": json.dumps({"1": "if", "2": "elif"}),
-                        "alternative_solutions": json.dumps({"2": ["elif", "elseif"]}),
+                        "alternative_solutions": json.dumps({"2": ["elif"]}),
                         "ai_hints": json.dumps(
                             {
                                 "1": "This keyword starts a conditional statement and checks if something is true.",
@@ -413,7 +413,7 @@ class Command(BaseCommand):
                         "choices": json.dumps(
                             {
                                 "1": ["def", "function", "create"],
-                                "2": ['"Alice"', "Alice", "'Alice'"],
+                                "2": ['"Alice"', "Alice", "[Alice]"],
                                 "3": ["30", '"30"', "'30'"],
                             }
                         ),
@@ -469,7 +469,7 @@ class Command(BaseCommand):
                         "title": "Personal Assistant - Demo",
                         "language": "python",
                         "code": '# Personal Assistant Demo\ndef personal_assistant(name, task, urgency):\n    """A helpful personal assistant function"""\n    greeting = f"Hello {name}! I\'m your Python assistant."\n    \n    if urgency == "high":\n        response = f"Right away! I\'ll help you with: {task}"\n        priority = "🔴 HIGH PRIORITY"\n    elif urgency == "medium":\n        response = f"Sure thing! I\'ll work on: {task}"\n        priority = "🟡 MEDIUM PRIORITY"\n    else:\n        response = f"No problem! I\'ll get to: {task} when I can."\n        priority = "🟢 LOW PRIORITY"\n    \n    return f"{greeting}\\n{priority}\\n{response}"\n\n# Test our assistant\nprint(personal_assistant("Alex", "organize my files", "high"))\nprint("\\n" + "="*40 + "\\n")\nprint(personal_assistant("Sam", "plan weekend activities", "low"))',
-                        "mock_output": "Hello Alex! I'm your Python assistant.\\n🔴 HIGH PRIORITY\\nRight away! I'll help you with: organize my files\\n\\n========================================\\n\\nHello Sam! I'm your Python assistant.\\n🟢 LOW PRIORITY\\nNo problem! I'll get to: plan weekend activities when I can.",
+                        "mock_output": "Hello Alex! I'm your Python assistant.\n🔴 HIGH PRIORITY\nRight away! I'll help you with: organize my files\n\n========================================\n\nHello Sam! I'm your Python assistant.\n🟢 LOW PRIORITY\nNo problem! I'll get to: plan weekend activities when I can.",
                         "ai_explanation": "This assistant function combines variables (to store data), conditionals (to make decisions), and returns a formatted response. See how all our Python concepts work together to create something useful!",
                     },
                 },
@@ -486,7 +486,7 @@ class Command(BaseCommand):
                         "solutions": json.dumps({"1": "def", "2": "*", "3": "str(discount)"}),
                         "alternative_solutions": json.dumps(
                             {
-                                "2": ["*", "×"],
+                                "2": ["*"],
                                 "3": [
                                     "str(discount)",
                                     'f"{discount:.2f}"',
@@ -563,7 +563,7 @@ class Command(BaseCommand):
                         "title": "Your Complete Mini-Program!",
                         "language": "python",
                         "code": '# A complete mini-program combining everything!\ndef daily_helper(name, temperature, task_count):\n    """A daily helper that gives personalized advice"""\n    \n    # Greeting based on name\n    greeting = f"Good morning, {name}!"\n    \n    # Weather advice\n    if temperature > 80:\n        weather_advice = "It\'s hot! Stay hydrated and wear light clothes."\n    elif temperature > 60:\n        weather_advice = "Perfect weather for outdoor activities!"\n    else:\n        weather_advice = "Bundle up! It\'s chilly today."\n    \n    # Productivity advice based on task count\n    if task_count > 10:\n        productivity_tip = "Wow, that\'s a lot! Break tasks into smaller chunks."\n    elif task_count > 5:\n        productivity_tip = "Good amount of tasks. You\'ve got this!"\n    elif task_count > 0:\n        productivity_tip = "Light day ahead. Maybe add some learning time?"\n    else:\n        productivity_tip = "No tasks today? Perfect time to relax or learn something new!"\n    \n    # Combine everything\n    daily_summary = f"""{greeting}\n\nWeather Update: {weather_advice}\n\nToday\'s Tasks: {task_count}\nTip: {productivity_tip}\n\nHave a wonderful day! 🌟"""\n    \n    return daily_summary\n\n# Test your daily helper\nprint(daily_helper("Python Learner", 72, 7))\nprint("\\n" + "="*50 + "\\n")\nprint(daily_helper("Coding Student", 85, 0))',
-                        "mock_output": "Good morning, Python Learner!\\n\\nWeather Update: Perfect weather for outdoor activities!\\n\\nToday's Tasks: 7\\nTip: Good amount of tasks. You've got this!\\n\\nHave a wonderful day! 🌟\\n\\n==================================================\\n\\nGood morning, Coding Student!\\n\\nWeather Update: It's hot! Stay hydrated and wear light clothes.\\n\\nToday's Tasks: 0\\nTip: No tasks today? Perfect time to relax or learn something new!\\n\\nHave a wonderful day! 🌟",
+                        "mock_output": "Good morning, Python Learner!\n\nWeather Update: Perfect weather for outdoor activities!\n\nToday's Tasks: 7\nTip: Good amount of tasks. You've got this!\n\nHave a wonderful day! 🌟\n\n==================================================\n\nGood morning, Coding Student!\n\nWeather Update: It's hot! Stay hydrated and wear light clothes.\n\nToday's Tasks: 0\nTip: No tasks today? Perfect time to relax or learn something new!\n\nHave a wonderful day! 🌟",
                         "ai_explanation": "Congratulations! This program combines variables, conditionals, functions, and string formatting. You now understand the fundamental building blocks of Python programming. You can create variables, make decisions with if statements, organize code with functions, and combine them all to build useful programs!",
                     },
                 },
