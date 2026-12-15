@@ -2,10 +2,23 @@
 Admin configuration for User models.
 """
 
-from django.contrib import admin
-from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from typing import Any
 
-from .models import Achievement, ProgrammingLanguage, User, UserAchievement, UserFollow, UserProfile
+from django.contrib import admin, messages
+from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.db.models import QuerySet
+from django.http import HttpRequest
+
+from .models import (
+    ADMIN_DELETE_REASON,
+    Achievement,
+    ProgrammingLanguage,
+    User,
+    UserAchievement,
+    UserFollow,
+    UserProfile,
+    soft_delete_each,
+)
 
 
 class UserProfileInline(admin.StackedInline):
@@ -56,6 +69,38 @@ class UserAdmin(BaseUserAdmin):
     add_fieldsets = BaseUserAdmin.add_fieldsets + (
         ("Additional Information", {"fields": ("email", "experience_level")}),
     )
+
+    # Deleting a user here soft-deletes the account: it is anonymised and
+    # closed, and every row that points at it stays. The Wagtail admin's
+    # delete does the same (apps/users/wagtail_hooks.py).
+
+    def delete_model(self, request: HttpRequest, obj: User) -> None:
+        obj.soft_delete(reason=ADMIN_DELETE_REASON)
+
+    def delete_queryset(self, request: HttpRequest, queryset: QuerySet[User]) -> None:
+        users = list(queryset)
+        failed = len(users) - soft_delete_each(users, ADMIN_DELETE_REASON)
+        if failed:
+            self.message_user(
+                request,
+                f"{failed} of the selected users could not be deleted and are unchanged; "
+                "the server log has the reason.",
+                level=messages.ERROR,
+            )
+
+    def get_deleted_objects(
+        self, objs: Any, request: HttpRequest
+    ) -> tuple[list[str], dict[str, int], set[str], list[str]]:
+        # The confirmation page would otherwise list every related row as
+        # about to be deleted, and ask for delete permission on each model,
+        # though soft_delete removes none of them.
+        users = list(objs)
+        return (
+            [str(user) for user in users],
+            {str(User._meta.verbose_name_plural): len(users)},
+            set(),
+            [],
+        )
 
 
 @admin.register(UserProfile)
