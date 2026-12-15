@@ -52,3 +52,11 @@ None.
 
 - Created from the DEFERRED list of the `/todo` run that produced PR #166.
 - Done: after any refusal that may have left a row (anything but 400, 401, 403, 404, 409, 429, the plain 503 and the network errors), the hook re-reads the chat and shows the server's list. If that re-read fails too, the old list stays and the gap remains until the next reload.
+
+### 2026-12-15
+
+- **Owner (in session): finish the PR, fixing the three deferred findings.** Done:
+  - **Re-read fails after a 500 or a network error:** the chat is marked stale. A background read retries every `POLL_MS` until one succeeds (a token drops a read overtaken by a later send; one that finds an answer still coming waits for it). The next send reads the chat first and is not sent if that read fails, so a hidden row can no longer pass for a received send.
+  - **Rows from another tab or device:** `leftRow` counts only new rows with this send's question. Text is used only to rule out other questions; identical questions are still told apart by id and count, so asking the same thing twice works. The question is trimmed as Python's `strip()` trims it, so it reads back unchanged.
+  - **"Messages left" one too high:** the background read, or the next send's read, brings it back in line; a good check read after a network error is now shown too.
+
