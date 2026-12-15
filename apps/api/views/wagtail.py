@@ -23,6 +23,21 @@ from apps.users.access import is_free_course_page
 logger = logging.getLogger(__name__)
 
 
+def _public_instructor(instructor: Any, with_id: bool = False) -> Optional[dict[str, Any]]:
+    """What the public course routes say about a course's instructor.
+
+    A name only: the routes are public, so never the email address. A
+    soft-deleted instructor is shown as no instructor, as a hard delete
+    (on_delete=SET_NULL) would have left it.
+    """
+    if instructor is None or instructor.is_deleted:
+        return None
+    data: dict[str, Any] = {"name": instructor.get_full_name() or instructor.username}
+    if with_id:
+        data["id"] = instructor.id
+    return data
+
+
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def blog_index(request: Request) -> Response:
@@ -458,11 +473,7 @@ def learning_index(request: Request) -> Response:
 
         featured_courses_data = []
         for course in featured_courses:
-            # Build instructor data safely
-            instructor_data = None
-            if course.instructor:
-                instructor_name = course.instructor.get_full_name() or course.instructor.username
-                instructor_data = {"name": instructor_name, "email": course.instructor.email}
+            instructor_data = _public_instructor(course.instructor)
 
             featured_courses_data.append(
                 {
@@ -613,11 +624,7 @@ def courses_list(request: Request) -> Response:
             # Use annotated lesson_count (from annotation above - no query)
             lesson_count = course.lesson_count
 
-            # Build instructor data safely
-            instructor_data = None
-            if course.instructor:
-                instructor_name = course.instructor.get_full_name() or course.instructor.username
-                instructor_data = {"name": instructor_name, "email": course.instructor.email}
+            instructor_data = _public_instructor(course.instructor)
 
             courses_data.append(
                 {
@@ -695,15 +702,7 @@ def course_detail(request: Request, course_slug: str) -> Response:
             slug=course_slug,
         )
 
-        # Build instructor data safely
-        instructor_data = None
-        if course.instructor:
-            instructor_name = course.instructor.get_full_name() or course.instructor.username
-            instructor_data = {
-                "id": course.instructor.id,
-                "name": instructor_name,
-                "email": course.instructor.email,
-            }
+        instructor_data = _public_instructor(course.instructor, with_id=True)
 
         # Check enrollment status for authenticated users
         enrollment_data = None

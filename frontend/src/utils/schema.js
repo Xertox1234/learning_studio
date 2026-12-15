@@ -42,8 +42,7 @@ export const generateCourseSchema = (course) => {
     ...(course.instructor && {
       instructor: {
         '@type': 'Person',
-        name: course.instructor.name,
-        email: course.instructor.email
+        name: course.instructor.name
       }
     }),
     

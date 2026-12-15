@@ -2,6 +2,8 @@
 User models for Learning Studio.
 """
 
+import logging
+from collections.abc import Iterable
 from typing import ClassVar
 
 from django.contrib.auth.models import AbstractUser
@@ -21,6 +23,29 @@ from .validators import (
     validate_image_file_size,
     validate_mime_type,
 )
+
+logger = logging.getLogger(__name__)
+
+# The deletion_reason recorded when staff delete a user in either admin.
+ADMIN_DELETE_REASON = "admin_delete"
+
+
+def soft_delete_each(users: Iterable["User"], reason: str) -> int:
+    """Soft-delete each user on its own and return how many were deleted.
+
+    soft_delete runs in its own transaction (a savepoint inside a caller's),
+    so one user's failure, such as Stripe refusing to cancel, rolls back that
+    user alone; it is logged and the rest go ahead.
+    """
+    deleted = 0
+    for user in users:
+        try:
+            user.soft_delete(reason=reason)
+        except Exception:
+            logger.exception("Could not delete user %s; the account is unchanged.", user.pk)
+        else:
+            deleted += 1
+    return deleted
 
 
 class UserManager(DjangoUserManager):
@@ -202,6 +227,14 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
             user.anonymize_personal_data()
 
             user.save()
+
+            # allauth keeps its own copies of the address (and the social
+            # accounts' uids and profile data); they go with the account.
+            from allauth.account.models import EmailAddress
+            from allauth.socialaccount.models import SocialAccount
+
+            EmailAddress.objects.filter(user=user).delete()
+            SocialAccount.objects.filter(user=user).delete()
 
     def anonymize_personal_data(self):
         """
