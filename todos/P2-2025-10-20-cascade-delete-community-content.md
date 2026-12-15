@@ -440,3 +440,14 @@ def test_conversation_continuity():
 - Should be completed in Phase 2 (Days 3-4)
 - Requires thorough testing on staging with production data copy
 - Consider phased rollout (forum first, then learning content)
+
+## Updates
+
+### 2026-12-13
+
+- The owner ruled that the 2025 learning models go, rows included. Branch `chore/old-apps-dead-code` (migration `learning/0012_drop_legacy_learning_models`) removes every model named under "What is left": the community models, `CourseReview`, enrolments and progress, and their routes. `manage.py benchmark` is removed too.
+- What remains of this todo: a staff member who deletes a user in the Django admin still hard-deletes, and `User.soft_delete()` is still called by nothing outside tests. Whether the admin's delete should call `soft_delete()` is the owner's call; if not, this todo can close.
+
+### 2026-12-14
+
+- The owner ruled that the admins' delete soft-deletes. Branch `fix/hide-instructor-email-admin-soft-delete`: the Django admin's delete page and "delete selected" action (`apps/users/admin.py`) and the Wagtail admin's delete page and bulk delete (`apps/users/wagtail_hooks.py`) now call `User.soft_delete(reason="admin_delete")`, tested in `apps/users/tests/test_admin_soft_delete.py`. Nothing in this todo is left; once that merges it can close. Follow-ups from its review: `P3-2026-12-14-deleted-users-admin` (find, restore or erase a deleted account) and `P3-2026-12-14-deleted-users-keep-their-username`.

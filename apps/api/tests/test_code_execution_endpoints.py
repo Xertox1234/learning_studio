@@ -1,6 +1,6 @@
 """
-Request-level tests for the two endpoints that run arbitrary code:
-`v1/execute/` (`execute_code`) and `v1/code-execution/` (`CodeExecutionView`).
+Request-level tests for the endpoint that runs arbitrary code:
+`v1/execute/` (`execute_code`).
 
 They cover login, input validation, the per-user rate limit and CSRF for
 logins by session cookie and by JWT cookie. The executor is always mocked:
@@ -20,7 +20,7 @@ from rest_framework.test import APIClient
 User = get_user_model()
 
 EXECUTOR = "apps.api.services.code_execution_service.get_code_executor"
-EXECUTE_URL_NAMES = ("api:execute-code", "api:code-execution")
+EXECUTE_URL_NAMES = ("api:execute-code",)
 REFUSED = status.HTTP_429_TOO_MANY_REQUESTS
 
 
@@ -164,15 +164,6 @@ class CodeExecutionEndpointTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.get_executor.assert_not_called()
 
-    def test_the_class_based_endpoint_rejects_other_languages_too(self) -> None:
-        from apps.api.serializers import CodeExecutionRequestSerializer
-
-        serializer = CodeExecutionRequestSerializer(
-            data={"code": "console.log(1)", "language": "javascript"}
-        )
-        self.assertFalse(serializer.is_valid())
-        self.assertIn("language", serializer.errors)
-
     def test_code_at_the_length_limit_runs(self) -> None:
         for url_name in EXECUTE_URL_NAMES:
             with self.subTest(url_name=url_name):
@@ -300,7 +291,7 @@ class CodeExecutionCsrfTests(TestCase):
 
     def test_jwt_cookie_login_can_still_read_without_a_token(self) -> None:
         self.log_in_by_jwt_cookie()
-        response = self.client.get(reverse("api:docker-status"))
+        response = self.client.get(reverse("api:current-user"))
         self.assertNotEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_authorization_header_needs_no_csrf_token(self) -> None:
@@ -339,6 +330,6 @@ class CodeExecutionCsrfTests(TestCase):
 
     def test_api_response_issues_the_csrf_cookie_to_a_signed_out_visitor(self) -> None:
         client = APIClient()
-        self.assertIn("csrftoken", client.get(reverse("api:docker-status")).cookies)
+        self.assertIn("csrftoken", client.get(reverse("api:current-user")).cookies)
         # Not re-sent once the client holds it.
-        self.assertNotIn("csrftoken", client.get(reverse("api:docker-status")).cookies)
+        self.assertNotIn("csrftoken", client.get(reverse("api:current-user")).cookies)

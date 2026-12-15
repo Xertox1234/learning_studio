@@ -21,6 +21,10 @@ interface Props {
   /** Changing either of these builds the scene again. */
   framing?: Framing
   character?: Character
+  /** Overrides the character's glow strength. */
+  glow?: number
+  /** Told the character's own glow strength once it is ready (undefined: no glow). */
+  onGlow?: (strength: number | undefined) => void
   onReady: () => void
   onError: () => void
 }
@@ -34,6 +38,8 @@ export default function TutorAvatarCanvas({
   followPointer = false,
   framing = 'full',
   character = 'robot',
+  glow,
+  onGlow,
   onReady,
   onError,
 }: Props) {
@@ -41,9 +47,9 @@ export default function TutorAvatarCanvas({
   const sceneRef = useRef<AvatarScene | null>(null)
   // The scene is created once per framing and character. It reads the newest props when it is ready,
   // and the effects below pass on every later change.
-  const latest = useRef({ expression, gesture, speaking, paused, onReady, onError })
+  const latest = useRef({ expression, gesture, speaking, paused, glow, onGlow, onReady, onError })
   useEffect(() => {
-    latest.current = { expression, gesture, speaking, paused, onReady, onError }
+    latest.current = { expression, gesture, speaking, paused, glow, onGlow, onReady, onError }
   })
 
   useEffect(() => {
@@ -66,6 +72,8 @@ export default function TutorAvatarCanvas({
         scene.setExpression(latest.current.expression)
         scene.setSpeaking(latest.current.speaking)
         scene.setPaused(latest.current.paused)
+        latest.current.onGlow?.(scene.glow)
+        if (latest.current.glow !== undefined) scene.setGlow(latest.current.glow)
         // A gesture asked for while the model was loading plays now.
         if (latest.current.gesture) scene.playGesture(latest.current.gesture.name)
         latest.current.onReady()
@@ -92,6 +100,11 @@ export default function TutorAvatarCanvas({
   useEffect(() => {
     sceneRef.current?.setPaused(paused)
   }, [paused])
+
+  useEffect(() => {
+    const scene = sceneRef.current
+    if (scene) scene.setGlow(glow ?? scene.glow ?? 0)
+  }, [glow])
 
   useEffect(() => {
     if (!followPointer) return

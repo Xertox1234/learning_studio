@@ -32,6 +32,8 @@ import joeBaseColorUrl from '@/assets/tutor/joe-basecolor.webp'
 import joeEmissiveUrl from '@/assets/tutor/joe-emissive.webp'
 import joeModelUrl from '@/assets/tutor/joe.glb?url'
 import joeLayout from '@/assets/tutor/joe.layout.json'
+import orbBaseColorUrl from '@/assets/tutor/orb-basecolor.webp'
+import orbEmissiveUrl from '@/assets/tutor/orb-emissive.webp'
 import orbModelUrl from '@/assets/tutor/orb.glb?url'
 import orbLayout from '@/assets/tutor/orb.layout.json'
 import robotBaseColorUrl from '@/assets/tutor/robot-basecolor.webp'
@@ -57,6 +59,10 @@ export interface AvatarScene {
   setPaused(paused: boolean): void
   /** Turns the eyes: -1 to 1 each way, right and down positive (as the viewer sees it). */
   setGaze(x: number, y: number): void
+  /** The glow strength the character starts with; undefined when it draws no glow. */
+  readonly glow: number | undefined
+  /** Sets the glow strength (the test bench's slider). Does nothing without a glow. */
+  setGlow(strength: number): void
   dispose(): void
 }
 
@@ -115,6 +121,9 @@ const KITS: Record<Character, Kit> = {
     faceGlow: 1.7,
     // Bright room reflections on the glass read as a second pair of eyes.
     faceReflections: 0.3,
+    // Strength picked from the review sheet (tripo-models run.py NAME review).
+    // Alto's amber seams turn to an orange haze on a light page above this.
+    bloom: { strength: 0.3, radius: 0.4, face: 0.5 },
     createFace: (context, width, height) => createFaceScreen(context, width, height, robotLayout),
     modelTextures: {
       'robot-basecolor.webp': robotBaseColorUrl,
@@ -135,10 +144,15 @@ const KITS: Record<Character, Kit> = {
     faceGlow: 1.8,
     createFace: (context, width, height) => createFloaterFace(context, width, height, floaterLayout),
   },
-  // Orb's face is drawn on his helmet's visor glass, as the robot's is on its
-  // screen, so he takes the robot's room, rim lights and face.
+  // Orb is faceted charcoal with crimson seams and a matt visor, like Joe and
+  // Shard: the robot's room, rim lights and face. His two textures are files
+  // of their own for the same reason as Shard's.
   orb: {
     modelUrl: orbModelUrl,
+    modelTextures: {
+      'orb-basecolor.webp': orbBaseColorUrl,
+      'orb-emissive.webp': orbEmissiveUrl,
+    },
     toneMapping: ACESFilmicToneMapping,
     environmentIntensity: 0.7,
     lights: [
@@ -150,6 +164,8 @@ const KITS: Record<Character, Kit> = {
     facePixelArt: false,
     faceGlow: 1.7,
     faceReflections: 0.3,
+    // Strength picked from the review sheet (tripo-models run.py NAME review).
+    bloom: { strength: 0.4, radius: 0.4, face: 0.5 },
     createFace: (context, width, height) => createFaceScreen(context, width, height, orbLayout),
   },
   // Shard is faceted crystal with a matt visor and a glowing star above her
@@ -174,6 +190,8 @@ const KITS: Record<Character, Kit> = {
     facePixelArt: false,
     faceGlow: 1.7,
     faceReflections: 0.3,
+    // Strength picked from the review sheet (tripo-models run.py NAME review).
+    bloom: { strength: 0.4, radius: 0.4, face: 0.5 },
     createFace: (context, width, height) => createFaceScreen(context, width, height, shardLayout),
   },
   // Joe is dark faceted glass like Shard, with a matt screen across his eye
@@ -196,6 +214,9 @@ const KITS: Record<Character, Kit> = {
     facePixelArt: false,
     faceGlow: 1.7,
     faceReflections: 0.3,
+    // Strength picked from the review sheet (tripo-models run.py NAME review).
+    // Joe's white seams wash out his dark glass body above this.
+    bloom: { strength: 0.2, radius: 0.4, face: 0.5 },
     createFace: (context, width, height) => createFaceScreen(context, width, height, joeLayout),
   },
 }
@@ -479,6 +500,13 @@ export async function createAvatarScene(
   renderer.setAnimationLoop(frame)
 
   return {
+    glow: bloom ? kit.bloom?.strength : undefined,
+    setGlow(strength) {
+      if (!bloom) return
+      bloom.setStrength(strength)
+      // A robot holding still draws no frames of its own: show the change now.
+      if (paused && settleLeft === 0) draw()
+    },
     setExpression(expression) {
       face.setExpression(expression)
     },

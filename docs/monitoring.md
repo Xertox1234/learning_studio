@@ -146,46 +146,7 @@ Visit: `http://localhost:8000/silk/`
 
 ---
 
-## 3. Performance Metrics
-
-### Real-Time Metrics
-
-Available via cache (5-minute rolling window):
-
-```python
-from django.core.cache import cache
-
-# Get metrics for an endpoint
-metrics = cache.get('perf_metrics:/api/v1/courses/')
-
-# Returns:
-{
-    'count': 50,
-    'total_time': 12.5,
-    'avg_time': 0.25,
-    'max_time': 1.2,
-    'min_time': 0.05,
-    'total_queries': 750,
-    'avg_queries': 15,
-}
-```
-
-### Response Headers (Development)
-
-Every API response includes performance headers:
-
-```
-X-Request-Time: 0.156s
-X-Query-Count: 12
-X-Query-Time: 0.045s
-X-Cache-Hits: 5
-X-Cache-Misses: 2
-X-Cache-Hit-Ratio: 71.4%
-```
-
----
-
-## 4. Logging Strategy
+## 3. Logging Strategy
 
 ### Log Levels
 
@@ -237,7 +198,7 @@ api_logger.info(
 
 ---
 
-## 5. Monitoring Dashboard (Sentry)
+## 4. Monitoring Dashboard (Sentry)
 
 ### Key Metrics to Monitor
 
@@ -280,39 +241,7 @@ Configure alerts for:
 
 ---
 
-## 6. Performance Benchmarking
-
-### Run Benchmarks
-
-```bash
-# Standard benchmark
-python manage.py benchmark
-
-# Custom iterations
-python manage.py benchmark --iterations 50
-
-# With cache warming
-python manage.py benchmark --warm-cache
-
-# Clear cache first
-python manage.py benchmark --clear-cache --warm-cache
-
-# Verbose output
-python manage.py benchmark --verbose
-```
-
-### Benchmark Targets
-
-| Endpoint | Target (avg) | Excellent | Needs Work |
-|----------|--------------|-----------|------------|
-| Course list | < 200ms | < 100ms | > 500ms |
-| Course detail | < 150ms | < 75ms | > 400ms |
-| User profile | < 100ms | < 50ms | > 300ms |
-| Forum topics | < 250ms | < 125ms | > 600ms |
-
----
-
-## 7. Cache Monitoring
+## 5. Cache Monitoring
 
 ### Cache Hit Rates
 
@@ -332,21 +261,9 @@ misses = info.get('keyspace_misses', 0)
 hit_rate = hits / (hits + misses) * 100 if (hits + misses) > 0 else 0
 ```
 
-### Cache Warming
-
-Automatic cache warming on startup or manual:
-
-```bash
-# Warm all caches
-python manage.py warm_cache
-
-# Warm specific user
-python manage.py warm_cache --user-id 123
-```
-
 ---
 
-## 8. Production Monitoring Checklist
+## 6. Production Monitoring Checklist
 
 ### Pre-Launch
 
@@ -376,7 +293,7 @@ python manage.py warm_cache --user-id 123
 
 ---
 
-## 9. Troubleshooting
+## 7. Troubleshooting
 
 ### Sentry Not Receiving Errors
 
@@ -397,16 +314,14 @@ python manage.py warm_cache --user-id 123
 1. Check Sentry performance dashboard
 2. Identify slow transactions
 3. Use Django Silk for detailed profiling (development)
-4. Run benchmarks to establish baselines
-5. Optimize queries and add caching
+4. Optimize queries and add caching
 
 ---
 
-## 10. Additional Resources
+## 8. Additional Resources
 
 - Sentry Documentation: https://docs.sentry.io/
 - Django Silk: https://github.com/jazzband/django-silk
-- Performance optimization: `docs/performance.md`
 - Database indexes: `docs/database-indexes.md`
 
 ---

@@ -51,7 +51,7 @@ describe('TutorAvatar', () => {
   it('keeps the still portrait when reduced motion is requested', async () => {
     setEnvironment({ reducedMotion: true, webgl: true })
     render(<TutorAvatar />)
-    expect(screen.getByRole('img', { name: 'Tutor robot' }).getAttribute('data-mode')).toBe('portrait')
+    expect(screen.getByRole('img', { name: 'Alto, the tutor robot' }).getAttribute('data-mode')).toBe('portrait')
     await act(async () => {})
     expect(screen.queryByTestId('live-robot')).toBeNull()
   })
@@ -91,7 +91,7 @@ describe('TutorAvatar', () => {
     await screen.findByTestId('live-robot')
     act(() => lastProps().onError())
     await waitFor(() => expect(screen.queryByTestId('live-robot')).toBeNull())
-    expect(screen.getByRole('img', { name: 'Tutor robot' }).getAttribute('data-mode')).toBe('portrait')
+    expect(screen.getByRole('img', { name: 'Alto, the tutor robot' }).getAttribute('data-mode')).toBe('portrait')
   })
 
   it('shows the portrait again while a second live robot loads', async () => {

@@ -12,7 +12,6 @@ import os
 import re
 
 from django.apps import apps
-from django.db import models
 from django.test import TestCase
 
 
@@ -184,8 +183,6 @@ class SecurityRegressionTest(TestCase):
         # Get all code execution view functions and classes
         code_exec_items = [
             code_execution.execute_code,
-            code_execution.submit_exercise_code,
-            code_execution.CodeExecutionView,
         ]
 
         for item in code_exec_items:
@@ -197,7 +194,7 @@ class SecurityRegressionTest(TestCase):
                 has_auth = True
 
             # Check source code for permission requirements
-            source = inspect.getsource(item)  # type: ignore[arg-type]
+            source = inspect.getsource(item)
             if (
                 "permission_classes" in source
                 or "@login_required" in source
@@ -246,34 +243,6 @@ class SecurityRegressionTest(TestCase):
         self.assertTrue(
             hasattr(User.objects, "deleted_only"), "User manager missing deleted_only() method"
         )
-
-    def test_enrollment_uses_get_or_create(self):
-        """
-        Verify enrollment view uses get_or_create() for race condition safety.
-
-        Enrollment should use atomic get_or_create to prevent duplicates.
-        Fixed in #022.
-        """
-        import inspect
-
-        from apps.learning import views
-
-        # Get source code of enroll_course view
-        source = inspect.getsource(views.enroll_course)
-
-        # Verify uses atomic transaction
-        self.assertIn("transaction.atomic", source, "Enrollment missing transaction.atomic()")
-
-        # Verify uses select_for_update
-        self.assertIn(
-            "select_for_update", source, "Enrollment missing select_for_update() for row locking"
-        )
-
-        # Verify uses get_or_create
-        self.assertIn("get_or_create", source, "Enrollment should use get_or_create() not create()")
-
-        # Verify uses F() expression for counter
-        self.assertIn("F(", source, "Enrollment should use F() expression for safe counter updates")
 
     def test_no_hardcoded_secrets_in_settings(self):
         """
@@ -329,46 +298,3 @@ class SecurityRegressionTest(TestCase):
         if violations:
             # Don't fail test, but log warning
             print("\nWarning: Potential hardcoded secrets:\n" + "\n".join(violations))
-
-    def test_sensitive_model_fields_use_set_null(self):
-        """
-        Verify sensitive user relationships use on_delete=SET_NULL or CASCADE with soft delete.
-
-        Prevents data loss when users delete accounts (GDPR compliance).
-        """
-        from django.contrib.auth import get_user_model
-
-        User = get_user_model()
-
-        # Check important models that reference User
-        models_to_check = [
-            ("apps.learning.models", "CourseEnrollment"),
-        ]
-
-        for app_models, model_name in models_to_check:
-            try:
-                model_class = apps.get_model(app_models.split(".")[1], model_name)
-
-                # Find user foreign keys
-                for field in model_class._meta.get_fields():
-                    if isinstance(field, models.ForeignKey):
-                        if field.related_model == User:
-                            on_delete = field.remote_field.on_delete
-
-                            # Should be CASCADE (with soft delete) or SET_NULL
-                            # CASCADE is OK because User has soft delete
-                            valid_options = [
-                                models.CASCADE,  # OK with soft delete
-                                models.SET_NULL,  # Preserves content
-                            ]
-
-                            self.assertIn(
-                                on_delete,
-                                valid_options,
-                                f"{model_name}.{field.name} uses {on_delete.__name__} "
-                                f"(should use CASCADE or SET_NULL with soft delete)",
-                            )
-
-            except LookupError:
-                # Model doesn't exist, skip
-                pass

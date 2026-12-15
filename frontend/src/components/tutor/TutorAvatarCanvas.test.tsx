@@ -11,6 +11,8 @@ const scene: AvatarScene = {
   setSpeaking: vi.fn(),
   setPaused: vi.fn(),
   setGaze: vi.fn(),
+  glow: 0.4,
+  setGlow: vi.fn(),
   dispose: vi.fn(),
 }
 let finishLoading: (value: AvatarScene) => void
@@ -49,6 +51,19 @@ describe('TutorAvatarCanvas', () => {
     rerender(<TutorAvatarCanvas {...base} gesture={{ name: 'nod', id: 1 }} />)
     rerender(<TutorAvatarCanvas {...base} gesture={{ name: 'nod', id: 2 }} />)
     expect(scene.playGesture).toHaveBeenCalledTimes(2)
+  })
+
+  it('reports the character glow, and passes a glow strength on and back again', async () => {
+    const onGlow = vi.fn()
+    const { rerender } = render(<TutorAvatarCanvas {...base} glow={0.7} onGlow={onGlow} />)
+    await act(async () => finishLoading(scene))
+    expect(onGlow).toHaveBeenCalledWith(0.4)
+    expect(scene.setGlow).toHaveBeenLastCalledWith(0.7)
+    rerender(<TutorAvatarCanvas {...base} glow={0.25} onGlow={onGlow} />)
+    expect(scene.setGlow).toHaveBeenLastCalledWith(0.25)
+    // Back to no override: the character's own strength.
+    rerender(<TutorAvatarCanvas {...base} onGlow={onGlow} />)
+    expect(scene.setGlow).toHaveBeenLastCalledWith(0.4)
   })
 
   it('passes on later changes and tidies up when removed', async () => {

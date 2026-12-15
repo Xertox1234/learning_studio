@@ -2,8 +2,11 @@
 User models for Learning Studio.
 """
 
+import logging
+from collections.abc import Iterable
 from typing import ClassVar
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as DjangoUserManager
 from django.core.validators import FileExtensionValidator
@@ -11,6 +14,7 @@ from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 
 from .validators import (
     SecureAchievementIconUpload,
@@ -21,6 +25,55 @@ from .validators import (
     validate_image_file_size,
     validate_mime_type,
 )
+
+logger = logging.getLogger(__name__)
+
+# The deletion_reason recorded when staff delete a user in either admin.
+ADMIN_DELETE_REASON = "admin_delete"
+
+
+# The domain of the placeholder address anonymize_personal_data() sets.
+DELETED_EMAIL_DOMAIN = "@deleted.local"
+
+
+def deleted_email_digest(email: str, secret: str | None = None) -> str:
+    """The keyed hash of an email kept after a soft delete, so staff can find
+    the account by the address the person gives (owner's ruling, 2026-12-15).
+
+    HMAC-SHA256 with SECRET_KEY (or the secret given), of the trimmed,
+    lower-cased address: without the key nobody can check a guessed address
+    against the stored values. Search also tries SECRET_KEY_FALLBACKS, so a
+    rotation done the Django way keeps old hashes findable until the old key
+    is dropped; after that they are unfindable, which is accepted: the
+    account can still be found by username.
+    """
+    return salted_hmac(
+        "apps.users.deleted_email", email.strip().lower(), secret=secret, algorithm="sha256"
+    ).hexdigest()
+
+
+def deleted_email_digests(email: str) -> list[str]:
+    """deleted_email_digest() under SECRET_KEY and each fallback key."""
+    secrets = [settings.SECRET_KEY, *getattr(settings, "SECRET_KEY_FALLBACKS", [])]
+    return [deleted_email_digest(email, secret) for secret in secrets]
+
+
+def soft_delete_each(users: Iterable["User"], reason: str) -> int:
+    """Soft-delete each user on its own and return how many were deleted.
+
+    soft_delete runs in its own transaction (a savepoint inside a caller's),
+    so one user's failure, such as Stripe refusing to cancel, rolls back that
+    user alone; it is logged and the rest go ahead.
+    """
+    deleted = 0
+    for user in users:
+        try:
+            user.soft_delete(reason=reason)
+        except Exception:
+            logger.exception("Could not delete user %s; the account is unchanged.", user.pk)
+        else:
+            deleted += 1
+    return deleted
 
 
 class UserManager(DjangoUserManager):
@@ -130,6 +183,20 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         blank=True,
         help_text='Reason for account deletion (e.g., "user_request", "terms_violation")',
     )
+    # deleted_email_digest() of the last real address the account had when
+    # it was soft deleted, only so staff can find it by email; gone with the
+    # row on erase. Blank for accounts never deleted. restore() keeps it: the
+    # address stays anonymised, so a second delete would otherwise have only
+    # the placeholder to hash; a later delete with a real address replaces it.
+    deleted_email_hash = models.CharField(max_length=64, blank=True, db_index=True)
+    # is_active as it was just before the soft delete, which sets it False;
+    # restore() puts it back, so a banned account stays banned. Null for
+    # accounts deleted before this field existed: they restore as active.
+    was_active_before_delete = models.BooleanField(
+        null=True,
+        blank=True,
+        help_text="Whether the account was active when it was soft deleted",
+    )
 
     # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)
@@ -160,23 +227,13 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         """Return count of user achievements."""
         return self.achievements.count()
 
-    @property
-    def completion_rate(self):
-        """Calculate course completion rate."""
-        enrollments = self.enrollments.all()
-        if not enrollments:
-            return 0
-        completed = enrollments.filter(completed=True).count()
-        return int((completed / enrollments.count()) * 100)
-
-    def soft_delete(self, reason="user_request"):
+    def soft_delete(self, reason: str = "user_request") -> None:
         """
         Soft delete user account (GDPR "right to be forgotten").
 
         Anonymizes personal data while preserving community contributions:
         - Forum posts remain but show "[Deleted User]"
-        - Course reviews remain for other students
-        - Enrollment history preserved for statistics
+        - Course enrollment history preserved for statistics
         - Personal data (email, name, bio) anonymized
 
         Idempotent - safe to call multiple times.
@@ -206,12 +263,26 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
             user.is_deleted = True
             user.deleted_at = timezone.now()
             user.deletion_reason = reason
+            # Before anonymize_personal_data() replaces the address. A
+            # placeholder left by an earlier delete keeps the hash it made.
+            if user.email and not user.email.lower().endswith(DELETED_EMAIL_DOMAIN):
+                user.deleted_email_hash = deleted_email_digest(user.email)
+            # Read from the locked row, so Restore can put a ban back.
+            user.was_active_before_delete = user.is_active
             user.is_active = False  # Prevent login
 
             # Anonymize personal data
             user.anonymize_personal_data()
 
             user.save()
+
+            # allauth keeps its own copies of the address (and the social
+            # accounts' uids and profile data); they go with the account.
+            from allauth.account.models import EmailAddress
+            from allauth.socialaccount.models import SocialAccount
+
+            EmailAddress.objects.filter(user=user).delete()
+            SocialAccount.objects.filter(user=user).delete()
 
     def anonymize_personal_data(self):
         """
@@ -228,7 +299,7 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         - Learning preferences: cleared
         """
         # Generate unique anonymous email (prevents unique constraint violations)
-        self.email = f"deleted_user_{self.pk}@deleted.local"
+        self.email = f"deleted_user_{self.pk}{DELETED_EMAIL_DOMAIN}"
 
         # Anonymize name
         self.first_name = "[Deleted"
@@ -255,26 +326,43 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         self.accepts_mentees = False
         self.email_notifications = False
 
-    def restore(self):
+    def restore(self) -> bool:
         """
         Restore soft-deleted user (admin recovery only).
 
         WARNING: Cannot restore anonymized data. Only un-deletes the account.
         User must re-enter personal information after restoration.
 
+        The account gets back the is_active it had before the soft delete, so
+        one deactivated (banned) first stays inactive. Accounts deleted before
+        that was recorded restore as active.
+
+        Returns whether this call restored the account (False if it was not
+        deleted, or another restore got there first); self.is_active then
+        holds the restored value.
+
         Related: Todo #024 - Implement Soft Delete Infrastructure
         """
         from django.db import transaction
 
         if not self.is_deleted:
-            return  # Already active
+            return False  # Already active
 
         with transaction.atomic():
             user = User.objects.all_with_deleted().select_for_update().get(pk=self.pk)
+            # Check again on the locked row: a second restore of the same
+            # account would otherwise read the cleared flag and unban it.
+            if not user.is_deleted:
+                return False
             user.is_deleted = False
             user.deleted_at = None
-            user.is_active = True
+            user.deletion_reason = ""
+            user.is_active = user.was_active_before_delete is not False
+            user.was_active_before_delete = None
             user.save()
+        self.is_deleted = False
+        self.is_active = user.is_active
+        return True
 
     def hard_delete(self):
         """
@@ -336,6 +424,29 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         super().delete(*args, **kwargs)
 
 
+class DeletedUserManager(models.Manager["DeletedUser"]):
+    """Soft-deleted accounts only; the proxy below would otherwise inherit
+    UserManager, which hides exactly these rows."""
+
+    def get_queryset(self) -> models.QuerySet["DeletedUser"]:
+        return super().get_queryset().filter(is_deleted=True)
+
+
+class DeletedUser(User):  # type: ignore[django-manager-missing]
+    """A soft-deleted account, for the "Deleted accounts" admin page.
+
+    A proxy: same table, no columns of its own. Restore and erase go through
+    User (restore(), hard_delete()), so signals see the User sender.
+    """
+
+    objects: ClassVar[DeletedUserManager] = DeletedUserManager()  # type: ignore[assignment]
+
+    class Meta:
+        proxy = True
+        verbose_name = "deleted account"
+        verbose_name_plural = "deleted accounts"
+
+
 class UserProfile(models.Model):
     """
     Extended profile information for users.
@@ -355,7 +466,7 @@ class UserProfile(models.Model):
     # The tutor character in lessons (frontend/src/components/tutor/characters.ts);
     # blank means the learner has not chosen one, so they get the default robot
     TUTOR_CHOICES = [
-        ("robot", "Robot"),
+        ("robot", "Alto"),
         ("floater", "Floater"),
         ("orb", "Orb"),
         ("shard", "Shard"),

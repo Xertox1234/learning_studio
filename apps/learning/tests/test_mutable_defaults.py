@@ -8,8 +8,6 @@ in the codebase, preventing data corruption bugs.
 from django.apps import apps
 from django.test import TestCase
 
-from apps.learning.models import Lesson
-
 
 class MutableDefaultTests(TestCase):
     """Tests to prevent mutable default anti-patterns."""
@@ -107,42 +105,3 @@ class MutableDefaultTests(TestCase):
                 )
             error_msg += "\n\nAll JSONField defaults must be callables!\n"
             self.fail(error_msg)
-
-
-class DataIntegrityDocumentationTests(TestCase):
-    """Tests to document correct usage patterns."""
-
-    def test_correct_jsonfield_pattern_documented(self):
-        """
-        Document the CORRECT pattern for JSONField defaults.
-
-        This test serves as documentation for future developers.
-        """
-        # ✅ CORRECT PATTERN: Use callable (function/type reference)
-        # This creates a NEW list for each model instance
-
-        # Example from Lesson model:
-        # structured_content = models.JSONField(default=list, blank=True)
-        #                                               ^^^^
-        #                                          callable (type reference)
-
-        # ❌ WRONG PATTERN: Use literal
-        # This would share the SAME list across ALL instances!
-        # structured_content = models.JSONField(default=[], blank=True)
-        #                                               ^^
-        #                                          literal (shared object)
-
-        # Verify our models use the correct pattern
-        field = Lesson._meta.get_field("structured_content")
-
-        # Verify it has a default
-        self.assertIsNotNone(field.default)
-
-        # Verify the default is callable
-        self.assertTrue(
-            callable(field.default),
-            f"Lesson.structured_content.default should be callable, " f"got: {type(field.default)}",
-        )
-
-        # Verify it's the `list` type (callable that returns new list)
-        self.assertEqual(field.default, list)

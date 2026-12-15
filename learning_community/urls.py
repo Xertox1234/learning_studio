@@ -21,12 +21,6 @@ from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.i18n import JavaScriptCatalog
 
-# from apps.learning.views import (
-#     home_view, course_list_view, course_detail_view,
-#     lesson_detail_view, exercises_list_view, exercise_detail_view, my_courses_view,
-#     enroll_course, submit_exercise, test_exercise_interface_view
-# )
-# from apps.users.views import dashboard_view
 from apps.frontend.sitemap import robots_view, sitemap_view
 from apps.frontend.views import (
     blog_view,
@@ -36,10 +30,6 @@ from apps.frontend.views import (
     react_login_view,
     react_register_view,
 )
-
-# Legacy Django views - DEPRECATED: Migrating to React SPA
-# Most views disabled, but execute_code_view kept for deprecation message
-from apps.learning.views import execute_code_view
 from apps.projects.views import preview_frame
 
 urlpatterns = [
@@ -55,22 +45,6 @@ urlpatterns = [
     # React authentication pages
     path("login/", react_login_view, name="react_login"),
     path("register/", react_register_view, name="react_register"),
-    # LEGACY DJANGO TEMPLATE ROUTES - DISABLED (Now using React SPA)
-    # All learning, course, exercise, and dashboard routes are now handled by React
-    # API endpoints are available at /api/v1/ for the React frontend
-    #
-    # DEPRECATED ENDPOINT - Returns 410 Gone with migration guide
-    path("execute-code/", execute_code_view, name="execute_code"),
-    #
-    # path('dashboard/', dashboard_view, name='dashboard'),
-    # path('courses/', course_list_view, name='course_list'),
-    # path('courses/<slug:slug>/', course_detail_view, name='course_detail'),
-    # path('courses/<slug:course_slug>/lessons/<slug:lesson_slug>/', lesson_detail_view, name='lesson_detail'),
-    # path('exercises/', exercises_list_view, name='exercises_list'),
-    # path('exercises/<int:exercise_id>/', exercise_detail_view, name='exercise_detail'),
-    # path('exercises/<int:exercise_id>/submit/', submit_exercise, name='submit_exercise'),
-    # path('my-courses/', my_courses_view, name='my_courses'),
-    # path('enroll/<int:course_id>/', enroll_course, name='enroll_course'),
     path("playground/", playground_view, name="playground"),
     # wagtail_ai puts a <script> for its translation catalogue on every admin
     # page, the sign-in page included, but registers the catalogue among the
@@ -86,8 +60,6 @@ urlpatterns = [
     path("admin/", include("wagtail.admin.urls")),
     path("documents/", include("wagtail.documents.urls")),
     path("images/", include("wagtail.images.urls")),
-    # React frontend for modern UI (specific routes)
-    path("frontend/", include("apps.frontend.urls")),
     # The React forum. Above the Wagtail catch-all because the forum package's
     # index page has this address too.
     path("forum/", forum_home_view, name="forum_home"),

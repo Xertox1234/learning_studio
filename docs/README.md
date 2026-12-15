@@ -6,8 +6,6 @@ The documents below were written between July and October 2025, before the upgra
 
 ## Architecture and product
 
-- [technical-architecture.md](./technical-architecture.md): design decisions and why they were made
-- [current-architecture.md](./current-architecture.md): the system as it stood in July 2025
 - [business-model.md](./business-model.md): market and business analysis
 - [api-reference.md](./api-reference.md): API routes, as a copy of the URL configuration from August 2025
 
@@ -17,7 +15,6 @@ The documents below were written between July and October 2025, before the upgra
 - [codemirror-integration.md](./codemirror-integration.md): the CodeMirror 6 editor
 - [DOCKER_INTEGRATION.md](./DOCKER_INTEGRATION.md): running learners' code in Docker
 - [AUTHENTICATION_SYSTEM.md](./AUTHENTICATION_SYSTEM.md): login and tokens
-- [wagtail-ai-setup.md](./wagtail-ai-setup.md): Wagtail AI
 - [theme-system.md](./theme-system.md): light and dark themes
 - [error-boundaries.md](./error-boundaries.md): React error boundaries
 
@@ -37,11 +34,10 @@ The documents below were written between July and October 2025, before the upgra
 
 ## Testing and operations
 
-- [testing/INTEGRATION_TESTS.md](./testing/INTEGRATION_TESTS.md): the integration tests
 - [e2e-testing.md](./e2e-testing.md): Playwright tests for cookie-based login
-- [performance.md](./performance.md) and [database-indexes.md](./database-indexes.md): query and index work
+- [database-indexes.md](./database-indexes.md): query and index work
 - [monitoring.md](./monitoring.md): monitoring setup
 
 ## Archive
 
-[archive/](./archive/) holds reports, plans, audits and session summaries from 2025, and the documents for the old django-machina forum. They are history, not guidance.
+[archive/](./archive/) holds reports, plans, audits and session summaries from 2025, the documents for the old django-machina forum, and five guides retired in December 2026 with the code they described (the API cache layer, the 2025 architecture overviews, the Wagtail AI setup log and the integration tests for enrolment). They are history, not guidance.

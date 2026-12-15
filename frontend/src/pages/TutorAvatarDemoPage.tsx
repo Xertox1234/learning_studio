@@ -14,7 +14,7 @@ import { lessonCards, type LessonBlock } from '../components/step-player/lessonC
 const LABELS: Record<string, string> = {
   happy_hop: 'happy hop',
   turn_point_up: 'turn and point up',
-  robot: 'Robot',
+  robot: 'Alto',
   floater: 'Floater',
   orb: 'Orb',
   shard: 'Shard',
@@ -61,6 +61,10 @@ export default function TutorAvatarDemoPage() {
   const [expression, setExpression] = useState<Expression>('neutral')
   const [gesture, setGesture] = useState<GestureRequest | undefined>()
   const [speaking, setSpeaking] = useState(false)
+  // The glow slider: undefined keeps the character's own strength (shipped in avatarScene's KITS).
+  const [glow, setGlow] = useState<number | undefined>()
+  // The live robot's own strength: undefined while it loads, null when it has no glow.
+  const [ownGlow, setOwnGlow] = useState<number | null | undefined>()
   // Counts restarts: a new key starts the sample lesson again from its first card.
   const [run, setRun] = useState(0)
 
@@ -68,7 +72,14 @@ export default function TutorAvatarDemoPage() {
     <>
       <div className="mx-auto flex max-w-4xl flex-col gap-6 p-6 md:flex-row">
         <div className="flex w-full max-w-[360px] flex-col gap-4">
-          <TutorAvatar character={character} expression={expression} gesture={gesture} speaking={speaking ? 1 : 0} />
+          <TutorAvatar
+            character={character}
+            expression={expression}
+            gesture={gesture}
+            speaking={speaking ? 1 : 0}
+            glow={glow}
+            onGlow={(strength) => setOwnGlow(strength ?? null)}
+          />
           <div className="flex items-center gap-3">
             {/* As wide as the robot's stand in a lesson's footer (.sp-tutor-slot). */}
             <TutorAvatar
@@ -77,6 +88,7 @@ export default function TutorAvatarDemoPage() {
               character={character}
               expression={expression}
               gesture={gesture}
+              glow={glow}
               label={`${label(character)}, at the size used in a lesson`}
             />
             <p className="text-sm text-[var(--t-muted)]">The size used in a lesson</p>
@@ -99,6 +111,9 @@ export default function TutorAvatarDemoPage() {
                     setCharacter(name)
                     // A gesture belongs to the robot it was asked of.
                     setGesture(undefined)
+                    // So does a glow strength: the next robot starts at its own.
+                    setGlow(undefined)
+                    setOwnGlow(undefined)
                   }}
                 >
                   {label(name)}
@@ -140,6 +155,40 @@ export default function TutorAvatarDemoPage() {
                 </button>
               ))}
             </div>
+          </section>
+          <section aria-labelledby="tutor-demo-glow" className="flex flex-col gap-2">
+            <h2 id="tutor-demo-glow" className="text-sm font-medium text-[var(--t-muted)]">
+              Glow
+            </h2>
+            {ownGlow === undefined || ownGlow === null ? (
+              <p className="text-sm text-[var(--t-muted)]">
+                {ownGlow === null ? `${label(character)} has no glow.` : 'Loading the live robot…'}
+              </p>
+            ) : (
+              <div className="flex flex-wrap items-center gap-3">
+                <input
+                  type="range"
+                  min={0}
+                  max={1.2}
+                  step={0.05}
+                  value={glow ?? ownGlow}
+                  onChange={(event) => setGlow(Number(event.target.value))}
+                  aria-label="Glow strength"
+                  className="w-48 accent-[var(--t-accent)]"
+                />
+                <span className="w-10 text-sm tabular-nums text-[var(--t-text-strong)]">
+                  {(glow ?? ownGlow).toFixed(2)}
+                </span>
+                <button
+                  type="button"
+                  className={chip}
+                  disabled={glow === undefined || glow === ownGlow}
+                  onClick={() => setGlow(undefined)}
+                >
+                  Reset to {ownGlow.toFixed(2)}
+                </button>
+              </div>
+            )}
           </section>
           <button type="button" className={`${chip} self-start`} aria-pressed={speaking} onClick={() => setSpeaking((on) => !on)}>
             Speaking pulse

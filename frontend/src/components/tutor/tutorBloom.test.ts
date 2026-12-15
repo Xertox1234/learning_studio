@@ -57,9 +57,14 @@ describe('the tutor scene', () => {
     expect(source).toMatch(/^ {2}bloom\?: BloomSettings$/m)
   })
 
-  it('turns bloom on for no character yet', () => {
-    // Any value counts, a named constant too.
-    expect(source).not.toMatch(/^\s+bloom:\s/m)
+  it('turns bloom on for the four faceted robots, each at its own strength, and not for Floater', () => {
+    // Strengths picked from each character's review sheet (tripo-models run.py NAME review).
+    const strengths = [...source.matchAll(/^ {4}bloom: \{ strength: ([\d.]+), radius: 0\.4, face: 0\.5 \},$/gm)].map((m) =>
+      Number(m[1]),
+    )
+    expect(strengths).toEqual([0.3, 0.4, 0.4, 0.2]) // robot (Alto), orb, shard, joe, in KITS order
+    const floater = source.slice(source.indexOf('  floater: {'), source.indexOf('  orb: {'))
+    expect(floater).not.toMatch(/bloom:/)
   })
 
   it('fetches the bloom code only for a character that asks for it', () => {

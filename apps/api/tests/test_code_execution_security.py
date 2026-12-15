@@ -73,7 +73,7 @@ class CodeExecutionSecurityTests(TestCase):
                 mock_docker.side_effect = Exception("Docker unavailable")
                 mock_service.side_effect = Exception("Docker unavailable")
 
-                response = self.client.post("/api/v1/code-execution/", code_payload)
+                response = self.client.post("/api/v1/execute/", code_payload)
 
                 # Should return 503 Service Unavailable
                 self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
@@ -107,7 +107,7 @@ print(result)
                 mock_docker.side_effect = Exception("Docker unavailable")
                 mock_service.side_effect = Exception("Docker unavailable")
 
-                response = self.client.post("/api/v1/code-execution/", {"code": dangerous_code})
+                response = self.client.post("/api/v1/execute/", {"code": dangerous_code})
 
                 # Should return error, not execute the code
                 self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
