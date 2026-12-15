@@ -89,10 +89,26 @@ class FindTests(DeletedAccountsAdminTestBase):
     def test_django_delete_selected_is_not_offered(self) -> None:
         self.client.force_login(self.superuser)
         response = self.client.get(reverse(CHANGELIST))
-        choices = [value for value, _label in response.context["action_form"].fields["action"].choices]
+        choices = [
+            value for value, _label in response.context["action_form"].fields["action"].choices
+        ]
         self.assertNotIn("delete_selected", choices)
         self.assertIn("restore_selected", choices)
         self.assertIn("erase_selected", choices)
+
+
+class ChangeImpliesViewTests(DeletedAccountsAdminTestBase):
+    def test_change_user_alone_can_open_the_page_and_restore(self) -> None:
+        changer = User.objects.create_user(
+            username="changer", email="changer@example.com", password="testpass123", is_staff=True
+        )
+        changer.user_permissions.add(
+            Permission.objects.get(codename="change_user", content_type__app_label="users")
+        )
+        self.client.force_login(changer)
+        self.assertEqual(self.client.get(reverse(CHANGELIST)).status_code, 200)
+        self.post_action("restore_selected", [self.gone.pk])
+        self.assertFalse(User.objects.all_with_deleted().get(pk=self.gone.pk).is_deleted)
 
 
 class RestoreTests(DeletedAccountsAdminTestBase):
@@ -147,6 +163,36 @@ class EraseTests(DeletedAccountsAdminTestBase):
         self.assertFalse(User.objects.all_with_deleted().filter(pk=self.gone.pk).exists())
         self.assertFalse(UserProfile.objects.filter(user_id=self.gone.pk).exists())
         self.assertTrue(User.objects.filter(pk=self.live.pk).exists())
+
+    def test_erase_writes_a_history_entry(self) -> None:
+        from django.contrib.admin.models import DELETION, LogEntry
+
+        self.client.force_login(self.superuser)
+        self.post_action("erase_selected", [self.gone.pk], post="yes")
+        entry = LogEntry.objects.get(object_id=str(self.gone.pk))
+        self.assertEqual(entry.action_flag, DELETION)
+        self.assertEqual(entry.user_id, self.superuser.pk)
+
+    @mock.patch("apps.billing.gateway.is_configured", return_value=True)
+    @mock.patch("apps.billing.gateway.cancel_subscription_now")
+    def test_a_leftover_subscription_row_does_not_block_erase(
+        self, cancel: mock.Mock, _configured: mock.Mock
+    ) -> None:
+        """SubscriptionAdmin refuses every delete; erasing still goes ahead,
+        and the billing receiver cancels at Stripe."""
+        Subscription.objects.create(
+            user_id=self.gone.pk,
+            stripe_customer_id="cus_2",
+            stripe_subscription_id="sub_2",
+            status="active",
+        )
+        self.client.force_login(self.superuser)
+        confirm = self.post_action("erase_selected", [self.gone.pk])
+        self.assertContains(confirm, "Yes, erase them")
+
+        self.post_action("erase_selected", [self.gone.pk], post="yes")
+        self.assertFalse(User.objects.all_with_deleted().filter(pk=self.gone.pk).exists())
+        cancel.assert_called_once_with("sub_2")
 
     def test_erase_ignores_a_live_account_even_if_its_pk_is_posted(self) -> None:
         self.client.force_login(self.superuser)

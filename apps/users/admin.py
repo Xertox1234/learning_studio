@@ -10,6 +10,7 @@ from django.contrib.admin import helpers
 from django.contrib.admin.utils import model_ngettext
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import QuerySet
 from django.http import HttpRequest
 from django.template.response import TemplateResponse
@@ -139,10 +140,13 @@ class DeletedUserAdmin(admin.ModelAdmin):
     actions = ["restore_selected", "erase_selected"]
 
     def has_module_permission(self, request: HttpRequest) -> bool:
-        return request.user.has_perm("users.view_user")
+        # As in Django, change implies view.
+        return request.user.has_perm("users.view_user") or request.user.has_perm(
+            "users.change_user"
+        )
 
     def has_view_permission(self, request: HttpRequest, obj: Any = None) -> bool:
-        return request.user.has_perm("users.view_user")
+        return self.has_module_permission(request)
 
     def has_add_permission(self, request: HttpRequest) -> bool:
         return False
@@ -173,8 +177,10 @@ class DeletedUserAdmin(admin.ModelAdmin):
         self.message_user(
             request,
             f"Restored {len(users)} {model_ngettext(self.opts, len(users))}. "
-            "Their email and name were anonymised and cannot come back: "
-            "each person sets a new email.",
+            "Their email and name were anonymised and cannot come back, and they "
+            "cannot log in until they have a real address: set each one's email "
+            "under Users, then they verify it on their next login, or use "
+            '"Forgot password" if they signed in with Google or GitHub.',
             messages.SUCCESS,
         )
 
@@ -193,18 +199,27 @@ class DeletedUserAdmin(admin.ModelAdmin):
         deletable, model_count, perms_needed, protected = self.get_deleted_objects(
             queryset, request
         )
-        # Django's delete is off on this page (has_delete_permission), so the
-        # selected accounts themselves would show as lacking permission.
-        perms_needed.discard(str(self.opts.verbose_name))
+        # Erasing is for superusers only, and is the owner's chosen route for
+        # a full erasure, so no admin's refusal of delete blocks it: Django's
+        # delete is off on this page itself, and SubscriptionAdmin refuses
+        # every delete because its pre_delete receiver handles Stripe. The
+        # page still lists every row that goes; PROTECT still blocks.
+        perms_needed = set()
 
-        if request.POST.get("post") == "yes" and not protected and not perms_needed:
+        if request.POST.get("post") == "yes" and not protected:
             erased = 0
             for user in User.objects.deleted_only().filter(pk__in=queryset.values("pk")):
                 label = str(user)
                 try:
                     # A plain User instance, so the billing pre_delete
-                    # receiver (sender=User) runs.
-                    user.hard_delete()
+                    # receiver (sender=User) runs. The history entry is
+                    # written first (the pk is gone after the delete) and
+                    # rolls back with it on failure.
+                    with transaction.atomic():
+                        self.log_deletions(
+                            request, User.objects.all_with_deleted().filter(pk=user.pk)
+                        )
+                        user.hard_delete()
                 except Exception:
                     logger.exception("Could not erase user %s; the account is unchanged.", user.pk)
                     self.message_user(
