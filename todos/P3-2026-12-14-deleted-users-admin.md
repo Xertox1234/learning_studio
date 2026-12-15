@@ -33,10 +33,15 @@ Found by the `/code-review` pass on that branch, 2026-12-14. The owner ruled the
 
 The owner ruled both questions:
 
-- **Erase: yes, in the admin.** Build the "Deleted accounts" admin (proxy model over `User.objects.deleted_only()`, read-only) with an Erase action that calls `User.hard_delete()`, behind its own permission so not every staff account can erase. No management command is needed.
+- **Erase: yes, in the admin.** Build the "Deleted accounts" admin (proxy model over `User.objects.deleted_only()`, read-only) with an Erase action that calls `User.hard_delete()`, for superusers only. No management command is needed.
 - **Restore: yes.** A Restore action on the same page. The existing `User.restore()` (apps/users/models.py) clears `is_deleted` and `deleted_at` and sets `is_active`, but leaves `deletion_reason` set; clear it too. The anonymised email and name cannot come back, so the restored person sets a new email.
 
-Still to settle while building: whether Erase asks for a confirmation page (Django's own delete confirmation is the model), and what `hard_delete()` does with Stripe (the `pre_delete` receiver in `apps/billing/apps.py` cancels the subscription, which should already be cancelled by the soft delete).
+Further rulings the same day:
+
+- **Erase shows a confirmation page first**, like Django's own delete: it lists what will be permanently removed, with a Yes button.
+- **Only superusers can erase** (`request.user.is_superuser`), not a grantable permission; one can be added later. This replaces "its own permission" above.
+
+Still to check while building: what `hard_delete()` does with Stripe (the `pre_delete` receiver in `apps/billing/apps.py` cancels the subscription, which should already be cancelled by the soft delete).
 
 The `status` and `human_led` fields are left for the owner to change, or for `/todo-fast` to be named on this file.
 
