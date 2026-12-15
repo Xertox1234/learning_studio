@@ -1,6 +1,6 @@
 ---
 title: "Restoring a deleted account re-activates one that had been banned"
-status: backlog
+status: done
 priority: low
 created: 2026-12-15
 updated: 2026-12-15
@@ -28,11 +28,11 @@ Example: staff deactivate an abusive user, then soft-delete the account with rea
 
 ## Acceptance Criteria
 
-- [ ] The owner's answer is recorded under `## Updates`, with its date.
-- [ ] If yes: restoring an account that was inactive before its soft delete leaves it inactive, and restoring one that was active leaves it active; a test covers each, in `apps/users/tests/test_deleted_accounts_admin.py` or `apps/users/tests/test_soft_delete.py`.
-- [ ] If yes: an account soft-deleted before the change still restores as active (test).
-- [ ] The restore message in `DeletedUserAdmin.restore_selected` (`apps/users/admin.py`) says when an account was restored but left inactive.
-- [ ] `manage.py makemigrations --check` passes and the backend tests pass.
+- [x] The owner's answer is recorded under `## Updates`, with its date.
+- [x] If yes: restoring an account that was inactive before its soft delete leaves it inactive, and restoring one that was active leaves it active; a test covers each, in `apps/users/tests/test_deleted_accounts_admin.py` or `apps/users/tests/test_soft_delete.py`.
+- [x] If yes: an account soft-deleted before the change still restores as active (test).
+- [x] The restore message in `DeletedUserAdmin.restore_selected` (`apps/users/admin.py`) says when an account was restored but left inactive.
+- [x] `manage.py makemigrations --check` passes and the backend tests pass.
 
 ## Implementation Notes
 
@@ -56,3 +56,5 @@ Example: staff deactivate an abusive user, then soft-delete the account with rea
 ### 2026-12-15
 
 - Created from a deferred `/code-review` finding on PR #182.
+- **Owner's decision (2026-12-15, in a `/todo-fast` session): yes.** Restore puts back the active flag the account had before it was deleted. Recorded in a new nullable field set by `soft_delete()`; accounts deleted before the field existed restore as active.
+- Done: `was_active_before_delete` (migration 0014) is set by `soft_delete()` from the locked row; `restore()` puts it back (null restores as active), clears it, and re-checks `is_deleted` on the locked row so a second restore cannot unban. The Restore action runs all-or-none, warns which accounts are still inactive, and says so in each one's history entry.

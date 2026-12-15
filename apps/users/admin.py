@@ -134,6 +134,7 @@ class DeletedUserAdmin(admin.ModelAdmin):
         "date_joined",
         "last_login",
         "is_active",
+        "was_active_before_delete",
         "deleted_at",
         "deletion_reason",
     ]
@@ -171,9 +172,18 @@ class DeletedUserAdmin(admin.ModelAdmin):
         if not request.user.has_perm("users.change_user"):
             raise PermissionDenied
         users = list(User.objects.deleted_only().filter(pk__in=queryset.values("pk")))
-        for user in users:
-            user.restore()
-            self.log_change(request, user, "Restored the soft-deleted account.")
+        # restore() keeps a deactivation made before the delete. All or none,
+        # so a failure part-way leaves no account restored without a message.
+        still_inactive = []
+        with transaction.atomic():
+            for user in users:
+                user.restore()
+                if User.objects.filter(pk=user.pk, is_active=False).exists():
+                    still_inactive.append(user.username)
+                    note = "Restored the soft-deleted account; left inactive, as it was before deletion."
+                else:
+                    note = "Restored the soft-deleted account."
+                self.log_change(request, user, note)
         self.message_user(
             request,
             f"Restored {len(users)} {model_ngettext(self.opts, len(users))}. "
@@ -183,6 +193,14 @@ class DeletedUserAdmin(admin.ModelAdmin):
             '"Forgot password" if they signed in with Google or GitHub.',
             messages.SUCCESS,
         )
+        if still_inactive:
+            self.message_user(
+                request,
+                f"{len(still_inactive)} of them had been deactivated before they were "
+                f"deleted and are still inactive: {', '.join(sorted(still_inactive))}. "
+                "They cannot log in until someone ticks Active under Users.",
+                messages.WARNING,
+            )
 
     @admin.action(description="Erase the selected accounts permanently")
     def erase_selected(
