@@ -6,6 +6,7 @@ import logging
 from collections.abc import Iterable
 from typing import ClassVar
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as DjangoUserManager
 from django.core.validators import FileExtensionValidator
@@ -13,6 +14,7 @@ from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 
 from .validators import (
     SecureAchievementIconUpload,
@@ -28,6 +30,32 @@ logger = logging.getLogger(__name__)
 
 # The deletion_reason recorded when staff delete a user in either admin.
 ADMIN_DELETE_REASON = "admin_delete"
+
+
+# The domain of the placeholder address anonymize_personal_data() sets.
+DELETED_EMAIL_DOMAIN = "@deleted.local"
+
+
+def deleted_email_digest(email: str, secret: str | None = None) -> str:
+    """The keyed hash of an email kept after a soft delete, so staff can find
+    the account by the address the person gives (owner's ruling, 2026-12-15).
+
+    HMAC-SHA256 with SECRET_KEY (or the secret given), of the trimmed,
+    lower-cased address: without the key nobody can check a guessed address
+    against the stored values. Search also tries SECRET_KEY_FALLBACKS, so a
+    rotation done the Django way keeps old hashes findable until the old key
+    is dropped; after that they are unfindable, which is accepted: the
+    account can still be found by username.
+    """
+    return salted_hmac(
+        "apps.users.deleted_email", email.strip().lower(), secret=secret, algorithm="sha256"
+    ).hexdigest()
+
+
+def deleted_email_digests(email: str) -> list[str]:
+    """deleted_email_digest() under SECRET_KEY and each fallback key."""
+    secrets = [settings.SECRET_KEY, *getattr(settings, "SECRET_KEY_FALLBACKS", [])]
+    return [deleted_email_digest(email, secret) for secret in secrets]
 
 
 def soft_delete_each(users: Iterable["User"], reason: str) -> int:
@@ -155,6 +183,12 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         blank=True,
         help_text='Reason for account deletion (e.g., "user_request", "terms_violation")',
     )
+    # deleted_email_digest() of the last real address the account had when
+    # it was soft deleted, only so staff can find it by email; gone with the
+    # row on erase. Blank for accounts never deleted. restore() keeps it: the
+    # address stays anonymised, so a second delete would otherwise have only
+    # the placeholder to hash; a later delete with a real address replaces it.
+    deleted_email_hash = models.CharField(max_length=64, blank=True, db_index=True)
     # is_active as it was just before the soft delete, which sets it False;
     # restore() puts it back, so a banned account stays banned. Null for
     # accounts deleted before this field existed: they restore as active.
@@ -229,6 +263,10 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
             user.is_deleted = True
             user.deleted_at = timezone.now()
             user.deletion_reason = reason
+            # Before anonymize_personal_data() replaces the address. A
+            # placeholder left by an earlier delete keeps the hash it made.
+            if user.email and not user.email.lower().endswith(DELETED_EMAIL_DOMAIN):
+                user.deleted_email_hash = deleted_email_digest(user.email)
             # Read from the locked row, so Restore can put a ban back.
             user.was_active_before_delete = user.is_active
             user.is_active = False  # Prevent login
@@ -261,7 +299,7 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         - Learning preferences: cleared
         """
         # Generate unique anonymous email (prevents unique constraint violations)
-        self.email = f"deleted_user_{self.pk}@deleted.local"
+        self.email = f"deleted_user_{self.pk}{DELETED_EMAIL_DOMAIN}"
 
         # Anonymize name
         self.first_name = "[Deleted"
