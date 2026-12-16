@@ -429,7 +429,7 @@ wagtail==8.1.1
 wagtail-ai==3.1.1
     # via
     #   -r requirements.in
-wagtail-forum @ git+https://github.com/Xertox1234/plant_id_community.git@cd624c815f161bda2e66a9f8710567ed137c2a90#subdirectory=backend/packages/wagtail_forum
+wagtail-forum @ git+https://github.com/Xertox1234/plant_id_community.git@def8f13ca7e186137ebc681b66df07dfda4f217c#subdirectory=backend/packages/wagtail_forum
     # via -r requirements.in
 wcwidth==0.9.4
     # via
