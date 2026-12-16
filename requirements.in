@@ -23,7 +23,7 @@ channels-redis
 
 # Forum: the shared package developed in plant_id_community, pinned to a commit
 # of that (public) repo. To update, change the commit hash and recompile.
-wagtail-forum[api] @ git+https://github.com/Xertox1234/plant_id_community.git@cd624c815f161bda2e66a9f8710567ed137c2a90#subdirectory=backend/packages/wagtail_forum
+wagtail-forum[api] @ git+https://github.com/Xertox1234/plant_id_community.git@def8f13ca7e186137ebc681b66df07dfda4f217c#subdirectory=backend/packages/wagtail_forum
 
 # Django and Wagtail apps (INSTALLED_APPS, MIDDLEWARE)
 django-allauth
