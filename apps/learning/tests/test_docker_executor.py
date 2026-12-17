@@ -228,7 +228,7 @@ class ContainerSandboxKwargsTests(TestCase):
 
         self.assertTrue(result["success"])
         self.mock_client.containers.run.assert_called_once()
-        return self.mock_client.containers.run.call_args.kwargs
+        return dict(self.mock_client.containers.run.call_args.kwargs)
 
     def test_isolation_kwargs(self) -> None:
         kwargs = self.run_kwargs()

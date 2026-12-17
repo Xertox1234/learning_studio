@@ -147,8 +147,9 @@ test.describe('JWT Cookie Authentication - Logout Flow', () => {
   });
 
   test('should logout from one tab and affect other tabs', async ({ browser }) => {
-    // Create first page and login
-    const page1 = await browser.newPage();
+    // Create first page and login (Playwright Test needs a context first)
+    const context = await browser.newContext();
+    const page1 = await context.newPage();
     await page1.goto('/');
     await page1.evaluate(() => localStorage.clear());
     await login(page1);

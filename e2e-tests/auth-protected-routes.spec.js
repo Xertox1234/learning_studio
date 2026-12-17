@@ -45,12 +45,13 @@ test.describe('JWT Cookie Authentication - Protected Routes', () => {
   });
 
   test('should redirect to login when accessing protected routes unauthenticated', async ({ page }) => {
-    // Try to access protected routes without logging in
+    // Try to access protected routes without logging in. (The course
+    // catalogue and blog are public by design now; these are not.)
     const protectedRoutes = [
       '/dashboard',
-      '/courses',
       '/exercises',
-      '/profile',
+      '/projects',
+      '/subscribe',
     ];
 
     for (const route of protectedRoutes) {
@@ -112,7 +113,8 @@ test.describe('JWT Cookie Authentication - Protected Routes', () => {
 
   test('should redirect deep links to login when unauthenticated', async ({ page }) => {
     // Try to access a deep protected route without authentication
-    await page.goto('/courses/python-basics/lesson-1');
+    // (a lesson page; the course catalogue above it is public)
+    await page.goto('/courses/python-basics/lessons/lesson-1');
 
     // Should be redirected to login
     await page.waitForURL('**/login', { timeout: 5000 });
@@ -121,7 +123,7 @@ test.describe('JWT Cookie Authentication - Protected Routes', () => {
 
   test('should remember original URL and redirect after login', async ({ page }) => {
     // Try to access a protected route
-    const targetRoute = '/courses';
+    const targetRoute = '/exercises';
     await page.goto(targetRoute);
 
     // Should be redirected to login
@@ -277,8 +279,9 @@ test.describe('JWT Cookie Authentication - Browser Navigation', () => {
   });
 
   test('should handle multiple browser tabs with same authentication', async ({ browser }) => {
-    // Create first page and login
-    const page1 = await browser.newPage();
+    // Create first page and login (Playwright Test needs a context first)
+    const context = await browser.newContext();
+    const page1 = await context.newPage();
     await page1.goto('/');
     await page1.evaluate(() => localStorage.clear());
     await login(page1);

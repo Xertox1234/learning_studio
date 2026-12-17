@@ -32,9 +32,11 @@ export async function login(page, email = 'test@pythonlearning.studio', password
  * @param {import('@playwright/test').Page} page
  */
 export async function logout(page) {
-  // Find and click logout button (could be in dropdown or direct button)
-  const logoutButton = page.locator('button:has-text("Logout"), a:has-text("Logout")').first();
-  await logoutButton.click();
+  // Logout lives in the user menu (Navbar): open it, then click Logout.
+  await page.locator('[data-testid="user-menu-button"]').click();
+  const menu = page.locator('[data-testid="user-menu"]');
+  await menu.waitFor({ state: 'visible' });
+  await menu.locator('button:has-text("Logout")').click();
 
   // Wait for redirect to login page
   await page.waitForURL('**/login', { timeout: 10000 });
