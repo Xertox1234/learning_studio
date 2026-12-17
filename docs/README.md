@@ -1,43 +1,31 @@
 # Documentation
 
-Start with the root [`CLAUDE.md`](../CLAUDE.md): it has the commands, the setup steps and the things the code will not tell you. Detail for four areas (Wagtail pages and exercises, the API, code execution, the forum) is in [`.claude/rules/`](../.claude/rules/).
+Start with the root [`CLAUDE.md`](../CLAUDE.md): it has the commands, the setup steps and the things the code will not tell you. Detail for five areas (Wagtail pages and exercises, the API, code execution, the forum, tutor characters) is in [`.claude/rules/`](../.claude/rules/).
 
-The documents below were written between July and October 2025, before the upgrade to Django 6.1 and Wagtail 8.1 and before the forum moved to the `wagtail_forum` package. They have not been checked against the code since. Where one disagrees with `CLAUDE.md`, a rule file or the code, it is the one that is wrong.
+The six guides below were checked against the code in December 2026. Everything else that used to live here — the July–October 2025 guides to subjects that have since been rebuilt, removed or moved into the rule files — is in [`archive/`](./archive/), as history.
 
-## Architecture and product
+## Current guides
 
-- [business-model.md](./business-model.md): market and business analysis
-- [api-reference.md](./api-reference.md): API routes, as a copy of the URL configuration from August 2025
+- [AUTHENTICATION_SYSTEM.md](./AUTHENTICATION_SYSTEM.md): the two login flows — React with JWT cookies for learners, django-allauth templates as fallback — plus lockout and rate limits
+- [DOCKER_INTEGRATION.md](./DOCKER_INTEGRATION.md): running learners' code in Docker (see also [`.claude/rules/code-execution.md`](../.claude/rules/code-execution.md))
+- [rate-limiting.md](./rate-limiting.md): the three limiting mechanisms — django-ratelimit, DRF throttles and account lockout — and which endpoints use which
+- [monitoring.md](./monitoring.md): Sentry and logging setup
+- [error-boundaries.md](./error-boundaries.md): the React error boundaries that actually ship
+- [ACCESSIBILITY_TESTING.md](./ACCESSIBILITY_TESTING.md): manual accessibility testing, including the puzzle-card exercises
 
-## Features
+## Where retired topics live now
 
-- [fill-in-the-blank-exercises.md](./fill-in-the-blank-exercises.md): the exercise editor and its data format
-- [codemirror-integration.md](./codemirror-integration.md): the CodeMirror 6 editor
-- [DOCKER_INTEGRATION.md](./DOCKER_INTEGRATION.md): running learners' code in Docker
-- [AUTHENTICATION_SYSTEM.md](./AUTHENTICATION_SYSTEM.md): login and tokens
-- [theme-system.md](./theme-system.md): light and dark themes
-- [error-boundaries.md](./error-boundaries.md): React error boundaries
+- **API routes**: the live OpenAPI schema (`/api/schema/`, Swagger at `/api/docs/`, ReDoc at `/api/redoc/`) replaces the archived `api-reference.md`, a pasted copy of the August 2025 URL configuration
+- **Exercises and the code editor**: [`.claude/rules/wagtail-pages.md`](../.claude/rules/wagtail-pages.md), the `create-exercise` skill and [`frontend/src/components/code-editor/README.md`](../frontend/src/components/code-editor/README.md) replace the archived fill-in-the-blank, CodeMirror and keyboard-navigation guides, which described the pre-puzzle-card editor
+- **Themes**: [`frontend/src/styles/tokens.css`](../frontend/src/styles/tokens.css) and the December 2026 theme-tokens design in [`superpowers/specs/`](./superpowers/specs/) replace the archived Bootswatch-era `theme-system.md`
+- **Security patterns**: [`CLAUDE.md`](../CLAUDE.md) and [`.claude/rules/api.md`](../.claude/rules/api.md) (per-user data, CSRF by login type, throttles) replace the archived October 2025 security overviews, CVE tracker, PR #23 audit and IDOR guides
+- **E2E tests**: [`e2e-tests/README.md`](../e2e-tests/README.md) replaces the archived PR #15 guide
+- **Dependency updates**: edit `requirements.in` / `requirements-dev.in` and run `scripts/compile-requirements.sh` (see `CLAUDE.md`); the archived 2025 security-update guides describe a script flow that no longer matches
 
-## Accessibility
+## Superpowers
 
-- [ACCESSIBILITY_COMPLIANCE.md](./ACCESSIBILITY_COMPLIANCE.md): WCAG 2.1 status
-- [ACCESSIBILITY_TESTING.md](./ACCESSIBILITY_TESTING.md): how to test
-- [KEYBOARD_NAVIGATION.md](./KEYBOARD_NAVIGATION.md): keyboard use of the fill-in-the-blank exercises
-
-## Security
-
-- [security/](./security/): overview, CVE tracker and the query-count audit of pull request 23
-- [security-complete.md](./security-complete.md): the hardening work of October 2025
-- [idor-bola-prevention-guide.md](./idor-bola-prevention-guide.md) and [idor-quick-reference.md](./idor-quick-reference.md): per-user data and object permissions
-- [rate-limiting.md](./rate-limiting.md): rate limits
-- [SECURITY_UPDATES.md](./SECURITY_UPDATES.md), [QUICK_START_UPDATES.md](./QUICK_START_UPDATES.md) and [UPDATE_AUTOMATION_SUMMARY.md](./UPDATE_AUTOMATION_SUMMARY.md): the dependency update scripts in `scripts/`
-
-## Testing and operations
-
-- [e2e-testing.md](./e2e-testing.md): Playwright tests for cookie-based login
-- [database-indexes.md](./database-indexes.md): query and index work
-- [monitoring.md](./monitoring.md): monitoring setup
+[`superpowers/`](./superpowers/) holds the December 2026 design specs and implementation plans (puzzle cards, themes, tutor, project workspace, payments, project AI chat). They record why things were built the way they were; check whether a plan shipped as written before treating it as current state.
 
 ## Archive
 
-[archive/](./archive/) holds reports, plans, audits and session summaries from 2025, the documents for the old django-machina forum, and five guides retired in December 2026 with the code they described (the API cache layer, the 2025 architecture overviews, the Wagtail AI setup log and the integration tests for enrolment). They are history, not guidance.
+[`archive/`](./archive/) holds reports, plans, audits and session summaries from 2025, the documents for the old django-machina forum, and the guides retired in December 2026 with the code they described. They are history, not guidance.
