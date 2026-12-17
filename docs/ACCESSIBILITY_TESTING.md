@@ -1,8 +1,17 @@
 # Accessibility Testing Guide
 
+> Note: the screen-reader announcements below describe what the current code sets up (accessible names, roles, live regions). They have not been runtime-verified in this pass — re-check them by hand against the current build before treating them as confirmed.
+
+The exercise-specific checks target the current puzzle UI:
+
+- `frontend/src/components/code-editor/FillBlankPuzzle.tsx` renders the exercise (Check button, result messages).
+- `frontend/src/components/puzzle/` holds the card: `PuzzleCard.tsx` (card-level keys), `TokenBank.tsx` (the pieces and their number shortcuts), and `blankFields.ts` (`TextFieldWidget` for typed blanks, `SlotWidget` for slot blanks, built into the CodeMirror line).
+
+There are two blank kinds. Typed blanks are text inputs inside the code line. Slot blanks are filled by placing pieces from the token bank. A puzzle can mix both.
+
 ## Quick Testing Checklist
 
-Use this checklist to verify keyboard navigation is working correctly in fill-in-blank exercises.
+Use this checklist to verify keyboard navigation works in fill-in-blank exercises.
 
 ---
 
@@ -20,47 +29,41 @@ Use this checklist to verify keyboard navigation is working correctly in fill-in
 ### Test Cases
 
 #### ✅ Tab Navigation
-- [ ] Press `Tab` → Focus moves to first blank
-- [ ] Press `Tab` again → Focus moves to second blank
-- [ ] Continue pressing `Tab` → Focus cycles through all blanks in order
-- [ ] After last blank, `Tab` → Focus moves to "Validate" button
-- [ ] Press `Shift + Tab` → Focus moves backward through blanks
+- [ ] Press `Tab` → Focus moves to the first blank (or token-bank piece)
+- [ ] Press `Tab` again → Focus moves to the next control in reading order
+- [ ] Continue pressing `Tab` → Focus moves through blanks, pieces, and buttons in order
+- [ ] After the exercise controls, reach the "Check" button
+- [ ] Press `Shift + Tab` → Focus moves backward
 
-**Expected:** Tab order is logical (1 → 2 → 3 → Submit)
+**Expected:** Tab order follows the visual order. There is no Arrow-key navigation between blanks: inside a typed blank, Arrow keys move the text caret only. Use `Tab` / `Shift + Tab` to move between blanks.
 
-#### ✅ Arrow Key Navigation
-- [ ] Focus on first blank, type some text
-- [ ] Move cursor to END of text (press `End` or use right arrow)
-- [ ] Press `→` (Right Arrow) → Focus moves to next blank
-- [ ] Focus on second blank, type some text
-- [ ] Move cursor to START of text (press `Home` or use left arrow)
-- [ ] Press `←` (Left Arrow) → Focus moves to previous blank
+#### ✅ Enter Key (typed blanks)
+- [ ] Leave at least one blank empty, focus a blank, press `Enter` → Nothing happens (Check is not ready)
+- [ ] Fill every blank, focus any blank, press `Enter` → The answers are checked, same as pressing "Check"
 
-**Expected:** Arrow keys only navigate when at text boundaries
+**Expected:** Enter runs Check only when all blanks are filled, and it never runs the code. Running the finished code is a separate action shown after a correct check (`FillBlankPuzzle.tsx`, `runCheck`).
 
-#### ✅ Enter Key
-- [ ] Focus on any blank
-- [ ] Fill in the blank with text
-- [ ] Press `Enter`
-- [ ] Verify exercise is submitted (validation runs)
+#### ✅ Escape Key (slot puzzles with typed gaps)
+- [ ] On a puzzle that has both slots and typed gaps, focus a typed gap
+- [ ] Press `Escape` → Focus moves to the first unused piece in the token bank
+- [ ] Verify the typed text is unchanged
 
-**Expected:** Enter key submits from any blank
+**Expected:** Escape returns focus to the token bank (`PuzzleCard.tsx`). It does not clear the blank.
 
-#### ✅ Escape Key
-- [ ] Focus on any blank with text
-- [ ] Press `Escape`
-- [ ] Verify blank is cleared (value becomes empty)
-- [ ] Type again to ensure input still works
+#### ✅ Slot-Puzzle Shortcuts
+- [ ] With focus outside a text field, press `1`–`9` → The numbered available piece is placed in the next gap
+- [ ] Press `Backspace` (focus inside the card, outside a text field) → The last placed piece is taken back
+- [ ] Press `Escape` from a typed gap → Focus returns to the token bank
 
-**Expected:** Escape clears current blank only
+**Expected:** Shortcuts match the on-screen legend ("Press 1 to N to fill the next gap, Backspace to take the last piece back, H for a hint.") and do nothing while typing in a text field (`TokenBank.tsx`, `PuzzleCard.tsx`).
 
 #### ✅ Focus Indicators
-- [ ] Tab through all blanks
-- [ ] Verify each focused blank has a **visible 3px blue outline**
-- [ ] Verify outline is visible in **both light and dark themes**
-- [ ] Verify outline has good contrast against background
+- [ ] Tab through all blanks and pieces
+- [ ] Verify each focused control has a **visible 2px outline in `var(--t-focus)`** (with an offset on text fields)
+- [ ] Verify the outline is visible in **both light and dark themes**
+- [ ] Verify the outline has good contrast against the background
 
-**Expected:** Focus is always clearly visible
+**Expected:** Focus is always clearly visible (`puzzle.css`, `.pz-field:focus-visible` and the other `:focus-visible` rules).
 
 ---
 
@@ -72,13 +75,13 @@ Use this checklist to verify keyboard navigation is working correctly in fill-in
 2. **Start NVDA**: Press `Ctrl + Alt + N`
 3. **Navigate to exercise**: Use `Tab` key
 4. **Listen for announcements**:
-   - [ ] "Fill in blank 1 of 5, required, textbox"
-   - [ ] Instructions read when exercise loads
-   - [ ] Validation results announced after submit
+   - [ ] "Blank 1 of 5" (the accessible name is `Blank N of M`; a typed blank is a textbox)
+   - [ ] Token-bank pieces announce as buttons, e.g. "Place \<piece\>", or "\<piece\> (placed)" once used
+   - [ ] Check results announced after pressing Check
 
 5. **Test Navigation**:
-   - [ ] Tab through blanks, listen to position ("1 of 5", "2 of 5", etc.)
-   - [ ] Verify error messages are announced after validation
+   - [ ] Tab through blanks, listen to position ("Blank 1 of 5", "Blank 2 of 5", etc.)
+   - [ ] Verify the result message is announced after Check
 
 6. **Stop NVDA**: Press `Insert + Q`
 
@@ -87,9 +90,9 @@ Use this checklist to verify keyboard navigation is working correctly in fill-in
 1. **Enable VoiceOver**: Press `Cmd + F5`
 2. **Navigate to exercise**: Use `Tab` or `VO + →` (VO = Ctrl + Option)
 3. **Listen for announcements**:
-   - [ ] "Fill in blank 1 of 5, required, edit text"
-   - [ ] Instructions read automatically
-   - [ ] Position announced ("1 of 5")
+   - [ ] "Blank 1 of 5" for a typed blank
+   - [ ] "Place \<piece\>" for an unused token-bank piece
+   - [ ] Position announced ("Blank 1 of 5")
 
 4. **Test Navigation**:
    - [ ] Move through blanks with `Tab`
@@ -101,45 +104,30 @@ Use this checklist to verify keyboard navigation is working correctly in fill-in
 
 ## Browser Testing
 
-Test keyboard navigation in all major browsers:
+Test keyboard navigation in all major browsers. In each one check the same things:
 
-### Chrome
+### Chrome / Firefox / Edge
 - [ ] Tab navigation works
-- [ ] Arrow keys work at boundaries
-- [ ] Enter submits
-- [ ] Escape clears
-- [ ] Focus indicators visible (3px blue outline)
-
-### Firefox
-- [ ] Tab navigation works
-- [ ] Arrow keys work at boundaries
-- [ ] Enter submits
-- [ ] Escape clears
-- [ ] Focus indicators visible
+- [ ] Enter runs Check only when every blank is filled
+- [ ] Escape in a typed gap (slot puzzle) returns focus to the token bank
+- [ ] `1`–`9` place pieces and `Backspace` takes the last piece back (slot puzzle)
+- [ ] Focus indicators visible (2px `var(--t-focus)` outline)
 
 ### Safari
 - [ ] Tab navigation works (may need to enable in Preferences → Advanced → "Press Tab to highlight each item")
-- [ ] Arrow keys work at boundaries
-- [ ] Enter submits
-- [ ] Escape clears
-- [ ] Focus indicators visible
-
-### Edge
-- [ ] Tab navigation works
-- [ ] Arrow keys work at boundaries
-- [ ] Enter submits
-- [ ] Escape clears
-- [ ] Focus indicators visible
+- [ ] Same checks as above
 
 ---
 
 ## High Contrast Mode Testing
 
+The puzzle CSS has no `prefers-contrast` rules, so there is no special high-contrast styling to verify. Still check that the exercise stays usable:
+
 ### Windows High Contrast
 1. Press `Left Alt + Left Shift + Print Screen`
 2. Click "Yes" to enable high contrast
 3. Navigate to exercise
-4. [ ] Verify focus indicators are still visible (should be 4px)
+4. [ ] Verify focus indicators are still visible
 5. [ ] Verify text is readable
 6. Press same keys to disable
 
@@ -154,6 +142,8 @@ Test keyboard navigation in all major browsers:
 
 ## Reduced Motion Testing
 
+`puzzle.css` has one `prefers-reduced-motion: reduce` block: it removes the pressed-state transform on token-bank pieces.
+
 ### Enable Reduced Motion
 
 **macOS:**
@@ -162,12 +152,12 @@ Test keyboard navigation in all major browsers:
 
 **Windows:**
 1. Settings → Ease of Access → Display
-2. Turn on "Show animations"
+2. Turn off "Show animations"
 
 ### Test
 - [ ] Navigate to exercise
-- [ ] Tab through blanks
-- [ ] Verify transitions are instant (no animations)
+- [ ] Activate a token-bank piece
+- [ ] Verify the piece does not shift/scale while pressed
 
 ---
 
@@ -211,8 +201,8 @@ Test keyboard navigation in all major browsers:
 # Install pa11y
 npm install -g pa11y
 
-# Run test
-pa11y http://localhost:3000/exercises/your-first-variable
+# Run test (replace <exercise-slug> with a real exercise slug)
+pa11y http://localhost:3000/exercises/<exercise-slug>
 
 # Verify results
 # [ ] No errors
@@ -224,19 +214,19 @@ pa11y http://localhost:3000/exercises/your-first-variable
 ## Common Issues and Solutions
 
 ### Issue: Tab doesn't move to first blank
-**Solution:** Ensure `tabIndex = 0` is set on input elements (check BlankWidget.toDOM())
+**Solution:** Check the widget DOM in `blankFields.ts`: `TextFieldWidget.toDOM()` creates the `<input class="pz-field">`, which is focusable by default. Confirm nothing sets a negative `tabIndex` on it and that the CodeMirror editor itself is reachable.
 
-### Issue: Arrow keys navigate when cursor is in middle of text
-**Solution:** Check `input.selectionStart` logic in handleKeyDown()
+### Issue: Enter doesn't check the answers
+**Solution:** Check is only available when every blank is filled (`canCheck` in `FillBlankPuzzle.tsx`). If Enter does nothing with all blanks filled, trace the chain: `TextFieldWidget` calls `ctx.onEnter()` on Enter, `PuzzleCard` passes `onEnter` to `PuzzleCode`, and `FillBlankPuzzle` wires it to `runCheck`.
 
-### Issue: Enter key doesn't submit
-**Solution:** Verify `blankRegistry.setSubmitCallback()` is called with correct callback
+### Issue: Number keys or Backspace do the wrong thing in slot puzzles
+**Solution:** Number keys are handled in `TokenBank.tsx` (ignored while typing, via `isTyping`), and Backspace / Escape are handled in `PuzzleCard.tsx` `onKeyDown`. Check `shortcuts` is enabled by the wrapper and that focus is inside the card but outside a text field.
 
 ### Issue: Focus outline not visible
-**Solution:** Check CSS for `outline: none` overrides, ensure 3px outline in focus handler
+**Solution:** Check the `:focus-visible` rules in `puzzle.css` (`outline: 2px solid var(--t-focus)`). Look for an `outline: none` override or a theme value for `--t-focus` that matches the background.
 
 ### Issue: Screen reader doesn't announce blank position
-**Solution:** Verify `aria-label` includes total count (e.g., "Fill in blank 1 of 5")
+**Solution:** Verify `TextFieldWidget.toDOM()` in `blankFields.ts` sets `aria-label` to `Blank N of M`, and that the widget's DOM element is not being recreated (see the `eq()` note at the top of that file). The expected names are covered in `PuzzleCode.test.tsx`.
 
 ---
 
@@ -282,13 +272,12 @@ All tests must pass for WCAG 2.1 Level A compliance:
 - ✅ All functionality available via keyboard
 - ✅ No keyboard traps
 - ✅ Tab order is logical
-- ✅ ARIA labels present and accurate
-- ✅ Screen readers announce position and instructions
+- ✅ Accessible names present and accurate ("Blank N of M")
+- ✅ Screen readers announce position and results
 
 ### Recommended (Level AA)
-- ✅ Focus indicators ≥ 3px and high contrast
+- ✅ Focus indicators visible in both themes (2px `var(--t-focus)`)
 - ✅ Text contrast ratio ≥ 4.5:1
-- ✅ High contrast mode supported
 - ✅ Reduced motion supported
 
 ---
@@ -301,8 +290,3 @@ All tests must pass for WCAG 2.1 Level A compliance:
 - **axe DevTools**: https://www.deque.com/axe/devtools/
 - **NVDA Screen Reader**: https://www.nvaccess.org/
 - **VoiceOver Guide**: https://www.apple.com/accessibility/voiceover/
-
----
-
-## Last Updated
-2025-10-20 - Initial accessibility testing guide for Todo #027

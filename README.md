@@ -228,7 +228,7 @@ DJANGO_SETTINGS_MODULE=learning_community.settings.development python manage.py 
 - **High Contrast Mode**: Enhanced outlines for better visibility
 - **Reduced Motion**: Respects user preferences
 - **Legal Compliance**: ADA, Section 508, CVAA compliant
-- **Documentation**: Complete guides in `/docs/KEYBOARD_NAVIGATION.md` and `/docs/ACCESSIBILITY_COMPLIANCE.md`
+- **Documentation**: Testing guide in `/docs/ACCESSIBILITY_TESTING.md` (the 2025 keyboard-navigation and compliance guides are in `/docs/archive/`)
 
 ---
 

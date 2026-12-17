@@ -1,179 +1,141 @@
-# Authentication System Documentation
+# Authentication
 
-## Overview
+Learning Studio has two sign-in layers that share one user model and one set
+of authentication backends. Learners normally use the React single-page app,
+which talks to the API with JWTs in httpOnly cookies. The older
+django-allauth pages under `/accounts/` are still mounted and serve as the
+fallback and admin-side flow. This document describes both, because changing
+one without the other has caused confusion before.
 
-Learning Studio features a complete authentication system built with Django Allauth and custom styled templates that integrate seamlessly with the Bootswatch Darkly theme.
+## The primary flow: React pages and JWT cookies
 
-## Features
+Django serves the React build at `/login/` and `/register/`
+(`react_login_view` and `react_register_view` in `learning_community/urls.py`).
+The pages themselves are `frontend/src/pages/LoginPage.jsx` and
+`frontend/src/pages/RegisterPage.jsx`, and both go through the `login` and
+`register` helpers in `frontend/src/contexts/AuthContext.jsx`.
 
-### ✅ Complete Authentication Flow
-- **User Registration** with email verification
-- **Login/Logout** with secure session management
-- **Password Reset** via email
-- **Social Login Ready** (framework in place)
-- **Admin Account Management** with proper permissions
+Those helpers call the endpoints in `apps/api/urls.py`:
 
-### ✅ Modern UI/UX
-- **Bootswatch Darkly Theme** integration
-- **Dark/Light Mode Toggle** with persistent preferences
-- **Interactive Elements**: Password visibility toggles, strength indicators
-- **Responsive Design** for all device sizes
-- **Glass Effect Cards** with modern styling
-- **Smooth Transitions** between theme changes
+- `POST /api/v1/auth/login/` — `CookieTokenObtainPairView` in
+  `apps/api/views/auth.py`. It accepts an email and password, sets the access
+  and refresh tokens as httpOnly cookies, removes them from the response
+  body, and returns the user's details instead.
+- `POST /api/v1/auth/register/` — `register` in `apps/api/auth_views.py`. It
+  refuses a body without `accepted_terms: true` (`require_consent` in
+  `apps/users/consent.py`), checks the username and email against existing
+  accounts, then creates the user and sets the same two cookies.
+- `POST /api/v1/auth/refresh/` — `CookieTokenRefreshView` in
+  `apps/api/views/auth.py`. It reads the refresh token from its cookie and
+  sets a new access cookie.
+- `POST /api/v1/auth/logout/` — `logout` in `apps/api/auth_views.py`. It
+  blacklists the refresh token and deletes both cookies.
+- `GET /api/v1/auth/user/` and `GET /api/v1/auth/status/` — the current user
+  and a plain signed-in check, both in `apps/api/auth_views.py`.
 
-### ✅ Security Features
-- **Password Strength Validation** with visual indicators
-- **Form Validation** with clear error messages
-- **CSRF Protection** on all forms
-- **Secure Password Reset** with time-limited tokens
-- **Email Verification** (configurable)
+On later requests the API authenticates with `JWTCookieAuthentication`
+(`apps/api/authentication.py`), which is the first of the
+`DEFAULT_AUTHENTICATION_CLASSES` in `learning_community/settings/base.py`.
+It reads the access token from the `access_token` cookie and falls back to
+an `Authorization: Bearer` header for API clients and tests;
+`SessionAuthentication` is listed second for session-logged-in requests such
+as the browsable API. Token lifetimes and cookie settings are the
+`SIMPLE_JWT` block in `learning_community/settings/base.py`: the access
+token lasts 15 minutes and the refresh token 7 days, refresh tokens rotate
+and the old one is blacklisted on use, and the cookies are httpOnly with
+`SameSite=Lax` and `Secure` outside debug mode.
 
-## File Structure
+## The fallback flow: django-allauth under /accounts/
 
-```
-templates/account/
-├── base_entrance.html      # Base template for all auth pages
-├── login.html             # Sign-in page
-├── signup.html            # Registration page
-├── logout.html            # Sign-out confirmation
-├── password_reset.html    # Password reset request
-├── password_reset_done.html # Reset email sent confirmation
-├── email_confirm.html     # Email verification page
-└── verification_sent.html # Verification email sent page
-```
+`learning_community/urls.py` also mounts `allauth.urls` at `accounts/`, so
+`/accounts/login/`, `/accounts/signup/`, `/accounts/logout/`,
+`/accounts/password/reset/` and the email-confirmation pages exist as
+server-rendered forms. Their templates are in `templates/account/` (login,
+signup, logout, password reset, email confirmation), built on
+`templates/base/base.html`, which loads the Bootswatch Darkly Bootstrap
+theme. These are legacy pages rather than the learner flow, but they're
+live: `LOGIN_URL` in `learning_community/settings/base.py` still points at
+`/accounts/login/`, so a plain Django or admin redirect lands there.
 
-## Template Features
+Allauth is configured in the same settings file. Sign-up asks for email,
+username and two password fields, plus consent to the terms and privacy
+policy through `ACCOUNT_SIGNUP_FORM_CLASS`
+(`apps/users/forms.ConsentSignupForm`). `ACCOUNT_EMAIL_VERIFICATION` is read
+from the environment and defaults to `"mandatory"` — earlier drafts of this
+document said it was disabled or optional, and that is no longer the
+default. Email itself goes through the backend in `EMAIL_BACKEND`, which
+defaults to the console backend, so a fresh checkout prints verification
+and reset mail to the terminal until SMTP settings are provided.
 
-### Base Authentication Template (`base_entrance.html`)
-- **Gradient Background** that adapts to current theme
-- **Centered Card Layout** with glassmorphism effects
-- **Consistent Branding** with logo and platform name
-- **Message System** integration for alerts and notifications
-- **Theme-Aware Styling** for both dark and light modes
+Social sign-up is closed on purpose. `SOCIALACCOUNT_ADAPTER` points at
+`ClosedSignupSocialAccountAdapter` in `apps/users/adapters.py`, whose
+`is_open_for_signup` always returns `False`, because a social sign-up has no
+step where the learner could accept the terms and privacy policy. There is
+no supported Google/GitHub/Discord sign-in to finish wiring up.
 
-### Login Page (`login.html`)
-- **Username/Email Input** with icon styling
-- **Password Field** with visibility toggle
-- **Remember Me** checkbox option
-- **Social Login Framework** (ready for OAuth providers)
-- **Forgot Password** link with clear call-to-action
+## Identity: user model and backends
 
-### Registration Page (`signup.html`)
-- **Username Validation** with helpful hints
-- **Email Verification** setup
-- **Password Strength Indicator** with real-time feedback
-- **Password Confirmation** with validation
-- **Terms and Privacy** agreement checkbox
-- **Interactive Requirements** checklist for password creation
+`AUTH_USER_MODEL` is `users.User` (`learning_community/settings/base.py`),
+defined in `apps/users/models.py`, and `ACCOUNT_LOGIN_METHODS` allows both
+email and username. `AUTHENTICATION_BACKENDS` lists two backends, in order:
 
-### Password Reset Flow
-- **Clear Instructions** for the reset process
-- **Email Status Tracking** with next steps guidance
-- **Security Information** about token expiration
-- **Auto-Refresh Reminders** for better UX
+1. `apps.users.backends.EmailOrUsernameModelBackend`, which finds the
+   account by email first and then by username (`find_account` in
+   `apps/users/login_lockout.py`), raises `PermissionDenied` on a refusal so
+   no later backend retries the same attempt uncounted, and feeds the
+   lockout described below.
+2. `allauth.account.auth_backends.AuthenticationBackend`, reached for an
+   inactive account with the right password so allauth can show its
+   inactive-account page.
 
-## Configuration
+Password rules are Django's four standard validators in
+`AUTH_PASSWORD_VALIDATORS` (similarity, minimum length, common password,
+all-numeric). There is no default admin account; make one with
+`manage.py createsuperuser`.
 
-### Email Settings (`.env`)
-```bash
-# Development (Console Backend)
-EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend
-ACCOUNT_EMAIL_VERIFICATION=none  # Temporarily disabled for testing
+## Rate limiting and lockout
 
-# Production (SMTP Backend)
-EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
-EMAIL_HOST=smtp.gmail.com
-EMAIL_PORT=587
-EMAIL_USE_TLS=True
-EMAIL_HOST_USER=your-email@gmail.com
-EMAIL_HOST_PASSWORD=your-app-password
-ACCOUNT_EMAIL_VERIFICATION=mandatory
-```
+Both layers are already implemented, contrary to what this document used to
+claim. `RATE_LIMIT_SETTINGS` in `learning_community/settings/base.py` sets
+per-address limits — login at `5/m` and registration at `3/m` by default,
+both overridable from the environment — applied with `django_ratelimit` on
+`CookieTokenObtainPairView` and on the API `register` view. A rate-limited
+request is answered with 429.
 
-### Django Settings
-- **Custom User Model**: `users.User` with extended profile fields
-- **Allauth Configuration**: Complete setup with email verification
-- **Authentication Backends**: Django + Allauth integration
-- **Login URLs**: Proper redirect configuration
+Separately, `apps/users/login_lockout.py` counts failed sign-ins per
+account, so guesses spread across many addresses still add up. Ten failures
+within a 15-minute window lock the account for an hour; the count is keyed
+by account when the identifier names one and by the identifier itself when
+it doesn't, so a lockout doesn't reveal whether an account exists. A
+successful sign-in clears the count. The API login view checks the lock
+before the password and answers 429 while it's in force, and the backend
+above refuses locked accounts for the other sign-in routes.
 
-## Theme Integration
+## CSRF on cookie-authenticated requests
 
-### Dark Theme Support
-- **Automatic Detection** of user preference
-- **Theme-Specific CSS** for form elements
-- **Consistent Color Scheme** across all auth pages
-- **Smooth Transitions** when switching themes
+Because the browser attaches the JWT cookie by itself, an unsafe request
+(POST, PUT, PATCH, DELETE) that is logged in by cookie — or by session —
+must send the CSRF token in the `X-CSRFToken` header, using the value of the
+readable `csrftoken` cookie. `JWTCookieAuthentication.enforce_csrf`
+(`apps/api/authentication.py`) makes that check, and the refresh view calls
+it directly because that view runs no authentication class. A request that
+carries only an `Authorization` header is not checked, and neither is
+login, which carries no credential a browser attaches by itself. The same
+rule, with the tests that pin it, is in `.claude/rules/api.md`.
 
-### Interactive Elements
-- **Password Visibility Toggles** for better UX
-- **Real-Time Validation** with visual feedback
-- **Progressive Enhancement** for JavaScript features
-- **Keyboard Navigation** support
+## Where to look
 
-## Security Considerations
-
-### Development vs Production
-- **Development**: Email verification disabled, console backend
-- **Production**: SMTP configuration, mandatory email verification
-- **CSRF Protection**: Enabled on all forms
-- **Secure Headers**: Configured in Django settings
-
-### Best Practices Implemented
-- **Password Complexity Requirements** with visual feedback
-- **Rate Limiting** ready for implementation
-- **Secure Session Management** with proper timeouts
-- **Form Validation** both client and server-side
-
-## Admin Account
-
-There is no default admin account. Create one with `manage.py createsuperuser`,
-and change its password with `manage.py changepassword <username>`.
-
-## URLs and Navigation
-
-### Authentication URLs
-- **Login**: `/accounts/login/`
-- **Signup**: `/accounts/signup/`
-- **Logout**: `/accounts/logout/`
-- **Password Reset**: `/accounts/password/reset/`
-- **Email Verification**: `/accounts/confirm-email/<key>/`
-
-### Integration Points
-- **Navbar Links**: Login/Signup buttons in navigation
-- **User Menu**: Profile, settings, logout when authenticated
-- **Redirect Logic**: Proper flow after authentication
-- **Permission Gates**: Protected views and admin access
-
-## Testing the System
-
-### Manual Testing Steps
-1. **Visit Login Page**: http://localhost:8000/accounts/login/
-2. **Test Theme Toggle**: Switch between dark/light modes
-3. **Login with Admin**: the account you made with `createsuperuser`
-4. **Test Registration**: Create a new account
-5. **Verify UI Elements**: Check responsiveness and styling
-6. **Test Password Reset**: Use the forgot password flow
-
-### Automated Testing
-- **Form Validation Tests**: Ensure proper error handling
-- **Authentication Flow Tests**: Complete login/logout cycles
-- **Theme Integration Tests**: Verify CSS and JavaScript functionality
-- **Security Tests**: CSRF protection and input validation
-
-## Future Enhancements
-
-### Planned Features
-- **Social Login**: Google, GitHub, Discord integration
-- **Two-Factor Authentication**: TOTP or SMS verification
-- **Advanced Password Policies**: Custom complexity rules
-- **Account Lockout**: Brute force protection
-- **Audit Logging**: Authentication event tracking
-
-### UI/UX Improvements
-- **Progressive Web App**: Offline capability
-- **Biometric Authentication**: For supported devices
-- **Custom Themes**: User-selectable color schemes
-- **Accessibility**: Enhanced screen reader support
-- **Mobile Optimization**: Native app-like experience
-
-This authentication system provides a solid foundation for the Learning Studio platform with modern styling, security best practices, and excellent user experience.
+- `apps/users/` — the user model and profile (`models.py`), the
+  email-or-username backend (`backends.py`), the lockout
+  (`login_lockout.py`), consent (`consent.py`), the closed social adapter
+  (`adapters.py`), the allauth sign-up form (`forms.py`), and who may use
+  AI help (`access.py`).
+- `apps/api/views/auth.py` — the two class-based JWT views that set and
+  refresh the httpOnly cookies.
+- `apps/api/auth_views.py` — the function views around them: register,
+  logout, current user, auth status, and the theme and tutor preferences.
+- `apps/api/authentication.py` — `JWTCookieAuthentication` and its CSRF
+  check.
+- `learning_community/settings/base.py` — `AUTH_USER_MODEL`,
+  `AUTHENTICATION_BACKENDS`, the allauth settings, `REST_FRAMEWORK`,
+  `SIMPLE_JWT` and `RATE_LIMIT_SETTINGS`.

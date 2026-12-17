@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document covers error tracking, performance monitoring, and observability setup for Learning Studio using Sentry and other monitoring tools.
+This document covers error tracking, performance monitoring, and observability setup for Learning Studio using Sentry and Django logging. The Sentry wiring lives in `learning_community/settings/base.py`; whether a given deployment actually sends events depends on its environment variables, as described below.
 
 ---
 
@@ -25,7 +25,11 @@ SENTRY_RELEASE=v1.0.0  # Optional: track releases
 ENVIRONMENT=production  # development, staging, or production
 ```
 
+Sentry is initialised only when `SENTRY_DSN` is set (it defaults to empty). This document does not assert that any particular deployment has a DSN configured; check that deployment's `.env`.
+
 ### Features
+
+The registered integrations are Django, Redis, Celery and Logging (log records at ERROR level become Sentry events).
 
 #### Error Tracking
 
@@ -34,7 +38,6 @@ Sentry automatically captures:
 - HTTP errors (4xx, 5xx)
 - Database errors
 - Template rendering errors
-- Celery task failures
 
 #### Performance Monitoring
 
@@ -42,10 +45,15 @@ Tracks performance for:
 - HTTP requests
 - Database queries
 - Redis cache operations
-- Celery tasks
 - External API calls
 
-#### Custom Error Tracking
+#### A Note on Celery
+
+Celery is a declared dependency and Sentry's `CeleryIntegration` is registered, but the project has no `celery.py` and no `tasks.py`, so no Celery tasks run and none are monitored. Scheduled work is done by management commands run from cron or the host's scheduler — `prune_tutor_chats`, `send_ai_access_emails` and `sync_subscriptions`, each once a day (see `CLAUDE.md`).
+
+#### Custom Error Tracking (Example)
+
+The samples in this section and the next are usage patterns only; no code in `apps/` currently calls `capture_exception`, `capture_message` or the context helpers.
 
 ```python
 from sentry_sdk import capture_exception, capture_message
@@ -60,7 +68,7 @@ except Exception as e:
 capture_message("Important event occurred", level="info")
 ```
 
-#### Adding Context
+#### Adding Context (Example)
 
 ```python
 from sentry_sdk import set_user, set_tag, set_context
@@ -85,68 +93,19 @@ set_context("course", {
 
 ### Environment-Specific Configuration
 
+Whether events are sent is decided by `DEBUG`, not by `ENVIRONMENT`: the `before_send` hook in `learning_community/settings/base.py` drops every event while `DEBUG` is true. `ENVIRONMENT` only sets the environment tag on events that are sent.
+
 #### Development
-- Sentry disabled by default (errors not sent)
-- Enable by setting `SENTRY_DSN` in `.env`
+- `DEBUG` is on, so events are dropped even if `SENTRY_DSN` is set
 - Lower sample rates for testing
 
 #### Production
-- Sentry fully enabled
-- 10% transaction sampling (configurable)
-- All errors captured
-- Performance traces enabled
+- With `DEBUG` off and a DSN configured, errors and performance traces are sent
+- 10% transaction sampling by default (configurable via `SENTRY_TRACES_SAMPLE_RATE`)
 
 ---
 
-## 2. Django Silk (Development Only)
-
-### Access
-
-Visit: `http://localhost:8000/silk/`
-
-**Requirements:**
-- Superuser account
-- Development environment only
-
-### Features
-
-#### Request Profiling
-- View all HTTP requests
-- Response times
-- SQL queries executed
-- Query duplication detection
-
-#### SQL Analysis
-- Query execution time
-- Query frequency
-- N+1 query detection
-- Query optimization suggestions
-
-#### Python Profiling
-- Function call graphs
-- Time spent in each function
-- Memory usage
-- Bottleneck identification
-
-### Usage
-
-1. **Profile specific requests:**
-   - Add `?silk` to any URL
-   - View detailed profile in Silk dashboard
-
-2. **Compare requests:**
-   - Select multiple requests
-   - Click "Compare"
-   - Identify performance differences
-
-3. **Generate reports:**
-   - Export profiling data
-   - Create performance baselines
-   - Track improvements over time
-
----
-
-## 3. Logging Strategy
+## 2. Logging Strategy
 
 ### Log Levels
 
@@ -183,7 +142,7 @@ logger.critical("Critical messages")  # System failures
 ```python
 # App-specific loggers
 api_logger = logging.getLogger('apps.api')
-forum_logger = logging.getLogger('apps.forum_integration')
+forum_logger = logging.getLogger('apps.forum_host')
 cache_logger = logging.getLogger('apps.api.cache')
 
 # Log with context
@@ -198,7 +157,7 @@ api_logger.info(
 
 ---
 
-## 4. Monitoring Dashboard (Sentry)
+## 3. Monitoring Dashboard (Sentry)
 
 ### Key Metrics to Monitor
 
@@ -241,11 +200,11 @@ Configure alerts for:
 
 ---
 
-## 5. Cache Monitoring
+## 4. Cache Monitoring
 
 ### Cache Hit Rates
 
-Monitor cache effectiveness:
+Monitor cache effectiveness (example, for the Redis cache):
 
 ```python
 # Check cache stats (if Redis)
@@ -263,11 +222,12 @@ hit_rate = hits / (hits + misses) * 100 if (hits + misses) > 0 else 0
 
 ---
 
-## 6. Production Monitoring Checklist
+## 5. Production Monitoring Checklist
 
 ### Pre-Launch
 
 - [ ] Sentry configured with correct DSN
+- [ ] `DEBUG` off (events are suppressed while it is on)
 - [ ] Environment set to `production`
 - [ ] Sample rates configured (10% recommended)
 - [ ] Alerts configured in Sentry
@@ -293,13 +253,13 @@ hit_rate = hits / (hits + misses) * 100 if (hits + misses) > 0 else 0
 
 ---
 
-## 7. Troubleshooting
+## 6. Troubleshooting
 
 ### Sentry Not Receiving Errors
 
 1. Check `SENTRY_DSN` is set correctly
-2. Verify `ENVIRONMENT` is not `development` (errors suppressed)
-3. Test with: `python manage.py shell -c "import sentry_sdk; sentry_sdk.capture_message('test')"`
+2. Verify `DEBUG` is off (the `before_send` hook drops all events while `DEBUG` is on; `ENVIRONMENT` does not control this)
+3. Test with: `DJANGO_SETTINGS_MODULE=learning_community.settings.development .venv/bin/python manage.py shell -c "import sentry_sdk; sentry_sdk.capture_message('test')"` (in development this is dropped by the `DEBUG` check above, so test where `DEBUG` is off)
 4. Check Sentry dashboard for test message
 
 ### High Error Rates
@@ -313,16 +273,13 @@ hit_rate = hits / (hits + misses) * 100 if (hits + misses) > 0 else 0
 
 1. Check Sentry performance dashboard
 2. Identify slow transactions
-3. Use Django Silk for detailed profiling (development)
-4. Optimize queries and add caching
+3. Optimize queries and add caching
 
 ---
 
-## 8. Additional Resources
+## 7. Additional Resources
 
 - Sentry Documentation: https://docs.sentry.io/
-- Django Silk: https://github.com/jazzband/django-silk
-- Database indexes: `docs/database-indexes.md`
 
 ---
 

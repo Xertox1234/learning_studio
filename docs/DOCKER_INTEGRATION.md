@@ -1,6 +1,6 @@
 # Docker Integration for Code Execution
 
-This document describes the Docker-based code execution system implemented in the Learning Studio platform.
+This document describes the Docker-based code execution system implemented in the Learning Studio platform. The binding rules for this area — no non-Docker fallback, and a 503 when Docker is unavailable — are in `.claude/rules/code-execution.md`.
 
 ## Overview
 
@@ -15,10 +15,11 @@ The platform uses Docker containers to provide secure, isolated code execution f
 
 ### Components
 
-1. **DockerCodeExecutor**: Core executor that manages Docker containers
-2. **CachedCodeExecutor**: Wrapper that adds caching capabilities
-3. **Python Executor Container**: Specialized container for Python code execution
-4. **API Endpoints**: REST API for code execution and exercise submission
+1. **DockerCodeExecutor** (`apps/learning/docker_executor.py`): Core executor that manages Docker containers
+2. **CachedCodeExecutor** (same module): Wrapper that adds caching capabilities
+3. **Python Executor Container**: Specialized container for Python code execution, built from `docker/python-executor/`
+4. **CodeExecutionService** (`apps/api/services/code_execution_service.py`): The executor's one caller; it clamps limits and turns executor outages into `CodeExecutionUnavailable`
+5. **API Endpoint**: `POST /api/v1/execute/` (`apps/api/views/code_execution.py`)
 
 ### Security Features
 
@@ -28,30 +29,34 @@ The platform uses Docker containers to provide secure, isolated code execution f
 - **Resource Limits**: Memory, CPU, and process limits enforced
 - **Code Validation**: Dangerous patterns detected and blocked
 - **Timeout Protection**: Execution time limits prevent infinite loops
+- **No Fallback**: If Docker is unavailable, the endpoint answers 503. There is no non-Docker execution path, and none may be added (see `.claude/rules/code-execution.md`)
 
 ## Configuration
 
 ### Environment Variables
 
+Only one variable is read, by `get_code_executor()` in `apps/learning/docker_executor.py`:
+
 ```bash
-# Docker Executor Settings
+# Set to false to disable the Docker executor (executions then fail)
 DOCKER_EXECUTOR_ENABLED=true
-DOCKER_EXECUTOR_IMAGE=python-learning-studio-executor
-DOCKER_EXECUTOR_NETWORK=none
-DOCKER_EXECUTOR_MEMORY_LIMIT=256m
-DOCKER_EXECUTOR_CPU_LIMIT=0.5
-DOCKER_EXECUTOR_TIME_LIMIT=30
 ```
+
+The image name, memory limit, CPU limit and default time limit are hardcoded in `DockerCodeExecutor.__init__`; they are not configurable by environment variable. `learning_community/settings/production.py` also defines `DOCKER_EXECUTOR_IMAGE`, `DOCKER_EXECUTOR_NETWORK`, `DOCKER_EXECUTOR_MEMORY_LIMIT`, `DOCKER_EXECUTOR_CPU_LIMIT` and `DOCKER_EXECUTOR_TIME_LIMIT`, but nothing reads those settings, so changing them has no effect.
+
+Callers' limits are clamped in `CodeExecutionService.execute_code`: time limit to 1–60 seconds, memory limit to 64–512 MB.
 
 ### Docker Container Limits
 
 - **Memory**: 256MB maximum
 - **CPU**: 0.5 cores maximum
-- **Execution Time**: 30 seconds maximum
+- **Execution Time**: 30 seconds maximum (default)
 - **Processes**: 50 maximum
 - **File Descriptors**: 1024 maximum
 
 ## Usage
+
+Application code runs learner code through `CodeExecutionService`, not the executor directly. The executor-level calls below show the underlying interface.
 
 ### Basic Code Execution
 
@@ -84,18 +89,19 @@ result = executor.execute_code(
 )
 ```
 
-### API Endpoints
+### API Endpoint
 
 #### Execute Code
+
+Login is required, and the endpoint is rate-limited to 10 requests per minute per user and 30 per minute per IP. The primary authentication is the JWT in the httpOnly `access_token` cookie; an `Authorization: Bearer <token>` header is accepted as a fallback for API clients. Only Python runs, code is capped at 10,000 characters, and the endpoint sets its own execution limits — `time_limit` and `memory_limit` fields in the request body are ignored. If Docker is unavailable the response is 503; there is no fallback.
+
 ```http
 POST /api/v1/execute/
 Content-Type: application/json
-Authorization: Bearer <token>
+Cookie: access_token=<jwt>
 
 {
-    "code": "print('Hello, World!')",
-    "time_limit": 30,
-    "memory_limit": 256
+    "code": "print('Hello, World!')"
 }
 ```
 
@@ -131,9 +137,11 @@ Only these modules are available in the execution environment:
 
 ### Development
 
+`docker-compose.yml` does not run the app. A plain `docker compose up` starts only Redis; PostgreSQL is available behind the `db` profile. The Django app itself runs on the host (see `CLAUDE.md`), and talks to the local Docker daemon to start executor containers.
+
 ```bash
-# Start with Docker Compose
-docker-compose up -d
+# Start Redis (add --profile db for PostgreSQL too)
+docker compose up -d
 
 # Build executor image
 docker build -t python-learning-studio-executor docker/python-executor/
@@ -142,31 +150,17 @@ docker build -t python-learning-studio-executor docker/python-executor/
 ### Production
 
 ```bash
-# Use production compose file
-docker-compose -f docker-compose.prod.yml up -d
+# Build the executor image (build-only profile; see the header of
+# docker-compose.prod.yml for the full first-start steps)
+docker compose -f docker-compose.prod.yml --profile build-only build
 
-# Scale web service
-docker-compose -f docker-compose.prod.yml up -d --scale web=3
-```
-
-### Kubernetes
-
-For Kubernetes deployment, use the provided manifests in `/k8s/`:
-
-```bash
-kubectl apply -f k8s/namespace.yaml
-kubectl apply -f k8s/configmap.yaml
-kubectl apply -f k8s/deployment.yaml
-kubectl apply -f k8s/service.yaml
+# Start the production stack
+docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 ## Monitoring
 
-### Health Checks
-
-The system provides health check endpoints:
-
-- `/health/` - Application health check
+There is no health-check HTTP endpoint. Docker availability is enforced instead by a Django system check: `manage.py check` fails with `security.E002` when the Docker daemon is unreachable.
 
 ### Metrics
 
@@ -192,10 +186,9 @@ Docker executor logs include:
 ### Common Issues
 
 #### Docker Not Available
-```
-Error: Docker not available. Code execution will be limited.
-```
-**Solution**: Ensure Docker is installed and the service is running.
+
+Code execution has no fallback: with Docker down, `manage.py check` fails with `security.E002` and the execute endpoint answers 503.
+**Solution**: Ensure Docker is installed and the daemon is running.
 
 #### Image Build Failures
 ```
@@ -226,54 +219,26 @@ logging.getLogger('apps.learning.docker_executor').setLevel(logging.DEBUG)
 
 ### Performance Tuning
 
-- Adjust memory limits based on typical exercise requirements
+- Executor limits are hardcoded (see Configuration); changing them means editing `apps/learning/docker_executor.py`
 - Monitor cache hit rates and adjust cache timeouts
 - Scale container resources based on concurrent usage
 - Use Redis for caching in production
 
 ## Testing
 
-### Unit Tests
+The backend tests mock the code executor, but the Docker daemon must be running or `manage.py test` fails the `security.E002` system check. Every `manage.py` command needs the settings prefix shown here.
 
-Run the test suite:
-
-```bash
-python manage.py test tests.test_docker_execution
-```
-
-### Integration Tests
-
-Test with real Docker:
+### Executor Tests
 
 ```bash
-python manage.py test tests.test_docker_execution.APIEndpointTests
+DJANGO_SETTINGS_MODULE=learning_community.settings.development .venv/bin/python manage.py test apps.learning.tests.test_docker_executor
 ```
 
-### Load Testing
-
-Use the provided load test script:
+### API Tests
 
 ```bash
-python scripts/load_test_executor.py
+DJANGO_SETTINGS_MODULE=learning_community.settings.development .venv/bin/python manage.py test apps.api.tests.test_code_execution_endpoints apps.api.tests.test_code_execution_limits apps.api.tests.test_code_execution_security
 ```
-
-## Future Enhancements
-
-### Planned Features
-
-- Support for additional programming languages
-- Advanced resource monitoring
-- Container orchestration with Kubernetes
-- Distributed execution across multiple nodes
-- Enhanced security with custom seccomp profiles
-- Real-time execution monitoring and alerts
-
-### Performance Improvements
-
-- Container pooling to reduce startup overhead
-- Optimized base images for faster startup
-- Advanced caching strategies
-- Load balancing across multiple executor nodes
 
 ## Security Audit
 
