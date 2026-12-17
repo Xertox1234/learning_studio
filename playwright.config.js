@@ -76,23 +76,25 @@ export default defineConfig({
     },
   ],
 
-  // Note: Servers should be started manually before running tests
-  // Django: DJANGO_SETTINGS_MODULE=learning_community.settings.development venv/bin/python manage.py runserver
-  // React: cd frontend && npm run dev
-
-  // Uncomment webServer config only if you want Playwright to auto-start servers
-  // webServer: [
-  //   {
-  //     command: 'DJANGO_SETTINGS_MODULE=learning_community.settings.development venv/bin/python manage.py runserver',
-  //     url: 'http://127.0.0.1:8000',
-  //     reuseExistingServer: true,
-  //     timeout: 120 * 1000,
-  //   },
-  //   {
-  //     command: 'cd frontend && npm run dev',
-  //     url: 'http://localhost:3000',
-  //     reuseExistingServer: true,
-  //     timeout: 120 * 1000,
-  //   },
-  // ],
+  // Playwright starts both servers (and reuses ones already running locally).
+  // PYTHON lets CI point at its setup-python interpreter; locally the project
+  // venv is the default. The e2e job in .github/workflows/e2e.yml seeds the
+  // database and the test user before this runs.
+  webServer: [
+    {
+      command: `${process.env.PYTHON || '.venv/bin/python'} manage.py runserver 127.0.0.1:8000`,
+      url: 'http://127.0.0.1:8000',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120 * 1000,
+      env: {
+        DJANGO_SETTINGS_MODULE: 'learning_community.settings.development',
+      },
+    },
+    {
+      command: 'npm --prefix frontend run dev -- --port 3000 --strictPort',
+      url: 'http://localhost:3000',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120 * 1000,
+    },
+  ],
 });

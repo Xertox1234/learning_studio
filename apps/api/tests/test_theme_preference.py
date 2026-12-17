@@ -147,4 +147,6 @@ class ThemeInAuthResponsesTests(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(response.data["user"]["theme"], "")
-        self.assertIs(response.data["user"]["can_use_ai"], True)
+        # A fresh account starts unverified, so the free-trial AI access
+        # waits for email verification (apps.users.access).
+        self.assertIs(response.data["user"]["can_use_ai"], False)

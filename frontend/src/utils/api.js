@@ -1,4 +1,5 @@
 // API utility functions for consistent authentication handling
+import { refreshAccessToken } from '../forum/services/authService'
 
 /**
  * Get auth headers for API requests
@@ -48,32 +49,90 @@ const getApiBaseUrl = () => {
 }
 
 /**
- * Make authenticated API request with proper error handling
- * Uses httpOnly cookies for authentication (sent automatically with credentials: 'include')
+ * Serialize axios-style `params` into the URL. fetch has no `params` init
+ * option, so spreading it through would silently drop it. Like axios,
+ * undefined and null values are skipped; an empty string is still sent.
  */
-export const apiRequest = async (url, options = {}) => {
-  // Ensure URL is absolute with correct base
-  const baseUrl = getApiBaseUrl()
-  const fullUrl = url.startsWith('http') ? url : `${baseUrl}${url}`
-
-  const config = {
-    credentials: 'include', // Send httpOnly cookies with every request
-    ...options,
-    headers: {
-      ...getAuthHeaders(),
-      ...(['GET', 'HEAD', 'OPTIONS'].includes((options.method || 'GET').toUpperCase())
-        ? {}
-        : csrfHeader()),
-      ...options.headers
+const withParams = (url, params) => {
+  if (!params) return url
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null) continue
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item !== undefined && item !== null) query.append(key, String(item))
+      }
+    } else {
+      query.append(key, String(value))
     }
   }
+  const serialized = query.toString()
+  if (!serialized) return url
+  const separator = url.includes('?') ? (url.endsWith('?') || url.endsWith('&') ? '' : '&') : '?'
+  return `${url}${separator}${serialized}`
+}
+
+// Requests refused at the same moment share one renewal (single-flight).
+let renewing = null
+const renewOnce = () => {
+  renewing ??= refreshAccessToken().finally(() => {
+    renewing = null
+  })
+  return renewing
+}
+
+/**
+ * Make authenticated API request with proper error handling
+ * Uses httpOnly cookies for authentication (sent automatically with credentials: 'include')
+ *
+ * On a 401 the access cookie may simply have expired (it lasts 15 minutes),
+ * so renew it once and retry the request once. Auth endpoints themselves are
+ * never renewed or retried, so a failed login or refresh cannot loop.
+ */
+export const apiRequest = async (url, options = {}) => {
+  const { params, ...requestOptions } = options
+  // Ensure URL is absolute with correct base
+  const baseUrl = getApiBaseUrl()
+  const fullUrl = withParams(url.startsWith('http') ? url : `${baseUrl}${url}`, params)
+
+  // Built per attempt so a retry reads a fresh CSRF token.
+  const buildConfig = () => ({
+    credentials: 'include', // Send httpOnly cookies with every request
+    ...requestOptions,
+    headers: {
+      ...getAuthHeaders(),
+      ...(['GET', 'HEAD', 'OPTIONS'].includes((requestOptions.method || 'GET').toUpperCase())
+        ? {}
+        : csrfHeader()),
+      ...requestOptions.headers
+    }
+  })
 
   if (import.meta.env.DEV) {
     console.log('Making API request to:', fullUrl)
   }
 
+  // Auth endpoints themselves are never renewed/retried (no login loop).
+  // Match the API's auth prefix, not any '/auth/' substring: a course or
+  // lesson slug can legitimately be "auth".
+  const path = fullUrl.startsWith('http') ? new URL(fullUrl).pathname : fullUrl
+  const isAuthEndpoint = path.includes('/api/v1/auth/')
+  // A stream body can only be sent once; retrying would throw instead of
+  // returning the original 401.
+  const bodyReusable = !(
+    typeof ReadableStream !== 'undefined' && requestOptions.body instanceof ReadableStream
+  )
+
   try {
-    const response = await fetch(fullUrl, config)
+    let response = await fetch(fullUrl, buildConfig())
+
+    if (response.status === 401 && !isAuthEndpoint && bodyReusable) {
+      const renewed = await renewOnce().catch(() => false)
+      if (renewed) {
+        response = await fetch(fullUrl, buildConfig())
+        if (response.status !== 401) return response
+      }
+    }
 
     if (response.status === 401) {
       console.warn('Authentication failed - user may need to log in')

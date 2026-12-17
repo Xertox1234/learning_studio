@@ -47,7 +47,12 @@ export default function LoginPage() {
     }
   }
 
+  // Demo credentials are a local development convenience only; production
+  // builds must not ship them in the page.
+  const isDev = import.meta.env.DEV
+
   const handleDemoLogin = () => {
+    if (!isDev) return
     setFormData({
       email: 'test@pythonlearning.studio',
       password: 'testpass123'
@@ -106,9 +111,11 @@ export default function LoginPage() {
         </div>
 
         <div className="auth__row">
-          <button type="button" onClick={handleDemoLogin} className="auth__text-btn">
-            Use Demo Credentials
-          </button>
+          {isDev ? (
+            <button type="button" onClick={handleDemoLogin} className="auth__text-btn">
+              Use Demo Credentials
+            </button>
+          ) : null}
           <a href="#" className="auth__link">
             Forgot your password?
           </a>
@@ -119,12 +126,14 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <p className="auth__note">
-        <strong>Demo Account Available</strong>
-        Click "Use Demo Credentials" to populate the form with test account details.
-        <br />
-        Email: test@pythonlearning.studio | Password: testpass123
-      </p>
+      {isDev ? (
+        <p className="auth__note">
+          <strong>Demo Account Available</strong>
+          Click "Use Demo Credentials" to populate the form with test account details.
+          <br />
+          Email: test@pythonlearning.studio | Password: testpass123
+        </p>
+      ) : null}
     </AuthShell>
   )
 }

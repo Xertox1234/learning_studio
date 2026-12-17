@@ -193,6 +193,91 @@ print(add(2, 3))
         self.assertEqual(self.executor._parse_memory_limit("1073741824"), 1073741824)
 
 
+class ContainerSandboxKwargsTests(TestCase):
+    """The containers.run kwargs are the sandbox; pin them as they are.
+
+    The in-container script's restrictions are escapable by design
+    (CPython cannot sandbox itself), so these flags are the actual
+    boundary for learner code. There is no `user=` kwarg: the image's
+    Dockerfile sets `USER coderunner`.
+    """
+
+    def setUp(self) -> None:
+        patcher = patch("apps.learning.docker_executor.docker")
+        self.mock_docker = patcher.start()
+        self.addCleanup(patcher.stop)
+        self.mock_client = MagicMock()
+        self.mock_docker.from_env.return_value = self.mock_client
+
+        # Keep the post-run container sweep out of these assertions.
+        cache_patcher = patch("apps.learning.docker_executor.cache")
+        self.mock_cache = cache_patcher.start()
+        self.addCleanup(cache_patcher.stop)
+        self.mock_cache.add.return_value = False
+
+        self.executor = DockerCodeExecutor()
+
+    def run_kwargs(self) -> dict:
+        container = MagicMock()
+        container.wait.return_value = {"StatusCode": 0}
+        container.logs.return_value = json.dumps({"success": True, "stdout": "hi\n"}).encode()
+        self.mock_client.containers.run.return_value = container
+        self.mock_client.images.get.return_value = MagicMock()
+
+        result = self.executor.execute_code("print('hi')")
+
+        self.assertTrue(result["success"])
+        self.mock_client.containers.run.assert_called_once()
+        return dict(self.mock_client.containers.run.call_args.kwargs)
+
+    def test_isolation_kwargs(self) -> None:
+        kwargs = self.run_kwargs()
+
+        self.assertEqual(kwargs["image"], "python-learning-studio-executor")
+        self.assertTrue(kwargs["network_disabled"])
+        self.assertTrue(kwargs["read_only"])
+        self.assertEqual(kwargs["cap_drop"], ["ALL"])
+        self.assertEqual(kwargs["cap_add"], ["SETGID", "SETUID"])
+        self.assertIn("no-new-privileges:true", kwargs["security_opt"])
+        self.assertEqual(
+            kwargs["tmpfs"],
+            {
+                "/tmp": "noexec,nosuid,size=100m",
+                "/app/code": "noexec,nosuid,size=50m",
+                "/app/output": "noexec,nosuid,size=50m",
+            },
+        )
+        self.assertTrue(kwargs["detach"])
+        self.assertFalse(kwargs["remove"])
+        self.assertTrue(kwargs["name"].startswith("code-executor-"))
+
+    def test_resource_limit_kwargs(self) -> None:
+        kwargs = self.run_kwargs()
+
+        self.assertEqual(kwargs["mem_limit"], "256m")
+        self.assertEqual(kwargs["nano_cpus"], 500_000_000)
+        self.assertEqual(kwargs["pids_limit"], 50)
+        self.mock_docker.types.Ulimit.assert_any_call(name="nproc", soft=50, hard=50)
+        self.mock_docker.types.Ulimit.assert_any_call(name="nofile", soft=1024, hard=1024)
+        self.assertEqual(len(kwargs["ulimits"]), 2)
+
+    def test_environment_carries_the_run_inputs(self) -> None:
+        # CODE/TEST_CASES are how the run reaches the in-container
+        # script; that script removes both from its own environment
+        # before learner code executes (test_execute_code_script.py).
+        kwargs = self.run_kwargs()
+
+        self.assertEqual(
+            kwargs["environment"],
+            {
+                "CODE": "print('hi')",
+                "TEST_CASES": "[]",
+                "TIME_LIMIT": "30",
+                "MEMORY_LIMIT": str(256 * 1024 * 1024),
+            },
+        )
+
+
 def executor_name() -> str:
     return f"code-executor-{uuid.uuid4()}"
 

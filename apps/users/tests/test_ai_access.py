@@ -7,6 +7,7 @@ from datetime import timezone as dt_timezone
 from decimal import Decimal
 from typing import Any
 
+from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
@@ -52,6 +53,48 @@ class CanUseAITests(TestCase):
     def test_staff_always_pass(self) -> None:
         user = self._user(OLD, is_staff=True)
         self.assertTrue(can_use_ai(user, now=NOW))
+
+    def _set_email(self, user: UserModel, verified: bool) -> EmailAddress:
+        return EmailAddress.objects.create(
+            user=user, email=user.email, primary=True, verified=verified
+        )
+
+    def test_trial_needs_a_verified_email(self) -> None:
+        user = self._user(NOW - timedelta(days=1))
+        address = self._set_email(user, verified=False)
+        self.assertFalse(can_use_ai(user, now=NOW))
+        address.verified = True
+        address.save(update_fields=["verified"])
+        self.assertTrue(can_use_ai(user, now=NOW))
+
+    def test_no_email_address_row_is_grandfathered_into_the_trial(self) -> None:
+        # Accounts from before verification (or made by createsuperuser) have
+        # no EmailAddress rows and keep the trial.
+        user = self._user(NOW - timedelta(days=1))
+        self.assertFalse(EmailAddress.objects.filter(user=user).exists())
+        self.assertTrue(can_use_ai(user, now=NOW))
+
+    def test_verified_secondary_address_counts(self) -> None:
+        user = self._user(NOW - timedelta(days=1))
+        self._set_email(user, verified=False)
+        EmailAddress.objects.create(
+            user=user, email="second@example.com", primary=False, verified=True
+        )
+        self.assertTrue(can_use_ai(user, now=NOW))
+
+    def test_only_address_cannot_be_deleted_into_verified_state(self) -> None:
+        from allauth.account.adapter import get_adapter
+
+        user = self._user(NOW - timedelta(days=1))
+        address = self._set_email(user, verified=False)
+        self.assertFalse(get_adapter().can_delete_email(address))
+
+    def test_subscribed_unverified_user_still_passes(self) -> None:
+        for joined in (OLD, NOW - timedelta(days=1)):
+            with self.subTest(joined=joined):
+                user = self._user(joined, subscribed_until=NOW + timedelta(days=1))
+                self._set_email(user, verified=False)
+                self.assertTrue(can_use_ai(user, now=NOW))
 
 
 class CurrentUserReportsAITests(TestCase):

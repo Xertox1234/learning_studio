@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Literal
 
+from allauth.account.models import EmailAddress
 from django.utils import timezone
 from wagtail.models import Page
 
@@ -21,12 +22,27 @@ TRIAL_DAYS = 3
 TutorMode = Literal["ai", "scripted"]
 
 
+def email_verified_for_trial(user: User) -> bool:
+    """Whether the account's email counts as verified for the free trial.
+
+    An account with no EmailAddress rows at all counts as verified: it
+    predates verification on the React sign-up path, or staff created it
+    (e.g. createsuperuser) — the register view now creates the row
+    atomically with the user, and the allauth adapter will not let a
+    user delete their only address into this state.
+    """
+    addresses = EmailAddress.objects.filter(user=user)
+    if not addresses.exists():
+        return True
+    return bool(addresses.filter(verified=True).exists())
+
+
 def can_use_ai(user: User, now: datetime | None = None) -> bool:
-    """True for staff, for accounts younger than TRIAL_DAYS, and while subscribed."""
+    """True for staff, while subscribed, and in the trial once email is verified."""
     if user.is_staff:
         return True
     now = now or timezone.now()
-    if user.date_joined > now - timedelta(days=TRIAL_DAYS):
+    if user.date_joined > now - timedelta(days=TRIAL_DAYS) and email_verified_for_trial(user):
         return True
     return user.subscribed_until is not None and user.subscribed_until > now
 

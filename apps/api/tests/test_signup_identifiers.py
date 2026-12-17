@@ -9,8 +9,12 @@ was checked, and an account whose email equalled someone's username could be
 locked to lock that person out.
 """
 
+from typing import Any
+
+from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
+from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase
 from rest_framework.test import APIClient
@@ -85,6 +89,54 @@ class RegisterIdentifierTests(TestCase):
     def test_a_distinct_account_is_created(self) -> None:
         self.assertEqual(self.register("bob", "bob@example.com"), 200)
         self.assertTrue(User.objects.filter(username="bob").exists())
+
+
+class RegisterPasswordAndVerificationTests(TestCase):
+    """The React sign-up enforces AUTH_PASSWORD_VALIDATORS and starts unverified."""
+
+    def setUp(self) -> None:
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def register(self, password: str, username: str = "newbie") -> Any:
+        body = {
+            "username": username,
+            "email": f"{username}@example.com",
+            "password": password,
+            "accepted_terms": True,
+        }
+        return APIClient().post(URL, body, format="json")
+
+    def test_weak_passwords_are_rejected(self) -> None:
+        for password in ("1", "password"):
+            with self.subTest(password=password):
+                response = self.register(password)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("error", response.data)
+        self.assertFalse(User.objects.filter(username="newbie").exists())
+
+    def test_strong_password_is_accepted_and_starts_unverified(self) -> None:
+        response = self.register(PASSWORD)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertIs(response.data["user"]["email_verified"], False)
+        # Unverified means no free-trial AI yet.
+        self.assertIs(response.data["user"]["can_use_ai"], False)
+        user = User.objects.get(username="newbie")
+        address = EmailAddress.objects.get(user=user)
+        self.assertEqual(address.email, "newbie@example.com")
+        self.assertTrue(address.primary)
+        self.assertFalse(address.verified)
+        # The confirmation email really went out (send failures are
+        # swallowed by the view, so only this pins it).
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["newbie@example.com"])
+
+    def test_password_similar_to_username_is_rejected(self) -> None:
+        # Proves validate_password runs against the candidate user:
+        # length/common/numeric checks alone would accept this.
+        response = self.register("sarahlearner99!", username="sarahlearner")
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(User.objects.filter(username="sarahlearner").exists())
 
 
 class AllauthSignupIdentifierTests(TestCase):

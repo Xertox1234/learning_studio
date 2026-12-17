@@ -162,6 +162,12 @@ export default function StepPlayer({
     observer.observe(element)
     return () => observer.disconnect()
   }, [empty])
+  // A lesson containing a card that couldn't be shown must not count as
+  // complete: the learner never had the chance to answer it. Broken cards
+  // stay skippable for reading the rest, but completion is withheld.
+  const hasBrokenCard = cards.some(
+    (card) => card.kind === 'broken' || (card.kind === 'puzzle' && !card.parsed.ok),
+  )
   const finished = cards.length > 0 && index >= total
   // The finished screen has no footer, so no chat is drawn there: the card keeps its full width.
   const playerClass = [
@@ -177,8 +183,8 @@ export default function StepPlayer({
     onCompleteRef.current = onComplete
   }, [onComplete])
   useEffect(() => {
-    if (finished) onCompleteRef.current?.()
-  }, [finished])
+    if (finished && !hasBrokenCard) onCompleteRef.current?.()
+  }, [finished, hasBrokenCard])
 
   const onIndexChangeRef = useRef(onIndexChange)
   useEffect(() => {
@@ -229,9 +235,11 @@ export default function StepPlayer({
         <p className="sp-finished-mark" aria-hidden>
           {'>>>'}
         </p>
-        <h2 className="sp-finished-title">Lesson complete</h2>
+        <h2 className="sp-finished-title">{hasBrokenCard ? 'Lesson not complete' : 'Lesson complete'}</h2>
         <p className="sp-finished-body">
-          You worked through all {cards.length} {cards.length === 1 ? 'card' : 'cards'}.
+          {hasBrokenCard
+            ? "A card in this lesson couldn't be shown, so the lesson hasn't been marked as complete."
+            : `You worked through all ${cards.length} ${cards.length === 1 ? 'card' : 'cards'}.`}
         </p>
         {closing ? <div className="sp-closing">{closing}</div> : null}
         <button type="button" className="sp-primary" onClick={onExit}>

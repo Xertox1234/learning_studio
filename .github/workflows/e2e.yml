@@ -1,0 +1,127 @@
+name: E2E (Playwright auth flows)
+
+'on':
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Playwright auth specs (Chromium)
+    # GitHub's Ubuntu runners have a running Docker daemon, which the system
+    # check security.E002 needs before runserver will start.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: learning_studio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DJANGO_SETTINGS_MODULE: learning_community.settings.development
+      # Placeholder for CI only, not a real secret (same value as backend CI).
+      SECRET_KEY: 'ci-only-placeholder-key-not-used-anywhere-else-0123456789abcdef'
+      DB_NAME: learning_studio
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      PYTHON: python
+      # The specs sign in dozens of times from one IP; the 5/min login
+      # limit would 429 the suite itself. Rate limiting has its own
+      # backend tests; it is not what these specs verify.
+      RATELIMIT_ENABLE: 'false'
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      # python-magic needs it; the image validators refuse uploads without it.
+      - name: Install libmagic
+        run: sudo apt-get update && sudo apt-get install -y libmagic1
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Install JS dependencies (root + frontend)
+        run: |
+          npm ci
+          npm --prefix frontend ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Migrate and seed
+        run: |
+          python manage.py migrate --noinput
+          python manage.py create_wagtail_site
+          python manage.py seed_default_forum
+
+      # The auth specs sign in as this user (e2e-tests/helpers/auth.js).
+      # Created directly, so no password validators run on the test password.
+      - name: Create the e2e test user
+        run: |
+          python manage.py shell -c "
+          from django.contrib.auth import get_user_model
+          User = get_user_model()
+          User.objects.filter(email='test@pythonlearning.studio').delete()
+          User.objects.create_user(username='e2etest', email='test@pythonlearning.studio', password='testpass123')
+          "
+
+      # Auth flows only: course-enrollment.spec.js needs seeded course
+      # content CI doesn't create yet, and test-code-quality-fixes.spec.js is
+      # a historical one-off. Widen this list when seeding covers them.
+      # playwright.config.js starts Django (:8000) and Vite (:3000) itself.
+      - name: Run auth e2e specs
+        run: >-
+          npx playwright test --project=chromium
+          e2e-tests/auth-login.spec.js
+          e2e-tests/auth-logout.spec.js
+          e2e-tests/auth-protected-routes.spec.js
+          e2e-tests/auth-token-refresh.spec.js
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

@@ -6,10 +6,13 @@ import json
 import logging
 from typing import Any
 
+from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.db import transaction
 from django.utils import timezone
 from django_ratelimit.decorators import ratelimit
 from rest_framework import status
@@ -166,16 +169,50 @@ def register(request):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Create user
-        user = User.objects.create_user(
+        # Enforce AUTH_PASSWORD_VALIDATORS on this path too; create_user
+        # does not. The unsaved instance lets the similarity validator see
+        # the account's own username, email and names.
+        candidate = User(
             username=username,
             email=email,
-            password=password,
-            first_name=first_name,
-            last_name=last_name,
-            policy_version_accepted=LEGAL_POLICY_VERSION,
-            policy_accepted_at=timezone.now(),
+            first_name=first_name if isinstance(first_name, str) else "",
+            last_name=last_name if isinstance(last_name, str) else "",
         )
+        try:
+            validate_password(password, user=candidate)
+        except ValidationError as password_error:
+            return Response(
+                {"error": " ".join(password_error.messages)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Create the user and its unverified address together: a failure
+        # between them would leave an account with no EmailAddress row,
+        # which must not silently count as verified for the AI trial.
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=username,
+                email=email,
+                password=password,
+                first_name=candidate.first_name,
+                last_name=candidate.last_name,
+                policy_version_accepted=LEGAL_POLICY_VERSION,
+                policy_accepted_at=timezone.now(),
+            )
+            email_address = EmailAddress.objects.create(
+                user=user, email=user.email, primary=True, verified=False
+            )
+
+        # Send allauth's confirmation. Sign-in (the JWT cookies below)
+        # still works straight away; only the free AI trial waits for
+        # verification (apps.users.access). A mail or Site failure must
+        # never fail registration itself.
+        try:
+            email_address.send_confirmation(request)
+        except Exception as confirmation_error:
+            logger.warning(
+                f"Email confirmation send failed for user {user.id}: {confirmation_error}"
+            )
 
         # Generate JWT tokens
         refresh = RefreshToken.for_user(user)
@@ -189,6 +226,7 @@ def register(request):
             "last_name": user.last_name,
             **_profile_choices(user),
             "can_use_ai": can_use_ai(user),
+            "email_verified": False,
         }
 
         # 🔒 SECURITY: Set httpOnly cookies (CVE-2024-JWT-003)

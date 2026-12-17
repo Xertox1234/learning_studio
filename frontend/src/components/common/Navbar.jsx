@@ -122,6 +122,7 @@ export default function Navbar() {
               <div className="hidden xl:flex items-center space-x-4">
                 <div className="relative" ref={dropdownRef}>
                   <button
+                    data-testid="user-menu-button"
                     onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                     className="flex items-center space-x-2 px-3 py-2 rounded-md text-sm font-medium hover:bg-wash transition-colors"
                   >
