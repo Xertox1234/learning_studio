@@ -18,6 +18,8 @@ interface Props {
   onExit: () => void
   /** Called once, when the learner reaches the end. */
   onComplete?: () => void
+  /** Called when the end is reached but a broken card withholds completion. */
+  onBrokenFinished?: () => void
   isDark?: boolean
   /** The lesson page's id: hints used on its puzzles are recorded, and the tutor can be asked. */
   pageId?: number
@@ -117,6 +119,7 @@ export default function StepPlayer({
   renderReading,
   onExit,
   onComplete,
+  onBrokenFinished,
   isDark = false,
   pageId,
   fullScreen = false,
@@ -182,14 +185,28 @@ export default function StepPlayer({
   useEffect(() => {
     onCompleteRef.current = onComplete
   }, [onComplete])
+
+  const onBrokenFinishedRef = useRef(onBrokenFinished)
   useEffect(() => {
-    if (finished && !hasBrokenCard) onCompleteRef.current?.()
+    onBrokenFinishedRef.current = onBrokenFinished
+  }, [onBrokenFinished])
+  useEffect(() => {
+    if (!finished) return
+    if (hasBrokenCard) onBrokenFinishedRef.current?.()
+    else onCompleteRef.current?.()
   }, [finished, hasBrokenCard])
 
   const onIndexChangeRef = useRef(onIndexChange)
   useEffect(() => {
     onIndexChangeRef.current = onIndexChange
   }, [onIndexChange])
+
+  const restart = useCallback(() => {
+    // The card-change effect does not report the opening card, so say the
+    // lesson is being opened at its first lesson card from there too.
+    if (lead > 0) onIndexChangeRef.current?.(0)
+    setIndex(0)
+  }, [lead])
 
   // A new card takes focus, so keyboard and screen-reader users start at its top.
   // Compared with the last card handled, not a first-run flag, which StrictMode's
@@ -242,6 +259,11 @@ export default function StepPlayer({
             : `You worked through all ${cards.length} ${cards.length === 1 ? 'card' : 'cards'}.`}
         </p>
         {closing ? <div className="sp-closing">{closing}</div> : null}
+        {hasBrokenCard ? (
+          <button type="button" className="sp-primary" onClick={restart}>
+            Restart lesson
+          </button>
+        ) : null}
         <button type="button" className="sp-primary" onClick={onExit}>
           Back to the course
         </button>
