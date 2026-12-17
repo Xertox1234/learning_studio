@@ -8,11 +8,38 @@ import json
 import os
 import resource
 import signal
+import subprocess  # nosec B404  # fixed-argv harness child, no shell
 import sys
 import time
 import traceback
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
+
+# Environment variables carrying the learner's code and the exercise's test
+# cases. The in-process restrictions below are escapable (CPython cannot
+# sandbox itself; the Docker container is the boundary), so the structure
+# here matters more than the restrictions:
+#
+# - The supervisor process (main) NEVER executes learner code. It holds the
+#   test cases, including expected outputs.
+# - Learner code runs only in child subprocesses (LS_CHILD=run|test) whose
+#   environment contains neither CODE nor TEST_CASES, and which receive
+#   their payload on stdin. Frame-walking from learner code therefore
+#   reaches only the child's own payload — never expected outputs.
+# - On Linux the supervisor first re-execs itself with a clean environment
+#   (payload handed over on a memfd), because the initial environment block
+#   stays readable via /proc/self/environ even after unsetenv.
+# - Test grading is computed by the supervisor: a test child returns only
+#   the test code's raw captured stdout, never a pass/fail verdict, so
+#   there is no verdict format for learner code to forge.
+SENSITIVE_ENV_VARS = ("CODE", "TEST_CASES")
+CHILD_ENV = "LS_CHILD"
+
+
+def _pop_sensitive_env():
+    """Remove CODE/TEST_CASES from this process's environment."""
+    for name in SENSITIVE_ENV_VARS:
+        os.environ.pop(name, None)
 
 
 class CodeExecutionError(Exception):
@@ -227,59 +254,42 @@ class CodeExecutor:
     def execute_code(self, code, test_cases=None):
         """Execute code safely and return results."""
         try:
+            # Learner code below can reach os.environ despite the
+            # restrictions; the inputs must already be out of it.
+            _pop_sensitive_env()
+
             # Set up security
             self.setup_security()
 
             # Validate code
             self.validate_code(code)
 
-            # Set up timeout
-            signal.signal(signal.SIGALRM, self.timeout_handler)
-            signal.alarm(self.time_limit)
-
-            # Capture output
-            stdout_capture = StringIO()
-            stderr_capture = StringIO()
-
-            # Create safe environment
-            safe_env = self.create_safe_environment()
-
-            # Execute code
+            # The learner phase runs in a child process: this process holds
+            # test_cases (with expected outputs) and must never execute
+            # learner code itself, or frame-walking reaches them.
             start_time = time.time()
-
-            with redirect_stdout(stdout_capture), redirect_stderr(stderr_capture):
-                try:
-                    # Running the learner's code is this container's job.
-                    exec(code, safe_env)  # nosec B102
-                except (CodeExecutionError, MemoryError):
-                    # The time limit or the memory limit: report it as such
-                    # below, not as an ordinary error in the learner's code.
-                    raise
-                except Exception as e:
-                    stderr_capture.write(f"Error: {str(e)}\n")
-                    stderr_capture.write(traceback.format_exc())
-
+            run = self._run_learner_child(code)
             execution_time = time.time() - start_time
 
-            # Cancel timeout
-            signal.alarm(0)
-
-            # Get output
-            stdout_output = stdout_capture.getvalue()
-            stderr_output = stderr_capture.getvalue()
+            if run.get("error_type") == "timeout":
+                raise CodeExecutionError(run.get("error") or "Code execution timed out")
+            if run.get("error_type") == "memory":
+                raise MemoryError()
+            if run.get("error_type") == "security":
+                raise SecurityError(run.get("error") or "Security Error")
 
             # Run test cases if provided
             test_results = []
             if test_cases:
-                test_results = self.run_test_cases(code, test_cases, safe_env)
+                test_results = self.run_test_cases(code, test_cases)
 
             return {
                 "success": True,
-                "stdout": stdout_output,
-                "stderr": stderr_output,
+                "stdout": run.get("stdout", ""),
+                "stderr": run.get("stderr", ""),
                 "execution_time": execution_time,
                 "test_results": test_results,
-                "memory_used": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                "memory_used": resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
             }
 
         except SecurityError as e:
@@ -303,42 +313,99 @@ class CodeExecutor:
             # Ensure timeout is cancelled
             signal.alarm(0)
 
-    def run_test_cases(self, code, test_cases, safe_env):
-        """Run test cases against the executed code."""
+    def _child_env(self, mode):
+        """A child environment with no CODE/TEST_CASES in it."""
+        env = {k: v for k, v in os.environ.items() if k not in SENSITIVE_ENV_VARS}
+        env[CHILD_ENV] = mode
+        env["TIME_LIMIT"] = str(max(1, int(self.time_limit)))
+        env["MEMORY_LIMIT"] = str(self.memory_limit)
+        return env
+
+    def _spawn_child(self, mode, payload):
+        """Run this script in a child mode; return (returncode, out, err).
+
+        A subprocess timeout expiry comes back as returncode None.
+        Children inherit this process's resource limits (setup_security
+        ran in the supervisor before any spawn).
+        """
+        try:
+            proc = subprocess.run(  # nosec B603  # fixed argv, no shell
+                [sys.executable, os.path.abspath(__file__)],
+                input=json.dumps(payload),
+                capture_output=True,
+                text=True,
+                timeout=float(self.time_limit) + 5,
+                env=self._child_env(mode),
+            )
+        except subprocess.TimeoutExpired:
+            return None, "", "Code execution timed out"
+        return proc.returncode, proc.stdout, proc.stderr
+
+    def _run_learner_child(self, code):
+        """Run the learner phase in a child; return its JSON result.
+
+        The child writes one JSON line; anything else on its stdout is
+        the learner writing to the real fd, which only corrupts their
+        own reported output, so taking the last JSON line is safe here
+        (unlike test grading, which trusts no child-authored verdict).
+        """
+        returncode, out, err = self._spawn_child("run", {"code": code})
+        if returncode is None:
+            return {"error_type": "timeout", "error": err}
+        for line in reversed(out.splitlines()):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                result = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(result, dict) and "stdout" in result:
+                return result
+        return {
+            "error_type": "execution",
+            "error": (err or "").strip()[-500:] or "Learner process failed",
+            "stdout": "",
+            "stderr": (err or "").strip()[-500:],
+        }
+
+    def run_test_cases(self, code, test_cases):
+        """Grade test cases, comparing here in the supervisor.
+
+        Each test runs in a child that receives only {code, test_code}
+        on stdin — never `expected_output` — and returns the test
+        code's raw captured stdout on its stdout pipe (exit 0), or an
+        error on stderr (exit 3). There is no child-authored verdict
+        to forge: the comparison below is the only grading.
+        """
         test_results = []
 
         for i, test_case in enumerate(test_cases):
+            test_name = f"Test {i + 1}"
             try:
-                # Prepare test environment
-                test_env = safe_env.copy()
+                if not isinstance(test_case, dict):
+                    raise CodeExecutionError("Test case is not an object")
+                test_name = test_case.get("name", test_name)
 
-                # Execute the user code first. Its output was already
-                # captured by the main run; printed again here it would land
-                # in front of the JSON result and make it unreadable.
-                with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
-                    exec(code, test_env)  # nosec B102  # the learner's code again, for the tests
+                returncode, out, err = self._spawn_child(
+                    "test", {"code": code, "test_code": test_case.get("test_code", "")}
+                )
+                if returncode is None:
+                    raise CodeExecutionError(err)
+                if returncode != 0:
+                    raise CodeExecutionError(
+                        (err or "").strip()[-500:] or f"Test process failed (exit {returncode})"
+                    )
 
-                # Run the test case
-                test_code = test_case.get("test_code", "")
-                expected_output = test_case.get("expected_output", "")
-
-                # Capture test output
-                test_stdout = StringIO()
-                with redirect_stdout(test_stdout):
-                    exec(test_code, test_env)  # nosec B102  # the exercise author's test code
-
-                actual_output = test_stdout.getvalue().strip()
-                expected_output = expected_output.strip()
-
-                passed = actual_output == expected_output
-
+                actual_output = out.strip()
+                expected_output = str(test_case.get("expected_output", "")).strip()
                 test_results.append(
                     {
                         "test_number": i + 1,
-                        "passed": passed,
+                        "passed": actual_output == expected_output,
                         "expected_output": expected_output,
                         "actual_output": actual_output,
-                        "test_name": test_case.get("name", f"Test {i + 1}"),
+                        "test_name": test_name,
                     }
                 )
 
@@ -348,28 +415,223 @@ class CodeExecutor:
                         "test_number": i + 1,
                         "passed": False,
                         "error": str(e),
-                        "test_name": test_case.get("name", f"Test {i + 1}"),
+                        "test_name": test_name,
                     }
                 )
 
         return test_results
 
 
-def main():
-    """Main execution function."""
+def _silence_fd1():
+    """Point fd 1 at /dev/null during the learner phase of a test child.
+
+    Python-level redirection already discards the learner's prints;
+    this also discards direct os.write(1, ...) before the test phase,
+    whose captured text is what the supervisor grades. Returns the
+    saved fd to restore, or None where unsupported. (A learner who
+    hunts /proc/self/fd for the saved fd can still reach the pipe —
+    but they can only pollute their own graded output, since the
+    expected value never enters this process.)
+    """
     try:
-        # Read input from environment variables or stdin
-        code = os.environ.get("CODE", "")
-        test_cases_json = os.environ.get("TEST_CASES", "[]")
+        saved = os.dup(1)
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, 1)
+        os.close(devnull)
+        return saved
+    except OSError:
+        return None
+
+
+def _restore_fd1(saved):
+    if saved is None:
+        return
+    try:
+        sys.stdout.flush()
+    except Exception:  # nosec B110  # fd restore must proceed regardless
+        pass
+    os.dup2(saved, 1)
+    os.close(saved)
+
+
+def run_child(mode):
+    """Child modes: run the learner phase, or one test case.
+
+    "run": payload {"code"}; writes one JSON result line
+    {stdout, stderr, error_type?} to stdout.
+    "test": payload {"code", "test_code"}; writes ONLY the test
+    code's raw captured stdout (exit 0), or an error to stderr
+    (exit 3). The supervisor does the comparing.
+
+    Payloads arrive on stdin and are consumed before anything
+    executes. This process must never hold expected outputs.
+    Resource limits are inherited from the supervisor.
+    """
+    _pop_sensitive_env()
+    os.environ.pop(CHILD_ENV, None)
+    try:
+        payload = json.loads(sys.stdin.read() or "{}")
+        if not isinstance(payload, dict):
+            raise CodeExecutionError("Bad child payload")
+        code = payload.get("code", "")
         time_limit = int(os.environ.get("TIME_LIMIT", "30"))
         memory_limit = int(os.environ.get("MEMORY_LIMIT", str(128 * 1024 * 1024)))
+        executor = CodeExecutor(time_limit=time_limit, memory_limit=memory_limit)
+        executor.validate_code(code)
 
-        # If no code from environment, read from stdin
-        if not code:
-            code = sys.stdin.read()
+        signal.signal(signal.SIGALRM, executor.timeout_handler)
+        signal.alarm(max(1, time_limit))
+        try:
+            if mode == "run":
+                out_capture = StringIO()
+                err_capture = StringIO()
+                env = executor.create_safe_environment()
+                result = {"stdout": "", "stderr": ""}
+                with redirect_stdout(out_capture), redirect_stderr(err_capture):
+                    try:
+                        exec(code, env)  # nosec B102  # the learner's code
+                    except (CodeExecutionError, MemoryError) as limit_error:
+                        result["error_type"] = (
+                            "memory" if isinstance(limit_error, MemoryError) else "timeout"
+                        )
+                        result["error"] = str(limit_error) or "Memory limit exceeded"
+                    except (Exception, SystemExit, KeyboardInterrupt) as e:
+                        err_capture.write(f"Error: {str(e)}\n")
+                        err_capture.write(traceback.format_exc())
+                result["stdout"] = out_capture.getvalue()
+                result["stderr"] = err_capture.getvalue()
+                sys.stdout.write(json.dumps(result) + "\n")
+                sys.stdout.flush()
+                return
 
-        # Parse test cases
-        test_cases = json.loads(test_cases_json) if test_cases_json else []
+            # mode == "test": learner phase with fd 1 silenced, then the
+            # author's test code; only its captured output is written out.
+            saved_fd = _silence_fd1()
+            try:
+                env = executor.create_safe_environment()
+                with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+                    exec(code, env)  # nosec B102  # the learner's code again, for the tests
+            finally:
+                _restore_fd1(saved_fd)
+            captured = StringIO()
+            with redirect_stdout(captured), redirect_stderr(StringIO()):
+                exec(payload.get("test_code", ""), env)  # nosec B102  # author's test code
+            sys.stdout.write(captured.getvalue())
+            sys.stdout.flush()
+        finally:
+            signal.alarm(0)
+    except (Exception, SystemExit, KeyboardInterrupt) as e:
+        if mode == "run":
+            error_type = (
+                "security"
+                if isinstance(e, SecurityError)
+                else "timeout" if isinstance(e, CodeExecutionError) else "execution"
+            )
+            sys.stdout.write(
+                json.dumps({"stdout": "", "stderr": "", "error_type": error_type, "error": str(e)})
+                + "\n"
+            )
+            sys.stdout.flush()
+            return
+        sys.stderr.write((str(e) or type(e).__name__) + "\n")
+        sys.stderr.flush()
+        raise SystemExit(3)
+
+
+def _reexec_with_clean_env(payload):
+    """Re-exec this script with CODE/TEST_CASES out of the environment.
+
+    The payload travels on an anonymous memfd, so the new process
+    image's environment block (readable at /proc/self/environ even
+    after unsetenv) never contained the inputs. Linux only; returns
+    False where unavailable (the caller then continues in-process,
+    which is the pre-existing behaviour off-Linux, e.g. local tests).
+    """
+    if (
+        sys.platform != "linux"
+        or __name__ != "__main__"
+        or os.environ.get("LS_REEXECED") == "1"
+        or not hasattr(os, "memfd_create")
+    ):
+        return False
+    try:
+        fd = os.memfd_create("ls-input", 0)
+        try:
+            os.write(fd, json.dumps(payload).encode("utf-8"))
+            os.lseek(fd, 0, os.SEEK_SET)
+            os.set_inheritable(fd, True)
+            env = {k: v for k, v in os.environ.items() if k not in SENSITIVE_ENV_VARS}
+            env["LS_REEXECED"] = "1"
+            env["LS_INPUT_FD"] = str(fd)
+            os.execve(  # nosec B606  # fixed argv: this script itself, no shell
+                sys.executable, [sys.executable, os.path.abspath(__file__)], env
+            )
+        except BaseException:
+            os.close(fd)
+            raise
+    except OSError:
+        return False
+    return True  # unreachable: execve does not return on success
+
+
+def _read_reexec_payload():
+    """Read the payload a pre-re-exec parent left on a memfd, or None."""
+    raw_fd = os.environ.pop("LS_INPUT_FD", None)
+    if raw_fd is None:
+        return None
+    try:
+        fd = int(raw_fd)
+        chunks = []
+        while True:
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                break
+            chunks.append(chunk)
+        os.close(fd)
+        return json.loads(b"".join(chunks).decode("utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def main():
+    """Main execution function."""
+    child_mode = os.environ.get(CHILD_ENV)
+    if child_mode in ("run", "test"):
+        run_child(child_mode)
+        return
+
+    try:
+        payload = _read_reexec_payload()
+        if payload is not None:
+            code = payload.get("code", "")
+            test_cases = payload.get("test_cases") or []
+            time_limit = int(payload.get("time_limit", 30))
+            memory_limit = int(payload.get("memory_limit", 128 * 1024 * 1024))
+        else:
+            # Read the inputs, then remove them from the environment
+            # before any learner code executes.
+            code = os.environ.pop("CODE", "")
+            test_cases_json = os.environ.pop("TEST_CASES", "[]")
+            time_limit = int(os.environ.get("TIME_LIMIT", "30"))
+            memory_limit = int(os.environ.get("MEMORY_LIMIT", str(128 * 1024 * 1024)))
+
+            # If no code from environment, read from stdin
+            if not code:
+                code = sys.stdin.read()
+
+            # Parse test cases
+            test_cases = json.loads(test_cases_json) if test_cases_json else []
+
+            # On Linux, continue in a fresh process image whose
+            # environment never held the inputs (/proc/self/environ).
+            _reexec_with_clean_env(
+                {
+                    "code": code,
+                    "test_cases": test_cases,
+                    "time_limit": time_limit,
+                    "memory_limit": memory_limit,
+                }
+            )
 
         # Create executor and run code
         executor = CodeExecutor(time_limit=time_limit, memory_limit=memory_limit)

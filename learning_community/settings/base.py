@@ -273,6 +273,7 @@ ACCOUNT_LOGIN_METHODS = {"email", "username"}
 # social sign-up has no place to ask, so it is closed.
 ACCOUNT_SIGNUP_FORM_CLASS = "apps.users.forms.ConsentSignupForm"
 SOCIALACCOUNT_ADAPTER = "apps.users.adapters.ClosedSignupSocialAccountAdapter"
+ACCOUNT_ADAPTER = "apps.users.adapters.AccountAdapter"
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = config("ACCOUNT_EMAIL_VERIFICATION", default="mandatory")
 

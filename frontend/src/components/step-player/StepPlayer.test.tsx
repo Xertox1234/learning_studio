@@ -120,13 +120,15 @@ describe('StepPlayer', () => {
     expect(screen.getByText('This lesson has no content yet.')).toBeTruthy()
   })
 
-  it('shows a broken puzzle’s error and lets the learner continue', () => {
-    player([{ type: 'fill_blank_code', value: { template: '{{BLANK_1}}', solutions: {} } }])
+  it('shows a broken puzzle’s error, lets the learner continue, but does not complete the lesson', () => {
+    const onComplete = vi.fn()
+    player([{ type: 'fill_blank_code', value: { template: '{{BLANK_1}}', solutions: {} } }], () => {}, onComplete)
     expect(screen.getByText("This puzzle can't be shown: BLANK_1 has no answer.")).toBeTruthy()
     const next = button(/^Continue/)
     expect(next.hasAttribute('disabled')).toBe(false)
     fireEvent.click(next)
-    expect(screen.getByRole('heading', { name: 'Lesson complete' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Lesson not complete' })).toBeTruthy()
+    expect(onComplete).not.toHaveBeenCalled()
   })
 
   it('offers hints on a puzzle card, records them and still asks for Check', () => {

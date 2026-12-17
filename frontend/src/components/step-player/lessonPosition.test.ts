@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../utils/api'
-import { refreshAccessToken } from '../../forum/services/authService'
 import { lessonCards, type LessonBlock } from './lessonCards'
 import {
   cardKey,
@@ -15,8 +14,6 @@ import {
 } from './lessonPosition'
 
 vi.mock('../../utils/api', () => ({ api: { get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn() } }))
-vi.mock('../../forum/services/authService', () => ({ refreshAccessToken: vi.fn() }))
-const refresh = vi.mocked(refreshAccessToken)
 const put = vi.mocked(api.put)
 const post = vi.mocked(api.post)
 const del = vi.mocked(api.delete)
@@ -37,7 +34,6 @@ beforeEach(() => {
   put.mockReset()
   post.mockReset()
   del.mockReset()
-  refresh.mockReset().mockResolvedValue(true)
 })
 afterEach(() => vi.restoreAllMocks())
 
@@ -184,20 +180,10 @@ describe('createAccountSaver', () => {
     expect(onResult).toHaveBeenLastCalledWith(false)
   })
 
-  it('renews an expired session once and sends the save again', async () => {
-    put.mockRejectedValueOnce(new Error('HTTP error! status: 401')).mockResolvedValueOnce({ data: null, status: 200, statusText: 'OK' })
-    const onResult = vi.fn()
-    createAccountSaver('c', 'l', onResult).save({ card_index: 2, card_key: 'b' })
-    await flush()
-    await flush()
-    expect(refresh).toHaveBeenCalledTimes(1)
-    expect(put).toHaveBeenCalledTimes(2)
-    expect(onResult).toHaveBeenLastCalledWith(true)
-  })
-
-  it('reports failure when the session cannot be renewed', async () => {
+  it('reports failure on a 401 (session renewal is the api client’s job)', async () => {
+    // utils/api renews the access cookie and retries before a 401 ever
+    // surfaces here, so this layer makes exactly one attempt.
     put.mockRejectedValue(new Error('HTTP error! status: 401'))
-    refresh.mockResolvedValue(false)
     const onResult = vi.fn()
     createAccountSaver('c', 'l', onResult).save({ card_index: 2, card_key: 'b' })
     await flush()
