@@ -56,9 +56,15 @@ const renderReading = (bs: LessonBlock[]) => (
   <div data-testid="reading">{bs.map((b) => String(b.value)).join(' ')}</div>
 )
 
-function player(bs: LessonBlock[], onExit = () => {}, onComplete?: () => void) {
+function player(bs: LessonBlock[], onExit = () => {}, onComplete?: () => void, onBrokenFinished?: () => void) {
   return render(
-    <StepPlayer cards={lessonCards(bs)} renderReading={renderReading} onExit={onExit} onComplete={onComplete} />,
+    <StepPlayer
+      cards={lessonCards(bs)}
+      renderReading={renderReading}
+      onExit={onExit}
+      onComplete={onComplete}
+      onBrokenFinished={onBrokenFinished}
+    />,
   )
 }
 
@@ -122,13 +128,31 @@ describe('StepPlayer', () => {
 
   it('shows a broken puzzle’s error, lets the learner continue, but does not complete the lesson', () => {
     const onComplete = vi.fn()
-    player([{ type: 'fill_blank_code', value: { template: '{{BLANK_1}}', solutions: {} } }], () => {}, onComplete)
+    const onBrokenFinished = vi.fn()
+    player(
+      [{ type: 'fill_blank_code', value: { template: '{{BLANK_1}}', solutions: {} } }],
+      () => {},
+      onComplete,
+      onBrokenFinished,
+    )
     expect(screen.getByText("This puzzle can't be shown: BLANK_1 has no answer.")).toBeTruthy()
     const next = button(/^Continue/)
     expect(next.hasAttribute('disabled')).toBe(false)
     fireEvent.click(next)
     expect(screen.getByRole('heading', { name: 'Lesson not complete' })).toBeTruthy()
     expect(onComplete).not.toHaveBeenCalled()
+    expect(onBrokenFinished).toHaveBeenCalledTimes(1)
+
+    // The learner is not trapped on the finish screen: restarting opens the card again.
+    fireEvent.click(button('Restart lesson'))
+    expect(screen.getByText("This puzzle can't be shown: BLANK_1 has no answer.")).toBeTruthy()
+    expect(progress().getAttribute('aria-valuenow')).toBe('0')
+
+    // Reaching the end again withholds completion again.
+    fireEvent.click(button(/^Continue/))
+    expect(screen.getByRole('heading', { name: 'Lesson not complete' })).toBeTruthy()
+    expect(onComplete).not.toHaveBeenCalled()
+    expect(onBrokenFinished).toHaveBeenCalledTimes(2)
   })
 
   it('offers hints on a puzzle card, records them and still asks for Check', () => {

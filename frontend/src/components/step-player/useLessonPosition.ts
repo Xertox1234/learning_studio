@@ -134,6 +134,7 @@ export function useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, 
   const onFinished = useCallback(() => {
     if (!lesson) return
     saver?.clear()
+    accountStored.current = false
     clearGuestPosition(lesson.id)
   }, [lesson, saver])
 

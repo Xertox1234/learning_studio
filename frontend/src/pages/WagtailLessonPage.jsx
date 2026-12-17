@@ -588,6 +588,9 @@ export default function WagtailLessonPage() {
           renderReading={(blocks) => <LessonContent content={blocks} />}
           onExit={() => navigate(courseUrl)}
           onComplete={handleLessonFinished}
+          // The end was reached, but this is not a completion: forget the
+          // saved card so the learner is not resumed at the finish forever.
+          onBrokenFinished={position.onFinished}
           isDark={theme !== 'frost'}
           pageId={lesson.id}
           pointsSettled={pointsSettled}

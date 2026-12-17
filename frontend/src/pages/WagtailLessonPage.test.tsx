@@ -93,6 +93,32 @@ describe('WagtailLessonPage', () => {
     expect(await screen.findByText('Completed')).toBeTruthy()
   })
 
+  it('does not record or trap a learner in a lesson with a broken card', async () => {
+    await show({
+      content: [
+        ...lesson.content,
+        {
+          type: 'quiz',
+          id: 'broken-quiz',
+          value: { question: 'Which keyword?', options: ['for'], correct_answer: 5, explanation: '' },
+        },
+      ],
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /start/i }))
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+    expect(screen.getByText(/this quiz can't be shown/i)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+
+    expect(await screen.findByRole('heading', { name: 'Lesson not complete' })).toBeTruthy()
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith(POSITION_URL))
+    expect(api.post).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restart lesson' }))
+    fireEvent.click(screen.getByRole('button', { name: /start/i }))
+    expect(api.delete).toHaveBeenCalledTimes(1)
+  })
+
   it('says when the progress could not be saved, and saves it on retry', async () => {
     await show()
     vi.mocked(api.post).mockRejectedValueOnce(new Error('Network Error'))
