@@ -67,8 +67,11 @@ class EndpointTests(TestCase):
         self.expire_open = expire.start()
         self.addCleanup(expire.stop)
 
-    def expire_trial(self) -> None:
-        User.objects.filter(pk=self.user.pk).update(date_joined=timezone.now() - timedelta(days=10))
+    def expire_trial(self, now: datetime | None = None) -> None:
+        # Pass the test's pinned "now" when it patches the view's clock, so the
+        # sign-up date and the clock the view reads agree.
+        now = now or timezone.now()
+        User.objects.filter(pk=self.user.pk).update(date_joined=now - timedelta(days=10))
         self.user.refresh_from_db()
 
     def checkout(self, price_id: str = "price_1") -> Any:
@@ -260,8 +263,8 @@ class EndpointTests(TestCase):
     @mock.patch(f"{G}.create_checkout_session", return_value={"url": "https://c/1"})
     @mock.patch(f"{G}.create_customer", return_value="cus_1")
     def test_checkout_params(self, cc: mock.Mock, cs: mock.Mock) -> None:
-        self.expire_trial()
         now = datetime(2026, 12, 9, 10, 30, tzinfo=UTC)
+        self.expire_trial(now)
         with mock.patch("apps.billing.views.timezone.now", return_value=now):
             self.checkout()
         args, kwargs = cs.call_args
