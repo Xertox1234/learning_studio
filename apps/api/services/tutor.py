@@ -147,6 +147,8 @@ def _describe(block: Any) -> str:
         return _plain(block.value)
     if kind == "heading":
         return f"## {_plain(block.value)}"
+    if kind == "concept_card":
+        return _describe_concept(block.value)
     fields = BLOCK_FIELDS.get(kind)
     if fields is None:
         return ""
@@ -155,6 +157,17 @@ def _describe(block: Any) -> str:
         text = _plain(block.value.get(name, ""))
         if text:
             lines.append(f"{name}: {text}")
+    return "\n".join(lines)
+
+
+def _describe_concept(value: Any) -> str:
+    """A concept card as the narration the learner hears, one line per step."""
+    lesson = value.get("lesson")
+    if lesson is None:
+        return ""
+    lines = ["[concept_card] An animated explainer the learner can play and step through."]
+    lines.append(f"title: {value.get('title') or lesson.title}")
+    lines.extend(f"step {n}: {line}" for n, line in enumerate(lesson.transcript_lines(), 1))
     return "\n".join(lines)
 
 

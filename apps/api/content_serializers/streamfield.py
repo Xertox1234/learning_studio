@@ -148,6 +148,15 @@ def serialize_streamfield(stream_value: Any, request: HttpRequest) -> List[Dict[
                 "explanation": val.get("explanation") or "",
                 "expected_output": val.get("expected_output") or "",
             }
+        elif btype == "concept_card":
+            val = val or {}
+            lesson = val.get("lesson")
+            entry["value"] = {
+                "title": val.get("title") or (lesson.title if lesson else ""),
+                "intro": val.get("intro") or "",
+                "src": lesson.frame_url() if lesson else "",
+                "transcript": lesson.transcript_lines() if lesson else [],
+            }
         else:
             # Fallback: stringify
             entry["value"] = str(val) if val is not None else ""

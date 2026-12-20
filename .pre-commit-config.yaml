@@ -44,16 +44,18 @@ repos:
     hooks:
       # The two whitespace fixers stay off static/, templates/, docs/ and
       # frontend/. frontend/ has its own ESLint; the rest is old or generated
-      # content that these hooks would rewrite wholesale.
+      # content that these hooks would rewrite wholesale. content/concepts/
+      # holds Visualize lesson sources kept exactly as the skill writes them,
+      # so copying a rebuilt lesson back in shows only real changes.
       - id: trailing-whitespace
         # Two trailing spaces are a line break in Markdown.
         args: [--markdown-linebreak-ext=md]
         # Not Python: this hook also strips inside multi-line strings, which
         # changes their value (a model's help_text, seed content). black
         # already strips trailing whitespace from code and leaves strings alone.
-        exclude: ^(static|templates|docs|frontend)/|\.py$
+        exclude: ^(static|templates|docs|frontend|content/concepts)/|\.py$
       - id: end-of-file-fixer
-        exclude: ^(static|templates|docs|frontend)/
+        exclude: ^(static|templates|docs|frontend|content/concepts)/
       - id: check-yaml
       - id: check-added-large-files
         args: [--maxkb=1000]
@@ -63,7 +65,7 @@ repos:
         exclude: ^frontend/tsconfig.*\.json$
       - id: pretty-format-json
         args: [--autofix, --no-sort-keys]
-        exclude: ^(static|frontend)/
+        exclude: ^(static|frontend|content/concepts)/
       - id: detect-private-key
 
   # Python linting with flake8

@@ -25,7 +25,10 @@ from wagtail.fields import RichTextField, StreamField
 from wagtail.images.blocks import ImageChooserBlock
 from wagtail.models import Page
 from wagtail.search import index
+from wagtail.snippets.blocks import SnippetChooserBlock
 from wagtail.snippets.models import register_snippet
+
+from apps.blog.concept_lessons import ConceptLessonForm, transcript_lines
 
 User = get_user_model()
 
@@ -627,6 +630,66 @@ class LearningObjective(models.Model):
 
     def __str__(self):
         return self.title
+
+
+@register_snippet
+class ConceptLesson(models.Model):
+    """A Visualize explainer, played in a lesson as a concept card.
+
+    `html` and `transcript` come only from an uploaded file (ConceptLessonForm).
+    The HTML is served by `concept_frame` alone, in a sandbox with its own policy.
+    """
+
+    title = models.CharField(max_length=120)
+    slug = models.SlugField(unique=True, help_text="Part of the lesson's frame address.")
+    html = models.TextField(editable=False, default="")
+    transcript = models.TextField(
+        editable=False, default="", help_text="Read from the file: one paragraph per step."
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    base_form_class = ConceptLessonForm
+
+    panels = [
+        FieldPanel("title"),
+        FieldPanel("slug"),
+        FieldPanel("lesson_file"),
+    ]
+
+    class Meta:
+        ordering = ["title"]
+
+    def __str__(self) -> str:
+        return self.title
+
+    def frame_url(self) -> str:
+        """The frame address; the version changes with every upload, so caches refresh."""
+        return f"/concept-frame/{self.slug}/?v={int(self.updated_at.timestamp())}"
+
+    def transcript_lines(self) -> list[str]:
+        return transcript_lines(self.transcript)
+
+
+class ConceptLessonChooserBlock(SnippetChooserBlock):
+    """Chooses a ConceptLesson without loading its HTML.
+
+    Every read of a lesson's StreamField turns the chosen ids into objects, and
+    the HTML (often over a megabyte) is needed only by `concept_frame`, which
+    reads it itself, so it is left deferred here.
+    """
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__("blog.ConceptLesson", **kwargs)
+
+    def to_python(self, value: Any) -> ConceptLesson | None:
+        if value is None:
+            return None
+        return ConceptLesson.objects.defer("html").filter(pk=value).first()
+
+    def bulk_to_python(self, values: Any) -> list[ConceptLesson | None]:
+        ids = [int(value) if value is not None else None for value in values]
+        found = ConceptLesson.objects.defer("html").in_bulk([i for i in ids if i is not None])
+        return [found.get(i) if i is not None else None for i in ids]
 
 
 class LearningIndexPage(ServedByReact, Page):
@@ -1265,6 +1328,29 @@ class LessonPage(ServedByReact, Page):
                     ],
                     icon="code",
                     help_text="Tap-to-build puzzle: learners tap tokens in order to fill each slot",
+                ),
+            ),
+            (
+                "concept_card",
+                blocks.StructBlock(
+                    [
+                        ("lesson", ConceptLessonChooserBlock()),
+                        (
+                            "title",
+                            blocks.CharBlock(
+                                required=False,
+                                help_text="Card title; the lesson's own title if left empty",
+                            ),
+                        ),
+                        (
+                            "intro",
+                            blocks.TextBlock(
+                                required=False, help_text="One line shown above the explainer"
+                            ),
+                        ),
+                    ],
+                    icon="media",
+                    help_text="An animated explainer built with Visualize, played as its own card. No points.",
                 ),
             ),
         ],

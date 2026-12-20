@@ -1,6 +1,6 @@
 // Split a lesson's StreamField blocks into step-player cards.
 //
-// Quiz and puzzle blocks are cards of their own. Every other block joins a
+// Quiz, puzzle and concept blocks are cards of their own. Every other block joins a
 // reading card, and a heading starts a new one (unless the current card is
 // still empty). A reading card is never empty.
 
@@ -16,6 +16,8 @@ export type LessonBlock = { type: string; value: unknown; id?: string }
 export type LessonCard =
   | { kind: 'reading'; blocks: LessonBlock[] }
   | { kind: 'quiz'; block: LessonBlock }
+  // A Visualize explainer in a sandboxed frame; worth no points.
+  | { kind: 'concept'; block: LessonBlock }
   | { kind: 'puzzle'; block: LessonBlock; parsed: ParseResult; title: string }
   // A quiz no option can pass; the player shows the error and lets the learner on.
   | { kind: 'broken'; error: string; block?: LessonBlock }
@@ -60,14 +62,23 @@ function plainText(hint: string): string {
  * stripped. Read from the page data, so the panel knows before anyone presses.
  */
 export function hasStoredHints(block: LessonBlock | undefined): boolean {
+  // A concept card's hints are its transcript, a step at a time (`_lesson_hints`).
+  if (block?.type === 'concept_card') {
+    const { transcript } = valueOf(block)
+    return Array.isArray(transcript) && transcript.some((line) => typeof line === 'string' && line.trim() !== '')
+  }
   if (block?.type !== 'interactive_exercise') return false
   const { hints } = valueOf(block)
   return Array.isArray(hints) && hints.some((hint) => typeof hint === 'string' && plainText(hint) !== '')
 }
 
-/** A card's own title: a puzzle's, or the heading a reading card opens with. '' for none. */
+/** A card's own title: a puzzle's or concept's, or the heading a reading card opens with. '' for none. */
 export function cardTitle(card: LessonCard | undefined): string {
   if (card?.kind === 'puzzle') return card.title.trim()
+  if (card?.kind === 'concept') {
+    const { title } = valueOf(card.block)
+    return typeof title === 'string' ? title.trim() : ''
+  }
   if (card?.kind === 'reading') {
     const first = card.blocks[0]
     if (first?.type === 'heading' && typeof first.value === 'string') return first.value.trim()
@@ -95,6 +106,9 @@ export function lessonCards(blocks: readonly LessonBlock[]): LessonCard[] {
         parsed: parse(value),
         title: typeof value.title === 'string' ? value.title : '',
       })
+    } else if (block.type === 'concept_card') {
+      flush()
+      cards.push({ kind: 'concept', block })
     } else if (block.type === 'quiz') {
       flush()
       cards.push(isAnswerable(valueOf(block)) ? { kind: 'quiz', block } : { kind: 'broken', error: BROKEN_QUIZ, block })
