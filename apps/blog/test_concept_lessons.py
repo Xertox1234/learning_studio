@@ -234,6 +234,13 @@ class ConceptCardInLessonTests(TestCase):
         self.assertRegex(entry["value"]["src"], r"^/concept-frame/python-names/\?v=\d+$")
         self.assertEqual(entry["value"]["transcript"], self.concept.transcript_lines())
 
+    def test_reading_the_lesson_leaves_the_html_unloaded(self) -> None:
+        # The HTML can be megabytes; only the frame view needs it.
+        page = LessonPage.objects.get(pk=self.page.pk)
+        lesson = list(page.content)[1].value["lesson"]
+        self.assertIn("html", lesson.get_deferred_fields())
+        self.assertEqual(lesson.slug, "python-names")
+
     def test_a_deleted_lesson_serializes_empty(self) -> None:
         self.concept.delete()
         page = LessonPage.objects.get(pk=self.page.pk)

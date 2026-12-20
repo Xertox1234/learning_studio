@@ -670,6 +670,28 @@ class ConceptLesson(models.Model):
         return transcript_lines(self.transcript)
 
 
+class ConceptLessonChooserBlock(SnippetChooserBlock):
+    """Chooses a ConceptLesson without loading its HTML.
+
+    Every read of a lesson's StreamField turns the chosen ids into objects, and
+    the HTML (often over a megabyte) is needed only by `concept_frame`, which
+    reads it itself, so it is left deferred here.
+    """
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__("blog.ConceptLesson", **kwargs)
+
+    def to_python(self, value: Any) -> ConceptLesson | None:
+        if value is None:
+            return None
+        return ConceptLesson.objects.defer("html").filter(pk=value).first()
+
+    def bulk_to_python(self, values: Any) -> list[ConceptLesson | None]:
+        ids = [int(value) if value is not None else None for value in values]
+        found = ConceptLesson.objects.defer("html").in_bulk([i for i in ids if i is not None])
+        return [found.get(i) if i is not None else None for i in ids]
+
+
 class LearningIndexPage(ServedByReact, Page):
     """
     Index page for learning content - courses, paths, tutorials.
@@ -1312,7 +1334,7 @@ class LessonPage(ServedByReact, Page):
                 "concept_card",
                 blocks.StructBlock(
                     [
-                        ("lesson", SnippetChooserBlock("blog.ConceptLesson")),
+                        ("lesson", ConceptLessonChooserBlock()),
                         (
                             "title",
                             blocks.CharBlock(
