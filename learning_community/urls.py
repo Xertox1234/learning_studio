@@ -21,6 +21,7 @@ from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.i18n import JavaScriptCatalog
 
+from apps.blog.views import concept_frame
 from apps.frontend.sitemap import robots_view, sitemap_view
 from apps.frontend.views import (
     blog_view,
@@ -64,6 +65,7 @@ urlpatterns = [
     # index page has this address too.
     path("forum/", forum_home_view, name="forum_home"),
     path("preview-frame/", preview_frame, name="preview-frame"),
+    path("concept-frame/<slug:slug>/", concept_frame, name="concept-frame"),
     # For crawlers: the public pages' addresses, and where that list is.
     path("sitemap.xml", sitemap_view, name="sitemap"),
     path("robots.txt", robots_view, name="robots"),

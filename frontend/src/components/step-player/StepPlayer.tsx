@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { cardTitle, hasStoredHints, type LessonBlock, type LessonCard } from './lessonCards'
+import ConceptStep, { type ConceptValue } from './ConceptStep'
 import PuzzleStep from './PuzzleStep'
 import QuizStep, { type QuizValue } from './QuizStep'
 import StepFooter, { type Primary } from './StepFooter'
@@ -273,6 +274,10 @@ export default function StepPlayer({
     body = <ReadingStep key={index} blocks={card.blocks} render={renderReading} onNext={next} />
   } else if (card.kind === 'quiz') {
     body = <QuizStep key={index} value={(card.block.value ?? {}) as QuizValue} onNext={next} />
+  } else if (card.kind === 'concept') {
+    body = (
+      <ConceptStep key={index} value={(card.block.value ?? {}) as ConceptValue} isDark={isDark} onNext={next} />
+    )
   } else if (card.kind === 'broken') {
     body = <BrokenStep key={index} error={card.error} onNext={next} />
   } else if (card.parsed.ok) {

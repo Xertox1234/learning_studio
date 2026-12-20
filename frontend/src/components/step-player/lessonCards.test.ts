@@ -126,3 +126,27 @@ describe('lessonCards', () => {
     expect(shape([quizWith({ question: 'Q?', options: ['a', 'b'], correct_answer: 0 })])).toEqual(['quiz'])
   })
 })
+
+describe('concept cards', () => {
+  const concept: LessonBlock = {
+    type: 'concept_card',
+    id: 'c1',
+    value: { title: ' Names ', intro: '', src: '/concept-frame/names/?v=1', transcript: ['One.', 'Two.'] },
+  }
+
+  it('is a card of its own between reading cards, and keeps its title', () => {
+    const cards = lessonCards([
+      { type: 'heading', value: 'Lists' },
+      concept,
+      { type: 'text', value: '<p>After</p>' },
+    ])
+    expect(cards.map((c) => c.kind)).toEqual(['reading', 'concept', 'reading'])
+    expect(cardTitle(cards[1])).toBe('Names')
+  })
+
+  it('has stored hints when its transcript has a line, as the scripted tutor reads it', () => {
+    expect(hasStoredHints(concept)).toBe(true)
+    expect(hasStoredHints({ type: 'concept_card', value: { transcript: [' ', ''] } })).toBe(false)
+    expect(hasStoredHints({ type: 'concept_card', value: {} })).toBe(false)
+  })
+})

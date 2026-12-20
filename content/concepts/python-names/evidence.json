@@ -1,0 +1,526 @@
+{
+  "version": 2,
+  "sources": [
+    {
+      "id": "py-faq-shared-list",
+      "title": "Python 3.13 Programming FAQ · Why did changing list ‘y’ also change list ‘x’?",
+      "url": "https://docs.python.org/3.13/faq/programming.html#why-did-changing-list-y-also-change-list-x",
+      "location": "Programming FAQ, section “Why did changing list ‘y’ also change list ‘x’?”",
+      "accessed": "2026-12-20",
+      "sha256": "7a2eb2e3e84a7eae71845997317414db8f8f21516757d55a562b52f05985aba5",
+      "recheckBy": "2027-12-20"
+    },
+    {
+      "id": "py-ref-assignment",
+      "title": "Python 3.13 Language Reference · 7.2 Assignment statements",
+      "url": "https://docs.python.org/3.13/reference/simple_stmts.html#assignment-statements",
+      "location": "Section 7.2, opening paragraph",
+      "accessed": "2026-12-20",
+      "sha256": "84a0640639cda8986ccbf4af1c6a525da9443ca73ff999a61d526299deee6f67",
+      "recheckBy": "2027-12-20"
+    },
+    {
+      "id": "py-stdtypes-mutable",
+      "title": "Python 3.13 Library · Built-in Types · Mutable Sequence Types",
+      "url": "https://docs.python.org/3.13/library/stdtypes.html#mutable-sequence-types",
+      "location": "Mutable Sequence Types, entries for sequence.append() and sequence.copy()",
+      "accessed": "2026-12-20",
+      "sha256": "aeecb22ed53c825166efd1804d6ed69c71ce4e6c531838d73e8072320f585bb0",
+      "recheckBy": "2027-12-20"
+    }
+  ],
+  "limits": [
+    "The lesson follows five fixed lines on lists of small integers. It does not cover other mutable types, functions or slicing.",
+    "copy() is a shallow copy: a list that holds other lists would still share those inner lists after copying. The lesson does not show that case.",
+    "Name tags, threads and keycaps are a teaching picture of names referring to objects. They do not show memory addresses, reference counts or how CPython stores a list."
+  ],
+  "claims": [
+    {
+      "id": "names-refer",
+      "kind": "sourced",
+      "steps": [
+        0,
+        1,
+        5
+      ],
+      "sources": [
+        "py-faq-shared-list",
+        "py-ref-assignment"
+      ],
+      "text": "A variable is a name that refers to an object, and assigning one name to another creates no copy: both names refer to the same object.",
+      "basis": "The FAQ states this directly for lists. The language reference describes assignment as binding names to values.",
+      "passages": {
+        "py-faq-shared-list": "Variables are simply names that refer to objects. Doing y = x doesn’t create a copy of the list – it creates a new variable y that refers to the same object x refers to.",
+        "py-ref-assignment": "assigns the single resulting object to each of the target lists"
+      }
+    },
+    {
+      "id": "label-not-box",
+      "kind": "analogy",
+      "steps": [
+        0
+      ],
+      "text": "A name behaves like a label on an object, not a box that holds it.",
+      "basis": "Relationship: several labels can sit on one object, as several names can refer to one list. Where it breaks down: a label is a physical thing on the object, while in Python the object does not know which names refer to it."
+    },
+    {
+      "id": "first-list",
+      "kind": "simulated",
+      "steps": [
+        0
+      ],
+      "when": "preset",
+      "variant": "copy",
+      "text": "After the first line there is one list, holding 1 and 2, and nums refers to it.",
+      "basis": "simModel replays nums = [1, 2]. In CPython, nums == [1, 2] afterwards.",
+      "checks": [
+        {
+          "field": "listCount",
+          "eq": 1
+        },
+        {
+          "field": "numsText",
+          "eq": "[1, 2]"
+        }
+      ]
+    },
+    {
+      "id": "one-list",
+      "kind": "simulated",
+      "steps": [
+        1
+      ],
+      "when": "preset",
+      "variant": "copy",
+      "text": "After other = nums there are two names and one list.",
+      "basis": "simModel replays the first two lines. In CPython, other is nums returns True.",
+      "checks": [
+        {
+          "field": "listCount",
+          "eq": 1
+        },
+        {
+          "field": "numsIsOther",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "shared-change",
+      "kind": "sourced",
+      "steps": [
+        2,
+        4
+      ],
+      "sources": [
+        "py-faq-shared-list",
+        "py-stdtypes-mutable"
+      ],
+      "text": "append changes a list in place, and every name that refers to that list sees the change.",
+      "basis": "The FAQ explains that both names reach the modified list. The sequence table defines append as adding to the end of the same sequence.",
+      "passages": {
+        "py-faq-shared-list": "all the variables that refer to it will see the change",
+        "py-stdtypes-mutable": "Append value to the end of the sequence."
+      }
+    },
+    {
+      "id": "shared-change-sim",
+      "kind": "simulated",
+      "steps": [
+        2
+      ],
+      "when": "preset",
+      "variant": "copy",
+      "text": "After other.append(3), reading nums gives 1, 2 and 3 as well.",
+      "basis": "simModel replays the first three lines. In CPython, nums == [1, 2, 3] afterwards.",
+      "checks": [
+        {
+          "field": "numsText",
+          "eq": "[1, 2, 3]"
+        },
+        {
+          "field": "otherText",
+          "eq": "[1, 2, 3]"
+        }
+      ]
+    },
+    {
+      "id": "copy-new",
+      "kind": "sourced",
+      "steps": [
+        3
+      ],
+      "sources": [
+        "py-stdtypes-mutable"
+      ],
+      "text": "copy() creates a new list holding the same items as the original.",
+      "basis": "The sequence table defines copy() as creating a shallow copy. Shallow means the new list holds the same item objects, which for small integers looks the same as fresh items.",
+      "passages": {
+        "py-stdtypes-mutable": "Create a shallow copy of sequence."
+      }
+    },
+    {
+      "id": "copy-sim",
+      "kind": "simulated",
+      "steps": [
+        3
+      ],
+      "when": "preset",
+      "variant": "copy",
+      "text": "After backup = nums.copy() there are two lists, and backup holds 1, 2 and 3.",
+      "basis": "simModel replays the first four lines. In CPython, backup == [1, 2, 3] and backup is nums returns False.",
+      "checks": [
+        {
+          "field": "listCount",
+          "eq": 2
+        },
+        {
+          "field": "backupText",
+          "eq": "[1, 2, 3]"
+        },
+        {
+          "field": "numsIsBackup",
+          "eq": false
+        }
+      ]
+    },
+    {
+      "id": "separate-change",
+      "kind": "simulated",
+      "steps": [
+        4
+      ],
+      "when": "preset",
+      "variant": "copy",
+      "text": "After backup.append(4), only the copy holds 4. Reading nums or other still gives 1, 2 and 3.",
+      "basis": "simModel replays all five lines. In CPython: nums == [1, 2, 3], other == [1, 2, 3], backup == [1, 2, 3, 4].",
+      "checks": [
+        {
+          "field": "numsText",
+          "eq": "[1, 2, 3]"
+        },
+        {
+          "field": "otherText",
+          "eq": "[1, 2, 3]"
+        },
+        {
+          "field": "backupText",
+          "eq": "[1, 2, 3, 4]"
+        }
+      ]
+    },
+    {
+      "id": "try-alias",
+      "kind": "simulated",
+      "steps": [
+        4
+      ],
+      "when": "success",
+      "text": "With the No copy preset and all five lines run, reading nums gives 1, 2, 3 and 4.",
+      "basis": "Replacing line four with backup = nums leaves one list, so backup.append(4) adds to it. In CPython, nums == [1, 2, 3, 4].",
+      "checks": [
+        {
+          "field": "variant",
+          "eq": "alias"
+        },
+        {
+          "field": "line",
+          "eq": 5
+        },
+        {
+          "field": "numsText",
+          "eq": "[1, 2, 3, 4]"
+        }
+      ]
+    },
+    {
+      "id": "alias-sim",
+      "kind": "simulated",
+      "steps": [
+        5
+      ],
+      "when": "preset",
+      "variant": "alias",
+      "text": "Without the copy there is one list, and reading nums, other or backup gives 1, 2, 3 and 4.",
+      "basis": "simModel replays the five lines with backup = nums. In CPython, nums is backup returns True and all three names read [1, 2, 3, 4].",
+      "checks": [
+        {
+          "field": "listCount",
+          "eq": 1
+        },
+        {
+          "field": "numsIsBackup",
+          "eq": true
+        },
+        {
+          "field": "numsText",
+          "eq": "[1, 2, 3, 4]"
+        },
+        {
+          "field": "backupText",
+          "eq": "[1, 2, 3, 4]"
+        },
+        {
+          "field": "otherText",
+          "eq": "[1, 2, 3, 4]"
+        }
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "title": [
+        "names-refer"
+      ],
+      "narration": [
+        "first-list",
+        "names-refer",
+        "label-not-box"
+      ],
+      "callout.0": [
+        "first-list"
+      ]
+    },
+    {
+      "title": [
+        "names-refer"
+      ],
+      "narration": [
+        "names-refer",
+        "one-list"
+      ],
+      "callout.0": [
+        "one-list"
+      ]
+    },
+    {
+      "title": [
+        "shared-change"
+      ],
+      "narration": [
+        "shared-change",
+        "shared-change-sim"
+      ],
+      "callout.0": [
+        "shared-change-sim"
+      ]
+    },
+    {
+      "title": [
+        "copy-new"
+      ],
+      "narration": [
+        "copy-new",
+        "copy-sim"
+      ],
+      "callout.0": [
+        "copy-sim"
+      ]
+    },
+    {
+      "title": [
+        "separate-change"
+      ],
+      "narration": [
+        "separate-change",
+        "try-alias"
+      ],
+      "callout.0": [
+        "separate-change"
+      ],
+      "prompt": [
+        "try-alias"
+      ],
+      "success": [
+        "try-alias",
+        "shared-change"
+      ],
+      "variant.alias": [
+        "try-alias",
+        "shared-change"
+      ]
+    },
+    {
+      "title": [
+        "alias-sim",
+        "names-refer"
+      ],
+      "narration": [
+        "alias-sim",
+        "names-refer"
+      ],
+      "callout.0": [
+        "alias-sim"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "first-line",
+      "claim": "first-list",
+      "step": 0,
+      "variant": "copy",
+      "params": {
+        "line": 1
+      },
+      "basis": "CPython: nums = [1, 2]; nums → [1, 2]",
+      "checks": [
+        {
+          "field": "numsText",
+          "eq": "[1, 2]"
+        },
+        {
+          "field": "listCount",
+          "eq": 1
+        }
+      ]
+    },
+    {
+      "id": "alias-made",
+      "claim": "one-list",
+      "step": 1,
+      "variant": "copy",
+      "params": {
+        "line": 2
+      },
+      "basis": "CPython: other = nums; other is nums → True",
+      "checks": [
+        {
+          "field": "numsIsOther",
+          "eq": true
+        },
+        {
+          "field": "listCount",
+          "eq": 1
+        }
+      ]
+    },
+    {
+      "id": "append-shared",
+      "claim": "shared-change-sim",
+      "step": 2,
+      "variant": "copy",
+      "params": {
+        "line": 3
+      },
+      "basis": "CPython: other.append(3); nums → [1, 2, 3]",
+      "checks": [
+        {
+          "field": "numsText",
+          "eq": "[1, 2, 3]"
+        },
+        {
+          "field": "otherText",
+          "eq": "[1, 2, 3]"
+        }
+      ]
+    },
+    {
+      "id": "copy-made",
+      "claim": "copy-sim",
+      "step": 3,
+      "variant": "copy",
+      "params": {
+        "line": 4
+      },
+      "basis": "CPython: backup = nums.copy(); backup → [1, 2, 3]; backup is nums → False",
+      "checks": [
+        {
+          "field": "backupText",
+          "eq": "[1, 2, 3]"
+        },
+        {
+          "field": "numsIsBackup",
+          "eq": false
+        },
+        {
+          "field": "listCount",
+          "eq": 2
+        }
+      ]
+    },
+    {
+      "id": "copy-appended",
+      "claim": "separate-change",
+      "step": 4,
+      "variant": "copy",
+      "params": {
+        "line": 5
+      },
+      "accepted": false,
+      "basis": "CPython: backup.append(4); nums → [1, 2, 3]; backup → [1, 2, 3, 4]. With the copy, the challenge is not met.",
+      "checks": [
+        {
+          "field": "numsText",
+          "eq": "[1, 2, 3]"
+        },
+        {
+          "field": "backupText",
+          "eq": "[1, 2, 3, 4]"
+        }
+      ]
+    },
+    {
+      "id": "no-copy-pass",
+      "claim": "try-alias",
+      "step": 4,
+      "variant": "alias",
+      "params": {
+        "line": 5
+      },
+      "accepted": true,
+      "basis": "CPython: nums = [1, 2]; other = nums; other.append(3); backup = nums; backup.append(4); nums → [1, 2, 3, 4]",
+      "checks": [
+        {
+          "field": "numsText",
+          "eq": "[1, 2, 3, 4]"
+        }
+      ]
+    },
+    {
+      "id": "no-copy-early",
+      "claim": "try-alias",
+      "step": 4,
+      "variant": "alias",
+      "params": {
+        "line": 4
+      },
+      "accepted": false,
+      "basis": "CPython, stopping after backup = nums: nums → [1, 2, 3]; the 4 has not been appended yet.",
+      "checks": [
+        {
+          "field": "numsText",
+          "eq": "[1, 2, 3]"
+        }
+      ]
+    },
+    {
+      "id": "no-copy-final",
+      "claim": "alias-sim",
+      "step": 5,
+      "variant": "alias",
+      "params": {
+        "line": 5
+      },
+      "basis": "CPython with backup = nums: nums is backup → True; nums, other and backup → [1, 2, 3, 4]",
+      "checks": [
+        {
+          "field": "listCount",
+          "eq": 1
+        },
+        {
+          "field": "numsIsBackup",
+          "eq": true
+        },
+        {
+          "field": "backupText",
+          "eq": "[1, 2, 3, 4]"
+        },
+        {
+          "field": "otherText",
+          "eq": "[1, 2, 3, 4]"
+        }
+      ]
+    }
+  ]
+}
