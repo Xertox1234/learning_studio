@@ -58,7 +58,7 @@ const show = async ({
       </Routes>
     </MemoryRouter>
   )
-  await screen.findByRole('heading', { name: 'Loops' })
+  await screen.findByRole('heading', { name: (extra.title as string | undefined) ?? 'Loops' })
   // The step player appears once the card to open at is known.
   await screen.findByRole('progressbar', { name: 'Lesson progress' })
 }
@@ -273,6 +273,62 @@ describe('WagtailLessonPage', () => {
       finish()
       await screen.findByText('Lesson complete')
       expect(window.localStorage.getItem('lessonPositions')).toBeNull()
+    })
+  })
+
+  describe('chapters', () => {
+    const chapter = (over: Record<string, unknown> = {}) => ({
+      title: 'Forms', number: 2, is_quiz: false, is_last: false,
+      skills: [{ slug: 'label-an-input', name: 'Label an input' }],
+      ...over,
+    })
+    const nextLesson = { slug: 'tables', title: 'Tables' }
+
+    it('shows the chapter label', async () => {
+      await show({ extra: { chapter: chapter() } })
+      const label = screen.getByText('Chapter 2 · Forms')
+      const title = screen.getByText('Loops', { selector: 'p' })
+      expect(label.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('finishing a chapter quiz opens the chapter screen', async () => {
+      await show({
+        extra: { chapter: chapter({ is_quiz: true }), navigation: { previous: null, next: nextLesson } },
+      })
+      finish()
+      const dialog = await screen.findByRole('dialog', { name: 'Chapter 2 complete: Forms' }, { timeout: 3000 })
+      expect(dialog.textContent).toContain('Label an input')
+      expect(screen.getByRole('link', { name: 'Next chapter' }).getAttribute('href')).toBe(
+        '/courses/python/lessons/tables'
+      )
+      expect(screen.queryByText(/Course Complete!/)).toBeNull()
+    })
+
+    it('finishing the last chapter quiz shows course complete', async () => {
+      await show({ extra: { chapter: chapter({ is_quiz: true, is_last: true }) } })
+      finish()
+      expect(await screen.findByRole('heading', { name: /Course Complete!/ }, { timeout: 3000 })).toBeTruthy()
+      expect(screen.getByText(/completed the Python course/)).toBeTruthy()
+      expect(screen.queryByText(/Interactive Python Fundamentals/)).toBeNull()
+      expect(screen.queryByRole('dialog', { name: /Chapter 2 complete/ })).toBeNull()
+    })
+
+    it('a lesson titled Final Assessment in a course without chapters shows no end screen', async () => {
+      const quiz = {
+        type: 'quiz',
+        id: 'quiz-1',
+        value: { question: 'Which keyword?', options: ['for', 'def'], correct_answer: 0, explanation: '' },
+      }
+      await show({ content: [...lesson.content, quiz], extra: { title: 'Final Assessment', chapter: null } })
+      fireEvent.click(screen.getByRole('button', { name: /start/i }))
+      fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+      fireEvent.click(screen.getByRole('radio', { name: /for/ }))
+      fireEvent.click(screen.getByRole('button', { name: /check/i }))
+      fireEvent.click(await screen.findByRole('button', { name: /continue/i }))
+      await waitFor(() => expect(api.post).toHaveBeenCalledWith(`${LESSON_URL}complete/`))
+      await new Promise((resolve) => setTimeout(resolve, 1200))
+      expect(screen.queryByText(/Course Complete!/)).toBeNull()
+      expect(screen.queryByRole('dialog')).toBeNull()
     })
   })
 

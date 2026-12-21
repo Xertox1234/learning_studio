@@ -15,6 +15,7 @@ import { tutorAccess } from '../components/step-player/tutorMode'
 import { useTutorCharacter } from '../components/tutor/useTutorCharacter'
 import { useTheme } from '../contexts/ThemeContext'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
+import ChapterComplete from '../components/lesson/ChapterComplete'
 import { sanitizeHTML } from '../utils/sanitize'
 import clsx from 'clsx'
 import { usePageTitle } from '../utils/usePageTitle'
@@ -295,7 +296,10 @@ export default function WagtailLessonPage() {
   const saveFailed = lesson !== null && saveFailedSlug === lesson.slug
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [showCourseComplete, setShowCourseComplete] = useState(false)
+  // The end screen to show over the finished lesson, kept with its slug so it
+  // goes when the learner moves to another lesson: { slug, kind: 'chapter' | 'course' }.
+  const [endScreen, setEndScreen] = useState(null)
+  const shownEnd = lesson !== null && endScreen?.slug === lesson.slug ? endScreen.kind : null
   const { theme } = useTheme()
   const [tutorCharacter, setTutorCharacter] = useTutorCharacter()
   const cards = useMemo(() => lessonCards(lesson?.content ?? []), [lesson])
@@ -353,19 +357,22 @@ export default function WagtailLessonPage() {
     }
   }
 
-  const handleCourseCompleteConfetti = () => {
-    setShowCourseComplete(false)
-  }
+  const closeEndScreen = () => setEndScreen(null)
 
   // The learner reached the end of the step player. Every quiz and puzzle had to be
   // answered correctly to get there, the lesson's final quiz included, so this is
   // when the lesson counts as finished; recording it also enrols the learner in
-  // the course. It is also when a final assessment is passed.
+  // the course. Finishing a chapter's quiz also shows the chapter screen, or the
+  // course screen after the last chapter; any other lesson shows neither.
   const handleLessonFinished = () => {
-    const isAssessment = /Final Assessment|Quiz/.test(lesson?.title ?? '')
-    const hasQuiz = (lesson?.content ?? []).some((block) => block.type === 'quiz')
-    if (isAssessment && hasQuiz) setTimeout(() => setShowCourseComplete(true), 1000)
     if (!lesson) return
+    const chapter = lesson.chapter
+    if (chapter?.is_quiz) {
+      const kind = chapter.is_last ? 'course' : 'chapter'
+      const slug = lesson.slug
+      // A moment on the finished screen first.
+      setTimeout(() => setEndScreen({ slug, kind }), 1000)
+    }
     setFinishedSlug(lesson.slug)
     if (isAuthenticated) saveProgress()
     else position.onFinished()
@@ -435,6 +442,11 @@ export default function WagtailLessonPage() {
           <span aria-hidden="true"> · </span>
           Lesson {lesson.lesson_number}
         </p>
+        {lesson.chapter && (
+          <p className="text-sm font-medium text-accent mb-1">
+            {`Chapter ${lesson.chapter.number} · ${lesson.chapter.title}`}
+          </p>
+        )}
         <p className="text-3xl font-bold text-strong" aria-hidden="true">
           {lesson.title}
         </p>
@@ -613,12 +625,23 @@ export default function WagtailLessonPage() {
         </div>
       )}
 
+      {lesson.chapter && (
+        <ChapterComplete
+          open={shownEnd === 'chapter'}
+          chapterNumber={lesson.chapter.number}
+          chapterTitle={lesson.chapter.title}
+          skills={lesson.chapter.skills ?? []}
+          nextHref={lesson.navigation?.next ? `${courseUrl}/lessons/${lesson.navigation.next.slug}` : null}
+          onClose={closeEndScreen}
+        />
+      )}
+
       {/* Course Completion Confetti */}
       <ConfettiCelebration
-        isVisible={showCourseComplete}
-        onComplete={handleCourseCompleteConfetti}
+        isVisible={shownEnd === 'course'}
+        onComplete={closeEndScreen}
         title="🎓 Course Complete!"
-        message="Congratulations! You've successfully completed the Interactive Python Fundamentals course!"
+        message={`Congratulations! You've completed the ${lesson.course.title} course!`}
         type="course"
         autoHide={false}
       />
