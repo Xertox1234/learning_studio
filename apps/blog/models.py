@@ -2421,4 +2421,28 @@ class WagtailLessonPosition(models.Model):
         return f"{self.user} at card {self.card_index} of {self.lesson}"
 
 
+class CourseImportRecord(models.Model):
+    """What the course importer last saved for one page.
+
+    The hash and revision let a later import notice a page that was edited in
+    Wagtail since; ``chapter_keys`` (course page only) keeps chapter ids stable.
+    """
+
+    page = models.OneToOneField(Page, on_delete=models.CASCADE, related_name="import_record")
+    source = models.CharField(max_length=255)
+    source_hash = models.CharField(max_length=64)
+    revision = models.ForeignKey(
+        "wagtailcore.Revision", on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    chapter_keys = models.JSONField(default=dict)
+    imported_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"{self.source} -> page {self.page_id}"
+
+    def edited_since_import(self) -> bool:
+        """True when the page has a newer revision than the one the import saved."""
+        return bool(self.page.latest_revision_id != self.revision_id)
+
+
 logger = logging.getLogger(__name__)
