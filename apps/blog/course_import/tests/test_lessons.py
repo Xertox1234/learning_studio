@@ -195,6 +195,55 @@ class ImportCourseTests(TestCase):
         self.assertEqual(len(report.updated), 1)
         self.assertEqual(report.created + report.orphaned, [])
 
+    def test_record_match_wins_over_a_slug_another_lesson_gives_up(self) -> None:
+        self.write_standard()
+        import_course(self.root)
+        first, second = self.lessons()[:2]
+
+        # File 2 takes the slug "first"; file 1 moves on to "zeta". Matching by
+        # slug would give file 2 the page of lesson 1.
+        self.write_lesson("01-first.json", lesson_data("zeta"))
+        self.write_lesson("02-second.json", lesson_data("first"))
+        report = import_course(self.root)
+
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual((first.slug, first.lesson_number), ("zeta", 1))
+        self.assertEqual((second.slug, second.lesson_number), ("first", 2))
+        self.assertEqual(len(report.updated), 2)
+        self.assertEqual(report.created + report.orphaned, [])
+
+    def test_slug_of_an_orphaned_lesson_is_not_taken_over(self) -> None:
+        self.write_standard()
+        import_course(self.root)
+        first, second = self.lessons()[:2]
+
+        (self.root / "lessons/01-first.json").unlink()
+        self.write_lesson("02-second.json", lesson_data("first"))
+        problems = self.problems()
+
+        self.assertTrue(any("02-second.json" in p and "'first'" in p for p in problems), problems)
+        first.refresh_from_db()
+        self.assertEqual(first.slug, "first")
+
+    def test_two_lessons_can_swap_slugs(self) -> None:
+        self.write_standard()
+        import_course(self.root)
+        first, second = self.lessons()[:2]
+
+        self.write_lesson("01-first.json", lesson_data("second"))
+        self.write_lesson("02-second.json", lesson_data("first"))
+        report = import_course(self.root)
+
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual(first.slug, "second")
+        self.assertEqual(second.slug, "first")
+        self.assertEqual(len(self.lessons()), 3)
+        self.assertEqual(len(report.updated), 2)
+        latest = second.get_latest_revision_as_object()
+        self.assertEqual(latest.slug, "first")
+
     def test_renumbered_file_updates_the_lesson_number(self) -> None:
         self.write_lesson("01-first.json", lesson_data("first"))
         self.write_lesson("02-second.json", lesson_data("second"))
@@ -295,6 +344,28 @@ class ImportCourseTests(TestCase):
         self.assertEqual(len(report.refused), 1)
         more = LessonPage.objects.get(slug="more")
         self.assertEqual(more.chapter_id, self.chapter("links").pk)
+
+    def test_refused_course_checks_skills_against_its_own_rows(self) -> None:
+        self.write_standard()
+        import_course(self.root)
+        self.course().save_revision()  # a person edited the course in Wagtail
+        # The files add a skill to the tags chapter and drop the links one.
+        data = course_data()
+        data["chapters"][0]["skills"].append({"slug": "tags-new", "name": "New"})
+        data["chapters"][1]["skills"] = []
+        self.write("course.json", data)
+        # Only in the files: a problem, since the course keeps its rows.
+        self.write_lesson("04-new.json", lesson_data("new", cards=[quiz("tags-new")]))
+        problems = self.problems()
+        self.assertTrue(any("04-new.json" in p and "tags-new" in p for p in problems), problems)
+
+        # Only in the rows: accepted.
+        self.write_lesson(
+            "04-new.json", lesson_data("new", chapter="links", cards=[quiz("links-a")])
+        )
+        report = import_course(self.root)
+        self.assertTrue(LessonPage.objects.filter(slug="new").exists())
+        self.assertEqual(len(report.refused), 1)
 
     def test_new_chapter_of_a_refused_course_is_a_problem(self) -> None:
         self.write_standard()
@@ -438,6 +509,27 @@ class ImportCourseTests(TestCase):
         )
         self.assertEqual(len(problems), 2, problems)
 
+    def test_options_that_are_not_a_list_are_a_problem(self) -> None:
+        self.write_lesson("01-first.json", lesson_data("first", cards=[quiz(options=5)]))
+
+        problems = self.problems()
+
+        self.assertTrue(any("card 1 (quiz)" in p and "options" in p for p in problems), problems)
+        self.assert_nothing_written()
+
+    def test_lesson_rules_that_cannot_run_on_a_broken_card_are_a_problem(self) -> None:
+        # read_course catches the odd values found so far; this guards the rest.
+        self.write_lesson("01-first.json", lesson_data("first", cards=[quiz(question="")]))
+
+        with mock.patch.object(importer, "content_problems", side_effect=TypeError("odd")):
+            problems = self.problems()
+
+        self.assertIn(
+            "lessons/01-first.json: card 1 (quiz): question: This field is required.", problems
+        )
+        self.assertTrue(any("checked once the errors above are fixed" in p for p in problems))
+        self.assert_nothing_written()
+
     def test_known_concept_slug_is_saved_as_its_lesson(self) -> None:
         concept = ConceptLesson.objects.create(title="Known", slug="known")
         cards = [{"type": "concept_card", "lesson": "known"}, quiz()]
@@ -471,5 +563,49 @@ class ImportCourseTests(TestCase):
         report = import_course(self.root, dry_run=True)
 
         self.assert_nothing_written()
-        self.assertEqual(report.created + report.updated + report.refused, [])
         self.assertIsInstance(report, ImportReport)
+        self.assertEqual(
+            report.created,
+            [
+                "course html-basics (course.json): would be created, published and private "
+                "to editors",
+                "lesson first (lessons/01-first.json): would be created as a draft",
+                "lesson second (lessons/02-second.json): would be created as a draft",
+                "lesson links (lessons/03-links.json): would be created as a draft",
+            ],
+        )
+        self.assertEqual(report.updated + report.unchanged + report.refused, [])
+
+    def test_dry_run_of_a_reimport_lists_what_it_would_do(self) -> None:
+        self.write_standard()
+        import_course(self.root)
+        LessonPage.objects.get(slug="links").save_revision()  # edited by a person
+        revisions = Revision.objects.count()
+        self.write_lesson("01-first.json", lesson_data("first", title="Changed"))
+        self.write_lesson("03-links.json", lesson_data("links", chapter="links", title="Changed"))
+        (self.root / "lessons/02-second.json").unlink()
+        self.write_lesson("04-more.json", lesson_data("more", chapter="links"))
+
+        report = import_course(self.root, dry_run=True)
+
+        self.assertEqual(Revision.objects.count(), revisions)
+        self.assertFalse(LessonPage.objects.filter(slug="more").exists())
+        self.assertEqual(LessonPage.objects.get(slug="first").title, "Lesson first")
+        self.assertEqual(report.unchanged, ["course html-basics (course.json): unchanged"])
+        self.assertEqual(
+            report.updated,
+            ["lesson first (lessons/01-first.json): would be updated, still a draft"],
+        )
+        self.assertEqual(
+            report.refused,
+            [
+                "lesson links (lessons/03-links.json): edited in Wagtail since the last "
+                "import, would be not touched"
+            ],
+        )
+        self.assertEqual(
+            report.created, ["lesson more (lessons/04-more.json): would be created as a draft"]
+        )
+        self.assertEqual(
+            report.orphaned, ["lesson second: its file lessons/02-second.json is gone, kept"]
+        )

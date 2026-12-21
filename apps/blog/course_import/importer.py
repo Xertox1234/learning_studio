@@ -15,6 +15,7 @@ as a Wagtail draft. ``import_outline`` opens no transaction of its own.
 from __future__ import annotations
 
 import copy
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
@@ -425,7 +426,17 @@ def _check_content(
             where = f"card {index + 1} ({cards[index]['type']})"
             for message in _error_messages(card_error):
                 problems.append(Problem(spec.source, where, message))
-    for message in content_problems(cleaned if cleaned is not None else value, allowed):
+    try:
+        messages = content_problems(cleaned if cleaned is not None else value, allowed)
+    except (TypeError, ValueError, AttributeError):
+        if cleaned is not None:
+            raise
+        # Only an uncleaned value can be this far off, and its errors are above.
+        messages = [
+            "the lesson rules (skills, quizzes, the final quiz) are checked once "
+            "the errors above are fixed"
+        ]
+    for message in messages:
         if not any(message.startswith(f"Card {index + 1} ") for index in failed):
             problems.append(Problem(spec.source, "content", message))
     return cleaned if len(problems) == before else None
@@ -438,6 +449,23 @@ def _allowed_skills(spec: CourseSpec) -> dict[str, set[str]]:
     for chapter in spec.chapters:
         so_far = so_far | {skill.slug for skill in chapter.skills}
         allowed[chapter.key] = so_far
+    return allowed
+
+
+def _allowed_skills_of_rows(state: _CourseState) -> dict[str, set[str]]:
+    """Per chapter key: the skills of its row and of every row before it, as saved.
+
+    Used when the import leaves the outline as it is, so the course's own
+    chapters and skills, not the files', are what a lesson may use.
+    """
+    keys = state.record.chapter_keys if state.record is not None else {}
+    key_of = {int(pk): key for key, pk in keys.items()}
+    allowed: dict[str, set[str]] = {}
+    so_far: set[str] = set()
+    for chapter in CourseChapter.objects.filter(page=state.course).order_by("sort_order"):
+        so_far = so_far | {skill.slug for skill in chapter.skills.all()}
+        if chapter.pk in key_of:
+            allowed[key_of[chapter.pk]] = so_far
     return allowed
 
 
@@ -641,6 +669,19 @@ def _create_lesson(
     return page
 
 
+def _free_slugs(plans: list[_LessonPlan]) -> None:
+    """Give every lesson about to be renamed a temporary slug first.
+
+    Two lessons swapping slugs, or a chain of renames, would otherwise clash
+    with a sibling's old slug when the first of them is saved.
+    """
+    for plan in plans:
+        page = plan.page
+        if plan.action == UPDATE and page is not None and page.slug != plan.spec.slug:
+            page.slug = f"import-renaming-{page.pk}-{uuid.uuid4().hex[:8]}"
+            page.save()
+
+
 def _update_lesson(plan: _LessonPlan, content: StreamValue, chapter_id: int) -> None:
     page = cast(LessonPage, plan.page)
     record = cast(CourseImportRecord, plan.record)
@@ -651,6 +692,39 @@ def _update_lesson(plan: _LessonPlan, content: StreamValue, chapter_id: int) -> 
     record.source = plan.spec.source
     record.source_hash = plan.spec.source_hash
     record.save()
+
+
+def _course_line(spec: CourseSpec, state: _CourseState) -> tuple[str, str]:
+    """Which report list a dry run puts the course in, and the line."""
+    label = f"course {spec.slug} ({COURSE_SOURCE})"
+    if state.course is None:
+        return "created", f"{label}: would be created, published and private to editors"
+    if state.refusal is not None:
+        return "refused", f"{label}: {state.refusal}, would not be touched"
+    if state.outline_changes:
+        return "updated", f"{label}: would be updated and published, still private"
+    return "unchanged", f"{label}: unchanged"
+
+
+def _report_plan(report: ImportReport, plan: _LessonPlan, dry_run: bool) -> None:
+    label = _lesson_label(plan.spec)
+    would = "would be " if dry_run else ""
+    if plan.action == REFUSED:
+        report.refused.append(f"{label}: {plan.reason}, {would}not touched")
+    elif plan.action == UNCHANGED:
+        report.unchanged.append(f"{label}: unchanged")
+    elif plan.action == CREATE:
+        report.created.append(f"{label}: {would}created as a draft")
+    else:
+        report.updated.append(f"{label}: {would}updated, still a draft")
+
+
+def _orphan_lines(others: list[LessonPage]) -> list[str]:
+    records = CourseImportRecord.objects.filter(page__in=[page.pk for page in others])
+    return [
+        f"lesson {record.page.slug}: its file {record.source} is gone, kept"
+        for record in records.select_related("page").order_by("source")
+    ]
 
 
 def _new_report() -> ImportReport:
@@ -677,7 +751,13 @@ def import_course(course_dir: Path, *, dry_run: bool = False) -> ImportReport:
     spec, lessons, problems = read_course(course_dir)
     files_ok = not problems
 
-    allowed = _allowed_skills(spec) if spec is not None else {}
+    state = _course_state(spec, problems) if spec is not None else None
+    allowed: dict[str, set[str]] = {}
+    if spec is not None:
+        if state is not None and not state.outline_changes:
+            allowed = _allowed_skills_of_rows(state)
+        else:
+            allowed = _allowed_skills(spec)
     concept_ids = _concept_ids(lessons)
     contents = {
         lesson.source: _check_content(
@@ -688,7 +768,6 @@ def import_course(course_dir: Path, *, dry_run: bool = False) -> ImportReport:
 
     plans: list[_LessonPlan] = []
     others: list[LessonPage] = []
-    state = _course_state(spec, problems) if spec is not None else None
     if spec is not None and state is not None:
         plans, others = _plan_lessons(state, lessons, contents)
         _chapter_problems(state, plans, problems)
@@ -698,37 +777,33 @@ def import_course(course_dir: Path, *, dry_run: bool = False) -> ImportReport:
 
     if problems:
         raise ImportProblems(problems)
+    assert spec is not None and state is not None  # nosec B101 - no problems means both exist
+    orphans = _orphan_lines(others)
     if dry_run:
+        kind, line = _course_line(spec, state)
+        getattr(report, kind).append(line)
+        for plan in plans:
+            _report_plan(report, plan, dry_run=True)
+        report.orphaned.extend(orphans)
         return report
-    assert spec is not None  # nosec B101 - read_course gives a spec when it finds no problem
 
     with transaction.atomic():
         course = import_outline(spec, report)
         record = CourseImportRecord.objects.filter(page=course).first()
         chapter_keys = {key: int(pk) for key, pk in (record.chapter_keys if record else {}).items()}
+        _free_slugs(plans)
         # Updates first, so a slug a renamed lesson gives up is free for a new one.
         for plan in sorted(plans, key=lambda plan: plan.action != UPDATE):
-            label = _lesson_label(plan.spec)
-            if plan.action == REFUSED:
-                report.refused.append(f"{label}: {plan.reason}, not touched")
-                continue
-            if plan.action == UNCHANGED:
-                report.unchanged.append(f"{label}: unchanged")
-                continue
-            chapter_id = chapter_keys.get(plan.spec.chapter)
-            if chapter_id is None or plan.content is None:
-                raise ImportProblems(
-                    [Problem(plan.spec.source, "chapter", "the course has no such chapter")]
-                )
-            if plan.action == CREATE:
-                _create_lesson(course, plan.spec, plan.content, chapter_id)
-                report.created.append(f"{label}: created as a draft")
-            else:
-                _update_lesson(plan, plan.content, chapter_id)
-                report.updated.append(f"{label}: updated, still a draft")
-        records = CourseImportRecord.objects.filter(page__in=[page.pk for page in others])
-        for orphan in records.select_related("page"):
-            report.orphaned.append(
-                f"lesson {orphan.page.slug}: its file {orphan.source} is gone, kept"
-            )
+            if plan.action in (CREATE, UPDATE):
+                chapter_id = chapter_keys.get(plan.spec.chapter)
+                if chapter_id is None or plan.content is None:
+                    raise ImportProblems(
+                        [Problem(plan.spec.source, "chapter", "the course has no such chapter")]
+                    )
+                if plan.action == CREATE:
+                    _create_lesson(course, plan.spec, plan.content, chapter_id)
+                else:
+                    _update_lesson(plan, plan.content, chapter_id)
+            _report_plan(report, plan, dry_run=False)
+        report.orphaned.extend(orphans)
     return report
