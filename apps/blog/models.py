@@ -29,7 +29,14 @@ from wagtail.search import index
 from wagtail.snippets.blocks import SnippetChooserBlock
 from wagtail.snippets.models import register_snippet
 
-from apps.blog.chapters import CoursePageForm
+from apps.blog.chapters import (
+    CoursePageForm,
+    LessonSlot,
+    allowed_skills,
+    course_lesson_slots,
+    order_problems,
+    skill_problems,
+)
 from apps.blog.concept_lessons import ConceptLessonForm, transcript_lines
 
 User = get_user_model()
@@ -977,6 +984,17 @@ class LessonPageForm(WagtailAdminPageForm):
         "A lesson must end with a quiz. Add a Quiz block as the last block before publishing."
     )
 
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        course = self._course()
+        if "chapter" in self.fields and course is not None:
+            self.fields["chapter"].queryset = CourseChapter.objects.filter(page_id=course.pk)
+
+    def _course(self) -> Page | None:
+        if self.instance.pk:
+            return self.instance.get_parent()
+        return getattr(self, "parent_page", None)
+
     def clean(self) -> dict[str, Any]:
         cleaned_data: dict[str, Any] = super().clean()
         content = cleaned_data.get("content")
@@ -985,6 +1003,24 @@ class LessonPageForm(WagtailAdminPageForm):
             return cleaned_data
 
         problems: list[str] = []
+        chapter = cleaned_data.get("chapter")
+        course = self._course()
+        if chapter is not None and course is not None:
+            if chapter.page_id != course.pk:
+                self.add_error("chapter", "Pick a chapter of this lesson's own course.")
+            else:
+                problems.extend(skill_problems(content, allowed_skills(chapter)))
+        if course is not None:
+            slot = LessonSlot(
+                cleaned_data.get("title") or "This lesson",
+                cleaned_data.get("lesson_number") or 0,
+                chapter.pk if chapter is not None else None,
+                bool(cleaned_data.get("is_chapter_quiz")),
+            )
+            chapter_order = list(course.chapters.values_list("pk", flat=True))
+            others = course_lesson_slots(course, self.instance.pk)
+            for problem in order_problems([*others, slot], chapter_order):
+                self.add_error(None, problem)
         quizzes = [block.value for block in content if block.block_type == "quiz"]
         for number, quiz in enumerate(quizzes, start=1):
             options = list(quiz.get("options") or [])
