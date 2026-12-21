@@ -47,8 +47,9 @@ def allowed_skills(chapter: CourseChapter) -> set[str]:
 def skill_problems(content: StreamValue, allowed: set[str]) -> list[str]:
     """Scored cards must carry a skill slug that is in `allowed`."""
     problems: list[str] = []
-    scored = [block for block in content if block.block_type in SCORED_CARD]
-    for number, block in enumerate(scored, start=1):
+    for number, block in enumerate(content, start=1):
+        if block.block_type not in SCORED_CARD:
+            continue
         label = f"Card {number} ({block.block_type})"
         slug = (block.value.get("skill") or "").strip()
         if not slug:
@@ -147,15 +148,19 @@ class CoursePageForm(WagtailAdminPageForm):
         for slug, count in Counter(slugs).items():
             if count > 1:
                 self.add_error(None, f'Skill "{slug}" is used more than once in this course.')
-        if self.instance.pk:
+        if self.instance.pk and chapters.is_valid():
             # Chapters new in this submission have no id yet, and no lessons either.
             submitted_order = [
                 chapter_form.instance.pk
                 for chapter_form in chapters.ordered_forms
                 if chapter_form.instance.pk
             ]
-            for problem in order_problems(course_lesson_slots(self.instance), submitted_order):
-                self.add_error(None, problem)
+            slots = course_lesson_slots(self.instance)
+            current_order = list(self.instance.chapters.values_list("pk", flat=True))
+            already = set(order_problems(slots, current_order))
+            for problem in order_problems(slots, submitted_order):
+                if problem not in already:
+                    self.add_error(None, problem)
         return cleaned_data
 
 

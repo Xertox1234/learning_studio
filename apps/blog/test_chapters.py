@@ -398,3 +398,53 @@ class LessonEditorRuleTests(ChapterCase):
         self.assertFalse(form.is_valid())
         errors = " ".join(form.non_field_errors())
         self.assertTrue("Lesson 1" in errors or "Lesson 2" in errors, errors)
+
+    def test_card_numbers_count_every_block(self) -> None:
+        text = ("text", rich_text("<p>Read.</p>"))
+        form = self.form([text, text, skilled("quiz", "")], chapter=self.first)
+        self.assertFalse(form.is_valid())
+        self.assertIn("Card 3 (quiz) has no skill.", self.content_errors(form))
+
+    def test_editing_a_live_lesson_with_valid_content_is_valid(self) -> None:
+        lesson = self.live_lesson(1, self.first)
+        form = self.form([skilled("quiz", "one")], chapter=self.first, instance=lesson)
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_editing_a_lesson_into_a_split_chapter_is_refused(self) -> None:
+        self.live_lesson(1, self.first)
+        self.live_lesson(2, self.second)
+        lesson = self.live_lesson(3, self.second)
+        form = self.form([skilled("quiz", "one")], chapter=self.first, number=3, instance=lesson)
+        self.assertFalse(form.is_valid())
+        self.assertIn("one after another", " ".join(form.non_field_errors()))
+
+    def test_an_old_problem_does_not_block_an_unrelated_lesson(self) -> None:
+        self.live_lesson(1, self.first)
+        self.live_lesson(2, self.second)
+        broken = self.live_lesson(3, self.first)  # split chapter, made behind the form's back
+        self.assertTrue(broken.live)
+        form = self.form([skilled("quiz", "")], chapter=None, number=4)
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_a_blank_chapter_title_is_an_error_not_a_crash(self) -> None:
+        form_class = CoursePage.get_edit_handler().get_form_class()
+        data = nested_form_data(
+            {
+                "title": "Course",
+                "slug": "course",
+                "course_code": "C1",
+                "short_description": "s",
+                "detailed_description": rich_text("<p>d</p>"),
+                "difficulty_level": "beginner",
+                "estimated_duration": "1",
+                "is_free": "on",
+                "skill_level": str(self.course.skill_level_id),
+                "instructor": str(self.editor.pk),
+                "features": streamfield([]),
+                "chapters": inline_formset(
+                    [{"title": "", "description": "", "skills": inline_formset([])}]
+                ),
+            }
+        )
+        form = form_class(data, instance=self.course, for_user=self.editor)
+        self.assertFalse(form.is_valid())
