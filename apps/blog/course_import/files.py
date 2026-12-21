@@ -441,7 +441,7 @@ def _read_lesson_file(
     )
     slug = fields.text("slug", slug=True, max_length=255)
     title = fields.text("title", max_length=255)
-    intro = fields.text("intro", required=False, rich=True)
+    intro = fields.text("intro", rich=True)
     chapter = fields.text("chapter")
     is_chapter_quiz = fields.flag("is_chapter_quiz")
     duration = fields.text("estimated_duration", required=False, max_length=50)

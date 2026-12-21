@@ -82,6 +82,17 @@ class ReadCourseTests(SimpleTestCase):
         self.assertEqual(lessons[0].chapter, "links")
         self.assertEqual(lessons[0].cards, [{"type": "text", "value": "<p>Hello</p>"}])
 
+    def test_lesson_intro_is_required(self) -> None:
+        self.write_course()
+        missing = valid_lesson("a")
+        del missing["intro"]
+        self.write("lessons/01-a.json", missing)
+        self.write("lessons/02-b.json", valid_lesson("b", intro=""))
+        a = self.problems_for("lessons/01-a.json")
+        b = self.problems_for("lessons/02-b.json")
+        self.assertEqual([p.message for p in a], ["missing 'intro'"])
+        self.assertEqual([p.message for p in b], ["'intro' is empty"])
+
     def test_struct_cards_become_raw_stream_values(self) -> None:
         self.write_course()
         quiz = {
