@@ -11,6 +11,7 @@ import { generateCourseSchema, injectStructuredData } from '../utils/schema'
 import { sanitizeHTML } from '../utils/sanitize'
 import clsx from 'clsx'
 import { useSuppressUpgradeBanner } from '../components/common/upgradeBannerVisibility'
+import CourseLessons from '../components/course/CourseLessons'
 
 export default function WagtailCourseDetailPage() {
   const { courseSlug } = useParams()
@@ -238,6 +239,23 @@ export default function WagtailCourseDetailPage() {
     )
   }
 
+  const lessons = course.lessons || []
+  const hasLessons = lessons.length > 0
+  // Under the lessons, exercises sit beneath their own h3, so their titles drop a level.
+  const ExerciseHeading = hasLessons ? 'h4' : 'h3'
+  // An enrolled learner's main button: the first lesson before any is done, the next
+  // lesson after that, and the first lesson again once every lesson is done.
+  let lessonButton = null
+  if (hasLessons) {
+    if (!course.next_lesson) {
+      lessonButton = { slug: lessons[0].slug, label: 'Review course' }
+    } else if (lessons.some((lesson) => lesson.completed)) {
+      lessonButton = { slug: course.next_lesson, label: 'Continue' }
+    } else {
+      lessonButton = { slug: course.next_lesson, label: 'Start course' }
+    }
+  }
+
   return (
     <div className="container-custom py-8">
       <div className="max-w-6xl mx-auto">
@@ -408,112 +426,88 @@ export default function WagtailCourseDetailPage() {
                 <div>
                   <h2 className="text-2xl font-semibold mb-4">Course Curriculum</h2>
                   
-                  {/* Syllabus */}
-                  {course.syllabus?.length > 0 ? (
-                    <div className="space-y-6">
-                      {course.syllabus.map((module, moduleIndex) => (
-                        <div key={moduleIndex} className="border border-edge rounded-lg p-6">
-                          <h3 className="text-xl font-semibold mb-3">{module.title}</h3>
-                          <div
-                            className="prose max-w-none mb-4"
-                            dangerouslySetInnerHTML={{ __html: sanitizeHTML(module.description, { mode: 'rich' }) }}
-                          />
-                          {module.lessons.length > 0 && (
-                            <div className="space-y-2">
-                              <h4 className="font-medium">Lessons:</h4>
-                              <ul className="space-y-2">
-                                {module.lessons.map((lesson, lessonIndex) => (
-                                  <li key={lessonIndex} className="flex items-center justify-between p-3 bg-wash/30 rounded-sm">
-                                    <div>
-                                      <div className="font-medium">{lesson.lesson_title}</div>
-                                      <div className="text-sm text-muted">{lesson.lesson_description}</div>
-                                    </div>
-                                    {lesson.estimated_time && (
-                                      <div className="text-sm text-muted flex items-center space-x-1">
-                                        <Clock className="h-4 w-4" />
-                                        <span>{lesson.estimated_time}</span>
-                                      </div>
-                                    )}
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    /* Course Exercises */
-                    <div className="space-y-4">
-                      {exercises.map((exercise, index) => {
-                        const isFirstExercise = index === 0
-                        const canAccess = enrollmentStatus?.enrolled && (isFirstExercise || !exercise.require_sequential)
-                        const isLocked = !isFirstExercise && exercise.require_sequential && !enrollmentStatus?.enrolled
+                  {hasLessons && (
+                    <CourseLessons
+                      courseSlug={courseSlug}
+                      lessons={lessons}
+                      chapters={course.chapters || []}
+                      nextLesson={course.next_lesson ?? null}
+                    />
+                  )}
 
-                        return (
-                          <div
-                            key={exercise.id}
-                            className={clsx(
-                              "border border-edge rounded-lg p-4 transition-colors",
-                              canAccess ? "hover:bg-wash/30" : "opacity-60"
-                            )}
-                          >
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center space-x-3">
-                                <div className="w-8 h-8 bg-wash text-accent rounded-full flex items-center justify-center text-sm font-medium">
-                                  {exercise.sequence_number || index + 1}
-                                </div>
-                                <div>
-                                  <div className="flex items-center space-x-2">
-                                    <h3 className="font-semibold">{exercise.title}</h3>
-                                    {exercise.type === 'step_based' && (
-                                      <span className="text-xs bg-info-wash text-accent px-2 py-0.5 rounded-sm">
-                                        {exercise.step_count} steps
-                                      </span>
-                                    )}
-                                    <span className={clsx(
-                                      "text-xs px-2 py-0.5 rounded-sm",
-                                      exercise.difficulty === 'easy' && "bg-success-wash text-success",
-                                      exercise.difficulty === 'medium' && "bg-wash-strong text-strong",
-                                      exercise.difficulty === 'hard' && "bg-danger-wash text-danger"
-                                    )}>
-                                      {exercise.difficulty}
+                  {/* Course Exercises */}
+                  {hasLessons && exercises.length > 0 && (
+                    <h3 className="text-xl font-semibold mt-8 mb-4">Exercises</h3>
+                  )}
+                  <div className="space-y-4">
+                    {exercises.map((exercise, index) => {
+                      const isFirstExercise = index === 0
+                      const canAccess = enrollmentStatus?.enrolled && (isFirstExercise || !exercise.require_sequential)
+                      const isLocked = !isFirstExercise && exercise.require_sequential && !enrollmentStatus?.enrolled
+
+                      return (
+                        <div
+                          key={exercise.id}
+                          className={clsx(
+                            "border border-edge rounded-lg p-4 transition-colors",
+                            canAccess ? "hover:bg-wash/30" : "opacity-60"
+                          )}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center space-x-3">
+                              <div className="w-8 h-8 bg-wash text-accent rounded-full flex items-center justify-center text-sm font-medium">
+                                {exercise.sequence_number || index + 1}
+                              </div>
+                              <div>
+                                <div className="flex items-center space-x-2">
+                                  <ExerciseHeading className="font-semibold">{exercise.title}</ExerciseHeading>
+                                  {exercise.type === 'step_based' && (
+                                    <span className="text-xs bg-info-wash text-accent px-2 py-0.5 rounded-sm">
+                                      {exercise.step_count} steps
                                     </span>
-                                  </div>
-                                  <p className="text-sm text-muted">{exercise.points} points</p>
-                                </div>
-                              </div>
-                              <div className="flex items-center space-x-4">
-                                {exercise.estimated_time && (
-                                  <div className="text-sm text-muted flex items-center space-x-1">
-                                    <Clock className="h-4 w-4" />
-                                    <span>{exercise.estimated_time} min</span>
-                                  </div>
-                                )}
-                                {canAccess ? (
-                                  <Link
-                                    to={`/exercises/${exercise.slug}`}
-                                    className="btn-secondary text-sm"
-                                  >
-                                    {isFirstExercise ? 'Start Exercise' : 'Continue'}
-                                  </Link>
-                                ) : isLocked ? (
-                                  <div className="flex items-center space-x-2 text-sm text-muted">
-                                    <Lock className="h-4 w-4" />
-                                    <span>Complete previous exercises</span>
-                                  </div>
-                                ) : (
-                                  <span className="text-sm text-muted">
-                                    {course.is_free ? 'Enroll to access' : course.price ? 'Purchase required' : null}
+                                  )}
+                                  <span className={clsx(
+                                    "text-xs px-2 py-0.5 rounded-sm",
+                                    exercise.difficulty === 'easy' && "bg-success-wash text-success",
+                                    exercise.difficulty === 'medium' && "bg-wash-strong text-strong",
+                                    exercise.difficulty === 'hard' && "bg-danger-wash text-danger"
+                                  )}>
+                                    {exercise.difficulty}
                                   </span>
-                                )}
+                                </div>
+                                <p className="text-sm text-muted">{exercise.points} points</p>
                               </div>
+                            </div>
+                            <div className="flex items-center space-x-4">
+                              {exercise.estimated_time && (
+                                <div className="text-sm text-muted flex items-center space-x-1">
+                                  <Clock className="h-4 w-4" />
+                                  <span>{exercise.estimated_time} min</span>
+                                </div>
+                              )}
+                              {canAccess ? (
+                                <Link
+                                  to={`/exercises/${exercise.slug}`}
+                                  className="btn-secondary text-sm"
+                                >
+                                  {isFirstExercise ? 'Start Exercise' : 'Continue'}
+                                </Link>
+                              ) : isLocked ? (
+                                <div className="flex items-center space-x-2 text-sm text-muted">
+                                  <Lock className="h-4 w-4" />
+                                  <span>Complete previous exercises</span>
+                                </div>
+                              ) : (
+                                <span className="text-sm text-muted">
+                                  {course.is_free ? 'Enroll to access' : course.price ? 'Purchase required' : null}
+                                </span>
+                              )}
                             </div>
                           </div>
-                        )
-                      })}
-                    </div>
-                  )}
+                        </div>
+                      )
+                    })}
+                  </div>
                 </div>
               )}
 
@@ -563,8 +557,15 @@ export default function WagtailCourseDetailPage() {
                     ✓ Enrolled
                   </div>
                   
-                  {/* Start Course / Continue Learning Button */}
-                  {exercises.length > 0 && (
+                  {/* Main button: the next lesson, or the first exercise for a course with no lessons */}
+                  {lessonButton ? (
+                    <Link
+                      to={`/courses/${courseSlug}/lessons/${lessonButton.slug}`}
+                      className="w-full btn-primary mb-2 text-center inline-block"
+                    >
+                      {lessonButton.label}
+                    </Link>
+                  ) : exercises.length > 0 && (
                     <Link
                       to={exercises[0].type === 'step_based' ? `/step-exercises/${exercises[0].slug}` : `/exercises/${exercises[0].slug}`}
                       className="w-full btn-primary mb-2 text-center inline-block"
