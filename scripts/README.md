@@ -34,6 +34,30 @@ Updates Vite to v7 (fixes esbuild security vulnerability, but includes breaking 
 ./scripts/update_vite_major.sh
 ```
 
+### Courses
+
+#### `check-course.sh`
+Plays a course from `content/courses/` in a browser before it goes near the development database.
+
+```bash
+scripts/check-course.sh content/courses/sample-html
+```
+
+It creates a throwaway database, `learning_studio_coursecheck`, imports the course there, publishes
+it there only (`manage.py publish_course_for_check`, which refuses any other database), and runs
+Playwright (`frontend/playwright.course-check.config.js`) on a server at port 8010: every lesson is
+played as a learner with the answers from the files, and every page is saved in the Wagtail editor.
+Screenshots, `report.md` and the logs go to
+`/Volumes/U34Bolt/learning_studio/tmp/course-check/<course>/<time>/`. The server is stopped and the
+database dropped at the end, pass or fail. The development database is only read, to copy its
+concept lessons.
+
+**Needs:** U34Bolt mounted, the React build (`cd frontend && npm run build`), PostgreSQL on the local
+socket, Docker running, Google Chrome (no Playwright browser is downloaded) and port 8010 free.
+`SECRET_KEY` comes from `.env` or the environment, else a throwaway key is made for the run.
+`PYTHON` overrides the interpreter (default `.venv/bin/python`). In a Claude Code session, Chrome
+does not start inside the sandbox; run the script outside it.
+
 ### Database
 
 #### `validate_indexes.py`
