@@ -64,10 +64,17 @@ def _learning_index() -> LearningIndexPage:
 
 def _restriction_groups() -> list[Group]:
     groups = list(Group.objects.filter(name__in=RESTRICTED_TO_GROUPS))
-    if not groups:
-        names = " or ".join(RESTRICTED_TO_GROUPS)
+    missing = sorted(set(RESTRICTED_TO_GROUPS) - {group.name for group in groups})
+    if missing:
         raise ImportProblems(
-            [Problem(COURSE_SOURCE, "", f"no {names} group to keep the course private to")]
+            [
+                Problem(
+                    COURSE_SOURCE,
+                    "",
+                    f"the {' and '.join(missing)} group is missing, so the course "
+                    "cannot be kept private",
+                )
+            ]
         )
     return groups
 
@@ -113,14 +120,12 @@ def _set_fields(course: CoursePage, spec: CourseSpec) -> None:
 
 
 def _build_chapter(
-    chapter_spec: ChapterSpec, chapter: CourseChapter | None, report: ImportReport
+    chapter_spec: ChapterSpec, chapter: CourseChapter, report: ImportReport
 ) -> CourseChapter:
-    """The chapter as the files describe it, reusing its row and its skills' rows."""
-    if chapter is None:
-        chapter = CourseChapter()
-        existing_skills: list[CourseSkill] = []
-    else:
-        existing_skills = list(chapter.skills.order_by("sort_order"))
+    """The chapter as the files describe it, reusing its row's skill rows by slug."""
+    existing_skills: list[CourseSkill] = []
+    if chapter.pk is not None:
+        existing_skills = list(CourseSkill.objects.filter(chapter=chapter).order_by("sort_order"))
     chapter.title = chapter_spec.title
     chapter.description = chapter_spec.description
 
@@ -143,29 +148,80 @@ def _build_chapter(
     return chapter
 
 
+def _move_skills(course: CoursePage, spec: CourseSpec, rows: list[CourseChapter]) -> None:
+    """Move each existing skill to the chapter the files now put it in, keeping its row.
+
+    A skill slug is used once in the whole course, so skills are matched by slug
+    across all its chapters, not only within one.
+    """
+    skills = {skill.slug: skill for skill in CourseSkill.objects.filter(chapter__page=course)}
+    for chapter_spec, row in zip(spec.chapters, rows):
+        for skill_spec in chapter_spec.skills:
+            skill = skills.get(skill_spec.slug)
+            if skill is not None and skill.chapter_id != row.pk:
+                CourseSkill.objects.filter(pk=skill.pk).update(chapter=row)
+
+
 def _set_chapters(
     course: CoursePage, spec: CourseSpec, chapter_keys: dict[str, int], report: ImportReport
-) -> None:
+) -> list[CourseChapter]:
     """Put the files' chapters first, in their order, then any others the course has.
 
     Every existing row stays in the list, so modelcluster deletes none of them.
+    On a re-import a chapter new to the files gets its row at once, so a skill
+    can be moved into it. Returns the files' chapters, in the files' order.
     """
     existing: dict[int, CourseChapter] = {}
     if course.pk is not None:
         existing = {
             c.pk: c for c in CourseChapter.objects.filter(page=course).order_by("sort_order")
         }
-    chapters: list[CourseChapter] = []
+    rows: list[CourseChapter] = []
     for chapter_spec in spec.chapters:
         chapter_id = chapter_keys.get(chapter_spec.key)
         chapter = existing.pop(chapter_id, None) if chapter_id is not None else None
-        chapters.append(_build_chapter(chapter_spec, chapter, report))
+        if chapter is None:
+            chapter = CourseChapter(title=chapter_spec.title)
+            if course.pk is not None:
+                chapter.page = course
+                chapter.sort_order = len(spec.chapters) + len(existing) + len(rows)
+                chapter.save()
+        rows.append(chapter)
+    if course.pk is not None:
+        _move_skills(course, spec, rows)
+
+    chapters = [
+        _build_chapter(chapter_spec, row, report) for chapter_spec, row in zip(spec.chapters, rows)
+    ]
     for chapter in existing.values():
         chapters.append(chapter)
         report.kept.append(f"chapter {chapter.title!r} (id {chapter.pk}): not in the files, kept")
     for order, chapter in enumerate(chapters):
         chapter.sort_order = order
     course.chapters = chapters
+    return chapters[: len(spec.chapters)]
+
+
+def _new_chapter_keys(
+    course: CoursePage,
+    spec: CourseSpec,
+    old_keys: dict[str, int],
+    file_chapters: list[CourseChapter],
+) -> dict[str, int]:
+    """The files' chapter keys, plus old keys of chapters the course still has.
+
+    Keeping the key of a chapter dropped from the files means restoring it
+    later finds its row again rather than making a second one.
+    """
+    still_there = set(CourseChapter.objects.filter(page=course).values_list("pk", flat=True))
+    keys = {key: pk for key, pk in old_keys.items() if pk in still_there}
+    keys.update(
+        {
+            chapter_spec.key: chapter.pk
+            for chapter_spec, chapter in zip(spec.chapters, file_chapters)
+        }
+    )
+    return keys
 
 
 def import_outline(spec: CourseSpec, report: ImportReport) -> CoursePage:
@@ -180,8 +236,8 @@ def import_outline(spec: CourseSpec, report: ImportReport) -> CoursePage:
         CoursePage | None, CoursePage.objects.child_of(index).filter(slug=spec.slug).first()
     )
     _check_course_code(spec, course)
-    groups = _restriction_groups()
     label = f"course {spec.slug} ({COURSE_SOURCE})"
+    chapter_keys: dict[str, int] = {}
 
     if course is not None:
         reason = _refusal(course)
@@ -194,12 +250,13 @@ def import_outline(spec: CourseSpec, report: ImportReport) -> CoursePage:
             return course
         chapter_keys = {key: int(pk) for key, pk in record.chapter_keys.items()}
         _set_fields(course, spec)
-        _set_chapters(course, spec, chapter_keys, report)
+        file_chapters = _set_chapters(course, spec, chapter_keys, report)
         report.updated.append(f"{label}: updated and published, still private")
     else:
+        groups = _restriction_groups()
         course = CoursePage(live=False)
         _set_fields(course, spec)
-        _set_chapters(course, spec, {}, report)
+        file_chapters = _set_chapters(course, spec, chapter_keys, report)
         index.add_child(instance=course)
         restriction = PageViewRestriction.objects.create(
             page=course, restriction_type=PageViewRestriction.GROUPS
@@ -210,7 +267,6 @@ def import_outline(spec: CourseSpec, report: ImportReport) -> CoursePage:
     # Save the rows first so every chapter and skill, new ones included, has its
     # id in the revision; a revision holding a row without one would recreate
     # that row (and unlink its lessons) when it is later published or reverted to.
-    file_chapters = list(course.chapters.all())[: len(spec.chapters)]
     course.save()
     revision = course.save_revision()
     revision.publish()
@@ -220,10 +276,7 @@ def import_outline(spec: CourseSpec, report: ImportReport) -> CoursePage:
             "source": COURSE_SOURCE,
             "source_hash": spec.source_hash,
             "revision": revision,
-            "chapter_keys": {
-                chapter_spec.key: chapter.pk
-                for chapter_spec, chapter in zip(spec.chapters, file_chapters)
-            },
+            "chapter_keys": _new_chapter_keys(course, spec, chapter_keys, file_chapters),
         },
     )
     return cast(CoursePage, CoursePage.objects.get(pk=course.pk))

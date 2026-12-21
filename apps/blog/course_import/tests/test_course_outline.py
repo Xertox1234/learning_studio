@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.test import TestCase
 from django.urls import reverse
 from wagtail.models import Page, PageViewRestriction
@@ -224,7 +225,8 @@ class ImportOutlineTests(WagtailTestUtils, TestCase):
 
         self.assertEqual([c.pk for c in self.chapters(course)], [links.pk, tags.pk])
         self.assertEqual(
-            CourseImportRecord.objects.get(page=course).chapter_keys, {"links": links.pk}
+            CourseImportRecord.objects.get(page=course).chapter_keys,
+            {"links": links.pk, "tags": tags.pk},
         )
         self.assertEqual(len(report.kept), 1)
 
@@ -245,8 +247,83 @@ class ImportOutlineTests(WagtailTestUtils, TestCase):
         self.assertTrue(any("Links" in line for line in report.kept))
         self.assertTrue(any("tags-nest" in line for line in report.kept))
         self.assertEqual(
-            CourseImportRecord.objects.get(page=course).chapter_keys, {"tags": tags.pk}
+            CourseImportRecord.objects.get(page=course).chapter_keys,
+            {"tags": tags.pk, "links": links.pk},
         )
+
+    def test_skill_moved_to_another_chapter_keeps_its_row(self) -> None:
+        course, _ = self.import_()
+        tags, links = self.chapters(course)
+        nest_id = CourseSkill.objects.get(slug="tags-nest").pk
+
+        spec = make_spec(source_hash="b" * 64)
+        moved = spec.chapters[0].skills.pop()
+        spec.chapters[1].skills.append(moved)
+        course, report = self.import_(spec)
+
+        rows = CourseSkill.objects.filter(chapter__page=course, slug="tags-nest")
+        self.assertEqual([(s.pk, s.chapter_id) for s in rows], [(nest_id, links.pk)])
+        self.assertEqual(report.kept, [])
+
+    def test_skill_moved_to_a_new_chapter_keeps_its_row(self) -> None:
+        course, _ = self.import_()
+        nest_id = CourseSkill.objects.get(slug="tags-nest").pk
+
+        spec = make_spec(source_hash="b" * 64)
+        moved = spec.chapters[0].skills.pop()
+        spec.chapters.append(
+            ChapterSpec(key="forms", title="Forms", description="", skills=[moved])
+        )
+        course, _ = self.import_(spec)
+
+        forms = self.chapters(course)[2]
+        rows = CourseSkill.objects.filter(chapter__page=course, slug="tags-nest")
+        self.assertEqual([(s.pk, s.chapter_id) for s in rows], [(nest_id, forms.pk)])
+        latest = CoursePage.objects.get(pk=course.pk).get_latest_revision().as_object()
+        self.assertEqual([s.pk for s in latest.chapters.all()[2].skills.all()], [nest_id])
+
+    def test_dropped_then_restored_chapter_keeps_its_row(self) -> None:
+        course, _ = self.import_()
+        tags, links = self.chapters(course)
+        lesson = course.add_child(
+            instance=LessonPage(
+                title="Lesson", slug="lesson", lesson_number=1, intro="<p>i</p>", chapter=links
+            )
+        )
+
+        dropped = make_spec(source_hash="b" * 64)
+        dropped.chapters = [dropped.chapters[0]]
+        course, _ = self.import_(dropped)
+        self.assertEqual(
+            CourseImportRecord.objects.get(page=course).chapter_keys,
+            {"tags": tags.pk, "links": links.pk},
+        )
+        course, report = self.import_(make_spec(source_hash="c" * 64))
+
+        self.assertEqual([c.pk for c in self.chapters(course)], [tags.pk, links.pk])
+        self.assertEqual(report.kept, [])
+        lesson.refresh_from_db()
+        self.assertEqual(lesson.chapter_id, links.pk)
+
+    def test_create_needs_both_restriction_groups(self) -> None:
+        Group.objects.filter(name="Moderators").delete()
+
+        with self.assertRaises(ImportProblems) as caught:
+            self.import_()
+
+        self.assertIn("Moderators", str(caught.exception.problems[0]))
+        self.assertFalse(CoursePage.objects.filter(slug="html-basics").exists())
+
+    def test_refused_and_unchanged_courses_do_not_need_the_groups(self) -> None:
+        course, _ = self.import_()
+        Group.objects.filter(name__in=["Editors", "Moderators"]).delete()
+
+        _, report = self.import_()
+        self.assertEqual(len(report.unchanged), 1)
+
+        PageViewRestriction.objects.filter(page=course).delete()
+        _, report = self.import_(make_spec(source_hash="b" * 64))
+        self.assertEqual(len(report.refused), 1)
 
     def test_refuses_a_public_course(self) -> None:
         course, _ = self.import_()
