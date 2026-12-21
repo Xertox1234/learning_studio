@@ -64,6 +64,9 @@ OUT="$DRIVE/learning_studio/tmp/course-check/$COURSE_SLUG/$(date +%Y%m%d-%H%M%S)
 mkdir -p "$OUT"
 
 export DJANGO_SETTINGS_MODULE=learning_community.settings.development
+# A Redis database of its own, so the check's cache never mixes with development's (1) or the
+# Redis tests' (15), which clear theirs. Every manage.py call and the server inherit it.
+export REDIS_URL=redis://localhost:6379/14
 
 # Django's development settings log every SQL query, so the commands' logs go to setup.log.
 LOG="$OUT/setup.log"
@@ -101,13 +104,16 @@ trap 'exit 130' INT TERM
 echo "== Fresh database $CHECK_DB"
 dropdb --if-exists "$CHECK_DB"
 createdb "$CHECK_DB"
+# Before anything is written: the commands really do reach the check database.
+manage shell -c '
+from django.db import connection
+assert connection.settings_dict["NAME"] == "'"$CHECK_DB"'", connection.settings_dict["NAME"]
+'
 manage migrate --noinput >/dev/null
 manage create_wagtail_site
 # The importer puts a course under the one learning index page; a fresh site has none.
 manage shell -c '
-from django.conf import settings
 from apps.blog.models import HomePage, LearningIndexPage
-assert settings.DATABASES["default"]["NAME"] == "'"$CHECK_DB"'"
 if not LearningIndexPage.objects.exists():
     HomePage.objects.get().add_child(instance=LearningIndexPage(title="Learn", slug="learn"))
 '
@@ -132,8 +138,13 @@ manage publish_course_for_check "$COURSE_SLUG"
 
 # The password lives only in this shell's memory and Playwright's environment.
 COURSE_CHECK_PASSWORD="$("$PYTHON" -c 'import secrets; print(secrets.token_urlsafe(24))')"
-DJANGO_SUPERUSER_PASSWORD="$COURSE_CHECK_PASSWORD" manage createsuperuser --noinput \
-    --username coursecheck --email coursecheck@example.com
+# Its stderr is the SQL log, which would carry the password hash, so it goes nowhere.
+DJANGO_SUPERUSER_PASSWORD="$COURSE_CHECK_PASSWORD" DB_NAME="$CHECK_DB" "$PYTHON" "$REPO/manage.py" \
+    createsuperuser --noinput --username coursecheck --email coursecheck@example.com \
+    2>/dev/null | tee -a "$LOG" || {
+    echo "manage.py createsuperuser failed (its stderr is not kept: it holds the password hash)." >&2
+    exit 1
+}
 
 echo "== Server on 127.0.0.1:$PORT"
 DB_NAME="$CHECK_DB" "$PYTHON" "$REPO/manage.py" runserver "127.0.0.1:$PORT" --noreload --skip-checks \
