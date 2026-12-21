@@ -16,18 +16,20 @@ from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.utils import timezone
 from modelcluster.contrib.taggit import ClusterTaggableManager
 from modelcluster.fields import ParentalKey, ParentalManyToManyField
+from modelcluster.models import ClusterableModel
 from taggit.models import TaggedItemBase
 from wagtail import blocks
 from wagtail.admin.forms import WagtailAdminPageForm
-from wagtail.admin.panels import FieldPanel, MultiFieldPanel
+from wagtail.admin.panels import FieldPanel, InlinePanel, MultiFieldPanel
 from wagtail.blocks import StreamBlockValidationError
 from wagtail.fields import RichTextField, StreamField
 from wagtail.images.blocks import ImageChooserBlock
-from wagtail.models import Page
+from wagtail.models import Orderable, Page
 from wagtail.search import index
 from wagtail.snippets.blocks import SnippetChooserBlock
 from wagtail.snippets.models import register_snippet
 
+from apps.blog.chapters import CoursePageForm
 from apps.blog.concept_lessons import ConceptLessonForm, transcript_lines
 
 User = get_user_model()
@@ -788,38 +790,6 @@ class CoursePage(ServedByReact, Page):
         help_text="Main course image for SEO and display",
     )
 
-    # Course syllabus
-    syllabus = StreamField(
-        [
-            (
-                "module",
-                blocks.StructBlock(
-                    [
-                        ("title", blocks.CharBlock(max_length=200)),
-                        ("description", blocks.RichTextBlock()),
-                        (
-                            "lessons",
-                            blocks.ListBlock(
-                                blocks.StructBlock(
-                                    [
-                                        ("lesson_title", blocks.CharBlock(max_length=200)),
-                                        ("lesson_description", blocks.TextBlock()),
-                                        (
-                                            "estimated_time",
-                                            blocks.CharBlock(max_length=50, required=False),
-                                        ),
-                                    ]
-                                )
-                            ),
-                        ),
-                    ]
-                ),
-            ),
-        ],
-        blank=True,
-        use_json_field=True,
-    )
-
     # Course features and highlights
     features = StreamField(
         [
@@ -894,7 +864,7 @@ class CoursePage(ServedByReact, Page):
             heading="Course Details",
         ),
         FieldPanel("course_image"),
-        FieldPanel("syllabus"),
+        InlinePanel("chapters", heading="Chapters", label="Chapter"),
         FieldPanel("features"),
         MultiFieldPanel(
             [
@@ -909,6 +879,8 @@ class CoursePage(ServedByReact, Page):
     promote_panels = Page.promote_panels + [
         FieldPanel("course_image"),
     ]
+
+    base_form_class = CoursePageForm
 
     # Parent page rules
     parent_page_types = ["blog.LearningIndexPage"]
@@ -957,6 +929,41 @@ class CoursePage(ServedByReact, Page):
             self.search_description = self.short_description[:300]
 
         super().save(*args, **kwargs)
+
+
+class CourseChapter(Orderable, ClusterableModel):
+    """An ordered group of lessons in a course, with the skills it teaches."""
+
+    page = ParentalKey("blog.CoursePage", on_delete=models.CASCADE, related_name="chapters")
+    title = models.CharField(max_length=120)
+    description = models.TextField(blank=True)
+
+    panels = [
+        FieldPanel("title"),
+        FieldPanel("description"),
+        InlinePanel("skills", label="Skill"),
+    ]
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class CourseSkill(Orderable):
+    """A skill a chapter teaches; cards tag it by slug."""
+
+    chapter = ParentalKey(CourseChapter, on_delete=models.CASCADE, related_name="skills")
+    slug = models.SlugField(max_length=60)
+    name = models.CharField(max_length=80)
+    description = models.CharField(max_length=200, blank=True)
+
+    panels = [
+        FieldPanel("slug"),
+        FieldPanel("name"),
+        FieldPanel("description"),
+    ]
+
+    def __str__(self) -> str:
+        return self.name
 
 
 class LessonPageForm(WagtailAdminPageForm):
@@ -1012,6 +1019,20 @@ class LessonPage(ServedByReact, Page):
 
     # Lesson metadata
     lesson_number = models.PositiveIntegerField(help_text="Order within the course")
+    chapter = models.ForeignKey(
+        "blog.CourseChapter",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="lessons",
+        help_text=(
+            "Lessons in a chapter must be numbered one after another, with the chapter quiz "
+            "last. A chapter added to the course shows here once the course is saved."
+        ),
+    )
+    is_chapter_quiz = models.BooleanField(
+        default=False, help_text="This lesson is the last one of its chapter and quizzes it"
+    )
     estimated_duration = models.CharField(
         max_length=50, blank=True, help_text="e.g., '30 minutes', '1 hour'"
     )
@@ -1099,6 +1120,14 @@ class LessonPage(ServedByReact, Page):
                             blocks.IntegerBlock(help_text="Index of correct option (0-based)"),
                         ),
                         ("explanation", blocks.RichTextBlock(required=False)),
+                        (
+                            "skill",
+                            blocks.CharBlock(
+                                required=False,
+                                max_length=60,
+                                help_text="The skill this card tests: a skill slug from this lesson's chapter or an earlier one",
+                            ),
+                        ),
                     ]
                 ),
             ),
@@ -1203,6 +1232,14 @@ class LessonPage(ServedByReact, Page):
                                 help_text="What the finished code prints. If filled in, learners see it under the code as 'It should print'. Nothing is run.",
                             ),
                         ),
+                        (
+                            "skill",
+                            blocks.CharBlock(
+                                required=False,
+                                max_length=60,
+                                help_text="The skill this card tests: a skill slug from this lesson's chapter or an earlier one",
+                            ),
+                        ),
                     ],
                     icon="form",
                     help_text="Fill-in-the-blank coding exercise",
@@ -1264,6 +1301,14 @@ class LessonPage(ServedByReact, Page):
                                 help_text="What the finished code prints. If filled in, learners see it under the code as 'It should print'. Nothing is run.",
                             ),
                         ),
+                        (
+                            "skill",
+                            blocks.CharBlock(
+                                required=False,
+                                max_length=60,
+                                help_text="The skill this card tests: a skill slug from this lesson's chapter or an earlier one",
+                            ),
+                        ),
                     ],
                     icon="list-ol",
                     help_text="Multiple choice coding exercise: learners tap one of the choices into each gap",
@@ -1323,6 +1368,14 @@ class LessonPage(ServedByReact, Page):
                             blocks.TextBlock(
                                 required=False,
                                 help_text="What the finished code prints. If filled in, learners see it under the code as 'It should print'. Nothing is run.",
+                            ),
+                        ),
+                        (
+                            "skill",
+                            blocks.CharBlock(
+                                required=False,
+                                max_length=60,
+                                help_text="The skill this card tests: a skill slug from this lesson's chapter or an earlier one",
                             ),
                         ),
                     ],
@@ -1411,6 +1464,8 @@ class LessonPage(ServedByReact, Page):
         MultiFieldPanel(
             [
                 FieldPanel("lesson_number"),
+                FieldPanel("chapter"),
+                FieldPanel("is_chapter_quiz"),
                 FieldPanel("estimated_duration"),
             ],
             heading="Lesson Information",

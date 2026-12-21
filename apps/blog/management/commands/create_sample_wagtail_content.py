@@ -557,24 +557,6 @@ class Command(BaseCommand):
                 price=course_data.get("price"),
                 featured=course_data["featured"],
                 prerequisites="<p>Basic computer skills and enthusiasm to learn!</p>",
-                syllabus=json.dumps(
-                    [
-                        {
-                            "type": "module",
-                            "value": {
-                                "title": "Module 1: Getting Started",
-                                "description": "<p>Foundation concepts and environment setup</p>",
-                                "lessons": [
-                                    {
-                                        "lesson_title": "Course Introduction",
-                                        "lesson_description": "Overview of what you'll learn",
-                                        "estimated_time": "30 minutes",
-                                    }
-                                ],
-                            },
-                        }
-                    ]
-                ),
                 features=json.dumps(
                     [
                         {

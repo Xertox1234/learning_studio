@@ -766,7 +766,6 @@ def course_detail(request: Request, course_slug: str) -> Response:
                 }
                 for obj in course.learning_objectives.all()
             ],
-            "syllabus": serialize_streamfield(course.syllabus, request) if course.syllabus else [],
             "features": serialize_streamfield(course.features, request) if course.features else [],
             "course_image": course.course_image.url if course.course_image else None,
             # Live pages directly under the course: the same count the courses list shows.
