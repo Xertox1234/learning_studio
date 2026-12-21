@@ -600,7 +600,7 @@ class ImportCourseTests(TestCase):
             report.refused,
             [
                 "lesson links (lessons/03-links.json): edited in Wagtail since the last "
-                "import, would be not touched"
+                "import, would not be touched"
             ],
         )
         self.assertEqual(

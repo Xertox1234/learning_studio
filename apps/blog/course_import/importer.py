@@ -4,8 +4,9 @@
 skills, publishes it behind a view restriction to the editors' groups, and
 records what it saved so a later import can tell an untouched course from one
 edited in Wagtail. Chapters are matched to their rows through the record's
-``chapter_keys`` and skills by slug within their chapter, so their ids, and
-every lesson's link to a chapter, survive renames and reordering.
+``chapter_keys`` and skills by slug across the whole course (a skill may move
+between chapters), so their ids, and every lesson's link to a chapter, survive
+renames and reordering.
 
 ``import_course`` is the entry point: it checks the whole course folder before
 writing anything, then in one transaction saves the outline and every lesson
@@ -710,7 +711,8 @@ def _report_plan(report: ImportReport, plan: _LessonPlan, dry_run: bool) -> None
     label = _lesson_label(plan.spec)
     would = "would be " if dry_run else ""
     if plan.action == REFUSED:
-        report.refused.append(f"{label}: {plan.reason}, {would}not touched")
+        not_touched = "would not be touched" if dry_run else "not touched"
+        report.refused.append(f"{label}: {plan.reason}, {not_touched}")
     elif plan.action == UNCHANGED:
         report.unchanged.append(f"{label}: unchanged")
     elif plan.action == CREATE:

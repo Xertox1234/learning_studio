@@ -11,9 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError, CommandParser
-from django.db import transaction
+from django.db import connection, transaction
 from wagtail.models import PageViewRestriction
 
 from apps.blog.models import CoursePage, LessonPage
@@ -22,8 +21,8 @@ COURSE_CHECK_DB = "learning_studio_coursecheck"
 
 
 def database_name() -> str:
-    """The name of the database this process writes to."""
-    return str(settings.DATABASES["default"]["NAME"])
+    """The name of the database this process's connection actually writes to."""
+    return str(connection.settings_dict["NAME"])
 
 
 class Command(BaseCommand):

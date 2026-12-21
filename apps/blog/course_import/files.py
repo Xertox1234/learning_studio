@@ -38,6 +38,8 @@ class Problem:
     message: str
 
     def __str__(self) -> str:
+        if not self.where:
+            return f"{self.path}: {self.message}"
         return f"{self.path}: {self.where}: {self.message}"
 
 
@@ -230,6 +232,10 @@ def _check_card(
         # (callout) puts its fields under "value" instead.
         if set(rest) == {"value"} and isinstance(rest["value"], dict):
             rest = rest["value"]
+        # A missing language would quietly fall back to the block's default
+        # (python), so a code card must name its language.
+        if "language" in block.child_blocks and "language" not in rest:
+            errors.add("missing 'language'", where)
         return {"type": block_type, "value": _walk_struct(block, rest, where, "", errors)}
     unknown = sorted(set(rest) - {"value"})
     for key in unknown:

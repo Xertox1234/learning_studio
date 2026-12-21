@@ -355,6 +355,25 @@ class ImportOutlineTests(WagtailTestUtils, TestCase):
         self.assertEqual(len(report.refused), 1)
         self.assertEqual(report.updated, [])
 
+    def test_refuses_a_private_course_with_no_import_record(self) -> None:
+        course, _ = self.import_()
+        CourseImportRecord.objects.filter(page=course).delete()
+        self.assertTrue(course.get_view_restrictions().exists())
+        revisions = course.revisions.count()
+        chapters = [(c.pk, c.title) for c in self.chapters(course)]
+
+        spec = make_spec(source_hash="b" * 64, title="Renamed")
+        _, report = self.import_(spec)
+
+        course = CoursePage.objects.get(pk=course.pk)
+        self.assertEqual(course.title, "HTML basics")
+        self.assertEqual(course.revisions.count(), revisions)
+        self.assertEqual([(c.pk, c.title) for c in self.chapters(course)], chapters)
+        self.assertFalse(CourseImportRecord.objects.filter(page=course).exists())
+        self.assertEqual(len(report.refused), 1)
+        self.assertIn("not made by the importer", report.refused[0])
+        self.assertEqual(report.updated + report.created, [])
+
     def test_unchanged_course_saves_no_revision(self) -> None:
         course, _ = self.import_()
         revisions = course.revisions.count()

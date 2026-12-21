@@ -230,6 +230,28 @@ class ReadCourseTests(SimpleTestCase):
         self.assertEqual(problems, [])
         self.assertEqual(lessons[0].cards, [{"type": "quiz", "value": {}}])
 
+    def test_code_card_without_language_is_a_problem(self) -> None:
+        self.write_course()
+        card = {"type": "code_example", "code": "<p>Hi</p>", "oops": 1}
+        cards = [{"type": "text", "value": "x"}, card]
+        self.write("lessons/01-a.json", valid_lesson("a", cards=cards))
+        _, lessons, problems = read_course(self.root)
+        self.assertEqual(lessons, [])
+        # The card's other problems are still reported in the same pass.
+        self.assertEqual(
+            sorted(str(p) for p in problems),
+            [
+                "lessons/01-a.json: card 2 (code_example): missing 'language'",
+                "lessons/01-a.json: card 2 (code_example): unknown field 'oops'",
+            ],
+        )
+
+    def test_problem_without_where_leaves_it_out(self) -> None:
+        self.assertEqual(
+            str(Problem("course.json", "", "file not found")), "course.json: file not found"
+        )
+        self.assertEqual(str(Problem("a.json", "card 1", "bad")), "a.json: card 1: bad")
+
     def test_difficulty_must_be_a_choice(self) -> None:
         course = valid_course()
         course["difficulty_level"] = "expert"

@@ -19,7 +19,8 @@ does not have, so importing it there reports a problem.
 ## From files to learners
 
 1. **Check it.** `scripts/check-course.sh content/courses/<course>` imports the course into a
-   throwaway database and plays it in a browser.
+   throwaway database and plays it in a browser. Run one check at a time: every run uses the
+   same database, so a second run started meanwhile drops the first one's database.
 2. **Look first, then import** into the development database:
 
    ```bash
@@ -65,7 +66,8 @@ does not have, so importing it there reports a problem.
 | `chapters` | yes | A list, in course order |
 
 A chapter is `{"key", "title", "description", "skills"}`. `key` (required, at most 60 characters)
-is the chapter's permanent id and `title` (required, at most 120) may change. A skill is
+is the chapter's permanent id and `title` (required, at most 120) may change. `description` and
+`skills` are optional; a chapter without `skills` has none. A skill is
 `{"slug", "name", "description"}`: `slug` (required, at most 60) is used once in the whole course,
 `name` is required (at most 80) and `description` is optional (at most 200).
 
@@ -73,8 +75,8 @@ is the chapter's permanent id and `title` (required, at most 120) may change. A 
 
 | Key | Required | Notes |
 |---|---|---|
-| `slug` | yes | Unique in the course |
-| `title` | yes | |
+| `slug` | yes | Unique in the course; letters, numbers, `-`, `_`; at most 255 characters |
+| `title` | yes | At most 255 characters |
 | `intro` | yes | Rich text |
 | `chapter` | yes | A chapter `key` from `course.json` |
 | `is_chapter_quiz` | no | `true` for the chapter's quiz lesson |
@@ -146,7 +148,7 @@ are keyed by blank number.
 - `multiple_choice_code` uses `{{CHOICE_1}}`, with `"choices": {"1": ["p", "h1"]}`. The solution
   must be one of the choices.
 - `tap_build_code` uses `{{SLOT_1}}`. A solution is a list of tokens, spaces included:
-  `{"1": ["<a ", "href="]}`. `distractors` is a list of extra tokens. No token may be empty.
+  `{"1": ["<a ", "href="]}`. `distractors` is a list of extra tokens. No token may be empty or only spaces.
 
 The importer does not check that a puzzle's placeholders and answers fit together. The browser
 check does. HTML and CSS puzzles show the page as the learner works.
