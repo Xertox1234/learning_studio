@@ -1,0 +1,41 @@
+{
+  "slug": "sample-html",
+  "course_code": "SAMPLE-HTML",
+  "title": "Sample: your first web page",
+  "short_description": "Fix a bakery's web page: add a heading, separate the paragraphs and mend a link.",
+  "detailed_description": "<p>A small course about <b>HTML</b>, the language web pages are written in. Sam's bakery has a page that is not quite right, and you fix it one tag at a time.</p>",
+  "difficulty_level": "beginner",
+  "estimated_duration": "20 minutes",
+  "is_free": true,
+  "chapters": [
+    {
+      "key": "text-on-a-page",
+      "title": "Text on a page",
+      "description": "Headings and paragraphs.",
+      "skills": [
+        {
+          "slug": "html-headings",
+          "name": "Headings",
+          "description": "Give a page its title with a heading tag."
+        },
+        {
+          "slug": "html-paragraphs",
+          "name": "Paragraphs",
+          "description": "Keep separate thoughts in separate paragraphs."
+        }
+      ]
+    },
+    {
+      "key": "links",
+      "title": "Links",
+      "description": "Send readers somewhere else.",
+      "skills": [
+        {
+          "slug": "html-links",
+          "name": "Links",
+          "description": "Make a link with the a tag and its href."
+        }
+      ]
+    }
+  ]
+}

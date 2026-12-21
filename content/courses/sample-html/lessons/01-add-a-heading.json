@@ -1,0 +1,55 @@
+{
+  "slug": "add-a-heading",
+  "title": "Add a heading",
+  "intro": "<p>Sam's bakery page has no title. You will give it one.</p>",
+  "chapter": "text-on-a-page",
+  "is_chapter_quiz": false,
+  "estimated_duration": "5 minutes",
+  "cards": [
+    {
+      "type": "heading",
+      "value": "Tags tell the browser what text is"
+    },
+    {
+      "type": "text",
+      "value": "<p>A <b>tag</b> is a label in angle brackets. Most come in pairs: an opening tag, and a closing tag with a <code>/</code>. The browser shows what is between them in the way the tag says.</p><p><code>&lt;h1&gt;</code> marks the main heading of a page. <code>&lt;p&gt;</code> marks a paragraph.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "A heading and a paragraph",
+      "language": "html",
+      "code": "<h1>Corner Books</h1>\n<p>Second-hand books, open every day.</p>",
+      "explanation": "<p>The words inside <code>&lt;h1&gt;</code> are shown large and bold. The tags themselves are not shown.</p>"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Make the bakery's name a heading",
+      "language": "html",
+      "template": "<{{BLANK_1}}>Sam's Bakery</{{BLANK_1}}>\n<p>Fresh bread every morning.</p>",
+      "solutions": {
+        "1": "h1"
+      },
+      "alternative_solutions": {
+        "1": [
+          "H1"
+        ]
+      },
+      "ai_hints": {
+        "1": "This is the tag for a page's main heading."
+      },
+      "skill": "html-headings"
+    },
+    {
+      "type": "quiz",
+      "question": "Which line makes \"Menu\" the main heading of a page?",
+      "options": [
+        "<h1>Menu</h1>",
+        "<p>Menu</p>",
+        "<h1>Menu<h1>"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The closing tag needs a <code>/</code>: <code>&lt;/h1&gt;</code>.</p>",
+      "skill": "html-headings"
+    }
+  ]
+}
