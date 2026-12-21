@@ -61,16 +61,23 @@ export const generateCourseSchema = (course) => {
       image: course.course_image
     }),
     
-    // Course syllabus/curriculum
-    ...(course.lessons?.length > 0 && {
-      syllabusSections: course.lessons.map((lesson, index) => ({
-        '@type': 'Syllabus',
-        position: lesson.lesson_number || index + 1,
-        name: lesson.title,
-        description: lesson.intro,
-        timeRequired: lesson.estimated_duration
-      }))
-    }),
+    // Course syllabus: one section per chapter, or per lesson when the course has no chapters
+    ...(course.chapters?.length > 0
+      ? {
+          syllabusSections: course.chapters.map((chapter, index) => ({
+            '@type': 'Syllabus',
+            position: index + 1,
+            name: chapter.title,
+            ...(chapter.description && { description: chapter.description })
+          }))
+        }
+      : course.lessons?.length > 0 && {
+          syllabusSections: course.lessons.map((lesson, index) => ({
+            '@type': 'Syllabus',
+            position: lesson.lesson_number || index + 1,
+            name: lesson.title
+          }))
+        }),
     
     // Categories as course subjects
     ...(course.categories?.length > 0 && {

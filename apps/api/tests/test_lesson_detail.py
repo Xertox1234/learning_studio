@@ -10,7 +10,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 from wagtail.models import Page, Site
 
-from apps.blog.models import CoursePage, LessonPage, SkillLevel
+from apps.blog.models import CourseChapter, CoursePage, CourseSkill, LessonPage, SkillLevel
 
 User = get_user_model()
 
@@ -197,8 +197,14 @@ class LessonDetailTests(TestCase):
                 self.assertEqual(self.get(course, lesson).status_code, 404)
 
     def test_query_count(self) -> None:
+        # A lesson in a chapter, the case that reads the chapters and their skills.
+        course = CoursePage.objects.get(slug="python-basics")
+        chapter = CourseChapter.objects.create(page=course, title="Basics")
+        CourseSkill.objects.create(chapter=chapter, slug="print", name="Print")
+        LessonPage.objects.filter(slug="second").update(chapter=chapter)
         self.get("python-basics", "second")  # warm the site and content-type caches
-        # The course, the lesson list and the lesson, plus Wagtail's view-restriction
-        # check for each of the two .public() querysets.
-        with self.assertNumQueries(5):
+        # The course, the lesson list and the lesson, the course's chapters and their
+        # skills, plus Wagtail's view-restriction check for each of the two .public()
+        # querysets.
+        with self.assertNumQueries(7):
             self.assertEqual(self.get("python-basics", "second").status_code, 200)
