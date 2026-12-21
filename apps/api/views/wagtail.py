@@ -1037,6 +1037,32 @@ def complete_lesson(request: Request, course_slug: str, lesson_slug: str) -> Res
     )
 
 
+def _lesson_chapter(course: Any, lessons: list[Any], lesson: Any) -> dict[str, Any] | None:
+    """The lesson's chapter, or None when it has none in this course.
+
+    `lessons` are the course's live lessons with `chapter_id` and
+    `is_chapter_quiz` loaded; the chapters and their skills are one more query.
+    """
+    from apps.blog.chapters import skills_of
+
+    if lesson.chapter_id is None:
+        return None
+    chapters = list(course.chapters.all().prefetch_related("skills"))
+    position = next((i for i, c in enumerate(chapters) if c.pk == lesson.chapter_id), None)
+    if position is None:  # the chapter belongs to another course
+        return None
+    chapter = chapters[position]
+    quiz_chapter_ids = {item.chapter_id for item in lessons if item.is_chapter_quiz}
+    last_with_quiz = next((c.pk for c in reversed(chapters) if c.pk in quiz_chapter_ids), None)
+    return {
+        "title": chapter.title,
+        "number": position + 1,
+        "is_quiz": lesson.is_chapter_quiz,
+        "is_last": lesson.is_chapter_quiz and chapter.pk == last_with_quiz,
+        "skills": [{"slug": s.slug, "name": s.name} for s in skills_of(chapter)],
+    }
+
+
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Response:
@@ -1061,6 +1087,7 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
     if index is None:
         raise Http404("No such lesson in this course.")
     lesson = LessonPage.objects.get(pk=lessons[index].pk)
+    chapter_info = _lesson_chapter(course, lessons, lessons[index])
 
     return Response(
         {
@@ -1083,6 +1110,7 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
                 for block in lesson.resources
             ],
             "course": {"id": course.id, "slug": course.slug, "title": course.title},
+            "chapter": chapter_info,
             # The lesson is a child of this course, so it is the nearest one.
             "course_is_free": course.tutor_is_free,
             "navigation": {

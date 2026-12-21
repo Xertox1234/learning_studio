@@ -201,3 +201,92 @@ class CourseChaptersApiTests(TestCase):
     def test_a_learner_with_no_progress_starts_at_the_first_lesson(self) -> None:
         data = self._get(user=self.learner)
         self.assertEqual(data["next_lesson"], "l1")
+
+
+LESSON_URL = "/api/v1/learning/courses/{course}/lessons/{lesson}/"
+
+
+class LessonChapterTests(TestCase):
+    def setUp(self) -> None:
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.root = Page.objects.filter(depth=1).first() or Page.add_root(title="Root", slug="root")
+        self.level = SkillLevel.objects.create(name="Beginner", slug="beginner-lc", order=1)
+        self.owner = User.objects.create_user(
+            username="author2", email="author2@example.com", password="testpass123"
+        )
+        self.course = make_course(self.root, "lesson-chapter-course", self.owner, self.level)
+        self.links = self._chapter("Links", [("write-a-link", "Write a link")])
+        self.forms = self._chapter("Forms", [("make-a-form", "Make a form"), ("label", "Label")])
+
+    def _chapter(self, title: str, skills: list[tuple[str, str]]) -> CourseChapter:
+        chapter: CourseChapter = CourseChapter.objects.create(page=self.course, title=title)
+        for slug, name in skills:
+            CourseSkill.objects.create(chapter=chapter, slug=slug, name=name)
+        return chapter
+
+    def _chapter_of(self, slug: str) -> Any:
+        response = APIClient().get(LESSON_URL.format(course=self.course.slug, lesson=slug))
+        self.assertEqual(response.status_code, 200)
+        return response.json()["chapter"]
+
+    def test_a_lesson_names_its_chapter(self) -> None:
+        make_lesson(self.course, 1, self.links)
+        make_lesson(self.course, 2, self.forms)
+        self.assertEqual(
+            self._chapter_of("l2"),
+            {
+                "title": "Forms",
+                "number": 2,
+                "is_quiz": False,
+                "is_last": False,
+                "skills": [
+                    {"slug": "make-a-form", "name": "Make a form"},
+                    {"slug": "label", "name": "Label"},
+                ],
+            },
+        )
+
+    def test_the_last_chapters_quiz_is_last(self) -> None:
+        make_lesson(self.course, 1, self.links, quiz=True)
+        make_lesson(self.course, 2, self.forms, quiz=True)
+        chapter = self._chapter_of("l2")
+        self.assertTrue(chapter["is_quiz"])
+        self.assertTrue(chapter["is_last"])
+
+    def test_an_earlier_chapters_quiz_is_not_last(self) -> None:
+        make_lesson(self.course, 1, self.links, quiz=True)
+        make_lesson(self.course, 2, self.forms, quiz=True)
+        chapter = self._chapter_of("l1")
+        self.assertTrue(chapter["is_quiz"])
+        self.assertFalse(chapter["is_last"])
+
+    def test_is_last_skips_a_final_chapter_without_a_quiz(self) -> None:
+        third = self._chapter("Tables", [])
+        make_lesson(self.course, 1, self.links, quiz=True)
+        make_lesson(self.course, 2, self.forms, quiz=True)
+        make_lesson(self.course, 3, third)
+        self.assertTrue(self._chapter_of("l2")["is_last"])
+        self.assertFalse(self._chapter_of("l1")["is_last"])
+        self.assertFalse(self._chapter_of("l3")["is_last"])
+
+    def test_an_unpublished_quiz_does_not_count_as_last(self) -> None:
+        make_lesson(self.course, 1, self.links, quiz=True)
+        make_lesson(self.course, 2, self.forms, quiz=True, live=False)
+        self.assertTrue(self._chapter_of("l1")["is_last"])
+
+    def test_a_chapterless_lesson_has_no_chapter(self) -> None:
+        make_lesson(self.course, 1, None, quiz=True)
+        self.assertIsNone(self._chapter_of("l1"))
+
+    def test_a_chapter_from_another_course_is_ignored(self) -> None:
+        other = make_course(self.root, "other-lc-course", self.owner, self.level)
+        foreign = CourseChapter.objects.create(page=other, title="Foreign")
+        make_lesson(self.course, 1, foreign, quiz=True)
+        self.assertIsNone(self._chapter_of("l1"))
+
+    def test_a_deleted_chapter_leaves_its_lessons_chapterless(self) -> None:
+        make_lesson(self.course, 1, self.forms, quiz=True)
+        self.assertIsNotNone(self._chapter_of("l1"))
+        self.forms.delete()
+        self.assertIsNone(self._chapter_of("l1"))
