@@ -34,9 +34,9 @@ const FILE_NAME: Record<PuzzleLanguage, string> = {
 
 /**
  * The code with its blanks under a file bar holding Start over, the author's
- * expected output when there is one, the token bank for slots, and a preview
- * once an HTML or CSS answer is correct. The footer (Check /
- * Continue) belongs to the wrapper, so lessons and exercise pages can differ.
+ * expected output when there is one, the token bank for slots, and a live
+ * preview for HTML and CSS. The footer (Check / Continue) belongs to the
+ * wrapper, so lessons and exercise pages can differ.
  */
 export default function PuzzleCard({
   puzzle,
@@ -54,7 +54,7 @@ export default function PuzzleCard({
   // Empty: no piece placed and nothing typed, so Start over has nothing to clear.
   const empty =
     store.usedTokenIds().size === 0 && Object.values(snap.text).every((t) => t === '')
-  const showPreview = locked && (spec.language === 'html' || spec.language === 'css')
+  const showPreview = spec.language === 'html' || spec.language === 'css'
 
   const root = useRef<HTMLDivElement>(null)
   const startOverButton = useRef<HTMLButtonElement>(null)
@@ -123,7 +123,7 @@ export default function PuzzleCard({
           <PuzzleCode spec={spec} store={store} isDark={isDark} onEnter={onEnter} />
           <OutputStrip text={spec.expectedOutput} />
         </div>
-        {showPreview && <ResultPreview spec={spec} store={store} />}
+        {showPreview && <ResultPreview spec={spec} store={store} solved={locked} />}
       </div>
       {hasSlots && <TokenBank store={store} locked={locked} shortcuts={shortcuts} />}
     </div>

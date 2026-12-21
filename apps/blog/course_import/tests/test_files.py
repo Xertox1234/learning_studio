@@ -1,0 +1,283 @@
+"""Tests for reading and checking a course folder."""
+
+import json
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from django.test import SimpleTestCase
+
+from apps.blog.course_import.files import Problem, read_course
+
+
+def valid_course() -> dict[str, Any]:
+    return {
+        "slug": "html-basics",
+        "course_code": "HTML101",
+        "title": "HTML basics",
+        "short_description": "Learn HTML.",
+        "detailed_description": "<p>All about <b>HTML</b>.</p>",
+        "difficulty_level": "beginner",
+        "estimated_duration": "2 hours",
+        "is_free": True,
+        "chapters": [
+            {
+                "key": "tags",
+                "title": "Tags",
+                "description": "What tags are",
+                "skills": [{"slug": "tags-basic", "name": "Basic tags", "description": "d"}],
+            },
+            {"key": "links", "title": "Links", "description": "", "skills": []},
+        ],
+    }
+
+
+def valid_lesson(slug: str = "first", **changes: Any) -> dict[str, Any]:
+    lesson: dict[str, Any] = {
+        "slug": slug,
+        "title": f"Lesson {slug}",
+        "intro": "<p>Intro</p>",
+        "chapter": "tags",
+        "is_chapter_quiz": False,
+        "estimated_duration": "10 minutes",
+        "cards": [{"type": "text", "value": "<p>Hello</p>"}],
+    }
+    lesson.update(changes)
+    return lesson
+
+
+class ReadCourseTests(SimpleTestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def write(self, name: str, data: Any) -> None:
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+
+    def write_course(self, course: dict[str, Any] | None = None) -> None:
+        self.write("course.json", valid_course() if course is None else course)
+
+    def problems_for(self, path: str) -> list[Problem]:
+        _, _, problems = read_course(self.root)
+        return [p for p in problems if p.path == path]
+
+    def test_reads_a_valid_course_and_orders_lessons_by_prefix(self) -> None:
+        self.write_course()
+        self.write("lessons/10-a.json", valid_lesson("a"))
+        self.write("lessons/02-b.json", valid_lesson("b", chapter="links"))
+        course, lessons, problems = read_course(self.root)
+        self.assertEqual(problems, [])
+        assert course is not None
+        self.assertEqual(course.slug, "html-basics")
+        self.assertEqual(course.course_code, "HTML101")
+        self.assertTrue(course.is_free)
+        self.assertEqual([c.key for c in course.chapters], ["tags", "links"])
+        self.assertEqual(course.chapters[0].skills[0].slug, "tags-basic")
+        self.assertEqual(len(course.source_hash), 64)
+        self.assertEqual([(le.number, le.slug) for le in lessons], [(2, "b"), (10, "a")])
+        self.assertEqual(lessons[0].source, "lessons/02-b.json")
+        self.assertEqual(lessons[0].chapter, "links")
+        self.assertEqual(lessons[0].cards, [{"type": "text", "value": "<p>Hello</p>"}])
+
+    def test_lesson_intro_is_required(self) -> None:
+        self.write_course()
+        missing = valid_lesson("a")
+        del missing["intro"]
+        self.write("lessons/01-a.json", missing)
+        self.write("lessons/02-b.json", valid_lesson("b", intro=""))
+        a = self.problems_for("lessons/01-a.json")
+        b = self.problems_for("lessons/02-b.json")
+        self.assertEqual([p.message for p in a], ["missing 'intro'"])
+        self.assertEqual([p.message for p in b], ["'intro' is empty"])
+
+    def test_struct_cards_become_raw_stream_values(self) -> None:
+        self.write_course()
+        quiz = {
+            "type": "quiz",
+            "question": "Which?",
+            "options": ["a", "b"],
+            "correct_answer": 1,
+            "explanation": "<p>Because</p>",
+        }
+        callout = {"type": "callout", "value": {"type": "tip", "text": "<p>Tip</p>"}}
+        self.write("lessons/01-a.json", valid_lesson("a", cards=[quiz, callout]))
+        _, lessons, problems = read_course(self.root)
+        self.assertEqual(problems, [])
+        self.assertEqual(
+            lessons[0].cards,
+            [
+                {
+                    "type": "quiz",
+                    "value": {
+                        "question": "Which?",
+                        "options": ["a", "b"],
+                        "correct_answer": 1,
+                        "explanation": "<p>Because</p>",
+                    },
+                },
+                {"type": "callout", "value": {"type": "tip", "text": "<p>Tip</p>"}},
+            ],
+        )
+
+    def test_json_text_fields_are_serialised(self) -> None:
+        self.write_course()
+        card = {
+            "type": "fill_blank_code",
+            "language": "html",
+            "template": "{{BLANK_1}}",
+            "solutions": {"1": "<p>"},
+            "alternative_solutions": {"1": ["<P>"]},
+            "ai_hints": {"1": "hint"},
+        }
+        self.write("lessons/01-a.json", valid_lesson("a", cards=[card]))
+        _, lessons, problems = read_course(self.root)
+        self.assertEqual(problems, [])
+        value = lessons[0].cards[0]["value"]
+        self.assertEqual(value["solutions"], '{"1": "<p>"}')
+        self.assertEqual(value["alternative_solutions"], '{"1": ["<P>"]}')
+        self.assertEqual(value["ai_hints"], '{"1": "hint"}')
+        self.assertEqual(value["template"], "{{BLANK_1}}")
+
+    def test_reports_every_problem_in_one_pass(self) -> None:
+        course = valid_course()
+        del course["course_code"]
+        self.write_course(course)
+        self.write(
+            "lessons/01-a.json",
+            valid_lesson("a", cards=[{"type": "nonsense", "value": "x"}], chapter="nope"),
+        )
+        self.write("lessons/intro.json", valid_lesson("intro"))
+        course_spec, _, problems = read_course(self.root)
+        self.assertIsNone(course_spec)
+        self.assertTrue(
+            any(p.path == "course.json" and "course_code" in p.message for p in problems)
+        )
+        card = [p for p in problems if p.path == "lessons/01-a.json" and "nonsense" in p.message]
+        self.assertEqual(len(card), 1)
+        self.assertEqual(card[0].where, "card 1 (nonsense)")
+        self.assertTrue(
+            any(p.path == "lessons/01-a.json" and "nope" in p.message for p in problems)
+        )
+        self.assertTrue(any(p.path == "lessons/intro.json" for p in problems))
+        self.assertEqual(len(problems), 4)
+        self.assertEqual(str(card[0]), f"lessons/01-a.json: card 1 (nonsense): {card[0].message}")
+
+    def test_refuses_disallowed_rich_text(self) -> None:
+        self.write_course()
+        cards = [
+            {"type": "text", "value": "<p>ok</p><script>alert(1)</script>"},
+            {"type": "text", "value": '<p class="x">styled</p>'},
+            {"type": "text", "value": '<p><a href="javascript:x">go</a></p>'},
+            {"type": "callout", "value": {"type": "tip", "text": "<img src=x>"}},
+            {"type": "text", "value": '<p><a href="https://example.com">fine</a></p>'},
+        ]
+        self.write("lessons/01-a.json", valid_lesson("a", cards=cards))
+        _, lessons, problems = read_course(self.root)
+        self.assertEqual(lessons, [])
+        self.assertEqual(
+            sorted(p.where for p in problems),
+            ["card 1 (text)", "card 2 (text)", "card 3 (text)", "card 4 (callout)"],
+        )
+
+    def test_refuses_disallowed_rich_text_in_intro_and_description(self) -> None:
+        course = valid_course()
+        course["detailed_description"] = "<div>x</div>"
+        self.write_course(course)
+        self.write("lessons/01-a.json", valid_lesson("a", intro="<h1>x</h1>"))
+        self.assertEqual(len(self.problems_for("course.json")), 1)
+        self.assertEqual(len(self.problems_for("lessons/01-a.json")), 1)
+
+    def test_refuses_duplicate_chapter_keys_skill_slugs_and_lesson_slugs(self) -> None:
+        course = valid_course()
+        course["chapters"][1]["key"] = "tags"
+        course["chapters"][1]["skills"] = [{"slug": "tags-basic", "name": "Again"}]
+        self.write_course(course)
+        self.write("lessons/01-a.json", valid_lesson("same"))
+        self.write("lessons/02-b.json", valid_lesson("same"))
+        self.write("lessons/02-c.json", valid_lesson("other"))
+        _, _, problems = read_course(self.root)
+        messages = [str(p) for p in problems]
+        self.assertTrue(any("chapter key" in m and "tags" in m for m in messages), messages)
+        self.assertTrue(any("skill slug" in m and "tags-basic" in m for m in messages), messages)
+        self.assertTrue(any("lesson slug" in m and "same" in m for m in messages), messages)
+        self.assertTrue(any("lesson number 2" in m for m in messages), messages)
+
+    def test_refuses_invalid_json_with_line_number(self) -> None:
+        self.write("course.json", '{\n  "slug": "x",\n  oops\n}')
+        problems = self.problems_for("course.json")
+        self.assertEqual(len(problems), 1)
+        self.assertIn("line 3", problems[0].message)
+
+    def test_unknown_keys_are_problems(self) -> None:
+        course = valid_course()
+        course["difficulty"] = "x"
+        course["chapters"][0]["titel"] = "typo"
+        self.write_course(course)
+        card = {"type": "quiz", "question": "q", "options": ["a"], "correct_answer": 0, "oops": 1}
+        self.write("lessons/01-a.json", valid_lesson("a", cards=[card], extra=1))
+        self.assertEqual(len(self.problems_for("course.json")), 2)
+        lesson_problems = self.problems_for("lessons/01-a.json")
+        self.assertEqual(len(lesson_problems), 2)
+        self.assertIn("oops", " ".join(p.message for p in lesson_problems))
+
+    def test_missing_card_fields_are_left_for_block_validation(self) -> None:
+        self.write_course()
+        self.write("lessons/01-a.json", valid_lesson("a", cards=[{"type": "quiz"}]))
+        _, lessons, problems = read_course(self.root)
+        self.assertEqual(problems, [])
+        self.assertEqual(lessons[0].cards, [{"type": "quiz", "value": {}}])
+
+    def test_code_card_without_language_is_a_problem(self) -> None:
+        self.write_course()
+        card = {"type": "code_example", "code": "<p>Hi</p>", "oops": 1}
+        cards = [{"type": "text", "value": "x"}, card]
+        self.write("lessons/01-a.json", valid_lesson("a", cards=cards))
+        _, lessons, problems = read_course(self.root)
+        self.assertEqual(lessons, [])
+        # The card's other problems are still reported in the same pass.
+        self.assertEqual(
+            sorted(str(p) for p in problems),
+            [
+                "lessons/01-a.json: card 2 (code_example): missing 'language'",
+                "lessons/01-a.json: card 2 (code_example): unknown field 'oops'",
+            ],
+        )
+
+    def test_problem_without_where_leaves_it_out(self) -> None:
+        self.assertEqual(
+            str(Problem("course.json", "", "file not found")), "course.json: file not found"
+        )
+        self.assertEqual(str(Problem("a.json", "card 1", "bad")), "a.json: card 1: bad")
+
+    def test_difficulty_must_be_a_choice(self) -> None:
+        course = valid_course()
+        course["difficulty_level"] = "expert"
+        self.write_course(course)
+        self.assertEqual(len(self.problems_for("course.json")), 1)
+
+    def test_missing_files_and_folders_are_problems(self) -> None:
+        course, lessons, problems = read_course(self.root)
+        self.assertIsNone(course)
+        self.assertEqual(lessons, [])
+        self.assertEqual({p.path for p in problems}, {"course.json", "lessons"})
+
+    def test_concept_card_lesson_stays_a_slug(self) -> None:
+        self.write_course()
+        card = {"type": "concept_card", "lesson": "python-names", "title": "T"}
+        self.write("lessons/01-a.json", valid_lesson("a", cards=[card]))
+        _, lessons, problems = read_course(self.root)
+        self.assertEqual(problems, [])
+        self.assertEqual(lessons[0].cards[0]["value"]["lesson"], "python-names")
+
+    def test_source_hash_changes_with_the_file_bytes(self) -> None:
+        self.write_course()
+        self.write("lessons/01-a.json", valid_lesson("a"))
+        _, first, _ = read_course(self.root)
+        _, same, _ = read_course(self.root)
+        self.write("lessons/01-a.json", valid_lesson("a", title="Changed"))
+        _, changed, _ = read_course(self.root)
+        self.assertEqual(first[0].source_hash, same[0].source_hash)
+        self.assertNotEqual(first[0].source_hash, changed[0].source_hash)

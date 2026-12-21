@@ -16,6 +16,10 @@ if TYPE_CHECKING:
 # Blocks that are a card of their own and worth points.
 SCORED_CARD = {"quiz", "fill_blank_code", "multiple_choice_code", "tap_build_code"}
 
+FINAL_QUIZ_ERROR = (
+    "A lesson must end with a quiz. Add a Quiz block as the last block before publishing."
+)
+
 
 class SkillInfo(NamedTuple):
     slug: str
@@ -56,6 +60,29 @@ def skill_problems(content: StreamValue, allowed: set[str]) -> list[str]:
             problems.append(f"{label} has no skill.")
         elif slug not in allowed:
             problems.append(f'{label}: "{slug}" isn\'t a skill of this chapter or an earlier one.')
+    return problems
+
+
+def content_problems(content: StreamValue, allowed: set[str] | None) -> list[str]:
+    """Every rule a lesson's content must meet; the editor form and the importer share it.
+
+    `allowed` is the skill slugs the lesson may use; `None` means it has no chapter,
+    so skills aren't checked.
+    """
+    problems: list[str] = []
+    if allowed is not None:
+        problems.extend(skill_problems(content, allowed))
+    quizzes = [block.value for block in content if block.block_type == "quiz"]
+    for number, quiz in enumerate(quizzes, start=1):
+        options = list(quiz.get("options") or [])
+        answer = quiz.get("correct_answer")
+        if not isinstance(answer, int) or not 0 <= answer < len(options):
+            problems.append(
+                f"Quiz {number}: the correct answer ({answer}) isn't one of its options. "
+                f"Options count from 0, so it must be between 0 and {max(len(options) - 1, 0)}."
+            )
+    if not len(content) or content[-1].block_type != "quiz":
+        problems.append(FINAL_QUIZ_ERROR)
     return problems
 
 

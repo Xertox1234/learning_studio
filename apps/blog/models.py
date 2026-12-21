@@ -30,12 +30,13 @@ from wagtail.snippets.blocks import SnippetChooserBlock
 from wagtail.snippets.models import register_snippet
 
 from apps.blog.chapters import (
+    FINAL_QUIZ_ERROR,
     CoursePageForm,
     LessonSlot,
     allowed_skills,
+    content_problems,
     course_lesson_slots,
     order_problems,
-    skill_problems,
 )
 from apps.blog.concept_lessons import ConceptLessonForm, transcript_lines
 
@@ -980,9 +981,7 @@ class LessonPageForm(WagtailAdminPageForm):
     correct answer is not one of its options would not be a gate.
     """
 
-    FINAL_QUIZ_ERROR = (
-        "A lesson must end with a quiz. Add a Quiz block as the last block before publishing."
-    )
+    FINAL_QUIZ_ERROR = FINAL_QUIZ_ERROR
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
@@ -1002,14 +1001,14 @@ class LessonPageForm(WagtailAdminPageForm):
         if self.is_deferred_validation or not content:
             return cleaned_data
 
-        problems: list[str] = []
         chapter = cleaned_data.get("chapter")
         course = self._course()
+        allowed: set[str] | None = None
         if chapter is not None and course is not None:
             if chapter.page_id != course.pk:
                 self.add_error("chapter", "Pick a chapter of this lesson's own course.")
             else:
-                problems.extend(skill_problems(content, allowed_skills(chapter)))
+                allowed = allowed_skills(chapter)
         if course is not None:
             slot = LessonSlot(
                 cleaned_data.get("title") or "This lesson",
@@ -1024,17 +1023,7 @@ class LessonPageForm(WagtailAdminPageForm):
             for problem in order_problems([*others, slot], chapter_order):
                 if problem not in existing:
                     self.add_error(None, problem)
-        quizzes = [block.value for block in content if block.block_type == "quiz"]
-        for number, quiz in enumerate(quizzes, start=1):
-            options = list(quiz.get("options") or [])
-            answer = quiz.get("correct_answer")
-            if not isinstance(answer, int) or not 0 <= answer < len(options):
-                problems.append(
-                    f"Quiz {number}: the correct answer ({answer}) isn't one of its options. "
-                    f"Options count from 0, so it must be between 0 and {max(len(options) - 1, 0)}."
-                )
-        if content[-1].block_type != "quiz":
-            problems.append(self.FINAL_QUIZ_ERROR)
+        problems = content_problems(content, allowed)
         if problems:
             self.add_error(
                 "content",
@@ -2430,6 +2419,30 @@ class WagtailLessonPosition(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user} at card {self.card_index} of {self.lesson}"
+
+
+class CourseImportRecord(models.Model):
+    """What the course importer last saved for one page.
+
+    The hash and revision let a later import notice a page that was edited in
+    Wagtail since; ``chapter_keys`` (course page only) keeps chapter ids stable.
+    """
+
+    page = models.OneToOneField(Page, on_delete=models.CASCADE, related_name="import_record")
+    source = models.CharField(max_length=255)
+    source_hash = models.CharField(max_length=64)
+    revision = models.ForeignKey(
+        "wagtailcore.Revision", on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    chapter_keys = models.JSONField(default=dict)
+    imported_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"{self.source} -> page {self.page_id}"
+
+    def edited_since_import(self) -> bool:
+        """True when the page has a newer revision than the one the import saved."""
+        return bool(self.page.latest_revision_id != self.revision_id)
 
 
 logger = logging.getLogger(__name__)

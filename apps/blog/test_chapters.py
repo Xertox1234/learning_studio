@@ -9,7 +9,14 @@ from django.test import TestCase
 from wagtail.models import Page
 from wagtail.test.utils.form_data import inline_formset, nested_form_data, rich_text, streamfield
 
-from apps.blog.chapters import LessonSlot, SkillInfo, order_problems, skills_of
+from apps.blog.chapters import (
+    FINAL_QUIZ_ERROR,
+    LessonSlot,
+    SkillInfo,
+    content_problems,
+    order_problems,
+    skills_of,
+)
 from apps.blog.models import CourseChapter, CoursePage, CourseSkill, LessonPage, SkillLevel
 
 User = get_user_model()
@@ -448,3 +455,54 @@ class LessonEditorRuleTests(ChapterCase):
         )
         form = form_class(data, instance=self.course, for_user=self.editor)
         self.assertFalse(form.is_valid())
+
+
+def stream(*blocks: dict[str, Any]) -> Any:
+    """A lesson's content as the StreamValue the form and the importer both check."""
+    return LessonPage._meta.get_field("content").stream_block.to_python(list(blocks))
+
+
+def quiz_block(answer: Any = 1, skill: str = "") -> dict[str, Any]:
+    return {
+        "type": "quiz",
+        "value": {
+            "question": "Which keyword defines a function?",
+            "options": ["function", "def"],
+            "correct_answer": answer,
+            "explanation": "",
+            "skill": skill,
+        },
+    }
+
+
+def heading_block() -> dict[str, Any]:
+    return {"type": "heading", "value": "Intro"}
+
+
+class ContentProblemsTests(ChapterCase):
+    def test_content_problems_is_empty_for_a_good_lesson(self) -> None:
+        self.assertEqual(content_problems(stream(quiz_block(1, "one")), {"one"}), [])
+
+    def test_content_problems_reports_a_foreign_skill(self) -> None:
+        self.assertEqual(
+            content_problems(stream(quiz_block(1, "two")), {"one"}),
+            ['Card 1 (quiz): "two" isn\'t a skill of this chapter or an earlier one.'],
+        )
+
+    def test_content_problems_reports_a_quiz_answer_out_of_range(self) -> None:
+        self.assertEqual(
+            content_problems(stream(quiz_block(5)), None),
+            [
+                "Quiz 1: the correct answer (5) isn't one of its options. "
+                "Options count from 0, so it must be between 0 and 1."
+            ],
+        )
+
+    def test_content_problems_reports_a_lesson_not_ending_in_a_quiz(self) -> None:
+        self.assertEqual(
+            content_problems(stream(quiz_block(1), heading_block()), None),
+            [FINAL_QUIZ_ERROR],
+        )
+
+    def test_content_problems_skips_skills_when_allowed_is_none(self) -> None:
+        self.assertEqual(content_problems(stream(quiz_block(1, "anything")), None), [])

@@ -1,0 +1,52 @@
+{
+  "slug": "fix-the-link",
+  "title": "Fix the broken link",
+  "intro": "<p>\"See our menu\" should be a link, but it is plain text. You will mend it.</p>",
+  "chapter": "links",
+  "is_chapter_quiz": true,
+  "estimated_duration": "10 minutes",
+  "cards": [
+    {
+      "type": "text",
+      "value": "<p>A link is an <code>&lt;a&gt;</code> tag. Its <code>href</code> <b>attribute</b> holds the address to go to, and the words between the tags are what the reader clicks.</p>"
+    },
+    {
+      "type": "concept_card",
+      "lesson": "sample-concept",
+      "title": "Where a link goes",
+      "intro": "A short explainer about following a link."
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Build the opening tag of the link",
+      "language": "html",
+      "template": "<h1>Sam's Bakery</h1>\n<p>Hungry? {{SLOT_1}}See our menu</a></p>",
+      "solutions": {
+        "1": [
+          "<a ",
+          "href=",
+          "\"https://example.com/menu\"",
+          ">"
+        ]
+      },
+      "distractors": [
+        "<link ",
+        "src="
+      ],
+      "explanation": "The opening <a> tag says where the link goes, and </a> ends the clickable words.",
+      "skill": "html-links"
+    },
+    {
+      "type": "quiz",
+      "question": "In <a href=\"https://example.com\">Shop</a>, what does the reader see?",
+      "options": [
+        "https://example.com",
+        "href",
+        "Shop"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The address stays in <code>href</code>. Only the words between the tags are shown.</p>",
+      "skill": "html-links"
+    }
+  ]
+}
