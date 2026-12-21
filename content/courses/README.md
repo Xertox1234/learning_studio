@@ -132,7 +132,8 @@ A concept lesson is not imported. Upload it in Wagtail first (`content/concepts/
 ### Puzzles
 
 Write these fields as real JSON, not as a string: `solutions`, `alternative_solutions`,
-`ai_hints`, `choices`, `ai_explanations`, `distractors`. They are keyed by blank number.
+`ai_hints`, `choices`, `ai_explanations`, `distractors`. All but `distractors`, which is a list,
+are keyed by blank number.
 
 ```json
 "template": "<{{BLANK_1}}>Sam's Bakery</{{BLANK_1}}>",

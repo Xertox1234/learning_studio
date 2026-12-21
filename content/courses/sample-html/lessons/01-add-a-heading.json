@@ -41,13 +41,13 @@
     },
     {
       "type": "quiz",
-      "question": "Which line makes \"Menu\" the main heading of a page?",
+      "question": "Which line correctly makes \"Menu\" the main heading of a page?",
       "options": [
-        "<h1>Menu</h1>",
         "<p>Menu</p>",
+        "<h1>Menu</h1>",
         "<h1>Menu<h1>"
       ],
-      "correct_answer": 0,
+      "correct_answer": 1,
       "explanation": "<p>The closing tag needs a <code>/</code>: <code>&lt;/h1&gt;</code>.</p>",
       "skill": "html-headings"
     }

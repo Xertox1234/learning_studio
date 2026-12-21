@@ -40,11 +40,11 @@
       "type": "quiz",
       "question": "In <a href=\"https://example.com\">Shop</a>, what does the reader see?",
       "options": [
-        "Shop",
         "https://example.com",
-        "href"
+        "href",
+        "Shop"
       ],
-      "correct_answer": 0,
+      "correct_answer": 2,
       "explanation": "<p>The address stays in <code>href</code>. Only the words between the tags are shown.</p>",
       "skill": "html-links"
     }
