@@ -180,6 +180,54 @@ class ImportOutlineTests(WagtailTestUtils, TestCase):
         )
         self.assertTrue(CourseSkill.objects.filter(chapter=chapters[1], slug="links-b").exists())
 
+    def test_published_revision_holds_the_ids_of_new_rows(self) -> None:
+        """A later publish from Wagtail must not delete and recreate rows the import added."""
+        course, _ = self.import_()
+        spec = make_spec(source_hash="b" * 64)
+        spec.chapters[1].skills.append(SkillSpec(slug="links-b", name="Targets", description=""))
+        spec.chapters.append(ChapterSpec(key="forms", title="Forms", description="", skills=[]))
+        course, _ = self.import_(spec)
+        forms = self.chapters(course)[2]
+        lesson = course.add_child(
+            instance=LessonPage(
+                title="Lesson", slug="lesson", lesson_number=1, intro="<p>i</p>", chapter=forms
+            )
+        )
+        chapter_ids = [c.pk for c in self.chapters(course)]
+        skill_ids = sorted(
+            CourseSkill.objects.filter(chapter__page=course).values_list("pk", flat=True)
+        )
+
+        # The revision itself, as reverting to it or comparing against it would load it.
+        latest = CoursePage.objects.get(pk=course.pk).get_latest_revision().as_object()
+        self.assertEqual([c.pk for c in latest.chapters.all()], chapter_ids)
+        self.assertEqual(
+            sorted(s.pk for c in latest.chapters.all() for s in c.skills.all()), skill_ids
+        )
+        latest.save_revision().publish()
+
+        self.assertEqual([c.pk for c in self.chapters(course)], chapter_ids)
+        self.assertEqual(
+            sorted(CourseSkill.objects.filter(chapter__page=course).values_list("pk", flat=True)),
+            skill_ids,
+        )
+        lesson.refresh_from_db()
+        self.assertEqual(lesson.chapter_id, forms.pk)
+
+    def test_kept_chapters_follow_the_files_chapters(self) -> None:
+        course, _ = self.import_()
+        tags, links = self.chapters(course)
+
+        spec = make_spec(source_hash="b" * 64)
+        spec.chapters = [spec.chapters[1]]
+        course, report = self.import_(spec)
+
+        self.assertEqual([c.pk for c in self.chapters(course)], [links.pk, tags.pk])
+        self.assertEqual(
+            CourseImportRecord.objects.get(page=course).chapter_keys, {"links": links.pk}
+        )
+        self.assertEqual(len(report.kept), 1)
+
     def test_chapter_and_skill_missing_from_files_are_kept_and_reported(self) -> None:
         course, _ = self.import_()
         tags, links = self.chapters(course)

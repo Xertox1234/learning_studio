@@ -207,14 +207,13 @@ def import_outline(spec: CourseSpec, report: ImportReport) -> CoursePage:
         restriction.groups.set(groups)
         report.created.append(f"{label}: created, published and private to editors")
 
+    # Save the rows first so every chapter and skill, new ones included, has its
+    # id in the revision; a revision holding a row without one would recreate
+    # that row (and unlink its lessons) when it is later published or reverted to.
+    file_chapters = list(course.chapters.all())[: len(spec.chapters)]
+    course.save()
     revision = course.save_revision()
     revision.publish()
-
-    chapter_ids = list(
-        CourseChapter.objects.filter(page=course)
-        .order_by("sort_order")
-        .values_list("pk", flat=True)[: len(spec.chapters)]
-    )
     CourseImportRecord.objects.update_or_create(
         page=course,
         defaults={
@@ -222,7 +221,8 @@ def import_outline(spec: CourseSpec, report: ImportReport) -> CoursePage:
             "source_hash": spec.source_hash,
             "revision": revision,
             "chapter_keys": {
-                chapter.key: chapter_id for chapter, chapter_id in zip(spec.chapters, chapter_ids)
+                chapter_spec.key: chapter.pk
+                for chapter_spec, chapter in zip(spec.chapters, file_chapters)
             },
         },
     )
