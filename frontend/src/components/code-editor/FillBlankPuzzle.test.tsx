@@ -234,6 +234,19 @@ describe('FillBlankPuzzle', () => {
     await waitFor(() => expect(executeCode).toHaveBeenCalledWith('SELECT 1;', 'sql'))
   })
 
+  it('exercise page shows the live preview for an HTML puzzle', () => {
+    render(
+      <FillBlankPuzzle
+        exerciseData={exercise({ programming_language: 'html', template: '<h1>{{BLANK_1}}</h1>', solutions: { '1': 'Menu' } })}
+      />,
+    )
+    const frame = document.querySelector('iframe')!
+    expect(frame.getAttribute('sandbox')).toBe('')
+    expect(frame.getAttribute('srcdoc')).toContain('<h1></h1>')
+    type('Menu')
+    expect(frame.getAttribute('srcdoc')).toContain('<h1>Menu</h1>')
+  })
+
   it('says so when the exercise data cannot be read', () => {
     render(<FillBlankPuzzle exerciseData={exercise({ solutions: {} })} />)
     expect(screen.getByRole('alert').textContent).toMatch(/can't be shown/i)
