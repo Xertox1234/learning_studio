@@ -1,0 +1,521 @@
+"""Read a course folder of JSON files into typed specs, writing nothing.
+
+``read_course`` returns the course spec, the lesson specs and a list of every
+problem found, so an author sees them all in one pass. Later steps build pages
+from the specs.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from dataclasses import dataclass
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import Any
+
+from wagtail import blocks
+
+from apps.blog.models import CoursePage, LessonPage
+
+SLUG_RE = re.compile(r"^[-a-zA-Z0-9_]+$")
+LESSON_FILE_RE = re.compile(r"^(\d+)-(.+)\.json$")
+
+# Fields a block stores as JSON text; the files hold them as real JSON.
+JSON_TEXT_FIELDS = frozenset(
+    {"solutions", "alternative_solutions", "ai_hints", "choices", "ai_explanations", "distractors"}
+)
+
+ALLOWED_TAGS = frozenset({"p", "h2", "h3", "b", "i", "code", "ul", "ol", "li", "a"})
+EXTERNAL_HREF = re.compile(r"^https?://\S+$", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class Problem:
+    path: str
+    where: str
+    message: str
+
+    def __str__(self) -> str:
+        return f"{self.path}: {self.where}: {self.message}"
+
+
+@dataclass
+class SkillSpec:
+    slug: str
+    name: str
+    description: str
+
+
+@dataclass
+class ChapterSpec:
+    key: str
+    title: str
+    description: str
+    skills: list[SkillSpec]
+
+
+@dataclass
+class CourseSpec:
+    slug: str
+    course_code: str
+    title: str
+    short_description: str
+    detailed_description: str
+    difficulty_level: str
+    estimated_duration: str
+    is_free: bool
+    chapters: list[ChapterSpec]
+    source_hash: str
+
+
+@dataclass
+class LessonSpec:
+    source: str
+    number: int
+    slug: str
+    title: str
+    intro: str
+    chapter: str
+    is_chapter_quiz: bool
+    estimated_duration: str
+    cards: list[dict[str, Any]]
+    source_hash: str
+
+
+class _RichTextChecker(HTMLParser):
+    """Collects what in a piece of rich text is outside the allowed subset."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.problems: list[str] = []
+        self._open: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag not in ALLOWED_TAGS:
+            self.problems.append(f"<{tag}> is not allowed in rich text")
+            return
+        for name, value in attrs:
+            if tag == "a" and name == "href":
+                if not EXTERNAL_HREF.match((value or "").strip()):
+                    self.problems.append(
+                        f"<a href={value!r}> must be an external http:// or https:// link"
+                    )
+            else:
+                self.problems.append(f"<{tag}> may not have a {name} attribute")
+        self._open.append(tag)
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.problems.append(f"<{tag}/> is not allowed in rich text")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag not in ALLOWED_TAGS:
+            return  # its opening tag was already reported
+        if tag in self._open:
+            while self._open and self._open.pop() != tag:
+                pass
+        else:
+            self.problems.append(f"</{tag}> has no matching opening tag")
+
+    def handle_comment(self, data: str) -> None:
+        self.problems.append("HTML comments are not allowed in rich text")
+
+    def handle_decl(self, decl: str) -> None:
+        self.problems.append("declarations are not allowed in rich text")
+
+    def handle_pi(self, data: str) -> None:
+        self.problems.append("processing instructions are not allowed in rich text")
+
+    def finish(self) -> list[str]:
+        self.close()
+        for tag in self._open:
+            self.problems.append(f"<{tag}> is never closed")
+        return self.problems
+
+
+def rich_text_problems(html: str) -> list[str]:
+    checker = _RichTextChecker()
+    checker.feed(html)
+    return checker.finish()
+
+
+class _FileProblems:
+    """Problems of one file, with the path and card position filled in."""
+
+    def __init__(self, path: str, sink: list[Problem]) -> None:
+        self.path = path
+        self.sink = sink
+        self.count = 0
+
+    def add(self, message: str, where: str = "") -> None:
+        self.count += 1
+        self.sink.append(Problem(self.path, where, message))
+
+
+def _lesson_content_blocks() -> dict[str, blocks.Block]:
+    stream_block: blocks.StreamBlock = LessonPage.content.field.stream_block
+    return dict(stream_block.child_blocks)
+
+
+def _check_rich_text(value: Any, where: str, label: str, errors: _FileProblems) -> None:
+    if not isinstance(value, str):
+        errors.add(f"{label} must be text", where)
+        return
+    for message in rich_text_problems(value):
+        errors.add(f"{label}: {message}", where)
+
+
+def _walk_value(
+    block: blocks.Block, value: Any, where: str, label: str, errors: _FileProblems
+) -> Any:
+    """Check a card value against its block and return it ready for the stream."""
+    if isinstance(block, blocks.RichTextBlock):
+        _check_rich_text(value, where, label, errors)
+    elif isinstance(block, blocks.StructBlock):
+        if not isinstance(value, dict):
+            errors.add(f"{label} must be an object", where)
+            return value
+        return _walk_struct(block, value, where, label, errors)
+    elif isinstance(block, blocks.ListBlock):
+        if not isinstance(value, list):
+            errors.add(f"{label} must be a list", where)
+            return value
+        return [
+            _walk_value(block.child_block, item, where, f"{label}[{index}]", errors)
+            for index, item in enumerate(value)
+        ]
+    return value
+
+
+def _walk_struct(
+    block: blocks.StructBlock,
+    fields: dict[str, Any],
+    where: str,
+    label: str,
+    errors: _FileProblems,
+) -> dict[str, Any]:
+    prefix = f"{label}." if label else ""
+    result: dict[str, Any] = {}
+    for key, value in fields.items():
+        child = block.child_blocks.get(key)
+        if child is None:
+            errors.add(f"unknown field {prefix}{key!r}", where)
+            continue
+        if key in JSON_TEXT_FIELDS and not isinstance(value, str):
+            value = json.dumps(value, ensure_ascii=False)
+        result[key] = _walk_value(child, value, where, f"{prefix}{key}", errors)
+    return result
+
+
+def _check_card(
+    card: Any, number: int, block_defs: dict[str, blocks.Block], errors: _FileProblems
+) -> dict[str, Any] | None:
+    if not isinstance(card, dict):
+        errors.add("a card must be an object", f"card {number}")
+        return None
+    block_type = card.get("type")
+    if not isinstance(block_type, str) or block_type not in block_defs:
+        shown = block_type if isinstance(block_type, str) else repr(block_type)
+        known = ", ".join(sorted(block_defs))
+        errors.add(
+            f"unknown card type {shown!r}; the types are {known}", f"card {number} ({shown})"
+        )
+        return None
+    where = f"card {number} ({block_type})"
+    block = block_defs[block_type]
+    rest = {key: value for key, value in card.items() if key != "type"}
+    if isinstance(block, blocks.StructBlock):
+        # Fields go beside "type"; a struct whose own field is called "type"
+        # (callout) puts its fields under "value" instead.
+        if set(rest) == {"value"} and isinstance(rest["value"], dict):
+            rest = rest["value"]
+        return {"type": block_type, "value": _walk_struct(block, rest, where, "", errors)}
+    unknown = sorted(set(rest) - {"value"})
+    for key in unknown:
+        errors.add(f"unknown field {key!r}", where)
+    if "value" not in rest:
+        errors.add("missing 'value'", where)
+        return None
+    return {"type": block_type, "value": _walk_value(block, rest["value"], where, "value", errors)}
+
+
+def _load(path: Path, rel: str, errors: _FileProblems) -> tuple[dict[str, Any] | None, str]:
+    """Parse one JSON file: its object (None if unusable) and the hash of its bytes."""
+    try:
+        raw = path.read_bytes()
+    except FileNotFoundError:
+        errors.add("file not found")
+        return None, ""
+    except OSError as exc:
+        errors.add(f"cannot read file: {exc.strerror or exc}")
+        return None, ""
+    digest = hashlib.sha256(raw).hexdigest()
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except UnicodeDecodeError:
+        errors.add("file is not UTF-8 text")
+        return None, digest
+    except json.JSONDecodeError as exc:
+        errors.add(f"invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}")
+        return None, digest
+    if not isinstance(data, dict):
+        errors.add("the file must hold one JSON object")
+        return None, digest
+    return data, digest
+
+
+class _Fields:
+    """Typed access to the keys of one JSON object, noting problems as it goes."""
+
+    def __init__(
+        self, data: dict[str, Any], allowed: set[str], errors: _FileProblems, where: str = ""
+    ) -> None:
+        self.data = data
+        self.errors = errors
+        self.where = where
+        for key in data:
+            if key not in allowed:
+                errors.add(f"unknown key {key!r}", where)
+
+    def text(
+        self,
+        key: str,
+        *,
+        required: bool = True,
+        max_length: int | None = None,
+        slug: bool = False,
+        rich: bool = False,
+    ) -> str:
+        if key not in self.data:
+            if required:
+                self.errors.add(f"missing {key!r}", self.where)
+            return ""
+        value = self.data[key]
+        if not isinstance(value, str):
+            self.errors.add(f"{key!r} must be text", self.where)
+            return ""
+        if required and not value.strip():
+            self.errors.add(f"{key!r} is empty", self.where)
+        if max_length is not None and len(value) > max_length:
+            self.errors.add(
+                f"{key!r} is {len(value)} characters; the limit is {max_length}", self.where
+            )
+        if slug and value and not SLUG_RE.match(value):
+            self.errors.add(f"{key!r} must be letters, numbers, - and _ only", self.where)
+        if rich:
+            _check_rich_text(value, self.where, key, self.errors)
+        return value
+
+    def flag(self, key: str) -> bool:
+        value = self.data.get(key, False)
+        if not isinstance(value, bool):
+            self.errors.add(f"{key!r} must be true or false", self.where)
+            return False
+        return value
+
+    def items(self, key: str) -> list[Any]:
+        if key not in self.data:
+            self.errors.add(f"missing {key!r}", self.where)
+            return []
+        value = self.data[key]
+        if not isinstance(value, list):
+            self.errors.add(f"{key!r} must be a list", self.where)
+            return []
+        return value
+
+
+def _read_chapters(fields: _Fields, errors: _FileProblems) -> tuple[list[ChapterSpec], set[str]]:
+    chapters: list[ChapterSpec] = []
+    seen_keys: dict[str, int] = {}
+    seen_skills: dict[str, str] = {}
+    for position, raw in enumerate(fields.items("chapters"), start=1):
+        where = f"chapter {position}"
+        if not isinstance(raw, dict):
+            errors.add("a chapter must be an object", where)
+            continue
+        item = _Fields(raw, {"key", "title", "description", "skills"}, errors, where)
+        key = item.text("key", slug=True, max_length=60)
+        title = item.text("title", max_length=120)
+        description = item.text("description", required=False)
+        if key:
+            if key in seen_keys:
+                errors.add(f"chapter key {key!r} is also used by chapter {seen_keys[key]}", where)
+            else:
+                seen_keys[key] = position
+        skills: list[SkillSpec] = []
+        raw_skills = item.items("skills") if "skills" in raw else []
+        for skill_position, raw_skill in enumerate(raw_skills, start=1):
+            skill_where = f"{where}, skill {skill_position}"
+            if not isinstance(raw_skill, dict):
+                errors.add("a skill must be an object", skill_where)
+                continue
+            skill = _Fields(raw_skill, {"slug", "name", "description"}, errors, skill_where)
+            slug = skill.text("slug", slug=True, max_length=60)
+            name = skill.text("name", max_length=80)
+            skill_description = skill.text("description", required=False, max_length=200)
+            if slug:
+                if slug in seen_skills:
+                    errors.add(
+                        f"skill slug {slug!r} is also used in {seen_skills[slug]}", skill_where
+                    )
+                else:
+                    seen_skills[slug] = skill_where
+            skills.append(SkillSpec(slug, name, skill_description))
+        chapters.append(ChapterSpec(key, title, description, skills))
+    return chapters, set(seen_keys)
+
+
+def _read_course_file(
+    course_dir: Path, sink: list[Problem]
+) -> tuple[CourseSpec | None, set[str] | None]:
+    rel = "course.json"
+    errors = _FileProblems(rel, sink)
+    data, digest = _load(course_dir / rel, rel, errors)
+    if data is None:
+        return None, None
+    fields = _Fields(
+        data,
+        {
+            "slug",
+            "course_code",
+            "title",
+            "short_description",
+            "detailed_description",
+            "difficulty_level",
+            "estimated_duration",
+            "is_free",
+            "chapters",
+        },
+        errors,
+    )
+    slug = fields.text("slug", slug=True, max_length=255)
+    course_code = fields.text("course_code", max_length=20)
+    title = fields.text("title", max_length=255)
+    short_description = fields.text("short_description", max_length=300)
+    detailed_description = fields.text("detailed_description", rich=True)
+    difficulty_level = fields.text("difficulty_level")
+    estimated_duration = fields.text("estimated_duration", required=False, max_length=50)
+    is_free = fields.flag("is_free")
+    chapters, keys = _read_chapters(fields, errors)
+
+    choices = [value for value, _label in CoursePage._meta.get_field("difficulty_level").choices]
+    if difficulty_level and difficulty_level not in choices:
+        errors.add(f"'difficulty_level' must be one of {', '.join(choices)}")
+
+    if errors.count:
+        return None, keys
+    return (
+        CourseSpec(
+            slug,
+            course_code,
+            title,
+            short_description,
+            detailed_description,
+            difficulty_level,
+            estimated_duration,
+            is_free,
+            chapters,
+            digest,
+        ),
+        keys,
+    )
+
+
+def _read_lesson_file(
+    path: Path,
+    rel: str,
+    number: int,
+    chapter_keys: set[str] | None,
+    block_defs: dict[str, blocks.Block],
+    sink: list[Problem],
+) -> LessonSpec | None:
+    errors = _FileProblems(rel, sink)
+    data, digest = _load(path, rel, errors)
+    if data is None:
+        return None
+    fields = _Fields(
+        data,
+        {"slug", "title", "intro", "chapter", "is_chapter_quiz", "estimated_duration", "cards"},
+        errors,
+    )
+    slug = fields.text("slug", slug=True, max_length=255)
+    title = fields.text("title", max_length=255)
+    intro = fields.text("intro", required=False, rich=True)
+    chapter = fields.text("chapter")
+    is_chapter_quiz = fields.flag("is_chapter_quiz")
+    duration = fields.text("estimated_duration", required=False, max_length=50)
+    if chapter and chapter_keys is not None and chapter not in chapter_keys:
+        known = ", ".join(sorted(chapter_keys)) or "none"
+        errors.add(f"chapter {chapter!r} is not a chapter key of the course (keys: {known})")
+    cards: list[dict[str, Any]] = []
+    for position, raw in enumerate(fields.items("cards"), start=1):
+        card = _check_card(raw, position, block_defs, errors)
+        if card is not None:
+            cards.append(card)
+    if errors.count:
+        return None
+    return LessonSpec(
+        rel, number, slug, title, intro, chapter, is_chapter_quiz, duration, cards, digest
+    )
+
+
+def read_course(course_dir: Path) -> tuple[CourseSpec | None, list[LessonSpec], list[Problem]]:
+    """Read ``course_dir`` and return the course, its lessons and every problem found.
+
+    A file with any problem yields no spec, so a caller that sees no problems
+    has a complete course. Nothing is written anywhere.
+    """
+    problems: list[Problem] = []
+    course, chapter_keys = _read_course_file(course_dir, problems)
+    block_defs = _lesson_content_blocks()
+
+    lessons_dir = course_dir / "lessons"
+    if not lessons_dir.is_dir():
+        problems.append(Problem("lessons", "", "folder not found"))
+        return course, [], problems
+
+    lessons: list[LessonSpec] = []
+    first_with_number: dict[int, str] = {}
+    first_with_slug: dict[str, str] = {}
+    for path in sorted(lessons_dir.glob("*.json")):
+        rel = f"lessons/{path.name}"
+        match = LESSON_FILE_RE.match(path.name)
+        if match is None:
+            problems.append(
+                Problem(
+                    rel, "", "file name must look like 01-lesson-slug.json (digits, a dash, a name)"
+                )
+            )
+            continue
+        number = int(match.group(1))
+        duplicate_number = number in first_with_number
+        if duplicate_number:
+            problems.append(
+                Problem(
+                    rel,
+                    "",
+                    f"lesson number {number} is also used by {first_with_number[number]}",
+                )
+            )
+        else:
+            first_with_number[number] = rel
+        lesson = _read_lesson_file(path, rel, number, chapter_keys, block_defs, problems)
+        if lesson is None:
+            continue
+        if lesson.slug in first_with_slug:
+            problems.append(
+                Problem(
+                    rel,
+                    "",
+                    f"lesson slug {lesson.slug!r} is also used by {first_with_slug[lesson.slug]}",
+                )
+            )
+            continue
+        first_with_slug[lesson.slug] = rel
+        if not duplicate_number:
+            lessons.append(lesson)
+    if not first_with_number and not any(p.path.startswith("lessons") for p in problems):
+        problems.append(Problem("lessons", "", "no lesson files found"))
+    lessons.sort(key=lambda spec: spec.number)
+    return course, lessons, problems
