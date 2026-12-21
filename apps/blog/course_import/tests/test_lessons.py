@@ -421,6 +421,23 @@ class ImportCourseTests(TestCase):
         self.assertTrue(any("01-first.json" in p and "card 2" in p for p in problems), problems)
         self.assertFalse(any("known'" in p for p in problems), problems)
 
+    def test_odd_values_are_problems_not_crashes(self) -> None:
+        bad_quiz = quiz()
+        bad_quiz["skill"] = 5
+        cards = [{"type": "concept_card", "lesson": ["x"]}, bad_quiz]
+        self.write_lesson("01-first.json", lesson_data("first", cards=cards))
+
+        problems = self.problems()
+
+        self.assertIn(
+            "lessons/01-first.json: card 1 (concept_card): 'lesson' must be a concept lesson slug",
+            problems,
+        )
+        self.assertIn(
+            "lessons/01-first.json: card 2 (quiz): 'skill' must be a skill slug", problems
+        )
+        self.assertEqual(len(problems), 2, problems)
+
     def test_known_concept_slug_is_saved_as_its_lesson(self) -> None:
         concept = ConceptLesson.objects.create(title="Known", slug="known")
         cards = [{"type": "concept_card", "lesson": "known"}, quiz()]

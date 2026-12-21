@@ -27,7 +27,7 @@ from wagtail import blocks
 from wagtail.blocks import StreamValue
 from wagtail.models import Page, PageViewRestriction
 
-from apps.blog.chapters import LessonSlot, content_problems, order_problems
+from apps.blog.chapters import SCORED_CARD, LessonSlot, content_problems, order_problems
 from apps.blog.course_import.files import ChapterSpec, CourseSpec, LessonSpec, Problem, read_course
 from apps.blog.models import (
     ConceptLesson,
@@ -331,24 +331,36 @@ def _lesson_label(spec: LessonSpec) -> str:
 
 
 def _concept_ids(lessons: list[LessonSpec]) -> dict[str, int]:
-    slugs = {
+    values = [
         card["value"].get("lesson")
         for lesson in lessons
         for card in lesson.cards
         if card["type"] == "concept_card" and isinstance(card["value"], dict)
-    }
-    wanted = [slug for slug in slugs if isinstance(slug, str)]
+    ]
+    wanted = {slug for slug in values if isinstance(slug, str)}
     return dict(ConceptLesson.objects.filter(slug__in=wanted).values_list("slug", "pk"))
 
 
-def _resolve_concepts(
+def _prepare_cards(
     spec: LessonSpec, concept_ids: dict[str, int], problems: list[Problem]
 ) -> tuple[list[dict[str, Any]], set[int]]:
-    """The lesson's cards with concept slugs swapped for ids, and the cards that failed."""
+    """The cards with concept slugs swapped for ids and bad skill values blanked.
+
+    Also returns the positions of the cards already reported, so their
+    follow-on errors are not reported again.
+    """
     cards = copy.deepcopy(spec.cards)
     failed: set[int] = set()
     for index, card in enumerate(cards):
-        if card["type"] != "concept_card" or not isinstance(card["value"], dict):
+        if not isinstance(card["value"], dict):
+            continue
+        skill = card["value"].get("skill")
+        if card["type"] in SCORED_CARD and skill is not None and not isinstance(skill, str):
+            where = f"card {index + 1} ({card['type']})"
+            problems.append(Problem(spec.source, where, "'skill' must be a skill slug"))
+            card["value"]["skill"] = ""
+            failed.add(index)
+        if card["type"] != "concept_card":
             continue
         slug = card["value"].get("lesson")
         if slug is None:
@@ -394,7 +406,7 @@ def _check_content(
 ) -> StreamValue | None:
     """The lesson's content, cleaned, or None when it breaks a rule."""
     before = len(problems)
-    cards, failed = _resolve_concepts(spec, concept_ids, problems)
+    cards, failed = _prepare_cards(spec, concept_ids, problems)
     stream_block = _stream_block()
     value = stream_block.to_python(cards)
     cleaned: StreamValue | None = None
@@ -413,8 +425,9 @@ def _check_content(
             where = f"card {index + 1} ({cards[index]['type']})"
             for message in _error_messages(card_error):
                 problems.append(Problem(spec.source, where, message))
-    for message in content_problems(value, allowed):
-        problems.append(Problem(spec.source, "content", message))
+    for message in content_problems(cleaned if cleaned is not None else value, allowed):
+        if not any(message.startswith(f"Card {index + 1} ") for index in failed):
+            problems.append(Problem(spec.source, "content", message))
     return cleaned if len(problems) == before else None
 
 
