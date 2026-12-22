@@ -25,7 +25,7 @@ git worktree list --porcelain | sed -n 's/^worktree //p' | while read -r w; do f
 { echo origin/main; git for-each-ref --format='%(refname:short)' --no-merged=origin/main refs/heads refs/remotes/origin; } | while read -r b; do git ls-tree -r --name-only "$b" -- content/courses | grep '/work/status.md$' | sed "s|^|$b: |"; done
 ```
 
-If the course is only somewhere else, or its status is further along there (`git show <branch>:<file>`), tell the owner which worktree or branch holds it, ask whether to go on there, and stop. After a yes, work in that worktree, or make one for the branch. If that place is `origin/main`, going on there means updating this checkout or branching from `origin/main`. A copy that is the same there needs nothing. Never start a second course for it.
+If the course is only somewhere else, or its status is further along there (`git show <branch>:<file>`; a stage that this copy set back for an owner's note does not count), tell the owner which worktree or branch holds it, ask whether to go on there, and stop. After a yes, work in that worktree, or make one for the branch. If that place is `origin/main`, going on there means updating this checkout or branching from `origin/main`. A copy that is the same there needs nothing. Never start a second course for it.
 
 **Git.** Do not write course files on `main`: first make a branch, or a worktree if this checkout has other work in it. A chapter's course files and its `work/` record end in a pull request. When to commit, push and open it is for the project's own rules and the owner to say; merging is always the owner's.
 
@@ -50,13 +50,13 @@ Tell the owner in a sentence or two what `status.md` says and what you will do n
 | `imported` | give the report again if this session has not, say what in it is out of date, such as a missing folder, take the owner's notes (section 6), **stop** |
 | every chapter `owner reviewed` | say that the course is finished, **stop** |
 
-When the chapter in hand is at `reviewed` or later, or every chapter is `owner reviewed`, first finish the open notes in any chapter's `owner-notes.md` (section 6).
+When the chapter in hand is at `reviewed` or later, or every chapter is `owner reviewed`, first finish the open notes in any chapter's `owner-notes.md` (section 6). A note that waits on the owner does not hold this up.
 
 To run a stage, read `.claude/skills/<stage>/SKILL.md` and follow it here, in this session. When it is done, come back to this table. One run takes one chapter as far as `imported`, and then stops for the owner. If the request says to stop earlier, stop there; after section 3, also fill in the report headings that apply (section 5) and give it.
 
 ## 3. The chapter review
 
-Run the rounds as `shared.md` says, with the lessons and the pool together. Each round also has one beginner.
+Run the rounds as `shared.md` says, with the lessons and the pool together. Each round also has one beginner: write its parts (step 1 below) before you call the reviewers. A file that `beginner_view` refuses is a failed machine check, to be fixed first.
 
 **The beginner.** Call a fresh `beginner-tester` in round 1, and in a later round if a lesson or pool file has changed since the last one. Never reuse one.
 
@@ -85,7 +85,7 @@ scripts/check-course.sh <course>
 scripts/check-course.sh --pool <course>
 ```
 
-1. **Both must exit 0.** The last lines name the output folder; its `report.md` says what failed. A script that refuses to start is a check that cannot run (`shared.md`). Fix a lesson that fails, run the machine checks, and run the check again. If it fails a third time, add what failed to the chapter's report, stop and tell the owner. Drop a pool item that fails twice; if that leaves a skill short or the file without a quiz, write a replacement, once.
+1. **Both must exit 0.** The last lines name the output folder; its `report.md` says what failed. Its card numbers count screens, not cards in the file, and a pool is played puzzles first, so find the item by its title or question: in the output's `course/` folder for the pool, in the lesson file for a lesson. A script that refuses to start is a check that cannot run (`shared.md`). Fix a lesson that fails, run the machine checks, and run the check again. If it fails a third time, add what failed to the chapter's report, stop and tell the owner. Drop a pool item that fails twice; if that leaves a skill short or the file without a quiz, write a replacement, once.
 2. **Open every screenshot** of both checks. Fix a fault in the course files. A fault in the app itself is not yours to fix: put it in the report. Either way, list what a learner would see as wrong.
 3. **A question, puzzle or pool item that you change or replace here needs a single look** (`shared.md`) in `reviews/browser/`. Write its row in that folder's `changes.md` before you edit, so that a run that stops still finds it. When both checks pass, give all the open rows one look together. Then drop a pool item that has a finding, without a new replacement, and park a count that is short. A drop can leave the pool without a quiz: see "A single look".
 4. Run a check again if its files have changed since it passed. List every change made here under "Changed after the review", and say which ones had a look.

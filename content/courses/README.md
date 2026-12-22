@@ -51,6 +51,9 @@ counts one chapter. It refuses files it cannot read, but does not repeat the dry
 checks, so get the dry run clean first. The database is not used. A shortfall does not stop an
 import. `sample-html` falls short, as expected: it is only an importer example.
 
+`manage.py beginner_view <lesson or pool file> --out <new folder>` writes the file in parts, as a
+beginner meets it. With `--mark <answers.json>` instead, it marks answers keyed by card position.
+
 ## What the importer does and does not do
 
 - It prints the database it is using first. If any file or page has a problem, it lists them all,
@@ -169,8 +172,8 @@ are keyed by blank number.
   `{"1": ["<a ", "href="]}`. `distractors` is a list of extra tokens. No token may be empty or only spaces.
 
 Every placeholder needs an answer in `solutions` (and, for `CHOICE`, an entry in `choices`), and
-every answer needs a placeholder; the importer and the dry run report either. The browser check
-covers the rest. HTML and CSS puzzles show the page as the learner works.
+every answer needs a placeholder. The importer and the dry run report a puzzle that breaks these
+rules. The browser check covers the rest. HTML and CSS puzzles show the page as the learner works.
 
 ## Question pool
 
