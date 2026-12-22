@@ -239,6 +239,27 @@ def _by_blank_number(
     return value
 
 
+def placeholder_numbers(card_type: str, template: str) -> list[str]:
+    """The numbers of a puzzle's placeholders as written, each once, in order of first use.
+
+    The app looks them up as text, so "01" is not "1".
+    """
+    kind = PLACEHOLDER_KINDS[card_type]
+    return list(dict.fromkeys(re.findall(r"\{\{" + kind + r"_([0-9]+)\}\}", template)))
+
+
+def card_fields(card: dict[str, Any]) -> dict[str, Any]:
+    """A card's fields without its type.
+
+    They sit beside "type"; a struct whose own field is called "type" (callout)
+    puts its fields under "value" instead.
+    """
+    rest = {key: value for key, value in card.items() if key != "type"}
+    if set(rest) == {"value"} and isinstance(rest["value"], dict):
+        return dict(rest["value"])
+    return rest
+
+
 def _check_blanks(card_type: str, fields: dict[str, Any], where: str, errors: FileProblems) -> None:
     """Every placeholder of a puzzle has an answer, and every answer a placeholder."""
     kind = PLACEHOLDER_KINDS[card_type]
@@ -253,8 +274,7 @@ def _check_blanks(card_type: str, fields: dict[str, Any], where: str, errors: Fi
         return
     if not template:
         return
-    # The numbers as written, each once: the app looks them up as text, so "01" is not "1".
-    numbers = list(dict.fromkeys(re.findall(r"\{\{" + kind + r"_([0-9]+)\}\}", template)))
+    numbers = placeholder_numbers(card_type, template)
     if solutions is not None:
         for number in numbers:
             if number not in solutions:
@@ -288,12 +308,8 @@ def check_card(
         return None
     where = f"card {number} ({block_type})"
     block = block_defs[block_type]
-    rest = {key: value for key, value in card.items() if key != "type"}
     if isinstance(block, blocks.StructBlock):
-        # Fields go beside "type"; a struct whose own field is called "type"
-        # (callout) puts its fields under "value" instead.
-        if set(rest) == {"value"} and isinstance(rest["value"], dict):
-            rest = rest["value"]
+        rest = card_fields(card)
         # A missing language would quietly fall back to the block's default
         # (python), so a code card must name its language.
         if "language" in block.child_blocks and "language" not in rest:
@@ -301,6 +317,7 @@ def check_card(
         if block_type in PLACEHOLDER_KINDS:
             _check_blanks(block_type, rest, where, errors)
         return {"type": block_type, "value": _walk_struct(block, rest, where, "", errors)}
+    rest = {key: value for key, value in card.items() if key != "type"}
     unknown = sorted(set(rest) - {"value"})
     for key in unknown:
         errors.add(f"unknown field {key!r}", where)
