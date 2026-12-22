@@ -62,7 +62,7 @@ For course outlines and chapter plans. The [README](./README.md) explains the fo
 
 ### CU-10 Skills that later chapters rest on get extra practice
 **Do:** Mark the skills that many later chapters rest on. Give each one practice in at least two lessons of the chapter that teaches it, not counting the chapter quiz.  
-**Fail it when:** The outline marks no such skills, or leaves out one that several later chapters clearly need, or a marked skill is practised in only one lesson of its own chapter. The chapter quiz does not count as a second lesson, because it checks every skill anyway (CU-12).  
+**Fail it when:** The outline marks no such skills, or leaves out one that several later chapters clearly need (name those chapters), or a marked skill is practised in only one lesson of its own chapter. The chapter quiz does not count as a second lesson, because it checks every skill anyway (CU-12).  
 **Why:** Programming ideas are tightly linked, so an early success may make the next idea easier and an early failure may make it harder. This is practice advice: the source puts it forward as an explanation of exam results, supported by a simulation and other people's research, not by an experiment.  
 **Source:** Robins (2010), Learning Edge Momentum: A New Account of Outcomes in CS1 (abstract read), <https://eric.ed.gov/?id=EJ880042>
 
