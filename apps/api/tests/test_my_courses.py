@@ -196,7 +196,7 @@ class MyCoursesTests(TestCase):
         l1 = make_lesson(course, 1, chapter)
         l2 = make_lesson(course, 2, chapter, quiz=True)
         second = self._course("css")
-        make_lesson(second, 1)
+        css_lesson = make_lesson(second, 1)
         self._enrol(course)
         self._enrol(second)
         self._finish(l1, points=5)
@@ -207,7 +207,14 @@ class MyCoursesTests(TestCase):
         self._enrol(theirs, user=self.other)
         self._finish(l1, user=self.other)
         self._finish(l2, user=self.other)
-        WagtailLessonPosition.objects.create(user=self.other, lesson=l2, card_index=1)
+        # On a lesson of my second course, later than anything of mine: counted
+        # as mine, it would put that course first.
+        position = WagtailLessonPosition.objects.create(
+            user=self.other, lesson=css_lesson, card_index=1
+        )
+        WagtailLessonPosition.objects.filter(pk=position.pk).update(
+            updated_at=timezone.now() + timedelta(days=1)
+        )
 
         self.assertEqual(self._get(), before)
         self.assertEqual([entry["slug"] for entry in before], ["html", "css"])
@@ -310,6 +317,23 @@ class MyCoursesTests(TestCase):
         lesson, _ = self._two_courses()
         self._finish(lesson)
         self.assertEqual(self._order(), ["older", "newer"])
+
+    def test_activity_in_a_lesson_no_longer_shown_leaves_the_order(self) -> None:
+        lesson, _ = self._two_courses()
+        finished = make_lesson(lesson.get_parent().specific, 2)
+        self._finish(finished)
+        WagtailLessonPosition.objects.create(user=self.learner, lesson=lesson, card_index=1)
+        self.assertEqual(self._order(), ["older", "newer"])
+        hidden = [finished, lesson]
+
+        # A queryset update, so that no signal touches the enrolment.
+        LessonPage.objects.filter(pk__in=[item.pk for item in hidden]).update(live=False)
+        self.assertEqual(self._order(), ["newer", "older"])
+
+        LessonPage.objects.filter(pk__in=[item.pk for item in hidden]).update(live=True)
+        for item in hidden:
+            self._restrict(item)
+        self.assertEqual(self._order(), ["newer", "older"])
 
     def test_publishing_a_lesson_does_not_change_the_order(self) -> None:
         lesson, _ = self._two_courses()

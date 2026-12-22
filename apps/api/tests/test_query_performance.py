@@ -367,9 +367,11 @@ class QueryPerformanceTests(TestCase):
                 lessons.append(make_lesson(course, half * 2 + 1, chapter))
                 lessons.append(make_lesson(course, half * 2 + 2, chapter, quiz=True))
             WagtailCourseEnrollment.objects.create(user=self.user, course=course)
-            WagtailLessonProgress.objects.create(user=self.user, lesson=lessons[0])
+            # A finished chapter quiz, so that the chapter's skills are read.
+            for lesson in lessons[:2]:
+                WagtailLessonProgress.objects.create(user=self.user, lesson=lesson)
             LessonScore.objects.create(user=self.user, page=lessons[0], points=1, max_points=1)
-            WagtailLessonPosition.objects.create(user=self.user, lesson=lessons[1], card_index=1)
+            WagtailLessonPosition.objects.create(user=self.user, lesson=lessons[2], card_index=1)
 
         def dashboard_queries(courses: int) -> int:
             client.get("/api/v1/learning/my-courses/")  # warm the site caches
