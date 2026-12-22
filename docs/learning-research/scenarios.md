@@ -6,7 +6,7 @@ One warning about the whole sheet: the evidence that stories help people learn i
 
 "The design document" below is [Course writing and reviewing skills: design](../superpowers/specs/2026-12-21-course-writing-skills-design.md).
 
-**Lessons with no new idea.** A chapter quiz, or a lesson that joins ideas already taught, has no new idea of its own. For SC-01, its problem must need the ideas it joins or checks. SC-08 does not apply to it, because the general rule was given when each idea was taught. For SC-05, it keeps one situation, told in order, but that situation may need several changes to the page. Two unrelated story problems in one quiz still fail.
+**Lessons with no new idea.** A chapter quiz, or a lesson that joins ideas already taught, has no new idea of its own. For SC-01, its problem must need the ideas it joins or checks. SC-08 does not apply to it, because the general rule was given when each idea was taught. For SC-05, it keeps one situation, told in order, but that situation may need several changes to the page. Two unrelated story problems in one such lesson still fail.
 
 ### SC-01 The lesson's code is what solves the problem
 **Do:** Build the scenario so that the character's problem can only be solved by using the lesson's one new idea.  

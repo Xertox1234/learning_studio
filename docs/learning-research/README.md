@@ -8,8 +8,8 @@ These sheets hold the rules that the course writers follow and the course review
 |---|---|---|
 | [`curriculum.md`](./curriculum.md) | `CU` | course outlines and chapter plans |
 | [`scenarios.md`](./scenarios.md) | `SC` | the story world, the character bios and each lesson's scenario |
-| `lesson-writing.md` | `LW` | lesson text and examples |
-| `questions.md` | `QP` | quiz cards, puzzles and the question pool |
+| [`lesson-writing.md`](./lesson-writing.md) | `LW` | lesson text and examples |
+| [`questions.md`](./questions.md) | `QP` | quiz cards, puzzles and the question pool |
 
 A sheet has 8 to 15 rules. The sheets serve every course, so no rule names a story character: the cast is read from the course's `work/story-bible.md`.
 
@@ -35,6 +35,7 @@ Go through the rules one by one. For each fault, give the rule's number, quote t
 - **Mixed:** studies disagree, are few or small, or tested other learners or other subjects than ours.
 - **Practice advice:** the advice of experienced teachers, a theory with little testing, or a published course's example.
 - **Product decision:** the owner's choice for this app, not a research finding. The source is the [design document](../superpowers/specs/2026-12-21-course-writing-skills-design.md).
+- **App rule:** how the app works, so breaking the rule gives the learner a broken or unfair card. The source is the code.
 
 Very little of this research was done on adults teaching themselves HTML in an app. Where a study used children, another subject or a classroom, the "Why" line says so.
 
