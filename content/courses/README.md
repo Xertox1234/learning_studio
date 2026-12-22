@@ -190,8 +190,23 @@ no pages.
 
 ## `work/`
 
-The course writing pipeline keeps its own record there (status, story bible, notes). The importer
-does not read it.
+`/build-course <language or course folder>` in Claude Code writes a course: it researches the
+language, proposes an outline and a story world for the owner to approve, then plans, writes,
+reviews, checks and imports one chapter at a time. It never publishes. `work/` is its record, and
+is committed. The importer does not read it.
+
+```
+work/
+  status.md                      where the course stands; every run starts here
+  research.md                    what was read about the language, with links
+  outline.md, story-bible.md     what the owner approves
+  reviews/                       reviews of those two
+  chapters/<chapter-key>/
+    plan.md                      each lesson's idea, scenario, goal and cards
+    reviews/                     reviews of the plan, the lessons and the pool, with the answers
+    owner-notes.md               the owner's edits, and what was done for each
+    report.md                    what the owner was told: drafts, screenshots, anything open
+```
 
 ## Rich text
 
