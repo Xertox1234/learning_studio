@@ -166,13 +166,50 @@ class LearnerPartsTests(SimpleTestCase):
     def test_tap_build_pieces_are_mixed(self) -> None:
         asking = learner_parts(lesson(tap()))[0]
 
-        self.assertIn('- "<a "\n- "<link "\n- ">"\n- "href="\n- "src="', asking)
+        self.assertIn('- "<a"\n- "<link"\n- ">"\n- "href="\n- "src="', asking)
         self.assertNotIn("distractor", asking.lower())
         self.assertIn("SLOT_1 takes 3 pieces", asking)  # the app draws a hole for each
 
-    def test_choices_and_options_are_shown_in_order(self) -> None:
+    def test_pieces_are_shown_as_the_app_shows_them(self) -> None:
+        # TokenBank.tsx trims a piece's text, so its spacing tells a learner nothing.
+        spaced = tap(solutions={"1": ["<a ", " href=", ">"]}, distractors=["<link", " src="])
+        plain = tap(solutions={"1": ["<a", "href=", ">"]}, distractors=["<link ", "src="])
+        asking, then = learner_parts(lesson(spaced))
+
+        self.assertEqual(asking, learner_parts(lesson(plain))[0])
+        self.assertNotIn("spaces included", asking)
+        self.assertIn("<a  href=>Menu</a>", then)  # the finished code keeps its spaces
+
+        self.assertEqual(
+            learner_parts(lesson(choice(choices={"1": [" title", "p", "h1 "]})))[0],
+            learner_parts(lesson(choice()))[0],
+        )
+
+    def test_pieces_that_look_the_same_are_refused(self) -> None:
+        for card in (
+            tap(distractors=["<a", "src="]),
+            choice(choices={"1": ["p", "p ", "h1"]}),
+        ):
+            with self.subTest(card["type"]), self.assertRaisesMessage(ValueError, "look the same"):
+                learner_parts(lesson(card))
+        # The same piece twice is fine: the app takes either.
+        learner_parts(lesson(tap(distractors=["<a ", "src="])))
+
+    def test_the_order_of_choices_does_not_show(self) -> None:
+        card = choice(
+            template="<{{CHOICE_1}} {{CHOICE_2}}>",
+            choices={"1": ["a", "link"], "2": ["href", "src"]},
+            solutions={"1": "a", "2": "href"},
+        )
+        other = card | {"choices": {"1": ["link", "a"], "2": ["src", "href"]}}
+        asking = learner_parts(lesson(card))[0]
+
+        self.assertIn('- "a"\n- "href"\n- "link"\n- "src"', asking)
+        self.assertEqual(asking, learner_parts(lesson(other))[0])
+
+    def test_choices_are_mixed_and_options_are_in_order(self) -> None:
         self.assertIn("0. first\n1. second\n2. third", learner_parts(lesson(quiz()))[0])
-        self.assertIn('- "title"\n- "p"\n- "h1"', learner_parts(lesson(choice()))[0])
+        self.assertIn('- "h1"\n- "p"\n- "title"', learner_parts(lesson(choice()))[0])
 
     def test_rich_text_is_readable(self) -> None:
         card = {
@@ -288,12 +325,20 @@ class MarkTests(SimpleTestCase):
         self.assertEqual(mark(built, {"1": {"1": ["<a ", "href=", ">"]}}), [])
         for tokens in (
             ["href=", "<a ", ">"],
-            ["<a", "href=", ">"],
+            ["<a", "href="],
             ["<a ", "href="],
             ["<a ", "href=", ">", ">"],
         ):
             with self.subTest(tokens=tokens):
                 self.assertEqual(len(mark(built, {"1": {"1": tokens}})), 1)
+
+        # Pieces are shown trimmed, so an answer may leave their spaces out.
+        self.assertEqual(mark(built, {"1": {"1": ["<a", "href=", ">"]}}), [])
+        spaced = lesson(choice(choices={"1": [" p ", "h1"]}, solutions={"1": " p "}))
+        for given in ("p", " p "):
+            with self.subTest(choice=given):
+                self.assertEqual(mark(spaced, {"1": {"1": given}}), [])
+        self.assertEqual(len(mark(spaced, {"1": {"1": "h1"}})), 1)
 
         self.assertEqual(mark(lesson(choice()), {"1": {"1": "p"}}), [])
         self.assertEqual(

@@ -292,7 +292,7 @@ class _Puzzle:
     template: str
     accepted: dict[str, list[str]]  # typed gaps: every answer that counts, the solution first
     tokens: dict[str, list[str]]  # tapped gaps: the pieces, in order
-    pieces: list[str]  # what can be tapped, for all gaps together
+    pieces: list[str]  # what can be tapped, for all gaps together, sorted as shown
     note: str  # shown once solved
 
     @property
@@ -323,12 +323,13 @@ class _Puzzle:
         )
         return (
             f"Build each numbered gap from the pieces, in order: {sizes}. "
-            "Some pieces may be left over. Copy a piece exactly, spaces included."
+            "Some pieces may be left over."
         )
 
     def asks(self) -> str:
         output = self.card.code("expected_output")
-        pieces = "\n".join(f"- {_quoted(piece)}" for piece in self.pieces)
+        # Trimmed, as TokenBank.tsx shows them: the spaces could mark the right pieces.
+        pieces = "\n".join(f"- {_quoted(piece.strip())}" for piece in self.pieces)
         return _join(
             self.card.title(),
             _fenced(self.template, self.card.text("language")),
@@ -363,6 +364,11 @@ class _Puzzle:
         ]
         return lines
 
+    def _piece(self, given: str) -> str:
+        """The piece a learner meant, who sees its text trimmed; the text itself if none."""
+        shown = given.strip()
+        return next((piece for piece in self.pieces if piece.strip() == shown), given)
+
     def _mark_gap(self, number: str, given: Any) -> str:
         """What is wrong with one gap's answer, as ``gradeBlank`` marks it; empty if right."""
         if given is None or given == [] or (isinstance(given, str) and not given.strip()):
@@ -371,7 +377,7 @@ class _Puzzle:
             if not isinstance(given, list) or not all(isinstance(token, str) for token in given):
                 return "the answer must be a list of pieces"
             expected = self.tokens[number]
-            right = given == expected
+            right = [self._piece(token) for token in given] == expected
             wanted = _quoted(expected)
         else:
             if not isinstance(given, str):
@@ -380,7 +386,7 @@ class _Puzzle:
                 right = given.strip() in self.accepted[number]
                 wanted = " or ".join(_quoted(text) for text in self.accepted[number])
             else:
-                right = [given] == self.tokens[number]
+                right = [self._piece(given)] == self.tokens[number]
                 wanted = _quoted(self.tokens[number][0])
         return "" if right else f"answered {_quoted(given)}; the right answer is {wanted}"
 
@@ -435,10 +441,19 @@ def _read_puzzle(card: _Card) -> _Puzzle:
         note = _notes(numbers, card.json("ai_explanations", {}))
     else:
         extra = card.strings("distractors", card.json("distractors", []))
-        pieces = sorted([token for number in numbers for token in tokens[number]] + extra)
+        pieces = [token for number in numbers for token in tokens[number]] + extra
         note = card.text("explanation").strip()
     if not all(piece.strip() for piece in pieces):
         raise card.error("one of its pieces is empty")
+    alike: dict[str, str] = {}
+    for piece in pieces:
+        other = alike.setdefault(piece.strip(), piece)
+        if other != piece:
+            raise card.error(
+                f"the pieces {_quoted(other)} and {_quoted(piece)} look the same to a learner"
+            )
+    # The app shuffles them. Sorted by what is shown, so the order gives nothing away either.
+    pieces.sort(key=str.strip)
     return _Puzzle(card, template, {}, tokens, pieces, note)
 
 
