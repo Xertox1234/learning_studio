@@ -17,19 +17,23 @@ Wagtail has no preview for a lesson, so a draft cannot be played there. To play 
 
 ## Your notes
 
-None yet.
+All three, on how the course opens, are done:
+
+- **A welcome, and how everything works:** five welcome screens come before lesson 1, and a short tour points at the controls in the first lesson.
+- **The course explained before it begins:** the welcome says what you will make, what the nine chapters cover and where to see your progress. Then lesson 1 and its story begin.
+- **Later chapters:** each opens with one card that says what it covers.
+
+The welcome lists nine chapters and only this one is written, so the course should not be published until the others are.
 
 ## Browser checks
 
 Both checks pass on the final files, and every changed screen was looked at.
 
-- Lessons: `/Volumes/U34Bolt/learning_studio/tmp/course-check/html-first-website/20261222-060344`
-- Question pool: `/Volumes/U34Bolt/learning_studio/tmp/course-check/html-first-website-pool/20261222-060522`
+- Lessons: `/Volumes/U34Bolt/learning_studio/tmp/course-check/html-first-website/20261222-164710`
+- Question pool: `/Volumes/U34Bolt/learning_studio/tmp/course-check/html-first-website-pool/20261222-164904`
 
 Faults in the app, not fixed here:
 
-- Paragraphs on reading screens have no space between them, and bold words are not bold.
-- The code pane of a puzzle does not wrap long lines, so a gap can sit out of sight. The lessons now keep their lines short.
 - The result pane of a puzzle is short, and cuts off the text under a large heading.
 - A small highlight box appears on the first tag of some code examples.
 - After the chapter quiz the app says "Course Complete!" and offers a certificate, because the course has no later chapter yet.
@@ -48,6 +52,7 @@ None.
 
 ## Changed after the review
 
+- The welcome is new, and the first sentences of lesson 1 changed, in the words you approved. A curriculum reviewer and a scenario reviewer looked at both and found no fault.
 - The code in 17 lesson puzzles and 6 pool puzzles was broken over more lines or given shorter words, and some titles changed to match. Two puzzles mark fewer words: "side door" in lesson 5 and "Mondays" in the chapter quiz. A question reviewer looked at these cards and a new beginner worked through the whole chapter; neither found a fault.
 
 ## What I need from you

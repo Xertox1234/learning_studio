@@ -272,7 +272,58 @@ They need no files, folders or programs of their own. Everything is written insi
 | 62. Five messages, one mistake | One mistake can cause several messages, so mend the first and check again. | `html-checker-messages`, `html-close-elements`, `html-nest-elements`, `html-quote-attributes`, `html-bulleted-list`, `html-link-own-page`, `html-link-other-site` |
 | 63. Chapter quiz: Check and mend | No new idea. | every skill of this chapter, `html-paragraphs`, `html-main-heading`, `html-section-headings`, `html-close-elements`, `html-nest-elements`, `html-bulleted-list`, `html-list-items`, `html-link-own-page`, `html-quote-attributes`, `html-pictures`, `html-picture-words`, `html-page-parts`, `html-page-title`, `html-main-area`, `html-table-cells`, `html-field-labels` |
 
-## 5. Skills that later work rests on
+## 5. The welcome
+
+The screens before lesson 1, word for word. The extras are named as in `content/courses/README.md`.
+
+### Screen 1: Welcome to your first website
+
+`pictures`: Alto (`robot`), Orb (`orb`), Shard (`shard`), Joe (`joe`)
+
+Hello, and welcome! This course is for people who have never written code. If you can type and use a website, you know enough to start.
+
+### Screen 2: What you will make
+
+Web pages are written in a language called HTML. It tells the browser what each part of a page is, such as a heading, a paragraph or a picture.
+
+`example`:
+
+- before: The kitchen Soup is served from 12 to 3. Bread, flatbread, cake. Come in!
+- after: `<h2>The kitchen</h2><p>Soup is served from 12 to 3.</p><ul><li>Bread</li><li>Flatbread</li><li>Cake</li></ul><p><b>Come in!</b></p>`
+- label: Plain text on one side, and the same words as a page with a heading, a paragraph and a list on the other
+
+You start with plain text and finish with a small website of linked pages. Colours and layout come from another language, CSS, which is not part of this course.
+
+### Screen 3: What we will cover
+
+`chapters`: the course's own chapters are listed
+
+Each lesson teaches one idea and takes about 5 to 8 minutes. Every lesson ends with a question, and every chapter ends with a quiz.
+
+### Screen 4: How it works
+
+You read a little, then try it yourself.
+
+`points`:
+
+- **Getting it wrong is fine:** A wrong answer costs nothing, and you can try again as often as you like.
+- **Stop when you like:** Your place is saved when you leave.
+- **See how you are doing:** Open the Dashboard from the menu under your name. It shows the lessons you have finished, your points and what comes next.
+
+### Screen 5: Meet Maple Yard
+
+Maple Yard is a small place where four neighbours share one website. You have just joined them, and the website is your job.
+
+`people`:
+
+- Alto (`robot`): runs the kitchen.
+- Orb (`orb`): runs the workshop.
+- Shard (`shard`): runs the gallery.
+- Joe (`joe`): looks after the garden.
+
+None of them knows HTML. That is where you come in.
+
+## 6. Skills that later work rests on
 
 "Practised in" leaves out the chapter quiz.
 
@@ -294,7 +345,7 @@ They need no files, folders or programs of their own. Everything is written insi
 | `html-picture-words` | 24, 25, 26, 27, 28 | 61, 63 |
 | `html-page-parts` | 30, 31, 33, 34 | 36 to 38, 42, 63 |
 
-## 6. Mistakes beginners make
+## 7. Mistakes beginners make
 
 | Mistake | Dealt with in | Comes back in |
 |---|---|---|
@@ -311,7 +362,7 @@ They need no files, folders or programs of their own. Everything is written insi
 | A bare `<` or `&` in the text | 59 | 63 |
 | Mending the last message first | 62 | 63 |
 
-## 7. Compared with a published curriculum
+## 8. Compared with a published curriculum
 
 Compared with MDN's Semantic HTML curriculum: basic syntax, document structure, lists, advanced text, links, media, forms and buttons, tables, debugging. The main topics come in the same order, from basic syntax to debugging, apart from these differences:
 

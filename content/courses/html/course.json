@@ -7,6 +7,92 @@
   "difficulty_level": "beginner",
   "estimated_duration": "About 7 hours",
   "is_free": true,
+  "welcome": [
+    {
+      "title": "Welcome to your first website",
+      "pictures": [
+        "robot",
+        "orb",
+        "shard",
+        "joe"
+      ],
+      "more_text": [
+        "Hello, and welcome! This course is for people who have never written code. If you can type and use a website, you know enough to start."
+      ]
+    },
+    {
+      "title": "What you will make",
+      "text": [
+        "Web pages are written in a language called HTML. It tells the browser what each part of a page is, such as a heading, a paragraph or a picture."
+      ],
+      "example": {
+        "before": "The kitchen Soup is served from 12 to 3. Bread, flatbread, cake. Come in!",
+        "after": "<h2>The kitchen</h2><p>Soup is served from 12 to 3.</p><ul><li>Bread</li><li>Flatbread</li><li>Cake</li></ul><p><b>Come in!</b></p>",
+        "label": "Plain text on one side, and the same words as a page with a heading, a paragraph and a list on the other"
+      },
+      "more_text": [
+        "You start with plain text and finish with a small website of linked pages. Colours and layout come from another language, CSS, which is not part of this course."
+      ]
+    },
+    {
+      "title": "What we will cover",
+      "chapters": true,
+      "more_text": [
+        "Each lesson teaches one idea and takes about 5 to 8 minutes. Every lesson ends with a question, and every chapter ends with a quiz."
+      ]
+    },
+    {
+      "title": "How it works",
+      "text": [
+        "You read a little, then try it yourself."
+      ],
+      "points": [
+        {
+          "title": "Getting it wrong is fine",
+          "text": "A wrong answer costs nothing, and you can try again as often as you like."
+        },
+        {
+          "title": "Stop when you like",
+          "text": "Your place is saved when you leave."
+        },
+        {
+          "title": "See how you are doing",
+          "text": "Open the Dashboard from the menu under your name. It shows the lessons you have finished, your points and what comes next."
+        }
+      ]
+    },
+    {
+      "title": "Meet Maple Yard",
+      "text": [
+        "Maple Yard is a small place where four neighbours share one website. You have just joined them, and the website is your job."
+      ],
+      "people": [
+        {
+          "name": "Alto",
+          "picture": "robot",
+          "line": "runs the kitchen."
+        },
+        {
+          "name": "Orb",
+          "picture": "orb",
+          "line": "runs the workshop."
+        },
+        {
+          "name": "Shard",
+          "picture": "shard",
+          "line": "runs the gallery."
+        },
+        {
+          "name": "Joe",
+          "picture": "joe",
+          "line": "looks after the garden."
+        }
+      ],
+      "more_text": [
+        "None of them knows HTML. That is where you come in."
+      ]
+    }
+  ],
   "chapters": [
     {
       "key": "text-on-a-page",
