@@ -379,7 +379,8 @@ export function StepTutorSlot({ status, puzzle }: { status: StepStatus; puzzle?:
 
   if (!stage) return null
   return (
-    <div className="sp-tutor-slot">
+    // The tour points here only where the tutor can be pressed.
+    <div className="sp-tutor-slot" data-tour={stage.chat ? 'tutor' : undefined}>
       <div ref={slot} className="sp-tutor-stand" />
       {stage.chat ? <TutorChat chat={stage.chat} puzzle={puzzle} /> : null}
     </div>

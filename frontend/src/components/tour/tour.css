@@ -1,0 +1,152 @@
+/* The lesson tour: the screen dimmed, a hole round one control, a pop-up beside it.
+   LessonTour.tsx sets where the hole, the pop-up and its arrow stand. Nothing here moves. */
+
+/* Above the tutor's panel (20) and the bars (10). */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  color: var(--t-text);
+}
+
+.tour-spot {
+  position: absolute;
+  box-sizing: border-box;
+  /* White in every theme. */
+  border: 2px solid var(--t-on-go);
+  border-radius: 16px;
+}
+/* The dimming is a shadow round the hole, on its own layer so the ring keeps its full
+   colour. Dark in every theme: Light's darkest ink, the dark themes' darkest surface. */
+.tour-spot::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 200vmax var(--t-text-strong);
+  opacity: 0.62;
+}
+[data-theme='graphite'] .tour-spot::before,
+[data-theme='midnight'] .tour-spot::before {
+  box-shadow: 0 0 0 200vmax var(--t-footer);
+  opacity: 0.78;
+}
+
+.tour-popup {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  width: min(350px, calc(100% - 16px));
+  max-height: calc(100% - 16px);
+  border: 1px solid var(--t-edge);
+  border-radius: 18px;
+  background: var(--t-panel-raised);
+}
+/* Scrolls when large text makes the pop-up taller than the screen; the arrow stands outside it. */
+.tour-content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 20px;
+}
+.tour-arrow {
+  position: absolute;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border: 1px solid var(--t-edge);
+  background: var(--t-panel-raised);
+  transform: rotate(45deg);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+[data-side='below'] > .tour-arrow {
+  top: -8px;
+}
+[data-side='above'] > .tour-arrow {
+  bottom: -8px;
+  transform: rotate(225deg);
+}
+[data-side='over'] > .tour-arrow {
+  display: none;
+}
+
+.tour-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 28px;
+  color: var(--t-text-strong);
+}
+.tour-body {
+  margin: 8px 0 0;
+  font-size: 17px;
+  line-height: 27px;
+}
+.tour-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+}
+.tour-skip {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--t-muted);
+  font: 500 15px/20px var(--font-sans);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .tour-skip:hover {
+    color: var(--t-text-strong);
+    text-decoration: underline;
+  }
+}
+.tour-skip:focus-visible {
+  outline: 2px solid var(--t-focus);
+  outline-offset: 2px;
+}
+.tour-count {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--t-muted);
+}
+/* Without Skip the count stands between the left edge and the button. */
+.tour-count:first-child {
+  margin-left: auto;
+}
+/* The player's own button (.sp-primary), as wide as its word. */
+.tour-actions .tour-next {
+  min-width: 0;
+}
+.tour-next:not(.tour-skip ~ .tour-count + *) {
+  margin-left: auto;
+}
+
+/* A card's control scrolled into view stops clear of the header that stays over it. */
+.sp-card [data-tour] {
+  scroll-margin-top: calc(var(--sp-head-h, 61px) + 16px);
+}
+
+/* Forced colours drop the shadow and so the dimming: the edges show what is meant. */
+@media (forced-colors: active) {
+  .tour-spot {
+    border: 4px solid Highlight;
+  }
+  .tour-popup {
+    border: 2px solid CanvasText;
+  }
+  .tour-arrow {
+    display: none;
+  }
+  .tour-actions .tour-next {
+    border: 1px solid ButtonText;
+  }
+}

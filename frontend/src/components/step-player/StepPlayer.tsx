@@ -6,6 +6,8 @@ import PuzzleStep from './PuzzleStep'
 import QuizStep, { type QuizValue } from './QuizStep'
 import StepFooter, { type Primary } from './StepFooter'
 import { StepTutorProvider } from './StepTutor'
+import LessonTour from '../tour/LessonTour'
+import type { TourPart } from '../tour/useLessonTour'
 import type { Character } from '../tutor'
 import type { TutorMode } from './tutorMode'
 import '../puzzle/puzzle.css'
@@ -58,6 +60,8 @@ interface Props {
   tutorCharacter?: Character
   /** Given, the tutor chat lets the learner pick another tutor. */
   onTutorCharacterChange?: (character: Character) => void
+  /** Given, a pop-up explains the player's controls the first time each part matters. */
+  tour?: { seen: TourPart[]; onSeen: (parts: TourPart[]) => void }
 }
 
 /** How long Start ignores a press: it takes Continue's place, so a double press would skip the opening card. */
@@ -67,6 +71,7 @@ function Progress({ index, total }: { index: number; total: number }) {
   return (
     <div
       className="sp-progress"
+      data-tour="dots"
       role="progressbar"
       aria-label="Lesson progress"
       aria-valuemin={0}
@@ -145,6 +150,7 @@ export default function StepPlayer({
   progressSaved = false,
   tutorCharacter,
   onTutorCharacterChange,
+  tour,
 }: Props) {
   // The chapter card and the opening card, those there are, are the first steps and
   // the lesson's cards follow them. initialIndex and onIndexChange count the lesson's
@@ -320,6 +326,12 @@ export default function StepPlayer({
     body = <BrokenStep key={index} error={card.parsed.error} onNext={next} />
   }
 
+  // The part of the tour this card calls for, if the learner has not seen it.
+  let part: TourPart | undefined
+  if (front?.key === 'opening') part = 'opening'
+  else if (card?.kind === 'quiz') part = 'question'
+  else if (card?.kind === 'puzzle' && card.parsed.ok) part = 'puzzle'
+
   // The card the tutor is asked about: its block id, as the server knows it.
   const cardBlock = !card ? undefined : card.kind === 'reading' ? card.blocks[0] : card.kind === 'broken' ? undefined : card.block
   // The server scores a quiz or puzzle only by its block id (lesson_points.scoring_keys).
@@ -348,6 +360,7 @@ export default function StepPlayer({
         <button
           type="button"
           className="sp-icon-btn"
+          data-tour="leave"
           onClick={onExit}
           aria-label={progressSaved ? 'Leave the lesson. Your progress is saved' : 'Leave the lesson'}
         >
@@ -365,7 +378,7 @@ export default function StepPlayer({
           </p>
         )}
         <Progress index={Math.min(index, total)} total={total} />
-        <p className="sp-count">
+        <p className="sp-count" data-tour="dots">
           {finished ? (
             'Finished'
           ) : (
@@ -387,6 +400,18 @@ export default function StepPlayer({
           {body}
         </StepTutorProvider>
       </div>
+      {tour && part && !tour.seen.includes(part) && (
+        <LessonTour
+          key={part}
+          part={part}
+          seen={tour.seen}
+          tutorMode={tutorMode}
+          puzzleType={card?.kind === 'puzzle' ? card.block.type : undefined}
+          playerRef={root}
+          stageRef={stage}
+          onSeen={tour.onSeen}
+        />
+      )}
     </div>
   )
 }

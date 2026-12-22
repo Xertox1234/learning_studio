@@ -1,20 +1,27 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import WagtailLessonPage from './WagtailLessonPage'
+import axios from 'axios'
 import { api } from '../utils/api'
 import { CHAPTER_WORD, SKILLS_HEADING } from '../components/lesson/ChapterIntro'
 import { UPGRADE_NOTE } from '../components/step-player/tutorMode'
 import { pointsText } from '../utils/points'
+import { tourCopy } from '../components/tour/tourCopy'
 
 const auth = vi.hoisted(() => ({
   isAuthenticated: true,
   loading: false,
-  user: null as null | { can_use_ai: boolean },
+  user: null as null | { can_use_ai?: boolean; lesson_tour_seen?: string[] },
+  updateUser: vi.fn(),
 }))
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
 vi.mock('../utils/api', () => ({ api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }))
+vi.mock('axios', async (original) => {
+  const actual = await original<typeof import('axios')>()
+  return { ...actual, default: { ...actual.default, patch: vi.fn(() => Promise.resolve({ data: {} })) } }
+})
 vi.mock('../forum/services/authService', () => ({ refreshAccessToken: vi.fn(() => Promise.resolve(false)) }))
 
 const LESSON_URL = '/learning/courses/python/lessons/loops/'
@@ -435,5 +442,31 @@ describe('WagtailLessonPage', () => {
     const crumbs = document.querySelector('.sp-crumbs') as HTMLElement
     expect(crumbs.textContent).toContain('Python')
     expect(crumbs.textContent).toContain('Loops')
+  })
+
+  it('explains the lesson screen to a learner who has not seen it, and remembers that', async () => {
+    auth.user = { lesson_tour_seen: [] }
+    await show()
+    const dialog = await screen.findByRole('dialog', { name: tourCopy.dots.title })
+    const next = within(dialog).getByRole('button', { name: tourCopy.next })
+    await waitFor(() => expect(document.activeElement).toBe(next))
+    fireEvent.keyDown(next, { key: 'Escape' })
+    expect(axios.patch).toHaveBeenCalledWith('/auth/lesson-tour/', { seen: ['opening'] })
+    expect(auth.updateUser).toHaveBeenCalledWith({ lesson_tour_seen: ['opening'] })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows no tour to a learner who has seen it, nor when the account does not say', async () => {
+    auth.user = { lesson_tour_seen: ['opening', 'question', 'puzzle'] }
+    await show()
+    // The pop-up comes just after the card.
+    await act(async () => {})
+    expect(screen.queryByRole('dialog')).toBeNull()
+    cleanup()
+    auth.user = {}
+    await show()
+    // The pop-up comes just after the card.
+    await act(async () => {})
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

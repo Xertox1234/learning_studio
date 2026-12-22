@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { CircleAlert } from 'lucide-react'
 import CourseProgress, { type MyCourse } from '../components/dashboard/CourseProgress'
 import { dashboardCopy as copy } from '../components/dashboard/dashboardCopy'
+import { tourCopy } from '../components/tour/tourCopy'
+import { useLessonTour } from '../components/tour/useLessonTour'
 import { useAuth } from '../contexts/AuthContext'
 import { api } from '../utils/api'
 import { usePageTitle } from '../utils/usePageTitle'
@@ -20,6 +22,9 @@ export default function DashboardPage() {
   const [view, setView] = useState<View>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const { seen: tourSeen, restart: restartTour } = useLessonTour()
+  const [tourRestarted, setTourRestarted] = useState(false)
+  const tourStatusRef = useRef<HTMLParagraphElement>(null)
 
   useEffect(() => {
     let current = true
@@ -42,6 +47,13 @@ export default function DashboardPage() {
     headingRef.current?.focus()
     setView({ kind: 'loading' })
     setAttempt(attempt + 1)
+  }
+
+  const showTourAgain = () => {
+    // The button goes away once nothing is seen, so the message takes the keyboard's place.
+    tourStatusRef.current?.focus()
+    setTourRestarted(true)
+    restartTour()
   }
 
   const courses = view.kind === 'ready' ? view.courses : []
@@ -81,11 +93,27 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <p className="mt-4">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6">
         <Link to="/courses" className={noCourses ? primaryClass : linkClass}>
           {copy.explore}
         </Link>
-      </p>
+        {tourSeen && tourSeen.length > 0 && (
+          <button type="button" onClick={showTourAgain} className={linkClass}>
+            {tourCopy.again}
+          </button>
+        )}
+      </div>
+      {/* On the page before it has words, so a screen reader hears them arrive. */}
+      {tourSeen && (
+        <p
+          ref={tourStatusRef}
+          role="status"
+          tabIndex={-1}
+          className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
+          {tourRestarted && tourCopy.againDone}
+        </p>
+      )}
     </div>
   )
 }

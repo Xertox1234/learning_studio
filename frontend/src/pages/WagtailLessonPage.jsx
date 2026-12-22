@@ -12,6 +12,7 @@ import StepPlayer from '../components/step-player/StepPlayer'
 import { lessonCards } from '../components/step-player/lessonCards'
 import { useLessonPosition } from '../components/step-player/useLessonPosition'
 import { tutorAccess } from '../components/step-player/tutorMode'
+import { useLessonTour } from '../components/tour/useLessonTour'
 import { useTutorCharacter } from '../components/tutor/useTutorCharacter'
 import { useTheme } from '../contexts/ThemeContext'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
@@ -305,6 +306,7 @@ export default function WagtailLessonPage() {
   const shownEnd = lesson !== null && endScreen?.slug === lesson.slug ? endScreen.kind : null
   const { theme } = useTheme()
   const [tutorCharacter, setTutorCharacter] = useTutorCharacter()
+  const lessonTour = useLessonTour()
   const cards = useMemo(() => lessonCards(lesson?.content ?? []), [lesson])
   const position = useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, authLoading })
 
@@ -636,6 +638,7 @@ export default function WagtailLessonPage() {
           lessonTitle={lesson.title}
           tutorCharacter={tutorCharacter}
           onTutorCharacterChange={setTutorCharacter}
+          tour={lessonTour.seen ? { seen: lessonTour.seen, onSeen: lessonTour.markSeen } : undefined}
         />
       ) : (
         // Shown while a signed-in learner's saved card loads; styled like the page's own loading state.

@@ -310,15 +310,17 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget, sh
     <>
       <section className="sp-card" ref={section}>
         {title && <h2 className="sp-card-title">{title}</h2>}
-        <PuzzleCard
-          puzzle={puzzle}
-          spec={spec}
-          isDark={isDark}
-          onEnter={onEnter}
-          onStartOver={onStartOver}
-          shortcuts={shortcuts}
-          fresh={fresh}
-        />
+        <div data-tour="gaps">
+          <PuzzleCard
+            puzzle={puzzle}
+            spec={spec}
+            isDark={isDark}
+            onEnter={onEnter}
+            onStartOver={onStartOver}
+            shortcuts={shortcuts}
+            fresh={fresh}
+          />
+        </div>
       </section>
       <StepFooter
         status={status}

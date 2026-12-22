@@ -6,9 +6,12 @@ import { api } from '../utils/api'
 import { dashboardCopy as copy } from '../components/dashboard/dashboardCopy'
 import type { MyCourse } from '../components/dashboard/CourseProgress'
 import { pointsText } from '../utils/points'
+import { tourCopy } from '../components/tour/tourCopy'
 
 const auth = vi.hoisted(() => ({ user: { username: 'sam_1', first_name: 'Sam', last_name: 'Lee' } }))
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }))
+const tour = vi.hoisted(() => ({ seen: null as string[] | null, restart: vi.fn() }))
+vi.mock('../components/tour/useLessonTour', () => ({ useLessonTour: () => tour }))
 vi.mock('../utils/api', () => ({ api: { get: vi.fn() } }))
 
 const html: MyCourse = {
@@ -51,6 +54,8 @@ const exploreHref = () => screen.getByRole('link', { name: copy.explore }).getAt
 describe('DashboardPage', () => {
   beforeEach(() => {
     vi.mocked(api.get).mockReset()
+    tour.seen = null
+    tour.restart.mockReset()
   })
 
   it('greets the learner and shows how far each course is', async () => {
@@ -219,4 +224,30 @@ describe('DashboardPage', () => {
     expect(screen.queryByRole('alert')).toBeNull()
     expect(api.get).toHaveBeenCalledTimes(2)
   })
+
+  it('brings the lesson tour back on request, says so, and keeps the keyboard’s place', async () => {
+    tour.seen = ['opening']
+    tour.restart.mockImplementation(() => {
+      tour.seen = []
+    })
+    await showCourse()
+    const again = screen.getByRole('button', { name: tourCopy.again })
+    again.focus()
+    fireEvent.click(again)
+
+    expect(tour.restart).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: tourCopy.again })).toBeNull()
+    const said = screen.getByRole('status')
+    expect(said.textContent).toBe(tourCopy.againDone)
+    expect(document.activeElement).toBe(said)
+  })
+
+  it.each([['nobody can see a tour', null], ['none of it was seen', []]])(
+    'offers no tour when %s',
+    async (_, seen) => {
+      tour.seen = seen
+      await showCourse()
+      expect(screen.queryByRole('button', { name: tourCopy.again })).toBeNull()
+    },
+  )
 })
