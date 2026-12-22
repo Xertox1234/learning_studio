@@ -16,6 +16,8 @@ import DOMPurify from 'dompurify'
 const DEFAULT_CONFIG = {
   ALLOWED_TAGS: [
     'p', 'br', 'strong', 'em', 'u', 'a', 'ul', 'ol', 'li',
+    // Wagtail's bold and italic buttons write these, not strong and em
+    'b', 'i',
     'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
     'blockquote', 'code', 'pre',
     'table', 'thead', 'tbody', 'tr', 'th', 'td',
