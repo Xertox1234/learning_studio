@@ -38,10 +38,11 @@ this part.
 
 - Finished = skills plus HTML chapter 1 as checked drafts (choice B).
 - **One story world for the whole course.** The HTML course's cast is the
-  owner's tutor characters: Alto, Floater, Orb, Shard and Joe. The learner is the newcomer
+  owner's tutor characters Alto, Orb, Shard and Joe. The learner is the newcomer
   who fixes their websites; the site grows chapter by chapter.
-- **Each course has its own characters** (2026-12-21). Those five are for the
-  HTML course only; a later course gets a different cast, and nothing in the
+- **Each course has its own characters** (2026-12-21). Those four are for the
+  HTML course only; a later course gets a different cast. Floater belongs to an
+  upcoming cast and does not appear in the HTML course. Nothing in the
   skills or agents may name or assume the HTML cast.
 - The characters appear as themselves in the text. There is no "your tutor"
   slot: the learner's picked tutor (the app's tutor picker) is simply one of the
