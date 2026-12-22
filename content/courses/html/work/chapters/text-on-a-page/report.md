@@ -50,4 +50,4 @@ None.
 
 ## What I need from you
 
-Open the drafts and tell me what to change, in any words, or say yes if the chapter is done. The files are on the branch `content/html-course`.
+Open the drafts and tell me what to change, in any words, or say yes if the chapter is done. The files are on the branch `content/html-course`, in [pull request 202](https://github.com/Xertox1234/learning_studio/pull/202).
