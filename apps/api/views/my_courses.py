@@ -80,13 +80,14 @@ def _course_entry(
 def my_courses(request: Request) -> Response:
     """The live, public courses the learner is enrolled in, the latest used first."""
     user = signed_in_user(request)
-    activity: dict[int, datetime] = dict(
-        WagtailCourseEnrollment.objects.filter(user=user).values_list("course_id", "last_activity")
+    # Not `last_activity`: publishing a lesson saves it on every enrolment.
+    enrolled: dict[int, datetime] = dict(
+        WagtailCourseEnrollment.objects.filter(user=user).values_list("course_id", "enrolled_at")
     )
     courses = list(
         CoursePage.objects.live()
         .public()
-        .filter(pk__in=activity)
+        .filter(pk__in=enrolled)
         .only("title", "slug", "path", "depth", "is_free", "price")
     )
     # No courses would leave the lesson filter below empty, matching every lesson.
@@ -115,9 +116,9 @@ def my_courses(request: Request) -> Response:
     ):
         chapters[chapter.page_id].append(chapter)
 
-    done_ids = set(
+    finished: dict[int, datetime] = dict(
         WagtailLessonProgress.objects.filter(user=user, lesson_id__in=lesson_ids).values_list(
-            "lesson_id", flat=True
+            "lesson_id", "completed_at"
         )
     )
     scores = {
@@ -133,11 +134,14 @@ def my_courses(request: Request) -> Response:
     )
 
     def last_used(course: CoursePage) -> datetime:
-        """The later of the enrolment's activity and the newest saved place in a lesson."""
-        saved = [positions[item.pk] for item in lessons[course.path] if item.pk in positions]
-        return max([activity[course.pk], *saved])
+        """When the learner last enrolled, finished a lesson or saved a place in one."""
+        times = [enrolled[course.pk]]
+        for item in lessons[course.path]:
+            times += [when[item.pk] for when in (finished, positions) if item.pk in when]
+        return max(times)
 
     courses.sort(key=last_used, reverse=True)
+    done_ids = set(finished)
     return Response(
         {
             "courses": [

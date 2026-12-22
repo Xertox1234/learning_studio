@@ -210,7 +210,7 @@ class MyCoursesTests(TestCase):
         WagtailLessonPosition.objects.create(user=self.other, lesson=l2, card_index=1)
 
         self.assertEqual(self._get(), before)
-        self.assertEqual([entry["slug"] for entry in before], ["css", "html"])
+        self.assertEqual([entry["slug"] for entry in before], ["html", "css"])
 
     def test_unpublished_and_private_lessons_count_nowhere(self) -> None:
         course = self._course("html")
@@ -280,21 +280,41 @@ class MyCoursesTests(TestCase):
         self.assertEqual(entry["chapters"][0]["lesson_count"], 0)
         self.assertEqual(entry["skills"], [])
 
-    def test_latest_activity_first(self) -> None:
+    def _two_courses(self) -> tuple[LessonPage, LessonPage]:
+        """Two enrolments, "newer" made a day after "older", and a lesson of each."""
         now = timezone.now()
-        older, newer = self._course("older"), self._course("newer")
-        lesson = make_lesson(older, 1)
-        make_lesson(newer, 1)
-        self._enrol(older)
-        self._enrol(newer)
-        WagtailCourseEnrollment.objects.filter(course=older).update(
-            last_activity=now - timedelta(days=2)
-        )
-        WagtailCourseEnrollment.objects.filter(course=newer).update(
-            last_activity=now - timedelta(days=1)
-        )
-        self.assertEqual([entry["slug"] for entry in self._get()], ["newer", "older"])
+        lessons = []
+        for slug, days in (("older", 2), ("newer", 1)):
+            course = self._course(slug)
+            lessons.append(make_lesson(course, 1))
+            self._enrol(course)
+            WagtailCourseEnrollment.objects.filter(course=course).update(
+                enrolled_at=now - timedelta(days=days)
+            )
+        return lessons[0], lessons[1]
 
+    def _order(self) -> list[str]:
+        return [entry["slug"] for entry in self._get()]
+
+    def test_latest_activity_first(self) -> None:
+        lesson, _ = self._two_courses()
+        # Not something the learner did, so it does not count.
+        WagtailCourseEnrollment.objects.filter(course__slug="older").update(
+            last_activity=timezone.now() + timedelta(days=1)
+        )
+        self.assertEqual(self._order(), ["newer", "older"])
         WagtailLessonPosition.objects.create(user=self.learner, lesson=lesson, card_index=1)
+        self.assertEqual(self._order(), ["older", "newer"])
 
-        self.assertEqual([entry["slug"] for entry in self._get()], ["older", "newer"])
+    def test_finishing_a_lesson_puts_its_course_first(self) -> None:
+        lesson, _ = self._two_courses()
+        self._finish(lesson)
+        self.assertEqual(self._order(), ["older", "newer"])
+
+    def test_publishing_a_lesson_does_not_change_the_order(self) -> None:
+        lesson, _ = self._two_courses()
+        before = WagtailCourseEnrollment.objects.get(course__slug="older").last_activity
+        lesson.save_revision().publish()
+        after = WagtailCourseEnrollment.objects.get(course__slug="older").last_activity
+        self.assertGreater(after, before)  # the publish signal did touch the enrolment
+        self.assertEqual(self._order(), ["newer", "older"])
