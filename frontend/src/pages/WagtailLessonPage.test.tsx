@@ -1,18 +1,27 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import WagtailLessonPage from './WagtailLessonPage'
+import axios from 'axios'
 import { api } from '../utils/api'
+import { CHAPTER_WORD, SKILLS_HEADING } from '../components/lesson/ChapterIntro'
 import { UPGRADE_NOTE } from '../components/step-player/tutorMode'
+import { pointsText } from '../utils/points'
+import { tourCopy } from '../components/tour/tourCopy'
 
 const auth = vi.hoisted(() => ({
   isAuthenticated: true,
   loading: false,
-  user: null as null | { can_use_ai: boolean },
+  user: null as null | { can_use_ai?: boolean; lesson_tour_seen?: string[] },
+  updateUser: vi.fn(),
 }))
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
 vi.mock('../utils/api', () => ({ api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }))
+vi.mock('axios', async (original) => {
+  const actual = await original<typeof import('axios')>()
+  return { ...actual, default: { ...actual.default, patch: vi.fn(() => Promise.resolve({ data: {} })) } }
+})
 vi.mock('../forum/services/authService', () => ({ refreshAccessToken: vi.fn(() => Promise.resolve(false)) }))
 
 const LESSON_URL = '/learning/courses/python/lessons/loops/'
@@ -136,6 +145,17 @@ describe('WagtailLessonPage', () => {
   it('shows a lesson the learner finished before as completed', async () => {
     await show({ completed: true })
     expect(await screen.findByText('Completed, 6 of 10 points')).toBeTruthy()
+  })
+
+  it('gives bare points in a free course, on the finished screen and on a return', async () => {
+    await show({ completed: true, extra: { course_is_free: true } })
+    const earned = pointsText(POINTS, true)
+    expect(await screen.findByText(`Completed, ${earned}`)).toBeTruthy()
+
+    finish()
+
+    expect(await screen.findByText(`You earned ${earned}.`)).toBeTruthy()
+    expect(screen.queryByText(/6 of 10/)).toBeNull()
   })
 
   it('tells the tutor chat what a card is worth after an earlier visit', async () => {
@@ -278,7 +298,8 @@ describe('WagtailLessonPage', () => {
 
   describe('chapters', () => {
     const chapter = (over: Record<string, unknown> = {}) => ({
-      title: 'Forms', number: 2, is_quiz: false, is_last: false,
+      title: 'Forms', number: 2, is_quiz: false, is_last: false, is_first: false,
+      description: 'Collect what a visitor types.',
       skills: [{ slug: 'label-an-input', name: 'Label an input' }],
       ...over,
     })
@@ -289,6 +310,41 @@ describe('WagtailLessonPage', () => {
       const label = screen.getByText('Chapter 2 · Forms')
       const title = screen.getByText('Loops', { selector: 'p' })
       expect(label.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('opens a chapter’s first lesson with what the chapter covers', async () => {
+      await show({ extra: { chapter: chapter({ is_first: true }) } })
+      expect(screen.getByRole('heading', { level: 2, name: 'Forms' })).toBeTruthy()
+      expect(screen.getByText(`${CHAPTER_WORD} 2`)).toBeTruthy()
+      expect(screen.getByText('Collect what a visitor types.')).toBeTruthy()
+      expect(screen.getByRole('heading', { level: 3, name: SKILLS_HEADING })).toBeTruthy()
+      expect(screen.getByRole('list').textContent).toBe('Label an input')
+      // The page's own heading stays the only first-level one.
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+
+      fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+      expect(screen.queryByRole('heading', { name: 'Forms' })).toBeNull()
+      expect(screen.getByRole('button', { name: /start/i })).toBeTruthy()
+    })
+
+    it('shows no chapter card on a later lesson of the chapter', async () => {
+      await show({ extra: { chapter: chapter() } })
+      expect(screen.queryByRole('heading', { name: 'Forms' })).toBeNull()
+      expect(screen.getByRole('button', { name: /start/i })).toBeTruthy()
+    })
+
+    it('leaves out the skills and the description when the chapter has none', async () => {
+      await show({ extra: { chapter: chapter({ is_first: true, skills: [], description: '' }) } })
+      const card = screen.getByRole('heading', { level: 2, name: 'Forms' }).parentElement as HTMLElement
+      expect(screen.queryByRole('heading', { name: SKILLS_HEADING })).toBeNull()
+      expect(screen.queryByRole('list')).toBeNull()
+      expect(card.querySelectorAll('p')).toHaveLength(1)
+    })
+
+    it('draws the description as text, not as HTML', async () => {
+      const description = 'Use <label> with <input>.'
+      await show({ extra: { chapter: chapter({ is_first: true, description }) } })
+      expect(screen.getByText(description)).toBeTruthy()
     })
 
     it('finishing a chapter quiz opens the chapter screen', async () => {
@@ -332,10 +388,85 @@ describe('WagtailLessonPage', () => {
     })
   })
 
+  describe('the welcome', () => {
+    const LOOPS = '/courses/python/lessons/loops'
+    const next = { ...lesson, title: 'Lists', slug: 'lists' }
+
+    function Welcome() {
+      const navigate = useNavigate()
+      return <button onClick={() => navigate(-1)}>the welcome</button>
+    }
+
+    const open = (state?: unknown) => {
+      vi.mocked(api.get).mockImplementation(async (url: string) => {
+        if (url === LESSON_URL) {
+          return ok({ ...lesson, welcome_due: true, navigation: { previous: null, next } })
+        }
+        if (url === '/learning/courses/python/lessons/lists/') return ok({ ...next, welcome_due: false })
+        if (url.endsWith('position/')) return ok(NO_POSITION)
+        return ok({ completed: false, completed_at: null })
+      })
+      vi.mocked(api.post).mockResolvedValue(ok({ completed: true }))
+      vi.mocked(api.delete).mockResolvedValue({ data: null, status: 204, statusText: 'No Content' })
+      render(
+        <MemoryRouter initialEntries={['/before', { pathname: LOOPS, state }]}>
+          <Routes>
+            <Route path="/before" element={<p>the page before</p>} />
+            <Route path="/courses/:courseSlug/welcome" element={<Welcome />} />
+            <Route path="/courses/:courseSlug/lessons/:lessonSlug" element={<WagtailLessonPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+    }
+
+    it('takes the place of the lesson for a learner who is due it', async () => {
+      open()
+      fireEvent.click(await screen.findByRole('button', { name: 'the welcome' }))
+      expect(await screen.findByText('the page before')).toBeTruthy()
+    })
+
+    it('does not come back for a learner who has just left it, here or on the next lesson', async () => {
+      open({ fromWelcome: true })
+      expect(await screen.findByRole('heading', { name: 'Loops' })).toBeTruthy()
+      await screen.findByRole('progressbar', { name: 'Lesson progress' })
+      finish()
+      // The first lesson's reply still says the welcome is due while the next lesson loads.
+      fireEvent.click(await screen.findByRole('link', { name: /Lists/ }))
+      expect(await screen.findByRole('heading', { name: 'Lists' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'the welcome' })).toBeNull()
+    })
+  })
+
   it('passes the course and lesson titles to the player header', async () => {
     await show()
     const crumbs = document.querySelector('.sp-crumbs') as HTMLElement
     expect(crumbs.textContent).toContain('Python')
     expect(crumbs.textContent).toContain('Loops')
+  })
+
+  it('explains the lesson screen to a learner who has not seen it, and remembers that', async () => {
+    auth.user = { lesson_tour_seen: [] }
+    await show()
+    const dialog = await screen.findByRole('dialog', { name: tourCopy.dots.title })
+    const next = within(dialog).getByRole('button', { name: tourCopy.next })
+    await waitFor(() => expect(document.activeElement).toBe(next))
+    fireEvent.keyDown(next, { key: 'Escape' })
+    expect(axios.patch).toHaveBeenCalledWith('/auth/lesson-tour/', { seen: ['opening'] })
+    expect(auth.updateUser).toHaveBeenCalledWith({ lesson_tour_seen: ['opening'] })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows no tour to a learner who has seen it, nor when the account does not say', async () => {
+    auth.user = { lesson_tour_seen: ['opening', 'question', 'puzzle'] }
+    await show()
+    // The pop-up comes just after the card.
+    await act(async () => {})
+    expect(screen.queryByRole('dialog')).toBeNull()
+    cleanup()
+    auth.user = {}
+    await show()
+    // The pop-up comes just after the card.
+    await act(async () => {})
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

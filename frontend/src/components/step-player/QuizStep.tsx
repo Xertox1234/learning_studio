@@ -62,7 +62,7 @@ export default function QuizStep({ value, onNext }: Props) {
         <p className="sp-question" id={questionId}>
           {value.question}
         </p>
-        <div className="sp-options" role="radiogroup" aria-labelledby={questionId}>
+        <div className="sp-options" data-tour="answers" role="radiogroup" aria-labelledby={questionId}>
           {options.map((opt, i) => {
             const isSel = selected === i
             const mark = checked && isSel ? (i === correct ? 'pz-correct' : 'pz-incorrect') : ''

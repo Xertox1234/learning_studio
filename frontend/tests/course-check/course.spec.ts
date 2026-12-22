@@ -1,16 +1,24 @@
 /**
  * The course check's browser half (scripts/check-course.sh runs it).
  *
- * As a learner: open every lesson of the course in COURSE_DIR, step through every card, answer
- * the scored ones with the answers from the course files, and reach the end screen. As an
- * editor: open every lesson and the course in the Wagtail editor and save them unchanged. A
- * screenshot per card and report.md go to COURSE_CHECK_OUT.
+ * As a new learner: walk the course's welcome, open every lesson of the course in COURSE_DIR,
+ * step through every card, answer the scored ones with the answers from the course files, meet
+ * each pop-up of the lesson tour once, reach the end screen, and find every lesson done on the
+ * Dashboard. As an editor: open every lesson and the course in the Wagtail editor and save them
+ * unchanged. A screenshot per screen and report.md go to COURSE_CHECK_OUT.
+ *
+ * The learner starts with nothing done or seen, and only using the app changes that. The app's
+ * own words are read from its copy files, so rewording them does not break the check.
  *
  * The server it talks to runs on the throwaway check database; the script makes sure of that.
  */
 import { expect, test, type Page, type Response } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
+import { dashboardCopy } from '../../src/components/dashboard/dashboardCopy'
+import { CHAPTER_WORD } from '../../src/components/lesson/ChapterIntro'
+import { tourCopy } from '../../src/components/tour/tourCopy'
+import { welcomeCopy } from '../../src/components/welcome/welcomeCopy'
 
 type Fields = Record<string, unknown>
 interface CardFile extends Fields {
@@ -22,14 +30,15 @@ interface LessonFile {
   number: string
   slug: string
   title: string
-  chapter: string
+  chapter?: string
   is_chapter_quiz?: boolean
   cards: CardFile[]
 }
 interface CourseFile {
   slug: string
   title: string
-  chapters: { key: string; title: string }[]
+  chapters: { key: string; title: string; skills?: { name: string }[] }[]
+  welcome?: { title: string; chapters?: boolean }[]
 }
 
 /** One card of the step player, as lessonCards.ts groups a lesson's blocks. */
@@ -37,6 +46,11 @@ type Step =
   | { kind: 'reading'; types: string[] }
   | { kind: 'quiz' | 'concept'; fields: Fields }
   | { kind: 'puzzle'; type: string; fields: Fields }
+
+/** The lesson tour's parts, as useLessonTour.ts names them. */
+type TourPart = 'opening' | 'question' | 'puzzle'
+/** The tour's parts this learner has been shown, and on which card. */
+type TourSeen = Map<TourPart, string>
 
 interface Outcome {
   name: string
@@ -60,6 +74,21 @@ const PUZZLES = new Set(['fill_blank_code', 'multiple_choice_code', 'tap_build_c
 function readJson<T>(file: string): T {
   return JSON.parse(fs.readFileSync(file, 'utf8')) as T
 }
+
+/**
+ * How long a button that takes another's place ignores a press, read from the component's source:
+ * importing the component would bring its style sheets, which Node cannot load.
+ */
+function pressDelay(source: string, name: string): number {
+  const file = new URL(`../../src/${source}`, import.meta.url)
+  const value = fs.readFileSync(file, 'utf8').match(new RegExp(`const ${name} = (\\d+)`))?.[1]
+  if (!value) throw new Error(`${name} is no longer in ${source}; update the course check`)
+  return Number(value) + 50
+}
+
+const WELCOME_START_DELAY = pressDelay('pages/CourseWelcomePage.tsx', 'START_DELAY_MS')
+const LESSON_START_DELAY = pressDelay('components/step-player/StepPlayer.tsx', 'START_DELAY_MS')
+const TOUR_STOP_DELAY = pressDelay('components/tour/LessonTour.tsx', 'STOP_DELAY_MS')
 
 const course = readJson<CourseFile>(path.join(courseDir, 'course.json'))
 const lessons: LessonFile[] = fs
@@ -121,16 +150,19 @@ function describe(error: unknown): string {
   return scrub(text)
 }
 
-async function shot(page: Page, name: string): Promise<void> {
-  await page.screenshot({ path: path.join(out, `${name}.png`), fullPage: true })
+async function shot(page: Page, name: string, fullPage = true): Promise<void> {
+  await page.screenshot({ path: path.join(out, `${name}.png`), fullPage })
 }
 
-/** Django serves the React app at /dashboard; other routes are reached inside it. */
+/**
+ * Django serves the React app at /dashboard; other routes are reached inside it. Loaded afresh
+ * each time, so what the learner has done and seen comes from the server, not the last page.
+ */
 async function openRoute(page: Page, route: string): Promise<void> {
-  if (!new URL(page.url()).pathname.startsWith('/dashboard') && !page.url().includes('/courses/')) {
-    await page.goto('/dashboard')
-    await page.waitForLoadState('networkidle')
-  }
+  await page.goto('/dashboard', { waitUntil: 'domcontentloaded' })
+  // The heading says the app has started and knows who is signed in. Not "networkidle":
+  // one stalled request, a font say, would fail a sound course.
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.evaluate((to) => {
     window.history.pushState({}, '', to)
     window.dispatchEvent(new PopStateEvent('popstate'))
@@ -156,16 +188,72 @@ async function editorSignIn(page: Page): Promise<void> {
   await page.waitForURL((url) => url.pathname.startsWith('/admin') && !url.pathname.startsWith('/admin/login'))
 }
 
-async function primary(page: Page, label: string): Promise<void> {
+/** The open pop-up of the lesson tour, by its title; null when there is none. */
+async function openPopup(page: Page): Promise<string | null> {
+  // A pop-up comes a render after its card, so give the page two frames to draw it.
+  await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))))
+  const popup = page.locator('.tour-popup')
+  return (await popup.count()) ? (await popup.locator('.tour-title').innerText()).trim() : null
+}
+
+async function expectNoPopup(page: Page, seen: TourSeen): Promise<void> {
+  const title = await openPopup(page)
+  if (title === null) return
+  const before = [...seen].map(([part, where]) => `${part}: ${where}`).join('; ') || 'none'
+  throw new Error(`The tour pop-up "${title}" shows where none is due. Parts already seen: ${before}`)
+}
+
+/** The pop-ups a part of the tour has, in order: what each may be titled. */
+const TOUR_STOPS: Record<TourPart, string[][]> = {
+  opening: [[tourCopy.dots.title], [tourCopy.tutorHints.title, tourCopy.tutorAi.title], [tourCopy.leave.title]],
+  question: [[tourCopy.question.title]],
+  puzzle: [[tourCopy.puzzle.title]],
+}
+
+/** Walk the part of the tour a card calls for if it is new to this learner; else expect none. */
+async function walkTour(page: Page, part: TourPart, seen: TourSeen, name: string, where: string): Promise<void> {
+  if (seen.has(part)) return expectNoPopup(page, seen)
+  const stops = TOUR_STOPS[part]
+  const popup = page.locator('.tour-popup')
+  const title = popup.locator('.tour-title')
+  for (const [i, titles] of stops.entries()) {
+    const which = `The tour's "${part}" pop-up ${i + 1} of ${stops.length} ("${titles.join('" or "')}")`
+    const saved =
+      i === stops.length - 1
+        ? page.waitForResponse(
+            (r) => r.request().method() === 'PATCH' && new URL(r.url()).pathname === '/api/v1/auth/lesson-tour/',
+          )
+        : null
+    saved?.catch(() => undefined) // awaited below; a failure before then must not leave it unhandled
+    await expect(popup, `${which} never showed`).toBeVisible()
+    await expect
+      .poll(async () => titles.includes((await title.innerText()).trim()), { message: `${which} is not the one shown` })
+      .toBe(true)
+    await expect(popup).toHaveRole('dialog')
+    if (stops.length > 1) await expect(popup.locator('.tour-count')).toHaveText(tourCopy.count(i + 1, stops.length))
+    await shot(page, `${name}-tour-${part}-${i + 1}`, false)
+    await page.waitForTimeout(TOUR_STOP_DELAY) // until then a press is ignored
+    await popup.getByRole('button', { name: saved ? tourCopy.done : tourCopy.next, exact: true }).click()
+    if (saved) {
+      const answer = await saved
+      if (!answer.ok()) throw new Error(`Remembering the tour's "${part}" part answered ${answer.status()}`)
+    }
+  }
+  await expect(popup, `The tour's "${part}" part did not close`).toHaveCount(0)
+  seen.set(part, where)
+}
+
+async function primary(page: Page, label: string, seen: TourSeen): Promise<void> {
   const button = page.locator('.sp-footer .sp-primary')
   await expect(button).toHaveText(new RegExp(`^${label}`))
   await expect(button).toBeEnabled()
+  await expectNoPopup(page, seen) // it would lie over the button
   await button.click()
 }
 
 /** Check, then insist on "Correct": the answers come from the files, so anything else is a fault. */
-async function checkCorrect(page: Page, what: string): Promise<void> {
-  await primary(page, 'Check')
+async function checkCorrect(page: Page, what: string, seen: TourSeen): Promise<void> {
+  await primary(page, 'Check', seen)
   const verdict = page.locator('.sp-footer-correct, .sp-footer-incorrect')
   await expect(verdict).toBeVisible()
   if (await page.locator('.sp-footer-incorrect').count()) {
@@ -174,14 +262,14 @@ async function checkCorrect(page: Page, what: string): Promise<void> {
   }
 }
 
-async function answerQuiz(page: Page, fields: Fields): Promise<void> {
+async function answerQuiz(page: Page, fields: Fields, seen: TourSeen): Promise<void> {
   const options = (fields.options as unknown[]).map(String)
   const correct = Number(fields.correct_answer)
   const option = page.locator('.sp-option').nth(correct)
   await expect(page.locator('.sp-option')).toHaveCount(options.length)
   await expect(option.locator('.sp-option-text')).toHaveText(options[correct])
   await option.click()
-  await checkCorrect(page, `Quiz "${String(fields.question)}"`)
+  await checkCorrect(page, `Quiz "${String(fields.question)}"`, seen)
 }
 
 async function placeToken(page: Page, text: string): Promise<void> {
@@ -193,7 +281,7 @@ async function placeToken(page: Page, text: string): Promise<void> {
   await token.click()
 }
 
-async function answerPuzzle(page: Page, type: string, fields: Fields): Promise<void> {
+async function answerPuzzle(page: Page, type: string, fields: Fields, seen: TourSeen): Promise<void> {
   const template = String(fields.template ?? '')
   const solutions = (fields.solutions ?? {}) as Record<string, unknown>
   await expect(page.locator('.pz-puzzle')).toBeVisible()
@@ -208,7 +296,7 @@ async function answerPuzzle(page: Page, type: string, fields: Fields): Promise<v
       for (const piece of solutions[n] as unknown[]) await placeToken(page, String(piece))
     }
   }
-  await checkCorrect(page, `Puzzle "${String(fields.title ?? type)}"`)
+  await checkCorrect(page, `Puzzle "${String(fields.title ?? type)}"`, seen)
 }
 
 async function checkConcept(page: Page, frameStatus: Map<string, number>): Promise<void> {
@@ -222,9 +310,84 @@ async function checkConcept(page: Page, frameStatus: Map<string, number>): Promi
   await expect.poll(() => frameStatus.get(framePath)).toBe(200)
 }
 
-async function playLesson(page: Page, lesson: LessonFile, frameStatus: Map<string, number>): Promise<number> {
+/** The course's own welcome: every screen, then Start, which opens the first lesson. */
+async function walkWelcome(page: Page, lesson: LessonFile): Promise<void> {
+  const screens = course.welcome ?? []
+  const start = welcomeCopy.start(Number(lesson.number))
+  for (const [i, screen] of screens.entries()) {
+    const last = i === screens.length - 1
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(screen.title)
+    await expect(page.getByRole('img', { name: welcomeCopy.step(i + 1, screens.length), exact: true })).toBeVisible()
+    if (screen.chapters) {
+      await expect(page.getByRole('main').getByRole('listitem')).toContainText(course.chapters.map((c) => c.title))
+    }
+    await expect(page.getByRole('button', { name: welcomeCopy.back, exact: true })).toHaveCount(i === 0 ? 0 : 1)
+    await expect(page.getByRole('button', { name: welcomeCopy.skip(Number(lesson.number)), exact: true })).toHaveCount(
+      last ? 0 : 1,
+    )
+    await shot(page, `00-welcome-${i + 1}`)
+    if (!last) await page.getByRole('button', { name: welcomeCopy.next, exact: true }).click()
+  }
+  await page.waitForTimeout(WELCOME_START_DELAY) // until then a press on Start is ignored
+  const enrolled = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === `/api/v1/learning/courses/${course.slug}/enroll/`,
+  )
+  enrolled.catch(() => undefined) // awaited below; a failed click must not leave it unhandled
+  await page.getByRole('button', { name: start, exact: true }).click()
+  const answer = await enrolled
+  if (!answer.ok()) throw new Error(`Leaving the welcome answered ${answer.status()}`)
+}
+
+/** The first lesson leads a new learner to the welcome, if the course has one; no other does. */
+async function passWelcome(page: Page, lesson: LessonFile): Promise<void> {
+  const due = lesson === lessons[0] && (course.welcome?.length ?? 0) > 0
+  const lessonPath = `/courses/${course.slug}/lessons/${lesson.slug}`
+  const arrivedAt = async (): Promise<string> => {
+    const at = new URL(page.url()).pathname
+    if (at === `/courses/${course.slug}/welcome`) return 'the welcome'
+    if (at !== lessonPath) return at
+    return (await page.locator('.sp-count').count()) ? 'the lesson' : 'a page still loading'
+  }
+  await expect
+    .poll(arrivedAt, { message: `Opening ${lesson.file} leads to neither the lesson nor the welcome` })
+    .toMatch(/^the (welcome|lesson)$/)
+  const at = await arrivedAt()
+  if (due && at !== 'the welcome') {
+    throw new Error('The welcome is missing: course.json has one, but the first lesson opened without it')
+  }
+  if (!due && at === 'the welcome') {
+    const why = course.welcome?.length ? 'only the first lesson leads to it, once' : 'course.json has none'
+    throw new Error(`The welcome appeared on opening ${lesson.file}, but ${why}`)
+  }
+  if (due) await walkWelcome(page, lesson)
+}
+
+/** The number of the chapter this lesson opens, from 1; null when it is not a chapter's first. */
+function chapterOpenedBy(lesson: LessonFile): number | null {
+  if (!lesson.chapter || lessons.find((l) => l.chapter === lesson.chapter) !== lesson) return null
+  return course.chapters.findIndex((c) => c.key === lesson.chapter) + 1
+}
+
+async function passChapterCard(page: Page, number: number, seen: TourSeen, name: string): Promise<void> {
+  const chapter = course.chapters[number - 1]
+  const card = page.locator('.sp-opening')
+  await expect(card.getByRole('heading', { level: 2 })).toHaveText(chapter.title)
+  await expect(card).toContainText(`${CHAPTER_WORD} ${number}`)
+  await expect(card.getByRole('listitem')).toHaveText((chapter.skills ?? []).map((skill) => skill.name))
+  await shot(page, `${name}-chapter`)
+  await primary(page, 'Continue', seen)
+}
+
+async function playLesson(
+  page: Page,
+  lesson: LessonFile,
+  frameStatus: Map<string, number>,
+  seen: TourSeen,
+): Promise<number> {
   const steps = stepsOf(lesson)
-  const total = steps.length + 1 // the opening card comes first
+  const opens = chapterOpenedBy(lesson)
+  const lead = opens === null ? 1 : 2 // the opening card, and before it a new chapter's own
+  const total = steps.length + lead
   const name = `${lesson.number}-${lesson.slug}`
   const loaded = page.waitForResponse(
     (r) => r.request().method() === 'GET' && new URL(r.url()).pathname === `/api/v1/learning/courses/${course.slug}/lessons/${lesson.slug}/`,
@@ -235,21 +398,30 @@ async function playLesson(page: Page, lesson: LessonFile, frameStatus: Map<strin
   const pageId = Number(((await response.json()) as { id: number }).id)
 
   const count = page.locator('.sp-count .sp-count-long')
+  await passWelcome(page, lesson)
   await expect(count).toHaveText(`Card 1 of ${total}`)
+  if (opens !== null) {
+    await passChapterCard(page, opens, seen, name)
+    await expect(count).toHaveText(`Card 2 of ${total}`)
+    await page.waitForTimeout(LESSON_START_DELAY) // until then a press on Start is ignored
+  }
+  await walkTour(page, 'opening', seen, name, `${lesson.file}, the opening card`)
   await shot(page, `${name}-card-0`)
-  await primary(page, 'Start')
+  await primary(page, 'Start', seen)
 
   for (const [i, step] of steps.entries()) {
     const k = i + 1
-    await expect(count).toHaveText(`Card ${k + 1} of ${total}`)
+    await expect(count).toHaveText(`Card ${k + lead} of ${total}`)
     const where = `card ${k} (${step.kind === 'reading' ? step.types.join(', ') : step.kind})`
     if (await page.locator('.sp-stage .sp-notice').count()) {
       const notice = (await page.locator('.sp-stage .sp-notice').first().innerText()).trim()
       throw new Error(`${where} could not be shown: ${notice}`)
     }
     try {
-      if (step.kind === 'quiz') await answerQuiz(page, step.fields)
-      else if (step.kind === 'puzzle') await answerPuzzle(page, step.type, step.fields)
+      if (step.kind === 'quiz') await walkTour(page, 'question', seen, name, `${lesson.file}, ${where}`)
+      else if (step.kind === 'puzzle') await walkTour(page, 'puzzle', seen, name, `${lesson.file}, ${where}`)
+      if (step.kind === 'quiz') await answerQuiz(page, step.fields, seen)
+      else if (step.kind === 'puzzle') await answerPuzzle(page, step.type, step.fields, seen)
       else if (step.kind === 'concept') await checkConcept(page, frameStatus)
     } catch (error) {
       await shot(page, `${name}-card-${k}-FAILED`)
@@ -262,7 +434,7 @@ async function playLesson(page: Page, lesson: LessonFile, frameStatus: Map<strin
           (r) => r.request().method() === 'POST' && r.url().includes(`/lessons/${lesson.slug}/complete/`),
         )
       : null
-    await primary(page, 'Continue')
+    await primary(page, 'Continue', seen)
     if (completed) {
       const done = await completed
       if (!done.ok()) throw new Error(`Recording the lesson as complete answered ${done.status()}`)
@@ -290,6 +462,21 @@ async function playLesson(page: Page, lesson: LessonFile, frameStatus: Map<strin
     }
   }
   return pageId
+}
+
+/** The Dashboard, loaded afresh, shows this course with every one of its lessons done. */
+async function checkDashboard(page: Page): Promise<void> {
+  await page.goto('/dashboard')
+  const panel = page.getByRole('region', { name: course.title, exact: true })
+  await expect(panel, 'The Dashboard does not show the course').toBeVisible()
+  await shot(page, '99-dashboard')
+  const bar = panel.getByRole('progressbar')
+  const done = `${await bar.getAttribute('aria-valuenow')} of ${await bar.getAttribute('aria-valuemax')}`
+  if (done !== `${lessons.length} of ${lessons.length}`) {
+    throw new Error(`The Dashboard shows ${done} lessons done; every one of the ${lessons.length} was to be done`)
+  }
+  await expect(panel).toContainText(dashboardCopy.lessonsDone(lessons.length, lessons.length))
+  await expect(panel).toContainText(dashboardCopy.allDone)
 }
 
 /** Open a page in the Wagtail editor and save it unchanged; any error message fails it. */
@@ -340,7 +527,7 @@ function report(learner: Outcome[], editor: Outcome[], notes: string[]): string 
     '',
     '## As a learner',
     '',
-    '| Lesson | Result |',
+    '| Lesson or page | Result |',
     '|---|---|',
     ...learner.map(line),
     '',
@@ -399,14 +586,21 @@ test('the course plays and saves', async ({ browser }) => {
     page.on('pageerror', (error) => notes.push(scrub(`Page error: ${error.message}`)))
 
     await learnerSignIn(page)
+    const seen: TourSeen = new Map()
     for (const lesson of lessons) {
       const label = `${lesson.file}: ${lesson.title}`
       try {
-        pageIds.set(lesson.file, await playLesson(page, lesson, frameStatus))
+        pageIds.set(lesson.file, await playLesson(page, lesson, frameStatus, seen))
         learner.push({ name: label, passed: true })
       } catch (error) {
         learner.push({ name: label, passed: false, error: describe(error) })
       }
+    }
+    try {
+      await checkDashboard(page)
+      learner.push({ name: 'The Dashboard', passed: true })
+    } catch (error) {
+      learner.push({ name: 'The Dashboard', passed: false, error: describe(error) })
     }
     await learnerContext.close()
 

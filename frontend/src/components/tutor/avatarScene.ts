@@ -21,6 +21,7 @@ import {
   TextureLoader,
   Timer,
   type ToneMapping,
+  Vector3,
   WebGLRenderer,
 } from 'three'
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -44,7 +45,7 @@ import shardBaseColorUrl from '@/assets/tutor/shard-basecolor.webp'
 import shardEmissiveUrl from '@/assets/tutor/shard-emissive.webp'
 import shardModelUrl from '@/assets/tutor/shard.glb?url'
 import shardLayout from '@/assets/tutor/shard.layout.json'
-import { CROSSFADE_SECONDS, type Framing } from './avatarMachine'
+import { CROSSFADE_SECONDS, type Framing, pullBack } from './avatarMachine'
 import { type AnyGesture, type Character, CHARACTER_SPECS, clipLoops } from './characters'
 import type { Expression } from './faces'
 import { createFaceScreen, type FaceScreen } from './faceScreen'
@@ -299,8 +300,14 @@ export async function createAvatarScene(
 
   const camera = new PerspectiveCamera(26, 1, 0.05, 20)
   const view = spec.views[framing]
-  camera.position.set(...view.from)
-  camera.lookAt(...view.at)
+  const cameraAt = new Vector3()
+  const cameraTo = new Vector3()
+  /** Places the camera between this framing's view (0) and the full view (1). */
+  const aim = (wide: number): void => {
+    camera.position.set(...view.from).lerp(cameraTo.set(...spec.views.full.from), wide)
+    camera.lookAt(cameraAt.set(...view.at).lerp(cameraTo.set(...spec.views.full.at), wide))
+  }
+  aim(0)
 
   // The face is a 2D drawing, used as the glowing picture on the screen mesh.
   const faceCanvas = document.createElement('canvas')
@@ -408,6 +415,8 @@ export async function createAvatarScene(
     actions.set(clip.name, action)
   }
   let current: AnimationAction | undefined
+  const wideClips = new Set(framing === 'bust' ? spec.wideGestures?.map((gesture) => spec.clips[gesture]) : [])
+  let wide = 0
 
   const play = (name: 'idle' | AnyGesture): void => {
     const next = actions.get(spec.clips[name])
@@ -468,6 +477,14 @@ export async function createAvatarScene(
       settling = undefined
       current = undefined
       mixer.stopAllAction() // exactly at rest, whatever the fade left over
+    }
+
+    const wanted = current && wideClips.has(current.getClip().name) ? pullBack(current.time, current.getClip().duration) : 0
+    if (wanted !== wide) {
+      // Limited, so a gesture cut short eases the camera home and never jumps it.
+      const step = delta * 3
+      wide += Math.min(step, Math.max(-step, wanted - wide))
+      aim(wide)
     }
 
     const pulse = 0.5 + 0.5 * Math.sin(time * 14)

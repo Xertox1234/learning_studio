@@ -18,6 +18,7 @@ from typing import Any
 from wagtail import blocks
 
 from apps.blog.models import CoursePage, LessonPage
+from apps.users.models import UserProfile
 
 SLUG_RE = re.compile(r"^[-a-zA-Z0-9_]+$")
 LESSON_FILE_RE = re.compile(r"^(\d+)-(.+)\.json$")
@@ -33,6 +34,12 @@ PLACEHOLDER_KINDS = {
     "multiple_choice_code": "CHOICE",
     "tap_build_code": "SLOT",
 }
+
+# The extra a welcome screen may have beside its words; at most one.
+WELCOME_EXTRAS = ("pictures", "example", "chapters", "points", "people")
+MAX_WELCOME_SCREENS = 8
+MAX_PARAGRAPH = 400
+CHARACTER_IDS = tuple(value for value, _name in UserProfile.TUTOR_CHOICES)
 
 ALLOWED_TAGS = frozenset({"p", "h2", "h3", "b", "i", "code", "ul", "ol", "li", "a"})
 EXTERNAL_HREF = re.compile(r"^https?://\S+$", re.IGNORECASE)
@@ -76,6 +83,7 @@ class CourseSpec:
     estimated_duration: str
     is_free: bool
     chapters: list[ChapterSpec]
+    welcome: list[dict[str, Any]]
     source_hash: str
 
 
@@ -513,6 +521,102 @@ def _read_chapters(fields: Fields, errors: FileProblems) -> tuple[list[ChapterSp
     return chapters, set(seen_keys)
 
 
+def _check_length(value: Any, low: int, high: int, key: str, fields: Fields) -> bool:
+    """Whether ``value`` is a list of ``low`` to ``high`` items, noting the problem if not."""
+    if not isinstance(value, list):
+        fields.errors.add(f"{key!r} must be a list", fields.where)
+    elif not low <= len(value) <= high:
+        fields.errors.add(f"{key!r} must have {low} to {high} items", fields.where)
+    else:
+        return True
+    return False
+
+
+def _check_paragraphs(key: str, fields: Fields) -> None:
+    for index, paragraph in enumerate(fields.items(key) if key in fields.data else []):
+        label = f"{key}[{index}]"
+        if not isinstance(paragraph, str):
+            fields.errors.add(f"{label} must be text", fields.where)
+        elif not paragraph.strip():
+            fields.errors.add(f"{label} is empty", fields.where)
+        elif len(paragraph) > MAX_PARAGRAPH:
+            fields.errors.add(
+                f"{label} is {len(paragraph)} characters; the limit is {MAX_PARAGRAPH}",
+                fields.where,
+            )
+
+
+def _check_picture(value: Any, fields: Fields) -> None:
+    if value not in CHARACTER_IDS:
+        known = ", ".join(CHARACTER_IDS)
+        fields.errors.add(f"unknown picture {value!r}; the pictures are {known}", fields.where)
+
+
+def _check_extra(key: str, fields: Fields) -> None:
+    """Check the one extra of a welcome screen."""
+    value = fields.data[key]
+    errors, where = fields.errors, fields.where
+    if key == "chapters":
+        if value is not True:
+            errors.add("'chapters' must be true", where)
+    elif key == "pictures":
+        if _check_length(value, 1, 6, key, fields):
+            for picture in value:
+                _check_picture(picture, fields)
+    elif key == "example":
+        if not isinstance(value, dict):
+            errors.add("'example' must be an object", where)
+            return
+        example = Fields(value, {"before", "after", "label"}, errors, f"{where}, example")
+        example.text("before")
+        example.text("after", rich=True)
+        example.text("label")
+    else:  # points and people are lists of objects
+        high, keys = (4, ("title", "text")) if key == "points" else (6, ("name", "picture", "line"))
+        if not _check_length(value, 1, high, key, fields):
+            return
+        for index, raw in enumerate(value):
+            if not isinstance(raw, dict):
+                errors.add(f"{key}[{index}] must be an object", where)
+                continue
+            noun = "point" if key == "points" else "person"
+            item = Fields(raw, set(keys), errors, f"{where}, {noun} {index + 1}")
+            for name in keys:
+                text = item.text(name)
+                if name == "picture" and text.strip():
+                    _check_picture(text, item)
+
+
+def _read_welcome(fields: Fields, errors: FileProblems) -> list[dict[str, Any]]:
+    """The welcome screens as the file writes them, checked; none if it has no welcome."""
+    screens = fields.items("welcome") if "welcome" in fields.data else []
+    for position, raw in enumerate(screens, start=1):
+        where = f"welcome screen {position}"
+        if position == MAX_WELCOME_SCREENS + 1:
+            errors.add(f"a course has at most {MAX_WELCOME_SCREENS} welcome screens", where)
+        if not isinstance(raw, dict):
+            errors.add("a screen must be an object", where)
+            continue
+        before = errors.count
+        screen = Fields(raw, {"title", "text", "more_text", *WELCOME_EXTRAS}, errors, where)
+        screen.text("title", max_length=80)
+        _check_paragraphs("text", screen)
+        _check_paragraphs("more_text", screen)
+        extras = [key for key in WELCOME_EXTRAS if key in raw]
+        if len(extras) > 1:
+            errors.add(
+                f"a screen has one of {', '.join(WELCOME_EXTRAS)}; "
+                f"this one has {' and '.join(extras)}",
+                where,
+            )
+        elif extras:
+            _check_extra(extras[0], screen)
+        # Not after another problem: a misspelt key would be reported twice.
+        elif errors.count == before and not (raw.get("text") or raw.get("more_text")):
+            errors.add("a screen needs text, more_text or an extra", where)
+    return screens
+
+
 def _read_course_file(
     course_dir: Path, sink: list[Problem]
 ) -> tuple[CourseSpec | None, set[str] | None]:
@@ -533,6 +637,7 @@ def _read_course_file(
             "estimated_duration",
             "is_free",
             "chapters",
+            "welcome",
         },
         errors,
     )
@@ -545,6 +650,7 @@ def _read_course_file(
     estimated_duration = fields.text("estimated_duration", required=False, max_length=50)
     is_free = fields.flag("is_free")
     chapters, keys = _read_chapters(fields, errors)
+    welcome = _read_welcome(fields, errors)
 
     choices = [value for value, _label in CoursePage._meta.get_field("difficulty_level").choices]
     if difficulty_level and difficulty_level not in choices:
@@ -563,6 +669,7 @@ def _read_course_file(
             estimated_duration,
             is_free,
             chapters,
+            welcome,
             digest,
         ),
         keys,

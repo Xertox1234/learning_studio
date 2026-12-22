@@ -587,3 +587,20 @@ describe('Link Sanitization', () => {
     // Note: rel attribute may be stripped by DOMPurify's security policy
   })
 })
+
+describe('Bold and italic written by the Wagtail editor', () => {
+  test('keeps <b> and <i> in the default and rich modes', () => {
+    const html = '<p>A <b>tag</b> and an <i>aside</i></p>'
+    expect(sanitizeHTML(html)).toBe(html)
+    expect(sanitizeRich(html)).toBe(html)
+  })
+
+  test('still strips event handlers and styles from them', () => {
+    const dirty = '<b onclick="alert(1)" style="position:fixed">x</b><i onmouseover="alert(1)">y</i>'
+    expect(sanitizeRich(dirty)).toBe('<b>x</b><i>y</i>')
+  })
+
+  test('strict mode still drops them and keeps the words', () => {
+    expect(sanitizeStrict('<b>x</b><i>y</i>')).toBe('xy')
+  })
+})

@@ -765,6 +765,11 @@ class CoursePage(ServedByReact, Page):
         max_length=300, help_text="Brief course description for listings"
     )
     detailed_description = RichTextField(help_text="Comprehensive course description")
+    welcome = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Welcome screens, written in the course's course.json",
+    )
 
     # Course structure
     prerequisites = RichTextField(
@@ -860,6 +865,7 @@ class CoursePage(ServedByReact, Page):
         ),
         FieldPanel("short_description"),
         FieldPanel("detailed_description"),
+        FieldPanel("welcome", read_only=True),
         FieldPanel("prerequisites"),
         FieldPanel("learning_objectives", widget=forms.CheckboxSelectMultiple),
         MultiFieldPanel(
@@ -2294,6 +2300,7 @@ class WagtailCourseEnrollment(models.Model):
     enrolled_at = models.DateTimeField(auto_now_add=True)
     completed = models.BooleanField(default=False)
     completed_at = models.DateTimeField(null=True, blank=True)
+    welcomed = models.BooleanField(default=False)  # has left the course's welcome
 
     # Progress tracking
     progress_percentage = models.PositiveIntegerField(

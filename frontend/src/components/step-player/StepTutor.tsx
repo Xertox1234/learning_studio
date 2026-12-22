@@ -310,7 +310,7 @@ export function StepTutorProvider({
 
   // The chat's face holds until the footer has something new to say.
   const fromChat = chatMood && chatMood.turn === state.turn ? chatMood : null
-  const mood = moodFor(state.cue)
+  const mood = moodFor(state.cue, character)
   const expression = fromChat ? fromChat.expression : mood.expression
   const gestureName = fromChat ? fromChat.gesture : mood.gesture
   const gestureId = fromChat ? CHAT_GESTURE_IDS + fromChat.beat : state.turn
@@ -379,7 +379,8 @@ export function StepTutorSlot({ status, puzzle }: { status: StepStatus; puzzle?:
 
   if (!stage) return null
   return (
-    <div className="sp-tutor-slot">
+    // The tour points here only where the tutor can be pressed.
+    <div className="sp-tutor-slot" data-tour={stage.chat ? 'tutor' : undefined}>
       <div ref={slot} className="sp-tutor-stand" />
       {stage.chat ? <TutorChat chat={stage.chat} puzzle={puzzle} /> : null}
     </div>

@@ -173,7 +173,8 @@
   padding: 16px 0 18px;
 }
 .pz-panel .pz-code .cm-editor .cm-line {
-  padding: 0 28px 0 0;
+  /* Small on the right: lines wrap there, so this space comes off every row. */
+  padding: 0 8px 0 0;
 }
 .pz-panel .pz-code .cm-editor .cm-gutters {
   /* CodeMirror keeps the gutter sticky; opaque, so code scrolling sideways passes under it. */
@@ -196,6 +197,13 @@
   color: var(--t-warn);
 }
 
+/* A line's hanging indent (hangingIndent.ts) is inherited; the text inside a gap has none. */
+.pz-field,
+.pz-chip,
+.pz-hole {
+  text-indent: 0;
+}
+
 /* Fields inside the code. Each has a fixed height inside the fixed line
    height, so a line with a field is exactly as tall as one without. */
 
@@ -203,6 +211,8 @@
   position: relative;
   z-index: 1;
   box-sizing: content-box;
+  /* Never wider than the line: the padding and margin make up the 12px. */
+  max-width: calc(100% - 12px);
   height: 26px;
   margin: 0 2px;
   padding: 0 4px;
@@ -610,9 +620,6 @@
   }
   .pz-panel .pz-code .cm-editor .cm-content {
     padding: 8px 0 10px;
-  }
-  .pz-panel .pz-code .cm-editor .cm-line {
-    padding-right: 14px;
   }
   .pz-panel .pz-code .cm-lineNumbers .cm-gutterElement {
     min-width: 36px;

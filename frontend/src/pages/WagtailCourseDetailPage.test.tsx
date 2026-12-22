@@ -1,27 +1,33 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import WagtailCourseDetailPage from './WagtailCourseDetailPage'
+import { welcomeCopy } from '../components/welcome/welcomeCopy'
 
-const get = vi.hoisted(() => vi.fn())
-vi.mock('../utils/api', () => ({ api: { get, post: vi.fn() } }))
-vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { can_use_ai: true }, isAuthenticated: true }),
-}))
+const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
+const auth = vi.hoisted(() => ({ user: { can_use_ai: true }, isAuthenticated: true }))
+vi.mock('../utils/api', () => ({ api: { get, post } }))
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }))
 
 type Lesson = { slug: string; title: string; lesson_number: number; completed: boolean }
 
-function serve(lessons: Lesson[], nextLesson: string | null, exercises: unknown[] = []) {
+function serve(
+  lessons: Lesson[],
+  nextLesson: string | null,
+  exercises: unknown[] = [],
+  { enrolled = true, ...over }: { enrolled?: boolean; welcome?: unknown[]; welcome_due?: boolean } = {},
+) {
   const course = {
     id: 1, title: 'A course', slug: 'a', short_description: 'Short', lesson_count: lessons.length,
     difficulty_level: 'easy', categories: [], skill_level: null, instructor: null,
     is_free: true, price: null, lessons, chapters: [], next_lesson: nextLesson,
+    welcome: [], welcome_due: false, ...over,
   }
   get.mockImplementation(async (url: string) => {
     if (url === '/learning/courses/a/') return { data: course }
     if (url === '/learning/courses/a/exercises/') return { data: { exercises } }
     if (url === '/learning/courses/a/enrollment-status/') {
-      return { data: { enrolled: true, enrollment: { progress_percentage: 0 } } }
+      return { data: enrolled ? { enrolled, enrollment: { progress_percentage: 0 } } : { enrolled, enrollment: null } }
     }
     return { data: {} }
   })
@@ -32,6 +38,7 @@ function show() {
     <MemoryRouter initialEntries={['/courses/a']}>
       <Routes>
         <Route path="/courses/:courseSlug" element={<WagtailCourseDetailPage />} />
+        <Route path="/courses/a/welcome" element={<p>the welcome</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -72,5 +79,73 @@ describe('main button for an enrolled learner', () => {
     show()
     const button = await screen.findByRole('link', { name: 'Start Course' })
     expect(button.getAttribute('href')).toBe('/exercises/ex')
+  })
+})
+
+describe('the welcome', () => {
+  const welcome = [{ title: 'Hello' }]
+  const lessons = [lesson('one', 1, false)]
+  const alert = vi.fn()
+
+  beforeEach(() => {
+    get.mockReset()
+    alert.mockReset()
+    post.mockReset().mockResolvedValue({ data: { message: 'You are in.' } })
+    vi.stubGlobal('alert', alert)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    auth.isAuthenticated = true
+  })
+
+  const enrol = async () => fireEvent.click(await screen.findByRole('button', { name: 'Enroll Now' }))
+
+  it('follows enrolling, in place of the alert, for a learner who is due it', async () => {
+    serve(lessons, 'one', [], { enrolled: false, welcome, welcome_due: true })
+    show()
+    await enrol()
+    expect(await screen.findByText('the welcome')).toBeTruthy()
+    expect(post.mock.calls).toEqual([['/learning/courses/a/enroll/']])
+    expect(alert).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['the course has no welcome', lessons, {}],
+    ['the learner is not due it', lessons, { welcome }],
+    // The welcome leads to a first lesson, so without one it would only lead back here.
+    ['the course has no lessons', [], { welcome, welcome_due: true }],
+  ])('does not follow enrolling when %s', async (_name, itsLessons, over) => {
+    serve(itsLessons, itsLessons[0]?.slug ?? null, [], { enrolled: false, ...over })
+    show()
+    await enrol()
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('You are in.'))
+    expect(screen.queryByText('the welcome')).toBeNull()
+  })
+
+  it('is where Start course leads when it is due', async () => {
+    serve(lessons, 'one', [], { welcome, welcome_due: true })
+    show()
+    const button = await screen.findByRole('link', { name: 'Start course' })
+    expect(button.getAttribute('href')).toBe('/courses/a/welcome')
+  })
+
+  it.each([true, false])('can be opened again by a signed-in learner (enrolled: %s)', async (enrolled) => {
+    serve(lessons, 'one', [], { enrolled, welcome })
+    show()
+    const link = await screen.findByRole('link', { name: welcomeCopy.howItWorks })
+    expect(link.getAttribute('href')).toBe('/courses/a/welcome')
+  })
+
+  it.each([
+    ['a visitor', false, lessons, welcome],
+    ['a course without a welcome', true, lessons, []],
+    ['a course without lessons', true, [], welcome],
+  ])('has no link for %s', async (_name, signedIn, itsLessons, itsWelcome) => {
+    auth.isAuthenticated = signedIn
+    serve(itsLessons, null, [], { welcome: itsWelcome })
+    show()
+    await screen.findByRole('heading', { level: 1, name: 'A course' })
+    expect(screen.queryByRole('link', { name: welcomeCopy.howItWorks })).toBeNull()
   })
 })

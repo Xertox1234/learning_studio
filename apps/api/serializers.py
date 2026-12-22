@@ -98,4 +98,6 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "longest_streak",
             "followers_count",
             "following_count",
+            # Written only by /auth/lesson-tour/, which checks what goes in.
+            "lesson_tour_seen",
         ]

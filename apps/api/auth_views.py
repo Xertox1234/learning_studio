@@ -33,10 +33,16 @@ logger = logging.getLogger(__name__)
 User = get_user_model()
 
 
-def _profile_choices(user: Any) -> dict[str, str]:
-    """The learner's saved interface theme and tutor ("" for one never chosen)."""
+def _profile_choices(user: Any) -> dict[str, Any]:
+    """What the app remembers for the learner: the interface theme and tutor
+    ("" for one never chosen) and the parts of the lesson tour they have seen.
+    """
     profile = UserProfile.objects.get_or_create(user=user)[0]
-    return {"theme": profile.theme, "tutor": profile.tutor}
+    return {
+        "theme": profile.theme,
+        "tutor": profile.tutor,
+        "lesson_tour_seen": profile.lesson_tour_seen,
+    }
 
 
 @api_view(["GET"])
@@ -117,6 +123,29 @@ def tutor_preference(request: Request) -> Response:
     profile.tutor = tutor
     profile.save(update_fields=["tutor", "updated_at"])
     return Response({"tutor": profile.tutor})
+
+
+@api_view(["PATCH"])
+@permission_classes([IsAuthenticated])
+def lesson_tour(request: Request) -> Response:
+    """Replace the list of lesson tour parts the learner has seen.
+
+    An empty list brings the whole tour back.
+    """
+    parts = UserProfile.TOUR_PARTS
+    seen = request.data.get("seen") if hasattr(request.data, "get") else None
+    # The string test comes first: a list or an object must not reach ``in``.
+    if not isinstance(seen, list) or not all(
+        isinstance(part, str) and part in parts for part in seen
+    ):
+        return Response(
+            {"seen": f"Must be a list of: {', '.join(parts)}."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    profile, _created = UserProfile.objects.get_or_create(user=signed_in_user(request))
+    profile.lesson_tour_seen = [part for part in parts if part in seen]
+    profile.save(update_fields=["lesson_tour_seen", "updated_at"])
+    return Response({"lesson_tour_seen": profile.lesson_tour_seen})
 
 
 @api_view(["POST"])

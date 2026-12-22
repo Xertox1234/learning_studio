@@ -63,6 +63,12 @@ describe('the tutor robot in the lesson footer', () => {
     expect(shown().gesture).toBeUndefined()
   })
 
+  it('has Joe cheer a right answer', () => {
+    const { rerender } = render(<StepTutorProvider character="joe">{footer('answering')}</StepTutorProvider>)
+    rerender(<StepTutorProvider character="joe">{footer('correct')}</StepTutorProvider>)
+    expect(shown().gesture.name).toBe('cheer')
+  })
+
   it('keeps the same robot when the next card draws a new footer', () => {
     const { rerender } = render(<StepTutorProvider>{footer('correct', 'card-1')}</StepTutorProvider>)
     const robot = screen.getByTestId('robot')
