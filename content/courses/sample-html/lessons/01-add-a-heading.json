@@ -23,7 +23,7 @@
     },
     {
       "type": "fill_blank_code",
-      "title": "Make the bakery's name a heading",
+      "title": "Make the bakery's name the main heading",
       "language": "html",
       "template": "<{{BLANK_1}}>Sam's Bakery</{{BLANK_1}}>\n<p>Fresh bread every morning.</p>",
       "solutions": {

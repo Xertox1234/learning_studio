@@ -8,7 +8,7 @@
   "cards": [
     {
       "type": "text",
-      "value": "<p>A link is an <code>&lt;a&gt;</code> tag. It needs an <b>attribute</b>, which is extra information written inside the opening tag. The <code>href</code> attribute holds the address to go to, and the words between the tags are what the reader clicks.</p>"
+      "value": "<p>A link is an <code>&lt;a&gt;</code> tag. It needs an <b>attribute</b>, which is extra information written inside the opening tag. The <code>href</code> attribute holds the address to go to, and the words between the tags are what the reader clicks.</p><p>For example, <code>&lt;a href=\"https://example.org/books\"&gt;Browse our books&lt;/a&gt;</code> makes the words \"Browse our books\" a link to a page of books.</p>"
     },
     {
       "type": "concept_card",
