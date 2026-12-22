@@ -4,7 +4,7 @@ For lesson text and examples. The [README](./README.md) explains the format and 
 
 "The design document" below is [Course writing and reviewing skills: design](../superpowers/specs/2026-12-21-course-writing-skills-design.md).
 
-**What a learner sees as one screen.** The app joins text, code, callouts and other reading cards into one screen. A new screen starts at a heading, a quiz, a puzzle or a concept card (`lessonCards.ts`). Inside a lesson the learner can only go forward (`StepPlayer.tsx`). "Screen" in these rules means that joined screen, and "card" means one entry in the lesson file.
+**What a learner sees as one screen.** The app joins text, code, callouts and other reading cards into one screen. A new screen starts at a heading, a quiz, a puzzle or a concept card (`lessonCards.ts`). A lesson has no back button (`StepPlayer.tsx`). "Screen" in these rules means that joined screen, and "card" means one entry in the lesson file.
 
 **Lessons with no new idea.** A chapter quiz, or a lesson that joins ideas already taught, has no new idea of its own. LW-01, LW-03 and LW-04 do not apply to it.
 
@@ -25,14 +25,14 @@ For lesson text and examples. The [README](./README.md) explains the format and 
 ### LW-03 Take the help away a little at a time
 **Do:** After the full example, leave out a small part for the learner to fill in, then a larger part.  
 **Fail it when:** The first puzzle on the new idea leaves out more of the code than a later puzzle on the same idea, or the lesson goes from one example straight to a puzzle where the learner types all of the new code.  
-**Why:** In three small studies of school and college students, removing worked steps bit by bit helped more than pairs of examples and problems. The gain showed on problems like the ones practised; for quite different problems the result was unclear. A later pair of experiments added questions about the principle behind each step and found gains on both kinds of problem. The evidence is mixed in our terms: the studies are small, and the summaries we read do not mention programming.  
+**Why:** In three small studies of school and college students, removing worked steps bit by bit helped more than pairs of examples and problems. The gain showed on problems like the ones practised; for quite different problems the result was unclear. A later pair of experiments added questions about the principle behind each step and found gains on both kinds of problem. We do not ask for such questions here, because the review under LW-01 found smaller gains when examples came with prompts to explain them. The evidence is mixed in our terms: the first three studies are small, and the summaries we read do not mention programming.  
 **Source:** Renkl and others (2002), From Example Study to Problem Solving: Smooth Transitions Help Learning (abstract read), <https://eric.ed.gov/?id=EJ658398>; Atkinson, Renkl and Merrill (2003), Transitioning from Studying Examples to Solving Problems (abstract read), <https://eric.ed.gov/?id=EJ678596>
 
 ### LW-04 Ask what the code does, not only for code
 **Do:** Include at least one question where the learner reads code and works out what the page will show, or what one part of the code does.  
 **Fail it when:** A lesson with a new idea has no quiz or puzzle that asks the learner to work something out from code they are shown.  
 **Why:** Predicting what a program does is the first step of the PRIMM method. In a study of 493 pupils aged 11 to 14, classes taught with PRIMM did better on a test than a control group. The evidence is mixed in our terms: the study tested the whole method with teachers and class discussion, not this step alone. The method's guide also advises against marking the prediction. A quiz here can be tried again until it is right, which keeps it low in stakes.  
-**Source:** Sentance, Waite and Kallia (2019), Teaching Computer Programming with PRIMM: A Sociocultural Perspective (abstract read), <https://eric.ed.gov/?id=EJ1217966>; Raspberry Pi Foundation (version 4, 2023), Using PRIMM to Structure Programming Lessons, <https://static.raspberrypi.org/files/curriculum/quickreads/11-Pedagogy_Summary_PRIMM_V4_2023.pdf>
+**Source:** Sentance, Waite and Kallia (2019), Teaching Computer Programming with PRIMM: A Sociocultural Perspective (abstract read), <https://eric.ed.gov/?id=EJ1217966>; Raspberry Pi Foundation (read 2026), Using PRIMM to Structure Programming Lessons, <https://static.raspberrypi.org/files/curriculum/quickreads/11-Pedagogy_Summary_PRIMM_V4_2023.pdf>
 
 ### LW-05 Say what each step is for
 **Do:** When code is built in several steps, give each step a short label that says its purpose, such as "say where the link goes". Use the same label when the step comes up again.  
@@ -43,7 +43,7 @@ For lesson text and examples. The [README](./README.md) explains the format and 
 ### LW-06 Keep the words and the code they explain on one screen
 **Do:** Put the explanation on the same screen as the code, as close to it as you can. If a later screen needs the code, show it again.  
 **Fail it when:** The text or a question depends on code that is only on an earlier screen, such as "look at the example above" when a heading, quiz or puzzle comes in between.  
-**Why:** The learner cannot go back to an earlier screen, so this is partly an app rule. A review of 58 comparisons found clear gains when related words and pictures were close together. The evidence is mixed in our terms: it is about pictures rather than code, and some single studies, including one of 146 students, found no difference.  
+**Why:** A lesson has no back button, so the learner cannot look at an earlier screen again while working. That part is an app rule. A review of 58 comparisons found clear gains when related words and pictures were close together. The evidence is mixed in our terms: it is about pictures rather than code, and some single studies, including one of 146 students, found no difference.  
 **Source:** [`StepPlayer.tsx`](../../frontend/src/components/step-player/StepPlayer.tsx); Schroeder and Cenkci (2018), Spatial Contiguity and Spatial Split-Attention Effects in Multimedia Learning Environments: A Meta-Analysis (abstract read), <https://eric.ed.gov/?id=EJ1186641>; Zhang, de Koning and Paas (2024), Does Presentation Size of Instructional Materials Influence the Split-Attention Effect? (abstract read), <https://eric.ed.gov/?id=EJ1436677>
 
 ### LW-07 Each screen makes one point
@@ -55,7 +55,7 @@ For lesson text and examples. The [README](./README.md) explains the format and 
 ### LW-08 One idea in a sentence, one topic in a paragraph
 **Do:** Split a sentence that carries two ideas. Keep paragraphs short, and open each with its main point.  
 **Fail it when:** A sentence has to be read twice because it holds two or more separate ideas or conditions, or a paragraph covers two topics or runs past 150 words.  
-**Why:** This is practice advice from the United States government's plain language guide, which gives the 150-word limit for paragraphs. Most of our paragraphs should be far shorter, because a screen makes one point (LW-07). The guide sets no word limit for a sentence, so neither do we.  
+**Why:** This is practice advice from the United States government's plain language guide. It advises at most 150 words for a paragraph and never more than 250; we use the lower number. Most of our paragraphs should be far shorter, because a screen makes one point (LW-07). The guide sets no word limit for a sentence, so neither do we.  
 **Source:** Digital.gov (read 2026), Plain Language Guide: Clear and short, <https://digital.gov/guides/plain-language/writing/clear-short>
 
 ### LW-09 Explain a technical word once, then keep using it
@@ -73,8 +73,8 @@ For lesson text and examples. The [README](./README.md) explains the format and 
 ### LW-11 Cut every sentence that does no work
 **Do:** Start with the problem or the idea. Read each sentence and ask what the learner would lose without it.  
 **Fail it when:** You can name a sentence that could go without losing anything about the idea, the code, the task or the story. Look for announcements ("In this lesson we will learn"), claims of importance ("HTML is a powerful tool"), a last line that repeats the paragraph, and pairs or threes of words that mean the same.  
-**Why:** No filler is a product decision. There is some support for it: in experiments with a lesson on ocean waves, students given a shorter version solved new problems better than those given one with added formulas. That shows harm from extra detail, not from empty phrases. The phrases to look for come partly from a list kept by Wikipedia's editors, who warn that people write this way too. Fail the empty sentence, never the suspicion that a machine wrote it.  
-**Source:** The design document (anti-goals); Mayer and Jackson (2005), The Case for Coherence in Scientific Explanations (abstract read), <https://eric.ed.gov/?id=EJ689020>; Wikipedia editors (read 2026), Signs of AI writing (most of the page), <https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing>
+**Why:** No filler is a product decision. There is some support for it: in experiments with a lesson on ocean waves, students given a shorter version solved new problems better than those given one with added formulas. That shows harm from extra detail, not from empty phrases. The plain language guide advises cutting words that repeat a meaning. Claims of importance and closing lines that repeat the point are on a list of signs of AI writing kept by Wikipedia's editors, who warn that people write this way too. Announcements are named in our design document. Fail the empty sentence, never the suspicion that a machine wrote it.  
+**Source:** The design document (anti-goals); Mayer and Jackson (2005), The Case for Coherence in Scientific Explanations (abstract read), <https://eric.ed.gov/?id=EJ689020>; Digital.gov (read 2026), Plain Language Guide: Short and simple, <https://digital.gov/guides/plain-language/principles/short-simple>; Wikipedia editors (read 2026), Signs of AI writing, <https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing>
 
 ### LW-12 Say what was done well, or say nothing
 **Do:** When the text reacts to the learner's work, name what the code now does, such as "The page has a title now".  
