@@ -440,10 +440,8 @@ def _check_content(
         if cleaned is not None:
             raise
         # Only an uncleaned value can be this far off, and its errors are above.
-        messages = [
-            "the lesson rules (skills, quizzes, the final quiz) are checked once "
-            "the errors above are fixed"
-        ]
+        rules = "skills, quizzes, the final quiz" if needs_final_quiz else "skills, quizzes"
+        messages = [f"the lesson rules ({rules}) are checked once the errors above are fixed"]
     for message in messages:
         if not any(message.startswith(f"Card {index + 1} ") for index in failed):
             problems.append(Problem(spec.source, "content", message))

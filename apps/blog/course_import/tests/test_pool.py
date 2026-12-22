@@ -8,11 +8,13 @@ from dataclasses import asdict
 from io import StringIO
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, TestCase
 from wagtail.models import Page
 
+from apps.blog.course_import import importer
 from apps.blog.course_import.files import ChapterSpec, read_course
 from apps.blog.course_import.importer import ImportProblems, import_course
 from apps.blog.course_import.pool import read_pool, write_pool_course
@@ -220,6 +222,22 @@ class ImportPoolTests(CourseFolder, TestCase):
         self.assertTrue(all(line.startswith("pool/tags.json: ") for line in problems), problems)
         self.assertTrue(any("correct answer (2)" in line for line in problems), problems)
 
+    def test_rules_that_cannot_run_do_not_name_the_final_quiz(self) -> None:
+        self.write_pool("tags", quiz(question=""))
+
+        def odd(*args: Any, needs_final_quiz: bool) -> list[str]:
+            if needs_final_quiz:
+                return []  # the course's own lessons
+            raise TypeError("odd")
+
+        with mock.patch.object(importer, "content_problems", side_effect=odd):
+            problems = self.problems()
+        self.assertIn(
+            "pool/tags.json: content: the lesson rules (skills, quizzes) are checked once "
+            "the errors above are fixed",
+            problems,
+        )
+
     def test_pool_and_course_file_problems_are_reported_together(self) -> None:
         self.write("course.json", {**course_data(), "title": ""})
         self.write_pool("tags", puzzle())
@@ -371,6 +389,12 @@ class WritePoolCourseTests(CourseFolder, TestCase):
         (self.root / "lessons").mkdir()
         with self.assertRaisesMessage(ValueError, "already has lessons"):
             write_pool_course(self.root, self.root)
+
+    def test_a_target_that_cannot_be_written_is_an_error(self) -> None:
+        self.write_pool("tags", quiz())
+        self.target.write_text("a file", encoding="utf-8")
+        with self.assertRaises(CommandError):
+            call_command("write_pool_course", str(self.root), str(self.target))
 
     def test_command_reports_the_count(self) -> None:
         self.write_pool("tags", quiz())

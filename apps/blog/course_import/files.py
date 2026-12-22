@@ -217,6 +217,35 @@ def _walk_struct(
     return result
 
 
+def _parsed(value: Any) -> Any:
+    """A JSON text field as real JSON; text that is not JSON stays as it is."""
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except json.JSONDecodeError:
+            pass
+    return value
+
+
+def app_text(value: Any) -> str:
+    """A JSON value as the app turns it into text, JavaScript's ``String(value)``."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        return ",".join("" if item is None else app_text(item) for item in value)
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return json.dumps(value)
+
+
+def app_list(value: Any) -> list[str]:
+    """One value or a list of them as text, as ``asList`` in puzzle/parse.ts reads it."""
+    if value is None or value == "":
+        return []
+    items = value if isinstance(value, list) else [value]
+    return [app_text(item) for item in items if item is not None]
+
+
 def _by_blank_number(
     fields: dict[str, Any], key: str, where: str, errors: FileProblems
 ) -> dict[str, Any] | None:
@@ -228,11 +257,7 @@ def _by_blank_number(
     value = fields.get(key, "")
     if value == "":
         return None
-    if isinstance(value, str):
-        try:
-            value = json.loads(value)
-        except json.JSONDecodeError:
-            pass
+    value = _parsed(value)
     if not isinstance(value, dict):
         errors.add(f"{key!r} must be an object keyed by blank number", where)
         return None
@@ -260,25 +285,56 @@ def card_fields(card: dict[str, Any]) -> dict[str, Any]:
     return rest
 
 
+def _has_blank_piece(value: Any) -> bool:
+    return any(not piece.strip() for piece in app_list(value))
+
+
+def _answer_problem(
+    card_type: str, number: str, answer: Any, choices: dict[str, Any] | None
+) -> str:
+    """Why the app could not show a puzzle with this answer, said after the gap's name."""
+    if card_type == "tap_build_code":
+        if not app_list(answer):
+            return " has an empty answer in solutions"
+        if _has_blank_piece(answer):
+            return " has a piece in solutions that is empty or only spaces"
+        return ""
+    if answer is None or not app_text(answer).strip():
+        return " has an empty answer in solutions"
+    if choices is not None and number in choices:
+        if app_text(answer) not in app_list(choices[number]):
+            return "'s answer is not one of its choices"
+    return ""
+
+
 def _check_blanks(card_type: str, fields: dict[str, Any], where: str, errors: FileProblems) -> None:
-    """Every placeholder of a puzzle has an answer, and every answer a placeholder."""
+    """Every placeholder has an answer the app can show, and every answer a placeholder."""
     kind = PLACEHOLDER_KINDS[card_type]
     solutions = _by_blank_number(fields, "solutions", where, errors)
     choices = None
     if card_type == "multiple_choice_code":
         choices = _by_blank_number(fields, "choices", where, errors)
+    if card_type == "tap_build_code":
+        distractors = _parsed(fields.get("distractors"))
+        if isinstance(distractors, list) and _has_blank_piece(distractors):
+            errors.add("distractors has a piece that is empty or only spaces", where)
     template = fields.get("template", "")
     if not isinstance(template, str):
         if template is not None:  # None is left to block validation, as missing
             errors.add("'template' must be text", where)
         return
-    if not template:
+    if not template.strip():
         return
     numbers = placeholder_numbers(card_type, template)
+    if not numbers:
+        errors.add(f"the template has no {kind} placeholder, such as {{{{{kind}_1}}}}", where)
+        return
     if solutions is not None:
         for number in numbers:
             if number not in solutions:
                 errors.add(f"{kind}_{number} has no answer in solutions", where)
+            elif message := _answer_problem(card_type, number, solutions[number], choices):
+                errors.add(f"{kind}_{number}{message}", where)
         for number in solutions:
             if number not in numbers:
                 errors.add(
@@ -290,6 +346,10 @@ def _check_blanks(card_type: str, fields: dict[str, Any], where: str, errors: Fi
         for number in numbers:
             if number not in choices:
                 errors.add(f"{kind}_{number} has no entry in choices", where)
+            elif _has_blank_piece(choices[number]):
+                errors.add(
+                    f"{kind}_{number} has a piece in choices that is empty or only spaces", where
+                )
 
 
 def check_card(

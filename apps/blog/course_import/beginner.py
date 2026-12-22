@@ -26,6 +26,7 @@ from apps.blog.course_import.files import (
     Fields,
     FileProblems,
     Problem,
+    app_list,
     card_fields,
     check_card,
     lesson_content_blocks,
@@ -151,13 +152,11 @@ class _Card:
         return value
 
     def strings(self, key: str, value: Any) -> list[str]:
-        """One value or a list of them as text, as ``asList`` in parse.ts reads it."""
-        if value is None or value == "":
-            return []
-        items = [item for item in value if item is not None] if isinstance(value, list) else [value]
+        """One value or a list of them as text, as the app reads it."""
+        items = value if isinstance(value, list) else [value]
         if any(isinstance(item, (list, dict)) for item in items):
             raise self.error(f"{key!r} must hold text")
-        return [item if isinstance(item, str) else json.dumps(item) for item in items]
+        return app_list(value)
 
 
 def _fenced(code: str, language: str = "") -> str:

@@ -117,7 +117,8 @@ def write_pool_course(course_dir: Path, target: Path) -> int:
     """Write ``target`` as ``course_dir`` with one lesson per pool file, and count them.
 
     Cards are copied as the pool file holds them, puzzles before quizzes. Raises
-    ``ValueError``, writing nothing, when there is no pool or a file has a problem.
+    ``ValueError``, writing nothing, when there is no pool, a file has a problem or
+    ``target`` already has a ``lessons`` folder.
     """
     course, _lessons, course_problems = read_course(course_dir)
     specs, pool_problems = read_pool(course_dir, course.chapters if course is not None else None)
