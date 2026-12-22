@@ -164,7 +164,7 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
   },
   // Joe, a gentle-giant robot gorilla, also comes from the character workshop.
   // His file has the seven standard clips under their own names, plus
-  // chest_tap, knuckle_lean and shrug. He is 1.74 m tall and 1.85 m across
+  // chest_tap, knuckle_lean, shrug and cheer. He is 1.74 m tall and 1.85 m across
   // his hands, nearly twice Alto's size, so both views stand much further
   // back and aim higher: the full view keeps both hands in the 4:5 frame, and
   // the bust view aims at his head, which sits low between high shoulders.
@@ -180,7 +180,7 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
       nod: 'nod',
       happy_hop: 'happy_hop',
       turn_point_up: 'turn_point_up',
-      cheer: 'chest_tap',
+      cheer: 'cheer',
       no: 'shrug',
       spin: 'turn_point_up',
       boost: 'happy_hop',
