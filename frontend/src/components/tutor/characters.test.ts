@@ -73,12 +73,14 @@ describe.each(CHARACTERS)('%s', (character) => {
 })
 
 describe('holding still', () => {
-  // The robot in real lessons stops as it stands; only Floater eases to rest.
-  it('eases Floater to rest, well inside the time he may move, and not the robot', () => {
+  // The robot in real lessons stops as it stands; only Floater and Joe ease to rest.
+  it('eases Floater and Joe to rest, well inside the time they may move, and not the robot', () => {
     expect(CHARACTER_SPECS.robot.settleSeconds).toBe(0)
     expect(CHARACTER_SPECS.orb.settleSeconds).toBe(0)
-    expect(CHARACTER_SPECS.floater.settleSeconds).toBeGreaterThan(0)
-    expect(CHARACTER_SPECS.floater.settleSeconds).toBeLessThan(1)
+    for (const character of ['floater', 'joe'] as const) {
+      expect(CHARACTER_SPECS[character].settleSeconds).toBeGreaterThan(0)
+      expect(CHARACTER_SPECS[character].settleSeconds).toBeLessThan(1)
+    }
   })
 })
 

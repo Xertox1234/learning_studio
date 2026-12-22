@@ -36,4 +36,5 @@ Models come from the separate tripo-models workshop. Two export notes from todo 
 
 - `name` is unique and at most 12 characters, for the picker ("gives each tutor a short name for the picker").
 - `views` gives a camera for both framings, `full` and `bust` (type `Record<Framing, CameraView>`); the numbers are set by eye.
-- `settleSeconds` is 0 for a character that stops as it stands. Only Floater eases to rest, in under a second ("holding still").
+- `settleSeconds` is 0 for a character that stops as it stands. Only Floater and Joe ease to rest, in under a second ("holding still").
+- `celebration` (optional) is the gesture for a right answer in a lesson, if not `happy_hop`; Joe's is `cheer`. `wideGestures` (optional) lists gestures whose hands leave the `bust` view lessons use: the camera eases to the `full` view while one plays.

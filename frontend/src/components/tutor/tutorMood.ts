@@ -1,4 +1,4 @@
-import type { Gesture } from './avatarMachine'
+import { type AnyGesture, type Character, CHARACTER_SPECS, DEFAULT_CHARACTER } from './characters'
 import type { Expression } from './faces'
 
 // What the tutor robot shows for each moment in an exercise. No React and no
@@ -9,7 +9,7 @@ export type TutorCue = 'greet' | 'rest' | 'correct' | 'incorrect'
 export interface TutorMood {
   expression: Expression
   /** Played once when the cue starts. */
-  gesture?: Gesture
+  gesture?: AnyGesture
 }
 
 const MOODS: Record<TutorCue, TutorMood> = {
@@ -20,7 +20,9 @@ const MOODS: Record<TutorCue, TutorMood> = {
   incorrect: { expression: 'thinking', gesture: 'think' },
 }
 
-export function moodFor(cue: TutorCue): TutorMood {
+export function moodFor(cue: TutorCue, character: Character = DEFAULT_CHARACTER): TutorMood {
+  const { celebration } = CHARACTER_SPECS[character]
+  if (cue === 'correct' && celebration) return { ...MOODS.correct, gesture: celebration }
   return MOODS[cue]
 }
 
