@@ -4,6 +4,8 @@ For course outlines and chapter plans. The [README](./README.md) explains the fo
 
 "The design document" below is [Course writing and reviewing skills: design](../superpowers/specs/2026-12-21-course-writing-skills-design.md).
 
+**Lessons with no new idea.** A chapter quiz is itself a lesson, and CU-07 asks for lessons that join ideas already taught. Neither needs a new idea. For CU-06, fail them only if they bring in something no lesson has taught. The length limits in CU-08 still guide them.
+
 ### CU-01 Decide how a chapter ends before listing its lessons
 **Do:** Write down what the learner can do at the end of the chapter and which quiz questions or puzzles would show it. Then list only the lessons needed to get there.  
 **Fail it when:** A chapter has no stated end result, or a lesson teaches something that no skill in the chapter needs.  
@@ -46,9 +48,9 @@ For course outlines and chapter plans. The [README](./README.md) explains the fo
 **Why:** Learners who practised the parts and then the whole did better than learners who practised only the whole. The evidence is mixed in our terms: the study taught university students to write Chinese characters.  
 **Source:** Lu, Kalyuga and Sweller (2020), Altering Element Interactivity and Variability in Example-Practice Sequences to Enhance Learning to Write Chinese Characters (abstract read), <https://eric.ed.gov/?id=EJ1261722>
 
-### CU-08 A lesson fits in 5 to 8 minutes and 8 to 15 cards
+### CU-08 A lesson fits in about 5 to 8 minutes and about 8 to 15 cards
 **Do:** Plan each lesson to fit the limit. If it does not fit, split it at a point where the first half makes sense alone.  
-**Fail it when:** A lesson's plan needs clearly fewer than 8 or more than 15 cards, or a split leaves a lesson with no finished idea.  
+**Fail it when:** A lesson's plan needs clearly fewer than 8 or clearly more than 15 cards, or a split leaves a lesson with no finished idea.  
 **Why:** The numbers are a product decision, not a finding. A review of 56 investigations found small to medium gains in learning when multimedia lessons were cut into meaningful parts. It says nothing in favour of these exact limits, and people who already knew the subject remembered more from the cuts than beginners did.  
 **Source:** The design document (proposal 3); Rey and others (2019), A Meta-Analysis of the Segmenting Effect (abstract read), <https://eric.ed.gov/?id=EJ1217373>
 
@@ -58,15 +60,15 @@ For course outlines and chapter plans. The [README](./README.md) explains the fo
 **Why:** Writing code that does what you meant depends on knowing what the code does. This is practice advice: the source argues the order carefully, but its trial had nine people learning Python, and its authors list other possible explanations for the better results.  
 **Source:** Xie and others (2019), A theory of instruction for introductory programming skills (abstract and parts of sections 3, 5 and 7), <https://faculty.washington.edu/ajko/papers/Xie2019IntroCSTheoryOfInstruction.pdf>
 
-### CU-10 The first chapters get the most care
-**Do:** Mark the skills that many later chapters rest on. Give each one practice in more than one lesson of the chapter that teaches it.  
-**Fail it when:** A skill that several later chapters need is practised in only one lesson of its own chapter, or an early chapter spends a lesson on an extra topic while such a skill is that thin.  
+### CU-10 Skills that later chapters rest on get extra practice
+**Do:** Mark the skills that many later chapters rest on. Give each one practice in at least two lessons of the chapter that teaches it, not counting the chapter quiz.  
+**Fail it when:** The outline marks no such skills, or a marked skill is practised in only one lesson of its own chapter. The chapter quiz does not count as a second lesson, because it checks every skill anyway (CU-12).  
 **Why:** Programming ideas are tightly linked, so an early success may make the next idea easier and an early failure may make it harder. This is practice advice: the source puts it forward as an explanation of exam results, supported by a simulation and other people's research, not by an experiment.  
 **Source:** Robins (2010), Learning Edge Momentum: A New Account of Outcomes in CS1 (abstract read), <https://eric.ed.gov/?id=EJ880042>
 
-### CU-11 Skills come back in later chapters
-**Do:** For each chapter after the first, name the earlier skills its lessons and quiz use again.  
-**Fail it when:** A skill from any chapter but the last is not used again in a later chapter, or the plan for a chapter after the first names no earlier skills to bring back.  
+### CU-11 Skills that later chapters rest on come back
+**Do:** Use each skill marked under CU-10 again in at least one later chapter. In the plan for each chapter after the first, name the earlier skills that its lessons or quiz bring back.  
+**Fail it when:** A marked skill never comes back in a later chapter, or the plan for a chapter after the first names no earlier skills to bring back.  
 **Why:** Meeting something again after a gap helps people remember it. The evidence is strong in that many studies agree, but the average gain in school classrooms is small. In 2007 an expert panel rated the evidence "moderate" and advised a gap of several weeks to months. Most studies tested facts and simple skills, and an app cannot control how long a learner waits between chapters.  
 **Source:** Pashler and others (2007), Organizing Instruction and Study to Improve Student Learning (recommendation 1), <https://ies.ed.gov/ncee/WWC/Docs/PracticeGuide/20072004.pdf>; Ruitenburg and others (2026), A Meta-Analysis of the Effectiveness and Boundary Conditions of Retrieval Practice, Distributed Practice, and Interleaved Practice in Authentic School Classrooms (abstract read), <https://eric.ed.gov/?id=EJ1523570>
 
