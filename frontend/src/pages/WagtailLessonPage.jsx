@@ -16,6 +16,7 @@ import { useTutorCharacter } from '../components/tutor/useTutorCharacter'
 import { useTheme } from '../contexts/ThemeContext'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
 import ChapterComplete from '../components/lesson/ChapterComplete'
+import { pointsText } from '../utils/points'
 import { sanitizeHTML } from '../utils/sanitize'
 import clsx from 'clsx'
 import { usePageTitle } from '../utils/usePageTitle'
@@ -461,7 +462,7 @@ export default function WagtailLessonPage() {
             <CheckCircle className="h-4 w-4" aria-hidden="true" />
             <span>
               Completed
-              {points && points.possible > 0 ? `, ${points.earned} of ${points.possible} points` : ''}
+              {points && points.possible > 0 ? `, ${pointsText(points, lesson.course_is_free)}` : ''}
             </span>
           </div>
         )}
@@ -507,7 +508,7 @@ export default function WagtailLessonPage() {
         )}
         {completed && !saveFailed && points && points.possible > 0 && (
           <p className="text-strong font-semibold">
-            You earned {points.earned} of {points.possible} points.
+            You earned {pointsText(points, lesson.course_is_free)}.
           </p>
         )}
         {saveFailed && (

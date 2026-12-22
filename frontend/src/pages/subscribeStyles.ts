@@ -1,4 +1,4 @@
-// Shared by the subscribe and subscribe-done pages.
+// Shared by the subscribe and subscribe-done pages and the Dashboard.
 
 // The app's primary action (DESIGN.md, Buttons): a go pill with a light rim and the button glow.
 export const primaryClass =

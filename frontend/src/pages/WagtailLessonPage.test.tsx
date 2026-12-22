@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import WagtailLessonPage from './WagtailLessonPage'
 import { api } from '../utils/api'
 import { UPGRADE_NOTE } from '../components/step-player/tutorMode'
+import { pointsText } from '../utils/points'
 
 const auth = vi.hoisted(() => ({
   isAuthenticated: true,
@@ -136,6 +137,17 @@ describe('WagtailLessonPage', () => {
   it('shows a lesson the learner finished before as completed', async () => {
     await show({ completed: true })
     expect(await screen.findByText('Completed, 6 of 10 points')).toBeTruthy()
+  })
+
+  it('gives bare points in a free course, on the finished screen and on a return', async () => {
+    await show({ completed: true, extra: { course_is_free: true } })
+    const earned = pointsText(POINTS, true)
+    expect(await screen.findByText(`Completed, ${earned}`)).toBeTruthy()
+
+    finish()
+
+    expect(await screen.findByText(`You earned ${earned}.`)).toBeTruthy()
+    expect(screen.queryByText(/6 of 10/)).toBeNull()
   })
 
   it('tells the tutor chat what a card is worth after an earlier visit', async () => {
