@@ -34,13 +34,13 @@
         "1": "p"
       },
       "ai_explanations": {
-        "1": "A p tag makes a paragraph, and each paragraph starts on a new line. An h1 tag starts a new line too, but it marks the main heading of the page, and opening hours are not a heading."
+        "1": "A p tag makes a paragraph, and each paragraph starts on a new line. An h1 tag starts a new line too, but it marks the main heading of the page, and these lines of times are not a heading."
       },
       "skill": "html-paragraphs"
     },
     {
       "type": "quiz",
-      "question": "Your code has two sentences on two lines, with no tags. What does the page show?",
+      "question": "Your code has two short sentences and no tags: Open daily.[Enter]Closed in August. Here [Enter] marks where you pressed the Enter key. What does the page show?",
       "options": [
         "The two sentences on one line",
         "The two sentences on two lines",

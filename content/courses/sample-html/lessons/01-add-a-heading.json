@@ -1,7 +1,7 @@
 {
   "slug": "add-a-heading",
   "title": "Add a heading",
-  "intro": "<p>Sam's bakery page has no title. You will give it one.</p>",
+  "intro": "<p>Sam's bakery page has no heading. You will give it one.</p>",
   "chapter": "text-on-a-page",
   "is_chapter_quiz": false,
   "estimated_duration": "5 minutes",
@@ -35,7 +35,7 @@
         ]
       },
       "ai_hints": {
-        "1": "This is the tag for a page's main heading."
+        "1": "h1 marks the main heading of a page, and the bakery's name says what the whole page is about. An h2 tag also makes a heading, but a smaller one, for a section further down the page."
       },
       "skill": "html-headings"
     },
