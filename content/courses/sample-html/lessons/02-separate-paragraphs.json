@@ -34,7 +34,7 @@
         "1": "p"
       },
       "ai_explanations": {
-        "1": "A p tag makes a paragraph, and each paragraph starts on a new line. An h1 tag starts a new line too, but it marks the main heading of the page, and these lines of times are not a heading."
+        "1": "A p tag makes a paragraph, and each paragraph starts on a new line. An h1 tag starts a new line too, but it marks the main heading of the page, and these opening times are not a heading."
       },
       "skill": "html-paragraphs"
     },

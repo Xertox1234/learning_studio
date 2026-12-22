@@ -35,7 +35,7 @@
         ]
       },
       "ai_hints": {
-        "1": "h1 marks the main heading of a page, and the bakery's name says what the whole page is about. An h2 tag also makes a heading, but a smaller one, for a section further down the page."
+        "1": "h1 marks the main heading of a page, and the bakery's name says what the whole page is about. An h2 tag also makes a heading, but it is for the heading of a section, which is one part of a page."
       },
       "skill": "html-headings"
     },
