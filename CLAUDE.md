@@ -6,7 +6,7 @@
      endpoint lists do not belong: the code and git history hold them.
      Rewritten 2026-12 from a 788-line version; see git history. -->
 
-A Django 6.1 and Wagtail 8.1 backend (Python 3.13, PostgreSQL) with a React 19 single-page app in `frontend/` (Vite 8, Tailwind 4, TypeScript 6). It teaches Python through courses and exercises written in Wagtail, runs learners' code in Docker, and has a forum that comes from the shared `wagtail_forum` package.
+A Django 6.1 and Wagtail 8.1.1 backend (Python 3.13, PostgreSQL) with a React 19 single-page app in `frontend/` (Vite 8, Tailwind 4, TypeScript 6). It teaches Python through courses and exercises written in Wagtail, runs learners' code in Docker, and has a forum that comes from the shared `wagtail_forum` package.
 
 ## How to work here
 
