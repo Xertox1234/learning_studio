@@ -16,6 +16,7 @@ import { useTutorCharacter } from '../components/tutor/useTutorCharacter'
 import { useTheme } from '../contexts/ThemeContext'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
 import ChapterComplete from '../components/lesson/ChapterComplete'
+import ChapterIntro from '../components/lesson/ChapterIntro'
 import { pointsText } from '../utils/points'
 import { sanitizeHTML } from '../utils/sanitize'
 import clsx from 'clsx'
@@ -439,7 +440,17 @@ export default function WagtailLessonPage() {
     return <Navigate to={`${courseUrl}/welcome`} replace />
   }
 
-  // The first card: what this lesson is. The page's real heading is the
+  // Before a chapter's first lesson: what the chapter covers.
+  const chapterIntro = lesson.chapter?.is_first ? (
+    <ChapterIntro
+      number={lesson.chapter.number}
+      title={lesson.chapter.title}
+      description={lesson.chapter.description}
+      skills={lesson.chapter.skills}
+    />
+  ) : undefined
+
+  // The lesson's opening card: what this lesson is. The page's real heading is the
   // hidden <h1> below, so the title here is not announced twice.
   const opening = (
     <div className="space-y-6">
@@ -597,9 +608,10 @@ export default function WagtailLessonPage() {
       <h1 className="sr-only">{lesson.title}</h1>
       {position.ready ? (
         <StepPlayer
-          // A new lesson starts again: at the card the learner left, else its opening card.
+          // A new lesson starts again: at the card the learner left, else its first card.
           key={lesson.slug}
           fullScreen
+          chapterIntro={chapterIntro}
           opening={opening}
           closing={closing}
           cards={cards}

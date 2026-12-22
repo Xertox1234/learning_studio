@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import WagtailLessonPage from './WagtailLessonPage'
 import { api } from '../utils/api'
+import { CHAPTER_WORD, SKILLS_HEADING } from '../components/lesson/ChapterIntro'
 import { UPGRADE_NOTE } from '../components/step-player/tutorMode'
 import { pointsText } from '../utils/points'
 
@@ -290,7 +291,8 @@ describe('WagtailLessonPage', () => {
 
   describe('chapters', () => {
     const chapter = (over: Record<string, unknown> = {}) => ({
-      title: 'Forms', number: 2, is_quiz: false, is_last: false,
+      title: 'Forms', number: 2, is_quiz: false, is_last: false, is_first: false,
+      description: 'Collect what a visitor types.',
       skills: [{ slug: 'label-an-input', name: 'Label an input' }],
       ...over,
     })
@@ -301,6 +303,41 @@ describe('WagtailLessonPage', () => {
       const label = screen.getByText('Chapter 2 · Forms')
       const title = screen.getByText('Loops', { selector: 'p' })
       expect(label.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('opens a chapter’s first lesson with what the chapter covers', async () => {
+      await show({ extra: { chapter: chapter({ is_first: true }) } })
+      expect(screen.getByRole('heading', { level: 2, name: 'Forms' })).toBeTruthy()
+      expect(screen.getByText(`${CHAPTER_WORD} 2`)).toBeTruthy()
+      expect(screen.getByText('Collect what a visitor types.')).toBeTruthy()
+      expect(screen.getByRole('heading', { level: 3, name: SKILLS_HEADING })).toBeTruthy()
+      expect(screen.getByRole('list').textContent).toBe('Label an input')
+      // The page's own heading stays the only first-level one.
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+
+      fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+      expect(screen.queryByRole('heading', { name: 'Forms' })).toBeNull()
+      expect(screen.getByRole('button', { name: /start/i })).toBeTruthy()
+    })
+
+    it('shows no chapter card on a later lesson of the chapter', async () => {
+      await show({ extra: { chapter: chapter() } })
+      expect(screen.queryByRole('heading', { name: 'Forms' })).toBeNull()
+      expect(screen.getByRole('button', { name: /start/i })).toBeTruthy()
+    })
+
+    it('leaves out the skills and the description when the chapter has none', async () => {
+      await show({ extra: { chapter: chapter({ is_first: true, skills: [], description: '' }) } })
+      const card = screen.getByRole('heading', { level: 2, name: 'Forms' }).parentElement as HTMLElement
+      expect(screen.queryByRole('heading', { name: SKILLS_HEADING })).toBeNull()
+      expect(screen.queryByRole('list')).toBeNull()
+      expect(card.querySelectorAll('p')).toHaveLength(1)
+    })
+
+    it('draws the description as text, not as HTML', async () => {
+      const description = 'Use <label> with <input>.'
+      await show({ extra: { chapter: chapter({ is_first: true, description }) } })
+      expect(screen.getByText(description)).toBeTruthy()
     })
 
     it('finishing a chapter quiz opens the chapter screen', async () => {
