@@ -104,7 +104,7 @@ If it asks for a file, give it and let it go on: the round is the same. If it ha
 1. Get the machine checks clean, if the work is lesson or pool files.
 2. Call the reviewers. Round 1 calls all of them. A later round calls each reviewer whose last verdict was `changes needed`, and each one that passed if a change since then touches what it judges:
    - **curriculum:** what is taught, its order, needs, skills, how a chapter ends, what the chapter quiz covers;
-   - **scenario:** the world, the cast, a scenario, or text where a character or page appears in a new way;
+   - **scenario:** the world, the cast, a scenario, the change that saves the day, what a character says or does, or text where a character or page appears in a new way;
    - **lesson:** the text or examples of a lesson;
    - **question:** a question, puzzle or pool item, or teaching that one rests on.
 
@@ -141,8 +141,8 @@ A change made after the rounds are over gets one look instead of new rounds:
 The last three folders are in `work/chapters/<key>/`. If a folder already holds a finished look, use the next free number, such as `browser-2`.
 
 1. Before you edit, write a row for each change in the folder's `changes.md`: `| What changes, and why | Files and cards | Looked at |`. For the owner's change, use their words. An empty "Looked at" means that the look is still owed.
-2. Make the changes, and get the machine checks clean if they are in lesson or pool files. Call the reviewers with round 1 and these lines added: "What changed: `<places>`. Check only the change and what it touches." For part of a file, add "Only these cards: `<numbers>`." The beginner takes all its folders as usual, and its report and marks are saved here too.
-3. Answer the findings as in a round. Fix those on lessons or the outline, and drop a pool item that has one. The fixes get no second look, so list them in the chapter's report. A fix to an outline or bible is shown to the owner, and needs their yes first if it is already approved. Then write the date under "Looked at".
+2. Make the changes, and get the machine checks clean if they are in lesson or pool files. Call the reviewers with round 1 and these lines added: "What changed: `<places>`. Check only the change and what it touches." For part of a file, add "Only these cards: `<file>`: `<numbers>`", a line for each file. One `question-reviewer` call covers lesson cards and pool items together. The beginner takes all its folders as usual, and its report and marks are saved here too.
+3. Answer the findings as in a round. Fix those on lessons or the outline, and drop a pool item that has one. If a drop, here or in the browser checks, would leave the pool file without a quiz and no replacement is allowed, stop and tell the owner. The fixes get no second look, so list them in the chapter's report. A fix to an outline or bible is shown to the owner, and needs their yes first if it is already approved. Then write the date under "Looked at".
 
 ### Before you edit a lesson or pool file
 

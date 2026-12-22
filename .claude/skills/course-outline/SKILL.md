@@ -65,7 +65,7 @@ Set `Outline: in review` and run the review in `shared.md` with `curriculum-revi
 Set `Outline: waiting for the owner`, if it does not say so yet. Then show them, in chat:
 
 - every row of the course page, with your question about whether it is free if they have not said;
-- each chapter's title and description, its skills with names and descriptions, and its lessons, a line each;
+- each chapter's title with its key, and its description; its skills, each with slug, name and description; and its lessons, a line each. Say that keys and slugs are permanent once imported;
 - the world in two or three sentences, and each character's bio in short with the sample line;
 - anything parked, in plain words;
 - the paths of the outline and the story bible;
@@ -80,6 +80,6 @@ If the owner asks for changes, give them a single look (`shared.md`) in `work/re
 1. Write `Outline: approved <date>` at once.
 2. Write `course.json` from the outline: every chapter and every skill, word for word. The format is in `content/courses/README.md`.
 3. Add a row to the Chapters table for each chapter, at `not started`, with `none` under "Review rounds used".
-4. Run the dry run. With no lessons yet it exits 1 with exactly one problem, `lessons: folder not found` or `lessons: no lesson files found`. Fix any other. If a fix would change something the owner approved, such as a course code that is taken, ask.
+4. Run the dry run. With no lessons yet it exits 1 with exactly one problem, `lessons: folder not found` or `lessons: no lesson files found`. Fix any other. If a fix would change something the owner approved, such as a course code that is taken, ask; after a yes, change the outline first, then `course.json` to match.
 
 This stage is done. Under `/build-course`, go back to its table.

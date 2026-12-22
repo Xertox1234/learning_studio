@@ -10,7 +10,7 @@ For `/build-course`, section 6. The owner says in chat what to change in finishe
 4. **Make the change**, after reading what "Before you edit a lesson or pool file" in `shared.md` names. If step 6 calls for a look, write its `changes.md` first. Change the plan too where the note does. Look for the same fault in the chapter's other lessons and its pool, and fix it there.
 5. **If the note is really a rule**, such as "shorter intros", add it to "Rules for every lesson" in the story bible, for later chapters. This needs no yes.
 6. **Run the machine checks.** If a question, puzzle or pool item is new or changed, or teaching that one rests on has gone, give it a single look in `reviews/owner-<first note's number>/`, unless the chapter's rounds are still going, when it belongs to the next one. Reworded text and intros get no look. List all of it under "Changed after the review".
-7. **Close the notes:** fill in the last two columns, and take out any parked row that is now fixed. Then go through sections 4 and 5 of `build-course` again.
+7. **Close the notes:** fill in the last two columns, and take out any parked row that is now fixed. Then go back to the table in section 2 of `build-course`, which leads to the review, the checks or the import, by the chapter's stage.
 
 ## A lesson edited in Wagtail
 

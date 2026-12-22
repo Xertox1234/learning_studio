@@ -22,10 +22,10 @@ A course may be on a branch or in a worktree that is not this one. For anything 
 
 ```bash
 git worktree list --porcelain | sed -n 's/^worktree //p' | while read -r w; do find "$w/content/courses" -path '*/work/status.md' 2>/dev/null; done
-git for-each-ref --format='%(refname:short)' --no-merged=origin/main refs/heads refs/remotes/origin | while read -r b; do git ls-tree -r --name-only "$b" -- content/courses | grep '/work/status.md$' | sed "s|^|$b: |"; done
+{ echo origin/main; git for-each-ref --format='%(refname:short)' --no-merged=origin/main refs/heads refs/remotes/origin; } | while read -r b; do git ls-tree -r --name-only "$b" -- content/courses | grep '/work/status.md$' | sed "s|^|$b: |"; done
 ```
 
-If the course is only somewhere else, or its status is further along there (`git show <branch>:<file>`), tell the owner which worktree or branch holds it, ask whether to go on there, and stop. After a yes, work in that worktree, or make one for the branch. Never start a second course for it.
+If the course is only somewhere else, or its status is further along there (`git show <branch>:<file>`), tell the owner which worktree or branch holds it, ask whether to go on there, and stop. After a yes, work in that worktree, or make one for the branch. If that place is `origin/main`, going on there means updating this checkout or branching from `origin/main`. A copy that is the same there needs nothing. Never start a second course for it.
 
 **Git.** Do not write course files on `main`: first make a branch, or a worktree if this checkout has other work in it. A chapter's course files and its `work/` record end in a pull request. When to commit, push and open it is for the project's own rules and the owner to say; merging is always the owner's.
 
@@ -72,7 +72,7 @@ The beginner gives no verdict. Its part is settled when each of its findings is 
 **Pool items are dropped, not parked.** Nobody signs the pool off, so an item that still has a finding after round 3, or that you cannot fix, comes out of `pool/<key>.json`. Record it in `report.md` (section 5). A finding about the whole file and no one item, such as QP-07, is parked after round 3 like one on a lesson. After a drop, run the machine checks again. If a skill is now short of items, or the file has no quiz, write replacements as sections 1 and 2 of `.claude/skills/question-pool/SKILL.md` say:
 
 - after round 1 or 2, they go into the next round as a change;
-- after round 3, do this once, and give them a single look (`shared.md`) in `reviews/replacements/`. Park a count that is still short, with `course_counts` as its rule. If the file would be left without a quiz, stop and tell the owner.
+- after round 3, do this once, and give them a single look (`shared.md`) in `reviews/replacements/`. Park a count that is still short, with `course_counts` as its rule.
 
 When the review is settled, no look is owed and the machine checks are clean, set the stage to `reviewed`.
 
@@ -85,9 +85,9 @@ scripts/check-course.sh <course>
 scripts/check-course.sh --pool <course>
 ```
 
-1. **Both must exit 0.** The last lines name the output folder; its `report.md` says what failed. A script that refuses to start is a check that cannot run (`shared.md`). Fix a lesson that fails, run the machine checks, and run the check again. If it fails a third time, add what failed to the chapter's report, stop and tell the owner. Drop a pool item that fails twice; if that leaves a skill short, write a replacement, once.
+1. **Both must exit 0.** The last lines name the output folder; its `report.md` says what failed. A script that refuses to start is a check that cannot run (`shared.md`). Fix a lesson that fails, run the machine checks, and run the check again. If it fails a third time, add what failed to the chapter's report, stop and tell the owner. Drop a pool item that fails twice; if that leaves a skill short or the file without a quiz, write a replacement, once.
 2. **Open every screenshot** of both checks. Fix a fault in the course files. A fault in the app itself is not yours to fix: put it in the report. Either way, list what a learner would see as wrong.
-3. **A question, puzzle or pool item that you change or replace here needs a single look** (`shared.md`) in `reviews/browser/`. Write its row in that folder's `changes.md` before you edit, so that a run that stops still finds it. When both checks pass, give all the open rows one look together. Then drop a pool item that has a finding, without a new replacement, and park a count that is short.
+3. **A question, puzzle or pool item that you change or replace here needs a single look** (`shared.md`) in `reviews/browser/`. Write its row in that folder's `changes.md` before you edit, so that a run that stops still finds it. When both checks pass, give all the open rows one look together. Then drop a pool item that has a finding, without a new replacement, and park a count that is short. A drop can leave the pool without a quiz: see "A single look".
 4. Run a check again if its files have changed since it passed. List every change made here under "Changed after the review", and say which ones had a look.
 
 When both have passed on the files as they are, and `changes.md` has no open row, put the two output folders in the report and set the stage to `checked`.
@@ -95,7 +95,7 @@ When both have passed on the files as they are, and `changes.md` has no open row
 ## 5. The import and the report
 
 1. Run the dry run and read its `Database:` line, which must say `learning_studio`. Then run `"$PYTHON" manage.py shell -c 'from django.db import connection; print("host:", connection.settings_dict["HOST"])' 2>&1 | grep '^host:'`, which must show no host, `localhost` or `127.0.0.1`. If either is anything else, stop and ask.
-2. Run the same command without `--dry-run`. It makes drafts in a course only editors can see. Read every line it prints. If this or the dry run reports a problem, nothing was written: fix it in the files, set the stage back to `reviewed` and go through section 4 again. A fix to `course.json`, such as a course code that is taken, needs the owner's yes first.
+2. Run the same command without `--dry-run`. It makes drafts in a course only editors can see. Read every line it prints. If this or the dry run reports a problem, nothing was written: fix it in the files, set the stage back to `reviewed` and go through section 4 again. A fix to `course.json`, such as a course code that is taken, needs the owner's yes first; then change the outline, and `course.json` to match.
 3. Finish `work/chapters/<key>/report.md`, set the stage to `imported`, give the owner the report in chat, and stop.
 
 You may have started the report earlier; bring it up to date. It has these headings, with "none" under any that is empty:
