@@ -150,6 +150,38 @@ describe('the opening part', () => {
   })
 })
 
+describe('what a screen reader is told', () => {
+  /** The words the pop-up is described by, in order. */
+  const description = () =>
+    (popup().getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent)
+      .join(' ')
+
+  it.each([
+    ['ai', copy.tutorAi],
+    ['scripted', copy.tutorHints],
+  ] as const)('names each opening stop’s control by its own name, and counts the stops: %s', (tutorMode, tutor) => {
+    open([text], [], { opening, tutorMode })
+    const controls = () => [
+      screen.getByRole('progressbar'),
+      document.querySelector('[data-tour="tutor"] button') as HTMLElement,
+      document.querySelector('[data-tour="leave"]') as HTMLElement,
+    ]
+    for (const [at, words] of [copy.dots, tutor, copy.leave].entries()) {
+      const control = controls()[at]
+      const name = control.getAttribute('aria-label') ?? control.textContent ?? ''
+      expect(name).not.toBe('')
+      expect(words.control).toContain(name)
+      expect(description()).toContain(words.body)
+      expect(description()).toContain(words.control)
+      expect(description()).toContain(copy.count(at + 1, 3))
+      expect(within(popup()).getByText(words.control).className).toBe('sr-only')
+      if (at < 2) press(copy.next)
+    }
+  })
+})
+
 describe('skipping', () => {
   it('ends the whole tour', () => {
     const onSeen = open([text], [], { opening })
@@ -439,13 +471,84 @@ describe('placing', () => {
     expect(parseFloat(left) + parseFloat(width)).toBeGreaterThan(376)
   })
 
+  /** A page that can scroll to `end`, its scrolling moving the control as a browser would. */
+  const page = (boxes: ReturnType<typeof layout>, control: string, end: number, from = 0) => {
+    let y = from
+    const to = (next: number) => {
+      const [top, ...rest] = boxes[control]
+      const now = Math.max(0, Math.min(next, end))
+      boxes[control] = [top + y - now, ...rest]
+      y = now
+    }
+    vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => y)
+    vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(844 + end)
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(844)
+    vi.spyOn(window, 'scrollTo').mockImplementation(((options: ScrollToOptions) => to(options.top ?? 0)) as typeof window.scrollTo)
+    const scroll = vi.fn(function (this: Element) {
+      to(y + boxes[control][0] - 76)
+    })
+    Element.prototype.scrollIntoView = scroll
+    return { scroll, at: () => y, to }
+  }
+  const answers = '[data-tour="answers"]'
+
+  it('scrolls when that makes room for the control and the pop-up, and puts the page back on closing', () => {
+    // 184 + 500 leaves no room below; from 76 there is.
+    const { scroll, at } = page(layout({ [answers]: [184, 16, 358, 500] }), answers, 300, 20)
+    open([quiz])
+    expect(scroll).toHaveBeenCalledTimes(1)
+    expect(at()).toBe(128)
+    press(copy.done)
+    expect(at()).toBe(20)
+  })
+
+  it.each([
+    ['is too tall for both to fit', 700, 300],
+    ['would fit, but the page cannot scroll that far', 500, 10],
+  ])('leaves the card where it is when the control %s', (_, height, end) => {
+    const { scroll, at } = page(layout({ [answers]: [184, 16, 358, height] }), answers, end)
+    open([quiz])
+    expect(popup().dataset.side).toBe('over')
+    expect(scroll).not.toHaveBeenCalled()
+    press(copy.done)
+    expect(at()).toBe(0)
+  })
+
+  it('does not cover the header and the title to stand above a control in the card', () => {
+    page(layout({ [answers]: [240, 16, 358, 700] }), answers, 300)
+    open([quiz])
+    expect(popup().dataset.side).toBe('over')
+  })
+
+  it('scrolls to a control wholly out of view, however tall', () => {
+    const { scroll } = page(layout({ [answers]: [760, 16, 358, 900] }), answers, 1500)
+    open([quiz])
+    expect(scroll).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the page still when focus goes back to the card', () => {
+    const { at, to } = page(layout({ [answers]: [184, 16, 358, 700] }), answers, 300)
+    // A browser scrolls to what takes focus, unless told not to.
+    const focus = HTMLElement.prototype.focus
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement, options) {
+      focus.call(this, options)
+      if (this.classList.contains('sp-stage') && !options?.preventScroll) to(61)
+    })
+    open([text, quiz])
+    fireEvent.click(button(/^Continue/))
+    to(0)
+    press(copy.done)
+    expect(document.activeElement).toBe(stage())
+    expect(at()).toBe(0)
+  })
+
   it.each([
     ['at once under reduced motion', true, 'instant'],
     ['smoothly otherwise', false, 'smooth'],
   ])('scrolls a hidden control into view, %s', (_, reduced, behavior) => {
     reducedMotion = reduced
     const scroll = scrolls()
-    layout({ '[data-tour="answers"]': [650, 16, 358, 180] })
+    layout({ '[data-tour="answers"]': [710, 16, 358, 180] })
     open([quiz])
     expect(scroll).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ behavior }))
   })

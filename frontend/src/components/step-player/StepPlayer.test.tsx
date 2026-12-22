@@ -492,6 +492,29 @@ describe('StepPlayer resuming', () => {
     expect(onComplete).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['a full-screen lesson brings its top into view', true],
+    ['an embedded player only takes focus', false],
+  ])('at a new card, %s', (_, fullScreen) => {
+    const brought = vi.fn(function (this: Element) {
+      expect(this).toBe(screen.getByRole('group', { name: 'Lesson card' }))
+    })
+    Element.prototype.scrollIntoView = brought
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    try {
+      open({ fullScreen })
+      expect(brought).not.toHaveBeenCalled()
+      fireEvent.click(button(/^Continue/))
+      expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Lesson card' }))
+      expect(focus.mock.lastCall?.[0]?.preventScroll ?? false).toBe(fullScreen)
+      expect(brought.mock.calls).toEqual(fullScreen ? [[{ block: 'start' }]] : [])
+    } finally {
+      // jsdom has none of its own.
+      delete (Element.prototype as Partial<Element>).scrollIntoView
+      focus.mockRestore()
+    }
+  })
+
   it('reports each card moved to, but not the first one shown', () => {
     const onIndexChange = vi.fn()
     open({ initialIndex: 0, onIndexChange })

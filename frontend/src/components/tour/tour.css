@@ -43,6 +43,16 @@
   border-radius: 18px;
   background: var(--t-panel-raised);
 }
+/* On the dimmed page the dark themes' panel and --t-edge all but vanish. */
+[data-theme='graphite'] :is(.tour-popup, .tour-arrow),
+[data-theme='midnight'] :is(.tour-popup, .tour-arrow) {
+  border-color: var(--t-edge-strong);
+}
+/* A slanted hairline is drawn fainter than a straight one. */
+[data-theme='graphite'] .tour-arrow,
+[data-theme='midnight'] .tour-arrow {
+  border-width: 2px;
+}
 /* Scrolls when large text makes the pop-up taller than the screen; the arrow stands outside it. */
 .tour-content {
   flex: 1;
@@ -130,7 +140,8 @@
   margin-left: auto;
 }
 
-/* A card's control scrolled into view stops clear of the header that stays over it. */
+/* A card's control scrolled into view stops clear of the header that stays over it
+   (HEADER_GAP in LessonTour.tsx). */
 .sp-card [data-tour] {
   scroll-margin-top: calc(var(--sp-head-h, 61px) + 16px);
 }

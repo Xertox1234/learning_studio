@@ -242,9 +242,12 @@ export default function StepPlayer({
   useEffect(() => {
     if (shown.current === index) return
     shown.current = index
-    stage.current?.focus()
+    // Full screen, the page is the lesson's own to scroll. Focus alone would leave it where
+    // the last card was read, when the new card covers the whole screen from there.
+    stage.current?.focus({ preventScroll: fullScreen })
+    if (fullScreen) stage.current?.scrollIntoView?.({ block: 'start' })
     if (index >= lead) onIndexChangeRef.current?.(index - lead)
-  }, [index, lead])
+  }, [index, lead, fullScreen])
 
   if (cards.length === 0) {
     return (

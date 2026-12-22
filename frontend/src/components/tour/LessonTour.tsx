@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } f
 import { createPortal } from 'react-dom'
 import { useModalFocus } from '../../forum/hooks/useModalFocus'
 import type { TutorMode } from '../step-player/tutorMode'
-import { placePopup, type Rect } from './placePopup'
+import { GAP, MARGIN, placePopup, type Rect } from './placePopup'
 import { tourCopy as copy } from './tourCopy'
 import { TOUR_PARTS, type TourPart } from './useLessonTour'
 import './tour.css'
@@ -12,6 +12,8 @@ export const STOP_DELAY_MS = 500
 
 /** The highlight's edge stands this far outside the control. */
 const HALO = 6
+/** A control scrolled into view stands this far below the header, and its scroll margin in tour.css adds as much. */
+const HEADER_GAP = 16
 /** On a control wider than this twice over, the arrow points near its left end. */
 const ARROW_REACH = 60
 /** The arrow keeps clear of the pop-up's round corners. */
@@ -26,7 +28,14 @@ const STOPS: Record<TourPart, Anchor[]> = {
   puzzle: ['gaps'],
 }
 
-function wordsFor(anchor: Anchor, tutorMode: TutorMode, puzzleType?: string): { title: string; body: string } {
+interface Words {
+  title: string
+  body: string
+  /** Names the control, for those who cannot see where the pop-up points. */
+  control?: string
+}
+
+function wordsFor(anchor: Anchor, tutorMode: TutorMode, puzzleType?: string): Words {
   if (anchor === 'dots') return copy.dots
   if (anchor === 'leave') return copy.leave
   if (anchor === 'tutor') return tutorMode === 'scripted' ? copy.tutorHints : copy.tutorAi
@@ -40,6 +49,12 @@ function wordsFor(anchor: Anchor, tutorMode: TutorMode, puzzleType?: string): { 
 function find(player: HTMLElement | null, anchor: Anchor): Element[] {
   const marked = Array.from(player?.querySelectorAll(`[data-tour="${anchor}"]`) ?? [])
   return marked.filter((element) => element.checkVisibility?.() ?? true)
+}
+
+/** Where the screen starts for a control: below the header, which stays over the card, for one in the card. */
+function topFor(element: Element, player: HTMLElement | null, screenTop: number): number {
+  if (!element.closest('.sp-card')) return screenTop
+  return Math.max(screenTop, player?.querySelector('.sp-header')?.getBoundingClientRect().bottom ?? screenTop)
 }
 
 /** The one box round all the elements. */
@@ -57,7 +72,7 @@ function boxRound(elements: Element[]): Rect {
 
 interface StopProps {
   anchor: Anchor
-  words: { title: string; body: string }
+  words: Words
   /** "1 of 3"; none for a part's only stop. */
   count?: string
   /** The words on the button that moves on. */
@@ -74,11 +89,16 @@ interface StopProps {
 function TourStop({ anchor, words, count, action, playerRef, stageRef, onAction, onSkip, onClose }: StopProps) {
   const titleId = useId()
   const bodyId = useId()
+  const countId = useId()
   const screen = useRef<HTMLDivElement>(null)
   const spot = useRef<HTMLDivElement>(null)
   const popup = useRef<HTMLDivElement>(null)
   const arrow = useRef<HTMLSpanElement>(null)
   const shownAt = useRef(0)
+  /** Where the page stood before this stop scrolled it; null when it did not. */
+  const scrolledFrom = useRef<number | null>(null)
+  /** Where the page belongs once this stop has closed. */
+  const leaveAt = useRef(0)
 
   // Written to the elements, not kept in state: it runs on every scroll. In a layout
   // effect, so the pop-up is in its place before it is seen or focused.
@@ -98,7 +118,12 @@ function TourStop({ anchor, words, count, action, playerRef, stageRef, onAction,
       for (const side of ['top', 'left', 'width', 'height'] as const) spot.current.style[side] = `${box[side]}px`
 
       const { width, height } = popup.current.getBoundingClientRect()
-      const { top, left, side } = placePopup(box, { width, height }, frame)
+      const { top, left, side } = placePopup(
+        box,
+        { width, height },
+        frame,
+        topFor(elements[0], playerRef.current, frame.top) - frame.top,
+      )
       popup.current.style.top = `${top}px`
       popup.current.style.left = `${left}px`
       popup.current.dataset.side = side
@@ -122,16 +147,26 @@ function TourStop({ anchor, words, count, action, playerRef, stageRef, onAction,
     }
   }, [anchor, playerRef])
 
+  // Before useModalFocus, whose return of focus may scroll the page.
+  useEffect(
+    () => () => {
+      leaveAt.current = scrolledFrom.current ?? window.scrollY
+    },
+    [],
+  )
+
   useModalFocus(true, popup, onClose)
 
   // After useModalFocus, so its own return of focus has been tried. The element that
-  // held focus may have gone with its card, or there may have been none.
+  // held focus may have gone with its card, or there may have been none. The page then
+  // goes back to where the learner had it.
   useEffect(() => {
     const card = stageRef.current
     return () => {
       if (document.activeElement === null || document.activeElement === document.body) {
         card?.focus({ preventScroll: true })
       }
+      if (window.scrollY !== leaveAt.current) window.scrollTo({ top: leaveAt.current, behavior: 'instant' })
     }
   }, [stageRef])
 
@@ -139,20 +174,31 @@ function TourStop({ anchor, words, count, action, playerRef, stageRef, onAction,
     shownAt.current = performance.now()
   }, [])
 
-  // Scrolls only when the control cannot be seen, or leaves the pop-up no room beside it.
+  // Scrolls only when that shows the whole control with the pop-up beside it, or when none
+  // of the control is on the screen. Otherwise the card keeps its place, its title in view,
+  // and the pop-up lies over the bottom.
   useEffect(() => {
+    scrolledFrom.current = null
     const [element] = find(playerRef.current, anchor)
     if (!element || !screen.current) return
     const control = boxRound([element])
     const frame = screen.current.getBoundingClientRect()
-    let { top, bottom } = frame
+    const top = topFor(element, playerRef.current, frame.top)
+    let { bottom } = frame
     if (element.closest('.sp-card')) {
-      // The header and the bar stay on the screen, over the card.
-      top = Math.max(top, playerRef.current?.querySelector('.sp-header')?.getBoundingClientRect().bottom ?? top)
+      // The bar stays on the screen, over the card.
       bottom = Math.min(bottom, playerRef.current?.querySelector('.sp-footer')?.getBoundingClientRect().top ?? bottom)
     }
-    const inView = control.top >= top && control.top + control.height <= bottom
-    if (inView && popup.current?.dataset.side !== 'over') return
+    const end = control.top + control.height
+    if (control.top >= top && end <= bottom && popup.current?.dataset.side !== 'over') return
+    if (end > top && control.top < bottom) {
+      const page = document.documentElement
+      const left = page.scrollHeight - page.clientHeight - window.scrollY
+      const lift = Math.min(control.top - top - HEADER_GAP, left)
+      const needed = HALO + GAP + (popup.current?.getBoundingClientRect().height ?? 0) + MARGIN
+      if (control.top - lift < top || end - lift + needed > frame.bottom) return
+    }
+    scrolledFrom.current = window.scrollY
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
     element.scrollIntoView?.({ block: 'start', behavior: still ? 'instant' : 'smooth' })
   }, [anchor, playerRef])
@@ -191,7 +237,7 @@ function TourStop({ anchor, words, count, action, playerRef, stageRef, onAction,
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={bodyId}
+        aria-describedby={count ? `${bodyId} ${countId}` : bodyId}
         className="tour-popup"
       >
         <span ref={arrow} className="tour-arrow" aria-hidden="true" />
@@ -201,6 +247,12 @@ function TourStop({ anchor, words, count, action, playerRef, stageRef, onAction,
           </h2>
           <p id={bodyId} className="tour-body">
             {words.body}
+            {words.control && (
+              <>
+                {' '}
+                <span className="sr-only">{words.control}</span>
+              </>
+            )}
           </p>
           <div className="tour-actions">
             {onSkip && (
@@ -208,7 +260,11 @@ function TourStop({ anchor, words, count, action, playerRef, stageRef, onAction,
                 {copy.skip}
               </button>
             )}
-            {count && <span className="tour-count">{count}</span>}
+            {count && (
+              <span id={countId} className="tour-count">
+                {count}
+              </span>
+            )}
             <button
               type="button"
               data-autofocus

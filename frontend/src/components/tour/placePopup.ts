@@ -21,16 +21,18 @@ const fit = (start: number, size: number, space: number): number =>
 /**
  * Where a pop-up goes: below its anchor, else above it, else over it at the
  * bottom of the screen. Always inside the viewport, whatever the anchor's place.
+ * `covered` is how much of the screen's top is taken, so not room for "above".
  */
 export function placePopup(
   anchor: Rect,
   popup: Size,
   viewport: Size,
+  covered = 0,
 ): { top: number; left: number; side: 'above' | 'below' | 'over' } {
   const lowest = viewport.height - popup.height - MARGIN
   const below = anchor.top + anchor.height + GAP
   const above = anchor.top - GAP - popup.height
-  const side = below <= lowest ? 'below' : above >= MARGIN ? 'above' : 'over'
+  const side = below <= lowest ? 'below' : above >= covered + MARGIN ? 'above' : 'over'
   const top = side === 'below' ? below : side === 'above' ? above : lowest
   return {
     top: fit(top, popup.height, viewport.height),

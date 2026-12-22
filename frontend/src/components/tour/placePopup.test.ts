@@ -24,6 +24,12 @@ describe('placePopup', () => {
     expect(placePopup(anchor, popup, phone)).toEqual({ top: 684 - GAP - 190, left: MARGIN, side: 'above' })
   })
 
+  it('does not go above into what already covers the top, such as the header', () => {
+    const anchor = { top: 230, left: 8, width: 374, height: 700 }
+    expect(placePopup(anchor, popup, phone).side).toBe('above')
+    expect(placePopup(anchor, popup, phone, 61)).toMatchObject({ top: 844 - 190 - MARGIN, side: 'over' })
+  })
+
   it('goes over an anchor that fills the screen, at the bottom and wholly visible', () => {
     const anchor = { top: -200, left: 0, width: 390, height: 2000 }
     expect(placePopup(anchor, popup, phone)).toEqual({ top: 844 - 190 - MARGIN, left: 20, side: 'over' })
