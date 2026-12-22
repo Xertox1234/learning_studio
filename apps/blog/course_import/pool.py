@@ -1,10 +1,14 @@
 """A course's question pool: ``pool/<chapter key>.json``, extra tagged quizzes and puzzles.
 
-The pool is checked along with the course and never imported.
+The pool is checked along with the course and never imported. ``write_pool_course``
+turns it into a course of its own, so the browser check can play it on a
+throwaway database.
 """
 
 from __future__ import annotations
 
+import json
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +24,7 @@ from apps.blog.course_import.files import (
     check_card,
     lesson_content_blocks,
     load,
+    read_course,
 )
 
 
@@ -106,3 +111,39 @@ def read_pool(
             )
         )
     return specs, problems
+
+
+def write_pool_course(course_dir: Path, target: Path) -> int:
+    """Write ``target`` as ``course_dir`` with one lesson per pool file, and count them.
+
+    Cards are copied as the pool file holds them, puzzles before quizzes. Raises
+    ``ValueError``, writing nothing, when there is no pool or a file has a problem.
+    """
+    course, _lessons, course_problems = read_course(course_dir)
+    specs, pool_problems = read_pool(course_dir, course.chapters if course is not None else None)
+    problems = pool_problems
+    if course is None:
+        problems = [p for p in course_problems if p.path == "course.json"] + pool_problems
+    if problems:
+        raise ValueError("\n".join(str(problem) for problem in problems))
+    if not specs:
+        raise ValueError("the course has no question pool")
+
+    lessons_dir = target / "lessons"
+    if lessons_dir.exists():
+        raise ValueError(f"{target} already has lessons; give an empty target folder")
+    lessons_dir.mkdir(parents=True)
+    shutil.copyfile(course_dir / "course.json", target / "course.json")
+    for spec in specs:
+        raw = json.loads((course_dir / spec.source).read_text(encoding="utf-8"))
+        lesson = {
+            "slug": spec.slug,
+            "title": spec.title,
+            "intro": spec.intro,
+            "chapter": spec.chapter,
+            "is_chapter_quiz": spec.is_chapter_quiz,
+            "cards": sorted(raw["cards"], key=lambda card: card["type"] == "quiz"),  # stable
+        }
+        path = lessons_dir / f"{spec.number:02d}-{spec.slug}.json"
+        path.write_text(json.dumps(lesson, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return len(specs)

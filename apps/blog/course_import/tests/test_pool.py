@@ -5,15 +5,17 @@ from __future__ import annotations
 import json
 import tempfile
 from dataclasses import asdict
+from io import StringIO
 from pathlib import Path
 from typing import Any
 
+from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, TestCase
 from wagtail.models import Page
 
 from apps.blog.course_import.files import ChapterSpec, read_course
 from apps.blog.course_import.importer import ImportProblems, import_course
-from apps.blog.course_import.pool import read_pool
+from apps.blog.course_import.pool import read_pool, write_pool_course
 from apps.blog.course_import.tests.test_files import valid_course, valid_lesson
 from apps.blog.models import CoursePage, LearningIndexPage, LessonPage
 
@@ -256,3 +258,108 @@ class ImportPoolTests(CourseFolder, TestCase):
         self.assertEqual(
             [problem.path for problem in caught.exception.problems], ["pool/forms.json"]
         )
+
+
+class WritePoolCourseTests(CourseFolder, TestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.target = Path(tmp.name) / "course"
+
+    def written(self, name: str) -> Any:
+        return json.loads((self.target / name).read_text(encoding="utf-8"))
+
+    def test_pool_course_has_one_lesson_per_pool(self) -> None:
+        self.write_pool("links", quiz("links-a"))
+        self.write_pool("tags", quiz())
+
+        self.assertEqual(write_pool_course(self.root, self.target), 2)
+
+        self.assertEqual(
+            sorted(path.name for path in (self.target / "lessons").iterdir()),
+            ["01-pool-tags.json", "02-pool-links.json"],
+        )
+        self.assertEqual(self.written("course.json"), course_data())
+        lesson = self.written("lessons/01-pool-tags.json")
+        lesson.pop("cards")
+        self.assertEqual(
+            lesson,
+            {
+                "slug": "pool-tags",
+                "title": "Pool: Tags",
+                "intro": "<p>Question pool.</p>",
+                "chapter": "tags",
+                "is_chapter_quiz": False,
+            },
+        )
+
+    def test_quizzes_come_last(self) -> None:
+        cards = [
+            quiz(question="first?"),
+            puzzle(),
+            quiz(question="second?"),
+            {**puzzle(), "template": "<{{BLANK_1}}></p>"},
+        ]
+        self.write_pool("tags", *cards)
+
+        write_pool_course(self.root, self.target)
+
+        # Raw JSON: "solutions" is still an object, not the text a block stores.
+        self.assertEqual(
+            self.written("lessons/01-pool-tags.json")["cards"],
+            [cards[1], cards[3], cards[0], cards[2]],
+        )
+
+    def test_pool_course_imports(self) -> None:
+        Page.objects.get(depth=1).add_child(instance=LearningIndexPage(title="Learn", slug="learn"))
+        self.write_pool("tags", quiz(), puzzle())
+        self.write_pool("links", quiz("links-a"))
+        write_pool_course(self.root, self.target)
+
+        import_course(self.target)
+
+        self.assertEqual(
+            sorted(LessonPage.objects.values_list("slug", flat=True)), ["pool-links", "pool-tags"]
+        )
+
+    def test_no_pool_is_an_error(self) -> None:
+        for make_folder in (False, True):  # an empty pool folder is no pool either
+            if make_folder:
+                (self.root / "pool").mkdir()
+            with self.assertRaisesMessage(ValueError, "the course has no question pool"):
+                write_pool_course(self.root, self.target)
+            with self.assertRaisesMessage(CommandError, "the course has no question pool"):
+                call_command("write_pool_course", str(self.root), str(self.target))
+            self.assertFalse(self.target.exists())
+
+    def test_invalid_pool_is_an_error(self) -> None:
+        self.write_pool("tags", quiz())
+        self.write_pool("nope", quiz())
+        self.write("pool/links.json", "{")
+
+        with self.assertRaises(ValueError) as caught:
+            write_pool_course(self.root, self.target)
+
+        message = str(caught.exception)
+        self.assertIn("pool/nope.json: 'nope' is not a chapter key", message)
+        self.assertIn("pool/links.json: invalid JSON", message)
+        self.assertFalse(self.target.exists())
+
+    def test_broken_course_file_is_an_error(self) -> None:
+        self.write("course.json", "{")
+        self.write_pool("tags", quiz())
+        with self.assertRaisesMessage(ValueError, "course.json: invalid JSON"):
+            write_pool_course(self.root, self.target)
+
+    def test_does_not_write_over_a_course_folder(self) -> None:
+        self.write_pool("tags", quiz())
+        (self.root / "lessons").mkdir()
+        with self.assertRaisesMessage(ValueError, "already has lessons"):
+            write_pool_course(self.root, self.root)
+
+    def test_command_reports_the_count(self) -> None:
+        self.write_pool("tags", quiz())
+        out = StringIO()
+        call_command("write_pool_course", str(self.root), str(self.target), stdout=out)
+        self.assertEqual(out.getvalue(), f"1 pool lesson written to {self.target}\n")

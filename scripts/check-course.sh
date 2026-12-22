@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Check a course in a browser on a throwaway database: scripts/check-course.sh <course-dir>
+# Check a course in a browser on a throwaway database: scripts/check-course.sh [--pool] <course-dir>
 #
 # Imports the course into a fresh database named learning_studio_coursecheck, publishes it
 # there only, and has Playwright play every lesson as a learner and save every page in the
 # Wagtail editor. Screenshots and report.md go to
 # /Volumes/U34Bolt/learning_studio/tmp/course-check/<course>/<time>/. The server is stopped
 # and the database dropped at the end, whether or not the check passed.
+#
+# --pool plays the course's question pool instead of its lessons: one lesson per pool file, puzzles
+# first, written into the output folder, which is then named <course>-pool.
 #
 # The development database (learning_studio) is only read, once, to copy its concept lessons.
 #
@@ -21,9 +24,14 @@ PORT=8010
 DRIVE=/Volumes/U34Bolt
 
 usage() {
-    echo "usage: scripts/check-course.sh <course-dir>" >&2
+    echo "usage: scripts/check-course.sh [--pool] <course-dir>" >&2
     exit 2
 }
+POOL=""
+if [ "${1:-}" = --pool ]; then
+    POOL=1
+    shift
+fi
 [ $# -eq 1 ] || usage
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -38,6 +46,10 @@ COURSE_DIR="$(cd "$1" 2>/dev/null && pwd)" || {
 }
 
 # Refusals, before anything is created.
+if [ -n "$POOL" ] && ! compgen -G "$COURSE_DIR/pool/*.json" >/dev/null; then
+    echo "$COURSE_DIR: the course has no question pool" >&2
+    exit 1
+fi
 if [ "$(df -P "$DRIVE" 2>/dev/null | awk 'NR==2{print $6}')" != "$DRIVE" ]; then
     echo "U34Bolt is not mounted; the screenshots go there. Refusing to run." >&2
     exit 1
@@ -60,7 +72,7 @@ if [ -z "${SECRET_KEY:-}" ] && [ ! -f "$REPO/.env" ]; then
 fi
 
 COURSE_SLUG="$("$PYTHON" -c 'import json,sys; print(json.load(open(sys.argv[1]))["slug"])' "$COURSE_DIR/course.json")"
-OUT="$DRIVE/learning_studio/tmp/course-check/$COURSE_SLUG/$(date +%Y%m%d-%H%M%S)"
+OUT="$DRIVE/learning_studio/tmp/course-check/$COURSE_SLUG${POOL:+-pool}/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$OUT"
 
 export DJANGO_SETTINGS_MODULE=learning_community.settings.development
@@ -117,6 +129,12 @@ from apps.blog.models import HomePage, LearningIndexPage
 if not LearningIndexPage.objects.exists():
     HomePage.objects.get().add_child(instance=LearningIndexPage(title="Learn", slug="learn"))
 '
+
+if [ -n "$POOL" ]; then
+    echo "== Question pool as a course"
+    manage write_pool_course "$COURSE_DIR" "$OUT/course"
+    COURSE_DIR="$OUT/course"
+fi
 
 echo "== Concept lessons from $SOURCE_DB (read only)"
 DB_NAME="$SOURCE_DB" "$PYTHON" "$REPO/manage.py" dumpdata blog.conceptlesson --output "$OUT/concepts.json" \
