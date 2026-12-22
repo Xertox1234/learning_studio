@@ -159,8 +159,10 @@ async function shot(page: Page, name: string, fullPage = true): Promise<void> {
  * each time, so what the learner has done and seen comes from the server, not the last page.
  */
 async function openRoute(page: Page, route: string): Promise<void> {
-  await page.goto('/dashboard')
-  await page.waitForLoadState('networkidle')
+  await page.goto('/dashboard', { waitUntil: 'domcontentloaded' })
+  // The heading says the app has started and knows who is signed in. Not "networkidle":
+  // one stalled request, a font say, would fail a sound course.
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.evaluate((to) => {
     window.history.pushState({}, '', to)
     window.dispatchEvent(new PopStateEvent('popstate'))
