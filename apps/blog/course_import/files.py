@@ -27,6 +27,13 @@ JSON_TEXT_FIELDS = frozenset(
     {"solutions", "alternative_solutions", "ai_hints", "choices", "ai_explanations", "distractors"}
 )
 
+# The placeholder each puzzle card fills, written as the app reads it (puzzle/parse.ts).
+PLACEHOLDER_KINDS = {
+    "fill_blank_code": "BLANK",
+    "multiple_choice_code": "CHOICE",
+    "tap_build_code": "SLOT",
+}
+
 ALLOWED_TAGS = frozenset({"p", "h2", "h3", "b", "i", "code", "ul", "ol", "li", "a"})
 EXTERNAL_HREF = re.compile(r"^https?://\S+$", re.IGNORECASE)
 
@@ -210,6 +217,61 @@ def _walk_struct(
     return result
 
 
+def _by_blank_number(
+    fields: dict[str, Any], key: str, where: str, errors: FileProblems
+) -> dict[str, Any] | None:
+    """A puzzle field keyed by blank number, also when written as JSON text.
+
+    None when it is missing or empty, which block validation reports, or when it
+    is not an object, which is reported here.
+    """
+    value = fields.get(key, "")
+    if value == "":
+        return None
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError:
+            pass
+    if not isinstance(value, dict):
+        errors.add(f"{key!r} must be an object keyed by blank number", where)
+        return None
+    return value
+
+
+def _check_blanks(card_type: str, fields: dict[str, Any], where: str, errors: FileProblems) -> None:
+    """Every placeholder of a puzzle has an answer, and every answer a placeholder."""
+    kind = PLACEHOLDER_KINDS[card_type]
+    solutions = _by_blank_number(fields, "solutions", where, errors)
+    choices = None
+    if card_type == "multiple_choice_code":
+        choices = _by_blank_number(fields, "choices", where, errors)
+    template = fields.get("template", "")
+    if not isinstance(template, str):
+        if template is not None:  # None is left to block validation, as missing
+            errors.add("'template' must be text", where)
+        return
+    if not template:
+        return
+    # The numbers as written, each once: the app looks them up as text, so "01" is not "1".
+    numbers = list(dict.fromkeys(re.findall(r"\{\{" + kind + r"_([0-9]+)\}\}", template)))
+    if solutions is not None:
+        for number in numbers:
+            if number not in solutions:
+                errors.add(f"{kind}_{number} has no answer in solutions", where)
+        for number in solutions:
+            if number not in numbers:
+                errors.add(
+                    f"solutions has an answer for {number}, "
+                    f"but the template has no {kind}_{number}",
+                    where,
+                )
+    if choices is not None:
+        for number in numbers:
+            if number not in choices:
+                errors.add(f"{kind}_{number} has no entry in choices", where)
+
+
 def check_card(
     card: Any, number: int, block_defs: dict[str, blocks.Block], errors: FileProblems
 ) -> dict[str, Any] | None:
@@ -236,6 +298,8 @@ def check_card(
         # (python), so a code card must name its language.
         if "language" in block.child_blocks and "language" not in rest:
             errors.add("missing 'language'", where)
+        if block_type in PLACEHOLDER_KINDS:
+            _check_blanks(block_type, rest, where, errors)
         return {"type": block_type, "value": _walk_struct(block, rest, where, "", errors)}
     unknown = sorted(set(rest) - {"value"})
     for key in unknown:

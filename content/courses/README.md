@@ -152,8 +152,9 @@ are keyed by blank number.
 - `tap_build_code` uses `{{SLOT_1}}`. A solution is a list of tokens, spaces included:
   `{"1": ["<a ", "href="]}`. `distractors` is a list of extra tokens. No token may be empty or only spaces.
 
-The importer does not check that a puzzle's placeholders and answers fit together. The browser
-check does. HTML and CSS puzzles show the page as the learner works.
+Every placeholder needs an answer in `solutions` (and, for `CHOICE`, an entry in `choices`), and
+every answer needs a placeholder; the importer and the dry run report either. The browser check
+covers the rest. HTML and CSS puzzles show the page as the learner works.
 
 ## Question pool
 

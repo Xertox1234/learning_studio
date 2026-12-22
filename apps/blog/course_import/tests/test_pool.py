@@ -139,6 +139,20 @@ class ReadPoolTests(CourseFolder):
             ["pool/tags.json: card 1 (text): a pool holds only quizzes and puzzles, not 'text'"],
         )
 
+    def test_blanks_and_answers_must_match(self) -> None:
+        extra = {**puzzle(), "solutions": {"1": "p", "2": "a"}}
+        unanswered = {**puzzle(), "template": "{{BLANK_1}}{{BLANK_2}}"}
+        self.write_pool("tags", quiz(), extra)
+        self.write_pool("links", quiz("links-a"), unanswered)
+        self.assertEqual(
+            self.problems(),
+            [
+                "pool/tags.json: card 2 (fill_blank_code): solutions has an answer for 2, "
+                "but the template has no BLANK_2",
+                "pool/links.json: card 2 (fill_blank_code): BLANK_2 has no answer in solutions",
+            ],
+        )
+
     def test_needs_a_quiz(self) -> None:
         self.write_pool("tags", puzzle())
         self.write_pool("links")
