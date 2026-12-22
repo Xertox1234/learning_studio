@@ -153,6 +153,21 @@ describe('the opening part', () => {
 describe('skipping', () => {
   it('ends the whole tour', () => {
     const onSeen = open([text], [], { opening })
+    press(copy.skip)
+    noPopup()
+    expect(onSeen).toHaveBeenCalledExactlyOnceWith([...TOUR_PARTS])
+  })
+
+  it('ignores a press that comes with the pop-up, such as a double tap on Continue', () => {
+    const onSeen = open([text, quiz])
+    fireEvent.click(button(/^Continue/))
+    fireEvent.click(inPopup(copy.skip))
+    act(() => void vi.advanceTimersByTime(STOP_DELAY_MS - 1))
+    fireEvent.click(inPopup(copy.skip))
+    expect(named(copy.question.title)).toBeTruthy()
+    expect(onSeen).not.toHaveBeenCalled()
+
+    act(() => void vi.advanceTimersByTime(1))
     fireEvent.click(inPopup(copy.skip))
     noPopup()
     expect(onSeen).toHaveBeenCalledExactlyOnceWith([...TOUR_PARTS])

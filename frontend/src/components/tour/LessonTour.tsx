@@ -7,7 +7,7 @@ import { tourCopy as copy } from './tourCopy'
 import { TOUR_PARTS, type TourPart } from './useLessonTour'
 import './tour.css'
 
-/** How long a stop's button ignores a press, so a double press does not skip a stop unread. */
+/** How long a stop's buttons ignore a press, so a double press does not pass a stop, or the tour, unread. */
 export const STOP_DELAY_MS = 500
 
 /** The highlight's edge stands this far outside the control. */
@@ -176,6 +176,11 @@ function TourStop({ anchor, words, count, action, playerRef, stageRef, onAction,
     return () => window.removeEventListener('keydown', onKey, true)
   }, [])
 
+  /** Both buttons go through here. Escape does not: it ends the part at once. */
+  const press = (run: () => void) => {
+    if (performance.now() - shownAt.current >= STOP_DELAY_MS) run()
+  }
+
   return createPortal(
     // Covers the lesson, so nothing behind can be pressed. A press here does nothing,
     // not even take focus out of the pop-up.
@@ -199,7 +204,7 @@ function TourStop({ anchor, words, count, action, playerRef, stageRef, onAction,
           </p>
           <div className="tour-actions">
             {onSkip && (
-              <button type="button" className="tour-skip" onClick={onSkip}>
+              <button type="button" className="tour-skip" onClick={() => press(onSkip)}>
                 {copy.skip}
               </button>
             )}
@@ -208,9 +213,7 @@ function TourStop({ anchor, words, count, action, playerRef, stageRef, onAction,
               type="button"
               data-autofocus
               className="sp-primary tour-next"
-              onClick={() => {
-                if (performance.now() - shownAt.current >= STOP_DELAY_MS) onAction()
-              }}
+              onClick={() => press(onAction)}
             >
               {action}
             </button>
