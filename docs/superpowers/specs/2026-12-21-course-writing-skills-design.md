@@ -37,9 +37,12 @@ this part.
 ## Owner's decisions
 
 - Finished = skills plus HTML chapter 1 as checked drafts (choice B).
-- **One story world for the whole course.** Its cast is the owner's tutor
-  characters: Alto, Floater, Orb, Shard and Joe. The learner is the newcomer
+- **One story world for the whole course.** The HTML course's cast is the
+  owner's tutor characters: Alto, Floater, Orb, Shard and Joe. The learner is the newcomer
   who fixes their websites; the site grows chapter by chapter.
+- **Each course has its own characters** (2026-12-21). Those five are for the
+  HTML course only; a later course gets a different cast, and nothing in the
+  skills or agents may name or assume the HTML cast.
 - The characters appear as themselves in the text. There is no "your tutor"
   slot: the learner's picked tutor (the app's tutor picker) is simply one of the
   friends in the world. (Owner agreed to the proposal.)
@@ -62,7 +65,7 @@ this part.
 ## Proposals the owner did not object to (made 2026-12-21)
 
 1. The story world and the site it needs are proposed with the outline and kept
-   in a **story bible**. Every writer and reviewer reads it and `cast.md`.
+   in a **story bible**, with the cast bios. Every writer and reviewer reads it.
 2. **Each lesson stands alone**: it may refer back to the story but never
    needs an earlier lesson's plot to make sense, so catch-up can lift questions
    out and a learner dropping in is not lost.
@@ -131,18 +134,16 @@ content/courses/<course>/
   build/
     research.md               language research with sources
     outline.md                chapters, skills, lesson ideas, for approval
-    story-bible.md            world, each character's role in it, the site per chapter
+    story-bible.md            world, cast bios, the site and its state per chapter
     status.md                 the run ledger: stage reached, approvals, open items
     chapters/<key>/plan.md    per-lesson topic, scenario, goal, skills
     chapters/<key>/reviews/   one file per review round, per reviewer
     chapters/<key>/owner-notes.md  the owner's edits and what was done for each
-content/courses/cast.md       the shared character bios (all courses)
 ```
 
-The bios are shared by every course, so Alto is the same Alto in a later CSS
-course (the builder's call; the owner was asked and did not say). The first
-outline drafts `cast.md`; later outlines reuse it and add only that course's
-world and roles.
+The cast belongs to the course. `/build-course` takes character names the owner
+gives when starting a course and drafts their bios; if none are given, the
+outline proposes a cast. Either way the owner approves it with the outline.
 
 `build/` is committed: it is the record of why the course is the way it is,
 and the next run reads it. Research sheets for the reviewer roles live in
@@ -156,7 +157,7 @@ and the next run reads it. Research sheets for the reviewer roles live in
 1. **`course-outline`**: researches the language for absolute beginners (web
    sources, cited in `research.md`); proposes chapters with skills, a lesson
    list per chapter, the story world, the cast bios and the site; writes
-   `outline.md`, `story-bible.md` and, the first time, `cast.md`; gets them reviewed by the curriculum and
+   `outline.md` and `story-bible.md`; gets them reviewed by the curriculum and
    scenario reviewers; then **stops for the owner's approval**. On approval it
    writes `course.json`.
 2. **`chapter-plan`**: for one chapter, each lesson's topic, scenario and goal,
@@ -212,8 +213,8 @@ in any wording. `/build-course` records each note in `owner-notes.md`, changes
 the course files (never the Wagtail pages: the importer refuses a lesson that
 was edited there), fixes the same fault in the chapter's other lessons and
 pool, then repeats the dry run, the browser check and the import. A note that
-is really a rule ("shorter intros") also goes in the story bible or `cast.md`,
-whichever it concerns, so later chapters follow it.
+is really a rule ("shorter intros") also goes in the story bible, so later
+chapters of the course follow it.
 
 ### Machine checks
 
