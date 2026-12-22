@@ -57,4 +57,4 @@ None.
 
 ## What I need from you
 
-Open the drafts and tell me what to change, in any words, or say yes if the chapter is done. The files are on the branch `content/html-course`, in [pull request 202](https://github.com/Xertox1234/learning_studio/pull/202).
+Nothing more for this chapter: you said it is done on 2026-12-22. The files are on the branch `content/html-course`, in [pull request 202](https://github.com/Xertox1234/learning_studio/pull/202).
