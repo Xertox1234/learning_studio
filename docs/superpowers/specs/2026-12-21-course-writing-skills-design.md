@@ -1,6 +1,6 @@
 # Course writing and reviewing skills: design
 
-Status: draft for the owner's approval, 2026-12-21. Piece 2, part 2 of
+Status: approved by the owner, 2026-12-21. Piece 2, part 2 of
 `2026-12-20-course-system-roadmap.md`. Part 1 (the importer, the browser check
 and the live HTML preview, `2026-12-20-course-importer-design.md`) is merged;
 part 3 (concept-card suggestions) comes after this.
@@ -132,7 +132,7 @@ content/courses/<course>/
   course.json                 the importer's course file
   lessons/NN-<slug>.json      the importer's lesson files
   pool/<chapter-key>.json     question pool per chapter (new)
-  build/
+  work/
     research.md               language research with sources
     outline.md                chapters, skills, lesson ideas, for approval
     story-bible.md            world, cast bios, the site and its state per chapter
@@ -146,14 +146,14 @@ The cast belongs to the course. `/build-course` takes character names the owner
 gives when starting a course and drafts their bios; if none are given, the
 outline proposes a cast. Either way the owner approves it with the outline.
 
-`build/` is committed: it is the record of why the course is the way it is,
+`work/` is committed (`build/` could not be: `.gitignore` ignores that name): it is the record of why the course is the way it is,
 and the next run reads it. Research sheets for the reviewer roles live in
 `docs/learning-research/`, one per role, so the owner can read them.
 
 ### Stages (skills under `.claude/skills/`)
 
 `/build-course <language-or-course-folder>` is the guide. It reads
-`build/status.md`, says where the course stands, and runs the next stage.
+`work/status.md`, says where the course stands, and runs the next stage.
 
 1. **`course-outline`**: researches the language for absolute beginners (web
    sources, cited in `research.md`); proposes chapters with skills, a lesson
@@ -193,7 +193,7 @@ findings are **parked** in `status.md` and listed in the owner's report.
 
 ### Pool
 
-`pool/<chapter-key>.json` is a list of cards in the lesson card format, only
+`pool/<chapter-key>.json` is `{"cards": [...]}` in the lesson card format, only
 `quiz`, `fill_blank_code`, `multiple_choice_code` and `tap_build_code`, each
 with a `skill` from that chapter or earlier. The importer gains a check of pool
 files with the same card and skill rules (it validates them, imports nothing).
@@ -201,10 +201,11 @@ Target size: at least three items per skill beyond those used in lessons.
 
 Because no person signs the pool off, machines and reviewers must prove it: the
 question reviewer reads every item, the beginner tester works every item, and
-the browser check plays every item with its right answer. For that the check
-makes a temporary copy of the course with the pool cards as extra lessons, in
-its throwaway database. The real import never contains them, and no app code
-changes. A pool item that fails and cannot be fixed within the review limit is
+the browser check plays every item with its right answer. For that,
+`check-course.sh --pool` plays a temporary course made only of the pool, one
+lesson per chapter, in its throwaway database. A lesson must end with a quiz, so
+each pool needs at least one quiz card. The real import never contains the pool,
+and no app code changes. A pool item that fails and cannot be fixed within the review limit is
 dropped from the pool, not parked.
 
 ### Owner's edits
@@ -230,7 +231,7 @@ chapters of the course follow it.
 ### How the chapter-1 run reaches the owner
 
 The HTML run happens in a worktree on its own branch and ends in a pull request
-holding the course files and `build/` record, like any other change. Two owner
+holding the course files and `work/` record, like any other change. Two owner
 stops: approving the outline (with world and bios), and checking chapter 1's
 drafts and screenshots, noting edits as they go.
 
