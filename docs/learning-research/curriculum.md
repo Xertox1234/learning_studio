@@ -26,7 +26,7 @@ For course outlines and chapter plans. The [README](./README.md) explains the fo
 
 ### CU-04 Nothing is needed before it is taught
 **Do:** For each lesson, list the earlier skills it depends on and the lesson that teaches each one.  
-**Fail it when:** A lesson depends on a skill, tag or term that is taught later or nowhere, or the plan does not say what a lesson depends on.  
+**Fail it when:** A lesson depends on a skill, tag or term that is taught later or nowhere, or the outline or plan does not say what a lesson depends on.  
 **Why:** In small studies, pupils who were first taught the smaller skills they lacked did far better on the larger task than pupils who were not. The evidence is mixed in our terms: the groups were small, and they were school pupils learning science and social studies, not programming.  
 **Source:** Gagné (1970), Basic Studies of Learning Hierarchies in School Subjects (abstract and the summaries of studies 1 to 4), <https://files.eric.ed.gov/fulltext/ED039611.pdf>
 

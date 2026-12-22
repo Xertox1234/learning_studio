@@ -23,6 +23,8 @@ does not have, so importing it there reports a problem.
 1. **Check it.** `scripts/check-course.sh content/courses/<course>` imports the course into a
    throwaway database and plays it in a browser. Run one check at a time: every run uses the
    same database, so a second run started meanwhile drops the first one's database.
+   `scripts/check-course.sh --pool content/courses/<course>` plays the question pool instead, with
+   one lesson for each pool file.
 2. **Look first, then import** into the development database:
 
    ```bash
@@ -43,10 +45,11 @@ DJANGO_SETTINGS_MODULE=learning_community.settings.development \
 ```
 
 In each chapter every lesson has 8 to 15 cards, the chapter quiz asks every skill of the chapter,
-and the chapter's pool file has at least three items for each of them. It lists what falls short
-and exits with status 1. `--chapter <key>` counts one chapter. Get the dry run clean first; the
-database is not used. A shortfall does not stop an import. `sample-html` falls short, as expected:
-it is only an importer example.
+and the chapter's own pool file has at least three items for each of them; items in another
+chapter's file do not count. It lists what falls short and exits with status 1. `--chapter <key>`
+counts one chapter. It refuses files it cannot read, but does not repeat the dry run's other
+checks, so get the dry run clean first. The database is not used. A shortfall does not stop an
+import. `sample-html` falls short, as expected: it is only an importer example.
 
 ## What the importer does and does not do
 

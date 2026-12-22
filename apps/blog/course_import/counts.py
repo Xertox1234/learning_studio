@@ -21,8 +21,12 @@ def _plural(count: int, noun: str) -> str:
 
 
 def _card_skills(cards: list[dict[str, Any]]) -> list[Any]:
-    """The skill of each scored card, as written: reading the files does not check it."""
-    return [card["value"].get("skill") for card in cards if card["type"] in SCORED_CARD]
+    """The skill of each scored card, without the spaces round it, which the importer ignores.
+
+    Reading the files does not check a skill, so it may be anything.
+    """
+    skills = [card["value"].get("skill") for card in cards if card["type"] in SCORED_CARD]
+    return [skill.strip() if isinstance(skill, str) else skill for skill in skills]
 
 
 def chapter_shortfalls(
@@ -44,7 +48,10 @@ def chapter_shortfalls(
 
     quizzes = [lesson for lesson in own if lesson.is_chapter_quiz]
     if not quizzes:
-        shortfalls.append(f"{chapter.key}: 0 chapter quiz lessons, wanted 1")
+        shortfalls.append(
+            f"{chapter.key}: no chapter quiz; "
+            'the chapter\'s last lesson needs "is_chapter_quiz": true'
+        )
     else:
         asked = [skill for lesson in quizzes for skill in _card_skills(lesson.cards)]
         for skill in chapter.skills:

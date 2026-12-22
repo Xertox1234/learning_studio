@@ -100,7 +100,10 @@ class ChapterShortfallsTests(CountsFolder):
         self.write_complete_course()
         self.write_lesson(2, "tags", [*filler(7), quiz()])
 
-        self.assertEqual(self.shortfalls(), ["tags: 0 chapter quiz lessons, wanted 1"])
+        self.assertEqual(
+            self.shortfalls(),
+            ['tags: no chapter quiz; the chapter\'s last lesson needs "is_chapter_quiz": true'],
+        )
 
     def test_two_pool_items_for_a_skill_fall_short_and_three_do_not(self) -> None:
         self.write_complete_course()
@@ -115,6 +118,18 @@ class ChapterShortfallsTests(CountsFolder):
         self.assertEqual(
             self.shortfalls(), ["pool/tags.json: tags-basic has 1 item, wanted 3 or more"]
         )
+
+    def test_spaces_round_a_skill_are_ignored_as_the_importer_does(self) -> None:
+        self.write_complete_course()
+        self.write_lesson(
+            2,
+            "tags",
+            [*filler(6), puzzle(" tags-more "), quiz("tags-basic ")],
+            is_chapter_quiz=True,
+        )
+        self.write_pool("tags", *[quiz(" tags-basic")] * 3, *[quiz("tags-more ")] * 3)
+
+        self.assertEqual(self.shortfalls(), [])
 
     def test_a_chapter_without_a_pool_file_says_so_once(self) -> None:
         self.write_complete_course()
