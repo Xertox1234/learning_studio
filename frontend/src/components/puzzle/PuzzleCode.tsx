@@ -9,6 +9,7 @@ import { java } from '@codemirror/lang-java'
 import { cpp } from '@codemirror/lang-cpp'
 import { tokenHighlighting } from '../code-editor/tokenTheme'
 import { blankFields } from './blankFields'
+import { hangingIndent } from './hangingIndent'
 import { wrongLines } from './wrongLines'
 import type { PuzzleStore } from './puzzleStore'
 import type { PuzzleLanguage, PuzzleSpec } from './types'
@@ -37,7 +38,8 @@ const layout = EditorView.theme({
   '&': { backgroundColor: 'transparent', color: 'inherit' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'inherit', lineHeight: 'var(--pz-line)', overflowX: 'auto' },
-  '.cm-content': { padding: '14px 0', caretColor: 'transparent', cursor: 'default' },
+  // minWidth 0: one wide piece must not widen every line past the edge.
+  '.cm-content': { padding: '14px 0', caretColor: 'transparent', cursor: 'default', minWidth: 0 },
   '.cm-line': { padding: '0 18px 0 10px' },
   '.cm-gutters': { backgroundColor: 'transparent', border: 'none', color: 'var(--pz-faint)' },
   '.cm-lineNumbers .cm-gutterElement': { padding: '0 4px 0 14px', minWidth: '2.2ch' },
@@ -72,6 +74,9 @@ export default function PuzzleCode({ spec, store, onEnter }: Props) {
           languageSlot.current.of(LANGUAGE[languageAtCreate.current]()),
           tokenHighlighting,
           lineNumbers(),
+          // Wrap, so no gap sits past the edge of a narrow screen.
+          EditorView.lineWrapping,
+          hangingIndent(),
           layout,
           blankFields(store, { onEnter: () => onEnterRef.current() }),
           wrongLines(store),
@@ -79,7 +84,13 @@ export default function PuzzleCode({ spec, store, onEnter }: Props) {
       }),
     })
     view.current = v
+    // A placed piece, a longer answer or a font arriving late can wrap a line without
+    // CodeMirror seeing it. Measure again, or the line numbers below stay where they were.
+    const resized =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => v.requestMeasure())
+    resized?.observe(v.contentDOM)
     return () => {
+      resized?.disconnect()
       v.destroy()
       view.current = null
     }

@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import PuzzleCode from './PuzzleCode'
 import { fromFillBlankBlock, fromTapBuildBlock } from './parse'
 import { grade } from './grade'
+import { leadingColumns } from './hangingIndent'
 import { PuzzleStore } from './puzzleStore'
 import type { ParseResult, PuzzleSpec } from './types'
 
@@ -42,6 +43,27 @@ describe('PuzzleCode', () => {
     rerender(<PuzzleCode spec={greet} store={store} isDark={true} onEnter={noop} />)
     expect(screen.getByRole('textbox', { name: 'Blank 1 of 1' })).toBe(field)
     expect(field.value).toBe('nam')
+  })
+
+  it('wraps long lines, so no gap sits past the edge of a narrow screen', () => {
+    const store = new PuzzleStore(greet)
+    const { container } = render(<PuzzleCode spec={greet} store={store} onEnter={() => {}} />)
+    expect(container.querySelector('.cm-content')?.classList.contains('cm-lineWrapping')).toBe(true)
+  })
+
+  it('starts the later rows of a wrapped line inside its own indentation', () => {
+    const store = new PuzzleStore(greet)
+    const { container } = render(<PuzzleCode spec={greet} store={store} onEnter={() => {}} />)
+    const [def, body] = container.querySelectorAll<HTMLElement>('.cm-line')
+    expect([def.style.paddingLeft, def.style.textIndent]).toEqual(['2ch', '-2ch'])
+    expect([body.style.paddingLeft, body.style.textIndent]).toEqual(['6ch', '-6ch'])
+  })
+
+  it('counts tabs to the next stop when it measures indentation', () => {
+    expect(leadingColumns('\tx', 4)).toBe(4)
+    expect(leadingColumns('  \tx', 4)).toBe(4)
+    expect(leadingColumns('x', 4)).toBe(0)
+    expect(leadingColumns('', 4)).toBe(0)
   })
 
   it('makes the field read-only once the answer is locked', () => {
