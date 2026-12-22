@@ -310,7 +310,7 @@ export function StepTutorProvider({
 
   // The chat's face holds until the footer has something new to say.
   const fromChat = chatMood && chatMood.turn === state.turn ? chatMood : null
-  const mood = moodFor(state.cue)
+  const mood = moodFor(state.cue, character)
   const expression = fromChat ? fromChat.expression : mood.expression
   const gestureName = fromChat ? fromChat.gesture : mood.gesture
   const gestureId = fromChat ? CHAT_GESTURE_IDS + fromChat.beat : state.turn
