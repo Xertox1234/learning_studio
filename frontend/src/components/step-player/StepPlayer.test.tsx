@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { StrictMode } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { api, apiRequest } from '../../utils/api'
-import StepPlayer from './StepPlayer'
+import StepPlayer, { START_DELAY_MS } from './StepPlayer'
 import { lessonCards, type LessonBlock, type LessonCard } from './lessonCards'
 import { NO_HINTS, UPGRADE_NOTE } from './tutorMode'
 
@@ -537,6 +537,36 @@ describe('StepPlayer resuming', () => {
       blocks: [{ type: 'text', value: `<p>Card ${i}</p>` }],
     }))
     const both = { cards: five, chapterIntro: <p>About this chapter</p>, opening: <p>About this lesson</p> }
+    /** Longer than Start waits after the chapter card's Continue. */
+    const pause = () => act(() => void vi.advanceTimersByTime(START_DELAY_MS))
+    // Only the player's clock: the timers testing-library waits with stay real.
+    beforeEach(() => void vi.useFakeTimers({ toFake: ['performance'] }))
+    afterEach(() => void vi.useRealTimers())
+
+    it('ignores a Start that follows Continue at once, by press or by keys', () => {
+      open(both)
+      fireEvent.click(button(/^Continue/))
+      fireEvent.click(button(/^Start/))
+      fireEvent.keyDown(window, { key: 'Enter', metaKey: true })
+      expect(screen.getByText('About this lesson')).toBeTruthy()
+      // Nothing to see: the button is not switched off while it waits.
+      expect(button(/^Start/).hasAttribute('disabled')).toBe(false)
+      expect(button(/^Start/).hasAttribute('aria-disabled')).toBe(false)
+
+      act(() => void vi.advanceTimersByTime(START_DELAY_MS - 1))
+      fireEvent.click(button(/^Start/))
+      expect(screen.getByText('About this lesson')).toBeTruthy()
+
+      act(() => void vi.advanceTimersByTime(1))
+      fireEvent.click(button(/^Start/))
+      expect(screen.getByTestId('reading').textContent).toContain('Card 0')
+    })
+
+    it('starts at once when no chapter card came before', () => {
+      open({ cards: five, opening: <p>About this lesson</p> })
+      fireEvent.click(button(/^Start/))
+      expect(screen.getByTestId('reading').textContent).toContain('Card 0')
+    })
 
     it('shows the chapter card, then the opening card, then the lesson, each one step', () => {
       const onIndexChange = vi.fn()
@@ -552,6 +582,7 @@ describe('StepPlayer resuming', () => {
       // Neither leading card is one of the lesson's own, so no place is saved for it.
       expect(onIndexChange).not.toHaveBeenCalled()
 
+      pause()
       fireEvent.click(button(/^Start/))
       expect(screen.getByTestId('reading').textContent).toContain('Card 0')
       expect(progress().getAttribute('aria-valuetext')).toBe('Card 3 of 7')
@@ -575,6 +606,7 @@ describe('StepPlayer resuming', () => {
       const onComplete = vi.fn()
       open({ ...both, cards: five.slice(0, 1), onComplete })
       fireEvent.click(button(/^Continue/))
+      pause()
       fireEvent.click(button(/^Start/))
       expect(onComplete).not.toHaveBeenCalled()
       fireEvent.click(button(/^Continue/))
@@ -585,6 +617,7 @@ describe('StepPlayer resuming', () => {
       const onIndexChange = vi.fn()
       open({ ...both, cards: [{ kind: 'broken', error: 'Not shown.' }], onIndexChange })
       fireEvent.click(button(/^Continue/))
+      pause()
       fireEvent.click(button(/^Start/))
       fireEvent.click(button(/^Continue/))
       onIndexChange.mockClear()

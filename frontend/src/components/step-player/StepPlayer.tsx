@@ -60,6 +60,9 @@ interface Props {
   onTutorCharacterChange?: (character: Character) => void
 }
 
+/** How long Start ignores a press: it takes Continue's place, so a double press would skip the opening card. */
+export const START_DELAY_MS = 500
+
 function Progress({ index, total }: { index: number; total: number }) {
   return (
     <div
@@ -147,8 +150,8 @@ export default function StepPlayer({
   // the lesson's cards follow them. initialIndex and onIndexChange count the lesson's
   // own cards, so a saved place means the same card however many lead.
   const leading = [
-    { key: 'chapter', label: 'Continue', content: chapterIntro },
-    { key: 'opening', label: 'Start', content: opening },
+    { key: 'chapter' as const, label: 'Continue', content: chapterIntro },
+    { key: 'opening' as const, label: 'Start', content: opening },
   ].filter((step) => Boolean(step.content))
   const lead = leading.length
   const total = cards.length + lead
@@ -157,6 +160,15 @@ export default function StepPlayer({
     initialIndex > 0 && cards.length > 0 ? Math.min(initialIndex, cards.length - 1) + lead : 0,
   )
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, total)), [total])
+  // When the chapter card's Continue brought the opening card; never, when that card is shown first.
+  const openingBroughtAt = useRef(-Infinity)
+  const leaveChapterCard = useCallback(() => {
+    openingBroughtAt.current = performance.now()
+    next()
+  }, [next])
+  const leaveOpeningCard = useCallback(() => {
+    if (performance.now() - openingBroughtAt.current >= START_DELAY_MS) next()
+  }, [next])
   const stage = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const header = useRef<HTMLElement>(null)
@@ -252,7 +264,11 @@ export default function StepPlayer({
   const front = leading[index]
   if (front) {
     body = (
-      <LeadingStep key={front.key} label={front.label} onNext={next}>
+      <LeadingStep
+        key={front.key}
+        label={front.label}
+        onNext={front.key === 'chapter' ? leaveChapterCard : leaveOpeningCard}
+      >
         {front.content}
       </LeadingStep>
     )
