@@ -61,7 +61,8 @@ function Example({ before, after, label }: NonNullable<WelcomeScreenData['exampl
 function Chapters({ chapters }: { chapters: { title: string }[] }) {
   if (chapters.length === 0) return null
   return (
-    <ol>
+    // The role is not redundant: Safari drops a list's meaning when it has no markers.
+    <ol role="list">
       {chapters.map(({ title }, index) => (
         <li key={index} className="flex items-center gap-3 border-b border-edge py-1.5 text-base text-strong">
           {/* The list already gives a screen reader the number. */}
@@ -89,7 +90,7 @@ function Points({ points }: { points: NonNullable<WelcomeScreenData['points']> }
 
 function People({ people }: { people: NonNullable<WelcomeScreenData['people']> }) {
   return (
-    <ul className="grid grid-cols-2 gap-2.5">
+    <ul role="list" className="grid grid-cols-2 gap-2.5">
       {people.map(({ name, picture, line }, index) => (
         <li key={index} className={`flex flex-col items-center px-3 pt-2.5 pb-3 text-center ${cardClass}`}>
           {isCharacter(picture) && <img src={PORTRAITS[picture]} alt="" className="h-[104px] w-auto" />}

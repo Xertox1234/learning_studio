@@ -20,6 +20,12 @@ type View =
   | { kind: 'error'; message: string }
   | { kind: 'ready'; course: WelcomeCourse }
 
+/**
+ * How long Start ignores a press after Next brought the last screen. Start takes
+ * Next's place, so the second half of a double press would skip that screen.
+ */
+export const START_DELAY_MS = 500
+
 const columnClass = 'mx-auto w-full max-w-2xl'
 const quietClass =
   'inline-flex min-h-11 items-center rounded-sm text-[15px] font-medium text-muted hover:text-strong ' +
@@ -77,6 +83,19 @@ function Welcome({ courseSlug, course }: { courseSlug: string; course: WelcomeCo
     navigate(`/courses/${courseSlug}/lessons/${firstLesson.slug}`, { replace: true, state: { fromWelcome: true } })
   }
 
+  // When Next brought the last screen; never, in a welcome of one screen.
+  const reachedLastAt = useRef(-Infinity)
+
+  /** The main button: Next, and on the last screen Start. */
+  const goOn = () => {
+    if (last) {
+      if (performance.now() - reachedLastAt.current >= START_DELAY_MS) leave()
+      return
+    }
+    if (index + 1 === screens.length - 1) reachedLastAt.current = performance.now()
+    setIndex(index + 1)
+  }
+
   return (
     <main className="flex min-h-dvh flex-col bg-canvas text-[17px] leading-[27px] text-default">
       <div className={`flex min-h-11 flex-wrap items-center justify-between gap-x-4 px-5 pt-3.5 ${columnClass}`}>
@@ -112,9 +131,14 @@ function Welcome({ courseSlug, course }: { courseSlug: string; course: WelcomeCo
           )}
           <button
             type="button"
-            onClick={last ? leave : () => setIndex(index + 1)}
+            onClick={goOn}
+            // A held Enter would press again and again, for longer than the delay above.
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && event.repeat) event.preventDefault()
+            }}
             aria-disabled={leaving}
-            className={`min-h-13 flex-1 text-[17px] aria-disabled:cursor-wait aria-disabled:opacity-70 ${primaryClass}`}
+            // Larger than primaryClass's own size, whatever order the CSS is written in.
+            className={`min-h-13! flex-1 text-[17px]! aria-disabled:cursor-wait aria-disabled:opacity-70 ${primaryClass}`}
           >
             {last ? copy.start(firstLesson.lesson_number) : copy.next}
           </button>

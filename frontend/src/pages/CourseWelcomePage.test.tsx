@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import CourseWelcomePage from './CourseWelcomePage'
+import CourseWelcomePage, { START_DELAY_MS } from './CourseWelcomePage'
 import { welcomeCopy as copy } from '../components/welcome/welcomeCopy'
 import { api } from '../utils/api'
 
@@ -34,6 +34,12 @@ function Elsewhere() {
   )
 }
 
+/** Stands outside the page, like the browser's own back button. */
+function BrowserBack() {
+  const navigate = useNavigate()
+  return <button onClick={() => navigate(-1)}>browser back</button>
+}
+
 function open(over: Partial<typeof course> = {}) {
   vi.mocked(api.get).mockResolvedValue(ok({ ...course, ...over }))
   show()
@@ -42,6 +48,7 @@ function open(over: Partial<typeof course> = {}) {
 function show() {
   render(
     <MemoryRouter initialEntries={['/before', '/courses/html/welcome']}>
+      <BrowserBack />
       <Routes>
         <Route path="/courses/:courseSlug/welcome" element={<CourseWelcomePage />} />
         <Route path="*" element={<Elsewhere />} />
@@ -54,13 +61,18 @@ const button = (name: string) => screen.getByRole('button', { name })
 const press = (name: string) => fireEvent.click(button(name))
 const heading = (name: string) => screen.getByRole('heading', { level: 1, name })
 const address = async () => (await screen.findByTestId('address')).textContent
+/** Longer than the last screen's button waits after Next. */
+const pause = () => vi.advanceTimersByTime(START_DELAY_MS)
 const state = () => JSON.parse(screen.getByTestId('state').textContent || 'null')
 
 beforeEach(() => {
+  // Only the page's clock: the timers testing-library waits with stay real.
+  vi.useFakeTimers({ toFake: ['performance'] })
   vi.mocked(api.post).mockResolvedValue(ok({}))
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.mocked(api.get).mockReset()
   vi.mocked(api.post).mockReset()
@@ -105,6 +117,7 @@ describe('CourseWelcomePage', () => {
       () => {
         press(copy.next)
         press(copy.next)
+        pause()
         press(copy.start(1))
       },
     ],
@@ -140,6 +153,48 @@ describe('CourseWelcomePage', () => {
     expect(api.post).toHaveBeenCalledTimes(1)
     await act(async () => saved())
     expect(await address()).toBe(LESSON)
+  })
+
+  it('shows the last screen to a learner who presses Next twice', async () => {
+    open()
+    await screen.findByRole('heading', { level: 1, name: 'Hello' })
+    press(copy.next)
+    press(copy.next)
+    vi.advanceTimersByTime(START_DELAY_MS - 1)
+    press(copy.start(1))
+    expect(heading('People')).toBeTruthy()
+    expect(api.post).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(1)
+    press(copy.start(1))
+    expect(await address()).toBe(LESSON)
+    expect(api.post).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes a held Enter as one press', async () => {
+    open()
+    await screen.findByRole('heading', { level: 1, name: 'Hello' })
+    // fireEvent answers false when the key's own action, the click, was stopped.
+    expect(fireEvent.keyDown(button(copy.next), { key: 'Enter' })).toBe(true)
+    expect(fireEvent.keyDown(button(copy.next), { key: 'Enter', repeat: true })).toBe(false)
+    expect(fireEvent.keyDown(button(copy.next), { key: 'Tab', repeat: true })).toBe(true)
+  })
+
+  it('starts at once from a welcome of one screen', async () => {
+    open({ welcome: [{ title: 'Hello' }] })
+    fireEvent.click(await screen.findByRole('button', { name: copy.start(1) }))
+    expect(await address()).toBe(LESSON)
+  })
+
+  it('leaves a learner alone who has gone back while the welcome was being recorded', async () => {
+    let saved = () => {}
+    vi.mocked(api.post).mockReturnValue(new Promise((resolve) => (saved = () => resolve(ok({})))))
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: copy.skip(1) }))
+    press('browser back')
+    expect(await address()).toBe('/before')
+    await act(async () => saved())
+    expect(await address()).toBe('/before')
   })
 
   it('opens again for a learner who is not due it', async () => {
