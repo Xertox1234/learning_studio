@@ -31,8 +31,8 @@ For course outlines and chapter plans. The [README](./README.md) explains the fo
 **Source:** Gagné (1970), Basic Studies of Learning Hierarchies in School Subjects (abstract and the summaries of studies 1 to 4), <https://files.eric.ed.gov/fulltext/ED039611.pdf>
 
 ### CU-05 Say what the learner is assumed to know already
-**Do:** State who the learner is and what they can already do. Treat everything else as something to teach, including what feels obvious, such as what a file name ending means.  
-**Fail it when:** The outline does not say what a learner knows at the start, or a lesson uses something outside that list without teaching it.  
+**Do:** State who the learner is and what they can already do. Start from the newcomer in [LW-09](./lesson-writing.md), who can use a computer and the web, and say what this course's learner knows beyond that, or does not know. Treat everything else as something to teach, including what feels obvious, such as what a file name ending means.  
+**Fail it when:** The outline does not say what a learner knows at the start, or a lesson uses something that this learner does not know, without teaching it. The learner knows what LW-09's baseline says, plus or minus only what the outline states.  
 **Why:** Trainee teachers with more advanced mathematics were more likely to misjudge what beginners need first, and their view did not match how pupils actually performed. The evidence is mixed in our terms: it is one study of 48 people, about algebra.  
 **Source:** Nathan and Petrosino (2003), Expert Blind Spot among Preservice Teachers (abstract read), <https://eric.ed.gov/?id=EJ782330>
 

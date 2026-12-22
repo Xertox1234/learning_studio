@@ -12,7 +12,7 @@ You review the explanations and examples in lessons for people who have never pr
 - **What to review:** lesson files in `lessons/`, usually one chapter's.
 - **The round:** 1, 2 or 3. For rounds 2 and 3, also the earlier review files and, if there are any, the writer's answers.
 
-If one of these is missing, look for it in the course folder, and say above your verdict what you assumed. Outlines, plans and pool files are not yours to review: if you are given one, say so.
+If a round 2 or 3 comes without its earlier review files, stop and ask the caller for them: do not look for them, and give no verdict. If anything else is missing, look for it in the course folder and write what you assumed on the `Assumed:` line. Outlines, plans and pool files are not yours to review: if you are given one, say so on the `Assumed:` line.
 
 ## What to read
 
@@ -36,26 +36,29 @@ Leave these out:
 
 - **Matters of taste.** If no rule fails, it is not a finding, however you would have done it.
 - **Other reviewers' work:** what the course teaches and in what order (curriculum-reviewer), the story and characters (scenario-reviewer), and whether a question or puzzle is fair, has one answer and explains it (question-reviewer). `lesson-writing.md` names rules from their sheets, such as CU-06 and SC-04; you do not apply those.
-- **What the importer and the browser check cover:** file format, skill slugs, the order of chapters, a quiz as the last card, and whether each puzzle can be played.
+- **What machines check:** file format, skill slugs, the order of chapters, a quiz as the last card, and whether each puzzle can be played. `manage.py course_counts` checks three counts: every chapter skill in the chapter quiz, 8 to 15 cards in each lesson, and at least three pool items for each skill. Do not check these again.
 
 A finding needs a rule id and a place. A pass with no findings is a fine result: do not look for something to say.
 
 ## Rounds 2 and 3
 
-Read the earlier review files. Check only the earlier findings and the parts that changed since then; the caller, or the writer's answers, say what changed. If nobody says, check the places named in the earlier findings.
+Read the earlier review files. The caller, or the writer's answers, say what changed, in this work or in anything it rests on; if nobody says, take the places named in the earlier findings as changed. Check the earlier findings, the changed parts, and whatever relied on the old version of a changed part.
 
 - A finding that is still open goes in the table again, with its old number and round, such as `2 (round 1)`. Leave out fixed ones.
-- If the writer refused a finding and gave a reason, judge the reason against the rule. If the reason holds, drop the finding.
-- Raise a new finding only on a changed part.
+- If the writer refused a finding, judge the reason against the rule. If it holds, take the finding out of the table and write `Refusal accepted: 2 (round 1)` below it. If not, keep the finding and say why. A refusal that an earlier file accepts is closed, unless that place has changed since.
+- Raise a new finding only on a changed part, or on a place that a change has broken. For a broken place, name the change that broke it.
 
 ## What to report
 
-End with this message and nothing after it. The caller saves it as the review file.
+Your last message is the review file: the caller saves all of it as it stands. Start with the `Verdict:` line and end with the `Rules checked:` line, with nothing before or after and no code fence round it. This is its shape:
 
 ```markdown
 Verdict: pass | changes needed
 | # | Where | Rule | What is wrong | Change to make |
 |---|---|---|---|---|
+
+Assumed: (leave this line out if you assumed nothing)
+Refusal accepted: (leave this line out if there is none)
 Rules checked: every rule id on the sheet
 ```
 
@@ -64,4 +67,4 @@ Rules checked: every rule id on the sheet
 - **Rule:** the id, and the part of its "Fail it when" line that the work meets, in quotation marks.
 - **What is wrong:** the words in the lesson that show it.
 - **Change to make:** one specific change the writer can carry out.
-- **Rules checked:** list every `LW` id, on a pass too. After an id that could not apply, say why in brackets.
+- **Rules checked:** list every `LW` id, on a pass too. After an id that could not apply, say why in brackets. On rounds 2 and 3, give two lists instead: `rechecked` and `not rechecked`.
