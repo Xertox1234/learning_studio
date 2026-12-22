@@ -13,6 +13,8 @@ In Wagtail at `/admin/pages/31/`, with the development server running:
 7. Say it out loud
 8. Chapter quiz: Text on a page
 
+Wagtail has no preview for a lesson, so a draft cannot be played there. To play the chapter, tick the eight lessons in the page list, choose Publish, and open the course in the app. Only editors can see it. Then tick them again and choose Unpublish, because the importer leaves a published lesson alone. Do not use Publish or Save inside a lesson: that counts as an edit in Wagtail, and the importer then refuses the lesson.
+
 ## Your notes
 
 None yet.
