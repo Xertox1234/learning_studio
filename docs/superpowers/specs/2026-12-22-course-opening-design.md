@@ -1,6 +1,9 @@
 # How a course opens: design
 
-Status: draft for the owner's approval, 2026-12-22.
+Status: approved by the owner, 2026-12-22: "I like it. We can work on the copy
+later." So the screens and behaviour are settled and the wording is not: every
+learner-facing sentence below, in the welcome, the tour and lesson 1's opening,
+is a working draft. Nothing here is a yes to a change in the HTML course's files.
 
 ## Intent
 
@@ -57,7 +60,8 @@ saved place in the course is led to it from every way in: right after enrolling
 (in place of today's browser alert), from "Start course", and from opening
 lesson 1 directly. Opening any other lesson goes straight there. "Start lesson
 1" and "Skip to lesson 1" also enrol a learner who is not enrolled, so their
-course shows on the Dashboard, and do not bounce back to the welcome. A "How
+course shows on the Dashboard, and are remembered on the enrolment, so the
+welcome does not come back by itself, that day or later. A "How
 this course works" link on the course page, for signed-in learners, opens it
 again at any time. A course with no welcome behaves as it does today.
 
@@ -69,7 +73,7 @@ name is built into the app.
 
 ### The words for the HTML course
 
-Approving this design approves these exact words for `course.json`.
+Draft words. They go into `course.json` only after the owner approves the exact text.
 
 1. **Welcome to your first website**
    Hello, and welcome! This course is for people who have never written code. If
@@ -177,7 +181,8 @@ names no character.
 1. Dashboard and its endpoint.
 2. Welcome: course field, importer, page.
 3. "In this chapter" and the tour.
-4. The HTML course's words, in pull request 202, once 1 to 3 are merged.
+4. The HTML course's words, in pull request 202, once 1 to 3 are merged and the
+   owner has approved the exact text. Not part of the build plan.
 
 1 to 3 are one pull request with one review.
 
@@ -190,5 +195,6 @@ names no character.
 
 ## Left to the builder
 
-Component names, the shape of the stored welcome, the pop-up positioning and the
+Component names, the shape of the stored welcome (it must be able to draw every
+screen in the drawings), the pop-up positioning and the
 endpoint's exact fields.
