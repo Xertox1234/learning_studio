@@ -12,7 +12,7 @@
     },
     {
       "type": "text",
-      "value": "<p>A <b>tag</b> is a label in angle brackets. Most come in pairs: an opening tag, and a closing tag with a <code>/</code>. The browser shows what is between them in the way the tag says.</p><p><code>&lt;h1&gt;</code> marks the main heading of a page. <code>&lt;p&gt;</code> marks a paragraph.</p>"
+      "value": "<p>A <b>tag</b> is a label in angle brackets, <code>&lt;</code> and <code>&gt;</code>. Most come in pairs: an opening tag, and a closing tag with a slash, <code>/</code>. The browser shows what is between them in the way the tag says.</p><p><code>&lt;h1&gt;</code> marks the main heading of a page. <code>&lt;p&gt;</code> marks a paragraph.</p>"
     },
     {
       "type": "code_example",
