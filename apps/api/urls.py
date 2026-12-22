@@ -43,6 +43,7 @@ urlpatterns = [
     path("v1/auth/user/", auth_views.current_user, name="current-user"),
     path("v1/auth/theme/", auth_views.theme_preference, name="auth-theme"),
     path("v1/auth/tutor/", auth_views.tutor_preference, name="auth-tutor"),
+    path("v1/auth/lesson-tour/", auth_views.lesson_tour, name="auth-lesson-tour"),
     # 🔒 SECURITY: Cookie-based JWT authentication (CVE-2024-JWT-003)
     # Login sets httpOnly cookies for access and refresh tokens
     path("v1/auth/login/", CookieTokenObtainPairView.as_view(), name="auth-login"),

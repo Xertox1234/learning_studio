@@ -474,6 +474,11 @@ class UserProfile(models.Model):
     ]
     tutor = models.CharField(max_length=10, choices=TUTOR_CHOICES, blank=True, default="")
 
+    # The parts of the first-run tour of the lesson screen, in the order they
+    # appear. Kept on the account so that each part is shown once.
+    TOUR_PARTS = ("opening", "question", "puzzle")
+    lesson_tour_seen = models.JSONField(default=list, blank=True)
+
     # Programming skills
     programming_languages = models.ManyToManyField("users.ProgrammingLanguage", blank=True)
     skill_level = models.CharField(
