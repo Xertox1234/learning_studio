@@ -24,7 +24,7 @@ import { usePageTitle } from '../utils/usePageTitle'
 function TextBlock({ content }) {
   return (
     <div
-      className="prose prose-lg max-w-none mb-6"
+      className="lesson-text mb-6"
       dangerouslySetInnerHTML={{ __html: sanitizeHTML(content, { mode: 'rich' }) }}
     />
   )
@@ -58,7 +58,7 @@ function CodeExampleBlock({ content }) {
       
       {explanation && (
         <div
-          className="prose text-sm"
+          className="lesson-text text-sm"
           dangerouslySetInnerHTML={{ __html: sanitizeHTML(explanation, { mode: 'rich' }) }}
         />
       )}
@@ -95,7 +95,7 @@ function VideoBlock({ content }) {
       
       {description && (
         <div
-          className="prose text-sm"
+          className="lesson-text text-sm"
           dangerouslySetInnerHTML={{ __html: sanitizeHTML(description, { mode: 'rich' }) }}
         />
       )}
@@ -139,7 +139,7 @@ function CalloutBlock({ content }) {
         <div className="flex-1">
           {title && <h4 className="font-semibold mb-2">{title}</h4>}
           <div
-            className="prose prose-sm max-w-none"
+            className="lesson-text text-sm"
             dangerouslySetInnerHTML={{ __html: sanitizeHTML(text, { mode: 'rich' }) }}
           />
         </div>
@@ -185,7 +185,7 @@ function InteractiveExerciseBlock({ content }) {
       </div>
       
       <div
-        className="prose mb-4"
+        className="lesson-text mb-4"
         dangerouslySetInnerHTML={{ __html: sanitizeHTML(instructions, { mode: 'rich' }) }}
       />
       
@@ -469,7 +469,7 @@ export default function WagtailLessonPage() {
 
       {lesson.intro && (
         <div
-          className="prose prose-lg max-w-none text-muted"
+          className="lesson-text text-muted"
           dangerouslySetInnerHTML={{ __html: sanitizeHTML(lesson.intro, { mode: 'rich' }) }}
         />
       )}

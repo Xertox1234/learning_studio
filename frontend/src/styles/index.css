@@ -144,6 +144,52 @@
     @apply bg-wash text-strong hover:bg-wash-strong px-4 py-2 rounded-md font-medium transition-colors;
   }
 
+  /* Rich text from Wagtail on the lesson page. Preflight strips paragraph
+     spacing, headings, list markers and link styling, and the app does not
+     ship @tailwindcss/typography, so `prose` classes do nothing. Colour and
+     size are inherited, so callouts and the muted intro keep their own. */
+  .lesson-text {
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+
+  .lesson-text > * + * {
+    margin-top: 1em;
+  }
+
+  .lesson-text :is(h2, h3, h4, h5, h6) {
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .lesson-text h2 {
+    font-size: 1.375em;
+  }
+
+  .lesson-text h3 {
+    font-size: 1.125em;
+  }
+
+  .lesson-text :is(ul, ol) {
+    padding-inline-start: 1.5em;
+  }
+
+  .lesson-text ul {
+    list-style: disc;
+  }
+
+  .lesson-text ol {
+    list-style: decimal;
+  }
+
+  .lesson-text li + li {
+    margin-top: 0.35em;
+  }
+
+  .lesson-text a {
+    @apply text-accent underline;
+  }
+
   /* Code editor styles */
   .code-editor-container {
     @apply rounded-lg overflow-hidden border;
