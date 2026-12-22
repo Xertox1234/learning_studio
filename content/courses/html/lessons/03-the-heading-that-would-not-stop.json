@@ -1,0 +1,132 @@
+{
+  "slug": "the-heading-that-would-not-stop",
+  "title": "The heading that would not stop",
+  "intro": "<p>You look after the website of Maple Yard. Orb runs the workshop there. He asked for a heading on his page, and the helper who types up the pages made a slip in it. Now every line is as big as the heading.</p><p>\u201cOne name. Two lines about the class. Three headings! Which one is the name?\u201d</p>",
+  "chapter": "text-on-a-page",
+  "is_chapter_quiz": false,
+  "estimated_duration": "7 minutes",
+  "cards": [
+    {
+      "type": "heading",
+      "value": "Every line looks like a heading"
+    },
+    {
+      "type": "text",
+      "value": "<p>This is the code of Orb's page. Compare the two tags on the first line.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "Orb's page now: broken",
+      "language": "html",
+      "code": "<h1>Workshop<h1>\n<p>The lamp class is on Tuesday at 6.</p>\n<p>Unplug your lamp before you pack it.</p>",
+      "explanation": "<p>The second <code>&lt;h1&gt;</code> should close the heading, but its slash is missing.</p>"
+    },
+    {
+      "type": "heading",
+      "value": "An element ends at its closing tag"
+    },
+    {
+      "type": "text",
+      "value": "<p>An <b>element</b> is an opening tag, its closing tag and everything between them. A heading is an element, and so is a paragraph.</p><p>The browser carries on with an element until it finds the closing tag. If you leave the slash out, you have written another opening tag. <code>&lt;h1&gt;Workshop&lt;h1&gt;</code> starts a heading twice and ends it nowhere, so the paragraphs after it become part of the heading.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "A heading that ends where it should",
+      "language": "html",
+      "code": "<h1>Gallery</h1>\n<p>Photographs of the town in the rain.</p>",
+      "explanation": "<p>The slash in <code>&lt;/h1&gt;</code> ends the heading, so the paragraph under it has its ordinary size.</p>"
+    },
+    {
+      "type": "quiz",
+      "question": "What does the page show for this code? <h1>Bike class<p>Bring your own bike.</p>",
+      "options": [
+        "Only the first line, as a heading",
+        "Both lines, as large as a heading",
+        "The first line large, the second ordinary"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>Nothing closes the <code>h1</code>, so the browser carries on with the heading through the next line. The paragraph would have its ordinary size if <code>&lt;/h1&gt;</code> came before it.</p>",
+      "skill": "html-close-elements"
+    },
+    {
+      "type": "multiple_choice_code",
+      "title": "End the heading on Orb's page after the word Workshop",
+      "language": "html",
+      "template": "<h1>Workshop{{CHOICE_1}}\n<p>The lamp class is on Tuesday at 6.</p>\n<p>Unplug your lamp before you pack it.</p>",
+      "choices": {
+        "1": [
+          "<h1>",
+          "</h1>",
+          "</p>"
+        ]
+      },
+      "solutions": {
+        "1": "</h1>"
+      },
+      "ai_explanations": {
+        "1": "The closing tag has the same name as the opening tag, with a slash before it. The tag without the slash starts another heading, and the one with a p closes a paragraph, so the heading would go on."
+      },
+      "skill": "html-close-elements"
+    },
+    {
+      "type": "heading",
+      "value": "Some missing tags do not show"
+    },
+    {
+      "type": "text",
+      "value": "<p>Orb counts again. \u201cOne heading. Two ordinary lines. That adds up!\u201d</p><p>Not every missing tag shows like that. When a paragraph has no <code>&lt;/p&gt;</code> and another paragraph follows, the browser ends the first one for you, so the page looks right.</p><p>On any page, give each opening tag its closing tag, even where the page looks right without it. Then nobody has to guess where an element ends.</p>"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Joe looks after the garden. Close the heading on his page",
+      "language": "html",
+      "template": "<h1>Garden{{BLANK_1}}\n<p>The gate shuts at 5.</p>",
+      "solutions": {
+        "1": "</h1>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "</H1>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The heading was opened with h1, so only a closing tag with h1 in it ends it. Without the slash it would open a second heading."
+      },
+      "skill": "html-close-elements"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Alto runs the kitchen. Two elements on his page are never closed. Close each one at the end of its line",
+      "language": "html",
+      "template": "<h1>Kitchen{{BLANK_1}}\n<p>Soup is served from 12 to 3.{{BLANK_2}}",
+      "solutions": {
+        "1": "</h1>",
+        "2": "</p>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "</H1>"
+        ],
+        "2": [
+          "</P>"
+        ]
+      },
+      "ai_hints": {
+        "1": "Each closing tag has the name of the element that is open on its line: h1 on the first and p on the second. The missing one on the second line does not show on the page, because no other text follows it."
+      },
+      "skill": "html-close-elements"
+    },
+    {
+      "type": "quiz",
+      "question": "What is wrong with this line? <p>The gate shuts at 5.<p>",
+      "options": [
+        "The first tag should be <h1>",
+        "The words should come before both tags",
+        "The second tag has no slash"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>Without the slash, the second tag opens another paragraph and the first is never closed. The end should be <code>&lt;/p&gt;</code>. An <code>&lt;h1&gt;</code> would make the line a heading.</p>",
+      "skill": "html-close-elements"
+    }
+  ]
+}

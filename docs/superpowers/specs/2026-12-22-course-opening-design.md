@@ -1,9 +1,10 @@
 # How a course opens: design
 
-Status: approved by the owner, 2026-12-22: "I like it. We can work on the copy
-later." So the screens and behaviour are settled and the wording is not: every
-learner-facing sentence below, in the welcome, the tour and lesson 1's opening,
-is a working draft. Nothing here is a yes to a change in the HTML course's files.
+Status: approved by the owner, 2026-12-22: the screens and behaviour first ("I like
+it. We can work on the copy later."), then the wording the same day. The approved
+words are the ones in use: the HTML course's in `content/courses/html/course.json`
+and its lesson 1, and the app's in `tourCopy.ts`, `dashboardCopy.ts`,
+`welcomeCopy.ts` and `ChapterIntro.tsx`. Where the text below differs, those files win.
 
 ## Intent
 
@@ -73,7 +74,7 @@ name is built into the app.
 
 ### The words for the HTML course
 
-Draft words. They go into `course.json` only after the owner approves the exact text.
+The first draft. The approved text is in `content/courses/html/course.json`.
 
 1. **Welcome to your first website**
    Hello, and welcome! This course is for people who have never written code. If

@@ -1,0 +1,159 @@
+{
+  "slug": "say-it-out-loud",
+  "title": "Say it out loud",
+  "intro": "<p>You look after the website of Maple Yard. Orb runs the workshop there. His page says that you can bring one lamp to the lamp class. When he says it, his voice leans on the word one, so everybody hears that he means one and not two. On the page that is lost.</p><p>\u201cNine people. Twenty-two lamps! The page says one. Did they not read it?\u201d</p>",
+  "chapter": "text-on-a-page",
+  "is_chapter_quiz": false,
+  "estimated_duration": "8 minutes",
+  "cards": [
+    {
+      "type": "heading",
+      "value": "Twenty-two lamps"
+    },
+    {
+      "type": "text",
+      "value": "<p>This is the code of the line on Orb's page. Read it aloud twice: first with every word the same, then leaning on the word one.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "Orb's page now: every word sounds the same",
+      "language": "html",
+      "code": "<p>You can bring one lamp.</p>"
+    },
+    {
+      "type": "heading",
+      "value": "The word your voice leans on"
+    },
+    {
+      "type": "text",
+      "value": "<p>When you lean on a word as you speak, you stress it. That can change what the sentence means, because it picks the word out from others: one lamp, and not two.</p><p><code>&lt;em&gt;</code> and <code>&lt;/em&gt;</code> mark a stressed word. The letters are short for emphasis, which is another word for stress. Browsers usually show the word in slanting letters.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "A stressed word",
+      "language": "html",
+      "code": "<p>We <em>do</em> have soup on Sundays.</p>",
+      "explanation": "<p>The stress on do answers somebody who thought that there was no soup on Sundays. Without it, the sentence is a plain piece of news.</p>"
+    },
+    {
+      "type": "quiz",
+      "question": "What does the stress in this sentence tell you? <p>Shard took <em>this</em> photograph.</p>",
+      "options": [
+        "She took it and did not paint it",
+        "Shard took it and nobody else did",
+        "She took this one and not another"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The <code>em</code> is round this, so the sentence picks out one photograph from the others. To say that it was Shard and nobody else, the <code>em</code> would go round her name.</p>",
+      "skill": "html-stressed-words"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Mark the word that Orb stresses, so that nobody brings two lamps",
+      "language": "html",
+      "template": "<p>You can bring\n{{SLOT_1}} lamp.</p>",
+      "solutions": {
+        "1": [
+          "<em>",
+          "one",
+          "</em>"
+        ]
+      },
+      "distractors": [
+        "</strong>"
+      ],
+      "explanation": "The stress on one says how many. The closing tag has the same name as the opening tag, so a strong tag cannot end an em.",
+      "skill": "html-stressed-words"
+    },
+    {
+      "type": "heading",
+      "value": "Stressed or important?"
+    },
+    {
+      "type": "text",
+      "value": "<p>Orb reads the line aloud. \u201cYou can bring one lamp. One! It says it the way I say it.\u201d</p><p>On any page, read the sentence aloud and listen for the word that your voice leans on. Now lean on a different word. If the meaning changes, put the first word in <code>&lt;em&gt;</code>.</p><p><code>&lt;strong&gt;</code> does another job. It marks words that the reader must not miss, however you say them, such as the time that a gate shuts.</p>"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "People keep asking Shard whether they may take photographs in the gallery. Stress the word that answers them",
+      "language": "html",
+      "template": "<p>You <{{BLANK_1}}>can</{{BLANK_1}}>\ntake photographs here.</p>",
+      "solutions": {
+        "1": "em"
+      },
+      "alternative_solutions": {
+        "1": [
+          "EM",
+          "Em"
+        ]
+      },
+      "ai_hints": {
+        "1": "The voice leans on can, because people thought that they could not. strong would say that the word matters, but not how the sentence sounds."
+      },
+      "skill": "html-stressed-words"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "This whole warning on Joe's garden page is important. Stress the word not inside it, then close the two elements that are still open",
+      "language": "html",
+      "template": "<p><strong>Do {{BLANK_1}}not{{BLANK_2}} water\nthe seedlings at noon.{{BLANK_3}}{{BLANK_4}}",
+      "solutions": {
+        "1": "<em>",
+        "2": "</em>",
+        "3": "</strong>",
+        "4": "</p>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<EM>",
+          "<Em>"
+        ],
+        "2": [
+          "</EM>",
+          "</Em>"
+        ],
+        "3": [
+          "</STRONG>",
+          "</Strong>"
+        ],
+        "4": [
+          "</P>"
+        ]
+      },
+      "ai_hints": {
+        "1": "em is the innermost element, so it closes first, right after its word. strong was opened before it and closes next, and the paragraph closes last."
+      },
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The lamp class and the bike class are both parts of the workshop page. Type the level for their names",
+      "language": "html",
+      "template": "<h1>Workshop</h1>\n<{{BLANK_1}}>Lamp class</{{BLANK_1}}>\n<p>You can bring <em>one</em> lamp.</p>\n<{{BLANK_1}}>Bike class</{{BLANK_1}}>\n<p>You <em>do</em> need your own bike.</p>",
+      "solutions": {
+        "1": "h2"
+      },
+      "alternative_solutions": {
+        "1": [
+          "H2"
+        ]
+      },
+      "ai_hints": {
+        "1": "Both classes are parts of the page, one level under its h1. An h3 would skip a level, and a second h1 would name another whole page."
+      },
+      "skill": "html-section-headings"
+    },
+    {
+      "type": "quiz",
+      "question": "The page says: The bike class is on Saturday morning. People keep coming in the afternoon. Which word should be in em to put them right?",
+      "options": [
+        "bike",
+        "morning",
+        "Saturday"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>Leaning on morning says that it is not in the afternoon. Leaning on Saturday would put right somebody who came on the wrong day.</p>",
+      "skill": "html-stressed-words"
+    }
+  ]
+}
