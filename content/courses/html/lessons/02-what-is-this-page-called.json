@@ -1,0 +1,147 @@
+{
+  "slug": "what-is-this-page-called",
+  "title": "What is this page called?",
+  "intro": "<p>You look after the website of Maple Yard. Shard runs the gallery there, and her page opens with its name. The name looks like every other line, so people who follow a link to it cannot tell at a glance whose page it is.</p><p>\u201cLook at it as a stranger would. Whose page is this?\u201d</p>",
+  "chapter": "text-on-a-page",
+  "is_chapter_quiz": false,
+  "estimated_duration": "6 minutes",
+  "cards": [
+    {
+      "type": "heading",
+      "value": "A name that looks like any other line"
+    },
+    {
+      "type": "text",
+      "value": "<p>This is the code of Shard's page. The name of the gallery is a paragraph, and so is the line about the photographs.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "Shard's page now: the name does not stand out",
+      "language": "html",
+      "code": "<p>Maple Yard Gallery</p>\n<p>Photographs of the town in the rain.</p>"
+    },
+    {
+      "type": "heading",
+      "value": "The main heading"
+    },
+    {
+      "type": "text",
+      "value": "<p><code>&lt;h1&gt;</code> and <code>&lt;/h1&gt;</code> mark the main heading of a page. The h is short for heading, and 1 means the top one.</p><p>The browser shows a main heading large and bold, above the text that it belongs to.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "A page with a main heading",
+      "language": "html",
+      "code": "<h1>Maple Yard Garden</h1>\n<p>Come and see what is growing.</p>",
+      "explanation": "<p>The first line is the name of the page. The second is an ordinary paragraph.</p>"
+    },
+    {
+      "type": "quiz",
+      "question": "Which words does the browser show largest? <p>Open today</p><h1>Rain on Glass</h1><p>Come in from the wet</p>",
+      "options": [
+        "Open today",
+        "Come in from the wet",
+        "Rain on Glass"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p><code>Rain on Glass</code> is between <code>&lt;h1&gt;</code> and <code>&lt;/h1&gt;</code>, so it is the main heading. <code>Open today</code> comes first, but it is a paragraph.</p>",
+      "skill": "html-main-heading"
+    },
+    {
+      "type": "multiple_choice_code",
+      "title": "Make the gallery's name the main heading of Shard's page",
+      "language": "html",
+      "template": "{{CHOICE_1}}Maple Yard Gallery{{CHOICE_2}}\n<p>Photographs of the town in the rain.</p>",
+      "choices": {
+        "1": [
+          "<h1>",
+          "<p>"
+        ],
+        "2": [
+          "</h1>",
+          "</p>"
+        ]
+      },
+      "solutions": {
+        "1": "<h1>",
+        "2": "</h1>"
+      },
+      "ai_explanations": {
+        "1": "h1 marks the name as the main heading. With p tags it would be one more paragraph, which is what the page had before. The closing tag has the slash."
+      },
+      "skill": "html-main-heading"
+    },
+    {
+      "type": "heading",
+      "value": "One name for the whole page"
+    },
+    {
+      "type": "text",
+      "value": "<p>Shard looks at the page again. \u201cThe name comes first now. Then the rain.\u201d</p><p>On any page, use one <code>&lt;h1&gt;</code>, for the words that say what the whole page is about. The rest of the page goes under it.</p>"
+    },
+    {
+      "type": "quiz",
+      "question": "Alto's page says when soup is served, when bread is baked and when he is shut. Which line should be its main heading?",
+      "options": [
+        "Maple Yard Kitchen",
+        "Soup is served from 12 to 3",
+        "The kitchen is shut on Mondays"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The main heading names the whole page. The times for soup matter to Alto's visitors, but they are only one part of it.</p>",
+      "skill": "html-main-heading"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Orb runs the workshop. Make its name the main heading",
+      "language": "html",
+      "template": "<{{BLANK_1}}>Maple Yard Workshop</{{BLANK_1}}>\n<p>Bring something broken to mend.</p>",
+      "solutions": {
+        "1": "h1"
+      },
+      "alternative_solutions": {
+        "1": [
+          "H1"
+        ]
+      },
+      "ai_hints": {
+        "1": "The name says what the whole page is about, so it is the main heading. A p here would make it a paragraph, like the line under it."
+      },
+      "skill": "html-main-heading"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Type both tags to make Maple Yard the main heading of the home page",
+      "language": "html",
+      "template": "{{BLANK_1}}Maple Yard{{BLANK_2}}\n<p>A kitchen, a workshop,\na gallery and a garden.</p>",
+      "solutions": {
+        "1": "<h1>",
+        "2": "</h1>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<H1>"
+        ],
+        "2": [
+          "</H1>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The heading needs an opening tag before the name and a closing tag, with the slash, after it."
+      },
+      "skill": "html-main-heading"
+    },
+    {
+      "type": "quiz",
+      "question": "Which code makes the word Garden the main heading of a page?",
+      "options": [
+        "<p>Garden</p>",
+        "<h1>Garden</h1>",
+        "<h>Garden</h>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>A main heading is <code>h1</code>, with the number. HTML has no tag called <code>h</code>, so the browser would show the word as ordinary text. <code>p</code> makes a paragraph.</p>",
+      "skill": "html-main-heading"
+    }
+  ]
+}

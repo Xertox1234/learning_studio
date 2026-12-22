@@ -12,7 +12,7 @@
 | Detailed description | `<p>Every web page is made of <b>HTML</b>. In this course you look after the website of Maple Yard, where Alto runs the kitchen, Orb the workshop, Shard the gallery and Joe the garden. Their pages need work, and you do it, one small change at a time.</p><p>You start with plain text and finish with a site of linked pages that has lists, pictures, tables and forms. Each lesson teaches one idea and takes about 5 to 8 minutes. Each chapter ends with a quiz.</p><p>The course covers what a page says and how it is built. Colours and layout come from another language, CSS, which is not part of this course.</p>` |
 | Difficulty | `beginner` |
 | Estimated duration | About 7 hours |
-| Free | **Question for the owner.** Proposed: yes (`true`). A free course uses the scripted tutor, which answers from each card's own hints, for everyone. |
+| Free | Yes (`true`). A free course uses the scripted tutor, which answers from each card's own hints, for everyone. |
 
 ## 2. Who it is for
 

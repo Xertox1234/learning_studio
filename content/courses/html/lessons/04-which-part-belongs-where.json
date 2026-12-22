@@ -1,0 +1,147 @@
+{
+  "slug": "which-part-belongs-where",
+  "title": "Which part belongs where?",
+  "intro": "<p>You look after the website of Maple Yard. Joe looks after the garden there. His page tells people about seed day, and about helping out with the watering and the weeding. The names of the parts look like all the other lines, so nothing shows that watering is a job under helping out.</p><p>\u201cNo rush. But folk come to seed day with watering cans, thinking the one goes with the other. When you have a moment, could the page show what belongs where?\u201d</p>",
+  "chapter": "text-on-a-page",
+  "is_chapter_quiz": false,
+  "estimated_duration": "7 minutes",
+  "cards": [
+    {
+      "type": "heading",
+      "value": "Watering cans on seed day"
+    },
+    {
+      "type": "text",
+      "value": "<p>This is the code of Joe's page. Seed day, Helping out, Watering and Weeding are names of parts, but they are marked as paragraphs.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "Joe's page now: the parts do not show",
+      "language": "html",
+      "code": "<h1>Garden</h1>\n<p>Seed day</p>\n<p>The first Saturday of the month.</p>\n<p>Helping out</p>\n<p>Watering</p>\n<p>Every evening in summer.</p>\n<p>Weeding</p>\n<p>Any day before 5.</p>"
+    },
+    {
+      "type": "heading",
+      "value": "Levels show what belongs to what"
+    },
+    {
+      "type": "text",
+      "value": "<p>Headings have levels. <code>&lt;h1&gt;</code> names the whole page, <code>&lt;h2&gt;</code> names a part of the page, and <code>&lt;h3&gt;</code> names a part of that part.</p><p>To see where an <code>&lt;h3&gt;</code> belongs, look up the page to the nearest <code>&lt;h2&gt;</code>. An <code>&lt;h2&gt;</code> belongs to the <code>&lt;h1&gt;</code>.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "A page with three levels",
+      "language": "html",
+      "code": "<h1>Workshop</h1>\n<h2>Lamp class</h2>\n<h3>What to bring</h3>\n<p>One lamp, unplugged.</p>\n<h2>Bike class</h2>\n<p>Saturday at 10.</p>",
+      "explanation": "<p>The lamp class and the bike class are two parts of the workshop page. What to bring is an <code>&lt;h3&gt;</code> under the lamp class, so it is about lamps and not about bikes.</p>"
+    },
+    {
+      "type": "quiz",
+      "question": "Which heading does Soup belong to? <h1>Kitchen</h1><h2>Bread</h2><h3>Walnut loaf</h3><h2>Soup</h2>",
+      "options": [
+        "Kitchen",
+        "Bread",
+        "Walnut loaf"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>Soup is an <code>&lt;h2&gt;</code>, so it is a part of the page named by the <code>&lt;h1&gt;</code>, Kitchen. Walnut loaf comes right before it, but that is an <code>&lt;h3&gt;</code>, a part of Bread.</p>",
+      "skill": "html-section-headings"
+    },
+    {
+      "type": "multiple_choice_code",
+      "title": "Seed day and Helping out are parts of the garden page. Watering is a part of helping out. Choose a level for each",
+      "language": "html",
+      "template": "<h1>Garden</h1>\n<{{CHOICE_1}}>Seed day</{{CHOICE_1}}>\n<p>The first Saturday of the month.</p>\n<{{CHOICE_2}}>Helping out</{{CHOICE_2}}>\n<{{CHOICE_3}}>Watering</{{CHOICE_3}}>\n<p>Every evening in summer.</p>",
+      "choices": {
+        "1": [
+          "h1",
+          "h2",
+          "h3"
+        ],
+        "2": [
+          "h1",
+          "h2",
+          "h3"
+        ],
+        "3": [
+          "h1",
+          "h2",
+          "h3"
+        ]
+      },
+      "solutions": {
+        "1": "h2",
+        "2": "h2",
+        "3": "h3"
+      },
+      "ai_explanations": {
+        "1": "Seed day and Helping out are both parts of the page, so they have the same level, h2. Watering is a part of helping out, so it goes one level down, to h3. An h1 would name another whole page."
+      },
+      "skill": "html-section-headings"
+    },
+    {
+      "type": "heading",
+      "value": "Pick a level by its place"
+    },
+    {
+      "type": "text",
+      "value": "<p>Joe reads down the page. \u201cWatering sits under helping out now, and seed day stands by itself. That's how the garden is, too.\u201d</p><p>On any page, go one level down for a part of the thing above. Lower levels look smaller, but choose a level by where the part belongs and not by its size. Do not jump from <code>&lt;h1&gt;</code> to <code>&lt;h3&gt;</code>, or it looks as if a part is missing.</p>"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Shard runs the gallery. The show is a part of her page, and the opening night is a part of the show. Type the two levels",
+      "language": "html",
+      "template": "<h1>Gallery</h1>\n<{{BLANK_1}}>The show: Rain on Glass</{{BLANK_1}}>\n<p>Photographs of the town in the rain.</p>\n<{{BLANK_2}}>Opening night</{{BLANK_2}}>\n<p>Friday at 7.</p>",
+      "solutions": {
+        "1": "h2",
+        "2": "h3"
+      },
+      "alternative_solutions": {
+        "1": [
+          "H2"
+        ],
+        "2": [
+          "H3"
+        ]
+      },
+      "ai_hints": {
+        "1": "The show is a part of the page, one level under h1. The opening night is a part of the show, one more level down. As an h2 it would be a part of the gallery page in its own right."
+      },
+      "skill": "html-section-headings"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Alto runs the kitchen. Type both tags to make Opening times a part of his page",
+      "language": "html",
+      "template": "<h1>Kitchen</h1>\n{{BLANK_1}}Opening times{{BLANK_2}}\n<p>Every day but Monday.</p>",
+      "solutions": {
+        "1": "<h2>",
+        "2": "</h2>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<H2>"
+        ],
+        "2": [
+          "</H2>"
+        ]
+      },
+      "ai_hints": {
+        "1": "Opening times are a part of the kitchen page, so they go one level under h1. An h3 would skip a level."
+      },
+      "skill": "html-section-headings"
+    },
+    {
+      "type": "quiz",
+      "question": "A page has an <h1>, and right under it an <h3>, chosen because it looks smaller. What is wrong with that?",
+      "options": [
+        "The second heading should be an <h1> too",
+        "A page may have only one heading",
+        "It skips a level, as if a part were missing"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The part right under the <code>&lt;h1&gt;</code> is an <code>&lt;h2&gt;</code>, whatever size you had in mind. A second <code>&lt;h1&gt;</code> would name another whole page. A page has one main heading, but it can have as many headings under it as it has parts.</p>",
+      "skill": "html-section-headings"
+    }
+  ]
+}

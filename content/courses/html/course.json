@@ -1,0 +1,335 @@
+{
+  "slug": "html-first-website",
+  "course_code": "HTML-1",
+  "title": "HTML: build your first website",
+  "short_description": "Learn HTML, the language web pages are written in, by mending and building the website of Maple Yard: a kitchen, a workshop, a gallery and a garden that share one site. No coding experience needed.",
+  "detailed_description": "<p>Every web page is made of <b>HTML</b>. In this course you look after the website of Maple Yard, where Alto runs the kitchen, Orb the workshop, Shard the gallery and Joe the garden. Their pages need work, and you do it, one small change at a time.</p><p>You start with plain text and finish with a site of linked pages that has lists, pictures, tables and forms. Each lesson teaches one idea and takes about 5 to 8 minutes. Each chapter ends with a quiz.</p><p>The course covers what a page says and how it is built. Colours and layout come from another language, CSS, which is not part of this course.</p>",
+  "difficulty_level": "beginner",
+  "estimated_duration": "About 7 hours",
+  "is_free": true,
+  "chapters": [
+    {
+      "key": "text-on-a-page",
+      "title": "Text on a page",
+      "description": "Turn plain text into paragraphs and headings, and make the words that matter stand out.",
+      "skills": [
+        {
+          "slug": "html-paragraphs",
+          "name": "Paragraphs",
+          "description": "Put each separate thought in its own paragraph with a pair of p tags."
+        },
+        {
+          "slug": "html-main-heading",
+          "name": "Main heading",
+          "description": "Mark the page's one main heading with h1."
+        },
+        {
+          "slug": "html-close-elements",
+          "name": "Closing tags",
+          "description": "Find and add a missing or mistyped closing tag."
+        },
+        {
+          "slug": "html-section-headings",
+          "name": "Heading levels",
+          "description": "Pick the heading level that shows which part belongs under which."
+        },
+        {
+          "slug": "html-important-words",
+          "name": "Important words",
+          "description": "Mark words the reader must not miss with strong."
+        },
+        {
+          "slug": "html-nest-elements",
+          "name": "Closing in the right order",
+          "description": "Close the inner element before the outer one."
+        },
+        {
+          "slug": "html-stressed-words",
+          "name": "Stressed words",
+          "description": "Mark a word you would stress when speaking with em."
+        }
+      ]
+    },
+    {
+      "key": "lists",
+      "title": "Lists",
+      "description": "Turn crowded sentences into lists that people can follow, in order or not.",
+      "skills": [
+        {
+          "slug": "html-bulleted-list",
+          "name": "Bulleted lists",
+          "description": "Turn items whose order does not matter into a ul list."
+        },
+        {
+          "slug": "html-numbered-list",
+          "name": "Numbered lists",
+          "description": "Turn steps whose order matters into an ol list."
+        },
+        {
+          "slug": "html-list-items",
+          "name": "What goes in a list",
+          "description": "Put everything in a list inside its li items."
+        },
+        {
+          "slug": "html-list-in-list",
+          "name": "A list inside a list",
+          "description": "Put a smaller list inside the item it belongs to."
+        }
+      ]
+    },
+    {
+      "key": "links",
+      "title": "Links",
+      "description": "Join pages together, and give people links that say where they go.",
+      "skills": [
+        {
+          "slug": "html-link-other-site",
+          "name": "Links to other sites",
+          "description": "Turn words into a link to another website with a and href."
+        },
+        {
+          "slug": "html-quote-attributes",
+          "name": "Quote marks in tags",
+          "description": "Find and mend a missing or mismatched quote mark round an attribute's value."
+        },
+        {
+          "slug": "html-link-own-page",
+          "name": "Links between your pages",
+          "description": "Link to another page of the same site by its file name."
+        },
+        {
+          "slug": "html-link-text",
+          "name": "Words that make a good link",
+          "description": "Write link words that say where the link goes."
+        },
+        {
+          "slug": "html-name-a-part",
+          "name": "Naming part of a page",
+          "description": "Give one element on a page a name with id."
+        },
+        {
+          "slug": "html-link-to-part",
+          "name": "Links to part of a page",
+          "description": "Link to an element on the page by its id, with #."
+        }
+      ]
+    },
+    {
+      "key": "pictures",
+      "title": "Pictures and line breaks",
+      "description": "Add pictures that load without a jump, and describe them for people who cannot see them.",
+      "skills": [
+        {
+          "slug": "html-no-closing-tag",
+          "name": "Tags that stand alone",
+          "description": "Write an element that holds nothing, such as br, without a closing tag."
+        },
+        {
+          "slug": "html-pictures",
+          "name": "Pictures",
+          "description": "Show a picture from a file with img and src."
+        },
+        {
+          "slug": "html-picture-words",
+          "name": "Words for a picture",
+          "description": "Write alt text that says what a picture tells the reader."
+        },
+        {
+          "slug": "html-decoration",
+          "name": "Pictures that say nothing",
+          "description": "Give a picture that is only decoration an empty alt."
+        },
+        {
+          "slug": "html-picture-size",
+          "name": "Room for a picture",
+          "description": "Keep a picture's space on the page with width and height."
+        },
+        {
+          "slug": "html-captions",
+          "name": "Captions",
+          "description": "Tie a caption to its picture with figure and figcaption."
+        }
+      ]
+    },
+    {
+      "key": "whole-page",
+      "title": "The whole page",
+      "description": "Write the lines around your content that tell the browser what kind of page it has been given.",
+      "skills": [
+        {
+          "slug": "html-page-parts",
+          "name": "Head and body",
+          "description": "Put what the reader sees in the body and facts about the page in the head."
+        },
+        {
+          "slug": "html-page-title",
+          "name": "The name on the tab",
+          "description": "Name a page for its browser tab with title."
+        },
+        {
+          "slug": "html-doctype",
+          "name": "The first line",
+          "description": "Start a page with the doctype line."
+        },
+        {
+          "slug": "html-page-language",
+          "name": "The page's language",
+          "description": "Say which language a page is in with lang."
+        },
+        {
+          "slug": "html-letters",
+          "name": "Letters that show properly",
+          "description": "Make every letter and sign show properly with a charset line."
+        }
+      ]
+    },
+    {
+      "key": "page-areas",
+      "title": "Areas of a page",
+      "description": "Divide a page into areas, so that people who use a screen reader can go straight to the part they want.",
+      "skills": [
+        {
+          "slug": "html-header-area",
+          "name": "The top of a page",
+          "description": "Mark the opening area of a page with header."
+        },
+        {
+          "slug": "html-main-area",
+          "name": "The main part",
+          "description": "Mark the one area that holds what the page is for with main."
+        },
+        {
+          "slug": "html-footer-area",
+          "name": "The end of a page",
+          "description": "Mark the closing area of a page with footer."
+        },
+        {
+          "slug": "html-nav-area",
+          "name": "The menu area",
+          "description": "Mark the site's main group of links with nav."
+        },
+        {
+          "slug": "html-sections",
+          "name": "Sections",
+          "description": "Group what belongs under one heading with section."
+        },
+        {
+          "slug": "html-articles",
+          "name": "Pieces that stand alone",
+          "description": "Mark a piece that would make sense on another page with article."
+        }
+      ]
+    },
+    {
+      "key": "tables",
+      "title": "Tables",
+      "description": "Set facts out in rows and columns that people can look up, or have read to them.",
+      "skills": [
+        {
+          "slug": "html-table-cells",
+          "name": "Rows and cells",
+          "description": "Build a table from rows of cells with table, tr and td."
+        },
+        {
+          "slug": "html-table-headings",
+          "name": "Headings in a table",
+          "description": "Mark the cells that name a row or column with th."
+        },
+        {
+          "slug": "html-heading-scope",
+          "name": "Which way a heading points",
+          "description": "Say whether a heading is for its row or its column with scope."
+        },
+        {
+          "slug": "html-table-caption",
+          "name": "A table's caption",
+          "description": "Say what a table shows with a caption as its first line."
+        },
+        {
+          "slug": "html-table-or-list",
+          "name": "Table or list?",
+          "description": "Choose a table when each item has the same several facts, and a list when it does not."
+        }
+      ]
+    },
+    {
+      "key": "forms",
+      "title": "Forms",
+      "description": "Let visitors book a place or ask a question, with a form that everyone can fill in.",
+      "skills": [
+        {
+          "slug": "html-text-field",
+          "name": "A box to type in",
+          "description": "Give visitors a one-line box to type in with input."
+        },
+        {
+          "slug": "html-field-labels",
+          "name": "Labels",
+          "description": "Tie a label to its field with for and id."
+        },
+        {
+          "slug": "html-buttons",
+          "name": "Buttons",
+          "description": "Give visitors something to press with button."
+        },
+        {
+          "slug": "html-form",
+          "name": "Forms",
+          "description": "Keep fields and the button that sends them together with form."
+        },
+        {
+          "slug": "html-field-names",
+          "name": "Names for answers",
+          "description": "Name the answer a field sends with name."
+        },
+        {
+          "slug": "html-field-types",
+          "name": "The right kind of field",
+          "description": "Choose the type that fits an answer, such as email or date."
+        },
+        {
+          "slug": "html-required-fields",
+          "name": "Answers you must have",
+          "description": "Stop a form from being sent without an answer with required."
+        },
+        {
+          "slug": "html-long-answers",
+          "name": "Room for a long answer",
+          "description": "Give visitors several lines to write in with textarea."
+        },
+        {
+          "slug": "html-choices",
+          "name": "A choice from a list",
+          "description": "Let visitors choose one answer from a list with select and option."
+        }
+      ]
+    },
+    {
+      "key": "check-and-mend",
+      "title": "Check and mend",
+      "description": "Find the mistakes that a browser hides, and leave a page that the next person can work on.",
+      "skills": [
+        {
+          "slug": "html-special-characters",
+          "name": "Signs that HTML uses itself",
+          "description": "Show < and & in your text with &lt; and &amp;."
+        },
+        {
+          "slug": "html-comments",
+          "name": "Notes in the code",
+          "description": "Leave a note in the code that the page does not show."
+        },
+        {
+          "slug": "html-checker-messages",
+          "name": "What a checker tells you",
+          "description": "Use a checker's message to find the place to mend."
+        },
+        {
+          "slug": "html-first-mistake",
+          "name": "Mend the first one first",
+          "description": "Pick the mistake that causes the other messages, and mend it first."
+        }
+      ]
+    }
+  ]
+}

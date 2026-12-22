@@ -1,0 +1,461 @@
+{
+  "cards": [
+    {
+      "type": "quiz",
+      "question": "A library's page has this code. How does the page show it? <p>Quiet please.</p><p>No food or drink.</p>",
+      "options": [
+        "As one line of text",
+        "As two separate paragraphs",
+        "As one paragraph and one heading"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>Each pair of <code>p</code> tags makes a paragraph, so there are two. That they are on one line in the code makes no difference, and nothing here marks a heading.</p>",
+      "skill": "html-paragraphs"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "A swimming pool's page needs two paragraphs, one for each sentence",
+      "language": "html",
+      "template": "{{SLOT_1}}Lane swimming starts at 7.{{SLOT_2}}\n{{SLOT_3}}Please shower first.{{SLOT_4}}",
+      "solutions": {
+        "1": [
+          "<p>"
+        ],
+        "2": [
+          "</p>"
+        ],
+        "3": [
+          "<p>"
+        ],
+        "4": [
+          "</p>"
+        ]
+      },
+      "distractors": [],
+      "explanation": "Each sentence sits between an opening and a closing tag. The tag with the slash comes after the words, because it ends the paragraph.",
+      "skill": "html-paragraphs"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "A bus company's page shows both lines as one lump. Type the tags that give each line its own paragraph",
+      "language": "html",
+      "template": "{{BLANK_1}}The bus leaves every hour.{{BLANK_2}}\n{{BLANK_1}}Dogs travel free.{{BLANK_2}}",
+      "solutions": {
+        "1": "<p>",
+        "2": "</p>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<P>"
+        ],
+        "2": [
+          "</P>"
+        ]
+      },
+      "ai_hints": {
+        "1": "Each line needs its own pair of tags. A new line in the code is shown as a space, so it does not separate the two."
+      },
+      "skill": "html-paragraphs"
+    },
+    {
+      "type": "quiz",
+      "question": "A museum's page has two sentences on two lines of code, with no tags. Why does the page show them side by side?",
+      "options": [
+        "The browser shows a new line in code as a space",
+        "The browser joins lines that are about the same thing",
+        "The browser needs an empty line between them"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>Only tags tell the browser where a paragraph starts and ends. It does not look at what the lines are about. An empty line in the code would not help either, because it too is shown as a space.</p>",
+      "skill": "html-paragraphs"
+    },
+    {
+      "type": "quiz",
+      "question": "A page is about a town's swimming pool: its opening times, its prices and its classes. Which words belong in the h1?",
+      "options": [
+        "Opening times",
+        "Classes for children",
+        "Hill Road Swimming Pool"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The <code>h1</code> says what the whole page is about. Opening times and classes are only parts of the page.</p>",
+      "skill": "html-main-heading"
+    },
+    {
+      "type": "multiple_choice_code",
+      "title": "Mark the name of this library page as its main heading",
+      "language": "html",
+      "template": "{{CHOICE_1}}Station Road Library{{CHOICE_2}}\n<p>Borrow up to ten books.</p>",
+      "choices": {
+        "1": [
+          "<p>",
+          "<h1>"
+        ],
+        "2": [
+          "</p>",
+          "</h1>"
+        ]
+      },
+      "solutions": {
+        "1": "<h1>",
+        "2": "</h1>"
+      },
+      "ai_explanations": {
+        "1": "h1 marks the main heading, and its closing tag has the same name with a slash. With p tags, the name would look like the line under it."
+      },
+      "skill": "html-main-heading"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Type the tag name that makes the name of this museum the main heading of its page",
+      "language": "html",
+      "template": "<{{BLANK_1}}>The Clock Museum</{{BLANK_1}}>\n<p>Two hundred clocks, all ticking.</p>",
+      "solutions": {
+        "1": "h1"
+      },
+      "alternative_solutions": {
+        "1": [
+          "H1"
+        ]
+      },
+      "ai_hints": {
+        "1": "The h is short for heading, and 1 is the top level. A p would make the name an ordinary paragraph."
+      },
+      "skill": "html-main-heading"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "A choir's page has a name and a line about singing. Type both tags to make the name the main heading",
+      "language": "html",
+      "template": "{{BLANK_1}}The Tuesday Choir{{BLANK_2}}\n<p>Nobody has to read music.</p>",
+      "solutions": {
+        "1": "<h1>",
+        "2": "</h1>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<H1>"
+        ],
+        "2": [
+          "</H1>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The opening tag goes before the name and the closing tag after it. Without the slash in the second tag, the heading would not end there."
+      },
+      "skill": "html-main-heading"
+    },
+    {
+      "type": "quiz",
+      "question": "A caf\u00e9's page has this code. What does the page show? <h1>Corner Caf\u00e9<p>Open until late.</p>",
+      "options": [
+        "Both lines, as large as a heading",
+        "The name large, the other line ordinary",
+        "Only the name, as a heading"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The <code>h1</code> is never closed, so the browser carries on with the heading and the paragraph is part of it. With <code>&lt;/h1&gt;</code> after the name, the second line would be ordinary.</p>",
+      "skill": "html-close-elements"
+    },
+    {
+      "type": "multiple_choice_code",
+      "title": "On this museum page the heading runs on into the paragraph. End the heading after the name",
+      "language": "html",
+      "template": "<h1>The Clock Museum{{CHOICE_1}}\n<p>Shut on public holidays.</p>",
+      "choices": {
+        "1": [
+          "<h1>",
+          "</p>",
+          "</h1>"
+        ]
+      },
+      "solutions": {
+        "1": "</h1>"
+      },
+      "ai_explanations": {
+        "1": "The closing tag has the name of the open element and a slash. The h1 tag with no slash would start another heading, and the closing p tag does not end an h1."
+      },
+      "skill": "html-close-elements"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The writer of this library page left out two closing tags. Type them",
+      "language": "html",
+      "template": "<h1>Opening times{{BLANK_1}}\n<p>Every day from 10.{{BLANK_2}}",
+      "solutions": {
+        "1": "</h1>",
+        "2": "</p>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "</H1>"
+        ],
+        "2": [
+          "</P>"
+        ]
+      },
+      "ai_hints": {
+        "1": "Each closing tag has the name of the element that is open on its line. If you swap them, the heading is still open in the second line."
+      },
+      "skill": "html-close-elements"
+    },
+    {
+      "type": "quiz",
+      "question": "What does the line <p>Tickets are free.<p> need so that its paragraph is closed?",
+      "options": [
+        "A new line after the words",
+        "A slash in the second tag",
+        "An h1 in place of the first p"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>A closing tag has a slash: <code>&lt;/p&gt;</code>. Without it the second tag starts another paragraph. A new line in the code closes nothing.</p>",
+      "skill": "html-close-elements"
+    },
+    {
+      "type": "quiz",
+      "question": "A zoo's page has these headings in this order: h1 Zoo, h2 Birds, h3 Owls, h3 Parrots, h2 Fish. Which heading does Parrots belong to?",
+      "options": [
+        "Owls",
+        "Fish",
+        "Birds"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>Parrots is an <code>h3</code>, so it belongs to the nearest <code>h2</code> above it, Birds. Owls comes right before it, but it is on the same level.</p>",
+      "skill": "html-section-headings"
+    },
+    {
+      "type": "multiple_choice_code",
+      "title": "On this school page, Meals is a part of the page, and Breakfast is a part of Meals. Choose the levels",
+      "language": "html",
+      "template": "<h1>Green Lane School</h1>\n<{{CHOICE_1}}>Meals</{{CHOICE_1}}>\n<{{CHOICE_2}}>Breakfast</{{CHOICE_2}}>\n<p>From 8 in the hall.</p>",
+      "choices": {
+        "1": [
+          "h1",
+          "h2",
+          "h3"
+        ],
+        "2": [
+          "h1",
+          "h2",
+          "h3"
+        ]
+      },
+      "solutions": {
+        "1": "h2",
+        "2": "h3"
+      },
+      "ai_explanations": {
+        "1": "Meals is one level under the name of the page, and Breakfast is one level under Meals. If both were h2, Breakfast would look like something apart from Meals."
+      },
+      "skill": "html-section-headings"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Prices and Classes are both parts of this swimming pool page. Type the level for each",
+      "language": "html",
+      "template": "<h1>Hill Road Swimming Pool</h1>\n<{{BLANK_1}}>Prices</{{BLANK_1}}>\n<p>Children swim free.</p>\n<{{BLANK_2}}>Classes</{{BLANK_2}}>\n<p>Every weekday evening.</p>",
+      "solutions": {
+        "1": "h2",
+        "2": "h2"
+      },
+      "alternative_solutions": {
+        "1": [
+          "H2"
+        ],
+        "2": [
+          "H2"
+        ]
+      },
+      "ai_hints": {
+        "1": "Both are parts of the page, so they have the same level, one under h1. An h3 for Classes would make it a part of Prices."
+      },
+      "skill": "html-section-headings"
+    },
+    {
+      "type": "quiz",
+      "question": "A writer wants a smaller heading for a part right under the page's h1, and picks h3. What should the writer use?",
+      "options": [
+        "An h2, because it is one level down",
+        "A p, because it is smaller still",
+        "A second h1, because it is a heading"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The level shows where a part belongs, and the part right under the <code>h1</code> is an <code>h2</code>. An <code>h3</code> looks smaller, but it skips a level. A second <code>h1</code> would name another whole page, and a <code>p</code> is not a heading at all.</p>",
+      "skill": "html-section-headings"
+    },
+    {
+      "type": "quiz",
+      "question": "Which words stand out on the page? <p>Keep the lid <strong>shut</strong> while the paint dries.</p>",
+      "options": [
+        "Keep the lid",
+        "shut",
+        "while the paint dries"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>Only the word between the <code>strong</code> tags is marked. The rest of the sentence looks as it did before.</p>",
+      "skill": "html-important-words"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "On this swimming pool page, mark the words that keep people safe",
+      "language": "html",
+      "template": "<p>The small pool is\n{{SLOT_1}}\nat the far end.</p>",
+      "solutions": {
+        "1": [
+          "<strong>",
+          "very deep",
+          "</strong>"
+        ]
+      },
+      "distractors": [
+        "</p>"
+      ],
+      "explanation": "The opening tag goes before the words and the closing tag after them. A closing p tag there would end the paragraph in the middle of the sentence.",
+      "skill": "html-important-words"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "On this train page, type the tag name that marks what passengers must not miss",
+      "language": "html",
+      "template": "<p>The last train leaves\n<{{BLANK_1}}>at 10 tonight</{{BLANK_1}}>\nfrom platform 2.</p>",
+      "solutions": {
+        "1": "strong"
+      },
+      "alternative_solutions": {
+        "1": [
+          "STRONG",
+          "Strong"
+        ]
+      },
+      "ai_hints": {
+        "1": "strong says that these words matter most in the sentence. An h1 would turn them into a heading in the middle of it."
+      },
+      "skill": "html-important-words"
+    },
+    {
+      "type": "quiz",
+      "question": "A recipe has ten sentences, and one warns that the pan is hot. How should the writer make the warning stand out?",
+      "options": [
+        "Put all ten sentences in strong",
+        "Make the warning a second h1",
+        "Put only the warning in strong"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p><code>strong</code> stands out because the words round it are ordinary. With all ten marked, nothing would stand out, and a warning is not the name of the page.</p>",
+      "skill": "html-important-words"
+    },
+    {
+      "type": "quiz",
+      "question": "In which line is every element closed, and in the right order?",
+      "options": [
+        "<p>Doors shut <strong>at 8</p></strong>",
+        "<p>Doors shut <strong>at 8</strong></p>",
+        "<p>Doors shut <strong>at 8</strong>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p><code>strong</code> was opened last, so it is closed first. Where <code>&lt;/p&gt;</code> comes before <code>&lt;/strong&gt;</code> the tags cross, and in the line that ends with <code>&lt;/strong&gt;</code> the paragraph is never closed.</p>",
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Finish this sentence from a school page so that each element is closed in the right order",
+      "language": "html",
+      "template": "<p>Coats go\n<strong>on the hooks{{SLOT_1}}",
+      "solutions": {
+        "1": [
+          "</strong>",
+          "</p>"
+        ]
+      },
+      "distractors": [
+        "<p>"
+      ],
+      "explanation": "strong is inside the paragraph, so it ends first, and then the paragraph ends. The p tag without a slash would start a new paragraph.",
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Type the two closing tags that this heading from a zoo page still needs",
+      "language": "html",
+      "template": "<h2>Feeding time:\n<strong>noon{{BLANK_1}}{{BLANK_2}}\n<p>Meet at the gate.</p>",
+      "solutions": {
+        "1": "</strong>",
+        "2": "</h2>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "</STRONG>",
+          "</Strong>"
+        ],
+        "2": [
+          "</H2>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The inner element closes before the outer one, in a heading as in a paragraph. The other way round, the tags would cross."
+      },
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "quiz",
+      "question": "On this page the second line is bold too. Why? <p>Bring <strong>a towel.</p><p>Lockers are free.</strong></p>",
+      "options": [
+        "The first p has no closing tag",
+        "A p may not hold a strong",
+        "The strong closes in the wrong paragraph"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p><code>strong</code> opens in the first paragraph and is not closed until the second, so the browser carries the bold on. Both <code>p</code> elements have their closing tags, and a paragraph can hold a <code>strong</code>.</p>",
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Parents keep waiting at the front gate of this school. Stress the word that corrects them",
+      "language": "html",
+      "template": "<p>Please wait at the\n{{SLOT_1}} gate.</p>",
+      "solutions": {
+        "1": [
+          "<em>",
+          "back",
+          "</em>"
+        ]
+      },
+      "distractors": [
+        "</strong>"
+      ],
+      "explanation": "The stress on back says that it is not the front gate. An em is ended by its own closing tag, so the closing strong tag does not fit.",
+      "skill": "html-stressed-words"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Visitors think that this museum is shut on Sundays, and it is not. Type the tag name that stresses the word that answers them",
+      "language": "html",
+      "template": "<p>We <{{BLANK_1}}>are</{{BLANK_1}}> open on Sundays.</p>",
+      "solutions": {
+        "1": "em"
+      },
+      "alternative_solutions": {
+        "1": [
+          "EM",
+          "Em"
+        ]
+      },
+      "ai_hints": {
+        "1": "Your voice leans on are, because the sentence answers people who thought the opposite. strong marks words that matter, not the way a sentence sounds."
+      },
+      "skill": "html-stressed-words"
+    },
+    {
+      "type": "quiz",
+      "question": "The page says: The library lends books for three weeks. People keep them for four. Which word should be in em to put them right?",
+      "options": [
+        "books",
+        "three",
+        "library"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>Leaning on three says that it is not four. Leaning on books would put right somebody who wanted to borrow something else.</p>",
+      "skill": "html-stressed-words"
+    }
+  ]
+}
