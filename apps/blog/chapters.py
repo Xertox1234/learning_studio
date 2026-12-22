@@ -63,11 +63,14 @@ def skill_problems(content: StreamValue, allowed: set[str]) -> list[str]:
     return problems
 
 
-def content_problems(content: StreamValue, allowed: set[str] | None) -> list[str]:
+def content_problems(
+    content: StreamValue, allowed: set[str] | None, *, needs_final_quiz: bool = True
+) -> list[str]:
     """Every rule a lesson's content must meet; the editor form and the importer share it.
 
     `allowed` is the skill slugs the lesson may use; `None` means it has no chapter,
-    so skills aren't checked.
+    so skills aren't checked. A question pool is not played as a lesson, so it passes
+    `needs_final_quiz=False`.
     """
     problems: list[str] = []
     if allowed is not None:
@@ -81,7 +84,7 @@ def content_problems(content: StreamValue, allowed: set[str] | None) -> list[str
                 f"Quiz {number}: the correct answer ({answer}) isn't one of its options. "
                 f"Options count from 0, so it must be between 0 and {max(len(options) - 1, 0)}."
             )
-    if not len(content) or content[-1].block_type != "quiz":
+    if needs_final_quiz and (not len(content) or content[-1].block_type != "quiz"):
         problems.append(FINAL_QUIZ_ERROR)
     return problems
 

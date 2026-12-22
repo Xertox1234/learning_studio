@@ -275,7 +275,11 @@ async function playLesson(page: Page, lesson: LessonFile, frameStatus: Map<strin
   await shot(page, `${name}-finished`)
 
   if (lesson.is_chapter_quiz) {
-    const lastChapter = course.chapters[course.chapters.length - 1]?.key
+    // As the app has it (apps/api/views/wagtail.py, last_with_quiz): the last chapter that has a
+    // quiz, so a part-written course ends at its last written quiz.
+    const lastChapter = [...course.chapters]
+      .reverse()
+      .find((c) => lessons.some((l) => l.is_chapter_quiz && l.chapter === c.key))?.key
     if (lesson.chapter === lastChapter) {
       await expect(page.getByText('Course Complete!')).toBeVisible()
       await shot(page, `${name}-course-complete`)

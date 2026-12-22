@@ -8,6 +8,8 @@ content/courses/<course>/
   course.json
   lessons/01-<name>.json
   lessons/02-<name>.json
+  pool/<chapter-key>.json
+  work/
 ```
 
 The number at the start of a lesson's file name is its lesson number. No two files may share one.
@@ -21,6 +23,8 @@ does not have, so importing it there reports a problem.
 1. **Check it.** `scripts/check-course.sh content/courses/<course>` imports the course into a
    throwaway database and plays it in a browser. Run one check at a time: every run uses the
    same database, so a second run started meanwhile drops the first one's database.
+   `scripts/check-course.sh --pool content/courses/<course>` plays the question pool instead, with
+   one lesson for each pool file.
 2. **Look first, then import** into the development database:
 
    ```bash
@@ -32,6 +36,23 @@ does not have, so importing it there reports a problem.
 3. **Review** the drafts in Wagtail.
 4. **Publish.** Publish the lessons, then remove the course page's privacy restriction. Until then
    only editors can see the course.
+
+A finished course also has counts that the importer does not check:
+
+```bash
+DJANGO_SETTINGS_MODULE=learning_community.settings.development \
+  .venv/bin/python manage.py course_counts content/courses/<course>
+```
+
+In each chapter every lesson has 8 to 15 cards, the chapter quiz asks every skill of the chapter,
+and the chapter's own pool file has at least three items for each of them; items in another
+chapter's file do not count. It lists what falls short and exits with status 1. `--chapter <key>`
+counts one chapter. It refuses files it cannot read, but does not repeat the dry run's other
+checks, so get the dry run clean first. The database is not used. A shortfall does not stop an
+import. `sample-html` falls short, as expected: it is only an importer example.
+
+`manage.py beginner_view <lesson or pool file> --out <new folder>` writes the file in parts, as a
+beginner meets it. With `--mark <answers.json>` instead, it marks answers keyed by card position.
 
 ## What the importer does and does not do
 
@@ -150,8 +171,45 @@ are keyed by blank number.
 - `tap_build_code` uses `{{SLOT_1}}`. A solution is a list of tokens, spaces included:
   `{"1": ["<a ", "href="]}`. `distractors` is a list of extra tokens. No token may be empty or only spaces.
 
-The importer does not check that a puzzle's placeholders and answers fit together. The browser
-check does. HTML and CSS puzzles show the page as the learner works.
+Every placeholder needs an answer in `solutions` (and, for `CHOICE`, an entry in `choices`), and
+every answer needs a placeholder. The importer and the dry run report a puzzle that breaks these
+rules. The browser check covers the rest. HTML and CSS puzzles show the page as the learner works.
+
+## Question pool
+
+`pool/<chapter-key>.json` holds extra questions for a chapter. It is optional, one file per
+chapter:
+
+```json
+{"cards": [{"type": "quiz", "question": "...", "options": ["a", "b"], "correct_answer": 0, "skill": "s"}]}
+```
+
+Cards are written as in a lesson, but only `quiz`, `fill_blank_code`, `multiple_choice_code` and
+`tap_build_code`. Each has a `skill` from that chapter or an earlier one, and each file needs at
+least one `quiz`. The cards need not end with one.
+
+The pool is checked whenever the course is, dry run included, and is **never imported**: it makes
+no pages.
+
+## `work/`
+
+`/build-course <language or course folder>` in Claude Code writes a course: it researches the
+language, proposes an outline and a story world for the owner to approve, then plans, writes,
+reviews, checks and imports one chapter at a time. It never publishes. `work/` is its record, and
+is committed. The importer does not read it.
+
+```
+work/
+  status.md                      where the course stands; every run starts here
+  research.md                    what was read about the language, with links
+  outline.md, story-bible.md     what the owner approves
+  reviews/                       reviews of those two
+  chapters/<chapter-key>/
+    plan.md                      each lesson's idea, scenario, goal and cards
+    reviews/                     reviews of the plan, the lessons and the pool, with the answers
+    owner-notes.md               the owner's edits, and what was done for each
+    report.md                    what the owner was told: drafts, screenshots, anything open
+```
 
 ## Rich text
 

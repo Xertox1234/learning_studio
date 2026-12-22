@@ -223,6 +223,198 @@ class ReadCourseTests(SimpleTestCase):
         self.assertEqual(len(lesson_problems), 2)
         self.assertIn("oops", " ".join(p.message for p in lesson_problems))
 
+    def puzzle_problems(self, card_type: str, **fields: Any) -> list[str]:
+        """What a lesson holding one puzzle with these fields is told."""
+        self.write_course()
+        card = {"type": card_type, "language": "html", **fields}
+        self.write("lessons/01-a.json", valid_lesson("a", cards=[card]))
+        _, _, problems = read_course(self.root)
+        prefix = f"lessons/01-a.json: card 1 ({card_type}): "
+        return [str(problem).removeprefix(prefix) for problem in problems]
+
+    def test_a_blank_without_an_answer_is_a_problem(self) -> None:
+        problems = self.puzzle_problems(
+            "fill_blank_code", template="{{BLANK_1}} {{BLANK_2}}", solutions={"1": "p"}
+        )
+        self.assertEqual(problems, ["BLANK_2 has no answer in solutions"])
+
+    def test_an_answer_without_a_blank_is_a_problem(self) -> None:
+        problems = self.puzzle_problems(
+            "fill_blank_code", template="{{BLANK_1}}", solutions={"1": "p", "2": "a"}
+        )
+        self.assertEqual(
+            problems, ["solutions has an answer for 2, but the template has no BLANK_2"]
+        )
+
+    def test_choice_blanks_need_an_answer_and_choices(self) -> None:
+        problems = self.puzzle_problems(
+            "multiple_choice_code",
+            template="{{CHOICE_1}} {{CHOICE_2}}",
+            solutions={"1": "p", "3": "a"},
+            choices={"1": ["p"]},
+        )
+        self.assertEqual(
+            problems,
+            [
+                "CHOICE_2 has no answer in solutions",
+                "solutions has an answer for 3, but the template has no CHOICE_3",
+                "CHOICE_2 has no entry in choices",
+            ],
+        )
+
+    def test_tap_build_blanks_are_slots(self) -> None:
+        # A BLANK_ placeholder is plain text to a tap-to-build puzzle.
+        problems = self.puzzle_problems(
+            "tap_build_code", template="{{SLOT_1}} {{BLANK_2}}", solutions={"2": ["a"]}
+        )
+        self.assertEqual(
+            problems,
+            [
+                "SLOT_1 has no answer in solutions",
+                "solutions has an answer for 2, but the template has no SLOT_2",
+            ],
+        )
+
+    def test_matching_puzzles_pass(self) -> None:
+        # One blank used twice is one blank; fields written as JSON text are read too.
+        for card_type, fields in (
+            ("fill_blank_code", {"template": "{{BLANK_1}}{{BLANK_1}}", "solutions": '{"1": "p"}'}),
+            (
+                "multiple_choice_code",
+                {"template": "{{CHOICE_1}}", "solutions": {"1": "p"}, "choices": '{"1": ["p"]}'},
+            ),
+            ("tap_build_code", {"template": "{{SLOT_1}}", "solutions": {"1": ["a"]}}),
+        ):
+            with self.subTest(card_type):
+                self.assertEqual(self.puzzle_problems(card_type, **fields), [])
+
+    def test_puzzle_fields_of_the_wrong_shape_are_one_problem(self) -> None:
+        for solutions in (["p"], None, "nonsense", '["p"]', '""'):
+            with self.subTest(solutions=solutions):
+                self.assertEqual(
+                    self.puzzle_problems(
+                        "fill_blank_code", template="{{BLANK_1}}", solutions=solutions
+                    ),
+                    ["'solutions' must be an object keyed by blank number"],
+                )
+        self.assertEqual(
+            self.puzzle_problems("fill_blank_code", template=5, solutions={"1": "p"}),
+            ["'template' must be text"],
+        )
+        self.assertEqual(
+            self.puzzle_problems(
+                "multiple_choice_code",
+                template="{{CHOICE_1}}",
+                solutions={"1": "p"},
+                choices=["p"],
+            ),
+            ["'choices' must be an object keyed by blank number"],
+        )
+
+    def test_an_empty_answer_is_a_problem(self) -> None:
+        typed: list[Any] = [None, "", [], "  ", [""]]
+        tapped: list[Any] = [None, "", [], [None]]
+        for answer in typed:
+            with self.subTest(typed=answer):
+                self.assertEqual(
+                    self.puzzle_problems(
+                        "fill_blank_code", template="{{BLANK_1}}", solutions={"1": answer}
+                    ),
+                    ["BLANK_1 has an empty answer in solutions"],
+                )
+        for answer in (None, "", [], " "):
+            with self.subTest(choice=answer):
+                self.assertEqual(
+                    self.puzzle_problems(
+                        "multiple_choice_code",
+                        template="{{CHOICE_1}}",
+                        solutions={"1": answer},
+                        choices={"1": ["p"]},
+                    ),
+                    ["CHOICE_1 has an empty answer in solutions"],
+                )
+        for answer in tapped:
+            with self.subTest(tap=answer):
+                self.assertEqual(
+                    self.puzzle_problems(
+                        "tap_build_code", template="{{SLOT_1}}", solutions={"1": answer}
+                    ),
+                    ["SLOT_1 has an empty answer in solutions"],
+                )
+
+    def test_a_piece_that_is_only_spaces_is_a_problem(self) -> None:
+        self.assertEqual(
+            self.puzzle_problems(
+                "tap_build_code",
+                template="{{SLOT_1}}",
+                solutions={"1": ["a", " ", ""]},
+                distractors=["b", " "],
+            ),
+            [
+                "distractors has a piece that is empty or only spaces",
+                "SLOT_1 has a piece in solutions that is empty or only spaces",
+            ],
+        )
+        self.assertEqual(
+            self.puzzle_problems(
+                "multiple_choice_code",
+                template="{{CHOICE_1}}",
+                solutions={"1": "p"},
+                choices={"1": ["p", " "]},
+            ),
+            ["CHOICE_1 has a piece in choices that is empty or only spaces"],
+        )
+
+    def test_a_choice_answer_must_be_one_of_its_choices(self) -> None:
+        def problems(answer: Any, choices: Any) -> list[str]:
+            return self.puzzle_problems(
+                "multiple_choice_code",
+                template="{{CHOICE_1}} {{CHOICE_2}}",
+                solutions={"1": answer, "2": "h1"},
+                choices={"1": choices, "2": ["h1", "p"]},
+            )
+
+        message = "CHOICE_1's answer is not one of its choices"
+        different: list[tuple[Any, Any]] = [
+            ("h1", ["p"]),
+            ("p", ["p "]),
+            ("p", []),
+            (["p", "a"], ["p", "a"]),
+        ]
+        for answer, choices in different:
+            with self.subTest(answer=answer, choices=choices):
+                self.assertEqual(problems(answer, choices), [message])
+        # Compared as text, and one choice need not be in a list, as the app reads them.
+        same: list[tuple[Any, Any]] = [
+            (1, ["1", "2"]),
+            ("1", [1, 2]),
+            (2.0, ["2"]),
+            (True, ["true"]),
+            ("p", "p"),
+        ]
+        for answer, choices in same:
+            with self.subTest(answer=answer, choices=choices):
+                self.assertEqual(problems(answer, choices), [])
+
+    def test_a_template_without_a_placeholder_is_one_problem(self) -> None:
+        for solutions in ({}, {"1": "p"}, {"1": "", "2": "a"}):
+            with self.subTest(solutions=solutions):
+                self.assertEqual(
+                    self.puzzle_problems(
+                        "fill_blank_code", template="<p>{{SLOT_1}}</p>", solutions=solutions
+                    ),
+                    ["the template has no BLANK placeholder, such as {{BLANK_1}}"],
+                )
+        # Only spaces is an empty field, which block validation reports.
+        self.assertEqual(
+            self.puzzle_problems("fill_blank_code", template="  ", solutions={"1": "p"}), []
+        )
+
+    def test_missing_puzzle_fields_are_left_for_block_validation(self) -> None:
+        for fields in ({}, {"template": "{{BLANK_1}}"}, {"solutions": {"1": "p"}}):
+            with self.subTest(fields=fields):
+                self.assertEqual(self.puzzle_problems("fill_blank_code", **fields), [])
+
     def test_missing_card_fields_are_left_for_block_validation(self) -> None:
         self.write_course()
         self.write("lessons/01-a.json", valid_lesson("a", cards=[{"type": "quiz"}]))

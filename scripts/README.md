@@ -41,6 +41,7 @@ Plays a course from `content/courses/` in a browser before it goes near the deve
 
 ```bash
 scripts/check-course.sh content/courses/sample-html
+scripts/check-course.sh --pool content/courses/<course>    # the course's question pool
 ```
 
 It creates a throwaway database, `learning_studio_coursecheck`, imports the course there, publishes
@@ -51,6 +52,11 @@ Screenshots, `report.md` and the logs go to
 `/Volumes/U34Bolt/learning_studio/tmp/course-check/<course>/<time>/`. The server is stopped and the
 database dropped at the end, pass or fail. The development database is only read, to copy its
 concept lessons.
+
+With `--pool` it plays the course's question pool instead of its lessons: `manage.py
+write_pool_course` turns each `pool/<chapter key>.json` into one lesson, puzzles first, then quizzes.
+The output goes to `course-check/<course>-pool/<time>/`, the written course in its `course/` folder.
+A course with no pool is refused.
 
 **Needs:** U34Bolt mounted, the React build (`cd frontend && npm run build`), PostgreSQL on the local
 socket, Docker running, Google Chrome (no Playwright browser is downloaded) and port 8010 free.

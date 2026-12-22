@@ -27,6 +27,13 @@ JSON_TEXT_FIELDS = frozenset(
     {"solutions", "alternative_solutions", "ai_hints", "choices", "ai_explanations", "distractors"}
 )
 
+# The placeholder each puzzle card fills, written as the app reads it (puzzle/parse.ts).
+PLACEHOLDER_KINDS = {
+    "fill_blank_code": "BLANK",
+    "multiple_choice_code": "CHOICE",
+    "tap_build_code": "SLOT",
+}
+
 ALLOWED_TAGS = frozenset({"p", "h2", "h3", "b", "i", "code", "ul", "ol", "li", "a"})
 EXTERNAL_HREF = re.compile(r"^https?://\S+$", re.IGNORECASE)
 
@@ -142,7 +149,7 @@ def rich_text_problems(html: str) -> list[str]:
     return checker.finish()
 
 
-class _FileProblems:
+class FileProblems:
     """Problems of one file, with the path and card position filled in."""
 
     def __init__(self, path: str, sink: list[Problem]) -> None:
@@ -155,12 +162,12 @@ class _FileProblems:
         self.sink.append(Problem(self.path, where, message))
 
 
-def _lesson_content_blocks() -> dict[str, blocks.Block]:
+def lesson_content_blocks() -> dict[str, blocks.Block]:
     stream_block: blocks.StreamBlock = LessonPage.content.field.stream_block
     return dict(stream_block.child_blocks)
 
 
-def _check_rich_text(value: Any, where: str, label: str, errors: _FileProblems) -> None:
+def _check_rich_text(value: Any, where: str, label: str, errors: FileProblems) -> None:
     if not isinstance(value, str):
         errors.add(f"{label} must be text", where)
         return
@@ -169,7 +176,7 @@ def _check_rich_text(value: Any, where: str, label: str, errors: _FileProblems) 
 
 
 def _walk_value(
-    block: blocks.Block, value: Any, where: str, label: str, errors: _FileProblems
+    block: blocks.Block, value: Any, where: str, label: str, errors: FileProblems
 ) -> Any:
     """Check a card value against its block and return it ready for the stream."""
     if isinstance(block, blocks.RichTextBlock):
@@ -195,7 +202,7 @@ def _walk_struct(
     fields: dict[str, Any],
     where: str,
     label: str,
-    errors: _FileProblems,
+    errors: FileProblems,
 ) -> dict[str, Any]:
     prefix = f"{label}." if label else ""
     result: dict[str, Any] = {}
@@ -210,8 +217,143 @@ def _walk_struct(
     return result
 
 
-def _check_card(
-    card: Any, number: int, block_defs: dict[str, blocks.Block], errors: _FileProblems
+def _parsed(value: Any) -> Any:
+    """A JSON text field as real JSON; text that is not JSON stays as it is."""
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except json.JSONDecodeError:
+            pass
+    return value
+
+
+def app_text(value: Any) -> str:
+    """A JSON value as the app turns it into text, JavaScript's ``String(value)``."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        return ",".join("" if item is None else app_text(item) for item in value)
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return json.dumps(value)
+
+
+def app_list(value: Any) -> list[str]:
+    """One value or a list of them as text, as ``asList`` in puzzle/parse.ts reads it."""
+    if value is None or value == "":
+        return []
+    items = value if isinstance(value, list) else [value]
+    return [app_text(item) for item in items if item is not None]
+
+
+def _by_blank_number(
+    fields: dict[str, Any], key: str, where: str, errors: FileProblems
+) -> dict[str, Any] | None:
+    """A puzzle field keyed by blank number, also when written as JSON text.
+
+    None when it is missing or empty, which block validation reports, or when it
+    is not an object, which is reported here.
+    """
+    value = fields.get(key, "")
+    if value == "":
+        return None
+    value = _parsed(value)
+    if not isinstance(value, dict):
+        errors.add(f"{key!r} must be an object keyed by blank number", where)
+        return None
+    return value
+
+
+def placeholder_numbers(card_type: str, template: str) -> list[str]:
+    """The numbers of a puzzle's placeholders as written, each once, in order of first use.
+
+    The app looks them up as text, so "01" is not "1".
+    """
+    kind = PLACEHOLDER_KINDS[card_type]
+    return list(dict.fromkeys(re.findall(r"\{\{" + kind + r"_([0-9]+)\}\}", template)))
+
+
+def card_fields(card: dict[str, Any]) -> dict[str, Any]:
+    """A card's fields without its type.
+
+    They sit beside "type"; a struct whose own field is called "type" (callout)
+    puts its fields under "value" instead.
+    """
+    rest = {key: value for key, value in card.items() if key != "type"}
+    if set(rest) == {"value"} and isinstance(rest["value"], dict):
+        return dict(rest["value"])
+    return rest
+
+
+def _has_blank_piece(value: Any) -> bool:
+    return any(not piece.strip() for piece in app_list(value))
+
+
+def _answer_problem(
+    card_type: str, number: str, answer: Any, choices: dict[str, Any] | None
+) -> str:
+    """Why the app could not show a puzzle with this answer, said after the gap's name."""
+    if card_type == "tap_build_code":
+        if not app_list(answer):
+            return " has an empty answer in solutions"
+        if _has_blank_piece(answer):
+            return " has a piece in solutions that is empty or only spaces"
+        return ""
+    if answer is None or not app_text(answer).strip():
+        return " has an empty answer in solutions"
+    if choices is not None and number in choices:
+        if app_text(answer) not in app_list(choices[number]):
+            return "'s answer is not one of its choices"
+    return ""
+
+
+def _check_blanks(card_type: str, fields: dict[str, Any], where: str, errors: FileProblems) -> None:
+    """Every placeholder has an answer the app can show, and every answer a placeholder."""
+    kind = PLACEHOLDER_KINDS[card_type]
+    solutions = _by_blank_number(fields, "solutions", where, errors)
+    choices = None
+    if card_type == "multiple_choice_code":
+        choices = _by_blank_number(fields, "choices", where, errors)
+    if card_type == "tap_build_code":
+        distractors = _parsed(fields.get("distractors"))
+        if isinstance(distractors, list) and _has_blank_piece(distractors):
+            errors.add("distractors has a piece that is empty or only spaces", where)
+    template = fields.get("template", "")
+    if not isinstance(template, str):
+        if template is not None:  # None is left to block validation, as missing
+            errors.add("'template' must be text", where)
+        return
+    if not template.strip():
+        return
+    numbers = placeholder_numbers(card_type, template)
+    if not numbers:
+        errors.add(f"the template has no {kind} placeholder, such as {{{{{kind}_1}}}}", where)
+        return
+    if solutions is not None:
+        for number in numbers:
+            if number not in solutions:
+                errors.add(f"{kind}_{number} has no answer in solutions", where)
+            elif message := _answer_problem(card_type, number, solutions[number], choices):
+                errors.add(f"{kind}_{number}{message}", where)
+        for number in solutions:
+            if number not in numbers:
+                errors.add(
+                    f"solutions has an answer for {number}, "
+                    f"but the template has no {kind}_{number}",
+                    where,
+                )
+    if choices is not None:
+        for number in numbers:
+            if number not in choices:
+                errors.add(f"{kind}_{number} has no entry in choices", where)
+            elif _has_blank_piece(choices[number]):
+                errors.add(
+                    f"{kind}_{number} has a piece in choices that is empty or only spaces", where
+                )
+
+
+def check_card(
+    card: Any, number: int, block_defs: dict[str, blocks.Block], errors: FileProblems
 ) -> dict[str, Any] | None:
     if not isinstance(card, dict):
         errors.add("a card must be an object", f"card {number}")
@@ -226,17 +368,16 @@ def _check_card(
         return None
     where = f"card {number} ({block_type})"
     block = block_defs[block_type]
-    rest = {key: value for key, value in card.items() if key != "type"}
     if isinstance(block, blocks.StructBlock):
-        # Fields go beside "type"; a struct whose own field is called "type"
-        # (callout) puts its fields under "value" instead.
-        if set(rest) == {"value"} and isinstance(rest["value"], dict):
-            rest = rest["value"]
+        rest = card_fields(card)
         # A missing language would quietly fall back to the block's default
         # (python), so a code card must name its language.
         if "language" in block.child_blocks and "language" not in rest:
             errors.add("missing 'language'", where)
+        if block_type in PLACEHOLDER_KINDS:
+            _check_blanks(block_type, rest, where, errors)
         return {"type": block_type, "value": _walk_struct(block, rest, where, "", errors)}
+    rest = {key: value for key, value in card.items() if key != "type"}
     unknown = sorted(set(rest) - {"value"})
     for key in unknown:
         errors.add(f"unknown field {key!r}", where)
@@ -246,7 +387,7 @@ def _check_card(
     return {"type": block_type, "value": _walk_value(block, rest["value"], where, "value", errors)}
 
 
-def _load(path: Path, rel: str, errors: _FileProblems) -> tuple[dict[str, Any] | None, str]:
+def load(path: Path, rel: str, errors: FileProblems) -> tuple[dict[str, Any] | None, str]:
     """Parse one JSON file: its object (None if unusable) and the hash of its bytes."""
     try:
         raw = path.read_bytes()
@@ -271,11 +412,11 @@ def _load(path: Path, rel: str, errors: _FileProblems) -> tuple[dict[str, Any] |
     return data, digest
 
 
-class _Fields:
+class Fields:
     """Typed access to the keys of one JSON object, noting problems as it goes."""
 
     def __init__(
-        self, data: dict[str, Any], allowed: set[str], errors: _FileProblems, where: str = ""
+        self, data: dict[str, Any], allowed: set[str], errors: FileProblems, where: str = ""
     ) -> None:
         self.data = data
         self.errors = errors
@@ -331,7 +472,7 @@ class _Fields:
         return value
 
 
-def _read_chapters(fields: _Fields, errors: _FileProblems) -> tuple[list[ChapterSpec], set[str]]:
+def _read_chapters(fields: Fields, errors: FileProblems) -> tuple[list[ChapterSpec], set[str]]:
     chapters: list[ChapterSpec] = []
     seen_keys: dict[str, int] = {}
     seen_skills: dict[str, str] = {}
@@ -340,7 +481,7 @@ def _read_chapters(fields: _Fields, errors: _FileProblems) -> tuple[list[Chapter
         if not isinstance(raw, dict):
             errors.add("a chapter must be an object", where)
             continue
-        item = _Fields(raw, {"key", "title", "description", "skills"}, errors, where)
+        item = Fields(raw, {"key", "title", "description", "skills"}, errors, where)
         key = item.text("key", slug=True, max_length=60)
         title = item.text("title", max_length=120)
         description = item.text("description", required=False)
@@ -356,7 +497,7 @@ def _read_chapters(fields: _Fields, errors: _FileProblems) -> tuple[list[Chapter
             if not isinstance(raw_skill, dict):
                 errors.add("a skill must be an object", skill_where)
                 continue
-            skill = _Fields(raw_skill, {"slug", "name", "description"}, errors, skill_where)
+            skill = Fields(raw_skill, {"slug", "name", "description"}, errors, skill_where)
             slug = skill.text("slug", slug=True, max_length=60)
             name = skill.text("name", max_length=80)
             skill_description = skill.text("description", required=False, max_length=200)
@@ -376,11 +517,11 @@ def _read_course_file(
     course_dir: Path, sink: list[Problem]
 ) -> tuple[CourseSpec | None, set[str] | None]:
     rel = "course.json"
-    errors = _FileProblems(rel, sink)
-    data, digest = _load(course_dir / rel, rel, errors)
+    errors = FileProblems(rel, sink)
+    data, digest = load(course_dir / rel, rel, errors)
     if data is None:
         return None, None
-    fields = _Fields(
+    fields = Fields(
         data,
         {
             "slug",
@@ -436,11 +577,11 @@ def _read_lesson_file(
     block_defs: dict[str, blocks.Block],
     sink: list[Problem],
 ) -> LessonSpec | None:
-    errors = _FileProblems(rel, sink)
-    data, digest = _load(path, rel, errors)
+    errors = FileProblems(rel, sink)
+    data, digest = load(path, rel, errors)
     if data is None:
         return None
-    fields = _Fields(
+    fields = Fields(
         data,
         {"slug", "title", "intro", "chapter", "is_chapter_quiz", "estimated_duration", "cards"},
         errors,
@@ -456,7 +597,7 @@ def _read_lesson_file(
         errors.add(f"chapter {chapter!r} is not a chapter key of the course (keys: {known})")
     cards: list[dict[str, Any]] = []
     for position, raw in enumerate(fields.items("cards"), start=1):
-        card = _check_card(raw, position, block_defs, errors)
+        card = check_card(raw, position, block_defs, errors)
         if card is not None:
             cards.append(card)
     if errors.count:
@@ -474,7 +615,7 @@ def read_course(course_dir: Path) -> tuple[CourseSpec | None, list[LessonSpec], 
     """
     problems: list[Problem] = []
     course, chapter_keys = _read_course_file(course_dir, problems)
-    block_defs = _lesson_content_blocks()
+    block_defs = lesson_content_blocks()
 
     lessons_dir = course_dir / "lessons"
     if not lessons_dir.is_dir():

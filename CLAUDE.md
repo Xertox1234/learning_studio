@@ -31,6 +31,8 @@ DJANGO_SETTINGS_MODULE=learning_community.settings.development .venv/bin/python 
 .venv/bin/mypy apps/ --config-file=mypy.ini
 scripts/compile-requirements.sh    # after editing requirements.in or requirements-dev.in; never edit the .txt files
 
+# Writing a course: /build-course <language or course folder> guides it (content/courses/README.md)
+
 # First-time setup
 brew install libmagic                                # image uploads are refused without it (check security.E003)
 python3.13 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt

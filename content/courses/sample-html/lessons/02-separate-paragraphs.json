@@ -20,7 +20,7 @@
     },
     {
       "type": "multiple_choice_code",
-      "title": "Put each day on its own line",
+      "title": "Give each line of opening hours its own paragraph",
       "language": "html",
       "template": "<h1>Opening hours</h1>\n<{{CHOICE_1}}>Monday to Friday: 7am to 3pm</{{CHOICE_1}}>\n<{{CHOICE_1}}>Saturday: 8am to noon</{{CHOICE_1}}>",
       "choices": {
@@ -34,13 +34,13 @@
         "1": "p"
       },
       "ai_explanations": {
-        "1": "A p tag makes a paragraph, and each paragraph starts on a new line."
+        "1": "A p tag makes a paragraph, and each paragraph starts on a new line. An h1 tag starts a new line too, but it marks the main heading of the page, and these opening times are not a heading."
       },
       "skill": "html-paragraphs"
     },
     {
       "type": "quiz",
-      "question": "Your code has two sentences on two lines, with no tags. What does the page show?",
+      "question": "Your code has two short sentences and no tags: Open daily.[Enter]Closed in August. Here [Enter] marks where you pressed the Enter key. What does the page show?",
       "options": [
         "The two sentences on one line",
         "The two sentences on two lines",

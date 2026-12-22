@@ -16,7 +16,7 @@
         {
           "slug": "html-headings",
           "name": "Headings",
-          "description": "Give a page its title with a heading tag."
+          "description": "Mark a page's main heading with a heading tag."
         },
         {
           "slug": "html-paragraphs",
