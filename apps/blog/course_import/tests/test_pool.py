@@ -1,0 +1,233 @@
+"""Tests for a course's question pool: checked with the course, never imported."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+from django.test import SimpleTestCase, TestCase
+from wagtail.models import Page
+
+from apps.blog.course_import.files import ChapterSpec, read_course
+from apps.blog.course_import.importer import ImportProblems, import_course
+from apps.blog.course_import.pool import read_pool
+from apps.blog.course_import.tests.test_files import valid_course, valid_lesson
+from apps.blog.models import CoursePage, LearningIndexPage, LessonPage
+
+
+def course_data() -> dict[str, Any]:
+    """``valid_course`` with a skill in its second chapter too."""
+    course = valid_course()
+    course["chapters"][1]["skills"] = [{"slug": "links-a", "name": "Anchors"}]
+    return course
+
+
+def quiz(skill: str = "tags-basic", **changes: Any) -> dict[str, Any]:
+    card: dict[str, Any] = {
+        "type": "quiz",
+        "question": "Which tag makes a paragraph?",
+        "options": ["<p>", "<a>"],
+        "correct_answer": 0,
+        "skill": skill,
+    }
+    card.update(changes)
+    return card
+
+
+def puzzle(skill: str = "tags-basic") -> dict[str, Any]:
+    return {
+        "type": "fill_blank_code",
+        "language": "html",
+        "template": "<{{BLANK_1}}>",
+        "solutions": {"1": "p"},
+        "skill": skill,
+    }
+
+
+class CourseFolder(SimpleTestCase):
+    """A temporary course folder to write files into."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.write("course.json", course_data())
+
+    def write(self, name: str, data: Any) -> None:
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+
+    def write_pool(self, key: str, *cards: dict[str, Any]) -> None:
+        self.write(f"pool/{key}.json", {"cards": list(cards)})
+
+
+class ReadPoolTests(CourseFolder):
+    def chapters(self) -> list[ChapterSpec]:
+        course, _, _ = read_course(self.root)
+        assert course is not None
+        return course.chapters
+
+    def problems(self) -> list[str]:
+        _, problems = read_pool(self.root, self.chapters())
+        return [str(problem) for problem in problems]
+
+    def test_no_pool_folder_is_fine(self) -> None:
+        self.assertEqual(read_pool(self.root, self.chapters()), ([], []))
+
+    def test_reads_pools_in_chapter_order(self) -> None:
+        self.write_pool("links", quiz("links-a"))
+        self.write_pool("tags", quiz(), puzzle())
+
+        specs, problems = read_pool(self.root, self.chapters())
+
+        self.assertEqual(problems, [])
+        self.assertEqual([spec.chapter for spec in specs], ["tags", "links"])
+        first = asdict(specs[0])
+        self.assertEqual(len(first.pop("source_hash")), 64)
+        self.assertEqual([card["type"] for card in first.pop("cards")], ["quiz", "fill_blank_code"])
+        self.assertEqual(
+            first,
+            {
+                "source": "pool/tags.json",
+                "number": 1,
+                "slug": "pool-tags",
+                "title": "Pool: Tags",
+                "intro": "<p>Question pool.</p>",
+                "chapter": "tags",
+                "is_chapter_quiz": False,
+                "estimated_duration": "",
+            },
+        )
+        self.assertEqual((specs[1].number, specs[1].slug), (2, "pool-links"))
+
+    def test_unknown_chapter_file_is_a_problem(self) -> None:
+        self.write_pool("nope", quiz())
+        self.assertEqual(
+            self.problems(),
+            ["pool/nope.json: 'nope' is not a chapter key of the course (keys: links, tags)"],
+        )
+
+    def test_only_scored_cards(self) -> None:
+        self.write_pool("tags", {"type": "text", "value": "<p>Hello</p>"}, quiz())
+
+        specs, problems = read_pool(self.root, self.chapters())
+
+        self.assertEqual(specs, [])
+        self.assertEqual(
+            [str(problem) for problem in problems],
+            ["pool/tags.json: card 1 (text): a pool holds only quizzes and puzzles, not 'text'"],
+        )
+
+    def test_needs_a_quiz(self) -> None:
+        self.write_pool("tags", puzzle())
+        self.write_pool("links")
+        self.assertEqual(
+            self.problems(),
+            [
+                "pool/tags.json: a pool needs at least one quiz card",
+                "pool/links.json: a pool needs at least one quiz card",
+            ],
+        )
+
+    def test_unknown_key_in_file(self) -> None:
+        self.write("pool/tags.json", {"cards": [], "title": "x"})
+        self.assertEqual(
+            self.problems(),
+            [
+                "pool/tags.json: unknown key 'title'",
+                "pool/tags.json: a pool needs at least one quiz card",
+            ],
+        )
+
+    def test_unusable_files_are_problems(self) -> None:
+        self.write("pool/links.json", "[]")
+        self.write("pool/tags.json", "{")
+        first, second = self.problems()
+        self.assertTrue(first.startswith("pool/tags.json: invalid JSON"), first)
+        self.assertEqual(second, "pool/links.json: the file must hold one JSON object")
+
+    def test_cards_list_is_required(self) -> None:
+        self.write("pool/tags.json", {})
+        self.assertEqual(self.problems(), ["pool/tags.json: missing 'cards'"])
+
+
+class ImportPoolTests(CourseFolder, TestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        root = Page.objects.get(depth=1)
+        root.add_child(instance=LearningIndexPage(title="Learn", slug="learn"))
+        for name, slug, chapter, skill in (
+            ("01-first", "first", "tags", "tags-basic"),
+            ("02-links", "links", "links", "links-a"),
+        ):
+            self.write(
+                f"lessons/{name}.json", valid_lesson(slug, chapter=chapter, cards=[quiz(skill)])
+            )
+
+    def problems(self, **kwargs: Any) -> list[str]:
+        with self.assertRaises(ImportProblems) as caught:
+            import_course(self.root, **kwargs)
+        self.assertFalse(LessonPage.objects.exists())
+        return [str(problem) for problem in caught.exception.problems]
+
+    def test_import_refuses_a_pool_skill_from_a_later_chapter(self) -> None:
+        self.write_pool("tags", quiz("links-a"))
+        expected = [
+            'pool/tags.json: content: Card 1 (quiz): "links-a" isn\'t a skill of this '
+            "chapter or an earlier one."
+        ]
+        self.assertEqual(self.problems(dry_run=True), expected)
+        self.assertEqual(self.problems(), expected)
+
+    def test_import_refuses_a_quiz_answer_outside_its_options(self) -> None:
+        self.write_pool("tags", quiz(correct_answer=2))
+        problems = self.problems()
+        self.assertTrue(all(line.startswith("pool/tags.json: ") for line in problems), problems)
+        self.assertTrue(any("correct answer (2)" in line for line in problems), problems)
+
+    def test_pool_and_course_file_problems_are_reported_together(self) -> None:
+        self.write("course.json", {**course_data(), "title": ""})
+        self.write_pool("tags", puzzle())
+        self.assertEqual(
+            self.problems(),
+            [
+                "course.json: 'title' is empty",
+                "pool/tags.json: a pool needs at least one quiz card",
+            ],
+        )
+
+    def test_pool_not_ending_in_a_quiz_is_accepted(self) -> None:
+        self.write_pool("tags", quiz(), puzzle())
+        report = import_course(self.root, dry_run=True)
+        self.assertEqual(len(report.created), 3)
+
+    def test_pool_is_never_imported(self) -> None:
+        self.write_pool("tags", quiz(), puzzle())
+        self.write_pool("links", quiz("links-a"))
+
+        report = import_course(self.root)
+
+        self.assertEqual(LessonPage.objects.count(), 2)
+        lines = report.created + report.updated + report.unchanged + report.refused
+        self.assertEqual(len(lines), 3)
+        self.assertNotIn("pool", "\n".join(lines + report.orphaned + report.kept).lower())
+
+    def test_pool_of_a_chapter_the_course_has_no_row_for_is_still_checked(self) -> None:
+        import_course(self.root)
+        CoursePage.objects.get(slug="html-basics").get_view_restrictions().delete()
+        course = course_data()
+        course["chapters"].append({"key": "forms", "title": "Forms", "skills": []})
+        self.write("course.json", course)
+        self.write_pool("forms", quiz("nope"))
+
+        with self.assertRaises(ImportProblems) as caught:
+            import_course(self.root)
+
+        self.assertEqual(
+            [problem.path for problem in caught.exception.problems], ["pool/forms.json"]
+        )

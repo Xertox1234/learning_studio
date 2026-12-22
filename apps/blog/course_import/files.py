@@ -142,7 +142,7 @@ def rich_text_problems(html: str) -> list[str]:
     return checker.finish()
 
 
-class _FileProblems:
+class FileProblems:
     """Problems of one file, with the path and card position filled in."""
 
     def __init__(self, path: str, sink: list[Problem]) -> None:
@@ -155,12 +155,12 @@ class _FileProblems:
         self.sink.append(Problem(self.path, where, message))
 
 
-def _lesson_content_blocks() -> dict[str, blocks.Block]:
+def lesson_content_blocks() -> dict[str, blocks.Block]:
     stream_block: blocks.StreamBlock = LessonPage.content.field.stream_block
     return dict(stream_block.child_blocks)
 
 
-def _check_rich_text(value: Any, where: str, label: str, errors: _FileProblems) -> None:
+def _check_rich_text(value: Any, where: str, label: str, errors: FileProblems) -> None:
     if not isinstance(value, str):
         errors.add(f"{label} must be text", where)
         return
@@ -169,7 +169,7 @@ def _check_rich_text(value: Any, where: str, label: str, errors: _FileProblems) 
 
 
 def _walk_value(
-    block: blocks.Block, value: Any, where: str, label: str, errors: _FileProblems
+    block: blocks.Block, value: Any, where: str, label: str, errors: FileProblems
 ) -> Any:
     """Check a card value against its block and return it ready for the stream."""
     if isinstance(block, blocks.RichTextBlock):
@@ -195,7 +195,7 @@ def _walk_struct(
     fields: dict[str, Any],
     where: str,
     label: str,
-    errors: _FileProblems,
+    errors: FileProblems,
 ) -> dict[str, Any]:
     prefix = f"{label}." if label else ""
     result: dict[str, Any] = {}
@@ -210,8 +210,8 @@ def _walk_struct(
     return result
 
 
-def _check_card(
-    card: Any, number: int, block_defs: dict[str, blocks.Block], errors: _FileProblems
+def check_card(
+    card: Any, number: int, block_defs: dict[str, blocks.Block], errors: FileProblems
 ) -> dict[str, Any] | None:
     if not isinstance(card, dict):
         errors.add("a card must be an object", f"card {number}")
@@ -246,7 +246,7 @@ def _check_card(
     return {"type": block_type, "value": _walk_value(block, rest["value"], where, "value", errors)}
 
 
-def _load(path: Path, rel: str, errors: _FileProblems) -> tuple[dict[str, Any] | None, str]:
+def load(path: Path, rel: str, errors: FileProblems) -> tuple[dict[str, Any] | None, str]:
     """Parse one JSON file: its object (None if unusable) and the hash of its bytes."""
     try:
         raw = path.read_bytes()
@@ -271,11 +271,11 @@ def _load(path: Path, rel: str, errors: _FileProblems) -> tuple[dict[str, Any] |
     return data, digest
 
 
-class _Fields:
+class Fields:
     """Typed access to the keys of one JSON object, noting problems as it goes."""
 
     def __init__(
-        self, data: dict[str, Any], allowed: set[str], errors: _FileProblems, where: str = ""
+        self, data: dict[str, Any], allowed: set[str], errors: FileProblems, where: str = ""
     ) -> None:
         self.data = data
         self.errors = errors
@@ -331,7 +331,7 @@ class _Fields:
         return value
 
 
-def _read_chapters(fields: _Fields, errors: _FileProblems) -> tuple[list[ChapterSpec], set[str]]:
+def _read_chapters(fields: Fields, errors: FileProblems) -> tuple[list[ChapterSpec], set[str]]:
     chapters: list[ChapterSpec] = []
     seen_keys: dict[str, int] = {}
     seen_skills: dict[str, str] = {}
@@ -340,7 +340,7 @@ def _read_chapters(fields: _Fields, errors: _FileProblems) -> tuple[list[Chapter
         if not isinstance(raw, dict):
             errors.add("a chapter must be an object", where)
             continue
-        item = _Fields(raw, {"key", "title", "description", "skills"}, errors, where)
+        item = Fields(raw, {"key", "title", "description", "skills"}, errors, where)
         key = item.text("key", slug=True, max_length=60)
         title = item.text("title", max_length=120)
         description = item.text("description", required=False)
@@ -356,7 +356,7 @@ def _read_chapters(fields: _Fields, errors: _FileProblems) -> tuple[list[Chapter
             if not isinstance(raw_skill, dict):
                 errors.add("a skill must be an object", skill_where)
                 continue
-            skill = _Fields(raw_skill, {"slug", "name", "description"}, errors, skill_where)
+            skill = Fields(raw_skill, {"slug", "name", "description"}, errors, skill_where)
             slug = skill.text("slug", slug=True, max_length=60)
             name = skill.text("name", max_length=80)
             skill_description = skill.text("description", required=False, max_length=200)
@@ -376,11 +376,11 @@ def _read_course_file(
     course_dir: Path, sink: list[Problem]
 ) -> tuple[CourseSpec | None, set[str] | None]:
     rel = "course.json"
-    errors = _FileProblems(rel, sink)
-    data, digest = _load(course_dir / rel, rel, errors)
+    errors = FileProblems(rel, sink)
+    data, digest = load(course_dir / rel, rel, errors)
     if data is None:
         return None, None
-    fields = _Fields(
+    fields = Fields(
         data,
         {
             "slug",
@@ -436,11 +436,11 @@ def _read_lesson_file(
     block_defs: dict[str, blocks.Block],
     sink: list[Problem],
 ) -> LessonSpec | None:
-    errors = _FileProblems(rel, sink)
-    data, digest = _load(path, rel, errors)
+    errors = FileProblems(rel, sink)
+    data, digest = load(path, rel, errors)
     if data is None:
         return None
-    fields = _Fields(
+    fields = Fields(
         data,
         {"slug", "title", "intro", "chapter", "is_chapter_quiz", "estimated_duration", "cards"},
         errors,
@@ -456,7 +456,7 @@ def _read_lesson_file(
         errors.add(f"chapter {chapter!r} is not a chapter key of the course (keys: {known})")
     cards: list[dict[str, Any]] = []
     for position, raw in enumerate(fields.items("cards"), start=1):
-        card = _check_card(raw, position, block_defs, errors)
+        card = check_card(raw, position, block_defs, errors)
         if card is not None:
             cards.append(card)
     if errors.count:
@@ -474,7 +474,7 @@ def read_course(course_dir: Path) -> tuple[CourseSpec | None, list[LessonSpec], 
     """
     problems: list[Problem] = []
     course, chapter_keys = _read_course_file(course_dir, problems)
-    block_defs = _lesson_content_blocks()
+    block_defs = lesson_content_blocks()
 
     lessons_dir = course_dir / "lessons"
     if not lessons_dir.is_dir():

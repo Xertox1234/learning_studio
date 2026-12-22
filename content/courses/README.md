@@ -8,6 +8,8 @@ content/courses/<course>/
   course.json
   lessons/01-<name>.json
   lessons/02-<name>.json
+  pool/<chapter-key>.json
+  work/
 ```
 
 The number at the start of a lesson's file name is its lesson number. No two files may share one.
@@ -152,6 +154,27 @@ are keyed by blank number.
 
 The importer does not check that a puzzle's placeholders and answers fit together. The browser
 check does. HTML and CSS puzzles show the page as the learner works.
+
+## Question pool
+
+`pool/<chapter-key>.json` holds extra questions for a chapter. It is optional, one file per
+chapter:
+
+```json
+{"cards": [{"type": "quiz", "question": "...", "options": ["a", "b"], "correct_answer": 0, "skill": "s"}]}
+```
+
+Cards are written as in a lesson, but only `quiz`, `fill_blank_code`, `multiple_choice_code` and
+`tap_build_code`. Each has a `skill` from that chapter or an earlier one, and each file needs at
+least one `quiz`. The cards need not end with one.
+
+The pool is checked whenever the course is, dry run included, and is **never imported**: it makes
+no pages.
+
+## `work/`
+
+The course writing pipeline keeps its own record there (status, story bible, notes). The importer
+does not read it.
 
 ## Rich text
 
