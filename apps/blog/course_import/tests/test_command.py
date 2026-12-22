@@ -50,6 +50,9 @@ class ImportCourseCommandTests(TestCase):
         course = CoursePage.objects.get(slug="sample-html")
         self.assertEqual(course.course_code, "SAMPLE-HTML")
         self.assertEqual(course.chapters.count(), 2)
+        written = json.loads((SAMPLE / "course.json").read_text())["welcome"]
+        self.assertEqual(len(written), 3)
+        self.assertEqual(course.welcome, written)
         lessons = LessonPage.objects.child_of(course).order_by("lesson_number")
         self.assertEqual(
             [(page.chapter.title, page.is_chapter_quiz) for page in lessons],
@@ -67,6 +70,14 @@ class ImportCourseCommandTests(TestCase):
         self.assertIn("Created:", output)
         self.assertNotIn("Refused:", output)
         self.assertEqual(self.err.getvalue(), "")
+
+    def test_sample_course_passes_the_dry_run_with_its_welcome(self) -> None:
+        self.assertIn("welcome", json.loads((SAMPLE / "course.json").read_text()))
+
+        self.run_command(SAMPLE, "--dry-run")
+
+        self.assertEqual(self.err.getvalue(), "")
+        self.assertFalse(CoursePage.objects.filter(slug="sample-html").exists())
 
     def test_problems_exit_non_zero_and_list_each_problem(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

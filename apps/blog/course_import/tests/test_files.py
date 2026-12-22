@@ -8,6 +8,7 @@ from typing import Any
 from django.test import SimpleTestCase
 
 from apps.blog.course_import.files import Problem, read_course
+from apps.users.models import UserProfile
 
 
 def valid_course() -> dict[str, Any]:
@@ -46,6 +47,25 @@ def valid_lesson(slug: str = "first", **changes: Any) -> dict[str, Any]:
     return lesson
 
 
+def welcome_screens() -> list[dict[str, Any]]:
+    """One screen with each extra, and one with words only."""
+    return [
+        {"title": "Hello", "text": ["First."], "pictures": ["robot", "orb"]},
+        {
+            "title": "What you will make",
+            "example": {"before": "Plain", "after": "<p><b>Rich</b></p>", "label": "A page"},
+            "more_text": ["Below."],
+        },
+        {"title": "What we will cover", "chapters": True},
+        {"title": "How it works", "points": [{"title": "Stop", "text": "Any time."}]},
+        {
+            "title": "Who you will meet",
+            "people": [{"name": "Sam", "picture": "joe", "line": "bakes"}],
+        },
+        {"title": "Ready", "text": ["Go."]},
+    ]
+
+
 class ReadCourseTests(SimpleTestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
@@ -63,6 +83,138 @@ class ReadCourseTests(SimpleTestCase):
     def problems_for(self, path: str) -> list[Problem]:
         _, _, problems = read_course(self.root)
         return [p for p in problems if p.path == path]
+
+    def read_welcome(self, welcome: Any) -> tuple[list[Any] | None, list[Problem]]:
+        course = valid_course()
+        course["welcome"] = welcome
+        self.write_course(course)
+        spec, _, _ = read_course(self.root)
+        problems = self.problems_for("course.json")
+        return (None if spec is None else spec.welcome), problems
+
+    def assert_one_welcome_problem(self, screen: Any, message: str, part: str = "") -> None:
+        """A bad second screen is reported once, under its number."""
+        stored, problems = self.read_welcome([{"title": "Fine", "text": ["a"]}, screen])
+        self.assertIsNone(stored)
+        self.assertEqual(
+            [(p.where, p.message) for p in problems], [(f"welcome screen 2{part}", message)]
+        )
+
+    def test_reads_every_welcome_extra_unchanged(self) -> None:
+        stored, problems = self.read_welcome(welcome_screens())
+        self.assertEqual(problems, [])
+        self.assertEqual(stored, welcome_screens())
+
+    def test_a_course_without_a_welcome_has_an_empty_one(self) -> None:
+        self.write_course()
+        spec, _, _ = read_course(self.root)
+        assert spec is not None
+        self.assertEqual(spec.welcome, [])
+
+    def test_a_changed_welcome_changes_the_course_hash(self) -> None:
+        hashes = []
+        for title in ("One", "Two"):
+            course = valid_course()
+            course["welcome"] = [{"title": title, "chapters": True}]
+            self.write_course(course)
+            spec, _, _ = read_course(self.root)
+            assert spec is not None
+            hashes.append(spec.source_hash)
+        self.assertNotEqual(*hashes)
+
+    def test_welcome_must_be_a_list(self) -> None:
+        _, problems = self.read_welcome({"title": "Hello"})
+        self.assertEqual(
+            [(p.where, p.message) for p in problems], [("", "'welcome' must be a list")]
+        )
+
+    def test_a_welcome_has_at_most_eight_screens(self) -> None:
+        screen = {"title": "Hello", "chapters": True}
+        stored, problems = self.read_welcome([screen] * 8)
+        self.assertEqual((len(stored or []), problems), (8, []))
+        _, problems = self.read_welcome([screen] * 10)
+        self.assertEqual(
+            [(p.where, p.message) for p in problems],
+            [("welcome screen 9", "a course has at most 8 welcome screens")],
+        )
+
+    def test_a_bad_welcome_screen_is_one_problem(self) -> None:
+        long = "x" * 401
+        ids = ", ".join(value for value, _name in UserProfile.TUTOR_CHOICES)
+        cases: list[tuple[Any, str]] = [
+            ("Hello", "a screen must be an object"),
+            ({"text": ["a"]}, "missing 'title'"),
+            ({"title": "x" * 81, "text": ["a"]}, "'title' is 81 characters; the limit is 80"),
+            ({"title": "T", "pictrues": ["robot"]}, "unknown key 'pictrues'"),
+            (
+                {"title": "T", "chapters": True, "pictures": ["nobody"]},
+                "a screen has one of pictures, example, chapters, points, people; "
+                "this one has pictures and chapters",
+            ),
+            (
+                {"title": "T", "pictures": ["nobody"]},
+                f"unknown picture 'nobody'; the pictures are {ids}",
+            ),
+            ({"title": "T", "pictures": []}, "'pictures' must have 1 to 6 items"),
+            ({"title": "T", "pictures": ["orb"] * 7}, "'pictures' must have 1 to 6 items"),
+            ({"title": "T", "chapters": False}, "'chapters' must be true"),
+            ({"title": "T"}, "a screen needs text, more_text or an extra"),
+            ({"title": "T", "text": []}, "a screen needs text, more_text or an extra"),
+            ({"title": "T", "text": "a"}, "'text' must be a list"),
+            ({"title": "T", "text": [long]}, "text[0] is 401 characters; the limit is 400"),
+            ({"title": "T", "more_text": ["a", " "]}, "more_text[1] is empty"),
+            ({"title": "T", "more_text": [3]}, "more_text[0] must be text"),
+            ({"title": "T", "example": "a"}, "'example' must be an object"),
+            ({"title": "T", "points": []}, "'points' must have 1 to 4 items"),
+            (
+                {"title": "T", "points": [{"title": "a", "text": "b"}] * 5},
+                "'points' must have 1 to 4 items",
+            ),
+            ({"title": "T", "points": ["a"]}, "points[0] must be an object"),
+            (
+                {"title": "T", "people": [{"name": "a", "picture": "orb", "line": "b"}] * 7},
+                "'people' must have 1 to 6 items",
+            ),
+        ]
+        nested: list[tuple[Any, str, str]] = [
+            (
+                {"title": "T", "example": {"before": "a", "after": "<p>b</p>"}},
+                "missing 'label'",
+                ", example",
+            ),
+            (
+                {
+                    "title": "T",
+                    "example": {"before": "a", "after": "<p>b</p>", "label": "c", "alt": "d"},
+                },
+                "unknown key 'alt'",
+                ", example",
+            ),
+            (
+                {"title": "T", "example": {"before": "a", "after": "<div>b</div>", "label": "c"}},
+                "after: <div> is not allowed in rich text",
+                ", example",
+            ),
+            ({"title": "T", "points": [{"title": "a"}]}, "missing 'text'", ", point 1"),
+            (
+                {"title": "T", "points": [{"title": "a", "text": "b", "icon": "c"}]},
+                "unknown key 'icon'",
+                ", point 1",
+            ),
+            (
+                {"title": "T", "people": [{"name": "a", "picture": "x", "line": "b"}]},
+                f"unknown picture 'x'; the pictures are {ids}",
+                ", person 1",
+            ),
+            (
+                {"title": "T", "people": [{"name": "a", "line": "b"}]},
+                "missing 'picture'",
+                ", person 1",
+            ),
+        ]
+        for screen, message, part in [(s, m, "") for s, m in cases] + nested:
+            with self.subTest(message=message, screen=screen):
+                self.assert_one_welcome_problem(screen, message, part)
 
     def test_reads_a_valid_course_and_orders_lessons_by_prefix(self) -> None:
         self.write_course()
