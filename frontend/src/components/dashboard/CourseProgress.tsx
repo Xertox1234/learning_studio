@@ -46,8 +46,9 @@ function chapterStatus({ lessons_done, lesson_count, quiz_done }: MyChapter): st
   return copy.chapterDone(lessons_done, lesson_count, quiz_done)
 }
 
-function Chapters({ chapters }: { chapters: MyChapter[] }) {
+function Chapters({ chapters, titleId }: { chapters: MyChapter[]; titleId: string }) {
   const listId = useId()
+  const toggleId = useId()
   const [showAll, setShowAll] = useState(false)
   const shown = showAll ? chapters : nearbyChapters(chapters)
 
@@ -69,7 +70,10 @@ function Chapters({ chapters }: { chapters: MyChapter[] }) {
       </ul>
       {chapters.length > FOLDED && (
         <button
+          id={toggleId}
           type="button"
+          // Named with its course, like the links: two courses may both have this button.
+          aria-labelledby={`${toggleId} ${titleId}`}
           aria-expanded={showAll}
           aria-controls={listId}
           onClick={() => setShowAll(!showAll)}
@@ -140,7 +144,7 @@ export default function CourseProgress({ course }: { course: MyCourse }) {
         </Link>
       </div>
 
-      {total > 0 && course.chapters.length > 0 && <Chapters chapters={course.chapters} />}
+      {total > 0 && course.chapters.length > 0 && <Chapters chapters={course.chapters} titleId={titleId} />}
 
       {skills.length > 0 && (
         <div>

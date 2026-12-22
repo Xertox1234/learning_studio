@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import DashboardPage from './DashboardPage'
 import { api } from '../utils/api'
 import { dashboardCopy as copy } from '../components/dashboard/dashboardCopy'
 import type { MyCourse } from '../components/dashboard/CourseProgress'
+import { pointsText } from '../utils/points'
 
 const auth = vi.hoisted(() => ({ user: { username: 'sam_1', first_name: 'Sam', last_name: 'Lee' } }))
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }))
@@ -78,12 +79,13 @@ describe('DashboardPage', () => {
   })
 
   it('gives bare points in a free course, and points out of the possible in others', async () => {
+    const paid = { earned: 84, possible: 90 }
     vi.mocked(api.get).mockResolvedValue(
-      answer([html, { ...html, slug: 'css', title: 'CSS', is_free: false, points: { earned: 84, possible: 90 } }])
+      answer([html, { ...html, slug: 'css', title: 'CSS', is_free: false, points: paid }])
     )
     show()
-    expect(await screen.findByText('90 points')).toBeTruthy()
-    expect(screen.getByText('84 of 90 points')).toBeTruthy()
+    expect(await screen.findByText(pointsText(html.points, true))).toBeTruthy()
+    expect(screen.getByText(pointsText(paid, false))).toBeTruthy()
   })
 
   it('says nothing about points before any are earned', async () => {
@@ -116,7 +118,7 @@ describe('DashboardPage', () => {
     const panel = await showCourse({ chapters: [chapter(1, 4, true), chapter(2, 1), chapter(3)] })
     const [first, second, third] = panel.getAllByRole('listitem')
     expect(within(first).getByText(copy.chapterDone(4, 4, true))).toBeTruthy()
-    expect(within(second).getByText('1 of 4')).toBeTruthy()
+    expect(within(second).getByText(copy.chapterDone(1, 4, false))).toBeTruthy()
     expect(within(third).getByText(copy.notStarted)).toBeTruthy()
     // Three chapters fit, so there is nothing to unfold.
     expect(panel.queryByRole('button')).toBeNull()
@@ -132,7 +134,7 @@ describe('DashboardPage', () => {
     const panel = await showCourse({ chapters })
     expect(chapterTitles(panel)).toEqual(['Topic 2', 'Topic 3', 'Topic 4'])
 
-    const toggle = panel.getByRole('button', { name: copy.showAllChapters(5) })
+    const toggle = panel.getByRole('button', { name: `${copy.showAllChapters(5)} HTML` })
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
@@ -141,6 +143,20 @@ describe('DashboardPage', () => {
 
     fireEvent.click(toggle)
     expect(chapterTitles(panel)).toHaveLength(3)
+  })
+
+  it("names each course's chapters button with its course", async () => {
+    const chapters = [chapter(1), chapter(2), chapter(3), chapter(4)]
+    vi.mocked(api.get).mockResolvedValue(
+      answer([{ ...html, chapters }, { ...html, slug: 'css', title: 'CSS', chapters }])
+    )
+    show()
+    const label = copy.showAllChapters(4)
+    const toggle = await screen.findByRole('button', { name: `${label} HTML` })
+    expect(screen.getByRole('button', { name: `${label} CSS` })).toBeTruthy()
+
+    fireEvent.click(toggle)
+    expect(screen.getByRole('button', { name: `${copy.showFewerChapters} HTML` })).toBe(toggle)
   })
 
   it.each([
@@ -187,6 +203,8 @@ describe('DashboardPage', () => {
   })
 
   it('says when the courses could not be loaded, and asks again on request', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => logged.mockRestore())
     vi.mocked(api.get).mockRejectedValueOnce(new Error('HTTP error! status: 500'))
     vi.mocked(api.get).mockResolvedValueOnce(answer([html]))
     show()
