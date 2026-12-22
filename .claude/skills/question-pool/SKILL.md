@@ -25,7 +25,7 @@ The pool is for a learner who needs more practice on one skill, perhaps weeks af
 - **How many:** at least three for each of the chapter's skills, not counting any question in a lesson. Write four where you can, so that dropping one leaves enough.
 - **Which types:** only `quiz`, `fill_blank_code`, `multiple_choice_code` and `tap_build_code`. The file needs at least one `quiz`. Give each skill more than one type.
 - **Which skill:** each item's `skill` is the one it tests. An item on an earlier chapter's skill is allowed, but does not count towards the three.
-- **No repeats:** before writing for a skill, list the lesson questions and puzzles that carry it. A pool item uses a different page and different code, and asks for something that remembering the lesson's answer would not give. Two pool items must not be the same question with other words in it.
+- **No repeats:** before writing for a skill, list the lesson questions and puzzles that carry it. A pool item uses a different page and different code from those, and asks for something that remembering the lesson's answer would not give. The page may lie outside the story world. Two pool items must not be the same question with other words in it.
 - **Each item stands alone.** It says everything the learner needs, and needs only what was taught by the end of this chapter.
 - **On the page** a pool item looks like a lesson card, so the four points about the app in `.claude/skills/lesson-writer/SKILL.md`, section 1, hold here too.
 
@@ -41,4 +41,4 @@ Then take the `QP` rules one at a time over the whole file. Work every item as a
 
 ## 3. Run the checks and hand on
 
-Run the machine checks in `shared.md`. Both must be clean, with every count met. Then set the chapter's stage to `pool written`. Under `/build-course`, go back to its table, where the chapter review comes next.
+Run the machine checks in `shared.md`. Both must be clean, with no missing pool file and every count met. Then set the chapter's stage to `pool written`. Under `/build-course`, go back to its table, where the chapter review comes next.

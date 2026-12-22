@@ -11,7 +11,7 @@ Read `.claude/skills/build-course/shared.md` first, then `<course>/work/status.m
 **Reads:**
 
 - `work/chapters/<key>/plan.md`, `work/story-bible.md`, and in `work/outline.md` what the learner already knows;
-- `docs/learning-research/README.md`, and all of `lesson-writing.md` and `questions.md`, including the text before the first rule, which says what the learner sees and when;
+- `docs/learning-research/README.md`, and all of `lesson-writing.md`, `questions.md` and `scenarios.md`, including the text before the first rule, which says what the learner sees and when;
 - `content/courses/README.md`, for every card and field;
 - the lessons of earlier chapters, for the words they have already explained and how the characters have spoken.
 
@@ -39,7 +39,7 @@ Four things about the app are easy to get wrong, and the dry run does not catch 
 
 ## 2. Read them as the reviewers will
 
-Before running anything, take the `LW` and `QP` rules one at a time over each lesson, and fix what fails. Work every puzzle and quiz yourself from the learner's side. This does not replace the review: it saves a round.
+Before running anything, take the `LW`, `QP` and `SC` rules one at a time over each lesson, and fix what fails. Work every puzzle and quiz yourself from the learner's side. This does not replace the review: it saves a round.
 
 If the plan itself turns out to be wrong, change `plan.md` too, so that the two agree. If the approved outline would have to change, stop and ask the owner.
 

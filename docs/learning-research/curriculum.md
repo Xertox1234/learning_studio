@@ -62,13 +62,13 @@ For course outlines and chapter plans. The [README](./README.md) explains the fo
 
 ### CU-10 Skills that later chapters rest on get extra practice
 **Do:** Mark the skills that many later chapters rest on. Give each one practice in at least two lessons of the chapter that teaches it, not counting the chapter quiz.  
-**Fail it when:** The outline marks no such skills, or leaves out one that several later chapters clearly need (name those chapters), or a marked skill is practised in only one lesson of its own chapter. The chapter quiz does not count as a second lesson, because it checks every skill anyway (CU-12).  
+**Fail it when:** The outline marks no such skills although the course has later chapters, or leaves out one that several later chapters clearly need (name those chapters), or a marked skill is practised in only one lesson of its own chapter. The chapter quiz does not count as a second lesson, because it checks every skill anyway (CU-12). A course with one chapter passes if its outline marks none and gives that reason.  
 **Why:** Programming ideas are tightly linked, so an early success may make the next idea easier and an early failure may make it harder. This is practice advice: the source puts it forward as an explanation of exam results, supported by a simulation and other people's research, not by an experiment.  
 **Source:** Robins (2010), Learning Edge Momentum: A New Account of Outcomes in CS1 (abstract read), <https://eric.ed.gov/?id=EJ880042>
 
 ### CU-11 Skills that later chapters rest on come back
 **Do:** Use each skill marked under CU-10 again in at least one later chapter. In the plan for each chapter after the first, name the earlier skills that its lessons or quiz bring back.  
-**Fail it when:** A marked skill never comes back in a later chapter, or the plan for a chapter after the first names no earlier skills to bring back.  
+**Fail it when:** A marked skill never comes back in a later chapter, or the plan for a chapter after the first names no earlier skills to bring back. A course with one chapter has no later chapter, so it passes if its outline says so.  
 **Why:** Meeting something again after a gap helps people remember it. The evidence is strong in that many studies agree, but the average gain in school classrooms is small. In 2007 an expert panel rated the evidence "moderate" and advised a gap of several weeks to months. Most studies tested facts and simple skills, and an app cannot control how long a learner waits between chapters.  
 **Source:** Pashler and others (2007), Organizing Instruction and Study to Improve Student Learning (recommendation 1), <https://ies.ed.gov/ncee/WWC/Docs/PracticeGuide/20072004.pdf>; Ruitenburg and others (2026), A Meta-Analysis of the Effectiveness and Boundary Conditions of Retrieval Practice, Distributed Practice, and Interleaved Practice in Authentic School Classrooms (abstract read), <https://eric.ed.gov/?id=EJ1523570>
 
