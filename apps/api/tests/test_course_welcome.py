@@ -120,6 +120,14 @@ class CourseWelcomeTests(TestCase):
         WagtailLessonPosition.objects.create(user=self.other, lesson=self.second, card_index=1)
         self.assertEqual(self._due(), (True, True))
 
+    def test_progress_in_another_course_leaves_the_welcome_due(self) -> None:
+        css = self._course("css", WELCOME)
+        WagtailLessonProgress.objects.create(user=self.learner, lesson=make_lesson(css, 1))
+        WagtailLessonPosition.objects.create(
+            user=self.learner, lesson=make_lesson(css, 2), card_index=1
+        )
+        self.assertEqual(self._due(), (True, True))
+
     def test_enrolling_without_saying_so_leaves_the_learner_due(self) -> None:
         self.assertEqual(self._enrol().status_code, 201)
         self.assertEqual(self._enrol({"welcomed": False}).status_code, 200)
