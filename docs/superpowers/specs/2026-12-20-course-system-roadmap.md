@@ -29,8 +29,9 @@ Owner's words, in short:
 Decided along the way: no up-front interviews (the pipeline proposes each
 lesson's topic, scenario and goal itself); no LangGraph (the roles are Claude
 Code skills and agents, and the course files are how they hand work on);
-catch-up lessons draw on questions the owner already approved, never questions
-written live.
+catch-up lessons draw on questions written and reviewed ahead of time, never
+questions written live (the owner ruled on 2026-12-21 that the question pool
+does not need their approval).
 
 ## Non-goals and anti-goals
 
