@@ -35,6 +35,19 @@ does not have, so importing it there reports a problem.
 4. **Publish.** Publish the lessons, then remove the course page's privacy restriction. Until then
    only editors can see the course.
 
+A finished course also has counts that the importer does not check:
+
+```bash
+DJANGO_SETTINGS_MODULE=learning_community.settings.development \
+  .venv/bin/python manage.py course_counts content/courses/<course>
+```
+
+In each chapter every lesson has 8 to 15 cards, the chapter quiz asks every skill of the chapter,
+and the chapter's pool file has at least three items for each of them. It lists what falls short
+and exits with status 1. `--chapter <key>` counts one chapter. Get the dry run clean first; the
+database is not used. A shortfall does not stop an import. `sample-html` falls short, as expected:
+it is only an importer example.
+
 ## What the importer does and does not do
 
 - It prints the database it is using first. If any file or page has a problem, it lists them all,
