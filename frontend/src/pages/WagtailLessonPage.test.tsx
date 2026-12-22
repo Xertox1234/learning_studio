@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import WagtailLessonPage from './WagtailLessonPage'
 import { api } from '../utils/api'
 import { UPGRADE_NOTE } from '../components/step-player/tutorMode'
@@ -341,6 +341,55 @@ describe('WagtailLessonPage', () => {
       await new Promise((resolve) => setTimeout(resolve, 1200))
       expect(screen.queryByText(/Course Complete!/)).toBeNull()
       expect(screen.queryByRole('dialog')).toBeNull()
+    })
+  })
+
+  describe('the welcome', () => {
+    const LOOPS = '/courses/python/lessons/loops'
+    const next = { ...lesson, title: 'Lists', slug: 'lists' }
+
+    function Welcome() {
+      const navigate = useNavigate()
+      return <button onClick={() => navigate(-1)}>the welcome</button>
+    }
+
+    const open = (state?: unknown) => {
+      vi.mocked(api.get).mockImplementation(async (url: string) => {
+        if (url === LESSON_URL) {
+          return ok({ ...lesson, welcome_due: true, navigation: { previous: null, next } })
+        }
+        if (url === '/learning/courses/python/lessons/lists/') return ok({ ...next, welcome_due: false })
+        if (url.endsWith('position/')) return ok(NO_POSITION)
+        return ok({ completed: false, completed_at: null })
+      })
+      vi.mocked(api.post).mockResolvedValue(ok({ completed: true }))
+      vi.mocked(api.delete).mockResolvedValue({ data: null, status: 204, statusText: 'No Content' })
+      render(
+        <MemoryRouter initialEntries={['/before', { pathname: LOOPS, state }]}>
+          <Routes>
+            <Route path="/before" element={<p>the page before</p>} />
+            <Route path="/courses/:courseSlug/welcome" element={<Welcome />} />
+            <Route path="/courses/:courseSlug/lessons/:lessonSlug" element={<WagtailLessonPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+    }
+
+    it('takes the place of the lesson for a learner who is due it', async () => {
+      open()
+      fireEvent.click(await screen.findByRole('button', { name: 'the welcome' }))
+      expect(await screen.findByText('the page before')).toBeTruthy()
+    })
+
+    it('does not come back for a learner who has just left it, here or on the next lesson', async () => {
+      open({ fromWelcome: true })
+      expect(await screen.findByRole('heading', { name: 'Loops' })).toBeTruthy()
+      await screen.findByRole('progressbar', { name: 'Lesson progress' })
+      finish()
+      // The first lesson's reply still says the welcome is due while the next lesson loads.
+      fireEvent.click(await screen.findByRole('link', { name: /Lists/ }))
+      expect(await screen.findByRole('heading', { name: 'Lists' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'the welcome' })).toBeNull()
     })
   })
 

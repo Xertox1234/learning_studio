@@ -18,6 +18,7 @@ import BlogPostPage from './pages/BlogPostPage'
 import LegalPage from './pages/legal/LegalPage'
 import WagtailCoursesPage from './pages/WagtailCoursesPage'
 import WagtailCourseDetailPage from './pages/WagtailCourseDetailPage'
+import CourseWelcomePage from './pages/CourseWelcomePage'
 import WagtailLessonPage from './pages/WagtailLessonPage'
 import WagtailExerciseListPage from './pages/WagtailExerciseListPage'
 import WagtailExercisePage from './pages/WagtailExercisePage'
@@ -98,6 +99,16 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <WagtailLessonPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* So does the welcome a new learner sees before a course's first lesson. */}
+              <Route
+                path="/courses/:courseSlug/welcome"
+                element={
+                  <ProtectedRoute>
+                    <CourseWelcomePage />
                   </ProtectedRoute>
                 }
               />

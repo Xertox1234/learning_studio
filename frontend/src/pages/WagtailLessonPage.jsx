@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useParams, Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   ChevronLeft, ChevronRight, Clock, BookOpen, CheckCircle,
   ArrowLeft, Code, FileText, Video, AlertCircle, Info,
@@ -273,6 +273,7 @@ function LessonContent({ content }) {
 export default function WagtailLessonPage() {
   const { courseSlug, lessonSlug } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const { user, isAuthenticated, loading: authLoading } = useAuth()
   const [lesson, setLesson] = useState(null)
   usePageTitle(lesson?.title)
@@ -430,6 +431,13 @@ export default function WagtailLessonPage() {
   }
 
   const courseUrl = `/courses/${courseSlug}`
+
+  // A new learner sees the course's welcome before its first lesson. Not when they
+  // have just left it: recording that may have failed, and the lesson opens all the
+  // same. Nor while the next lesson loads, when `lesson` is still the first one.
+  if (lesson.welcome_due && lesson.slug === lessonSlug && !location.state?.fromWelcome) {
+    return <Navigate to={`${courseUrl}/welcome`} replace />
+  }
 
   // The first card: what this lesson is. The page's real heading is the
   // hidden <h1> below, so the title here is not announced twice.

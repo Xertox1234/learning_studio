@@ -6,7 +6,7 @@ paths:
 
 # Tutor characters: what a new one must meet
 
-Five characters exist (`robot`, `floater`, `orb`, `shard`, `joe`). A new one is a model file in `frontend/src/assets/tutor/`, an entry in `CHARACTERS` and `CHARACTER_SPECS` (`frontend/src/components/tutor/characters.ts`), a kit in `KITS` (`avatarScene.ts`) and a portrait in `PORTRAITS` (`TutorAvatar.tsx`). Each point below names what makes it true; `npm test` and `npm run type-check` in `frontend/` check the ones a test or a type covers.
+Five characters exist (`robot`, `floater`, `orb`, `shard`, `joe`). A new one is a model file in `frontend/src/assets/tutor/`, an entry in `CHARACTERS` and `CHARACTER_SPECS` (`frontend/src/components/tutor/characters.ts`), a kit in `KITS` (`avatarScene.ts`) and a portrait in `PORTRAITS` (`portraits.ts`). Each point below names what makes it true; `npm test` and `npm run type-check` in `frontend/` check the ones a test or a type covers.
 
 ## Clips
 
