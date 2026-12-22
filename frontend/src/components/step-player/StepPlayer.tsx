@@ -6,6 +6,8 @@ import PuzzleStep from './PuzzleStep'
 import QuizStep, { type QuizValue } from './QuizStep'
 import StepFooter, { type Primary } from './StepFooter'
 import { StepTutorProvider } from './StepTutor'
+import LessonTour from '../tour/LessonTour'
+import type { TourPart } from '../tour/useLessonTour'
 import type { Character } from '../tutor'
 import type { TutorMode } from './tutorMode'
 import '../puzzle/puzzle.css'
@@ -39,7 +41,9 @@ interface Props {
   aiUpgrade?: boolean
   /** The lesson's course is free: a switch to hints mid-visit brings no upgrade note. */
   courseIsFree?: boolean
-  /** A first card before the lesson's own, e.g. its title and objectives. */
+  /** A card before all the others, e.g. what the lesson's chapter covers. */
+  chapterIntro?: ReactNode
+  /** A card before the lesson's own, e.g. its title and objectives. */
   opening?: ReactNode
   /** Shown on the completion screen, above its button, e.g. a link to the next lesson. */
   closing?: ReactNode
@@ -56,12 +60,18 @@ interface Props {
   tutorCharacter?: Character
   /** Given, the tutor chat lets the learner pick another tutor. */
   onTutorCharacterChange?: (character: Character) => void
+  /** Given, a pop-up explains the player's controls the first time each part matters. */
+  tour?: { seen: TourPart[]; onSeen: (parts: TourPart[]) => void }
 }
+
+/** How long Start ignores a press: it takes Continue's place, so a double press would skip the opening card. */
+export const START_DELAY_MS = 500
 
 function Progress({ index, total }: { index: number; total: number }) {
   return (
     <div
       className="sp-progress"
+      data-tour="dots"
       role="progressbar"
       aria-label="Lesson progress"
       aria-valuemin={0}
@@ -90,8 +100,9 @@ function ReadingStep({ blocks, render, onNext }: { blocks: LessonBlock[]; render
   )
 }
 
-function OpeningStep({ children, onNext }: { children: ReactNode; onNext: () => void }) {
-  const primary: Primary = useMemo(() => ({ label: 'Start', enabled: true, run: onNext }), [onNext])
+/** A card that is not one of the lesson's own: the page fills it, and its button moves on. */
+function LeadingStep({ label, children, onNext }: { label: string; children: ReactNode; onNext: () => void }) {
+  const primary: Primary = useMemo(() => ({ label, enabled: true, run: onNext }), [label, onNext])
   return (
     <>
       <section className="sp-card sp-opening">{children}</section>
@@ -129,6 +140,7 @@ export default function StepPlayer({
   tutorMode = 'ai',
   aiUpgrade = false,
   courseIsFree,
+  chapterIntro,
   opening,
   closing,
   courseTitle,
@@ -138,17 +150,31 @@ export default function StepPlayer({
   progressSaved = false,
   tutorCharacter,
   onTutorCharacterChange,
+  tour,
 }: Props) {
-  // The opening card, when there is one, is step 0 and the lesson's cards follow it.
-  // initialIndex and onIndexChange count the lesson's own cards, so a saved place
-  // means the same card whether or not an opening card is shown.
-  const lead = opening ? 1 : 0
+  // The chapter card and the opening card, those there are, are the first steps and
+  // the lesson's cards follow them. initialIndex and onIndexChange count the lesson's
+  // own cards, so a saved place means the same card however many lead.
+  const leading = [
+    { key: 'chapter' as const, label: 'Continue', content: chapterIntro },
+    { key: 'opening' as const, label: 'Start', content: opening },
+  ].filter((step) => Boolean(step.content))
+  const lead = leading.length
   const total = cards.length + lead
   const [chatOpen, setChatOpen] = useState(false)
   const [index, setIndex] = useState(() =>
     initialIndex > 0 && cards.length > 0 ? Math.min(initialIndex, cards.length - 1) + lead : 0,
   )
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, total)), [total])
+  // When the chapter card's Continue brought the opening card; never, when that card is shown first.
+  const openingBroughtAt = useRef(-Infinity)
+  const leaveChapterCard = useCallback(() => {
+    openingBroughtAt.current = performance.now()
+    next()
+  }, [next])
+  const leaveOpeningCard = useCallback(() => {
+    if (performance.now() - openingBroughtAt.current >= START_DELAY_MS) next()
+  }, [next])
   const stage = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const header = useRef<HTMLElement>(null)
@@ -203,7 +229,7 @@ export default function StepPlayer({
   }, [onIndexChange])
 
   const restart = useCallback(() => {
-    // The card-change effect does not report the opening card, so say the
+    // The card-change effect does not report a leading card, so say the
     // lesson is being opened at its first lesson card from there too.
     if (lead > 0) onIndexChangeRef.current?.(0)
     setIndex(0)
@@ -216,9 +242,12 @@ export default function StepPlayer({
   useEffect(() => {
     if (shown.current === index) return
     shown.current = index
-    stage.current?.focus()
+    // Full screen, the page is the lesson's own to scroll. Focus alone would leave it where
+    // the last card was read, when the new card covers the whole screen from there.
+    stage.current?.focus({ preventScroll: fullScreen })
+    if (fullScreen) stage.current?.scrollIntoView?.({ block: 'start' })
     if (index >= lead) onIndexChangeRef.current?.(index - lead)
-  }, [index, lead])
+  }, [index, lead, fullScreen])
 
   if (cards.length === 0) {
     return (
@@ -241,11 +270,16 @@ export default function StepPlayer({
   const card = cards[index - lead]
 
   let body: ReactNode
-  if (opening && index === 0) {
+  const front = leading[index]
+  if (front) {
     body = (
-      <OpeningStep key="opening" onNext={next}>
-        {opening}
-      </OpeningStep>
+      <LeadingStep
+        key={front.key}
+        label={front.label}
+        onNext={front.key === 'chapter' ? leaveChapterCard : leaveOpeningCard}
+      >
+        {front.content}
+      </LeadingStep>
     )
   } else if (finished || !card) {
     body = (
@@ -295,6 +329,12 @@ export default function StepPlayer({
     body = <BrokenStep key={index} error={card.parsed.error} onNext={next} />
   }
 
+  // The part of the tour this card calls for, if the learner has not seen it.
+  let part: TourPart | undefined
+  if (front?.key === 'opening') part = 'opening'
+  else if (card?.kind === 'quiz') part = 'question'
+  else if (card?.kind === 'puzzle' && card.parsed.ok) part = 'puzzle'
+
   // The card the tutor is asked about: its block id, as the server knows it.
   const cardBlock = !card ? undefined : card.kind === 'reading' ? card.blocks[0] : card.kind === 'broken' ? undefined : card.block
   // The server scores a quiz or puzzle only by its block id (lesson_points.scoring_keys).
@@ -313,7 +353,7 @@ export default function StepPlayer({
           // first block (often a heading), and its exercise may sit further down.
           // A puzzle card walks its own hints instead (PuzzleStep hands the puzzle to the panel).
           storedHints: card?.kind === 'reading' ? card.blocks.some(hasStoredHints) : hasStoredHints(cardBlock),
-          // Counted as the header counts, the opening card included.
+          // Counted as the header counts, the leading cards included.
           cardLabel: cardTitle(card) || `Card ${Math.min(index, total - 1) + 1}`,
         }
 
@@ -323,6 +363,7 @@ export default function StepPlayer({
         <button
           type="button"
           className="sp-icon-btn"
+          data-tour="leave"
           onClick={onExit}
           aria-label={progressSaved ? 'Leave the lesson. Your progress is saved' : 'Leave the lesson'}
         >
@@ -340,7 +381,7 @@ export default function StepPlayer({
           </p>
         )}
         <Progress index={Math.min(index, total)} total={total} />
-        <p className="sp-count">
+        <p className="sp-count" data-tour="dots">
           {finished ? (
             'Finished'
           ) : (
@@ -362,6 +403,18 @@ export default function StepPlayer({
           {body}
         </StepTutorProvider>
       </div>
+      {tour && part && !tour.seen.includes(part) && (
+        <LessonTour
+          key={part}
+          part={part}
+          seen={tour.seen}
+          tutorMode={tutorMode}
+          puzzleType={card?.kind === 'puzzle' ? card.block.type : undefined}
+          playerRef={root}
+          stageRef={stage}
+          onSeen={tour.onSeen}
+        />
+      )}
     </div>
   )
 }

@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import json
+import tempfile
+from pathlib import Path
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.test import TestCase
@@ -9,7 +13,7 @@ from django.urls import reverse
 from wagtail.models import Page, PageViewRestriction
 from wagtail.test.utils import WagtailTestUtils
 
-from apps.blog.course_import.files import ChapterSpec, CourseSpec, SkillSpec
+from apps.blog.course_import.files import ChapterSpec, CourseSpec, SkillSpec, read_course
 from apps.blog.course_import.importer import ImportProblems, ImportReport, import_outline
 from apps.blog.models import (
     CourseChapter,
@@ -50,6 +54,7 @@ def make_spec(**changes: object) -> CourseSpec:
                 skills=[SkillSpec(slug="links-a", name="Anchors", description="")],
             ),
         ],
+        welcome=[],
         source_hash="a" * 64,
     )
     for name, value in changes.items():
@@ -110,6 +115,55 @@ class ImportOutlineTests(WagtailTestUtils, TestCase):
         )
         self.assertEqual(len(report.created), 1)
         self.assertEqual(report.updated + report.unchanged + report.refused, [])
+
+    def test_stores_the_welcome_in_the_page_and_its_revision(self) -> None:
+        welcome = [{"title": "Hello", "text": ["First."], "pictures": ["orb"]}]
+
+        course, _ = self.import_(make_spec(welcome=welcome))
+
+        page = CoursePage.objects.get(pk=course.pk)
+        self.assertEqual(page.welcome, welcome)
+        self.assertEqual(page.get_latest_revision().as_object().welcome, welcome)
+        # Read-only in Wagtail: the edit view still opens with a welcome stored.
+        self.login()
+        response = self.client.get(reverse("wagtailadmin_pages:edit", args=[course.pk]))
+        self.assertContains(response, "First.")
+
+    def test_a_change_to_the_welcome_alone_reimports_the_course(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        data: dict[str, object] = {
+            "slug": "html-basics",
+            "course_code": "HTML101",
+            "title": "HTML basics",
+            "short_description": "Learn HTML.",
+            "detailed_description": "<p>All about HTML.</p>",
+            "difficulty_level": "beginner",
+            "chapters": [{"key": "tags", "title": "Tags"}],
+        }
+
+        def import_files(**welcome: object) -> tuple[CoursePage, ImportReport]:
+            path = Path(tmp.name) / "course.json"
+            path.write_text(json.dumps({**data, **welcome}))
+            spec, _, _ = read_course(Path(tmp.name))
+            assert spec is not None
+            course, report = self.import_(spec)
+            return CoursePage.objects.get(pk=course.pk), report
+
+        first = [{"title": "Hello", "chapters": True}]
+        second = [{"title": "Welcome", "chapters": True}]
+        course, _ = import_files(welcome=first)
+        self.assertEqual(course.welcome, first)
+
+        course, report = import_files(welcome=second)
+        self.assertEqual(course.welcome, second)
+        self.assertEqual(len(report.updated), 1)
+        self.assertFalse(CoursePage.objects.live().public().filter(pk=course.pk).exists())
+
+        course, report = import_files()
+        self.assertEqual(course.welcome, [])
+        self.assertEqual(len(report.updated), 1)
+        self.assertFalse(CoursePage.objects.live().public().filter(pk=course.pk).exists())
 
     def test_course_is_absent_from_the_course_list_api(self) -> None:
         self.import_()

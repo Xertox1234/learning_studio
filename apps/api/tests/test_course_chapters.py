@@ -237,7 +237,9 @@ class LessonChapterTests(TestCase):
             self._chapter_of("l2"),
             {
                 "title": "Forms",
+                "description": "",
                 "number": 2,
+                "is_first": True,
                 "is_quiz": False,
                 "is_last": False,
                 "skills": [
@@ -246,6 +248,29 @@ class LessonChapterTests(TestCase):
                 ],
             },
         )
+
+    def test_a_lesson_carries_its_chapters_description(self) -> None:
+        self.links.description = "Join one page to another."
+        self.links.save()
+        make_lesson(self.course, 1, self.links)
+        self.assertEqual(self._chapter_of("l1")["description"], "Join one page to another.")
+
+    def test_only_each_chapters_first_lesson_is_first(self) -> None:
+        make_lesson(self.course, 1, self.links)
+        make_lesson(self.course, 2, self.links, quiz=True)
+        make_lesson(self.course, 3, self.forms)
+        make_lesson(self.course, 4, self.forms, quiz=True)
+        self.assertEqual(
+            [self._chapter_of(f"l{n}")["is_first"] for n in (1, 2, 3, 4)],
+            [True, False, True, False],
+        )
+
+    def test_an_unpublished_lesson_is_not_the_chapters_first(self) -> None:
+        make_lesson(self.course, 1, self.links, live=False)
+        make_lesson(self.course, 2, self.links)
+        make_lesson(self.course, 3, self.links)
+        self.assertTrue(self._chapter_of("l2")["is_first"])
+        self.assertFalse(self._chapter_of("l3")["is_first"])
 
     def test_the_last_chapters_quiz_is_last(self) -> None:
         make_lesson(self.course, 1, self.links, quiz=True)

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useParams, Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   ChevronLeft, ChevronRight, Clock, BookOpen, CheckCircle,
   ArrowLeft, Code, FileText, Video, AlertCircle, Info,
@@ -12,10 +12,13 @@ import StepPlayer from '../components/step-player/StepPlayer'
 import { lessonCards } from '../components/step-player/lessonCards'
 import { useLessonPosition } from '../components/step-player/useLessonPosition'
 import { tutorAccess } from '../components/step-player/tutorMode'
+import { useLessonTour } from '../components/tour/useLessonTour'
 import { useTutorCharacter } from '../components/tutor/useTutorCharacter'
 import { useTheme } from '../contexts/ThemeContext'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
 import ChapterComplete from '../components/lesson/ChapterComplete'
+import ChapterIntro from '../components/lesson/ChapterIntro'
+import { pointsText } from '../utils/points'
 import { sanitizeHTML } from '../utils/sanitize'
 import clsx from 'clsx'
 import { usePageTitle } from '../utils/usePageTitle'
@@ -272,6 +275,7 @@ function LessonContent({ content }) {
 export default function WagtailLessonPage() {
   const { courseSlug, lessonSlug } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const { user, isAuthenticated, loading: authLoading } = useAuth()
   const [lesson, setLesson] = useState(null)
   usePageTitle(lesson?.title)
@@ -302,6 +306,7 @@ export default function WagtailLessonPage() {
   const shownEnd = lesson !== null && endScreen?.slug === lesson.slug ? endScreen.kind : null
   const { theme } = useTheme()
   const [tutorCharacter, setTutorCharacter] = useTutorCharacter()
+  const lessonTour = useLessonTour()
   const cards = useMemo(() => lessonCards(lesson?.content ?? []), [lesson])
   const position = useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, authLoading })
 
@@ -430,7 +435,24 @@ export default function WagtailLessonPage() {
 
   const courseUrl = `/courses/${courseSlug}`
 
-  // The first card: what this lesson is. The page's real heading is the
+  // A new learner sees the course's welcome before its first lesson. Not when they
+  // have just left it: recording that may have failed, and the lesson opens all the
+  // same. Nor while the next lesson loads, when `lesson` is still the first one.
+  if (lesson.welcome_due && lesson.slug === lessonSlug && !location.state?.fromWelcome) {
+    return <Navigate to={`${courseUrl}/welcome`} replace />
+  }
+
+  // Before a chapter's first lesson: what the chapter covers.
+  const chapterIntro = lesson.chapter?.is_first ? (
+    <ChapterIntro
+      number={lesson.chapter.number}
+      title={lesson.chapter.title}
+      description={lesson.chapter.description}
+      skills={lesson.chapter.skills}
+    />
+  ) : undefined
+
+  // The lesson's opening card: what this lesson is. The page's real heading is the
   // hidden <h1> below, so the title here is not announced twice.
   const opening = (
     <div className="space-y-6">
@@ -461,7 +483,7 @@ export default function WagtailLessonPage() {
             <CheckCircle className="h-4 w-4" aria-hidden="true" />
             <span>
               Completed
-              {points && points.possible > 0 ? `, ${points.earned} of ${points.possible} points` : ''}
+              {points && points.possible > 0 ? `, ${pointsText(points, lesson.course_is_free)}` : ''}
             </span>
           </div>
         )}
@@ -507,7 +529,7 @@ export default function WagtailLessonPage() {
         )}
         {completed && !saveFailed && points && points.possible > 0 && (
           <p className="text-strong font-semibold">
-            You earned {points.earned} of {points.possible} points.
+            You earned {pointsText(points, lesson.course_is_free)}.
           </p>
         )}
         {saveFailed && (
@@ -588,9 +610,10 @@ export default function WagtailLessonPage() {
       <h1 className="sr-only">{lesson.title}</h1>
       {position.ready ? (
         <StepPlayer
-          // A new lesson starts again: at the card the learner left, else its opening card.
+          // A new lesson starts again: at the card the learner left, else its first card.
           key={lesson.slug}
           fullScreen
+          chapterIntro={chapterIntro}
           opening={opening}
           closing={closing}
           cards={cards}
@@ -615,6 +638,7 @@ export default function WagtailLessonPage() {
           lessonTitle={lesson.title}
           tutorCharacter={tutorCharacter}
           onTutorCharacterChange={setTutorCharacter}
+          tour={lessonTour.seen ? { seen: lessonTour.seen, onSeen: lessonTour.markSeen } : undefined}
         />
       ) : (
         // Shown while a signed-in learner's saved card loads; styled like the page's own loading state.

@@ -18,6 +18,7 @@ from wagtail.rich_text import expand_db_html
 from apps.api.content_serializers.common import sanitize_rich_text
 from apps.api.content_serializers.streamfield import serialize_streamfield
 from apps.api.request_user import signed_in_user
+from apps.blog.welcome import welcome_due, welcome_json
 from apps.users.access import is_free_course_page
 
 logger = logging.getLogger(__name__)
@@ -747,6 +748,7 @@ def course_detail(request: Request, course_slug: str) -> Response:
                 ).values_list("lesson_id", flat=True)
             )
         lesson_items, chapter_items, next_lesson = _course_chapters(course, lessons, done_ids)
+        lesson_ids = [lesson.pk for lesson in lessons]
 
         # Serialize course data
         course_data = {
@@ -792,6 +794,8 @@ def course_detail(request: Request, course_slug: str) -> Response:
             "lessons": lesson_items,
             "chapters": chapter_items,
             "next_lesson": next_lesson,
+            "welcome": welcome_json(course),
+            "welcome_due": welcome_due(request.user, course, lesson_ids),
         }
 
         return Response(course_data)
@@ -1040,6 +1044,9 @@ def complete_lesson(request: Request, course_slug: str, lesson_slug: str) -> Res
 def _lesson_chapter(course: Any, lessons: list[Any], lesson: Any) -> dict[str, Any] | None:
     """The lesson's chapter, or None when it has none in this course.
 
+    `is_first` marks the chapter's first live lesson, which opens with what the
+    chapter covers.
+
     `lessons` are the course's live lessons with `chapter_id` and
     `is_chapter_quiz` loaded; the chapters and their skills are one more query.
     """
@@ -1056,7 +1063,9 @@ def _lesson_chapter(course: Any, lessons: list[Any], lesson: Any) -> dict[str, A
     last_with_quiz = next((c.pk for c in reversed(chapters) if c.pk in quiz_chapter_ids), None)
     return {
         "title": chapter.title,
+        "description": chapter.description,
         "number": position + 1,
+        "is_first": next(item.pk for item in lessons if item.chapter_id == chapter.pk) == lesson.pk,
         "is_quiz": lesson.is_chapter_quiz,
         "is_last": lesson.is_chapter_quiz and chapter.pk == last_with_quiz,
         "skills": [{"slug": s.slug, "name": s.name} for s in skills_of(chapter)],
@@ -1113,6 +1122,9 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
             "chapter": chapter_info,
             # The lesson is a child of this course, so it is the nearest one.
             "course_is_free": course.tutor_is_free,
+            # Opening the course's first lesson is one of the ways into its welcome.
+            "welcome_due": index == 0
+            and welcome_due(request.user, course, [item.pk for item in lessons]),
             "navigation": {
                 "previous": _lesson_link(lessons[index - 1] if index > 0 else None),
                 "next": _lesson_link(lessons[index + 1] if index + 1 < len(lessons) else None),
@@ -1788,7 +1800,16 @@ def wagtail_playground(request: Request) -> Response:
 @api_view(["POST"])
 @permission_classes([permissions.IsAuthenticated])
 def wagtail_course_enroll(request: Request, course_slug: str) -> Response:
-    """Enroll in a Wagtail course."""
+    """Enroll in a Wagtail course.
+
+    {"welcomed": true} also records that the learner has left the course's welcome.
+    """
+    welcomed = request.data.get("welcomed", False) if isinstance(request.data, dict) else False
+    if not isinstance(welcomed, bool):
+        return Response(
+            {"error": "welcomed must be true or false"}, status=status.HTTP_400_BAD_REQUEST
+        )
+
     try:
         from apps.blog.models import CoursePage, WagtailCourseEnrollment
 
@@ -1801,6 +1822,9 @@ def wagtail_course_enroll(request: Request, course_slug: str) -> Response:
         )
         # Lessons finished before enrolling (or before unenrolling) still count.
         enrollment.update_progress()
+        if welcomed:
+            enrollment.welcomed = True
+            enrollment.save(update_fields=["welcomed"])
 
         if created:
             return Response(

@@ -25,6 +25,11 @@ does not have, so importing it there reports a problem.
    same database, so a second run started meanwhile drops the first one's database.
    `scripts/check-course.sh --pool content/courses/<course>` plays the question pool instead, with
    one lesson for each pool file.
+   The check is a new learner who opens lesson 1. It expects the welcome exactly when `course.json`
+   has one and walks every screen; meets a card at the start of each chapter; is shown each pop-up
+   of the lesson tour once and never again; answers every quiz and puzzle; and finds every lesson
+   done on the Dashboard. Then, as an editor, it saves every page. `report.md` names what failed,
+   beside a screenshot of each screen.
 2. **Look first, then import** into the development database:
 
    ```bash
@@ -85,12 +90,37 @@ beginner meets it. With `--mark <answers.json>` instead, it marks answers keyed 
 | `estimated_duration` | no | At most 50 characters |
 | `is_free` | no | `true` or `false` (default `false`) |
 | `chapters` | yes | A list, in course order |
+| `welcome` | no | A list of welcome screens, in order, at most 8 (see below) |
 
 A chapter is `{"key", "title", "description", "skills"}`. `key` (required, at most 60 characters)
 is the chapter's permanent id and `title` (required, at most 120) may change. `description` and
 `skills` are optional; a chapter without `skills` has none. A skill is
 `{"slug", "name", "description"}`: `slug` (required, at most 60) is used once in the whole course,
 `name` is required (at most 80) and `description` is optional (at most 200).
+
+### Welcome screens
+
+`welcome` holds the screens that introduce the course before lesson 1. Each screen is an object:
+
+| Key | Required | Notes |
+|---|---|---|
+| `title` | yes | Plain text, at most 80 characters |
+| `text` | no | A list of plain paragraphs above the extra |
+| one of `pictures`, `example`, `chapters`, `points`, `people` | no | The extra; two in one screen is a problem |
+| `more_text` | no | A list of plain paragraphs below the extra |
+
+Every screen needs `text`, `more_text` or an extra. A paragraph is at most 400 characters.
+
+| Extra | Value |
+|---|---|
+| `pictures` | 1 to 6 character ids |
+| `example` | `{"before": "...", "after": "...", "label": "..."}`: plain text, the same as rich text, and words saying what the picture shows. All three are required |
+| `chapters` | `true`: the course's own chapters are listed |
+| `points` | 1 to 4 of `{"title": "...", "text": "..."}` |
+| `people` | 1 to 6 of `{"name": "...", "picture": "...", "line": "..."}`, where `picture` is a character id |
+
+The character ids are the values of `UserProfile.TUTOR_CHOICES` in `apps/users/models.py`; the dry run
+lists them when one is wrong. Apart from `example.after`, every value is plain text.
 
 ## Lesson files
 

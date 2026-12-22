@@ -11,6 +11,7 @@ import { generateCourseSchema, injectStructuredData } from '../utils/schema'
 import { sanitizeHTML } from '../utils/sanitize'
 import clsx from 'clsx'
 import { useSuppressUpgradeBanner } from '../components/common/upgradeBannerVisibility'
+import { welcomeCopy } from '../components/welcome/welcomeCopy'
 import CourseLessons from '../components/course/CourseLessons'
 
 export default function WagtailCourseDetailPage() {
@@ -25,6 +26,10 @@ export default function WagtailCourseDetailPage() {
   const [activeTab, setActiveTab] = useState('overview')
   const [enrollmentStatus, setEnrollmentStatus] = useState(null)
   const [enrollmentLoading, setEnrollmentLoading] = useState(false)
+  // The welcome ends at the first lesson, so a course without lessons has none to show.
+  const hasWelcome = course?.welcome?.length > 0 && course.lessons?.length > 0
+  const welcomeDue = hasWelcome && course.welcome_due
+  const welcomeUrl = `/courses/${courseSlug}/welcome`
   // A free course's tutor is scripted for everyone, so "your AI help ended" does not apply here.
   // A priced course is paid even if its old "free" box is still ticked.
   useSuppressUpgradeBanner(course?.is_free === true && !course?.price)
@@ -119,6 +124,11 @@ export default function WagtailCourseDetailPage() {
       setEnrollmentLoading(true)
       
       const response = await api.post(`/learning/courses/${courseSlug}/enroll/`)
+
+      if (welcomeDue) {
+        navigate(welcomeUrl)
+        return
+      }
 
       // Update enrollment status (backend returns enrollment object directly)
       setEnrollmentStatus({
@@ -252,7 +262,7 @@ export default function WagtailCourseDetailPage() {
     } else if (lessons.some((lesson) => lesson.completed)) {
       lessonButton = { slug: course.next_lesson, label: 'Continue' }
     } else {
-      lessonButton = { slug: course.next_lesson, label: 'Start course' }
+      lessonButton = { slug: course.next_lesson, label: 'Start course', toWelcome: welcomeDue }
     }
   }
 
@@ -560,7 +570,7 @@ export default function WagtailCourseDetailPage() {
                   {/* Main button: the next lesson, or the first exercise for a course with no lessons */}
                   {lessonButton ? (
                     <Link
-                      to={`/courses/${courseSlug}/lessons/${lessonButton.slug}`}
+                      to={lessonButton.toWelcome ? welcomeUrl : `/courses/${courseSlug}/lessons/${lessonButton.slug}`}
                       className="w-full btn-primary mb-2 text-center inline-block"
                     >
                       {lessonButton.label}
@@ -598,6 +608,15 @@ export default function WagtailCourseDetailPage() {
                     : 'Enroll Now'
                   }
                 </button>
+              )}
+
+              {isAuthenticated && hasWelcome && (
+                <Link
+                  to={welcomeUrl}
+                  className="mb-4 flex min-h-11 items-center justify-center rounded-sm text-center text-accent underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                >
+                  {welcomeCopy.howItWorks}
+                </Link>
               )}
 
               <div className="space-y-3 text-sm">

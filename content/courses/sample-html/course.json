@@ -7,6 +7,45 @@
   "difficulty_level": "beginner",
   "estimated_duration": "20 minutes",
   "is_free": true,
+  "welcome": [
+    {
+      "title": "What you will make",
+      "text": [
+        "Sam's bakery has a web page, and it needs mending."
+      ],
+      "example": {
+        "before": "Sam's Bakery Bread is ready at eight. Cakes come at ten.",
+        "after": "<h2>Sam's Bakery</h2><p>Bread is ready at eight.</p><p>Cakes come at ten.</p>",
+        "label": "Plain text on one side, and the same words as a page with a heading and two paragraphs on the other"
+      },
+      "more_text": [
+        "Tags tell the browser what each part of a page is."
+      ]
+    },
+    {
+      "title": "What we will cover",
+      "chapters": true,
+      "more_text": [
+        "Each lesson ends with a question."
+      ]
+    },
+    {
+      "title": "How it works",
+      "text": [
+        "You read a little, then try it yourself."
+      ],
+      "points": [
+        {
+          "title": "Getting it wrong is fine",
+          "text": "You can try again as often as you like."
+        },
+        {
+          "title": "Stop when you like",
+          "text": "Your place is saved when you leave."
+        }
+      ]
+    }
+  ],
   "chapters": [
     {
       "key": "text-on-a-page",

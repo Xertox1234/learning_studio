@@ -132,6 +132,7 @@ def _set_fields(course: CoursePage, spec: CourseSpec) -> None:
     course.difficulty_level = spec.difficulty_level
     course.estimated_duration = spec.estimated_duration
     course.is_free = spec.is_free
+    course.welcome = spec.welcome
 
 
 def _build_chapter(

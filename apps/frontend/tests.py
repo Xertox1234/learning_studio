@@ -442,6 +442,11 @@ class PageHeadTagTests(BuiltAppTestCase):
             self.page("/courses/first-steps/lessons/hello", Accept="text/html")
         )
 
+    def test_a_courses_welcome_is_the_react_app_with_the_general_head(self) -> None:
+        for address in ("/courses/first-steps/welcome", "/courses/first-steps/welcome/"):
+            with self.subTest(address=address):
+                self.assert_general_head(self.page(address, Accept="text/html"))
+
     def test_a_post_with_a_picture_names_it_by_its_full_address(self) -> None:
         from wagtail.images import get_image_model
         from wagtail.images.tests.utils import get_test_image_file

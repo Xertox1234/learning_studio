@@ -37,11 +37,12 @@ Write `work/research.md`: what you found, in your own words, with a link and the
    - "The chapter ends when", and how its quiz shows it;
    - a table of skills: `| Slug | Name | Description | Taught in |`, where the description says what the learner can do;
    - a table with one line for each lesson: `| Lesson | The one new idea | Needs |`. **Needs** names every earlier skill the lesson depends on, or "nothing". The last lesson is the chapter quiz.
-5. **Skills that later work rests on**, and where each comes back.
-6. **Mistakes beginners make**, with the lesson that deals with each and where it returns.
-7. **Compared with a published curriculum**, with a reason for each difference.
+5. **The welcome:** the screens a learner reads before lesson 1: what the course is, what they will make, what it covers, how it works and who is in it. Give each screen's words and extra as "Welcome screens" in `content/courses/README.md` lists them. Write it after the story bible, which says who is in it. When the app has no pictures for the course's cast, introduce them with `text` or `points`, never with another character's picture.
+6. **Skills that later work rests on**, and where each comes back.
+7. **Mistakes beginners make**, with the lesson that deals with each and where it returns.
+8. **Compared with a published curriculum**, with a reason for each difference.
 
-The course page, chapter titles and descriptions, and skill names and descriptions go into `course.json` word for word, so write them as they should appear there and within its limits.
+The course page, chapter titles and descriptions, skill names and descriptions, and the welcome go into `course.json` word for word, so write them as they should appear there and within its limits.
 
 Lessons are numbered through the whole course, not from 1 in each chapter. Chapter keys and skill slugs are permanent once imported, so choose ones that will still fit if a title changes.
 
@@ -67,6 +68,7 @@ Set `Outline: waiting for the owner`, if it does not say so yet. Then show them,
 - every row of the course page, with your question about whether it is free if they have not said;
 - each chapter's title with its key, and its description; its skills, each with slug, name and description; and its lessons, a line each. Say that keys and slugs are permanent once imported;
 - the world in two or three sentences, and each character's bio in short with the sample line;
+- the welcome, every screen word for word;
 - anything parked, in plain words;
 - the paths of the outline and the story bible;
 - the question: "Do you approve this outline, world and cast, or what should I change?"
@@ -78,7 +80,7 @@ If the owner asks for changes, give them a single look (`shared.md`) in `work/re
 ## 6. After the yes
 
 1. Write `Outline: approved <date>` at once.
-2. Write `course.json` from the outline: every chapter and every skill, word for word. The format is in `content/courses/README.md`.
+2. Write `course.json` from the outline: every chapter, every skill and the welcome, word for word. The format is in `content/courses/README.md`.
 3. Add a row to the Chapters table for each chapter, at `not started`, with `none` under "Review rounds used".
 4. Run the dry run. With no lessons yet it exits 1 with exactly one problem, `lessons: folder not found` or `lessons: no lesson files found`. Fix any other. If a fix would change something the owner approved, such as a course code that is taken, ask; after a yes, change the outline first, then `course.json` to match.
 
