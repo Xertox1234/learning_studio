@@ -183,6 +183,8 @@ describe('DashboardPage', () => {
   it('names the skills practised only when there are some', async () => {
     const panel = await showCourse({ skills: ['Paragraphs', 'Headings'] })
     expect(panel.getByRole('heading', { level: 3, name: copy.skills })).toBeTruthy()
+    // Said outright: Safari drops a list's meaning when it has no markers.
+    for (const list of panel.getAllByRole('list')) expect(list.getAttribute('role')).toBe('list')
     const skills = within(panel.getByRole('list', { name: copy.skills })).getAllByRole('listitem')
     expect(skills.map((skill) => skill.textContent)).toEqual(['Paragraphs', 'Headings'])
   })

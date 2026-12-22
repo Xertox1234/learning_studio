@@ -32,7 +32,7 @@ function Pictures({ ids }: { ids: string[] }) {
   const known = ids.filter(isCharacter)
   if (known.length === 0) return null
   return (
-    <div className="mb-2.5 grid auto-cols-[minmax(0,10rem)] grid-flow-col items-end justify-center overflow-hidden rounded-[20px] bg-info-wash pt-4">
+    <div className="grid not-last:mb-6 auto-cols-[minmax(0,10rem)] grid-flow-col items-end justify-center overflow-hidden rounded-[20px] bg-info-wash pt-4">
       {known.map((id, index) => (
         <img key={index} src={PORTRAITS[id]} alt="" className="-ml-[25%] h-auto w-[150%] max-w-none" />
       ))}
@@ -43,7 +43,7 @@ function Pictures({ ids }: { ids: string[] }) {
 /** To a screen reader this is one picture, described by its label. */
 function Example({ before, after, label }: NonNullable<WelcomeScreenData['example']>) {
   return (
-    <div role="img" aria-label={label} className="mb-2">
+    <div role="img" aria-label={label} className="not-last:mb-6">
       {/* Only a picture of a page: nothing in it can be focused, pressed or selected. */}
       <div inert className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-3">
         <p className={`p-3 font-mono text-xs leading-[19px] wrap-anywhere sm:p-3.5 ${cardClass}`}>{before}</p>

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { CircleAlert } from 'lucide-react'
 import WelcomeScreen, { type WelcomeScreenData } from '../components/welcome/WelcomeScreen'
 import { welcomeCopy as copy } from '../components/welcome/welcomeCopy'
 import { api } from '../utils/api'
 import { usePageTitle } from '../utils/usePageTitle'
-import { primaryClass } from './subscribeStyles'
+import { primaryClass, titleClass } from './subscribeStyles'
 
 /** What this page reads of `GET /learning/courses/<slug>/`. */
 interface WelcomeCourse {
@@ -36,7 +36,14 @@ function StepDots({ index, total }: { index: number; total: number }) {
   return (
     <div role="img" aria-label={copy.step(index + 1, total)} className="flex gap-1.5">
       {Array.from({ length: total }, (_, step) => (
-        <span key={step} className={`h-2 rounded-full ${step === index ? 'w-6 bg-accent' : 'w-2 bg-edge-strong'}`} />
+        <span
+          key={step}
+          className={`h-2 rounded-full ${
+            step === index
+              ? 'w-6 bg-accent forced-colors:bg-[color:Highlight]'
+              : 'w-2 bg-edge-strong forced-colors:bg-[color:CanvasText]'
+          }`}
+        />
       ))}
     </div>
   )
@@ -52,8 +59,10 @@ function Welcome({ courseSlug, course }: { courseSlug: string; course: WelcomeCo
   const last = index === screens.length - 1
 
   // A new screen starts at its heading, for the keyboard, a screen reader and the
-  // scroll position alike. The screen the page opens on does not take focus.
-  const shown = useRef(index)
+  // scroll position alike. So does the first one, for a learner who came from another
+  // page of the app; on a first load, whose key is "default", focus is left alone.
+  const cameFromInside = useLocation().key !== 'default'
+  const shown = useRef(cameFromInside ? null : index)
   useEffect(() => {
     if (shown.current === index) return
     shown.current = index
@@ -88,6 +97,7 @@ function Welcome({ courseSlug, course }: { courseSlug: string; course: WelcomeCo
 
   /** The main button: Next, and on the last screen Start. */
   const goOn = () => {
+    if (leaving) return
     if (last) {
       if (performance.now() - reachedLastAt.current >= START_DELAY_MS) leave()
       return
@@ -96,11 +106,15 @@ function Welcome({ courseSlug, course }: { courseSlug: string; course: WelcomeCo
     setIndex(index + 1)
   }
 
+  const goBack = () => {
+    if (!leaving) setIndex(index - 1)
+  }
+
   return (
     <main className="flex min-h-dvh flex-col bg-canvas text-[17px] leading-[27px] text-default">
-      <div className={`flex min-h-11 flex-wrap items-center justify-between gap-x-4 px-5 pt-3.5 ${columnClass}`}>
+      <div className={`flex min-h-14.5 flex-wrap items-center justify-between gap-x-4 px-5 pt-3.5 ${columnClass}`}>
         <StepDots index={index} total={screens.length} />
-        {/* On the last screen the main button does the same. */}
+        {/* On the last screen the main button does the same. The row keeps the height it had with Skip. */}
         {!last && (
           <button type="button" onClick={leave} aria-disabled={leaving} className={quietClass}>
             {copy.skip(firstLesson.lesson_number)}
@@ -125,7 +139,7 @@ function Welcome({ courseSlug, course }: { courseSlug: string; course: WelcomeCo
           className={`flex items-center gap-2 px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] ${columnClass}`}
         >
           {index > 0 && (
-            <button type="button" onClick={() => setIndex(index - 1)} className={`px-4 ${quietClass}`}>
+            <button type="button" onClick={goBack} aria-disabled={leaving} className={`px-4 ${quietClass}`}>
               {copy.back}
             </button>
           )}
@@ -150,7 +164,10 @@ function Welcome({ courseSlug, course }: { courseSlug: string; course: WelcomeCo
 
 function LoadedWelcome({ courseSlug }: { courseSlug: string }) {
   const [view, setView] = useState<View>({ kind: 'loading' })
-  usePageTitle(view.kind === 'ready' ? copy.pageTitle(view.course.title) : undefined)
+  let pageTitle: string | undefined
+  if (view.kind === 'ready') pageTitle = copy.pageTitle(view.course.title)
+  if (view.kind === 'error') pageTitle = copy.errorTitle
+  usePageTitle(pageTitle)
 
   useEffect(() => {
     let current = true
@@ -184,6 +201,7 @@ function LoadedWelcome({ courseSlug }: { courseSlug: string }) {
           </p>
         ) : (
           <>
+            <h1 className={titleClass}>{copy.errorTitle}</h1>
             <p role="alert" className="flex items-start gap-2">
               <CircleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 flex-none text-danger" />
               {view.message}

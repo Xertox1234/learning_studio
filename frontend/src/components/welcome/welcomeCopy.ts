@@ -8,6 +8,7 @@ export const welcomeCopy = {
   skip: (lesson: number) => `Skip to lesson ${lesson}`,
   start: (lesson: number) => `Start lesson ${lesson}`,
 
+  errorTitle: 'The welcome could not be opened',
   notFound: 'This course could not be found.',
   error: 'This page could not be loaded.',
   browse: 'See all courses',

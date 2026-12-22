@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { MemoryRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CourseWelcomePage, { START_DELAY_MS } from './CourseWelcomePage'
 import { welcomeCopy as copy } from '../components/welcome/welcomeCopy'
@@ -45,12 +45,14 @@ function open(over: Partial<typeof course> = {}) {
   show()
 }
 
-function show() {
+/** Reached from another page, or, given only its own address, by a full page load. */
+function show(entries = ['/before', '/courses/html/welcome']) {
   render(
-    <MemoryRouter initialEntries={['/before', '/courses/html/welcome']}>
+    <MemoryRouter initialEntries={entries}>
       <BrowserBack />
       <Routes>
         <Route path="/courses/:courseSlug/welcome" element={<CourseWelcomePage />} />
+        <Route path="/lesson" element={<Navigate to="/courses/html/welcome" replace />} />
         <Route path="*" element={<Elsewhere />} />
       </Routes>
     </MemoryRouter>,
@@ -103,6 +105,23 @@ describe('CourseWelcomePage', () => {
     expect(api.post).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['another page', ['/before', '/courses/html/welcome']],
+    ['a lesson that sends the learner on', ['/lesson']],
+  ])('starts at its heading when reached from %s', async (_name, entries) => {
+    vi.mocked(api.get).mockResolvedValue(ok(course))
+    show(entries)
+    const first = await screen.findByRole('heading', { level: 1, name: 'Hello' })
+    expect(document.activeElement).toBe(first)
+  })
+
+  it('leaves focus alone on a full page load', async () => {
+    vi.mocked(api.get).mockResolvedValue(ok(course))
+    show(['/courses/html/welcome'])
+    await screen.findByRole('heading', { level: 1, name: 'Hello' })
+    expect(document.activeElement).toBe(document.body)
+  })
+
   it('names the first lesson by its own number', async () => {
     open({ welcome: [{ title: 'Hello' }, { title: 'Bye' }], lessons: [{ slug: 'second', lesson_number: 2 }] })
     await screen.findByRole('button', { name: copy.skip(2) })
@@ -153,6 +172,20 @@ describe('CourseWelcomePage', () => {
     expect(api.post).toHaveBeenCalledTimes(1)
     await act(async () => saved())
     expect(await address()).toBe(LESSON)
+  })
+
+  it('stays on its screen once the learner is leaving', async () => {
+    vi.mocked(api.post).mockReturnValue(new Promise(() => {}))
+    open()
+    await screen.findByRole('heading', { level: 1, name: 'Hello' })
+    press(copy.next)
+    expect(button(copy.back).getAttribute('aria-disabled')).toBe('false')
+    press(copy.skip(1))
+    press(copy.next)
+    expect(heading('Contents')).toBeTruthy()
+    press(copy.back)
+    expect(heading('Contents')).toBeTruthy()
+    for (const name of [copy.next, copy.back]) expect(button(name).getAttribute('aria-disabled')).toBe('true')
   })
 
   it('shows the last screen to a learner who presses Next twice', async () => {
@@ -220,6 +253,8 @@ describe('CourseWelcomePage', () => {
     vi.mocked(api.get).mockRejectedValue(failure)
     show()
     expect((await screen.findByRole('alert')).textContent).toBe(message)
+    expect(heading(copy.errorTitle)).toBeTruthy()
+    expect(document.title).toContain(copy.errorTitle)
     expect(screen.getByRole('link', { name: copy.browse }).getAttribute('href')).toBe('/courses')
   })
 })

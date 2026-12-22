@@ -54,7 +54,8 @@ function Chapters({ chapters, titleId }: { chapters: MyChapter[]; titleId: strin
 
   return (
     <div>
-      <ul id={listId} aria-label={copy.chapters}>
+      {/* The role is not redundant: Safari drops a list's meaning when it has no markers. */}
+      <ul role="list" id={listId} aria-label={copy.chapters}>
         {shown.map((chapter) => (
           // On a narrow screen the status wraps under a long title.
           <li key={chapter.number} className="flex flex-wrap items-center gap-x-3 border-b border-edge py-3">
@@ -123,9 +124,9 @@ export default function CourseProgress({ course }: { course: MyCourse }) {
             aria-valuemax={total}
             aria-valuenow={done}
             aria-valuetext={copy.lessonsDone(done, total)}
-            className="mt-1.5 h-2 overflow-hidden rounded-full bg-wash-strong"
+            className="mt-1.5 h-2 overflow-hidden rounded-full bg-wash-strong forced-colors:border forced-colors:border-[color:CanvasText]"
           >
-            <div className="h-full rounded-full bg-accent" style={{ width: `${(done / total) * 100}%` }} />
+            <div className="h-full rounded-full bg-accent forced-colors:bg-[color:Highlight]" style={{ width: `${(done / total) * 100}%` }} />
           </div>
         </div>
       )}
@@ -151,7 +152,7 @@ export default function CourseProgress({ course }: { course: MyCourse }) {
           <h3 id={`${id}-skills`} className="font-semibold text-strong">
             {copy.skills}
           </h3>
-          <ul aria-labelledby={`${id}-skills`} className="mt-2 flex flex-wrap gap-1.5">
+          <ul role="list" aria-labelledby={`${id}-skills`} className="mt-2 flex flex-wrap gap-1.5">
             {/* Two chapters may practise the same skill. */}
             {[...new Set(skills)].map((skill) => (
               <li key={skill} className="max-w-full rounded-full bg-info-wash px-3 py-1 text-sm break-words text-strong">
