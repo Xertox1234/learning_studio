@@ -25,6 +25,11 @@ does not have, so importing it there reports a problem.
    same database, so a second run started meanwhile drops the first one's database.
    `scripts/check-course.sh --pool content/courses/<course>` plays the question pool instead, with
    one lesson for each pool file.
+   The check is a new learner who opens lesson 1. It expects the welcome exactly when `course.json`
+   has one and walks every screen; meets a card at the start of each chapter; is shown each pop-up
+   of the lesson tour once and never again; answers every quiz and puzzle; and finds every lesson
+   done on the Dashboard. Then, as an editor, it saves every page. `report.md` names what failed,
+   beside a screenshot of each screen.
 2. **Look first, then import** into the development database:
 
    ```bash

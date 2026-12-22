@@ -37,7 +37,7 @@ Write `work/research.md`: what you found, in your own words, with a link and the
    - "The chapter ends when", and how its quiz shows it;
    - a table of skills: `| Slug | Name | Description | Taught in |`, where the description says what the learner can do;
    - a table with one line for each lesson: `| Lesson | The one new idea | Needs |`. **Needs** names every earlier skill the lesson depends on, or "nothing". The last lesson is the chapter quiz.
-5. **The welcome:** the screens a learner reads before lesson 1: what the course is, what they will make, what it covers, how it works and who is in it. Give each screen's words and extra as "Welcome screens" in `content/courses/README.md` lists them. Write it after the story bible, which says who is in it.
+5. **The welcome:** the screens a learner reads before lesson 1: what the course is, what they will make, what it covers, how it works and who is in it. Give each screen's words and extra as "Welcome screens" in `content/courses/README.md` lists them. Write it after the story bible, which says who is in it. When the app has no pictures for the course's cast, introduce them with `text` or `points`, never with another character's picture.
 6. **Skills that later work rests on**, and where each comes back.
 7. **Mistakes beginners make**, with the lesson that deals with each and where it returns.
 8. **Compared with a published curriculum**, with a reason for each difference.
