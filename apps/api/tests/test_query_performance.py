@@ -342,3 +342,45 @@ class QueryPerformanceTests(TestCase):
         self.assertEqual(len(response.json()["messages"]), 50)
         query_count = len(connection.queries)
         self.assertLessEqual(query_count, 3, f"Project chat used {query_count} queries")
+
+    def test_my_courses_query_count_does_not_grow(self) -> None:
+        """The Dashboard costs the same for 4 courses as for 1."""
+        from apps.api.tests.test_course_chapters import make_lesson
+        from apps.blog.models import (
+            CourseChapter,
+            CourseSkill,
+            WagtailCourseEnrollment,
+            WagtailLessonPosition,
+            WagtailLessonProgress,
+        )
+        from apps.learning.models import LessonScore
+
+        client = APIClient()
+        client.force_authenticate(self.user)
+
+        def add_course(number: int) -> None:
+            course = self.courses[number]
+            lessons = []
+            for half in range(2):
+                chapter = CourseChapter.objects.create(page=course, title=f"C{half}")
+                CourseSkill.objects.create(chapter=chapter, slug=f"s{number}-{half}", name="S")
+                lessons.append(make_lesson(course, half * 2 + 1, chapter))
+                lessons.append(make_lesson(course, half * 2 + 2, chapter, quiz=True))
+            WagtailCourseEnrollment.objects.create(user=self.user, course=course)
+            WagtailLessonProgress.objects.create(user=self.user, lesson=lessons[0])
+            LessonScore.objects.create(user=self.user, page=lessons[0], points=1, max_points=1)
+            WagtailLessonPosition.objects.create(user=self.user, lesson=lessons[1], card_index=1)
+
+        def dashboard_queries(courses: int) -> int:
+            client.get("/api/v1/learning/my-courses/")  # warm the site caches
+            reset_queries()
+            response = client.get("/api/v1/learning/my-courses/")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(len(response.json()["courses"]), courses)
+            return len(connection.queries)
+
+        add_course(0)
+        one = dashboard_queries(1)
+        for number in range(1, 4):
+            add_course(number)
+        self.assertEqual(dashboard_queries(4), one)

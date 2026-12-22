@@ -12,6 +12,7 @@ from . import auth_views
 from .views import (
     code_execution,
     lesson_position,
+    my_courses,
     project_chat,
     projects,
     puzzle_hints,
@@ -95,6 +96,7 @@ urlpatterns = [
         lesson_position.import_lesson_positions,
         name="lesson-positions-import",
     ),
+    path("v1/learning/my-courses/", my_courses.my_courses, name="my-courses"),
     path("v1/puzzle-hints/", puzzle_hints.record_puzzle_hint, name="puzzle-hints"),
     path("v1/tutor/", tutor.ask_tutor, name="tutor"),
     path("v1/projects/", projects.ProjectListView.as_view(), name="projects"),
