@@ -60,8 +60,8 @@ For lesson text and examples. The [README](./README.md) explains the format and 
 
 ### LW-09 Explain a technical word once, then keep using it
 **Do:** Say what a new technical word means where it first appears, in everyday words. After that, always use the same word for the same thing.  
-**Fail it when:** A technical word that no earlier lesson has explained appears without its meaning beside it, or one thing goes by two names, such as "tag" and "element", without the lesson explaining the difference.  
-**Why:** A beginner cannot tell whether a second name means a second thing. This is practice advice: the plain language guide says to keep the technical words you need, define them where they are used and not swap in other words for variety.  
+**Fail it when:** A technical word that no earlier lesson has explained appears without its meaning beside it, or one thing goes by two names, such as "tag" and "element", without the lesson explaining the difference. A newcomer can use a computer and the web, so words from everyday use of them are not technical words here: browser, website, web page, a link you click, type, press. Words about code are, such as tag or attribute.  
+**Why:** A beginner cannot tell whether a second name means a second thing. This is practice advice: the plain language guide says to keep the technical words you need, define them where they are used and not swap in other words for variety. What a newcomer is taken to know is our own decision, not a finding.  
 **Source:** Digital.gov (read 2026), Plain Language Guide: Avoid jargon, <https://digital.gov/guides/plain-language/principles/avoid-jargon>, and Short and simple, <https://digital.gov/guides/plain-language/principles/short-simple>
 
 ### LW-10 Talk to the learner as "you"
