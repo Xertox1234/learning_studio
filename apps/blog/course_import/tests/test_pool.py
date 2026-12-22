@@ -112,6 +112,20 @@ class ReadPoolTests(CourseFolder):
             ["pool/nope.json: 'nope' is not a chapter key of the course (keys: links, tags)"],
         )
 
+    def test_a_file_for_an_unknown_chapter_is_still_checked(self) -> None:
+        self.write_pool("nope", {"type": "text", "value": "<p>Hello</p>"}, quiz())
+
+        specs, problems = read_pool(self.root, self.chapters())
+
+        self.assertEqual(specs, [])
+        self.assertEqual(
+            [str(problem) for problem in problems],
+            [
+                "pool/nope.json: 'nope' is not a chapter key of the course (keys: links, tags)",
+                "pool/nope.json: card 1 (text): a pool holds only quizzes and puzzles, not 'text'",
+            ],
+        )
+
     def test_only_scored_cards(self) -> None:
         self.write_pool("tags", {"type": "text", "value": "<p>Hello</p>"}, quiz())
 
@@ -193,12 +207,23 @@ class ImportPoolTests(CourseFolder, TestCase):
     def test_pool_and_course_file_problems_are_reported_together(self) -> None:
         self.write("course.json", {**course_data(), "title": ""})
         self.write_pool("tags", puzzle())
+        self.write_pool("links", quiz("links-a", correct_answer=2))
+
+        problems = self.problems()
+
         self.assertEqual(
-            self.problems(),
+            problems[:2],
             [
                 "course.json: 'title' is empty",
                 "pool/tags.json: a pool needs at least one quiz card",
             ],
+        )
+        self.assertTrue(
+            any(
+                line.startswith("pool/links.json: ") and "correct answer (2)" in line
+                for line in problems[2:]
+            ),
+            problems,
         )
 
     def test_pool_not_ending_in_a_quiz_is_accepted(self) -> None:

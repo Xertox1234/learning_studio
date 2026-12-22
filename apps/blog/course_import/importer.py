@@ -777,11 +777,10 @@ def import_course(course_dir: Path, *, dry_run: bool = False) -> ImportReport:
     # The pool is only checked: it never joins `lessons`, so no page is planned for it.
     pool, pool_problems = read_pool(course_dir, spec.chapters if spec is not None else None)
     problems.extend(pool_problems)
-    if spec is not None:
-        # A chapter the course has no row for yet is checked against the files' skills.
-        pool_allowed = {**_allowed_skills(spec), **allowed}
-        for item in pool:
-            _check_content(item, pool_allowed[item.chapter], {}, problems, needs_final_quiz=False)
+    # A chapter the course has no row for yet is checked against the files' skills.
+    pool_allowed = {**_allowed_skills(spec), **allowed} if spec is not None else {}
+    for item in pool:
+        _check_content(item, pool_allowed.get(item.chapter), {}, problems, needs_final_quiz=False)
 
     plans: list[_LessonPlan] = []
     others: list[LessonPage] = []

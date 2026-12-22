@@ -62,8 +62,8 @@ def read_pool(
     """One lesson-shaped spec per pool file, in chapter order, and every problem found.
 
     A file with any problem yields no spec. ``chapters`` is None when the course
-    file is unusable: the pool files are still checked, but there are no specs.
-    A course without a ``pool/`` folder has no pool.
+    file is unusable: each file then stands as its own chapter, so its cards can
+    still be checked. A course without a ``pool/`` folder has no pool.
     """
     pool_dir = course_dir / "pool"
     if not pool_dir.is_dir():
@@ -72,9 +72,7 @@ def read_pool(
     paths = {path.stem: path for path in sorted(pool_dir.glob("*.json"))}
     block_defs = lesson_content_blocks()
     if chapters is None:
-        for path in paths.values():
-            _read_pool_file(path, block_defs, problems)
-        return [], problems
+        chapters = [ChapterSpec(stem, stem, "", []) for stem in paths]
 
     keys = {chapter.key for chapter in chapters}
     known = ", ".join(sorted(keys)) or "none"
@@ -82,6 +80,7 @@ def read_pool(
         if stem not in keys:
             message = f"{stem!r} is not a chapter key of the course (keys: {known})"
             problems.append(Problem(f"pool/{path.name}", "", message))
+            _read_pool_file(path, block_defs, problems)  # for its own problems
 
     specs: list[LessonSpec] = []
     for chapter in chapters:
