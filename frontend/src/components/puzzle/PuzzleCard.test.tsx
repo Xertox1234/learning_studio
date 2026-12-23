@@ -315,6 +315,16 @@ describe('ResultPreview', () => {
     expect(doc.endsWith('</style><h1>Garden')).toBe(true)
   })
 
+  it('leaves out the white strip on a page that sets its own background', () => {
+    const doc = (template: string) => {
+      const s = spec(fromFillBlankBlock({ language: 'css', template, solutions: { '1': 'red' } }))
+      const { container } = render(<ResultPreview spec={s} store={new PuzzleStore(s)} solved={false} />)
+      return container.querySelector('iframe')!.getAttribute('srcdoc')
+    }
+    expect(doc('h1 { color: {{BLANK_1}}; }')).toContain('html::after')
+    expect(doc('body { background: {{BLANK_1}}; }')).not.toContain('html::after')
+  })
+
   it('renders nothing for Python', () => {
     const s = spec(fromFillBlankBlock({ template: 'x = {{BLANK_1}}', solutions: { '1': '1' } }))
     const { container } = render(<ResultPreview spec={s} store={new PuzzleStore(s)} solved={false} />)

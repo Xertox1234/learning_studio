@@ -16,26 +16,31 @@ const CSS_SAMPLE =
 
 /**
  * Smaller headings than a browser's own, each level still larger than the next,
- * so a result fits its short frame. A CSS puzzle's own rules come later and win.
+ * so a result fits its short frame. In :where(), so any rule of the learner's wins,
+ * `*` included, as it would over a browser's own styles.
  */
-const TYPE = `body{font:16px/1.5 system-ui,sans-serif;margin:16px;color:CanvasText}
-h1,h2,h3{line-height:1.25;margin:.5em 0}h1{font-size:1.625em}h2{font-size:1.3em}h3{font-size:1.1em}`
+const TYPE = `:where(body){font:16px/1.5 system-ui,sans-serif;margin:16px;color:CanvasText}
+:where(h1,h2,h3){margin:.5em 0}:where(h1){font-size:1.625em}:where(h2){font-size:1.3em}:where(h3){font-size:1.1em}`
 
 /**
  * A shaded edge and an arrow along the bottom while there is more below. Nothing
  * outside the frame can measure the page and no script runs in it, so its own
  * scrolling drives them; on a page that fits, the timeline is inactive and the
  * opacity stays 0. Drawn on html, clear of the learner's markup, unclosed tags
- * included. Without scroll timelines they lie behind the text, and a strip at the
- * page's end covers them.
- * The gradient runs past the strip, so its darkest shade there is 30%.
+ * included. The gradient runs past the strip, so its darkest shade there is 30%.
  */
 const MORE_BELOW = `html::before{content:"\\2193";content:"\\2193"/"";position:fixed;z-index:2147483647;inset:auto 0 0;height:36px;box-sizing:border-box;padding:12px 14px 0;font:700 20px/20px system-ui,sans-serif;text-align:right;color:CanvasText;text-shadow:0 0 3px Canvas,0 0 3px Canvas,0 0 6px Canvas;background:linear-gradient(transparent,CanvasText 333%);pointer-events:none;opacity:0}
 @keyframes more-below{0%,95%{opacity:1}to{opacity:0}}
-@supports (animation-timeline:scroll()){html::before{animation:more-below 1ms linear;animation-timeline:scroll(root)}}
-@supports not (animation-timeline:scroll()){html{position:relative;min-height:100%}html::before{z-index:-2;opacity:1}html::after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:36px;background:Canvas}}`
+@supports (animation-timeline:scroll()){html::before{animation:more-below 1ms linear;animation-timeline:scroll(root)}}`
+
+/**
+ * The same cue without scroll timelines: it lies behind the text, and a strip at the
+ * page's end covers it. The strip is white, so a page with its own background goes without.
+ */
+const MORE_BELOW_FALLBACK = `@supports not (animation-timeline:scroll()){html{position:relative;min-height:100%}html::before{z-index:-2;opacity:1}html::after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:36px;background:Canvas}}`
 
 const BASE = `<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light"><style>${TYPE}${MORE_BELOW}</style>`
+const SETS_BACKGROUND = /background|bgcolor/i
 
 /**
  * What an HTML or CSS answer looks like as it stands (empty gaps left empty), in
@@ -47,7 +52,8 @@ export default function ResultPreview({ spec, store, solved }: Props) {
   if (spec.language !== 'html' && spec.language !== 'css') return null
 
   const filled = fillTemplate(spec, store)
-  const doc = spec.language === 'html' ? BASE + filled : `${BASE}<style>${filled}</style>${CSS_SAMPLE}`
+  const base = SETS_BACKGROUND.test(filled) ? BASE : `${BASE}<style>${MORE_BELOW_FALLBACK}</style>`
+  const doc = spec.language === 'html' ? base + filled : `${base}<style>${filled}</style>${CSS_SAMPLE}`
 
   return (
     <div className="pz-panel pz-preview">
