@@ -54,7 +54,6 @@ def current_user(request):
     """
     try:
         user = request.user
-        profile = user.userprofile if hasattr(user, "userprofile") else None
 
         user_data = {
             "id": user.id,
@@ -67,19 +66,6 @@ def current_user(request):
             "date_joined": user.date_joined,
             "can_use_ai": can_use_ai(user),
         }
-
-        if profile:
-            user_data.update(
-                {
-                    "bio": profile.bio,
-                    "location": profile.location,
-                    "github_username": profile.github_username,
-                    "linkedin_profile": profile.linkedin_profile,
-                    "preferred_language": profile.preferred_language,
-                    "learning_goals": profile.learning_goals,
-                    "skill_level": profile.skill_level,
-                }
-            )
 
         user_data.update(_profile_choices(user))
 
