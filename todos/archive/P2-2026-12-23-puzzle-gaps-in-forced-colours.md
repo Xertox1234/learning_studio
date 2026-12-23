@@ -1,6 +1,6 @@
 ---
 title: "Puzzle gaps and several lesson buttons cannot be seen in high contrast mode"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-23
 updated: 2026-12-23
@@ -40,16 +40,16 @@ In the same pictures, Check kept its disabled text colour on a phone-width scree
 
 ## Acceptance Criteria
 
-- [ ] With forced colours on, an empty gap, a placed piece, a typed blank and a piece in the bank each have a visible edge
-- [ ] A right and a wrong typed blank, and a right and a wrong placed piece, can be told apart from each other and from an unchecked one by more than colour
-- [ ] An armed piece differs from one that is not, and a used piece in the bank from an unused one, by more than colour
-- [ ] `.pz-hint`, `.sp-icon-btn`, `.sp-option-key`, `.pz-key`, `.sp-notice` and `.sp-chat-pick` have a visible edge, the chosen `.sp-chat-pick` differs from the others by more than colour, and `.pz-undo-timer` can be seen
-- [ ] The keyboard focus ring and the ring on a hinted gap can still be told apart from the states above
-- [ ] Placing, removing or checking a piece moves no text in this mode, and a code line with a field stays as tall as one without
-- [ ] Nothing changes when forced colours are off, in all three themes
-- [ ] The pull request says whether Check's text colour at phone width is a real fault, and fixes it if it is
-- [ ] Pictures of a drag puzzle and a typed puzzle in Chrome with forced colours emulated, light and dark, before and after, are described in the pull request: empty, filled, right and wrong
-- [ ] `npm test`, `npm run type-check`, `npm run lint` and `npm run build` pass
+- [x] With forced colours on, an empty gap, a placed piece, a typed blank and a piece in the bank each have a visible edge
+- [x] A right and a wrong typed blank, and a right and a wrong placed piece, can be told apart from each other and from an unchecked one by more than colour
+- [x] An armed piece differs from one that is not, and a used piece in the bank from an unused one, by more than colour
+- [x] `.pz-hint`, `.sp-icon-btn`, `.sp-option-key`, `.pz-key`, `.sp-notice` and `.sp-chat-pick` have a visible edge, the chosen `.sp-chat-pick` differs from the others by more than colour, and `.pz-undo-timer` can be seen
+- [x] The keyboard focus ring and the ring on a hinted gap can still be told apart from the states above
+- [x] Placing, removing or checking a piece moves no text in this mode, and a code line with a field stays as tall as one without
+- [x] Nothing changes when forced colours are off, in all three themes
+- [x] The pull request says whether Check's text colour at phone width is a real fault, and fixes it if it is
+- [x] Pictures of a drag puzzle and a typed puzzle in Chrome with forced colours emulated, light and dark, before and after, are described in the pull request: empty, filled, right and wrong
+- [x] `npm test`, `npm run type-check`, `npm run lint` and `npm run build` pass
 
 ## Implementation Notes
 
@@ -78,3 +78,5 @@ None.
 ### 2026-12-23
 
 - Created.
+- Done. CSS only. A lesson sends a wrong piece back to the bank at once, so what a learner sees marked wrong is the empty gap; the rule for a wrong piece still in its gap was checked by adding its class by hand.
+- Check's stale text colour is a repaint fault in Chrome, real on screen under emulation; fixed with system colours. Real Windows High Contrast was not tried.

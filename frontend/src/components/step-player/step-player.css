@@ -982,8 +982,21 @@
   .sp-dot + .sp-dot::before {
     background: CanvasText;
   }
+  /* System colours, not the theme's: with those, Chrome kept painting the disabled
+     colour after Check became usable. */
   .sp-primary {
     border: 1px solid ButtonText;
+    color: ButtonText;
+  }
+  .sp-primary:disabled {
+    color: GrayText;
+  }
+  .sp-icon-btn {
+    border: 1px solid ButtonText;
+  }
+  .sp-notice {
+    border: 1px solid CanvasText;
+    padding: 15px;
   }
   /* Border and padding always add up to the usual 10px 16px (18px on Undo), so
      nothing moves when an answer is chosen. The outline stays the focus ring's. */
@@ -1009,10 +1022,27 @@
     margin-left: auto;
     color: ButtonText;
   }
+  .sp-option-key {
+    border: 1px solid ButtonText;
+    padding: 0 5px;
+  }
   .sp-undo {
     border: 1px solid ButtonText;
     padding: 0 17px;
     line-height: 42px;
+  }
+  .pz-undo-timer {
+    height: 4px;
+    background: Highlight;
+    opacity: 1;
+  }
+  .sp-chat-pick {
+    border: 1px solid ButtonText;
+    padding: 0 13px;
+  }
+  .sp-chat-pick:has(:checked) {
+    border: 3px solid Highlight;
+    padding: 0 11px;
   }
 }
 

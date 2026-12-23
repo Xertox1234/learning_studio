@@ -708,3 +708,94 @@
     display: none;
   }
 }
+
+/* Forced colours (Windows High Contrast) drop the shadows and the theme's fills, so
+   every edge and state here is a border: thin is unchecked, thick is right, thick and
+   dashed is wrong. Outlines stay the focus ring's and the hint ring's. Border and
+   padding (and height, on a field) always add up to the usual size, so nothing moves
+   when a state changes. Last in the file: it has to win over the phone rules above. */
+@media (forced-colors: active) {
+  .pz-hole {
+    border: 2px solid CanvasText;
+  }
+  .pz-fresh .pz-hole {
+    border-width: 1px;
+  }
+  .pz-slot.pz-incorrect .pz-hole {
+    border: 3px dashed CanvasText;
+  }
+
+  .pz-field {
+    height: 24px;
+    padding: 0 3px;
+    border: 1px solid CanvasText;
+  }
+  .pz-field.pz-correct,
+  .pz-field.pz-incorrect {
+    height: 20px;
+    padding: 0 1px;
+    border-width: 3px;
+  }
+  .pz-field.pz-incorrect {
+    border-style: dashed;
+  }
+
+  /* A right piece has its tick. */
+  .pz-chip {
+    padding: 0 7px;
+    border: 1px solid ButtonText;
+  }
+  .pz-slot.pz-incorrect .pz-chip {
+    padding: 0 5px;
+    border: 3px dashed ButtonText;
+  }
+  .pz-slot .pz-chip.pz-armed {
+    padding: 0 5px;
+    border: 3px solid Highlight;
+  }
+
+  /* An svg with a colour of its own keeps it in this mode, and the site's theme need
+     not match the system's: a dark theme's tick would be lost on a white button. */
+  .pz-slot .pz-chip .pz-okm,
+  .pz-slot .pz-chip .pz-rmm {
+    color: ButtonText;
+  }
+
+  .pz-token {
+    padding: 0 15px;
+    border: 1px solid ButtonText;
+  }
+  /* The dashes move from the outline to the border, so the focus ring leaves them in place. */
+  .pz-token-used {
+    border-style: dashed;
+    outline: none;
+  }
+  .pz-key {
+    border: 1px solid ButtonText;
+  }
+  .pz-hint {
+    padding: 0 17px;
+    border: 1px solid ButtonText;
+  }
+
+  @container lesson (max-width: 600px) {
+    .pz-field {
+      height: 20px;
+    }
+    /* 22px less two thick borders is too low for the text: these stand 1px out of
+       their row above and below, which the margin takes back. */
+    .pz-field.pz-correct,
+    .pz-field.pz-incorrect {
+      height: 18px;
+      margin-block: -1px;
+    }
+    .pz-slot.pz-incorrect .pz-chip,
+    .pz-slot .pz-chip.pz-armed {
+      height: 24px;
+      margin-block: -1px;
+    }
+    .pz-token {
+      padding: 0 9px;
+    }
+  }
+}
