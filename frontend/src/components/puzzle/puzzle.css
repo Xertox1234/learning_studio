@@ -548,10 +548,15 @@
 
 /* Preview */
 
+.pz-preview {
+  display: flex;
+  flex-direction: column;
+}
 .pz-preview iframe {
   display: block;
   width: 100%;
-  min-height: 140px;
+  /* Room for a heading on two lines and a paragraph; beside longer code it fills the panel. */
+  flex: 1 0 180px;
   border: 0;
   /* The learner's page is shown as a browser would: dark text on white. */
   color-scheme: light;

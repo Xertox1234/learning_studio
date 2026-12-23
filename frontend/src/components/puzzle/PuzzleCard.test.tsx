@@ -302,6 +302,29 @@ describe('ResultPreview', () => {
     expect(container.querySelector('iframe')!.getAttribute('srcdoc')).toContain("<p>$& $1 $'</p>")
   })
 
+  it('marks a page with more below on html, leaving the learner markup last and the sandbox empty', () => {
+    const template = '<h1>Garden{{BLANK_1}}'
+    const s = spec(fromFillBlankBlock({ language: 'html', template, solutions: { '1': '</h1>' } }))
+    const { container } = render(<ResultPreview spec={s} store={new PuzzleStore(s)} solved={false} />)
+    const frame = container.querySelector('iframe')!
+    expect(frame.getAttribute('sandbox')).toBe('')
+    const doc = frame.getAttribute('srcdoc') ?? ''
+    expect(doc).toContain('animation-timeline:scroll(root)')
+    expect(doc).toContain('content:"\\2193"/""')
+    // Nothing after the learner's markup, where an unclosed tag would swallow it.
+    expect(doc.endsWith('</style><h1>Garden')).toBe(true)
+  })
+
+  it('leaves out the white strip on a page that sets its own background', () => {
+    const doc = (template: string) => {
+      const s = spec(fromFillBlankBlock({ language: 'css', template, solutions: { '1': 'red' } }))
+      const { container } = render(<ResultPreview spec={s} store={new PuzzleStore(s)} solved={false} />)
+      return container.querySelector('iframe')!.getAttribute('srcdoc')
+    }
+    expect(doc('h1 { color: {{BLANK_1}}; }')).toContain('html::after')
+    expect(doc('body { background: {{BLANK_1}}; }')).not.toContain('html::after')
+  })
+
   it('renders nothing for Python', () => {
     const s = spec(fromFillBlankBlock({ template: 'x = {{BLANK_1}}', solutions: { '1': '1' } }))
     const { container } = render(<ResultPreview spec={s} store={new PuzzleStore(s)} solved={false} />)
