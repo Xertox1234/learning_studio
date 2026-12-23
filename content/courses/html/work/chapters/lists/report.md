@@ -14,7 +14,7 @@ Wagtail has no preview for a lesson, so a draft cannot be played there. To play 
 
 ## Your notes
 
-None yet.
+None.
 
 ## Browser checks
 
@@ -45,4 +45,4 @@ None.
 
 ## What I need from you
 
-Open the drafts, and tell me what to change in any words, or say yes if the chapter is done. The files are on the branch `content/html-chapter-2-lists`.
+Nothing more for this chapter: you said it is done on 2026-12-23. The files are on the branch `content/html-chapter-2-lists`, in [pull request 229](https://github.com/Xertox1234/learning_studio/pull/229).
