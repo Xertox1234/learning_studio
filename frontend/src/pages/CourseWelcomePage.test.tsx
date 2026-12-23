@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import CourseWelcomePage, { START_DELAY_MS } from './CourseWelcomePage'
+import CourseWelcomePage, { LEAVE_LIMIT_MS, START_DELAY_MS } from './CourseWelcomePage'
 import { welcomeCopy as copy } from '../components/welcome/welcomeCopy'
 import { api } from '../utils/api'
 
@@ -169,10 +169,57 @@ describe('CourseWelcomePage', () => {
     open()
     await screen.findByRole('heading', { level: 1, name: 'Hello' })
     press(copy.skip(1))
-    press(copy.skip(1))
+    press(copy.opening(1))
     expect(api.post).toHaveBeenCalledTimes(1)
     await act(async () => saved())
     expect(await address()).toBe(LESSON)
+  })
+
+  it.each([
+    ['Skip', course.welcome, copy.skip(1)],
+    ['Start', [{ title: 'Hello' }], copy.start(1)],
+  ])('says the lesson is opening once %s is pressed', async (_name, welcome, name) => {
+    vi.mocked(api.post).mockReturnValue(new Promise(() => {}))
+    open({ welcome })
+    await screen.findByRole('heading', { level: 1, name: 'Hello' })
+    const pressed = button(name)
+    const status = screen.getByRole('status')
+    expect(status.textContent).toBe('')
+
+    pressed.focus()
+    fireEvent.click(pressed)
+    expect(pressed.textContent).toBe(copy.opening(1))
+    expect(status.textContent).toBe(copy.opening(1))
+    expect(document.activeElement).toBe(pressed)
+  })
+
+  it.each([
+    ['is recorded', 0],
+    ['fails', 1],
+  ])('opens the lesson at the time limit, and stays there when the welcome %s later', async (_name, failures) => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let answer = () => {}
+    vi.mocked(api.post).mockReturnValue(
+      new Promise((resolve, reject) => {
+        answer = () => (failures ? reject(new Error('Network Error')) : resolve(ok({})))
+      }),
+    )
+    open()
+    await screen.findByRole('heading', { level: 1, name: 'Hello' })
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout'] })
+    press(copy.skip(1))
+    await act(async () => void vi.advanceTimersByTime(LEAVE_LIMIT_MS - 1))
+    expect(heading('Hello')).toBeTruthy()
+    await act(async () => void vi.advanceTimersByTime(1))
+    expect(screen.getByTestId('address').textContent).toBe(LESSON)
+    expect(state()).toEqual({ fromWelcome: true })
+
+    press('go back')
+    expect(screen.getByTestId('address').textContent).toBe('/before')
+    await act(async () => answer())
+    expect(screen.getByTestId('address').textContent).toBe('/before')
+    expect(api.post).toHaveBeenCalledTimes(1)
+    expect(logged).toHaveBeenCalledTimes(failures)
   })
 
   it('stays on its screen once the learner is leaving', async () => {

@@ -148,6 +148,47 @@ describe('the opening part', () => {
     open([text])
     noPopup()
   })
+
+  it.each([
+    ['the opening card', { opening }],
+    ['the chapter card and the opening card', { chapterIntro: <p>About this chapter</p>, opening }],
+  ])('comes on the card a lesson resumed past %s opens at', (_, leading) => {
+    const onSeen = open([quiz, text], [], { ...leading, initialIndex: 1 })
+    expect(screen.getByText('Read this.')).toBeTruthy()
+    expect(named(copy.dots.title).textContent).toContain(copy.count(1, 3))
+    focusIsInside()
+    press(copy.next)
+    press(copy.next)
+    press(copy.done)
+    noPopup()
+    expect(onSeen).toHaveBeenCalledExactlyOnceWith(['opening'])
+    expect(document.activeElement).toBe(stage())
+  })
+
+  it.each([
+    ['quiz', quiz, copy.question.title, 'question'],
+    ['puzzle', typed, copy.puzzle.title, 'puzzle'],
+  ] as const)('comes before the %s’s own part in a lesson resumed there', (_, block, title, part) => {
+    const onSeen = open([text, block], [], { opening, initialIndex: 1 })
+    expect(named(copy.dots.title)).toBeTruthy()
+    fireEvent.keyDown(focused(), { key: 'Escape' })
+    expect(named(title)).toBeTruthy()
+    focusIsInside()
+    // The same Escape, still held.
+    fireEvent.keyDown(focused(), { key: 'Escape', repeat: true })
+    expect(named(title)).toBeTruthy()
+    press(copy.done)
+    noPopup()
+    expect(onSeen.mock.calls).toEqual([[['opening']], [[part]]])
+    expect(document.activeElement).toBe(stage())
+  })
+
+  it('skipped in a resumed lesson, ends the card’s own part too', () => {
+    const onSeen = open([text, quiz], [], { opening, initialIndex: 1 })
+    press(copy.skip)
+    noPopup()
+    expect(onSeen).toHaveBeenCalledExactlyOnceWith([...TOUR_PARTS])
+  })
 })
 
 describe('what a screen reader is told', () => {
@@ -227,7 +268,7 @@ describe('skipping', () => {
 
 describe('the question and puzzle parts', () => {
   it('opens at a quiz card with only the question, and focus inside it', () => {
-    const onSeen = open([text, quiz], [], { opening, initialIndex: 1 })
+    const onSeen = open([text, quiz], ['opening'], { opening, initialIndex: 1 })
     expect(named(copy.question.title)).toBeTruthy()
     focusIsInside()
     // One stop needs no count.

@@ -211,6 +211,8 @@ function TourStop({ anchor, words, count, action, playerRef, stageRef, onAction,
       if (event.key === 'Escape') {
         // useModalFocus closes the pop-up; the tutor's panel leaves a handled Escape alone.
         event.preventDefault()
+        // A held key must not close the next part too, which can follow on the same card.
+        if (event.repeat) event.stopPropagation()
         return
       }
       event.stopPropagation()

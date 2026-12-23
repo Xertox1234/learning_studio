@@ -26,6 +26,9 @@ type View =
  */
 export const START_DELAY_MS = 500
 
+/** How long Skip and Start wait for the server to remember the welcome. Then the lesson opens anyway. */
+export const LEAVE_LIMIT_MS = 5000
+
 const columnClass = 'mx-auto w-full max-w-2xl'
 const quietClass =
   'inline-flex min-h-11 items-center rounded-sm text-[15px] font-medium text-muted hover:text-strong ' +
@@ -57,6 +60,7 @@ function Welcome({ courseSlug, course }: { courseSlug: string; course: WelcomeCo
   const { welcome: screens, chapters, lessons } = course
   const [firstLesson] = lessons
   const last = index === screens.length - 1
+  const openingLesson = copy.opening(firstLesson.lesson_number)
 
   // A new screen starts at its heading, for the keyboard, a screen reader and the
   // scroll position alike. So does the first one, for a learner who came from another
@@ -81,12 +85,13 @@ function Welcome({ courseSlug, course }: { courseSlug: string; course: WelcomeCo
   const leave = async () => {
     if (leaving) return
     setLeaving(true)
-    try {
-      await api.post(`/learning/courses/${courseSlug}/enroll/`, { welcomed: true })
-    } catch (err) {
+    const recorded = api
+      .post(`/learning/courses/${courseSlug}/enroll/`, { welcomed: true })
       // Not the learner's problem: the lesson opens. At worst they are offered the welcome again.
-      console.error('Error recording the welcome:', err)
-    }
+      .catch((err) => console.error('Error recording the welcome:', err))
+    // Past the limit the request is not cancelled: arriving late, it still enrols the learner.
+    // Sending it again on a later visit changes nothing, so the two cannot clash.
+    await Promise.race([recorded, new Promise((resolve) => setTimeout(resolve, LEAVE_LIMIT_MS))])
     // The learner may have gone back to another page while that was sent.
     if (!here.current) return
     navigate(`/courses/${courseSlug}/lessons/${firstLesson.slug}`, { replace: true, state: { fromWelcome: true } })
@@ -117,7 +122,7 @@ function Welcome({ courseSlug, course }: { courseSlug: string; course: WelcomeCo
         {/* On the last screen the main button does the same. The row keeps the height it had with Skip. */}
         {!last && (
           <button type="button" onClick={leave} aria-disabled={leaving} className={quietClass}>
-            {copy.skip(firstLesson.lesson_number)}
+            {leaving ? openingLesson : copy.skip(firstLesson.lesson_number)}
           </button>
         )}
       </div>
@@ -154,9 +159,13 @@ function Welcome({ courseSlug, course }: { courseSlug: string; course: WelcomeCo
             // Larger than primaryClass's own size, whatever order the CSS is written in.
             className={`min-h-13! flex-1 text-[17px]! aria-disabled:cursor-wait aria-disabled:opacity-70 ${primaryClass}`}
           >
-            {last ? copy.start(firstLesson.lesson_number) : copy.next}
+            {!last ? copy.next : leaving ? openingLesson : copy.start(firstLesson.lesson_number)}
           </button>
         </div>
+        {/* On the page before it has words, so a screen reader hears them arrive. */}
+        <p role="status" className="sr-only">
+          {leaving && openingLesson}
+        </p>
       </div>
     </main>
   )
