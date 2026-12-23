@@ -437,6 +437,50 @@ describe('WagtailLessonPage', () => {
     })
   })
 
+  describe('callouts', () => {
+    const callout = (type: string) => ({
+      type: 'callout',
+      id: `callout-${type}`,
+      value: { type, title: `The ${type} title`, text: `<p>The ${type} text.</p>` },
+    })
+    const showCallouts = async (types: string[]) => {
+      await show({ content: types.map(callout) })
+      fireEvent.click(screen.getByRole('button', { name: /start/i }))
+    }
+    const box = (type: string) =>
+      screen.getByRole('heading', { name: `The ${type} title` }).closest('.border') as HTMLElement
+    const icon = (type: string) => box(type).querySelector('svg') as SVGElement
+
+    const LOOKS = {
+      info: ['bg-info-wash', 'text-accent'],
+      warning: ['bg-wash-strong', 'text-strong'],
+      tip: ['bg-success-wash', 'text-success'],
+      danger: ['bg-danger-wash', 'text-danger'],
+    }
+    const types = Object.keys(LOOKS)
+
+    it('gives each type the editor offers its own colours', async () => {
+      await showCallouts(types)
+      for (const [type, classes] of Object.entries(LOOKS)) {
+        expect([...box(type).classList], type).toEqual(expect.arrayContaining(classes))
+      }
+    })
+
+    it('gives each type its own icon, hidden from screen readers', async () => {
+      await showCallouts(types)
+      expect(new Set(types.map((type) => icon(type).innerHTML)).size).toBe(types.length)
+      for (const type of types) expect(icon(type).getAttribute('aria-hidden'), type).toBe('true')
+    })
+
+    it('has no look for names the editor does not offer', async () => {
+      await showCallouts(['info', 'error', 'success'])
+      for (const type of ['error', 'success']) {
+        expect(box(type).className).toBe(box('info').className)
+        expect(icon(type).innerHTML).toBe(icon('info').innerHTML)
+      }
+    })
+  })
+
   it('passes the course and lesson titles to the player header', async () => {
     await show()
     const crumbs = document.querySelector('.sp-crumbs') as HTMLElement

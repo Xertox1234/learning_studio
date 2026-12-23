@@ -1,6 +1,6 @@
 ---
 title: "Lesson callouts of type Tip and Danger look like Info"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-22
 updated: 2026-12-22
@@ -19,9 +19,9 @@ The callout block in `apps/blog/models.py` offers `info`, `warning`, `tip` and `
 
 ## Acceptance Criteria
 
-- [ ] In a lesson, a `tip` callout has the success colours and a `danger` callout has the danger colours; `info` and `warning` look as they do now
-- [ ] A test in `frontend/src/pages/WagtailLessonPage.test.tsx` renders all four types and tells them apart
-- [ ] The `error` and `success` cases are gone, since the block never stores them
+- [x] In a lesson, a `tip` callout has the success colours and a `danger` callout has the danger colours; `info` and `warning` look as they do now
+- [x] A test in `frontend/src/pages/WagtailLessonPage.test.tsx` renders all four types and tells them apart
+- [x] The `error` and `success` cases are gone, since the block never stores them
 
 ## Implementation Notes
 

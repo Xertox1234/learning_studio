@@ -3,7 +3,7 @@ import { useParams, Link, Navigate, useLocation, useNavigate } from 'react-route
 import {
   ChevronLeft, ChevronRight, Clock, BookOpen, CheckCircle,
   ArrowLeft, Code, FileText, Video, AlertCircle, Info,
-  User, Calendar, Target, PlayCircle
+  User, Calendar, Target, PlayCircle, Lightbulb, OctagonAlert
 } from 'lucide-react'
 import { api } from '../utils/api'
 import { useAuth } from '../contexts/AuthContext'
@@ -113,9 +113,9 @@ function CalloutBlock({ content }) {
     switch (type) {
       case 'warning':
         return 'border-edge-strong bg-wash-strong text-strong'
-      case 'error':
+      case 'danger':
         return 'border-edge-strong bg-danger-wash text-danger'
-      case 'success':
+      case 'tip':
         return 'border-edge-strong bg-success-wash text-success'
       default:
         return 'border-edge-strong bg-info-wash text-accent'
@@ -125,13 +125,13 @@ function CalloutBlock({ content }) {
   const getIcon = (type) => {
     switch (type) {
       case 'warning':
-        return <AlertCircle className="h-5 w-5" />
-      case 'error':
-        return <AlertCircle className="h-5 w-5" />
-      case 'success':
-        return <CheckCircle className="h-5 w-5" />
+        return <AlertCircle className="h-5 w-5" aria-hidden="true" />
+      case 'danger':
+        return <OctagonAlert className="h-5 w-5" aria-hidden="true" />
+      case 'tip':
+        return <Lightbulb className="h-5 w-5" aria-hidden="true" />
       default:
-        return <Info className="h-5 w-5" />
+        return <Info className="h-5 w-5" aria-hidden="true" />
     }
   }
   
