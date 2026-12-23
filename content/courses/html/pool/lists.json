@@ -1,0 +1,286 @@
+{
+  "cards": [
+    {
+      "type": "quiz",
+      "question": "A zoo's page has this code. What does the page show? <ul>Owls Parrots Ducks</ul>",
+      "options": [
+        "Three lines, each with a bullet",
+        "One line, with no bullets",
+        "One line, with one bullet"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>A bullet belongs to an <code>li</code>, and there is none here. The <code>ul</code> says that this is a list, but it does not split the words into items. For three bullets, each bird needs its own <code>li</code>.</p>",
+      "skill": "html-bulleted-list"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "A library lends books, films and games. Finish its bulleted list",
+      "language": "html",
+      "template": "<p>We lend:</p>\n{{SLOT_1}}\n  <li>Books</li>\n  <li>Films</li>\n  {{SLOT_2}}\n{{SLOT_3}}",
+      "solutions": {
+        "1": [
+          "<ul>"
+        ],
+        "2": [
+          "<li>",
+          "Games",
+          "</li>"
+        ],
+        "3": [
+          "</ul>"
+        ]
+      },
+      "distractors": [
+        "<p>"
+      ],
+      "explanation": "The ul opens before the first item and closes after the last. Games needs li tags like the other two, because a paragraph would have no bullet.",
+      "skill": "html-bulleted-list"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "A museum shop sells these things. Type the tag names that make a bulleted list of them",
+      "language": "html",
+      "template": "<h2>In the shop</h2>\n<{{BLANK_1}}>\n  <{{BLANK_2}}>Clocks</{{BLANK_2}}>\n  <{{BLANK_2}}>Mugs</{{BLANK_2}}>\n</{{BLANK_1}}>",
+      "solutions": {
+        "1": "ul",
+        "2": "li"
+      },
+      "alternative_solutions": {
+        "1": [
+          "UL",
+          "Ul"
+        ],
+        "2": [
+          "LI",
+          "Li"
+        ]
+      },
+      "ai_hints": {
+        "1": "ul goes round the whole list and li round each thing in it. The other way round, a single item would hold everything."
+      },
+      "skill": "html-bulleted-list"
+    },
+    {
+      "type": "quiz",
+      "question": "A swimming pool's page has these three sentences. Which one would be clearer as a ul?",
+      "options": [
+        "Bring a towel, soap, a coin and a cap.",
+        "The pool opens at 7 and shuts at 9.",
+        "Shower first, then swim, then get dry."
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>It names four things to bring, and their order makes no difference. Shower, swim and get dry are steps in order, so they would be an <code>ol</code>. The opening hours are one short fact.</p>",
+      "skill": "html-bulleted-list"
+    },
+    {
+      "type": "quiz",
+      "question": "A recipe's steps are in a ul, and a cook baked the cake before adding the eggs. What shows the cook where to start?",
+      "options": [
+        "Put every step in strong",
+        "Change the ul to an ol",
+        "Change each li to a p"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>In an <code>ol</code>, the browser numbers the steps, so the cook sees what comes first. With every step in <code>strong</code>, they would all look alike again. Paragraphs would have no numbers either.</p>",
+      "skill": "html-numbered-list"
+    },
+    {
+      "type": "multiple_choice_code",
+      "title": "A school's page says what to do when the fire bell rings. The steps must be done in this order. Choose the opening tag that shows it, and the closing tag that matches",
+      "language": "html",
+      "template": "<h2>Fire bell</h2>\n{{CHOICE_1}}\n  <li>Leave your bag</li>\n  <li>Walk outside</li>\n  <li>Stand by the gate</li>\n{{CHOICE_2}}",
+      "choices": {
+        "1": [
+          "<ul>",
+          "<ol>"
+        ],
+        "2": [
+          "</ul>",
+          "</ol>"
+        ]
+      },
+      "solutions": {
+        "1": "<ol>",
+        "2": "</ol>"
+      },
+      "ai_explanations": {
+        "1": "The steps only work in this order, so the list is an ol. A ul would put the same bullet in front of each, and people could start with any of them. The closing tag has to have the same name as the opening tag."
+      },
+      "skill": "html-numbered-list"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "A bus company's page says how to buy a ticket. Type both tags of the list, so that its steps are numbered",
+      "language": "html",
+      "template": "<p>To buy a ticket:</p>\n{{BLANK_1}}\n  <li>Press the green button</li>\n  <li>Choose a town</li>\n  <li>Pay with a card</li>\n{{BLANK_2}}",
+      "solutions": {
+        "1": "<ol>",
+        "2": "</ol>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<OL>",
+          "<Ol>"
+        ],
+        "2": [
+          "</OL>",
+          "</Ol>"
+        ]
+      },
+      "ai_hints": {
+        "1": "ol is a list in order, and the browser writes the numbers. A ul would show bullets and leave the order open."
+      },
+      "skill": "html-numbered-list"
+    },
+    {
+      "type": "quiz",
+      "question": "An ol has three steps. You add an li for a new step after the first one. What do you do about the numbers?",
+      "options": [
+        "Type a 2 in the new step",
+        "Type new numbers in the steps after it",
+        "Nothing, the browser counts again"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The browser counts the <code>li</code> elements each time that it shows the page, so the new step is 2 and the ones after it move on. If you typed a 2 as well, the page would show it twice.</p>",
+      "skill": "html-numbered-list"
+    },
+    {
+      "type": "quiz",
+      "question": "How many bullets does the page show for this code? <ul><li>Lions</li><h3>Bears</h3><li>Seals</li></ul>",
+      "options": [
+        "Three",
+        "One",
+        "Two"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>Lions and Seals are <code>li</code> elements, so each has a bullet. Bears is in the list too, but it is an <code>h3</code>, and only an <code>li</code> has a bullet. The heading does not end the list, so Seals keeps its bullet.</p>",
+      "skill": "html-list-items"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "A swimming pool's list needs a heading that names all of it. Put the heading where it belongs and open the bulleted list",
+      "language": "html",
+      "template": "{{SLOT_1}}\n  <li>No running</li>\n  <li>No diving</li>\n</ul>",
+      "solutions": {
+        "1": [
+          "<h2>Pool rules</h2>",
+          "<ul>"
+        ]
+      },
+      "distractors": [
+        "<li>"
+      ],
+      "explanation": "The heading is about the whole list, so it goes above it. After the ul tag, it would be directly inside the list, where only li elements may be. An li before No running would open one item too many.",
+      "skill": "html-list-items"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The lines in this museum list are not items yet, so they have no numbers. Type the two tags that put that right",
+      "language": "html",
+      "template": "<ol>\n  {{BLANK_1}}<strong>Buy a ticket</strong>{{BLANK_2}}\n  {{BLANK_1}}Take the lift to floor 3{{BLANK_2}}\n</ol>",
+      "solutions": {
+        "1": "<li>",
+        "2": "</li>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<LI>",
+          "<Li>"
+        ],
+        "2": [
+          "</LI>",
+          "</Li>"
+        ]
+      },
+      "ai_hints": {
+        "1": "Only li elements go directly inside a list. The strong can stay, because other elements may go inside an item."
+      },
+      "skill": "html-list-items"
+    },
+    {
+      "type": "quiz",
+      "question": "The word Exit must stand out in a list. Which code does that with every tag in a place where it is allowed?",
+      "options": [
+        "<ul><li><strong>Exit</strong></li></ul>",
+        "<ul><strong><li>Exit</li></strong></ul>",
+        "<ul><strong>Exit</strong></ul>"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>Directly inside a <code>ul</code> there may only be <code>li</code> elements, so the <code>strong</code> goes inside the <code>li</code>. In the other two lines, the <code>strong</code> is directly in the list.</p>",
+      "skill": "html-list-items"
+    },
+    {
+      "type": "quiz",
+      "question": "A museum's page lists what is in each room. Which item is Coins a part of? <ul><li>Hall<ul><li>Maps</li></ul></li><li>Cellar<ul><li>Coins</li></ul></li></ul>",
+      "options": [
+        "Hall",
+        "Maps",
+        "Cellar"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The smaller list with Coins opens after the word Cellar, before that item closes. The item Hall was closed by then, with Maps inside it.</p>",
+      "skill": "html-list-in-list"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "The first step on this library page has two things to bring, in any order. Put them in a smaller list inside that step, and close the smaller list before the step",
+      "language": "html",
+      "template": "<ol>\n  <li>Bring with you:\n    {{SLOT_1}}\n      <li>Your card</li>\n      <li>Your books</li>\n    {{SLOT_2}}\n  <li>Go to the desk</li>\n</ol>",
+      "solutions": {
+        "1": [
+          "<ul>"
+        ],
+        "2": [
+          "</ul>",
+          "</li>"
+        ]
+      },
+      "distractors": [
+        "<ol>"
+      ],
+      "explanation": "The two things can be in any order, so the smaller list is a ul and not an ol. It closes before the step that holds it. The other way round, the page can look the same, but the tags cross.",
+      "skill": "html-list-in-list"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Beginners and Lifesaving are two swimming classes. Type the tags that put them in a bulleted list inside the item Classes, and then close that item",
+      "language": "html",
+      "template": "<ul>\n  <li>Open swimming</li>\n  <li>Classes\n    {{BLANK_1}}\n      <li>Beginners</li>\n      <li>Lifesaving</li>\n    {{BLANK_2}}\n  {{BLANK_3}}\n</ul>",
+      "solutions": {
+        "1": "<ul>",
+        "2": "</ul>",
+        "3": "</li>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<UL>",
+          "<Ul>"
+        ],
+        "2": [
+          "</UL>",
+          "</Ul>"
+        ],
+        "3": [
+          "</LI>",
+          "</Li>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The item Classes stays open until its smaller list has closed. If its closing tag came before the smaller list, the two classes would belong to no item."
+      },
+      "skill": "html-list-in-list"
+    },
+    {
+      "type": "quiz",
+      "question": "Boots and sandals are kinds of shoes. In a shop's list, where does the smaller list with boots and sandals go?",
+      "options": [
+        "Between the <li> and </li> of Shoes",
+        "Right after the </li> of Shoes",
+        "Right before the <li> of Shoes"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The item Shoes has to be open while the smaller list starts and ends. After its <code>&lt;/li&gt;</code>, the smaller list would be directly inside the big one and belong to no item. The page would look the same.</p>",
+      "skill": "html-list-in-list"
+    }
+  ]
+}

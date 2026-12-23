@@ -1,0 +1,154 @@
+{
+  "slug": "the-line-that-is-not-an-item",
+  "title": "The line that is not an item",
+  "intro": "<p>You look after the website of Maple Yard. Joe looks after the garden there, and his page lists today's jobs for the volunteers. The helper who types up the pages made a slip in one of them, filling the bird bath. It has no bullet, so it looks like a remark about the carrots above it, and nobody picks it.</p><p>\u201cThat bath's as dry as August. No rush, but folk take the other three jobs and walk right past that one.\u201d</p>",
+  "chapter": "lists",
+  "is_chapter_quiz": false,
+  "estimated_duration": "8 minutes",
+  "cards": [
+    {
+      "type": "heading",
+      "value": "The job that nobody picked"
+    },
+    {
+      "type": "text",
+      "value": "<p>This is the code of Joe's list. Compare the tags on its lines.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "Joe's page now: broken",
+      "language": "html",
+      "code": "<ul>\n  <li>Water the beans</li>\n  <li>Weed the carrots</li>\n  <p>Fill the bird bath</p>\n  <li>Sweep the path</li>\n</ul>",
+      "explanation": "<p>The bird bath is in the list, but it is a paragraph and not an item.</p>"
+    },
+    {
+      "type": "heading",
+      "value": "Only items go directly in a list"
+    },
+    {
+      "type": "text",
+      "value": "<p>Directly inside a <code>ul</code> or an <code>ol</code>, there may only be <code>li</code> elements. The browser still shows anything else you put there, but with no bullet or number. In an <code>ol</code>, it does not count it either.</p><p>Other elements can go inside an <code>li</code>.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "An element inside an item",
+      "language": "html",
+      "code": "<ol>\n  <li><strong>Unplug the lamp</strong></li>\n  <li>Let the bulb cool</li>\n  <li>Put in a new one</li>\n</ol>",
+      "explanation": "<p>The <code>strong</code> is inside the first <code>li</code>, so directly inside the <code>ol</code> there are only items. The page shows the numbers 1, 2 and 3.</p>"
+    },
+    {
+      "type": "quiz",
+      "question": "Which number does the page show beside Sit down? <ol><li>Take a bowl</li><p>Fill it with soup</p><li>Sit down</li></ol>",
+      "options": [
+        "3",
+        "2",
+        "None"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The browser counts only the <code>li</code> elements, and Sit down is the second of them. The line about soup is a paragraph, so it has no number and is not counted.</p>",
+      "skill": "html-list-items"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Make filling the bird bath a job like the others",
+      "language": "html",
+      "template": "<ul>\n  <li>Water the beans</li>\n  <li>Weed the carrots</li>\n  {{SLOT_1}}\n  <li>Sweep the path</li>\n</ul>",
+      "solutions": {
+        "1": [
+          "<li>",
+          "Fill the bird bath",
+          "</li>"
+        ]
+      },
+      "distractors": [
+        "<p>"
+      ],
+      "explanation": "In li tags the line is an item, so it has a bullet like the other jobs. A p tag would put a paragraph there again.",
+      "skill": "html-list-items"
+    },
+    {
+      "type": "heading",
+      "value": "A heading for the whole list"
+    },
+    {
+      "type": "text",
+      "value": "<p>Joe looks over the list. \u201cFour jobs, four dots. Somebody's already gone for the watering can.\u201d</p><p>A heading that names the whole list is not one of its items. Put it above the list, before <code>&lt;ul&gt;</code> or <code>&lt;ol&gt;</code>.</p><p>On any page, look at what sits directly between a list's own tags. If it is part of the list, it belongs in an <code>li</code>. If it is about the whole list, it goes above.</p>"
+    },
+    {
+      "type": "quiz",
+      "question": "The heading here names the whole list. What puts the code right? <ul><h2>Tools</h2><li>Rake</li><li>Spade</li></ul>",
+      "options": [
+        "Move the h2 above the list",
+        "Move the h2 below Spade",
+        "Change the h2 into a p"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>Above <code>&lt;ul&gt;</code>, the heading still names the list, and only items are left inside. Below Spade it would still be directly in the list, and so would a <code>p</code>.</p>",
+      "skill": "html-list-items"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Shard runs the gallery. What to leave at the door is a part of her page. Type the level of the heading above the list",
+      "language": "html",
+      "template": "<h1>Gallery</h1>\n<{{BLANK_1}}>Leave at the door</{{BLANK_1}}>\n<ul>\n  <li>Umbrellas</li>\n  <li>Wet boots</li>\n</ul>",
+      "solutions": {
+        "1": "h2"
+      },
+      "alternative_solutions": {
+        "1": [
+          "H2"
+        ]
+      },
+      "ai_hints": {
+        "1": "The heading names a part of the page, so it goes one level under the h1. An h3 would skip a level."
+      },
+      "skill": "html-section-headings"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Orb runs the workshop. Type all the tags to make a bulleted list under this heading",
+      "language": "html",
+      "template": "<h2>Bring to the bike class</h2>\n{{BLANK_1}}\n  {{BLANK_2}}Your bike{{BLANK_3}}\n  {{BLANK_2}}An old towel{{BLANK_3}}\n{{BLANK_4}}",
+      "solutions": {
+        "1": "<ul>",
+        "2": "<li>",
+        "3": "</li>",
+        "4": "</ul>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<UL>",
+          "<Ul>"
+        ],
+        "2": [
+          "<LI>",
+          "<Li>"
+        ],
+        "3": [
+          "</LI>",
+          "</Li>"
+        ],
+        "4": [
+          "</UL>",
+          "</Ul>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The list starts after the heading, so that only items are inside it. Each thing has its own li, and the ul closes after the last one."
+      },
+      "skill": "html-bulleted-list"
+    },
+    {
+      "type": "quiz",
+      "question": "In which list is everything inside an item?",
+      "options": [
+        "<ul><li>Rakes</li><p>Pots</p><li>Seeds</li></ul>",
+        "<ul><li>Rakes</li>Pots<li>Seeds</li></ul>",
+        "<ul><li>Rakes</li><li>Pots</li><li>Seeds</li></ul>"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>All three things are in <code>li</code> tags. In the list with <code>&lt;p&gt;</code>, Pots is a paragraph between two items. In the list where Pots has no tags, it is bare text between them. Neither would have a bullet.</p>",
+      "skill": "html-list-items"
+    }
+  ]
+}

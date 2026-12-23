@@ -1,0 +1,174 @@
+{
+  "slug": "a-menu-in-one-long-sentence",
+  "title": "A menu in one long sentence",
+  "intro": "<p>You look after the website of Maple Yard. Alto runs the kitchen there, and his page says what there is to eat today. It is all in one sentence, and the cake comes first. A family read the start, thought that the kitchen only did cake, and walked past hungry.</p><p>\u201cWelcome, come in! There's soup, there's flatbread, I wrote it all down for them, every bit of it, and they still went by without so much as a spoonful.\u201d</p>",
+  "chapter": "lists",
+  "is_chapter_quiz": false,
+  "estimated_duration": "7 minutes",
+  "cards": [
+    {
+      "type": "heading",
+      "value": "They only saw the cake"
+    },
+    {
+      "type": "text",
+      "value": "<p>This is the code of the line on Alto's page. The soup and the flatbread are there, but you have to read to the end to find them.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "Alto's page now: three foods in one sentence",
+      "language": "html",
+      "code": "<p>Today we have plum cake, and there's lentil soup, and flatbread to go with it.</p>"
+    },
+    {
+      "type": "heading",
+      "value": "A list has an item for each thing"
+    },
+    {
+      "type": "text",
+      "value": "<p><code>&lt;ul&gt;</code> and <code>&lt;/ul&gt;</code> go round a whole list. The letters are short for unordered list, which means that the order makes no difference.</p><p>Inside it, <code>&lt;li&gt;</code> and <code>&lt;/li&gt;</code> go round each item. The letters are short for list item. The browser puts each item on its own line, with a dot in front of it. The dot is called a bullet. Words with no <code>li</code> round them get no bullet, and run on in one line.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "A list with three items",
+      "language": "html",
+      "code": "<p>For the bike class, bring:</p>\n<ul>\n  <li>Your bike</li>\n  <li>A pump</li>\n  <li>An old towel</li>\n</ul>",
+      "explanation": "<p>Each <code>li</code> is closed at the end of its line, and the <code>ul</code> is closed after the last item. The spaces at the start of the lines make the code easier for people to read. The browser ignores them.</p>"
+    },
+    {
+      "type": "quiz",
+      "question": "How many bullets does the page show for this code? <ul><li>Soup</li><li>Bread and cheese</li></ul>",
+      "options": [
+        "One",
+        "Two",
+        "Three"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>There are two <code>li</code> elements, so there are two bullets. Bread and cheese are two things to eat, but they are in one item. The <code>ul</code> holds the list and has no bullet of its own.</p>",
+      "skill": "html-bulleted-list"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Make today's food a list, with an item for each thing",
+      "language": "html",
+      "template": "<p>Today we have:</p>\n{{SLOT_1}}\n  {{SLOT_2}}Lentil soup{{SLOT_3}}\n  {{SLOT_4}}Flatbread{{SLOT_5}}\n  {{SLOT_6}}Plum cake{{SLOT_7}}\n{{SLOT_8}}",
+      "solutions": {
+        "1": [
+          "<ul>"
+        ],
+        "2": [
+          "<li>"
+        ],
+        "3": [
+          "</li>"
+        ],
+        "4": [
+          "<li>"
+        ],
+        "5": [
+          "</li>"
+        ],
+        "6": [
+          "<li>"
+        ],
+        "7": [
+          "</li>"
+        ],
+        "8": [
+          "</ul>"
+        ]
+      },
+      "distractors": [
+        "<p>"
+      ],
+      "explanation": "The ul tags hold the whole list, and each food has its own pair of li tags. With p tags, the foods would be separate paragraphs, and nothing would say that they belong together.",
+      "skill": "html-bulleted-list"
+    },
+    {
+      "type": "heading",
+      "value": "When to make a list"
+    },
+    {
+      "type": "text",
+      "value": "<p>Alto counts on his fingers. \u201cSoup, flatbread, cake, one under the other! Now anyone going by can see there's a whole lunch in here.\u201d</p><p>On any page, when a sentence names several things of one kind and their order makes no difference, make a <code>ul</code> with an <code>li</code> for each.</p>"
+    },
+    {
+      "type": "heading",
+      "value": "Where the list ends"
+    },
+    {
+      "type": "text",
+      "value": "<p>Close the list after its last item. Without <code>&lt;/ul&gt;</code>, the browser carries on with the list, and the next paragraph is set in from the left like the items. A missing <code>&lt;/li&gt;</code> does not show on the page. Type it anyway, so that nobody has to guess where an item ends.</p>"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Shard runs the gallery. Type the two tag names that make a bulleted list of what she sells",
+      "language": "html",
+      "template": "<p>For sale by the door:</p>\n<{{BLANK_1}}>\n  <{{BLANK_2}}>Postcards</{{BLANK_2}}>\n  <{{BLANK_2}}>Prints</{{BLANK_2}}>\n  <{{BLANK_2}}>Frames</{{BLANK_2}}>\n</{{BLANK_1}}>",
+      "solutions": {
+        "1": "ul",
+        "2": "li"
+      },
+      "alternative_solutions": {
+        "1": [
+          "UL",
+          "Ul"
+        ],
+        "2": [
+          "LI",
+          "Li"
+        ]
+      },
+      "ai_hints": {
+        "1": "ul is the whole list, so it goes on the outside, and there is one li for each thing. The other way round, one item would hold three lists with no items in them."
+      },
+      "skill": "html-bulleted-list"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Joe looks after the garden. Type all the tags that make a bulleted list of what to bring",
+      "language": "html",
+      "template": "<p>Please bring:</p>\n{{BLANK_1}}\n  {{BLANK_2}}Old shoes{{BLANK_3}}\n  {{BLANK_2}}A hat{{BLANK_3}}\n{{BLANK_4}}",
+      "solutions": {
+        "1": "<ul>",
+        "2": "<li>",
+        "3": "</li>",
+        "4": "</ul>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<UL>",
+          "<Ul>"
+        ],
+        "2": [
+          "<LI>",
+          "<Li>"
+        ],
+        "3": [
+          "</LI>",
+          "</Li>"
+        ],
+        "4": [
+          "</UL>",
+          "</Ul>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The list opens before its first item and closes after its last one. Each item closes at the end of its own line. Without the slash, a tag would open another list or another item."
+      },
+      "skill": "html-bulleted-list"
+    },
+    {
+      "type": "quiz",
+      "question": "Joe asks people to bring gloves and a bucket. Which code makes a list with an item for each?",
+      "options": [
+        "<ul><li>Gloves and bucket</li></ul>",
+        "<ul>Gloves</ul><ul>Bucket</ul>",
+        "<ul><li>Gloves</li><li>Bucket</li></ul>"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>One <code>ul</code> holds the list, and each thing has its own <code>li</code>. With both in one <code>li</code>, there is one item and one bullet. Two <code>ul</code> elements are two lists, and here they have no items at all.</p>",
+      "skill": "html-bulleted-list"
+    }
+  ]
+}
