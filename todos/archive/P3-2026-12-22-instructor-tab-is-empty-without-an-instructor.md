@@ -1,6 +1,6 @@
 ---
 title: "The Instructor tab is empty when a course has no instructor"
-status: backlog
+status: done
 priority: low
 created: 2026-12-22
 updated: 2026-12-22
@@ -19,10 +19,10 @@ A course page always shows the tabs Overview, Curriculum and Instructor. When th
 
 ## Acceptance Criteria
 
-- [ ] A test in `frontend/src/pages/WagtailCourseDetailPage.test.tsx` shows that a course without an instructor has the tabs Overview and Curriculum only
-- [ ] A test shows that a course with an instructor still has all three, and that the Instructor tab shows the name
-- [ ] The arrow keys, Home and End move through the tabs that are shown and wrap round, with two tabs as with three
-- [ ] `npm test`, `npm run type-check`, `npm run lint` and `npm run build` pass
+- [x] A test in `frontend/src/pages/WagtailCourseDetailPage.test.tsx` shows that a course without an instructor has the tabs Overview and Curriculum only
+- [x] A test shows that a course with an instructor still has all three, and that the Instructor tab shows the name
+- [x] The arrow keys, Home and End move through the tabs that are shown and wrap round, with two tabs as with three
+- [x] `npm test`, `npm run type-check`, `npm run lint` and `npm run build` pass
 
 ## Implementation Notes
 
@@ -44,3 +44,4 @@ None.
 ### 2026-12-22
 
 - Created.
+- Done. The tabs come from the course, and the open tab is worked out from them, so a course without an instructor falls back to Overview. The chosen tab is still remembered: going on to a course that has an instructor opens Instructor again.
