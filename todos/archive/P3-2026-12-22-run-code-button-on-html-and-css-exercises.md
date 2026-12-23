@@ -1,6 +1,6 @@
 ---
 title: "HTML and CSS puzzles on exercise pages offer \"Run Code\""
-status: backlog
+status: done
 priority: low
 created: 2026-12-22
 updated: 2026-12-22
@@ -19,9 +19,9 @@ A solved HTML or CSS fill-in puzzle on an exercise page has a "Run Code" button.
 
 ## Acceptance Criteria
 
-- [ ] For a puzzle whose language is `html` or `css`, the exercise page shows no "Run Code" button, and pressing Check still shows the result preview
-- [ ] For Python the button is there and works as before
-- [ ] Tests cover an HTML, a CSS and a Python puzzle
+- [x] For a puzzle whose language is `html` or `css`, the exercise page shows no "Run Code" button, and pressing Check still shows the result preview
+- [x] For Python the button is there and works as before
+- [x] Tests cover an HTML, a CSS and a Python puzzle
 
 ## Implementation Notes
 
@@ -41,3 +41,4 @@ None. `todos/P2-2026-12-16-puzzle-quiz-robustness.md` edits the same component, 
 ### 2026-12-22
 
 - Created from what was noticed while building the HTML course and the course opening.
+- Done. The solved line's "Run the code to see what it does." is left out for HTML and CSS too. The language test is in a new file, `frontend/src/components/puzzle/hasPreview.ts`, because lint refuses a function exported from a component file.
