@@ -1,6 +1,6 @@
 ---
 title: "Saving a user writes their whole profile back, and can undo a newer change"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-22
 updated: 2026-12-22
@@ -19,10 +19,10 @@ Every save of a `User` also saves the `UserProfile` object held in memory, all c
 
 ## Acceptance Criteria
 
-- [ ] A test loads a user and their profile, changes the profile's `theme` through a second instance, saves the first user, and finds the new `theme` still there
-- [ ] Creating a user still creates exactly one profile, and saving a user who has none still gives them one
-- [ ] Any code that relied on `user.save()` to store a changed profile saves the profile itself; the pull request lists what was found
-- [ ] The backend tests and `mypy apps/` pass
+- [x] A test loads a user and their profile, changes the profile's `theme` through a second instance, saves the first user, and finds the new `theme` still there
+- [x] Creating a user still creates exactly one profile, and saving a user who has none still gives them one
+- [x] Any code that relied on `user.save()` to store a changed profile saves the profile itself; the pull request lists what was found
+- [x] The backend tests and `mypy apps/` pass
 
 ## Implementation Notes
 
@@ -42,3 +42,4 @@ None. `todos/P2-2026-12-16-user-profile-api-hardening.md` touches the profile AP
 ### 2026-12-22
 
 - Created from what was noticed while building the HTML course and the course opening.
+- Done. One receiver, `ensure_user_profile`, creates a missing profile and never saves an existing one. No code relied on the old behaviour; the pull request lists what was checked.
