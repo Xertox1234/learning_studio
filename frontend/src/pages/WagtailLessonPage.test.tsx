@@ -437,6 +437,64 @@ describe('WagtailLessonPage', () => {
     })
   })
 
+  describe('callouts', () => {
+    const callout = (type: string) => ({
+      type: 'callout',
+      id: `callout-${type}`,
+      value: { type, title: `The ${type} title`, text: `<p>The ${type} text.</p>` },
+    })
+    const showCallouts = async (types: string[]) => {
+      await show({ content: types.map(callout) })
+      fireEvent.click(screen.getByRole('button', { name: /start/i }))
+    }
+    const box = (type: string) =>
+      screen.getByRole('heading', { name: `The ${type} title` }).closest('.border') as HTMLElement
+    const icon = (type: string) => box(type).querySelector('svg') as SVGElement
+
+    const LOOKS = {
+      info: ['Info', 'border-accent', 'text-accent'],
+      tip: ['Tip', 'border-accent', 'text-accent'],
+      warning: ['Warning', 'border-danger', 'text-danger'],
+      danger: ['Danger', 'border-danger', 'text-danger'],
+    }
+    const types = Object.keys(LOOKS)
+
+    it('gives each type its ring and icon colour, and never a red fill', async () => {
+      await showCallouts(types)
+      for (const [type, [, ring, colour]] of Object.entries(LOOKS)) {
+        expect(box(type).classList.contains(ring), type).toBe(true)
+        expect(icon(type).classList.contains(colour), type).toBe(true)
+        expect(box(type).className, type).not.toContain('bg-danger')
+      }
+    })
+
+    it('says its type to screen readers, with or without a title', async () => {
+      await show({
+        content: [...types.map(callout), { type: 'callout', id: 'bare', value: { type: 'danger', text: '<p>Bare.</p>' } }],
+      })
+      fireEvent.click(screen.getByRole('button', { name: /start/i }))
+      for (const [type, [label]] of Object.entries(LOOKS)) {
+        expect(box(type).querySelector('.sr-only')?.textContent, type).toBe(label)
+      }
+      const bare = screen.getByText('Bare.').closest('.border') as HTMLElement
+      expect(bare.querySelector('.sr-only')?.textContent).toBe('Danger')
+    })
+
+    it('gives each type its own icon, hidden from screen readers', async () => {
+      await showCallouts(types)
+      expect(new Set(types.map((type) => icon(type).innerHTML)).size).toBe(types.length)
+      for (const type of types) expect(icon(type).getAttribute('aria-hidden'), type).toBe('true')
+    })
+
+    it('has no look for names the editor does not offer', async () => {
+      await showCallouts(['info', 'error', 'success'])
+      for (const type of ['error', 'success']) {
+        expect(box(type).className).toBe(box('info').className)
+        expect(icon(type).innerHTML).toBe(icon('info').innerHTML)
+      }
+    })
+  })
+
   it('passes the course and lesson titles to the player header', async () => {
     await show()
     const crumbs = document.querySelector('.sp-crumbs') as HTMLElement

@@ -1,6 +1,6 @@
 ---
 title: "Lesson callouts of type Tip and Danger look like Info"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-22
 updated: 2026-12-22
@@ -19,9 +19,9 @@ The callout block in `apps/blog/models.py` offers `info`, `warning`, `tip` and `
 
 ## Acceptance Criteria
 
-- [ ] In a lesson, a `tip` callout has the success colours and a `danger` callout has the danger colours; `info` and `warning` look as they do now
-- [ ] A test in `frontend/src/pages/WagtailLessonPage.test.tsx` renders all four types and tells them apart
-- [ ] The `error` and `success` cases are gone, since the block never stores them
+- [x] In a lesson, a `tip` callout has the success colours and a `danger` callout has the danger colours; `info` and `warning` look as they do now
+- [x] A test in `frontend/src/pages/WagtailLessonPage.test.tsx` renders all four types and tells them apart
+- [x] The `error` and `success` cases are gone, since the block never stores them
 
 ## Implementation Notes
 
@@ -41,3 +41,8 @@ None.
 ### 2026-12-22
 
 - Created from what was noticed while building the HTML course and the course opening.
+
+### 2026-12-22, after the owner's review
+
+- The owner chose the design guide over the colours first asked for: info and tip have an accent ring and icon, warning and danger a red ring and icon, none a red or green fill.
+- Each callout now says its type to screen readers: "Info", "Tip", "Warning" or "Danger".
