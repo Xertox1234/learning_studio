@@ -170,6 +170,13 @@
 .sp-stage {
   outline: none;
 }
+/* A new card takes focus on the stage (StepPlayer.tsx). The ring is drawn round the card,
+   and inside it: outside, the header, the bar and a phone's edges would cover it. */
+.sp-stage:focus-visible > .sp-card {
+  outline: 2px solid var(--t-focus);
+  outline-offset: -5px;
+  border-radius: 12px;
+}
 /* As on the boards, the lesson fills the viewport so the band rests at its
    bottom even on a short card (board .lesson: min-height 100dvh). The card
    keeps its 780px column with computed side margins, not auto ones, so it
@@ -951,6 +958,28 @@
   .pz-undo-timer {
     animation: none;
     transform: scaleX(0.6);
+  }
+}
+
+/* Forced colours drop the shadows and the theme's fills: system colours and borders
+   keep the trace and the button in shape. Done is filled, now is large and ringed,
+   coming is hollow. */
+@media (forced-colors: active) {
+  .sp-dot::after {
+    box-sizing: border-box;
+    border: 1.5px solid CanvasText;
+  }
+  .sp-dot-done::after {
+    background: CanvasText;
+  }
+  .sp-dot-now::after {
+    border: 4px solid Highlight;
+  }
+  .sp-dot + .sp-dot::before {
+    background: CanvasText;
+  }
+  .sp-primary {
+    border: 1px solid ButtonText;
   }
 }
 

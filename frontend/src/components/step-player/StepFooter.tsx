@@ -144,6 +144,8 @@ export default function StepFooter({
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.key !== 'Enter' || e.defaultPrevented) return
       e.preventDefault()
+      // A held key must not run on past what a check said, or through cards not yet read.
+      if (e.repeat) return
       const p = primaryRef.current
       if (p.enabled) p.run()
       else p.blocked?.()
