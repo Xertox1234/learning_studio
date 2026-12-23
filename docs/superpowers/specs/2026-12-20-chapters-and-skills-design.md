@@ -174,9 +174,10 @@ are fetched with `prefetch_related`, not per chapter.
 
 `lesson_detail` gains `chapter: {"title", "number", "is_quiz", "is_last"}`
 (or null), so the lesson page can label itself "Chapter 2 · Links" and pick
-the right end screen. `is_last` is true for the last chapter, in chapter
-order, that has a quiz lesson, so a final chapter without a quiz doesn't
-leave the course with no course-complete screen. Skill tags are not sent to the browser yet; piece 3
+the right end screen. `is_last` is true for the last chapter's quiz, once
+every chapter has a published quiz (changed by the owner on 2026-12-23,
+because lessons can be published one at a time; before, it was the last
+chapter that had a quiz). Skill tags are not sent to the browser yet; piece 3
 adds them when it records answers.
 
 ### Learner pages

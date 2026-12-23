@@ -40,7 +40,9 @@ does not have, so importing it there reports a problem.
    Then run it again without `--dry-run`.
 3. **Review** the drafts in Wagtail.
 4. **Publish.** Publish the lessons, then remove the course page's privacy restriction. Until then
-   only editors can see the course.
+   only editors can see the course. Lessons can go live one at a time, before their chapter or the
+   course is finished: learners see the published ones, and "Course Complete!" waits until every
+   chapter has a published quiz.
 
 A finished course also has counts that the importer does not check:
 
