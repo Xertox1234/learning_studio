@@ -367,7 +367,8 @@
 
 /* The gap a hint points at; cleared by the next change. A tint and a bar under the
    gap, never an outline: the gap may have the focus too (a hint moves it to a typed
-   blank), and the focus ring has to show around it. The bar is drawn over the space between lines, so nothing moves. */
+   blank), and the focus ring has to show around it. The bar is drawn over the space
+   between lines, so nothing moves. */
 .pz-field.pz-hinted,
 .pz-hinted .pz-hole,
 .pz-hinted .pz-chip {
@@ -746,9 +747,8 @@
 
 /* Forced colours (Windows High Contrast) drop the shadows and the theme's fills, so
    every edge and state here is a border: thin is unchecked, thick is right, thick and
-   dashed is wrong. Outlines stay the focus ring's. Border and
-   padding (and height, on a field) always add up to the usual size, so nothing moves
-   when a state changes. Last in the file: it has to win over the phone rules above. */
+   dashed is wrong. Outlines stay the focus ring's. Border and padding (and height, on
+   a field) always add up to the usual size, so nothing moves when a state changes. Last in the file: it has to win over the phone rules above. */
 @media (forced-colors: active) {
   .pz-hole {
     --pz-edge: 2px;
@@ -856,6 +856,9 @@
     .pz-field.pz-incorrect {
       height: 18px;
       margin-block: -1px;
+    }
+    .pz-field-wrap:has(> .pz-hinted.pz-incorrect)::before {
+      top: calc(100% + 3px);
     }
     .pz-slot.pz-incorrect .pz-chip,
     .pz-slot .pz-chip.pz-armed {
