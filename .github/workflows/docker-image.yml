@@ -79,12 +79,25 @@ jobs:
           # nginx runs as its own user and has to read the key.
           chmod 644 ssl/privkey.pem
 
+      - name: Publish the site on 127.0.0.1 only
+        # Some of GitHub's machines run their own proxy on 127.0.0.2:443, so
+        # nginx cannot take port 443 on every address there, as it does on a
+        # real server. Nothing else in the production file changes.
+        run: |
+          cat > docker-compose.ci.yml <<'YAML'
+          services:
+            nginx:
+              ports: !override
+                - "127.0.0.1:80:80"
+                - "127.0.0.1:443:443"
+          YAML
+
       - name: Build the image that runs learners' code
         run: docker compose -f docker-compose.prod.yml --profile build-only build
 
       - name: Start the stack
         run: |
-          docker compose -f docker-compose.prod.yml up -d --build
+          docker compose -f docker-compose.prod.yml -f docker-compose.ci.yml up -d --build
           # web starts once the migrate step has finished; wait for a page.
           for attempt in $(seq 1 60); do
             if curl -ks --fail -o /dev/null https://localhost/login/; then
