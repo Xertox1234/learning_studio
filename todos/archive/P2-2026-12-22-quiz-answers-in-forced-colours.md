@@ -1,6 +1,6 @@
 ---
 title: "Quiz answers have no edges and no visible choice in high contrast mode"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-22
 updated: 2026-12-22
@@ -23,14 +23,14 @@ Screen readers are not affected: the answers are radios with `aria-checked`, and
 
 ## Acceptance Criteria
 
-- [ ] With forced colours on, every quiz answer has a visible border
-- [ ] The chosen answer differs from the others by more than colour, for example by a thicker border in `Highlight`
-- [ ] After Check, a right and a wrong answer can be told apart from each other and from a merely chosen one, by more than colour
-- [ ] `.sp-undo` and `.sp-leave` have a visible border with forced colours on
-- [ ] The keyboard focus ring can still be told apart from the chosen state
-- [ ] Nothing changes when forced colours are off, in all three themes
-- [ ] Pictures of a quiz card in Chrome with forced colours emulated, light and dark, before and after, are described in the pull request: unchosen, chosen, right and wrong
-- [ ] `npm test`, `npm run type-check`, `npm run lint` and `npm run build` pass
+- [x] With forced colours on, every quiz answer has a visible border
+- [x] The chosen answer differs from the others by more than colour, for example by a thicker border in `Highlight`
+- [x] After Check, a right and a wrong answer can be told apart from each other and from a merely chosen one, by more than colour
+- [x] `.sp-undo` and `.sp-leave` have a visible border with forced colours on
+- [x] The keyboard focus ring can still be told apart from the chosen state
+- [x] Nothing changes when forced colours are off, in all three themes
+- [x] Pictures of a quiz card in Chrome with forced colours emulated, light and dark, before and after, are described in the pull request: unchosen, chosen, right and wrong
+- [x] `npm test`, `npm run type-check`, `npm run lint` and `npm run build` pass
 
 ## Implementation Notes
 
@@ -54,3 +54,5 @@ None.
 ### 2026-12-22
 
 - Created.
+- `.sp-leave` already had its border: it is also a `.sp-primary`, which pull request 210 covered. Confirmed in the pictures; no rule added.
+- Done: borders on the answers and on Undo, a thick `Highlight` border on the chosen answer, and a tick or cross after Check.
