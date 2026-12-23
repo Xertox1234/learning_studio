@@ -1,6 +1,6 @@
 ---
 title: "Lesson player: held Enter, a missing focus ring and forced colours"
-status: backlog
+status: done
 priority: low
 created: 2026-12-22
 updated: 2026-12-22
@@ -19,10 +19,10 @@ In `frontend/src/components/step-player/`: (1) the Mod+Enter handler in `StepFoo
 
 ## Acceptance Criteria
 
-- [ ] Holding Cmd+Enter or Ctrl+Enter acts once until the keys are released; a test in the step player sends a repeated `keydown` and sees no second step
-- [ ] When a new card takes focus after a key press, a focus indicator is visible; after a mouse click there is none
-- [ ] With `forced-colors: active`, the done, current and coming dots can be told apart, and Start, Check and Continue have a visible edge; checked in Chrome with that mode emulated
-- [ ] The normal look of the three themes does not change
+- [x] Holding Cmd+Enter or Ctrl+Enter acts once until the keys are released; a test in the step player sends a repeated `keydown` and sees no second step
+- [x] When a new card takes focus after a key press, a focus indicator is visible; after a mouse click there is none
+- [x] With `forced-colors: active`, the done, current and coming dots can be told apart, and Start, Check and Continue have a visible edge; checked in Chrome with that mode emulated
+- [x] The normal look of the three themes does not change
 
 ## Implementation Notes
 

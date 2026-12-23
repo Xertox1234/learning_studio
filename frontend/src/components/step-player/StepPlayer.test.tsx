@@ -121,6 +121,37 @@ describe('StepPlayer', () => {
     expect(screen.getByText('Correct')).toBeTruthy()
   })
 
+  describe('with Mod+Enter held down', () => {
+    /** False when the page stopped the browser's own action, as it must for every Mod+Enter. */
+    const modEnter = (repeat = false) => fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true, repeat })
+    const cards: LessonCard[] = ['One', 'Two', 'Three'].map((value) => ({
+      kind: 'reading',
+      blocks: [{ type: 'text', value }],
+    }))
+
+    it('goes on by one card until the keys are released', () => {
+      render(<StepPlayer cards={cards} renderReading={renderReading} onExit={() => {}} />)
+      modEnter()
+      expect(screen.getByTestId('reading').textContent).toBe('Two')
+      // Still kept from the browser, or it would press the focused button.
+      expect(modEnter(true)).toBe(false)
+      expect(modEnter(true)).toBe(false)
+      expect(screen.getByTestId('reading').textContent).toBe('Two')
+      modEnter()
+      expect(screen.getByTestId('reading').textContent).toBe('Three')
+    })
+
+    it('checks an answer without going on past what the check said', () => {
+      player([blocks[1], blocks[0]])
+      fireEvent.keyDown(window, { key: '2' })
+      modEnter()
+      modEnter(true)
+      expect(screen.getByText('Correct')).toBeTruthy()
+      modEnter()
+      expect(screen.getByTestId('reading')).toBeTruthy()
+    })
+  })
+
   it('shows a notice for an empty lesson', () => {
     player([])
     expect(screen.getByText('This lesson has no content yet.')).toBeTruthy()
