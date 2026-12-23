@@ -82,9 +82,21 @@ jobs:
       - name: Build the image that runs learners' code
         run: docker compose -f docker-compose.prod.yml --profile build-only build
 
+      - name: Who has ports 80 and 443
+        run: |
+          sudo ss -tanp '( sport = :80 or sport = :443 )'
+          sudo ss -ltnp
+          cat /proc/sys/net/ipv4/ip_local_port_range
+          systemctl list-units --type=service --state=running --no-pager | cat
+
       - name: Start the stack
         run: |
-          docker compose -f docker-compose.prod.yml up -d --build
+          docker compose -f docker-compose.prod.yml up -d --build || {
+            sudo ss -tanp '( sport = :80 or sport = :443 )'
+            sudo ss -ltnp
+            docker ps -a
+            exit 1
+          }
           # web starts once the migrate step has finished; wait for a page.
           for attempt in $(seq 1 60); do
             if curl -ks --fail -o /dev/null https://localhost/login/; then
