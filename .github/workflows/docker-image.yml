@@ -58,10 +58,6 @@ jobs:
     name: Start the production stack and load a page
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    strategy: # TEMPORARY, to prove the fix
-      fail-fast: false
-      matrix:
-        attempt: [1, 2, 3, 4, 5, 6, 7, 8]
 
     steps:
       - uses: actions/checkout@v7
@@ -98,6 +94,15 @@ jobs:
 
       - name: Build the image that runs learners' code
         run: docker compose -f docker-compose.prod.yml --profile build-only build
+
+      - name: TEMPORARY, stand in for GitHub's proxy
+        run: |
+          sudo python3 -m http.server 443 --bind 127.0.0.2 > /dev/null 2>&1 &
+          sleep 2
+          sudo ss -Hltnp '( sport = :443 )' | grep 127.0.0.2:443
+          # The old setting has to fail here, or this proves nothing.
+          if docker run --rm -p 0.0.0.0:443:443 nginx:stable-alpine true; then exit 1; fi
+          echo "PROOF: every address is refused while 127.0.0.2 is taken."
 
       - name: Start the stack
         run: |
