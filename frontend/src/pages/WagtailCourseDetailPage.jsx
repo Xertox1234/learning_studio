@@ -14,6 +14,15 @@ import { useSuppressUpgradeBanner } from '../components/common/upgradeBannerVisi
 import { welcomeCopy } from '../components/welcome/welcomeCopy'
 import CourseLessons from '../components/course/CourseLessons'
 
+const TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'curriculum', label: 'Curriculum' },
+  { id: 'instructor', label: 'Instructor' }
+]
+const TITLE_ID = 'course-title'
+const PANEL_ID = 'course-tabpanel'
+const tabDomId = (id) => `course-tab-${id}`
+
 export default function WagtailCourseDetailPage() {
   const { courseSlug } = useParams()
   const { user, isAuthenticated } = useAuth()
@@ -111,6 +120,21 @@ export default function WagtailCourseDetailPage() {
       console.error('Error checking enrollment status:', err)
       setEnrollmentStatus(null)
     }
+  }
+
+  const handleTabKeyDown = (event) => {
+    // Alt or Cmd with an arrow is the browser's back and forward.
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const index = TABS.findIndex((tab) => tab.id === activeTab)
+    let next
+    if (event.key === 'ArrowRight') next = (index + 1) % TABS.length
+    else if (event.key === 'ArrowLeft') next = (index - 1 + TABS.length) % TABS.length
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = TABS.length - 1
+    else return
+    event.preventDefault()
+    setActiveTab(TABS[next].id)
+    document.getElementById(tabDomId(TABS[next].id))?.focus()
   }
 
   const handleEnrollment = async () => {
@@ -303,7 +327,7 @@ export default function WagtailCourseDetailPage() {
               </div>
 
               {/* Title and Description */}
-              <h1 className="text-4xl font-medium tracking-tight mb-4 text-strong">{course.title}</h1>
+              <h1 id={TITLE_ID} className="text-4xl font-medium tracking-tight mb-4 text-strong">{course.title}</h1>
               <p className="text-xl text-muted mb-6">{course.short_description}</p>
 
               {/* Course Meta */}
@@ -345,14 +369,21 @@ export default function WagtailCourseDetailPage() {
             {/* Tabs */}
             <div className="mb-6">
               <div className="border-b border-edge">
-                <nav className="-mb-px flex space-x-8">
-                  {[
-                    { id: 'overview', label: 'Overview' },
-                    { id: 'curriculum', label: 'Curriculum' },
-                    { id: 'instructor', label: 'Instructor' }
-                  ].map((tab) => (
+                <div
+                  role="tablist"
+                  aria-labelledby={TITLE_ID}
+                  onKeyDown={handleTabKeyDown}
+                  className="-mb-px flex space-x-8"
+                >
+                  {TABS.map((tab) => (
                     <button
                       key={tab.id}
+                      type="button"
+                      role="tab"
+                      id={tabDomId(tab.id)}
+                      aria-selected={activeTab === tab.id}
+                      aria-controls={PANEL_ID}
+                      tabIndex={activeTab === tab.id ? 0 : -1}
                       onClick={() => setActiveTab(tab.id)}
                       className={clsx(
                         'py-2 px-1 border-b-2 font-medium text-sm transition-colors',
@@ -364,12 +395,18 @@ export default function WagtailCourseDetailPage() {
                       {tab.label}
                     </button>
                   ))}
-                </nav>
+                </div>
               </div>
             </div>
 
-            {/* Tab Content */}
-            <div className="space-y-6">
+            {/* Tab Content: focusable, because Overview and Instructor may hold nothing that is */}
+            <div
+              role="tabpanel"
+              id={PANEL_ID}
+              aria-labelledby={tabDomId(activeTab)}
+              tabIndex={0}
+              className="space-y-6 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus"
+            >
               {activeTab === 'overview' && (
                 <>
                   {/* Course Description */}

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import WagtailCourseDetailPage from './WagtailCourseDetailPage'
@@ -15,7 +16,7 @@ function serve(
   lessons: Lesson[],
   nextLesson: string | null,
   exercises: unknown[] = [],
-  { enrolled = true, ...over }: { enrolled?: boolean; welcome?: unknown[]; welcome_due?: boolean } = {},
+  { enrolled = true, ...over }: { enrolled?: boolean; instructor?: { name: string }; welcome?: unknown[]; welcome_due?: boolean } = {},
 ) {
   const course = {
     id: 1, title: 'A course', slug: 'a', short_description: 'Short', lesson_count: lessons.length,
@@ -147,5 +148,66 @@ describe('the welcome', () => {
     show()
     await screen.findByRole('heading', { level: 1, name: 'A course' })
     expect(screen.queryByRole('link', { name: welcomeCopy.howItWorks })).toBeNull()
+  })
+})
+
+describe('the tabs', () => {
+  const tab = (name: string) => screen.getByRole('tab', { name })
+
+  function expectOpen(name: string, heading: string) {
+    for (const one of screen.getAllByRole('tab')) {
+      const open = one === tab(name)
+      expect(one.getAttribute('aria-selected')).toBe(String(open))
+      expect(one.tabIndex).toBe(open ? 0 : -1)
+    }
+    const panel = screen.getByRole('tabpanel', { name })
+    expect(tab(name).getAttribute('aria-controls')).toBe(panel.id)
+    expect(within(panel).getByRole('heading', { level: 2, name: heading })).toBeTruthy()
+  }
+
+  beforeEach(async () => {
+    get.mockReset()
+    serve([lesson('one', 1, false)], 'one', [], { instructor: { name: 'Ada' } })
+    show()
+    await screen.findByRole('tablist', { name: 'A course' })
+  })
+
+  it('say which one is open, and open on a click', async () => {
+    expect(screen.getAllByRole('tab').map((one) => one.textContent)).toEqual(['Overview', 'Curriculum', 'Instructor'])
+    expectOpen('Overview', 'About This Course')
+    await userEvent.click(tab('Curriculum'))
+    expectOpen('Curriculum', 'Course Curriculum')
+  })
+
+  it('move with the arrow keys, Home and End, and wrap round', async () => {
+    tab('Overview').focus()
+    for (const [key, name, heading] of [
+      ['{ArrowRight}', 'Curriculum', 'Course Curriculum'],
+      ['{ArrowRight}', 'Instructor', 'Meet Your Instructor'],
+      ['{ArrowRight}', 'Overview', 'About This Course'],
+      ['{ArrowLeft}', 'Instructor', 'Meet Your Instructor'],
+      ['{ArrowLeft}', 'Curriculum', 'Course Curriculum'],
+      ['{Home}', 'Overview', 'About This Course'],
+      ['{End}', 'Instructor', 'Meet Your Instructor'],
+    ]) {
+      await userEvent.keyboard(key)
+      expect(document.activeElement).toBe(tab(name))
+      expectOpen(name, heading)
+    }
+  })
+
+  it('leave an arrow with a modifier key to the browser', () => {
+    tab('Overview').focus()
+    // fireEvent returns false when the page took the key for itself.
+    expect(fireEvent.keyDown(tab('Overview'), { key: 'ArrowRight', altKey: true })).toBe(true)
+    expectOpen('Overview', 'About This Course')
+  })
+
+  it('take one stop in the Tab order, before the panel', async () => {
+    await userEvent.click(tab('Curriculum'))
+    await userEvent.tab()
+    expect(document.activeElement).toBe(screen.getByRole('tabpanel'))
+    await userEvent.tab({ shift: true })
+    expect(document.activeElement).toBe(tab('Curriculum'))
   })
 })

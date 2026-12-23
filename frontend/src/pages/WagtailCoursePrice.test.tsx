@@ -41,7 +41,7 @@ async function detail() {
     </MemoryRouter>,
   )
   await screen.findByRole('heading', { name: 'Paid course' })
-  await userEvent.click(screen.getByRole('button', { name: 'Curriculum' }))
+  await userEvent.click(screen.getByRole('tab', { name: 'Curriculum' }))
   await waitFor(() => expect(screen.getByText('Ex')).toBeTruthy())
 }
 
