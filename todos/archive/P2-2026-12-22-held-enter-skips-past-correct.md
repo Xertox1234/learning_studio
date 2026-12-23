@@ -1,6 +1,6 @@
 ---
 title: "Holding Enter in a puzzle gap can skip past the Correct message"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-22
 updated: 2026-12-22
@@ -23,11 +23,11 @@ Found by reading the code while fixing the lesson player (pull request 210). It 
 
 ## Acceptance Criteria
 
-- [ ] A test in `frontend/src/components/step-player/PuzzleStep.test.tsx` sends one Enter and then repeated Enters (`repeat: true`) in a typed gap with a right answer: the card shows "Correct" and does not move on. The test fails on the code as it is today
-- [ ] A test shows that a second, separate press of Enter still continues
-- [ ] A held Enter in a gap still does not start a new line or submit anything else on the page
-- [ ] The exercise page, which passes its own `onEnter` through `frontend/src/components/code-editor/FillBlankPuzzle.tsx`, checks once for a held Enter
-- [ ] `npm test`, `npm run type-check` and `npm run lint` pass
+- [x] A test in `frontend/src/components/step-player/PuzzleStep.test.tsx` sends one Enter and then repeated Enters (`repeat: true`) in a typed gap with a right answer: the card shows "Correct" and does not move on. The test fails on the code as it is today
+- [x] A test shows that a second, separate press of Enter still continues
+- [x] A held Enter in a gap still does not start a new line or submit anything else on the page
+- [x] The exercise page, which passes its own `onEnter` through `frontend/src/components/code-editor/FillBlankPuzzle.tsx`, checks once for a held Enter
+- [x] `npm test`, `npm run type-check` and `npm run lint` pass
 
 ## Implementation Notes
 
@@ -51,3 +51,6 @@ None.
 ### 2026-12-22
 
 - Created.
+- The first test failed on the unchanged code (`onNext` called twice), so the fault was real. It was also reproduced in Chrome 159: Enter held for 1.5 seconds in the gap ended on card 2.
+- Holding Enter on the focused Check button skipped the message in Chrome too. The fix was as small, so it is in `StepFooter.tsx`. A held Space only presses on release and never skipped.
+- The exercise page already checked once for a held Enter, because it stops accepting a check after the first. A test in `FillBlankPuzzle.test.tsx` now keeps it so.

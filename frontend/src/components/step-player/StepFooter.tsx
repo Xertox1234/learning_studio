@@ -229,6 +229,10 @@ export default function StepFooter({
               blocked && !reason && !notice && status === 'incorrect' && !message ? nextId : undefined
             }
             onClick={blocked ? primary.blocked : primary.run}
+            // A held Enter would press again and again: Check, then Continue before the verdict is read.
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && e.repeat) e.preventDefault()
+            }}
           >
             <span className="chk-label">{checking ? 'Checking…' : primary.label}</span>
             <kbd className="sp-kbd" aria-hidden>

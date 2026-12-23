@@ -73,6 +73,18 @@ describe('FillBlankPuzzle', () => {
     expect(onValidate).toHaveBeenCalledWith({ '1': true }, { '1': 'name' })
   })
 
+  it.each(['"Alice"', '"Bob"'])('checks once for a held Enter in a blank holding %s', (answer) => {
+    const onValidate = vi.fn()
+    render(<FillBlankPuzzle exerciseData={exercise()} onValidate={onValidate} />)
+    type(answer)
+    const field = screen.getByRole('textbox', { name: 'Blank 1 of 1' })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    fireEvent.keyDown(field, { key: 'Enter', repeat: true })
+    fireEvent.keyDown(field, { key: 'Enter', repeat: true })
+    expect(onValidate).toHaveBeenCalledTimes(1)
+    expect(executeCode).not.toHaveBeenCalled()
+  })
+
   it('runs the filled code only once every blank is correct', async () => {
     vi.mocked(executeCode).mockResolvedValue({ output: 'Alice\n', success: true })
     const onSubmit = vi.fn()
