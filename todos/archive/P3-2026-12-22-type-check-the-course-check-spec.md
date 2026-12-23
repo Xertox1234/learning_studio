@@ -1,6 +1,6 @@
 ---
 title: "CI does not type-check the browser course check"
-status: backlog
+status: done
 priority: low
 created: 2026-12-22
 updated: 2026-12-22
@@ -19,9 +19,9 @@ labels: [frontend, ci]
 
 ## Acceptance Criteria
 
-- [ ] `npm run type-check` covers `frontend/tests/course-check/*.ts` with the strict settings, and fails when a type error is put into the spec
-- [ ] The Frontend CI workflow runs it through that same command
-- [ ] The spec is still left out of the production build and of Vitest
+- [x] `npm run type-check` covers `frontend/tests/course-check/*.ts` with the strict settings, and fails when a type error is put into the spec
+- [x] The Frontend CI workflow runs it through that same command
+- [x] The spec is still left out of the production build and of Vitest
 
 ## Implementation Notes
 
@@ -41,3 +41,4 @@ None.
 ### 2026-12-22
 
 - Created from what was noticed while building the HTML course and the course opening.
+- Added `tests/course-check/*.ts` to `include` in `frontend/tsconfig.json`. A type error put into the spec passed `npm run type-check` before the change and failed it after.
