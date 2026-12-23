@@ -58,6 +58,10 @@ jobs:
     name: Start the production stack and load a page
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy: # TEMPORARY, to catch the failure
+      fail-fast: false
+      matrix:
+        attempt: [1, 2, 3, 4, 5, 6]
 
     steps:
       - uses: actions/checkout@v7
@@ -91,7 +95,14 @@ jobs:
 
       - name: Start the stack
         run: |
+          (while sleep 0.5; do
+            found=$(sudo ss -Htanp '( sport = :443 )')
+            [ -n "$found" ] && echo "$(date +%T.%N) $found"
+          done > /tmp/port-443.log 2>&1) &
           docker compose -f docker-compose.prod.yml up -d --build || {
+            echo "== port 443 while starting"; cat /tmp/port-443.log
+            sudo ss -Htanp '( sport = :443 or dport = :443 )'
+            sudo journalctl -u docker --no-pager -n 40
             sudo ss -tanp '( sport = :80 or sport = :443 )'
             sudo ss -ltnp
             docker ps -a
