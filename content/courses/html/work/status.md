@@ -4,7 +4,7 @@ Outline: approved 2026-12-22
 | Chapter | Stage | Review rounds used |
 |---|---|---|
 | text-on-a-page | owner reviewed | plan 2, chapter 2 |
-| lists | not started | none |
+| lists | imported | plan 2, chapter 3 |
 | links | not started | none |
 | pictures | not started | none |
 | whole-page | not started | none |

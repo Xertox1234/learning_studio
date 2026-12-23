@@ -1,0 +1,166 @@
+{
+  "slug": "three-kinds-of-soup",
+  "title": "Three kinds of soup",
+  "intro": "<p>You look after the website of Maple Yard. Alto runs the kitchen there. Lunch today is a soup, flatbread and plum cake, and there are three soups to choose from. His page has all of it in one list, so nothing shows where the choice ends. A visitor thought that they could have one thing from the whole list, and took the lentil soup.</p><p>\u201cOne of the soups, I meant, and then flatbread and cake for everybody, there's plenty! And they sat there with only a bowl, the poor dear.\u201d</p>",
+  "chapter": "lists",
+  "is_chapter_quiz": false,
+  "estimated_duration": "8 minutes",
+  "cards": [
+    {
+      "type": "heading",
+      "value": "Choose one of what?"
+    },
+    {
+      "type": "text",
+      "value": "<p>This is the code of Alto's list. The words say \u201cchoose one\u201d, and then five more items follow.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "Alto's page now: not right yet",
+      "language": "html",
+      "code": "<ul>\n  <li>Soup: choose one</li>\n  <li>Lentil</li>\n  <li>Tomato</li>\n  <li>Leek</li>\n  <li>Flatbread</li>\n  <li>Plum cake</li>\n</ul>"
+    },
+    {
+      "type": "heading",
+      "value": "A list inside an item"
+    },
+    {
+      "type": "text",
+      "value": "<p>An item can hold a smaller list. The smaller list has its own <code>&lt;ul&gt;</code> and <code>&lt;/ul&gt;</code>, and its own items. It goes after the item's words and before the item's <code>&lt;/li&gt;</code>.</p><p>The browser sets the smaller list in further from the left, under the item that it belongs to.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "Two tools inside one item",
+      "language": "html",
+      "code": "<ul>\n  <li>Your bike</li>\n  <li>Tools\n    <ul>\n      <li>A pump</li>\n      <li>A spanner</li>\n    </ul>\n  </li>\n  <li>An old towel</li>\n</ul>",
+      "explanation": "<p>The item Tools is still open while the smaller list starts and ends. Its <code>&lt;/li&gt;</code> comes after that list. The towel is an item of the big list again.</p>"
+    },
+    {
+      "type": "quiz",
+      "question": "Which item does Walnut belong to? <ul><li>Soup</li><li>Cake<ul><li>Walnut</li></ul></li><li>Bread</li></ul>",
+      "options": [
+        "Cake",
+        "Bread",
+        "Soup"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The smaller list opens before the <code>&lt;/li&gt;</code> of Cake, so it is inside that item. Soup is closed before Cake opens. By the time Bread starts, both the smaller list and the item Cake are closed.</p>",
+      "skill": "html-list-in-list"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Put the three soups in a smaller list, inside the item that says Soup: choose one. Close the smaller list before the item",
+      "language": "html",
+      "template": "<ul>\n  <li>Soup: choose one\n    {{SLOT_1}}\n      <li>Lentil</li>\n      <li>Tomato</li>\n      <li>Leek</li>\n    {{SLOT_2}}\n  <li>Flatbread</li>\n  <li>Plum cake</li>\n</ul>",
+      "solutions": {
+        "1": [
+          "<ul>"
+        ],
+        "2": [
+          "</ul>",
+          "</li>"
+        ]
+      },
+      "distractors": [
+        "<li>"
+      ],
+      "explanation": "The smaller list was opened last, so it closes first, and then the item that holds it. With the two closing tags the other way round, the page can look the same, but the tags cross. An li tag without the slash would open another item.",
+      "skill": "html-list-in-list"
+    },
+    {
+      "type": "heading",
+      "value": "When the page looks fine"
+    },
+    {
+      "type": "text",
+      "value": "<p>Alto reads it as a guest would. \u201cOne soup out of three, and then flatbread, and then cake. Nobody's going to leave half their lunch behind now!\u201d</p><p>Watch where the item closes. In <code>&lt;li&gt;Soup&lt;/li&gt;&lt;ul&gt;</code> the item ends before the smaller list starts. The page looks the same, but the smaller list is now directly inside the big one, and it belongs to no item.</p><p>On any page, when some things are kinds or parts of one item, give them a list of their own, before that item's <code>&lt;/li&gt;</code>.</p>"
+    },
+    {
+      "type": "quiz",
+      "question": "The page looks fine. What is wrong with its code? <ul><li>Cake</li><ul><li>Plum</li></ul><li>Bread</li></ul>",
+      "options": [
+        "The smaller list should be an ol",
+        "The item Plum is never closed",
+        "The smaller list is not in an item"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>Cake is closed before the smaller list opens, so that list is directly inside the big one, where only <code>li</code> elements may be. Plum has its <code>&lt;/li&gt;</code>, and one kind of cake has no order.</p>",
+      "skill": "html-list-items"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Shard runs the gallery. Put the two sizes in a bulleted list inside the item Prints, and then close that item",
+      "language": "html",
+      "template": "<ul>\n  <li>Postcards</li>\n  <li>Prints\n    {{BLANK_1}}\n      <li>Small</li>\n      <li>Large</li>\n    {{BLANK_2}}\n  {{BLANK_3}}\n  <li>Frames</li>\n</ul>",
+      "solutions": {
+        "1": "<ul>",
+        "2": "</ul>",
+        "3": "</li>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<UL>",
+          "<Ul>"
+        ],
+        "2": [
+          "</UL>",
+          "</Ul>"
+        ],
+        "3": [
+          "</LI>",
+          "</Li>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The smaller list opens after the word Prints and closes after its last size. Only then does the item Prints close. If it closed first, the sizes would belong to no item."
+      },
+      "skill": "html-list-in-list"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Joe looks after the garden. His first step has a bulleted list of what to mix. Type all the missing tags",
+      "language": "html",
+      "template": "<ol>\n  {{BLANK_1}}Mix in a pot:\n    {{BLANK_2}}\n      {{BLANK_1}}Soil{{BLANK_3}}\n      {{BLANK_1}}Sand{{BLANK_3}}\n    {{BLANK_4}}\n  {{BLANK_3}}\n  {{BLANK_1}}Push in a bean{{BLANK_3}}\n</ol>",
+      "solutions": {
+        "1": "<li>",
+        "2": "<ul>",
+        "3": "</li>",
+        "4": "</ul>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<LI>",
+          "<Li>"
+        ],
+        "2": [
+          "<UL>",
+          "<Ul>"
+        ],
+        "3": [
+          "</LI>",
+          "</Li>"
+        ],
+        "4": [
+          "</UL>",
+          "</Ul>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The steps are in order, so the big list is an ol. Soil and sand can go in either way round, so the smaller list is a ul. It closes before the first step does."
+      },
+      "skill": "html-bulleted-list"
+    },
+    {
+      "type": "quiz",
+      "question": "Mint is a kind of tea. In which line is it in a smaller list, inside the item Tea?",
+      "options": [
+        "<ul><li>Tea</li><ul><li>Mint</li></ul></ul>",
+        "<ul><li>Tea<ul><li>Mint</li></ul></li></ul>",
+        "<ul><li>Tea</li><li>Mint</li></ul>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The smaller <code>ul</code> opens and closes before the <code>&lt;/li&gt;</code> of Tea. Where <code>&lt;/li&gt;</code> comes right after Tea and a <code>ul</code> follows, the smaller list is outside the item. In the line with one <code>ul</code>, Mint is not in a smaller list at all.</p>",
+      "skill": "html-list-in-list"
+    }
+  ]
+}
