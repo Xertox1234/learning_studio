@@ -329,9 +329,12 @@ export default function StepPlayer({
     body = <BrokenStep key={index} error={card.parsed.error} onNext={next} />
   }
 
-  // The part of the tour this card calls for, if the learner has not seen it.
+  // The part of the tour this card calls for, if the learner has not seen it. The opening
+  // part comes first, on the lesson's opening card. A lesson resumed partway has passed that
+  // card, so there it comes on the card the lesson opens at, before that card's own part.
+  const passedOpening = Boolean(opening) && Boolean(card) && tour?.seen.includes('opening') === false
   let part: TourPart | undefined
-  if (front?.key === 'opening') part = 'opening'
+  if (front?.key === 'opening' || passedOpening) part = 'opening'
   else if (card?.kind === 'quiz') part = 'question'
   else if (card?.kind === 'puzzle' && card.parsed.ok) part = 'puzzle'
 

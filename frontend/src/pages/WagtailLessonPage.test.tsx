@@ -514,6 +514,16 @@ describe('WagtailLessonPage', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('explains the lesson screen in a lesson resumed partway too', async () => {
+    auth.user = { lesson_tour_seen: [] }
+    const quiz = {
+      type: 'quiz', id: 'q', value: { question: 'Which?', options: ['a', 'b'], correct_answer: 0 },
+    }
+    await show({ content: [quiz, ...lesson.content], position: { card_index: 1, card_key: 'intro-text' } })
+    expect(screen.getByText('Read this.')).toBeTruthy()
+    expect(await screen.findByRole('dialog', { name: tourCopy.dots.title })).toBeTruthy()
+  })
+
   it('shows no tour to a learner who has seen it, nor when the account does not say', async () => {
     auth.user = { lesson_tour_seen: ['opening', 'question', 'puzzle'] }
     await show()

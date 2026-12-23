@@ -7,6 +7,8 @@ export const welcomeCopy = {
   back: 'Back',
   skip: (lesson: number) => `Skip to lesson ${lesson}`,
   start: (lesson: number) => `Start lesson ${lesson}`,
+  /** On the pressed button, Skip or Start, until the lesson opens. */
+  opening: (lesson: number) => `Opening lesson ${lesson}…`,
 
   errorTitle: 'The welcome could not be opened',
   notFound: 'This course could not be found.',

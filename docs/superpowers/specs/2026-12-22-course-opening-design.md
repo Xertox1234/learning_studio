@@ -62,9 +62,11 @@ saved place in the course is led to it from every way in: right after enrolling
 lesson 1 directly. Opening any other lesson goes straight there. "Start lesson
 1" and "Skip to lesson 1" also enrol a learner who is not enrolled, so their
 course shows on the Dashboard, and are remembered on the enrolment, so the
-welcome does not come back by itself, that day or later. A "How
-this course works" link on the course page, for signed-in learners, opens it
-again at any time. A course with no welcome behaves as it does today.
+welcome does not come back by itself, that day or later. While that is saved the
+pressed button says "Opening lesson 1…"; after 5 seconds the lesson opens anyway.
+If it was never saved, the welcome can be offered once more. A "How this course
+works" link on the course page, for signed-in learners, opens it again at any
+time. A course with no welcome behaves as it does today.
 
 The screens come from a new optional `welcome` list in `course.json`, stored on
 the course page. Each has a title and text, and may add one of: `chapters` (the
@@ -133,7 +135,8 @@ of the screen dimmed. "Skip the tour" ends all of it for good.
   the puzzle. Each part shows once. If the first lesson has no puzzle, or the
   learner leaves early, the rest waits for the next lesson that needs it.
 - Learners who had finished a lesson before this ships never see it.
-- "Show the lesson tour again", on the Dashboard, brings it back.
+- "Show the lesson tour again", on the Dashboard, brings it back. In a lesson
+  resumed partway, the opening three come on the card it opens at.
 - It works by keyboard and screen reader, moves focus into each pop-up and back,
   closes on Escape, fits a 320px screen and respects reduced motion.
 - A pop-up whose control is missing is skipped, never shown pointing at nothing.
