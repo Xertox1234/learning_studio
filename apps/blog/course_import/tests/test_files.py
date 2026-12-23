@@ -363,6 +363,88 @@ class ReadCourseTests(SimpleTestCase):
         self.assertEqual(len(problems), 1)
         self.assertIn("line 3", problems[0].message)
 
+    def assert_nul_problems(self, path: str, expected: list[str]) -> None:
+        """The file's only problems are its NUL characters, none printed as it is."""
+        shown = [str(problem) for problem in self.problems_for(path)]
+        end = r" has a NUL character (\u0000), which cannot be stored"
+        self.assertEqual(shown, [f"{path}: {place}{end}" for place in expected])
+        self.assertNotIn("\x00", "".join(shown))
+
+    def test_a_nul_character_in_the_course_file_is_a_problem(self) -> None:
+        course = valid_course()
+        course["title"] = "HTML\x00 basics"
+        course["detailed_description"] = "<p\x00>x</p>"
+        course["chapters"][0]["key"] = "ta\x00gs"
+        course["chapters"][0]["skills"][0]["name"] = "\x00"
+        course["welcome"] = welcome_screens()
+        course["welcome"][0]["text"] = ["First.", "Sec\x00ond."]
+        course["welcome"][1]["example"]["label"] = "A\x00"
+        course["welcome"][3]["points"][0]["title"] = "St\x00op"
+        course["welcome"][4]["people"][0]["line"] = "b\x00akes"
+        course["welcome"][0]["pictures"][1] = "or\x00b"
+        self.write_course(course)
+        self.write("lessons/01-a.json", valid_lesson("a", chapter="nope"))
+        self.assert_nul_problems(
+            "course.json",
+            [
+                "'title'",
+                "'detailed_description'",
+                "chapter 1: 'key'",
+                "chapter 1, skill 1: 'name'",
+                "welcome screen 1: text[1]",
+                "welcome screen 1: pictures[1]",
+                "welcome screen 2, example: 'label'",
+                "welcome screen 4, point 1: 'title'",
+                "welcome screen 5, person 1: 'line'",
+            ],
+        )
+        self.assertEqual(self.problems_for("lessons/01-a.json"), [])
+
+    def test_a_nul_character_in_a_lesson_is_a_problem(self) -> None:
+        self.write_course()
+        cards: list[Any] = [
+            {"type": "te\x00xt", "value": "<p>Hello</p>"},
+            {"type": "callout", "value": {"type": "tip", "text": "<p>\x00</p>"}},
+            {"type": "quiz", "question": "q", "options": ["a", "b\x00"], "correct_answer": 0},
+            {
+                "type": "fill_blank_code",
+                "language": "html",
+                "template": "{{BLANK_1}}",
+                "solutions": {"1": "p\x00"},
+                "alternative_solutions": {"1": ["P", "\x00P"]},
+            },
+            "\x00",
+            ["\x00"],
+        ]
+        self.write("lessons/01-a.json", valid_lesson("a", intro="<p>\x00</p>", cards=cards))
+        self.assert_nul_problems(
+            "lessons/01-a.json",
+            [
+                "'intro'",
+                "card 1: 'type'",
+                "card 2 (callout): value.text",
+                "card 3 (quiz): options[1]",
+                "card 4 (fill_blank_code): solutions.1",
+                "card 4 (fill_blank_code): alternative_solutions.1[1]",
+                "cards[4]",
+                "card 6: [0]",
+            ],
+        )
+
+    def test_a_nul_character_in_a_key_is_a_problem(self) -> None:
+        self.write_course()
+        card = {"type": "quiz", "que\x00stion": "q", "options": {"\x001": ["\x00"]}}
+        self.write("lessons/01-a.json", valid_lesson("a", cards=[card], **{"ti\x00tle": "x"}))
+        self.assert_nul_problems(
+            "lessons/01-a.json",
+            [
+                r"card 1 (quiz): the key 'que\u0000stion'",
+                r"card 1 (quiz): the key options.'\u00001'",
+                r"card 1 (quiz): options.'\u00001'[0]",
+                r"the key 'ti\u0000tle'",
+            ],
+        )
+
     def test_unknown_keys_are_problems(self) -> None:
         course = valid_course()
         course["difficulty"] = "x"

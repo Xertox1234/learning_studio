@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
@@ -40,6 +41,17 @@ WELCOME_EXTRAS = ("pictures", "example", "chapters", "points", "people")
 MAX_WELCOME_SCREENS = 8
 MAX_PARAGRAPH = 400
 CHARACTER_IDS = tuple(value for value, _name in UserProfile.TUTOR_CHOICES)
+
+# What one item of these lists is called in a problem's place, such as "card 3".
+ITEM_NOUNS = {
+    "cards": "card",
+    "chapters": "chapter",
+    "skills": "skill",
+    "welcome": "welcome screen",
+    "points": "point",
+    "people": "person",
+}
+NUL = "\x00"
 
 ALLOWED_TAGS = frozenset({"p", "h2", "h3", "b", "i", "code", "ul", "ol", "li", "a"})
 EXTERNAL_HREF = re.compile(r"^https?://\S+$", re.IGNORECASE)
@@ -395,6 +407,63 @@ def check_card(
     return {"type": block_type, "value": _walk_value(block, rest["value"], where, "value", errors)}
 
 
+def _nul_paths(
+    value: Any, path: tuple[str | int, ...] = ()
+) -> Iterator[tuple[tuple[str | int, ...], bool]]:
+    """The path of every string in ``value`` with a NUL, and whether it is an object's key."""
+    if isinstance(value, str):
+        if NUL in value:
+            yield path, False
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            yield from _nul_paths(item, (*path, index))
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            if NUL in key:
+                yield (*path, key), True
+            yield from _nul_paths(item, (*path, key))
+
+
+def _shown_key(key: str) -> str:
+    """A key as a message shows it: one with a NUL is quoted, the NUL as the file writes it."""
+    return repr(key).replace(r"\x00", r"\u0000") if NUL in key else key
+
+
+def _place(data: dict[str, Any], path: tuple[str | int, ...]) -> tuple[str, str]:
+    """Where a path into the file is and what its field is called, as other problems say it."""
+    places: list[str] = []
+    rest = path
+    while len(rest) > 2 and rest[0] in ITEM_NOUNS and isinstance(rest[1], int):
+        place = f"{ITEM_NOUNS[str(rest[0])]} {rest[1] + 1}"
+        if not places and rest[0] == "cards":
+            card = data["cards"][rest[1]]
+            card_type = card.get("type") if isinstance(card, dict) else None
+            if isinstance(card_type, str) and NUL not in card_type:
+                place += f" ({card_type})"
+        places.append(place)
+        rest = rest[2:]
+    if places and len(rest) > 1 and rest[0] == "example":
+        places.append("example")
+        rest = rest[1:]
+    label = ""
+    for part in rest:
+        if isinstance(part, int):
+            label += f"[{part}]"
+        else:
+            label += f".{_shown_key(part)}" if label else _shown_key(part)
+    if len(rest) == 1 and isinstance(rest[0], str) and NUL not in rest[0]:
+        label = repr(rest[0])
+    return ", ".join(places), label
+
+
+def _check_no_nul(data: dict[str, Any], errors: FileProblems) -> None:
+    """PostgreSQL cannot store a NUL character, so no key or text may hold one."""
+    for path, is_key in _nul_paths(data):
+        where, label = _place(data, path)
+        name = f"the key {label}" if is_key else label
+        errors.add(rf"{name} has a NUL character (\u0000), which cannot be stored", where)
+
+
 def load(path: Path, rel: str, errors: FileProblems) -> tuple[dict[str, Any] | None, str]:
     """Parse one JSON file: its object (None if unusable) and the hash of its bytes."""
     try:
@@ -416,6 +485,11 @@ def load(path: Path, rel: str, errors: FileProblems) -> tuple[dict[str, Any] | N
         return None, digest
     if not isinstance(data, dict):
         errors.add("the file must hold one JSON object")
+        return None, digest
+    before = errors.count
+    _check_no_nul(data, errors)
+    if errors.count > before:
+        # Read no further: later messages quote the file, and would print the NUL.
         return None, digest
     return data, digest
 
