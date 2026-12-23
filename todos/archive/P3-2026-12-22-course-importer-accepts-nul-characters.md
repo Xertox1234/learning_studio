@@ -1,6 +1,6 @@
 ---
 title: "The course importer accepts NUL characters that PostgreSQL refuses"
-status: backlog
+status: done
 priority: low
 created: 2026-12-22
 updated: 2026-12-22
@@ -19,9 +19,9 @@ Tried on 2026-12-22 on a copy of `content/courses/sample-html` with `\u0000` in 
 
 ## Acceptance Criteria
 
-- [ ] A dry run names the file and field of any string that holds a NUL character, in `course.json`, a lesson and a pool file, and exits 1
-- [ ] Tests in `apps/blog/course_import/tests/` cover a title, a nested card field and a `welcome` paragraph
-- [ ] `content/courses/html` and `content/courses/sample-html` still pass their dry runs with no change reported in how they are read
+- [x] A dry run names the file and field of any string that holds a NUL character, in `course.json`, a lesson and a pool file, and exits 1
+- [x] Tests in `apps/blog/course_import/tests/` cover a title, a nested card field and a `welcome` paragraph
+- [x] `content/courses/html` and `content/courses/sample-html` still pass their dry runs with no change reported in how they are read
 
 ## Implementation Notes
 
@@ -41,3 +41,4 @@ None.
 ### 2026-12-22
 
 - Created from what was noticed while building the HTML course and the course opening.
+- Done: `load()` in `files.py` names every NUL character and reads that file no further.

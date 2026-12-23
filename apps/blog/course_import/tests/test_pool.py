@@ -109,6 +109,16 @@ class ReadPoolTests(CourseFolder):
         )
         self.assertEqual((specs[1].number, specs[1].slug), (2, "pool-links"))
 
+    def test_a_nul_character_is_a_problem(self) -> None:
+        self.write_pool("tags", puzzle(), quiz(options=["<p>", "<a\x00>"]))
+        self.assertEqual(
+            self.problems(),
+            [
+                "pool/tags.json: card 2 (quiz): options[1] "
+                r"has a NUL character (\u0000), which cannot be stored"
+            ],
+        )
+
     def test_unknown_chapter_file_is_a_problem(self) -> None:
         self.write_pool("nope", quiz())
         self.assertEqual(

@@ -101,6 +101,35 @@ class ImportCourseCommandTests(TestCase):
         self.assertEqual(self.out.getvalue().splitlines(), [self.database_line()])
         self.assertFalse(CoursePage.objects.exists())
 
+    def test_dry_run_names_every_nul_character(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            broken = Path(tmp) / "course"
+            shutil.copytree(SAMPLE, broken)
+            course = json.loads((broken / "course.json").read_text())
+            course["title"] += "\x00"
+            (broken / "course.json").write_text(json.dumps(course))
+            lesson_path = sorted((broken / "lessons").glob("*.json"))[0]
+            lesson = json.loads(lesson_path.read_text())
+            lesson["title"] += "\x00"
+            lesson_path.write_text(json.dumps(lesson))
+            card = {"type": "quiz", "question": "\x00"}
+            (broken / "pool").mkdir()
+            pool_path = broken / "pool" / f"{course['chapters'][0]['key']}.json"
+            pool_path.write_text(json.dumps({"cards": [card]}))
+
+            with self.assertRaisesMessage(CommandError, "3 problems; nothing was written."):
+                self.run_command(broken, "--dry-run")
+
+        end = r" has a NUL character (\u0000), which cannot be stored"
+        self.assertEqual(
+            self.err.getvalue().splitlines(),
+            [
+                f"course.json: 'title'{end}",
+                f"lessons/{lesson_path.name}: 'title'{end}",
+                f"pool/{pool_path.name}: card 1 (quiz): 'question'{end}",
+            ],
+        )
+
     def test_dry_run_prints_and_writes_nothing(self) -> None:
         pages = Page.objects.count()
 
