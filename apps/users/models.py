@@ -731,18 +731,19 @@ class UserFollow(models.Model):
         return f"{self.follower.username} follows {self.following.username}"
 
 
-# Signal handlers for profile creation
+# Signal handler for profile creation
 @receiver(post_save, sender=User)
-def create_user_profile(sender, instance, created, **kwargs):
-    """Create UserProfile when User is created."""
+def ensure_user_profile(
+    sender: type[User], instance: User, created: bool, **kwargs: object
+) -> None:
+    """Give a new user a profile, and an old account without one the same.
+
+    An existing profile is never saved here: the copy on ``instance`` may be
+    older than the row, and saving it would undo a newer change. Code that
+    changes a profile saves the profile. For the same reason the row is looked
+    up in the database, not on ``instance``.
+    """
     if created:
         UserProfile.objects.create(user=instance)
-
-
-@receiver(post_save, sender=User)
-def save_user_profile(sender, instance, **kwargs):
-    """Save UserProfile when User is saved."""
-    if hasattr(instance, "profile"):
-        instance.profile.save()
     else:
-        UserProfile.objects.create(user=instance)
+        UserProfile.objects.get_or_create(user=instance)
