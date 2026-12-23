@@ -1,6 +1,6 @@
 ---
 title: "A puzzle's Result pane cuts off the text under a large heading"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-22
 updated: 2026-12-22
@@ -19,10 +19,10 @@ The pane that shows a learner's page beside an HTML puzzle is too short for a he
 
 ## Acceptance Criteria
 
-- [ ] At 1280, 768 and 375 px wide, the whole result of "Make the gallery's name the main heading of Shard's page" (lesson 2 of `content/courses/html`) can be read without scrolling inside the pane
-- [ ] A result too tall for the pane shows that there is more below, in the frost, graphite and midnight themes
-- [ ] The iframe keeps `sandbox=""` exactly, and `ResultPreview` tests still pass
-- [ ] `scripts/check-course.sh content/courses/html` passes and its puzzle screenshots were looked at
+- [x] At 1280, 768 and 375 px wide, the whole result of "Make the gallery's name the main heading of Shard's page" (lesson 2 of `content/courses/html`) can be read without scrolling inside the pane
+- [x] A result too tall for the pane shows that there is more below, in the frost, graphite and midnight themes
+- [x] The iframe keeps `sandbox=""` exactly, and `ResultPreview` tests still pass
+- [x] `scripts/check-course.sh content/courses/html` passes and its puzzle screenshots were looked at
 
 ## Implementation Notes
 
@@ -42,3 +42,4 @@ None.
 ### 2026-12-22
 
 - Created from what was noticed while building the HTML course and the course opening.
+- Done: the frame fills its panel and is at least 180px tall, headings in it are smaller, and a page with more below shows a shaded edge and an arrow at the bottom.
