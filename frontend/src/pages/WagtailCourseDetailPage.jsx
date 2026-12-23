@@ -39,6 +39,9 @@ export default function WagtailCourseDetailPage() {
   const hasWelcome = course?.welcome?.length > 0 && course.lessons?.length > 0
   const welcomeDue = hasWelcome && course.welcome_due
   const welcomeUrl = `/courses/${courseSlug}/welcome`
+  const visibleTabs = TABS.filter((tab) => tab.id !== 'instructor' || course?.instructor)
+  // The page can move to another course without being rebuilt, and that one may lack the chosen tab.
+  const openTab = visibleTabs.some((tab) => tab.id === activeTab) ? activeTab : 'overview'
   // A free course's tutor is scripted for everyone, so "your AI help ended" does not apply here.
   // A priced course is paid even if its old "free" box is still ticked.
   useSuppressUpgradeBanner(course?.is_free === true && !course?.price)
@@ -125,16 +128,16 @@ export default function WagtailCourseDetailPage() {
   const handleTabKeyDown = (event) => {
     // Alt or Cmd with an arrow is the browser's back and forward.
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    const index = TABS.findIndex((tab) => tab.id === activeTab)
+    const index = visibleTabs.findIndex((tab) => tab.id === openTab)
     let next
-    if (event.key === 'ArrowRight') next = (index + 1) % TABS.length
-    else if (event.key === 'ArrowLeft') next = (index - 1 + TABS.length) % TABS.length
+    if (event.key === 'ArrowRight') next = (index + 1) % visibleTabs.length
+    else if (event.key === 'ArrowLeft') next = (index - 1 + visibleTabs.length) % visibleTabs.length
     else if (event.key === 'Home') next = 0
-    else if (event.key === 'End') next = TABS.length - 1
+    else if (event.key === 'End') next = visibleTabs.length - 1
     else return
     event.preventDefault()
-    setActiveTab(TABS[next].id)
-    document.getElementById(tabDomId(TABS[next].id))?.focus()
+    setActiveTab(visibleTabs[next].id)
+    document.getElementById(tabDomId(visibleTabs[next].id))?.focus()
   }
 
   const handleEnrollment = async () => {
@@ -375,19 +378,19 @@ export default function WagtailCourseDetailPage() {
                   onKeyDown={handleTabKeyDown}
                   className="-mb-px flex space-x-8"
                 >
-                  {TABS.map((tab) => (
+                  {visibleTabs.map((tab) => (
                     <button
                       key={tab.id}
                       type="button"
                       role="tab"
                       id={tabDomId(tab.id)}
-                      aria-selected={activeTab === tab.id}
+                      aria-selected={openTab === tab.id}
                       aria-controls={PANEL_ID}
-                      tabIndex={activeTab === tab.id ? 0 : -1}
+                      tabIndex={openTab === tab.id ? 0 : -1}
                       onClick={() => setActiveTab(tab.id)}
                       className={clsx(
                         'py-2 px-1 border-b-2 font-medium text-sm transition-colors',
-                        activeTab === tab.id
+                        openTab === tab.id
                           ? 'border-accent text-accent'
                           : 'border-transparent text-muted hover:text-strong hover:border-edge-strong'
                       )}
@@ -403,11 +406,11 @@ export default function WagtailCourseDetailPage() {
             <div
               role="tabpanel"
               id={PANEL_ID}
-              aria-labelledby={tabDomId(activeTab)}
+              aria-labelledby={tabDomId(openTab)}
               tabIndex={0}
               className="space-y-6 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus"
             >
-              {activeTab === 'overview' && (
+              {openTab === 'overview' && (
                 <>
                   {/* Course Description */}
                   <div>
@@ -469,7 +472,7 @@ export default function WagtailCourseDetailPage() {
                 </>
               )}
 
-              {activeTab === 'curriculum' && (
+              {openTab === 'curriculum' && (
                 <div>
                   <h2 className="text-2xl font-semibold mb-4">Course Curriculum</h2>
                   
@@ -558,7 +561,7 @@ export default function WagtailCourseDetailPage() {
                 </div>
               )}
 
-              {activeTab === 'instructor' && course.instructor && (
+              {openTab === 'instructor' && (
                 <div>
                   <h2 className="text-2xl font-semibold mb-4">Meet Your Instructor</h2>
                   <div className="bg-panel border border-edge rounded-lg p-6">
