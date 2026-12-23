@@ -78,7 +78,7 @@ describe('PuzzleCode', () => {
     expect(field.readOnly).toBe(true)
   })
 
-  it('rings the gap a hint points at until the next edit', () => {
+  it('marks the gap a hint points at until the next edit', () => {
     const store = new PuzzleStore(greet)
     render(<PuzzleCode spec={greet} store={store} isDark={false} onEnter={() => {}} />)
     const field = screen.getByRole('textbox', { name: 'Blank 1 of 1' })

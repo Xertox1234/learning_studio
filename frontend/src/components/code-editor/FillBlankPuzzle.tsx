@@ -307,7 +307,7 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
             type="button"
             onClick={runCheck}
             disabled={!canCheck}
-            className="flex items-center gap-2 px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors forced-colors:border forced-colors:border-[color:ButtonText] forced-colors:px-[15px] forced-colors:py-[7px]"
           >
             <CheckCircle className="w-4 h-4" aria-hidden />
             Check

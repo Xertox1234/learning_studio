@@ -212,7 +212,7 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget, sh
   const untouched =
     startedOver !== null && snap === startedOver.after && hintsLeft === startedOver.hintsLeft
   const undoOpen = untouched && !undoExpired
-  // The outline stays through a hint ring; a placement, typing or check ends it.
+  // The outline stays through a hint; a placement, typing or check ends it.
   const fresh =
     startedOver !== null &&
     snap.slots === startedOver.after.slots &&

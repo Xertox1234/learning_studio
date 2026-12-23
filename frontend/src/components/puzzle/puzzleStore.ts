@@ -14,7 +14,7 @@ export interface PuzzleState {
   marks: Readonly<Record<string, Mark>>
   /** Token ids in the order they were placed, so Remove takes back the latest. */
   history: readonly number[]
-  /** The gap a hint is pointing at, ringed until the next change of any kind. */
+  /** The gap a hint is pointing at, marked until the next change of any kind. */
   hinted: string | null
   /** Token ids that came back from a wrong slot, so the bank can mark them as tried. */
   tried: readonly number[]
@@ -74,7 +74,7 @@ export class PuzzleStore {
     }
   }
 
-  /** Every change clears the hint ring and the armed token unless it is the one setting them. */
+  /** Every change clears the hint's mark and the armed token unless it is the one setting them. */
   private set(
     next: PuzzleState,
     hinted: string | null = null,
@@ -215,7 +215,7 @@ export class PuzzleStore {
 
   /**
    * Put back the answer from a state taken with snapshot(): pieces, typing, marks
-   * and tried tags. The armed token and the hint ring are transient and are cleared.
+   * and tried tags. The armed token and the hint mark are transient and are cleared.
    * Ignored once the answer is locked.
    */
   restore(state: PuzzleState): void {

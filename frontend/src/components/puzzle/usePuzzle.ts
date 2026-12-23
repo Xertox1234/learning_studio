@@ -25,7 +25,7 @@ export interface Puzzle {
   hintMessages: readonly string[]
   /**
    * Use the next hint. Does nothing once the puzzle is correct or no hints are left.
-   * A hint rings its gap and moves focus there; `{ focus: false }` leaves focus where it is.
+   * A hint marks its gap and moves focus there; `{ focus: false }` leaves focus where it is.
    */
   hint: (options?: { focus?: boolean }) => void
 }
