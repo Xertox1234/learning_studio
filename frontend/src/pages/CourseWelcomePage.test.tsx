@@ -112,7 +112,8 @@ describe('CourseWelcomePage', () => {
     vi.mocked(api.get).mockResolvedValue(ok(course))
     show(entries)
     const first = await screen.findByRole('heading', { level: 1, name: 'Hello' })
-    expect(document.activeElement).toBe(first)
+    // The focus moves in an effect, which can run just after the heading appears.
+    await waitFor(() => expect(document.activeElement).toBe(first))
   })
 
   it('leaves focus alone on a full page load', async () => {
