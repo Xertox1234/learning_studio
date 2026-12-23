@@ -247,6 +247,41 @@ describe('FillBlankPuzzle', () => {
     expect(frame.getAttribute('srcdoc')).toContain('<h1>Menu</h1>')
   })
 
+  it.each([
+    ['html', '<h1>{{BLANK_1}}</h1>', 'Menu', '<h1>Menu</h1>'],
+    ['css', 'h1 { color: {{BLANK_1}}; }', 'red', 'h1 { color: red; }'],
+  ])('has no Run for %s, before or after Check, and shows the result', (language, template, answer, filled) => {
+    const onValidate = vi.fn()
+    render(
+      <FillBlankPuzzle
+        exerciseData={exercise({ programming_language: language, template, solutions: { '1': answer } })}
+        onValidate={onValidate}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: /^run/i })).toBeNull()
+    type(answer)
+    fireEvent.click(button(/^check/i))
+    expect(onValidate).toHaveBeenCalledWith({ '1': true }, { '1': answer })
+    expect(screen.queryByRole('button', { name: /^run/i })).toBeNull()
+    // Nor does the solved line send the learner to a button that is not there.
+    expect(screen.getByRole('status').textContent).toBe('All answers are correct!')
+    const frame = screen.getByTitle(`Result of your ${language.toUpperCase()}`)
+    expect(frame.getAttribute('sandbox')).toBe('')
+    expect(frame.getAttribute('srcdoc')).toContain(filled)
+  })
+
+  it('has Run for Python, and the solved line points to it', async () => {
+    vi.mocked(executeCode).mockResolvedValue({ output: 'Alice\n', success: true })
+    render(<FillBlankPuzzle exerciseData={exercise()} />)
+    type('"Alice"')
+    fireEvent.click(button(/^check/i))
+    expect(screen.getByRole('status').textContent).toBe(
+      'All answers are correct! Run the code to see what it does.',
+    )
+    fireEvent.click(button(/^run code$/i))
+    expect(await screen.findByText('Alice')).toBeTruthy()
+  })
+
   it('says so when the exercise data cannot be read', () => {
     render(<FillBlankPuzzle exerciseData={exercise({ solutions: {} })} />)
     expect(screen.getByRole('alert').textContent).toMatch(/can't be shown/i)

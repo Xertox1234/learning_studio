@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { fillTemplate } from './fillTemplate'
+import { hasPreview } from './hasPreview'
 import type { PuzzleStore } from './puzzleStore'
 import type { PuzzleSpec } from './types'
 
@@ -49,7 +50,7 @@ const SETS_BACKGROUND = /background|bgcolor/i
  */
 export default function ResultPreview({ spec, store, solved }: Props) {
   useSyncExternalStore(store.subscribe, store.getSnapshot)
-  if (spec.language !== 'html' && spec.language !== 'css') return null
+  if (!hasPreview(spec.language)) return null
 
   const filled = fillTemplate(spec, store)
   const base = SETS_BACKGROUND.test(filled) ? BASE : `${BASE}<style>${MORE_BELOW_FALLBACK}</style>`
