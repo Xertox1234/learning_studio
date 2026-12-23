@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CourseWelcomePage, { START_DELAY_MS } from './CourseWelcomePage'
@@ -254,7 +254,8 @@ describe('CourseWelcomePage', () => {
     show()
     expect((await screen.findByRole('alert')).textContent).toBe(message)
     expect(heading(copy.errorTitle)).toBeTruthy()
-    expect(document.title).toContain(copy.errorTitle)
+    // The title is set in an effect, which can run just after the text appears.
+    await waitFor(() => expect(document.title).toContain(copy.errorTitle))
     expect(screen.getByRole('link', { name: copy.browse }).getAttribute('href')).toBe('/courses')
   })
 })
