@@ -21,7 +21,7 @@ import type { BlankDef, Mark } from './types'
 const PLACEHOLDER_RE = /\{\{(?:BLANK|SLOT|CHOICE)_\d+\}\}/g
 
 export interface FieldContext {
-  /** Called when Enter is pressed in a text field. */
+  /** Called when Enter is pressed in a text field; once for a held key. */
   onEnter: () => void
 }
 
@@ -113,7 +113,8 @@ class TextFieldWidget extends WidgetType {
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
         e.preventDefault()
-        this.ctx.onEnter()
+        // A held key must not run on past what a check said.
+        if (!e.repeat) this.ctx.onEnter()
       }
     })
 

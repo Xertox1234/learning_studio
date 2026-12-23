@@ -97,6 +97,20 @@ describe('PuzzleCode', () => {
     expect(entered).toBe(1)
   })
 
+  it('calls onEnter once for a held Enter, and keeps every repeat from the browser', () => {
+    const store = new PuzzleStore(greet)
+    let entered = 0
+    render(<PuzzleCode spec={greet} store={store} isDark={false} onEnter={() => entered++} />)
+    const field = screen.getByRole('textbox', { name: 'Blank 1 of 1' })
+    const enter = (repeat: boolean) => fireEvent.keyDown(field, { key: 'Enter', repeat })
+    expect(enter(false)).toBe(false)
+    expect(enter(true)).toBe(false)
+    expect(enter(true)).toBe(false)
+    expect(entered).toBe(1)
+    enter(false)
+    expect(entered).toBe(2)
+  })
+
   it('shows placed tokens as removable chips in the slot', () => {
     const loop = spec(
       fromTapBuildBlock({
