@@ -452,18 +452,32 @@ describe('WagtailLessonPage', () => {
     const icon = (type: string) => box(type).querySelector('svg') as SVGElement
 
     const LOOKS = {
-      info: ['bg-info-wash', 'text-accent'],
-      warning: ['bg-wash-strong', 'text-strong'],
-      tip: ['bg-success-wash', 'text-success'],
-      danger: ['bg-danger-wash', 'text-danger'],
+      info: ['Info', 'border-accent', 'text-accent'],
+      tip: ['Tip', 'border-accent', 'text-accent'],
+      warning: ['Warning', 'border-danger', 'text-danger'],
+      danger: ['Danger', 'border-danger', 'text-danger'],
     }
     const types = Object.keys(LOOKS)
 
-    it('gives each type the editor offers its own colours', async () => {
+    it('gives each type its ring and icon colour, and never a red fill', async () => {
       await showCallouts(types)
-      for (const [type, classes] of Object.entries(LOOKS)) {
-        expect([...box(type).classList], type).toEqual(expect.arrayContaining(classes))
+      for (const [type, [, ring, colour]] of Object.entries(LOOKS)) {
+        expect(box(type).classList.contains(ring), type).toBe(true)
+        expect(icon(type).classList.contains(colour), type).toBe(true)
+        expect(box(type).className, type).not.toContain('bg-danger')
       }
+    })
+
+    it('says its type to screen readers, with or without a title', async () => {
+      await show({
+        content: [...types.map(callout), { type: 'callout', id: 'bare', value: { type: 'danger', text: '<p>Bare.</p>' } }],
+      })
+      fireEvent.click(screen.getByRole('button', { name: /start/i }))
+      for (const [type, [label]] of Object.entries(LOOKS)) {
+        expect(box(type).querySelector('.sr-only')?.textContent, type).toBe(label)
+      }
+      const bare = screen.getByText('Bare.').closest('.border') as HTMLElement
+      expect(bare.querySelector('.sr-only')?.textContent).toBe('Danger')
     })
 
     it('gives each type its own icon, hidden from screen readers', async () => {

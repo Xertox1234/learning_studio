@@ -41,3 +41,8 @@ None.
 ### 2026-12-22
 
 - Created from what was noticed while building the HTML course and the course opening.
+
+### 2026-12-22, after the owner's review
+
+- The owner chose the design guide over the colours first asked for: info and tip have an accent ring and icon, warning and danger a red ring and icon, none a red or green fill.
+- Each callout now says its type to screen readers: "Info", "Tip", "Warning" or "Danger".
