@@ -95,15 +95,6 @@ jobs:
       - name: Build the image that runs learners' code
         run: docker compose -f docker-compose.prod.yml --profile build-only build
 
-      - name: TEMPORARY, stand in for GitHub's proxy
-        run: |
-          sudo python3 -m http.server 443 --bind 127.0.0.2 > /dev/null 2>&1 &
-          sleep 2
-          sudo ss -Hltnp '( sport = :443 )' | grep 127.0.0.2:443
-          # The old setting has to fail here, or this proves nothing.
-          if docker run --rm -p 0.0.0.0:443:443 nginx:stable-alpine true; then exit 1; fi
-          echo "PROOF: every address is refused while 127.0.0.2 is taken."
-
       - name: Start the stack
         run: |
           docker compose -f docker-compose.prod.yml -f docker-compose.ci.yml up -d --build
@@ -117,9 +108,6 @@ jobs:
           done
           echo "The site did not answer within five minutes."
           exit 1
-
-      - name: TEMPORARY, who has port 443
-        run: sudo ss -Hltnp '( sport = :443 )'
 
       - name: Plain HTTP redirects to HTTPS
         run: |
