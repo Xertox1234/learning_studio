@@ -286,6 +286,10 @@
   font-size: 0.75rem;
   color: var(--t-muted);
 }
+/* A tick or a cross, for forced colours only (the block near the end). */
+.sp-option-mark {
+  display: none;
+}
 
 /* Shelf band -------------------------------------------------------------- */
 
@@ -980,6 +984,35 @@
   }
   .sp-primary {
     border: 1px solid ButtonText;
+  }
+  /* Border and padding always add up to the usual 10px 16px (18px on Undo), so
+     nothing moves when an answer is chosen. The outline stays the focus ring's. */
+  .sp-option {
+    border: 1px solid ButtonText;
+    padding: 9px 15px;
+  }
+  .sp-option-on {
+    border: 3px solid Highlight;
+    padding: 7px 13px;
+  }
+  /* The mark takes room from the answer: a long word breaks rather than push it off the card. */
+  .sp-option-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* On every answer, marked or not, so a mark does not re-wrap a long one. */
+  .sp-option-mark {
+    display: block;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-left: auto;
+    color: ButtonText;
+  }
+  .sp-undo {
+    border: 1px solid ButtonText;
+    padding: 0 17px;
+    line-height: 42px;
   }
 }
 

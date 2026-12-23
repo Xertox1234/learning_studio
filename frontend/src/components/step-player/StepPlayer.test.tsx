@@ -121,6 +121,21 @@ describe('StepPlayer', () => {
     expect(screen.getByText('Correct')).toBeTruthy()
   })
 
+  it('marks the checked answer with a cross or a tick, unseen by screen readers', () => {
+    player([blocks[1]])
+    const marks = () => [...document.querySelectorAll('.sp-option-mark')].map((m) => m.querySelector('svg')?.getAttribute('class') ?? '')
+    fireEvent.click(screen.getByRole('radio', { name: 'function' }))
+    expect(marks()).toEqual(['', ''])
+    fireEvent.click(button(/^Check/))
+    expect(marks()).toEqual([expect.stringContaining('lucide-x'), ''])
+    fireEvent.click(screen.getByRole('radio', { name: 'def' }))
+    expect(marks()).toEqual(['', ''])
+    fireEvent.click(button(/^Check/))
+    expect(marks()).toEqual(['', expect.stringContaining('lucide-check')])
+    // The answer's name is its own words, mark or no mark.
+    expect(screen.getByRole('radio', { name: 'def' }).querySelector('.sp-option-mark')?.getAttribute('aria-hidden')).toBe('true')
+  })
+
   describe('with Mod+Enter held down', () => {
     /** False when the page stopped the browser's own action, as it must for every Mod+Enter. */
     const modEnter = (repeat = false) => fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true, repeat })
