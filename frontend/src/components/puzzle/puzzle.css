@@ -754,6 +754,13 @@
     border: 3px solid Highlight;
   }
 
+  /* An svg with a colour of its own keeps it in this mode, and the site's theme need
+     not match the system's: a dark theme's tick would be lost on a white button. */
+  .pz-slot .pz-chip .pz-okm,
+  .pz-slot .pz-chip .pz-rmm {
+    color: ButtonText;
+  }
+
   .pz-token {
     padding: 0 15px;
     border: 1px solid ButtonText;
