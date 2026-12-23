@@ -1045,12 +1045,13 @@ def _lesson_chapter(course: Any, lessons: list[Any], lesson: Any) -> dict[str, A
     """The lesson's chapter, or None when it has none in this course.
 
     `is_first` marks the chapter's first live lesson, which opens with what the
-    chapter covers.
+    chapter covers. `is_last` marks the quiz that completes the course: the last
+    chapter's, once every chapter has a live quiz.
 
     `lessons` are the course's live lessons with `chapter_id` and
     `is_chapter_quiz` loaded; the chapters and their skills are one more query.
     """
-    from apps.blog.chapters import skills_of
+    from apps.blog.chapters import all_quizzes_live, skills_of
 
     if lesson.chapter_id is None:
         return None
@@ -1059,15 +1060,17 @@ def _lesson_chapter(course: Any, lessons: list[Any], lesson: Any) -> dict[str, A
     if position is None:  # the chapter belongs to another course
         return None
     chapter = chapters[position]
-    quiz_chapter_ids = {item.chapter_id for item in lessons if item.is_chapter_quiz}
-    last_with_quiz = next((c.pk for c in reversed(chapters) if c.pk in quiz_chapter_ids), None)
     return {
         "title": chapter.title,
         "description": chapter.description,
         "number": position + 1,
         "is_first": next(item.pk for item in lessons if item.chapter_id == chapter.pk) == lesson.pk,
         "is_quiz": lesson.is_chapter_quiz,
-        "is_last": lesson.is_chapter_quiz and chapter.pk == last_with_quiz,
+        "is_last": (
+            lesson.is_chapter_quiz
+            and position == len(chapters) - 1
+            and all_quizzes_live(chapters, lessons)
+        ),
         "skills": [{"slug": s.slug, "name": s.name} for s in skills_of(chapter)],
     }
 

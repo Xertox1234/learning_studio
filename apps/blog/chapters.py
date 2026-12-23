@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from wagtail.admin.forms import WagtailAdminPageForm
@@ -11,7 +12,7 @@ from wagtail.models import Page
 if TYPE_CHECKING:
     from wagtail.blocks import StreamValue
 
-    from apps.blog.models import CourseChapter
+    from apps.blog.models import CourseChapter, LessonPage
 
 # Blocks that are a card of their own and worth points.
 SCORED_CARD = {"quiz", "fill_blank_code", "multiple_choice_code", "tap_build_code"}
@@ -29,6 +30,16 @@ class SkillInfo(NamedTuple):
 def skills_of(chapter: CourseChapter) -> list[SkillInfo]:
     """The chapter's skills, in the order the editor put them."""
     return [SkillInfo(skill.slug, skill.name) for skill in chapter.skills.all()]
+
+
+def all_quizzes_live(chapters: Iterable[CourseChapter], lessons: Iterable[LessonPage]) -> bool:
+    """Whether every chapter has its quiz among `lessons`, the course's live ones.
+
+    Lessons may be published one at a time, so until this is true the course is
+    still being written and no learner has completed it.
+    """
+    with_quiz = {lesson.chapter_id for lesson in lessons if lesson.is_chapter_quiz}
+    return all(chapter.pk in with_quiz for chapter in chapters)
 
 
 class LessonSlot(NamedTuple):

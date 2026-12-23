@@ -286,19 +286,21 @@ class LessonChapterTests(TestCase):
         self.assertTrue(chapter["is_quiz"])
         self.assertFalse(chapter["is_last"])
 
-    def test_is_last_skips_a_final_chapter_without_a_quiz(self) -> None:
-        third = self._chapter("Tables", [])
+    def test_no_quiz_is_last_while_a_later_chapter_is_empty(self) -> None:
         make_lesson(self.course, 1, self.links, quiz=True)
-        make_lesson(self.course, 2, self.forms, quiz=True)
-        make_lesson(self.course, 3, third)
-        self.assertTrue(self._chapter_of("l2")["is_last"])
         self.assertFalse(self._chapter_of("l1")["is_last"])
-        self.assertFalse(self._chapter_of("l3")["is_last"])
 
-    def test_an_unpublished_quiz_does_not_count_as_last(self) -> None:
+    def test_no_quiz_is_last_while_a_chapter_is_published_in_part(self) -> None:
         make_lesson(self.course, 1, self.links, quiz=True)
-        make_lesson(self.course, 2, self.forms, quiz=True, live=False)
-        self.assertTrue(self._chapter_of("l1")["is_last"])
+        make_lesson(self.course, 2, self.forms)
+        make_lesson(self.course, 3, self.forms, quiz=True, live=False)
+        self.assertFalse(self._chapter_of("l1")["is_last"])
+        self.assertFalse(self._chapter_of("l2")["is_last"])
+
+    def test_the_last_quiz_is_not_last_while_an_earlier_chapter_has_none(self) -> None:
+        make_lesson(self.course, 1, self.links)
+        make_lesson(self.course, 2, self.forms, quiz=True)
+        self.assertFalse(self._chapter_of("l2")["is_last"])
 
     def test_a_chapterless_lesson_has_no_chapter(self) -> None:
         make_lesson(self.course, 1, None, quiz=True)

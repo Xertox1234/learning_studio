@@ -22,6 +22,7 @@ const html: MyCourse = {
   lesson_count: 8,
   points: { earned: 90, possible: 90 },
   next_lesson: { slug: 'lists', title: 'Lists' },
+  more_to_come: false,
   chapters: [],
   skills: [],
 }
@@ -103,6 +104,13 @@ describe('DashboardPage', () => {
     const review = panel.getByRole('link', { name: `${copy.review} HTML` })
     expect(review.getAttribute('href')).toBe('/courses/html')
     expect(panel.getByText(copy.allDone)).toBeTruthy()
+  })
+
+  it('says more is on the way once every published lesson of an unfinished course is done', async () => {
+    const panel = await showCourse({ lessons_done: 8, next_lesson: null, more_to_come: true })
+    expect(panel.getByText('You have finished every lesson so far. More are on the way.')).toBeTruthy()
+    expect(panel.queryByText(copy.allDone)).toBeNull()
+    expect(panel.getByRole('link', { name: `${copy.review} HTML` })).toBeTruthy()
   })
 
   it('shows no bar for a course without lessons, only the way to it', async () => {

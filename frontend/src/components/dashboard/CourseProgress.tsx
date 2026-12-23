@@ -22,6 +22,8 @@ export interface MyCourse {
   lesson_count: number
   points: { earned: number; possible: number }
   next_lesson: { slug: string; title: string } | null
+  /** A chapter still has no published quiz, so the course is not finished being written. */
+  more_to_come: boolean
   chapters: MyChapter[]
   skills: string[]
 }
@@ -95,7 +97,7 @@ export default function CourseProgress({ course }: { course: MyCourse }) {
   const { lessons_done: done, lesson_count: total, next_lesson: next, points, skills } = course
   const courseUrl = `/courses/${course.slug}`
 
-  let note = copy.allDone
+  let note = course.more_to_come ? copy.allDoneSoFar : copy.allDone
   let action = copy.review
   if (total === 0) {
     note = copy.noLessons

@@ -14,6 +14,7 @@ export const dashboardCopy = {
   nextLesson: 'Next lesson',
   continue: 'Continue',
   allDone: 'You have finished every lesson.',
+  allDoneSoFar: 'You have finished every lesson so far. More are on the way.',
   review: 'Review course',
   noLessons: 'No lessons yet',
   openCourse: 'See the course',

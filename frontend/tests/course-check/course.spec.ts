@@ -447,12 +447,10 @@ async function playLesson(
   await shot(page, `${name}-finished`)
 
   if (lesson.is_chapter_quiz) {
-    // As the app has it (apps/api/views/wagtail.py, last_with_quiz): the last chapter that has a
-    // quiz, so a part-written course ends at its last written quiz.
-    const lastChapter = [...course.chapters]
-      .reverse()
-      .find((c) => lessons.some((l) => l.is_chapter_quiz && l.chapter === c.key))?.key
-    if (lesson.chapter === lastChapter) {
+    // As the app has it (apps/api/views/wagtail.py, is_last): the last chapter's quiz completes
+    // the course, and only once every chapter has a quiz. A part-written course never completes.
+    const written = course.chapters.every((c) => lessons.some((l) => l.is_chapter_quiz && l.chapter === c.key))
+    if (written && lesson.chapter === course.chapters.at(-1)?.key) {
       await expect(page.getByText('Course Complete!')).toBeVisible()
       await shot(page, `${name}-course-complete`)
     } else {

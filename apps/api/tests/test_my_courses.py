@@ -118,6 +118,7 @@ class MyCoursesTests(TestCase):
                     "lesson_count": 5,
                     "points": {"earned": 28, "possible": 40},
                     "next_lesson": {"slug": "l3", "title": "Lesson 3"},
+                    "more_to_come": True,
                     "chapters": [
                         {
                             "number": 1,
@@ -177,6 +178,20 @@ class MyCoursesTests(TestCase):
         self.assertFalse(entry["is_free"])
         self.assertEqual(entry["chapters"], [])
         self.assertEqual(entry["skills"], [])
+        self.assertFalse(entry["more_to_come"])
+
+    def test_more_is_to_come_until_every_chapter_has_a_published_quiz(self) -> None:
+        course = self._course("html")
+        text = self._chapter(course, "Text")
+        links = self._chapter(course, "Links")
+        make_lesson(course, 1, text, quiz=True)
+        make_lesson(course, 2, links)
+        quiz = make_lesson(course, 3, links, quiz=True, live=False)
+        self._enrol(course)
+        self.assertTrue(self._get()[0]["more_to_come"])
+
+        LessonPage.objects.filter(pk=quiz.pk).update(live=True)
+        self.assertFalse(self._get()[0]["more_to_come"])
 
     def test_a_chapter_of_another_course_counts_nowhere(self) -> None:
         course = self._course("mine")

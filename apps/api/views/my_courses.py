@@ -19,7 +19,7 @@ from rest_framework.response import Response
 
 from apps.api.request_user import signed_in_user
 from apps.api.views.wagtail import _lesson_link
-from apps.blog.chapters import skills_of
+from apps.blog.chapters import all_quizzes_live, skills_of
 from apps.blog.models import (
     CourseChapter,
     CoursePage,
@@ -70,6 +70,8 @@ def _course_entry(
         "next_lesson": _lesson_link(
             next((lesson for lesson in lessons if lesson.pk not in done_ids), None)
         ),
+        # Lessons can be published before the whole course is written.
+        "more_to_come": not all_quizzes_live(chapters, lessons),
         "chapters": chapter_items,
         "skills": skills,
     }
