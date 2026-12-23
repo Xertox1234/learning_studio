@@ -1,6 +1,6 @@
 ---
 title: "The current-user endpoint never returns the profile fields it lists"
-status: backlog
+status: done
 priority: low
 created: 2026-12-22
 updated: 2026-12-22
@@ -19,9 +19,9 @@ In `apps/api/auth_views.py` (about line 57) `profile = user.userprofile if hasat
 
 ## Acceptance Criteria
 
-- [ ] Either the dead block is removed, or it reads `user.profile` and a test pins the fields; the pull request says which, and what in `frontend/src/` reads them
-- [ ] The endpoint's tested query count does not grow
-- [ ] The response keeps every key it has today
+- [x] Either the dead block is removed, or it reads `user.profile` and a test pins the fields; the pull request says which, and what in `frontend/src/` reads them
+- [x] The endpoint's tested query count does not grow
+- [x] The response keeps every key it has today
 
 ## Implementation Notes
 
@@ -41,3 +41,4 @@ None.
 ### 2026-12-22
 
 - Created from what was noticed while building the HTML course and the course opening.
+- Done: the dead block is removed. `UserProfile` has only one of its seven fields (`skill_level`), so reading `user.profile` would have made the endpoint answer 500, and nothing in `frontend/src/` reads the fields from it. `apps/api/tests/test_current_user.py` pins the keys and the query count.
