@@ -3,7 +3,7 @@ import { useParams, Link, Navigate, useLocation, useNavigate } from 'react-route
 import {
   ChevronLeft, ChevronRight, Clock, BookOpen, CheckCircle,
   ArrowLeft, Code, FileText, Video, AlertCircle, Info,
-  User, Calendar, Target, PlayCircle
+  User, Calendar, Target, PlayCircle, Lightbulb, OctagonAlert
 } from 'lucide-react'
 import { api } from '../utils/api'
 import { useAuth } from '../contexts/AuthContext'
@@ -106,41 +106,25 @@ function VideoBlock({ content }) {
   )
 }
 
+// DESIGN.md, Reading: info and tip take the accent; warning and danger a red ring and icon, never a red fill.
+const CALLOUTS = {
+  info: { label: 'Info', Icon: Info, box: 'border-accent bg-info-wash', icon: 'text-accent' },
+  tip: { label: 'Tip', Icon: Lightbulb, box: 'border-accent bg-info-wash', icon: 'text-accent' },
+  warning: { label: 'Warning', Icon: AlertCircle, box: 'border-danger bg-wash', icon: 'text-danger' },
+  danger: { label: 'Danger', Icon: OctagonAlert, box: 'border-danger bg-wash', icon: 'text-danger' }
+}
+
 function CalloutBlock({ content }) {
   const { type, title, text } = content
-  
-  const getCalloutStyles = (type) => {
-    switch (type) {
-      case 'warning':
-        return 'border-edge-strong bg-wash-strong text-strong'
-      case 'error':
-        return 'border-edge-strong bg-danger-wash text-danger'
-      case 'success':
-        return 'border-edge-strong bg-success-wash text-success'
-      default:
-        return 'border-edge-strong bg-info-wash text-accent'
-    }
-  }
-  
-  const getIcon = (type) => {
-    switch (type) {
-      case 'warning':
-        return <AlertCircle className="h-5 w-5" />
-      case 'error':
-        return <AlertCircle className="h-5 w-5" />
-      case 'success':
-        return <CheckCircle className="h-5 w-5" />
-      default:
-        return <Info className="h-5 w-5" />
-    }
-  }
-  
+  const { label, Icon, box, icon } = CALLOUTS[type] ?? CALLOUTS.info
+
   return (
-    <div className={clsx('border rounded-lg p-4 mb-6', getCalloutStyles(type))}>
+    <div className={clsx('border rounded-lg p-4 mb-6 text-default', box)}>
       <div className="flex items-start space-x-3">
-        {getIcon(type)}
-        <div className="flex-1">
-          {title && <h4 className="font-semibold mb-2">{title}</h4>}
+        <Icon className={clsx('h-5 w-5 shrink-0', icon)} aria-hidden="true" />
+        <div className="relative min-w-0 flex-1">
+          <span className="sr-only">{label}</span>
+          {title && <h4 className="font-semibold mb-2 text-strong">{title}</h4>}
           <div
             className="lesson-text text-sm"
             dangerouslySetInnerHTML={{ __html: sanitizeHTML(text, { mode: 'rich' }) }}
