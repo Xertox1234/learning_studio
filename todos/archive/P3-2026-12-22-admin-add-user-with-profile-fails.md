@@ -1,6 +1,6 @@
 ---
 title: "Adding a user in the admin fails when a profile field is changed too"
-status: backlog
+status: done
 priority: low
 created: 2026-12-22
 updated: 2026-12-22
@@ -21,10 +21,10 @@ Reproduced on 2026-12-22 against a test database, by posting the add page's own 
 
 ## Acceptance Criteria
 
-- [ ] A test posts the add page at `/django-admin/users/user/add/` with a profile field changed: the user is created, has exactly one profile, and either the choice is kept or the section was not offered. The test fails on the code as it is today
-- [ ] A test posts the add page with the profile untouched: the user is created with exactly one profile
-- [ ] A test shows that the change page of an existing user still shows and saves the profile
-- [ ] The backend tests, `manage.py check`, the missing-migration check and `mypy` pass
+- [x] A test posts the add page at `/django-admin/users/user/add/` with a profile field changed: the user is created, has exactly one profile, and either the choice is kept or the section was not offered. The test fails on the code as it is today
+- [x] A test posts the add page with the profile untouched: the user is created with exactly one profile
+- [x] A test shows that the change page of an existing user still shows and saves the profile
+- [x] The backend tests, `manage.py check`, the missing-migration check and `mypy` pass
 
 ## Implementation Notes
 
@@ -48,3 +48,4 @@ None.
 ### 2026-12-22
 
 - Created.
+- Done: `UserAdmin.get_inlines` leaves the Profile section off the add page; the change page that opens next has it. The new tests post the form the page renders, and the changed-profile test failed with the `IntegrityError` above before the fix.
