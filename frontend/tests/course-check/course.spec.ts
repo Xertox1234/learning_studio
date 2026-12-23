@@ -378,6 +378,14 @@ async function passChapterCard(page: Page, number: number, seen: TourSeen, name:
   await primary(page, 'Continue', seen)
 }
 
+/**
+ * As the app has it (all_quizzes_live in apps/blog/chapters.py): the last chapter's quiz completes
+ * the course only once every chapter has one, so a part-written course never completes.
+ */
+function everyChapterHasQuiz(): boolean {
+  return course.chapters.every((c) => lessons.some((l) => l.is_chapter_quiz && l.chapter === c.key))
+}
+
 async function playLesson(
   page: Page,
   lesson: LessonFile,
@@ -447,10 +455,7 @@ async function playLesson(
   await shot(page, `${name}-finished`)
 
   if (lesson.is_chapter_quiz) {
-    // As the app has it (apps/api/views/wagtail.py, is_last): the last chapter's quiz completes
-    // the course, and only once every chapter has a quiz. A part-written course never completes.
-    const written = course.chapters.every((c) => lessons.some((l) => l.is_chapter_quiz && l.chapter === c.key))
-    if (written && lesson.chapter === course.chapters.at(-1)?.key) {
+    if (everyChapterHasQuiz() && lesson.chapter === course.chapters.at(-1)?.key) {
       await expect(page.getByText('Course Complete!')).toBeVisible()
       await shot(page, `${name}-course-complete`)
     } else {
@@ -474,7 +479,7 @@ async function checkDashboard(page: Page): Promise<void> {
     throw new Error(`The Dashboard shows ${done} lessons done; every one of the ${lessons.length} was to be done`)
   }
   await expect(panel).toContainText(dashboardCopy.lessonsDone(lessons.length, lessons.length))
-  await expect(panel).toContainText(dashboardCopy.allDone)
+  await expect(panel).toContainText(everyChapterHasQuiz() ? dashboardCopy.allDone : dashboardCopy.allDoneSoFar)
 }
 
 /** Open a page in the Wagtail editor and save it unchanged; any error message fails it. */
