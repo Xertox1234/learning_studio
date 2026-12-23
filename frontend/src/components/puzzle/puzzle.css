@@ -365,11 +365,44 @@
     inset 0 0 0 1.5px var(--t-warn);
 }
 
-/* The gap a hint points at; cleared by the next change. */
+/* The gap a hint points at; cleared by the next change. A tint and a bar under the
+   gap, never an outline: the gap may have the focus too (a hint moves it to a typed
+   blank), and the focus ring has to show around it. The bar is drawn over the space
+   between lines, so nothing moves. */
 .pz-field.pz-hinted,
-.pz-slot.pz-hinted {
-  outline: 2px solid var(--t-focus);
-  outline-offset: 2px;
+.pz-hinted .pz-hole,
+.pz-hinted .pz-chip {
+  background-color: var(--t-wash-strong);
+}
+.pz-hinted .pz-hole {
+  position: relative;
+}
+.pz-field-wrap:has(> .pz-hinted)::before,
+.pz-hinted .pz-hole::before,
+.pz-hinted .pz-chip::before {
+  content: '';
+  position: absolute;
+  /* Placed from inside the gap's border, which only forced colours give it. */
+  top: calc(100% + var(--pz-edge, 0px) + 1px);
+  left: calc(-1 * var(--pz-edge, 0px));
+  right: calc(-1 * var(--pz-edge, 0px));
+  height: 3px;
+  border-radius: 2px;
+  background: var(--t-accent);
+  pointer-events: none;
+}
+/* The wrapper is as tall as its text, a little less than the field, and holds the
+   field's side margins: this puts the bar 1px below the field too. */
+.pz-field-wrap:has(> .pz-hinted)::before {
+  top: calc(100% + 3px);
+  left: 2px;
+  right: 2px;
+}
+/* The ring stands clear of the bar. */
+.pz-field.pz-hinted:focus-visible,
+.pz-slot.pz-hinted:focus-visible,
+.pz-hinted .pz-chip:focus-visible {
+  outline-offset: 5px;
 }
 
 .pz-locked .pz-field,
@@ -636,6 +669,9 @@
     line-height: 22px;
     font-size: 16px;
   }
+  .pz-field-wrap:has(> .pz-hinted)::before {
+    top: calc(100% + 2px);
+  }
   .pz-chip,
   .pz-hole {
     height: 22px;
@@ -711,17 +747,19 @@
 
 /* Forced colours (Windows High Contrast) drop the shadows and the theme's fills, so
    every edge and state here is a border: thin is unchecked, thick is right, thick and
-   dashed is wrong. Outlines stay the focus ring's and the hint ring's. Border and
-   padding (and height, on a field) always add up to the usual size, so nothing moves
-   when a state changes. Last in the file: it has to win over the phone rules above. */
+   dashed is wrong. Outlines stay the focus ring's. Border and padding (and height, on
+   a field) always add up to the usual size, so nothing moves when a state changes. Last in the file: it has to win over the phone rules above. */
 @media (forced-colors: active) {
   .pz-hole {
+    --pz-edge: 2px;
     border: 2px solid CanvasText;
   }
   .pz-fresh .pz-hole {
+    --pz-edge: 1px;
     border-width: 1px;
   }
   .pz-slot.pz-incorrect .pz-hole {
+    --pz-edge: 3px;
     border: 3px dashed CanvasText;
   }
 
@@ -742,14 +780,17 @@
 
   /* A right piece has its tick. */
   .pz-chip {
+    --pz-edge: 1px;
     padding: 0 7px;
     border: 1px solid ButtonText;
   }
   .pz-slot.pz-incorrect .pz-chip {
+    --pz-edge: 3px;
     padding: 0 5px;
     border: 3px dashed ButtonText;
   }
   .pz-slot .pz-chip.pz-armed {
+    --pz-edge: 3px;
     padding: 0 5px;
     border: 3px solid Highlight;
   }
@@ -778,6 +819,33 @@
     border: 1px solid ButtonText;
   }
 
+  /* Drawn over the panel, which has no padding to trade for a border, and above
+     the code. Isolated, so that it stays under an open chat and the footer band. */
+  .pz-panel {
+    position: relative;
+    isolation: isolate;
+  }
+  .pz-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 1px solid CanvasText;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  /* The wrong line's tint is gone: its number is reversed instead. */
+  .pz-panel .pz-code .cm-lineNumbers .cm-gutterElement.pz-gutter-wrong {
+    forced-color-adjust: none;
+    background: CanvasText;
+    color: Canvas;
+  }
+  .pz-field-wrap:has(> .pz-hinted)::before,
+  .pz-hinted .pz-hole::before,
+  .pz-hinted .pz-chip::before {
+    background: Highlight;
+  }
+
   @container lesson (max-width: 600px) {
     .pz-field {
       height: 20px;
@@ -788,6 +856,9 @@
     .pz-field.pz-incorrect {
       height: 18px;
       margin-block: -1px;
+    }
+    .pz-field-wrap:has(> .pz-hinted.pz-incorrect)::before {
+      top: calc(100% + 3px);
     }
     .pz-slot.pz-incorrect .pz-chip,
     .pz-slot .pz-chip.pz-armed {

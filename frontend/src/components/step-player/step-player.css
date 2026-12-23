@@ -1044,6 +1044,25 @@
     border: 3px solid Highlight;
     padding: 0 11px;
   }
+  .sp-chat-msg {
+    border: 1px solid CanvasText;
+    padding: 7px 11px;
+  }
+  .sp-chat-send {
+    border: 1px solid ButtonText;
+    color: ButtonText;
+  }
+  .sp-chat-send:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+  /* The robot's chat icon: an svg keeps its own colour here, so it is given the button's. */
+  .sp-tutor-ask-icon {
+    border: 1px solid ButtonText;
+    padding: 4px;
+    background: ButtonFace;
+    color: ButtonText;
+  }
 }
 
 /* Phone (the lesson 600px wide or less) -------------------------------------- */
