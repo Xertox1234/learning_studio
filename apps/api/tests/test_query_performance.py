@@ -5,6 +5,8 @@ These tests verify that our API endpoints use prefetch_related and select_relate
 appropriately to avoid N+1 query problems.
 """
 
+from typing import Any
+
 from django.contrib.auth import get_user_model
 from django.db import connection, reset_queries
 from django.test import TestCase, override_settings
@@ -229,11 +231,10 @@ class QueryPerformanceTests(TestCase):
         query_count = len(connection.queries)
 
         # Should be approximately:
-        # 1. Main exercises query
-        # 2. Select related owner
-        # 3. Step-based exercises query (if included)
-        # 4. Select related owner for step-based
-        # Total: ~4 queries (tags removed - ExercisePage doesn't have tags field)
+        # 1. Private pages to leave out, for each kind of exercise
+        # 2. Count of both kinds for pagination
+        # 3. The ids on this page
+        # 4. The exercises on it, then the step-based ones
 
         self.assertEqual(response.status_code, 200, "Exercise list should return 200 OK")
         self.assertLessEqual(
@@ -415,3 +416,149 @@ class QueryPerformanceTests(TestCase):
         for number in range(1, 4):
             add_course(number)
         self.assertEqual(dashboard_queries(4), one)
+
+    def _add_exercises(self, parent: Any, prefix: str, count: int, **fields: Any) -> list[Any]:
+        """Under `parent`: `count` ordinary exercises and as many step-based ones, in turn."""
+        from apps.blog.models import ExercisePage, StepBasedExercisePage
+
+        added = []
+        for number in range(count):
+            for model, kind in ((ExercisePage, "x"), (StepBasedExercisePage, "s")):
+                slug = f"{prefix}-{kind}{number}"
+                page = model(title=slug, slug=slug, live=True, **fields)
+                if model is ExercisePage:
+                    page.description = "d"
+                    page.starter_code = "pass"
+                added.append(parent.add_child(instance=page))
+        return added
+
+    def test_exercise_list_reads_only_the_page_asked_for(self) -> None:
+        """However long the catalogue, a page of 3 reads 3 exercises in full."""
+        from django.db.models.signals import post_init
+
+        from apps.blog.models import ExercisePage, StepBasedExercisePage
+
+        self._add_exercises(self.courses[1], "few", 2)
+        url = "/api/v1/wagtail/exercises/"
+
+        def measure() -> tuple[int, int]:
+            self.client.get(url, {"page_size": 3})  # warm the site caches
+            read: list[str] = []
+
+            def note(sender: Any, **kwargs: Any) -> None:
+                read.append(sender.__name__)
+
+            for model in (ExercisePage, StepBasedExercisePage):
+                post_init.connect(note, sender=model)
+            try:
+                reset_queries()
+                response = self.client.get(url, {"page_size": 3})
+                queries = len(connection.queries)
+            finally:
+                for model in (ExercisePage, StepBasedExercisePage):
+                    post_init.disconnect(note, sender=model)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(len(response.json()["exercises"]), 3)
+            return queries, len(read)
+
+        queries, read = measure()
+        self.assertEqual(read, 3)
+        self._add_exercises(self.courses[1], "many", 10)
+        self.assertEqual(measure(), (queries, 3))
+
+    def test_exercise_list_pages_cover_both_kinds_newest_first(self) -> None:
+        added = self._add_exercises(self.courses[1], "mixed", 3)
+        expected = sorted((page.pk for page in [*self.exercises, *added]), reverse=True)
+
+        listed: list[int] = []
+        for number in range(1, 5):
+            data = self.client.get(
+                "/api/v1/wagtail/exercises/", {"page": number, "page_size": 5}
+            ).json()
+            listed += [item["id"] for item in data["exercises"]]
+            self.assertEqual(data["pagination"]["total_count"], 16)
+            self.assertEqual(data["pagination"]["total_pages"], 4)
+            self.assertEqual(data["pagination"]["has_next"], number < 4)
+        self.assertEqual(listed, expected)
+
+    def test_exercise_list_filters_and_search(self) -> None:
+        self._add_exercises(self.courses[1], "zebra", 2, difficulty="hard")
+        self._add_exercises(self.courses[1], "yak", 1, difficulty="hard")
+        self._add_exercises(self.courses[2], "zebra-easy", 1, difficulty="easy")
+
+        def slugs(**params: str) -> set[str]:
+            response = self.client.get("/api/v1/wagtail/exercises/", {**params, "page_size": "100"})
+            self.assertEqual(response.status_code, 200)
+            data = response.json()
+            self.assertEqual(data["pagination"]["total_count"], len(data["exercises"]))
+            return {item["slug"] for item in data["exercises"]}
+
+        hard = {"zebra-x0", "zebra-s0", "zebra-x1", "zebra-s1", "yak-x0", "yak-s0"}
+        self.assertEqual(slugs(difficulty="hard"), hard)
+        # The type and the language say nothing about step-based exercises.
+        self.assertEqual(
+            slugs(difficulty="hard", type="quiz", language="css"),
+            {"zebra-s0", "zebra-s1", "yak-s0"},
+        )
+        self.assertEqual(
+            slugs(difficulty="hard", step_based="false"), {"zebra-x0", "zebra-x1", "yak-x0"}
+        )
+        self.assertEqual(slugs(search="yak-x0"), {"yak-x0"})
+        # A search with a filter used to be refused by Wagtail, as a 500.
+        self.assertEqual(slugs(search="yak-x0", difficulty="hard", type="coding"), {"yak-x0"})
+        self.assertEqual(slugs(search="yak-x0", difficulty="easy"), set())
+
+    def test_course_exercises_query_count_does_not_grow(self) -> None:
+        """A course's exercises cost the same for 4 lessons as for 1."""
+        from apps.api.tests.test_course_chapters import make_lesson
+
+        course = self.courses[1]
+        url = f"/api/v1/learning/courses/{course.slug}/exercises/"
+
+        def queries(exercises: int) -> int:
+            self.client.get(url)  # warm the site caches
+            reset_queries()
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["total_count"], exercises)
+            return len(connection.queries)
+
+        self._add_exercises(make_lesson(course, 1), "l1", 1)
+        one = queries(2)
+        for number in range(2, 5):
+            self._add_exercises(make_lesson(course, number), f"l{number}", 2)
+        self.assertEqual(queries(14), one)
+
+    def test_course_exercises_order_and_places(self) -> None:
+        """The course's own come first, then each lesson's; a draft lesson's are left out."""
+        from apps.api.tests.test_course_chapters import make_lesson
+
+        course = self.courses[1]
+        second = make_lesson(course, 2)
+        first = make_lesson(course, 1)
+        draft = make_lesson(course, 3)
+        self._add_exercises(second, "second", 1)
+        self._add_exercises(first, "first-late", 1, sequence_number=2)
+        self._add_exercises(first, "first-early", 1, sequence_number=1)
+        self._add_exercises(draft, "draft", 1)
+        self._add_exercises(course, "own", 1, sequence_number=9)
+        draft.unpublish()
+
+        data = self.client.get(f"/api/v1/learning/courses/{course.slug}/exercises/").json()
+        self.assertEqual(
+            [(e["slug"], e["parent_type"], e.get("lesson_number")) for e in data["exercises"]],
+            [
+                ("own-x0", "course", None),
+                ("own-s0", "course", None),
+                ("first-early-x0", "lesson", 1),
+                ("first-early-s0", "lesson", 1),
+                ("first-late-x0", "lesson", 1),
+                ("first-late-s0", "lesson", 1),
+                ("second-x0", "lesson", 2),
+                ("second-s0", "lesson", 2),
+            ],
+        )
+        self.assertEqual(data["exercises"][2]["parent_title"], first.title)
+        self.assertEqual(data["exercises"][0]["parent_title"], course.title)
+        self.assertEqual(data["exercises"][1]["step_count"], 0)
+        self.assertNotIn("step_count", data["exercises"][0])

@@ -9,6 +9,7 @@ from typing import Any, Optional
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django_ratelimit.decorators import ratelimit
 from rest_framework import permissions, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.request import Request
@@ -25,6 +26,34 @@ logger = logging.getLogger(__name__)
 
 # The same limit as StandardResultsSetPagination in apps/api/pagination.py.
 MAX_PAGE_SIZE = 100
+
+# Far past any real list, and small enough that the row offset it gives still
+# fits the database's integer.
+MAX_PAGE_NUMBER = 1_000_000
+
+
+def _unexpected_error(
+    message: str, status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR
+) -> Response:
+    """The reply to an exception nobody planned for. Call it while handling one.
+
+    The exception goes to the log only: its text can carry SQL, file paths or
+    driver messages, and most of these routes are public.
+    """
+    logger.exception(message)
+    return Response({"error": message}, status=status_code)
+
+
+def _page_number(request: Request) -> int:
+    """The page a client asked for, kept between 1 and MAX_PAGE_NUMBER.
+
+    A missing or non-integer value gives the first page.
+    """
+    try:
+        requested = int(request.GET.get("page", 1))
+    except ValueError:
+        return 1
+    return max(1, min(requested, MAX_PAGE_NUMBER))
 
 
 def _page_size(request: Request, default: int) -> int:
@@ -112,7 +141,7 @@ def blog_index(request: Request) -> Response:
         # Get query parameters
         category_slug = request.GET.get("category")
         tag = request.GET.get("tag")
-        page = int(request.GET.get("page", 1))
+        page = _page_number(request)
         page_size = _page_size(request, default=9)
 
         # Get all published blog pages with optimized prefetch
@@ -212,11 +241,8 @@ def blog_index(request: Request) -> Response:
     except Http404:
         # A missing page is a 404, not a server error.
         raise
-    except Exception as e:
-        return Response(
-            {"error": f"Failed to fetch blog posts: {str(e)}"},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+    except Exception:
+        return _unexpected_error("Failed to fetch blog posts")
 
 
 @api_view(["GET"])
@@ -296,11 +322,8 @@ def blog_post_detail(request: Request, post_slug: str) -> Response:
     except Http404:
         # A missing page is a 404, not a server error.
         raise
-    except Exception as e:
-        return Response(
-            {"error": f"Failed to fetch blog post: {str(e)}"},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+    except Exception:
+        return _unexpected_error("Failed to fetch blog post")
 
 
 @api_view(["GET"])
@@ -337,11 +360,8 @@ def blog_categories(request: Request) -> Response:
     except Http404:
         # A missing page is a 404, not a server error.
         raise
-    except Exception as e:
-        return Response(
-            {"error": f"Failed to fetch blog categories: {str(e)}"},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+    except Exception:
+        return _unexpected_error("Failed to fetch blog categories")
 
 
 @api_view(["GET"])
@@ -479,11 +499,8 @@ def wagtail_homepage(request: Request) -> Response:
     except Http404:
         # A missing page is a 404, not a server error.
         raise
-    except Exception as e:
-        return Response(
-            {"error": f"Failed to fetch homepage: {str(e)}"},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+    except Exception:
+        return _unexpected_error("Failed to fetch homepage")
 
 
 @api_view(["GET"])
@@ -574,11 +591,8 @@ def learning_index(request: Request) -> Response:
     except Http404:
         # A missing page is a 404, not a server error.
         raise
-    except Exception as e:
-        return Response(
-            {"error": f"Failed to fetch learning index: {str(e)}"},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+    except Exception:
+        return _unexpected_error("Failed to fetch learning index")
 
 
 @api_view(["GET"])
@@ -594,7 +608,7 @@ def courses_list(request: Request) -> Response:
         difficulty = request.GET.get("difficulty")
         is_free = request.GET.get("is_free")
         search = request.GET.get("search")
-        page_num = int(request.GET.get("page", 1))
+        page_num = _page_number(request)
         page_size = _page_size(request, default=12)
 
         # Start with base queryset with optimized prefetch
@@ -716,11 +730,8 @@ def courses_list(request: Request) -> Response:
     except Http404:
         # A missing page is a 404, not a server error.
         raise
-    except Exception as e:
-        return Response(
-            {"error": f"Failed to fetch courses: {str(e)}"},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+    except Exception:
+        return _unexpected_error("Failed to fetch courses")
 
 
 # Course detail and exercises endpoints
@@ -844,11 +855,8 @@ def course_detail(request: Request, course_slug: str) -> Response:
     except Http404:
         # A missing page is a 404, not a server error.
         raise
-    except Exception as e:
-        return Response(
-            {"error": f"Failed to fetch course: {str(e)}"},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+    except Exception:
+        return _unexpected_error("Failed to fetch course")
 
 
 @api_view(["GET"])
@@ -861,69 +869,53 @@ def course_exercises(request: Request, course_slug: str) -> Response:
         # Get course (no prefetch needed since we only use basic attributes)
         course = get_object_or_404(CoursePage.objects.live().public(), slug=course_slug)
 
+        # An exercise sits under the course or under one of its live lessons. Each
+        # kind of page is read once for the whole course and matched by its path.
+        lessons = {
+            lesson.path: lesson
+            for lesson in LessonPage.objects.live()
+            .public()
+            .child_of(course)
+            .only("path", "title", "lesson_number")
+        }
+        found: list[Any] = []
+        for model in (ExercisePage, StepBasedExercisePage):
+            found.extend(
+                model.objects.live()
+                .public()
+                .descendant_of(course)
+                .filter(depth__lte=course.depth + 2)
+            )
+
         exercises = []
+        # In tree order, which settles ties in the sort below.
+        for exercise in sorted(found, key=lambda page: page.path):
+            parent_path = exercise.path[: -exercise.steplen]
+            lesson = lessons.get(parent_path)
+            if lesson is None and parent_path != course.path:
+                continue  # its lesson is a draft or private
 
-        # Get direct exercise children
-        direct_exercises = course.get_children().live().public().specific()
+            is_step_based = isinstance(exercise, StepBasedExercisePage)
+            exercise_data = {
+                "id": exercise.id,
+                "title": exercise.title,
+                "slug": exercise.slug,
+                "url": exercise.url,
+                "type": "step_based" if is_step_based else "exercise",
+                "sequence_number": exercise.sequence_number,
+                "difficulty": exercise.difficulty,
+                "points": exercise.total_points if is_step_based else exercise.points,
+                "estimated_time": exercise.estimated_time if is_step_based else None,
+                "parent_type": "lesson" if lesson else "course",
+                "parent_title": lesson.title if lesson else course.title,
+            }
+            if lesson:
+                exercise_data["lesson_number"] = lesson.lesson_number
+            if is_step_based:
+                exercise_data["step_count"] = len(exercise.exercise_steps)
+                exercise_data["require_sequential"] = exercise.require_sequential
 
-        for child in direct_exercises:
-            if isinstance(child, (ExercisePage, StepBasedExercisePage)):
-                # Determine if it's a StepBasedExercisePage or regular ExercisePage
-                is_step_based = isinstance(child, StepBasedExercisePage)
-
-                exercise_data = {
-                    "id": child.id,
-                    "title": child.title,
-                    "slug": child.slug,
-                    "url": child.url,
-                    "type": "step_based" if is_step_based else "exercise",
-                    "sequence_number": child.sequence_number,
-                    "difficulty": child.difficulty,
-                    "points": child.total_points if is_step_based else child.points,
-                    "estimated_time": child.estimated_time if is_step_based else None,
-                    "parent_type": "course",
-                    "parent_title": course.title,
-                }
-
-                if is_step_based:
-                    exercise_data["step_count"] = len(child.exercise_steps)
-                    exercise_data["require_sequential"] = child.require_sequential
-
-                exercises.append(exercise_data)
-
-            elif isinstance(child, LessonPage):
-                # Get exercises within this lesson
-                lesson_exercises = child.get_children().live().public().specific()
-
-                for lesson_child in lesson_exercises:
-                    if isinstance(lesson_child, (ExercisePage, StepBasedExercisePage)):
-                        # Determine if it's a StepBasedExercisePage or regular ExercisePage
-                        is_step_based = isinstance(lesson_child, StepBasedExercisePage)
-
-                        exercise_data = {
-                            "id": lesson_child.id,
-                            "title": lesson_child.title,
-                            "slug": lesson_child.slug,
-                            "url": lesson_child.url,
-                            "type": "step_based" if is_step_based else "exercise",
-                            "sequence_number": lesson_child.sequence_number,
-                            "difficulty": lesson_child.difficulty,
-                            "points": (
-                                lesson_child.total_points if is_step_based else lesson_child.points
-                            ),
-                            "estimated_time": (
-                                lesson_child.estimated_time if is_step_based else None
-                            ),
-                            "parent_type": "lesson",
-                            "parent_title": child.title,
-                            "lesson_number": child.lesson_number,
-                        }
-
-                        if is_step_based:
-                            exercise_data["step_count"] = len(lesson_child.exercise_steps)
-                            exercise_data["require_sequential"] = lesson_child.require_sequential
-
-                        exercises.append(exercise_data)
+            exercises.append(exercise_data)
 
         # Sort by sequence_number
         exercises.sort(key=lambda x: (x.get("lesson_number", 0), x["sequence_number"]))
@@ -943,11 +935,8 @@ def course_exercises(request: Request, course_slug: str) -> Response:
     except Http404:
         # A missing page is a 404, not a server error.
         raise
-    except Exception as e:
-        return Response(
-            {"error": f"Failed to fetch course exercises: {str(e)}"},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+    except Exception:
+        return _unexpected_error("Failed to fetch course exercises")
 
 
 def _lesson_link(lesson: Optional[Any]) -> Optional[dict[str, str]]:
@@ -1030,6 +1019,7 @@ def lesson_progress(request: Request, course_slug: str, lesson_slug: str) -> Res
 
 @api_view(["POST"])
 @permission_classes([permissions.IsAuthenticated])
+@ratelimit(key="user", rate="60/m", method="POST", block=True)
 def complete_lesson(request: Request, course_slug: str, lesson_slug: str) -> Response:
     """Record that the learner finished this lesson, and enrol them in its course.
 
@@ -1177,11 +1167,27 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
     )
 
 
+def _matching(model: Any, search: Optional[str]) -> Any:
+    """The live, public pages of this type, narrowed to a search if there is one.
+
+    The search is a subquery of its own, so the result can still be filtered:
+    Wagtail refuses to search a queryset filtered on a field it does not index.
+    """
+    pages = model.objects.live().public()
+    if search:
+        found = model.objects.search(search).get_queryset()
+        pages = pages.filter(pk__in=found.order_by().values("pk"))
+    return pages
+
+
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def exercises_list(request: Request) -> Response:
     """Get list of Wagtail exercises with filtering and pagination."""
     try:
+        from django.db.models import Q
+        from wagtail.models import Page
+
         from apps.blog.models import ExercisePage, StepBasedExercisePage
 
         # Get query parameters
@@ -1189,104 +1195,76 @@ def exercises_list(request: Request) -> Response:
         difficulty = request.GET.get("difficulty")
         programming_language = request.GET.get("language")
         search = request.GET.get("search")
-        page_num = int(request.GET.get("page", 1))
+        page_num = _page_number(request)
         page_size = _page_size(request, default=12)
         include_step_based = request.GET.get("step_based", "true").lower() == "true"
 
-        exercises = []
-
-        # Get regular exercises with optimized prefetch
-        # Note: ExercisePage doesn't have tags field
-        regular_exercises = (
-            ExercisePage.objects.live()
-            .public()
-            .select_related("owner")
-            .order_by("-first_published_at")
-        )
-
-        # Apply filters
+        # Both kinds of exercise share one list, so the page of ids is cut from
+        # their common table and only the exercises on it are read in full.
+        regular_exercises = _matching(ExercisePage, search)
         if exercise_type:
             regular_exercises = regular_exercises.filter(exercise_type=exercise_type)
         if difficulty:
             regular_exercises = regular_exercises.filter(difficulty=difficulty)
         if programming_language:
             regular_exercises = regular_exercises.filter(programming_language=programming_language)
-        if search:
-            regular_exercises = regular_exercises.search(search)
+        listed = Q(pk__in=regular_exercises.values("pk"))
 
-        # Serialize regular exercises
-        for exercise in regular_exercises:
-            # Use Wagtail's page path for parent/grandparent lookup - more efficient
-            # path format: 0001000200030004 where each segment is a page in the tree
-            # We can get ancestor info without additional queries if needed
-            exercises.append(
-                {
+        if include_step_based:
+            # Of the filters, only the difficulty applies to these.
+            step_exercises = _matching(StepBasedExercisePage, search)
+            if difficulty:
+                step_exercises = step_exercises.filter(difficulty=difficulty)
+            listed |= Q(pk__in=step_exercises.values("pk"))
+
+        # Newest first
+        listed_ids = Page.objects.filter(listed).order_by("-pk").values_list("pk", flat=True)
+        total_count = listed_ids.count()
+        start = (page_num - 1) * page_size
+        end = start + page_size
+        page_ids = list(listed_ids[start:end])
+
+        on_page: dict[int, dict[str, Any]] = {}
+        for exercise in ExercisePage.objects.filter(pk__in=page_ids):
+            on_page[exercise.pk] = {
+                "id": exercise.id,
+                "title": exercise.title,
+                "slug": exercise.slug,
+                "url": exercise.url,
+                "type": "exercise",
+                "exercise_type": exercise.exercise_type,
+                "difficulty": exercise.difficulty,
+                "points": exercise.points,
+                "programming_language": exercise.programming_language,
+                "layout_type": exercise.layout_type,
+                "description": str(exercise.description) if exercise.description else "",
+                "has_template": bool(exercise.template_code),
+                "has_hints": bool(exercise.progressive_hints),
+                # Skip parent/grandparent to avoid N+1 queries
+                # Frontend should fetch these separately if needed
+                "lesson_title": None,
+                "course_title": None,
+            }
+        if include_step_based:
+            for exercise in StepBasedExercisePage.objects.filter(pk__in=page_ids):
+                on_page[exercise.pk] = {
                     "id": exercise.id,
                     "title": exercise.title,
                     "slug": exercise.slug,
                     "url": exercise.url,
-                    "type": "exercise",
-                    "exercise_type": exercise.exercise_type,
+                    "type": "step_based",
+                    "exercise_type": "step_based",
                     "difficulty": exercise.difficulty,
-                    "points": exercise.points,
-                    "programming_language": exercise.programming_language,
-                    "layout_type": exercise.layout_type,
-                    "description": str(exercise.description) if exercise.description else "",
-                    "has_template": bool(exercise.template_code),
-                    "has_hints": bool(exercise.progressive_hints),
+                    "points": exercise.total_points,
+                    "estimated_time": exercise.estimated_time,
+                    "require_sequential": exercise.require_sequential,
+                    "step_count": len(exercise.exercise_steps) if exercise.exercise_steps else 0,
                     # Skip parent/grandparent to avoid N+1 queries
-                    # Frontend should fetch these separately if needed
                     "lesson_title": None,
                     "course_title": None,
                 }
-            )
-
-        # Get step-based exercises if requested with optimized prefetch
-        # Note: StepBasedExercisePage doesn't have tags field
-        if include_step_based:
-            step_exercises = (
-                StepBasedExercisePage.objects.live()
-                .public()
-                .select_related("owner")
-                .order_by("-first_published_at")
-            )
-
-            # Apply general filters (difficulty only applies to step-based)
-            if difficulty:
-                step_exercises = step_exercises.filter(difficulty=difficulty)
-            if search:
-                step_exercises = step_exercises.search(search)
-
-            # Serialize step-based exercises
-            for exercise in step_exercises:
-                step_count = len(exercise.exercise_steps) if exercise.exercise_steps else 0
-                exercises.append(
-                    {
-                        "id": exercise.id,
-                        "title": exercise.title,
-                        "slug": exercise.slug,
-                        "url": exercise.url,
-                        "type": "step_based",
-                        "exercise_type": "step_based",
-                        "difficulty": exercise.difficulty,
-                        "points": exercise.total_points,
-                        "estimated_time": exercise.estimated_time,
-                        "require_sequential": exercise.require_sequential,
-                        "step_count": step_count,
-                        # Skip parent/grandparent to avoid N+1 queries
-                        "lesson_title": None,
-                        "course_title": None,
-                    }
-                )
-
-        # Sort by creation date (newest first)
-        exercises.sort(key=lambda x: x["id"], reverse=True)
-
-        # Pagination
-        total_count = len(exercises)
-        start = (page_num - 1) * page_size
-        end = start + page_size
-        paginated_exercises = exercises[start:end]
+        # A page deleted since the ids were read is left out.
+        paginated_exercises = [on_page[pk] for pk in page_ids if pk in on_page]
 
         pagination = {
             "current_page": page_num,
@@ -1302,11 +1280,8 @@ def exercises_list(request: Request) -> Response:
     except Http404:
         # A missing page is a 404, not a server error.
         raise
-    except Exception as e:
-        return Response(
-            {"error": f"Failed to fetch exercises: {str(e)}"},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+    except Exception:
+        return _unexpected_error("Failed to fetch exercises")
 
 
 def _answer_position(value: Any, option_count: int) -> Optional[int]:
@@ -1540,11 +1515,8 @@ def exercise_detail(
     except Http404:
         # A missing page is a 404, not a server error.
         raise
-    except Exception as e:
-        return Response(
-            {"error": f"Failed to fetch exercise: {str(e)}"},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+    except Exception:
+        return _unexpected_error("Failed to fetch exercise")
 
 
 # Hint types the seed commands wrote, under the names the hint panel knows.
@@ -1706,11 +1678,8 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
     except Http404:
         # A missing page is a 404, not a server error.
         raise
-    except Exception as e:
-        return Response(
-            {"error": f"Failed to fetch step-based exercise: {str(e)}"},
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
+    except Exception:
+        return _unexpected_error("Failed to fetch step-based exercise")
 
 
 PLAYGROUND_DEFAULT_CODE = """# Write Python here, then press Run.
@@ -1792,6 +1761,7 @@ def wagtail_playground(request: Request) -> Response:
 
 @api_view(["POST"])
 @permission_classes([permissions.IsAuthenticated])
+@ratelimit(key="user", rate="60/m", method="POST", block=True)
 def wagtail_course_enroll(request: Request, course_slug: str) -> Response:
     """Enroll in a Wagtail course.
 
@@ -1847,14 +1817,13 @@ def wagtail_course_enroll(request: Request, course_slug: str) -> Response:
     except Http404:
         # A missing page is a 404, not a server error.
         raise
-    except Exception as e:
-        return Response(
-            {"error": f"Failed to enroll: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST
-        )
+    except Exception:
+        return _unexpected_error("Failed to enroll", status.HTTP_400_BAD_REQUEST)
 
 
 @api_view(["POST"])
 @permission_classes([permissions.IsAuthenticated])
+@ratelimit(key="user", rate="60/m", method="POST", block=True)
 def wagtail_course_unenroll(request: Request, course_slug: str) -> Response:
     """Unenroll from a Wagtail course."""
     try:
@@ -1880,10 +1849,8 @@ def wagtail_course_unenroll(request: Request, course_slug: str) -> Response:
     except Http404:
         # A missing page is a 404, not a server error.
         raise
-    except Exception as e:
-        return Response(
-            {"error": f"Failed to unenroll: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST
-        )
+    except Exception:
+        return _unexpected_error("Failed to unenroll", status.HTTP_400_BAD_REQUEST)
 
 
 @api_view(["GET"])
@@ -1920,8 +1887,5 @@ def wagtail_course_enrollment_status(request: Request, course_slug: str) -> Resp
     except Http404:
         # A missing page is a 404, not a server error.
         raise
-    except Exception as e:
-        return Response(
-            {"error": f"Failed to get enrollment status: {str(e)}"},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+    except Exception:
+        return _unexpected_error("Failed to get enrollment status", status.HTTP_400_BAD_REQUEST)
