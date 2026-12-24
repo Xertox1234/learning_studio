@@ -54,6 +54,7 @@ None.
 
 - The welcome is new, and the first sentences of lesson 1 changed, in the words you approved. A curriculum reviewer and a scenario reviewer looked at both and found no fault.
 - The code in 17 lesson puzzles and 6 pool puzzles was broken over more lines or given shorter words, and some titles changed to match. Two puzzles mark fewer words: "side door" in lesson 5 and "Mondays" in the chapter quiz. A question reviewer looked at these cards and a new beginner worked through the whole chapter; neither found a fault.
+- Lesson 1 was rebuilt on 2026-12-23 with less reading and more doing (note 4 in `owner-notes.md`), so its first sentences are no longer the ones above.
 
 ## What I need from you
 

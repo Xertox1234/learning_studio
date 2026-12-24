@@ -35,7 +35,7 @@
 - **Rule without the story:** on any page, each separate thought goes between its own `<p>` and `</p>`.
 - **Cards:** 11, about 4 minutes. Rebuilt on 2026-12-23 at the owner's request: less reading, more doing. Every card is a task, and the page is seen before a question asks about it.
   1. Quiz: which one is the paragraph tag. Explains tag.
-  2. Tap: a whole paragraph from three pieces.
+  2. Tap: a whole paragraph from three pieces. Says that the closing tag is the one with the slash.
   3. Typed: a word between the tags.
   4. Quiz: which tag ends a paragraph.
   5. Tap: the closing tag from its four signs.

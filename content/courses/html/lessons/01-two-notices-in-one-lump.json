@@ -19,7 +19,7 @@
     },
     {
       "type": "tap_build_code",
-      "title": "A paragraph is an opening tag, your words, then a closing tag. Build one",
+      "title": "Build a paragraph: the opening tag, your words, then the closing tag, which has a slash",
       "language": "html",
       "template": "{{SLOT_1}}",
       "solutions": {
