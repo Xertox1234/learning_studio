@@ -15,13 +15,47 @@ class Subscription(models.Model):
     status = models.CharField(max_length=32, blank=True)
     price_id = models.CharField(max_length=64, blank=True)
     current_period_end = models.DateTimeField(null=True, blank=True)
+    # The last period end seen while the subscription gave access. Unlike
+    # current_period_end, which moves on even when the renewal is not paid.
+    access_until = models.DateTimeField(null=True, blank=True)
     cancel_at_period_end = models.BooleanField(default=False)
     # Set the first time Stripe reports a subscription; blocks a second trial.
     had_subscription = models.BooleanField(default=False)
+    # The newest checkout request. An older one still talking to Stripe sees that
+    # it is no longer the newest and closes the session it made.
+    checkout_attempt = models.CharField(max_length=32, blank=True, default="")
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self) -> str:
         return f"{self.user_id}: {self.status or 'no subscription'}"
+
+
+class PaidPeriod(models.Model):
+    """A paid period whose payment had a refund or a dispute.
+
+    While `revoked`, the period gives no access. The row is kept so that a later
+    sync of the same subscription, which Stripe may still call active, does not
+    hand the period back.
+    """
+
+    stripe_subscription_id = models.CharField(max_length=64)
+    period_end = models.DateTimeField()
+    revoked = models.BooleanField(default=False)
+    # Raised by every write, so that a webhook can tell that another one wrote
+    # while it was asking Stripe.
+    version = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["stripe_subscription_id", "period_end"],
+                name="billing_paid_period_unique",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.stripe_subscription_id} to {self.period_end:%Y-%m-%d}"
 
 
 class StripeEvent(models.Model):

@@ -237,6 +237,38 @@ describe('FillBlankPuzzle', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['page', { id: 2 }, { pageId: 2, puzzleKey: '' }],
+    ['id, with no hint target', { id: 2 }, undefined],
+  ])('starts another exercise with the same content afresh, told apart by %s', async (_, extra, target) => {
+    vi.mocked(executeCode).mockResolvedValue({ output: 'Alice', success: true })
+    const first = target && { pageId: 1, puzzleKey: '' }
+    const { rerender } = render(<FillBlankPuzzle exerciseData={exercise()} hintTarget={first} />)
+    const allHints = button(/hint/i).textContent
+    fireEvent.click(button(/hint/i))
+    expect(button(/hint/i).textContent).not.toBe(allHints)
+    type('"Alice"')
+    fireEvent.click(button(/^check/i))
+    fireEvent.click(button(/^run/i))
+    await screen.findByText('Output:')
+    // The same exercise, sent again, keeps everything.
+    rerender(<FillBlankPuzzle exerciseData={exercise()} hintTarget={first} />)
+    expect(screen.getByText('Output:')).toBeTruthy()
+
+    rerender(<FillBlankPuzzle exerciseData={exercise(extra)} hintTarget={target} />)
+    expect((screen.getByRole('textbox', { name: 'Blank 1 of 1' }) as HTMLInputElement).value).toBe('')
+    expect(screen.queryByText('Output:')).toBeNull()
+    expect(screen.queryByText(/all answers are correct/i)).toBeNull()
+    expect(button(/^run/i).disabled).toBe(true)
+    expect(button(/hint/i).textContent).toBe(allHints)
+  })
+
+  it('refuses a template with a placeholder that is not a blank, so it can never be run', () => {
+    render(<FillBlankPuzzle exerciseData={exercise({ template: 'name = {{BLANK_1}}\nprint({{SLOT_1}})' })} />)
+    expect(screen.getByRole('alert').textContent).toContain('{{SLOT_1}} in its code is not one of its blanks')
+    expect(screen.queryByRole('button', { name: /^(check|run)/i })).toBeNull()
+  })
+
   it('asks the server to run the exercise in its own language, even one the editor does not colour', async () => {
     vi.mocked(executeCode).mockResolvedValue({ output: '', success: false, error: 'Unsupported language' })
     render(<FillBlankPuzzle exerciseData={exercise({ programming_language: 'sql', template: 'SELECT {{BLANK_1}};', solutions: { '1': '1' } })} />)

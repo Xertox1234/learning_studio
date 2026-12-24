@@ -39,6 +39,13 @@ MAX_CONTEXT = 3000
 HISTORY_TURNS = 6
 # More fenced code lines than this in one reply is an answer, not a hint.
 MAX_CODE_LINES = 6
+# What the learner reads in place of a reply flagged for holding too much code.
+# It asks for a whole new question, not a short answer: the model is not shown
+# this turn next time.
+WITHHELD_SAY = (
+    "My answer gave too much away, so I'm keeping it back. "
+    "Try a new question about just one small part of this card."
+)
 # Seconds to wait for the model, OpenRouter's switch to the second model
 # included. Each call holds one of the web server's worker threads
 # (Dockerfile.prod: 3 workers x 2 threads) until it returns.
@@ -372,8 +379,10 @@ def complete(messages: list[dict[str, str]], user_ref: str) -> Any:
 
 
 def _code_lines(text: str) -> int:
+    """How many lines of code the fenced blocks hold; the opening fence's own line is not one."""
     fenced = re.findall(r"```.*?(?:```|$)", text, flags=re.DOTALL)
-    return sum(max(len(block.strip("`").strip().splitlines()) - 1, 1) for block in fenced)
+    bodies = (block.strip("`").partition("\n")[2].strip() for block in fenced)
+    return sum(max(len(body.splitlines()), 1) for body in bodies)
 
 
 def _cost(response: Any) -> Decimal:

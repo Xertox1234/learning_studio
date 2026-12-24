@@ -6,7 +6,9 @@ from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 from wagtail.models import Page
 
@@ -17,6 +19,7 @@ from apps.blog.models import (
     WagtailCourseEnrollment,
     WagtailLessonProgress,
 )
+from apps.blog.signals import recount_course_progress
 
 User = get_user_model()
 
@@ -171,6 +174,49 @@ class LessonProgressTests(LessonFixtures):
         LessonPage.objects.get(slug="draft").save_revision().publish()
         enrolment.refresh_from_db()
         self.assertEqual(enrolment.progress_percentage, 66)
+
+    def test_the_recount_gives_each_learner_their_own_share_in_a_fixed_number_of_queries(
+        self,
+    ) -> None:
+        lessons = [LessonPage.objects.get(slug=slug) for slug in ("first", "second", "third")]
+
+        def enrol(finished: int) -> WagtailCourseEnrollment:
+            name = f"learner-{finished}"
+            user = User.objects.create_user(username=name, email=f"{name}@example.com")
+            for lesson in lessons[:finished]:
+                WagtailLessonProgress.objects.create(user=user, lesson=lesson)
+            # A lesson of another course must not count.
+            WagtailLessonProgress.objects.create(
+                user=user, lesson=LessonPage.objects.get(slug="elsewhere")
+            )
+            enrolment: WagtailCourseEnrollment = WagtailCourseEnrollment.objects.create(
+                user=user, course=self.course, progress_percentage=7
+            )
+            return enrolment
+
+        enrolments = [enrol(0)]
+        lessons[0].get_parent()  # a page remembers its parent: ask before counting
+        with CaptureQueriesContext(connection) as one:
+            recount_course_progress(lessons[0])
+        enrolments += [enrol(finished) for finished in (1, 2, 3)]
+        with CaptureQueriesContext(connection) as four:
+            recount_course_progress(lessons[0])
+
+        self.assertEqual(len(four), len(one))
+        for enrolment, expected in zip(enrolments, (0, 33, 66, 100), strict=True):
+            enrolment.refresh_from_db()
+            self.assertEqual(enrolment.progress_percentage, expected)
+            enrolment.update_progress()  # the one-learner sum agrees
+            self.assertEqual(enrolment.progress_percentage, expected)
+
+    def test_a_course_left_with_no_lessons_goes_back_to_zero(self) -> None:
+        self.as_learner()
+        self.complete("first")
+        for slug in ("first", "second", "third"):
+            LessonPage.objects.get(slug=slug).unpublish()
+        enrolment = self.enrolment()
+        assert enrolment is not None
+        self.assertEqual(enrolment.progress_percentage, 0)
 
     def test_progress_belongs_to_one_learner(self) -> None:
         self.as_learner()

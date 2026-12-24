@@ -246,6 +246,28 @@ export const initAuth = async () => {
 }
 
 /**
+ * The error every `api` method throws for a refused request. Like axios, it
+ * carries `response.data`: the parsed JSON body, or the raw text when the
+ * body is not JSON.
+ */
+const responseError = async (response) => {
+  let data
+  try {
+    const text = await response.text()
+    try {
+      data = JSON.parse(text)
+    } catch {
+      data = text
+    }
+  } catch {
+    data = 'Unable to read response'
+  }
+  const error = new Error(`HTTP error! status: ${response.status}`)
+  error.response = { status: response.status, statusText: response.statusText, data }
+  return error
+}
+
+/**
  * Axios-like API object for React components
  */
 export const api = {
@@ -256,13 +278,7 @@ export const api = {
     })
     
     if (!response.ok) {
-      const error = new Error(`HTTP error! status: ${response.status}`)
-      error.response = {
-        status: response.status,
-        statusText: response.statusText,
-        data: await response.text().catch(() => 'Unable to read response')
-      }
-      throw error
+      throw await responseError(response)
     }
     
     return {
@@ -280,7 +296,7 @@ export const api = {
     })
     
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
+      throw await responseError(response)
     }
     
     return {
@@ -298,7 +314,7 @@ export const api = {
     })
     
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
+      throw await responseError(response)
     }
     
     return {
@@ -315,7 +331,7 @@ export const api = {
     })
     
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`)
+      throw await responseError(response)
     }
     
     return {

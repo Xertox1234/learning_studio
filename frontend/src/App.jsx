@@ -143,7 +143,7 @@ function App() {
                 />
 
                 {/* Signed-in members only: exercises, the playground and the dashboard */}
-                <Route element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
+                <Route element={<ProtectedRoute insideLayout><Outlet /></ProtectedRoute>}>
                   <Route path="exercises" element={<WagtailExerciseListPage />} />
                   <Route path="exercises/:exerciseSlug" element={<WagtailExercisePage />} />
                   <Route path="step-exercises/:exerciseSlug" element={<StepBasedExercisePage />} />
@@ -160,7 +160,7 @@ function App() {
 
               {/* Forum: anyone may read. Not inside the ProtectedRoute above. */}
               <Route path="/forum" element={<Layout />}>
-                {forumRoutes((page) => <ProtectedRoute>{page}</ProtectedRoute>)}
+                {forumRoutes((page) => <ProtectedRoute insideLayout>{page}</ProtectedRoute>)}
               </Route>
 
               {/* Direct messages: signed-in members only */}

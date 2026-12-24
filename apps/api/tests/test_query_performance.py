@@ -343,6 +343,35 @@ class QueryPerformanceTests(TestCase):
         query_count = len(connection.queries)
         self.assertLessEqual(query_count, 3, f"Project chat used {query_count} queries")
 
+    def test_staff_profile_list_query_count_does_not_grow(self) -> None:
+        """Staff list every profile, each with its user and languages."""
+        from apps.users.models import ProgrammingLanguage
+
+        language = ProgrammingLanguage.objects.create(name="Python", slug="python")
+        staff = User.objects.create_user(
+            username="staff", email="staff@example.com", password="testpass123", is_staff=True
+        )
+        client = APIClient()
+        client.force_authenticate(staff)
+
+        def list_queries(profiles: int) -> int:
+            reset_queries()
+            response = client.get("/api/v1/user-profiles/")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(len(response.json()["results"]), profiles)
+            return len(connection.queries)
+
+        self.user.profile.programming_languages.add(language)
+        two = list_queries(2)
+        for number in range(3):
+            learner = User.objects.create_user(
+                username=f"learner{number}",
+                email=f"learner{number}@example.com",
+                password="testpass123",
+            )
+            learner.profile.programming_languages.add(language)
+        self.assertEqual(list_queries(5), two)
+
     def test_my_courses_query_count_does_not_grow(self) -> None:
         """The Dashboard costs the same for 4 courses as for 1."""
         from apps.api.tests.test_course_chapters import make_lesson

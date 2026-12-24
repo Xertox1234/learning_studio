@@ -281,7 +281,7 @@ test.describe('JWT Cookie Authentication - Token Blacklisting', () => {
         name: 'refresh_token',
         value: initialRefreshToken,
         domain: 'localhost',
-        path: '/',
+        path: '/api/v1/auth/',
         httpOnly: true,
         sameSite: 'Lax',
       }]);

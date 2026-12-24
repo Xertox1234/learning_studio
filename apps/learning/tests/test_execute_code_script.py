@@ -1,7 +1,7 @@
 """
 Tests for the in-container script, docker/python-executor/execute_code.py.
 
-Hermetic: no Docker and no Django settings. The script is run in
+Hermetic: no Docker. The script is run in
 subprocesses, because it applies resource limits and executes learner
 code. `setup_security` is stubbed for the end-to-end runs only: its
 RLIMIT_AS call is refused on macOS (it holds on Linux, where the script
@@ -14,6 +14,7 @@ from the environment before learner code runs, and test cases must be
 graded in a harness subprocess whose only stdout is a JSON verdict.
 """
 
+import importlib.util
 import json
 import os
 import subprocess  # nosec B404  # fixed argv below, no shell
@@ -22,7 +23,15 @@ import textwrap
 import unittest
 from pathlib import Path
 
+from apps.learning.docker_executor import MAX_RESULT_BYTES
+
 SCRIPT = Path(__file__).resolve().parents[3] / "docker" / "python-executor" / "execute_code.py"
+
+# Loaded for its constants; the learner code runs in subprocesses.
+_spec = importlib.util.spec_from_file_location("execute_code_script", SCRIPT)
+assert _spec is not None and _spec.loader is not None  # nosec B101
+script = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(script)
 
 SECRET = "TEST_CASE_SECRET_MARKER"
 
@@ -177,6 +186,85 @@ class ExecuteCodeScriptTests(unittest.TestCase):
         )
         self.assertEqual(result["stdout"], "hi\n")
         self.assertEqual(result["test_results"], [])
+
+    def run_result(self, code: str, test_cases: list | None = None) -> dict:
+        proc = run_main(code, test_cases or [])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        result: dict = json.loads(proc.stdout)
+        return result
+
+    def test_a_print_loop_stays_under_the_cap(self) -> None:
+        # The emoji is the worst case: 12 bytes each once written as JSON.
+        for text in ("x" * 100, "\U0001f600" * 100):
+            with self.subTest(text=text[0]):
+                proc = run_main(f"for i in range(20000):\n    print({text!r})", [])
+                result = json.loads(proc.stdout)
+
+                self.assertTrue(result["success"], result.get("error"))
+                self.assertEqual(len(result["stdout"]), script.MAX_OUTPUT_CHARS)
+                self.assertTrue(result["stdout"].startswith(text))
+                self.assertTrue(result["stdout"].endswith(script.TRUNCATION_MARKER))
+                self.assertIn("output truncated", script.TRUNCATION_MARKER)
+                # Both streams full must still fit what the host will read.
+                self.assertLess(2 * len(proc.stdout), MAX_RESULT_BYTES)
+
+    def test_output_at_the_cap_is_not_marked(self) -> None:
+        result = self.run_result(f"print('x' * {script.MAX_OUTPUT_CHARS - 1})")
+
+        self.assertEqual(result["stdout"], "x" * (script.MAX_OUTPUT_CHARS - 1) + "\n")
+
+    def test_a_forged_result_line_is_capped_and_is_no_outage(self) -> None:
+        code = textwrap.dedent(
+            """
+            import json
+            import random
+
+            _os = random.__dict__["_os"]
+            line = json.dumps({"stdout": "x" * 200000, "error_type": "system"}) + "\\n"
+            data = line.encode()
+            while data:
+                data = data[_os.write(1, data):]
+            _os._exit(0)
+            """
+        )
+        result = self.run_result(code)
+
+        self.assertEqual(len(result["stdout"]), script.MAX_OUTPUT_CHARS)
+        self.assertEqual(result["error_type"], "execution")
+
+    def test_long_test_output_is_graded_whole_and_reported_capped(self) -> None:
+        size = script.MAX_OUTPUT_CHARS * 2
+        case = {"test_code": f"print('x' * {size})", "expected_output": "x" * size}
+        [entry] = self.run_result("y = 1", [case])["test_results"]
+
+        self.assertTrue(entry["passed"])
+        self.assertEqual(len(entry["actual_output"]), script.MAX_OUTPUT_CHARS)
+
+    def test_a_learner_exception_is_a_failure_that_keeps_its_output(self) -> None:
+        result = self.run_result("print('before')\nprint(missing_name)")
+
+        self.assertFalse(result["success"])
+        self.assertEqual(result["error_type"], "execution")
+        self.assertEqual(result["stdout"], "before\n")
+        self.assertIn("Traceback (most recent call last)", result["stderr"])
+        self.assertIn("missing_name", result["stderr"])
+        # The editors would show it in place of the output.
+        self.assertNotIn("error", result)
+
+    def test_a_killed_learner_process_is_a_failure_naming_both_limits(self) -> None:
+        # What the kernel does at RLIMIT_CPU, and when memory runs out.
+        code = textwrap.dedent(
+            """
+            import random
+
+            _os = random.__dict__["_os"]
+            _os.kill(_os.getpid(), 9)
+            """
+        )
+        result = self.run_result(code)
+
+        self.assertFalse(result["success"])
+        self.assertEqual(result["error"], "Time or memory limit exceeded")
 
 
 class TestChildTests(unittest.TestCase):
