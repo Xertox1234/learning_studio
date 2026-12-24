@@ -18,7 +18,7 @@ concurrency:
 jobs:
   frontend:
     name: Type-check, lint, tests and build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
 
     defaults:
@@ -26,10 +26,10 @@ jobs:
         working-directory: frontend
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: '24'
           cache: npm
@@ -42,8 +42,12 @@ jobs:
         run: npm run type-check
 
       - name: Lint (ESLint)
-        # Warnings do not fail this step; there were 138 when it was added.
-        run: npm run lint
+        # The two halves of `npm run lint`, run apart so ESLint can take a
+        # limit. --max-warnings is the number of warnings left: a new one fails
+        # the step. When you fix some, lower it; never raise it.
+        run: |
+          npx eslint . --max-warnings 76
+          node scripts/check-colours.mjs
 
       - name: Unit and component tests (Vitest)
         # test:run is a single pass; plain `npm test` starts watch mode.
