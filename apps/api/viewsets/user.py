@@ -5,12 +5,15 @@ User-related ViewSets for managing user profiles and authentication.
 from typing import Any, Dict
 
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.db.models import QuerySet
 from rest_framework import mixins, permissions, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.serializers import BaseSerializer
 from rest_framework.throttling import BaseThrottle
 
 from apps.users.models import UserProfile
@@ -52,6 +55,20 @@ class UserViewSet(viewsets.GenericViewSet):
             return [FileUploadThrottle()]
         return super().get_throttles()
 
+    def _save_own(self, serializer: BaseSerializer[Any]) -> None:
+        """Save a valid serializer onto the account as it is now.
+
+        request.user was read when the request began, and a save writes every
+        column: it would undo a deletion, a password change or a payment made
+        since. The row stays locked from reading it until it is written.
+        """
+        with transaction.atomic():
+            user = User.objects.select_for_update().filter(pk=self.request.user.pk).first()
+            if user is None:  # deleted since the request began
+                raise AuthenticationFailed("User not found", code="user_not_found")
+            serializer.instance = user
+            serializer.save()
+
     @action(
         detail=False, methods=["get", "patch"], permission_classes=[permissions.IsAuthenticated]
     )
@@ -72,7 +89,7 @@ class UserViewSet(viewsets.GenericViewSet):
         if request.method == "PATCH":
             serializer = self.get_serializer(request.user, data=request.data, partial=True)
             if serializer.is_valid():
-                serializer.save()
+                self._save_own(serializer)
                 return Response(serializer.data)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         # GET, and HEAD, which DRF sends to the GET handler.
@@ -118,7 +135,7 @@ class UserViewSet(viewsets.GenericViewSet):
         serializer = self.get_serializer(user, data={"avatar": avatar}, partial=True)
 
         if serializer.is_valid():
-            serializer.save()
+            self._save_own(serializer)
             avatar_response: Dict[str, Any] = {
                 "avatar_url": serializer.data.get("avatar_url"),
                 "message": "Avatar uploaded successfully",

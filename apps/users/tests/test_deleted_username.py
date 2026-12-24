@@ -34,6 +34,14 @@ class DeletedUsernameTests(TestCase):
         self.user.refresh_from_db()
         self.assertTrue(self.user.is_deleted)
 
+    def test_no_account_can_hold_the_placeholder_email_beforehand(self) -> None:
+        User.objects.create_user(
+            username="blocker", email=f"deleted_user_{self.user.pk}@deleted.local"
+        )
+        self.user.soft_delete()
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.is_deleted)
+
     def test_restore_and_a_new_owner_of_the_name_live_side_by_side(self) -> None:
         self.user.soft_delete()
         new = User.objects.create_user(username="John.Smith.1987", email="new@example.com")

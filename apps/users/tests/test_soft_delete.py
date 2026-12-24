@@ -27,6 +27,11 @@ IN_MEMORY_STORAGE = {
 }
 
 
+def placeholder_email(pk: int) -> str:
+    """The pattern of a soft-deleted account's email."""
+    return rf"^deleted_user_{pk}_[0-9a-f]{{16}}@deleted\.local$"
+
+
 def make_avatar() -> SimpleUploadedFile:
     image_io = io.BytesIO()
     Image.new("RGB", (100, 100), color="red").save(image_io, format="JPEG")
@@ -78,7 +83,7 @@ class SoftDeleteBasicTests(TestCase):
         self.user.refresh_from_db()
 
         # Email anonymized
-        self.assertEqual(self.user.email, f"deleted_user_{original_id}@deleted.local")
+        self.assertRegex(self.user.email, placeholder_email(original_id))
 
         # Name anonymized
         self.assertEqual(self.user.first_name, "[Deleted")
@@ -128,10 +133,10 @@ class SoftDeleteBasicTests(TestCase):
         user1.refresh_from_db()
         user2.refresh_from_db()
 
-        # Emails should be different (based on ID)
+        # Emails should be different (ID and random part)
         self.assertNotEqual(user1.email, user2.email)
-        self.assertEqual(user1.email, f"deleted_user_{user1.pk}@deleted.local")
-        self.assertEqual(user2.email, f"deleted_user_{user2.pk}@deleted.local")
+        self.assertRegex(user1.email, placeholder_email(user1.pk))
+        self.assertRegex(user2.email, placeholder_email(user2.pk))
 
 
 class UserManagerFilteringTests(TestCase):
@@ -219,7 +224,7 @@ class SoftDeleteRestorationTests(TestCase):
         restored_user = User.objects.get(pk=self.user.pk)
 
         # Data remains anonymized
-        self.assertEqual(restored_user.email, f"deleted_user_{restored_user.pk}@deleted.local")
+        self.assertRegex(restored_user.email, placeholder_email(restored_user.pk))
         self.assertEqual(restored_user.first_name, "[Deleted")
         self.assertEqual(restored_user.last_name, "User]")
 
@@ -419,8 +424,8 @@ class SoftDeleteGDPRComplianceTests(TestCase):
         user.refresh_from_db()
 
         # Verify all PII fields are cleared or anonymized
+        self.assertRegex(user.email, placeholder_email(user.pk))
         pii_fields = {
-            "email": f"deleted_user_{user.pk}@deleted.local",
             "first_name": "[Deleted",
             "last_name": "User]",
             "bio": "",

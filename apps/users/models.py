@@ -324,7 +324,7 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         Fields anonymized:
         - Username: deleted_user_{random}. The old one is free for a new
           account, as the old email is, and restore() does not bring it back.
-        - Email: deleted_user_{id}@deleted.local
+        - Email: deleted_user_{id}_{random}@deleted.local
         - Name: [Deleted User]
         - Bio, location, website, social links: cleared
         - Avatar: deleted
@@ -332,8 +332,9 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         """
         self.username = deleted_username()
 
-        # Generate unique anonymous email (prevents unique constraint violations)
-        self.email = f"deleted_user_{self.pk}{DELETED_EMAIL_DOMAIN}"
+        # The id lets staff search for the account. The random part, as in
+        # deleted_username(), keeps anyone from registering the address first.
+        self.email = f"deleted_user_{self.pk}_{secrets.token_hex(8)}{DELETED_EMAIL_DOMAIN}"
 
         # Anonymize name
         self.first_name = "[Deleted"
@@ -393,7 +394,16 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
             user.deletion_reason = ""
             user.is_active = user.was_active_before_delete is not False
             user.was_active_before_delete = None
-            user.save()
+            # Named, because save() refuses to undo a deletion otherwise.
+            user.save(
+                update_fields=[
+                    "is_deleted",
+                    "deleted_at",
+                    "deletion_reason",
+                    "is_active",
+                    "was_active_before_delete",
+                ]
+            )
         self.is_deleted = False
         self.is_active = user.is_active
         return True
@@ -428,7 +438,9 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         the first one's file and deletes it. A save that names its columns and
         leaves the avatar out (such as last_login at sign-in) skips all this.
 
-        Handles soft-deleted users correctly using all_with_deleted().
+        Raises NotUpdated when the account was soft-deleted after this copy of
+        it was read: writing every column would bring back the person's data
+        and the account itself. Only restore() undoes a deletion.
         """
         from django.db import transaction
 
@@ -443,6 +455,8 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
             old_instance = (
                 User.objects.all_with_deleted().select_for_update().filter(pk=self.pk).first()
             )
+            if old_instance and old_instance.is_deleted and not self.is_deleted:
+                raise self.NotUpdated("This account has been deleted.")
             if old_instance and old_instance.avatar and self.avatar != old_instance.avatar:
                 old_avatar = old_instance.avatar
             super().save(*args, **kwargs)

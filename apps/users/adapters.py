@@ -3,11 +3,21 @@
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
+from django.contrib.auth import get_user_model
 from django.http import HttpRequest
 
 
 class AccountAdapter(DefaultAccountAdapter):
-    """The account adapter, with one guard the default lacks."""
+    """The account adapter, with two guards the default lacks."""
+
+    def clean_username(self, username: str, shallow: bool = False) -> str:
+        """Normalise the username, as User.objects.create_user does.
+
+        allauth saves it as typed, so a full-width "alice" would be a second
+        account beside "alice".
+        """
+        normalised = get_user_model().normalize_username(username)
+        return str(super().clean_username(normalised, shallow=shallow))
 
     def can_delete_email(self, email_address: EmailAddress) -> bool:
         """Never allow deleting the account's only email address.

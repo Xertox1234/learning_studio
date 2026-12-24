@@ -249,7 +249,7 @@ class FindByEmailTests(DeletedAccountsAdminTestBase):
         self.assertEqual(self.search("gonebob"), set())
         self.gone.refresh_from_db()
         self.assertEqual(self.search(self.gone.username), {self.gone.pk})
-        self.assertEqual(self.search(f"deleted_user_{self.gone.pk}@"), {self.gone.pk})
+        self.assertEqual(self.search(f"deleted_user_{self.gone.pk}_"), {self.gone.pk})
 
     def test_the_stored_value_is_a_keyed_hash(self) -> None:
         stored = User.objects.all_with_deleted().get(pk=self.gone.pk).deleted_email_hash
