@@ -226,8 +226,8 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         ]
         constraints = [
             # Sign-in ignores case (login_lockout.find_account), so "Bob" and
-            # "bob" must not both exist. Soft-deleted accounts count too: they
-            # keep their username and can be restored.
+            # "bob" must not both exist. Soft-deleted accounts count too, under
+            # their placeholder names: they can be restored.
             models.UniqueConstraint(
                 Lower("username"),
                 name="user_username_ci_unique",

@@ -232,9 +232,16 @@ class AllauthSignupIdentifierTests(TestCase):
         self.assertFalse(User.objects.filter(username="second").exists())
         self.assertEqual(mail.outbox[-1].to, ["boss-mail@example.com"])
 
-    def test_a_soft_deleted_accounts_username_is_refused(self) -> None:
+    def test_a_soft_deleted_accounts_old_username_is_free(self) -> None:
         User.objects.create_user(username="Gone", email="gone@example.com").soft_delete()
-        for username in ("Gone", "gone"):
+        self.assertEqual(self.sign_up("gone", "new@example.com"), 302)
+        self.assertTrue(User.objects.filter(username="gone").exists())
+
+    def test_a_soft_deleted_accounts_placeholder_is_refused(self) -> None:
+        gone = User.objects.create_user(username="Gone", email="gone@example.com")
+        gone.soft_delete()
+        gone.refresh_from_db()
+        for username in (gone.username, gone.username.upper()):
             with self.subTest(username=username):
                 self.assertEqual(self.sign_up(username, "new@example.com"), 200)
         self.assertFalse(User.objects.filter(email="new@example.com").exists())

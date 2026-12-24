@@ -41,10 +41,10 @@ class ConsentSignupForm(forms.Form):
         if username and "@" in username:
             self.add_error("username", USERNAME_AT_SIGN_MESSAGE)
         email = cleaned_data.get("email")
-        # allauth misses two clashes the database would refuse with a 500: the
-        # username a soft-deleted account keeps, and an email stored with
-        # capitals (it looks for the lower-cased address). An email it does
-        # find is left to its own "account already exists" mail.
+        # allauth misses two clashes the database would refuse with a 500: a
+        # soft-deleted account's placeholder username, and an email stored
+        # with capitals (it looks for the lower-cased address). An email it
+        # does find is left to its own "account already exists" mail.
         email_clash = email and (
             email_is_a_username(email)
             or (not getattr(self, "account_already_exists", False) and email_in_use(email))

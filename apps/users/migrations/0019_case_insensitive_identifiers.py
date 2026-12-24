@@ -43,7 +43,8 @@ def refuse_case_clashes(apps: Any, schema_editor: Any) -> None:
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("users", "0017_mark_lesson_tour_seen"),
+        # First, so a deleted account's old username cannot count as a clash.
+        ("users", "0018_anonymise_deleted_usernames"),
     ]
 
     operations = [
