@@ -3,7 +3,7 @@ title: "Reword or delete the three seed commands' sample text"
 status: blocked
 priority: low
 created: 2026-12-09
-updated: 2026-12-13
+updated: 2026-12-24
 labels: [content, seed, legacy]
 legacy_id: "039"
 blocked_reason: "Owner decides whether the three seed commands are still wanted, and the wording is the owner's"
@@ -103,3 +103,7 @@ These are not breaks of the rules above; they are listed so the keep-or-delete d
 - Split from todo 039 during the backlog triage.
 
 - 2026-12-13, later: `create_structured_content_examples` is deleted on branch `chore/old-apps-dead-code`. It wrote the old `apps.learning` Course and Lesson models, which that branch drops with their seeders (owner's ruling). Two commands are left to decide on.
+
+### 2026-12-24
+
+- If `create_sample_wagtail_content.py` is kept, its "Practice Variables" exercise (about line 630) also needs a fix: its blanks are in `starter_code` and it has no template, so learners can't see it, and the editor will not publish it once #239 is merged.
