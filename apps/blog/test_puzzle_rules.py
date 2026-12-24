@@ -157,9 +157,7 @@ class PuzzleRulesOnPagesTests(TestCase):
 
     def setUp(self) -> None:
         root = Page.objects.filter(depth=1).first() or Page.add_root(title="Root", slug="root")
-        self.editor = User.objects.create_superuser(
-            username="editor", email="editor@example.com", password="testpass123"
-        )
+        self.editor = User.objects.create_superuser(username="editor", email="editor@example.com")
         self.course = root.add_child(
             instance=CoursePage(
                 title="Course",
@@ -238,6 +236,12 @@ class PuzzleRulesOnPagesTests(TestCase):
 
     def test_the_exercise_editor_shows_the_problem(self) -> None:
         response = self.post_exercise("action-publish")
+        self.assertContains(response, "BLANK_1 has no answer in solutions.")
+        self.assertFalse(ExercisePage.objects.exists())
+
+    def test_a_draft_exercise_is_checked_too(self) -> None:
+        # Unlike a lesson or a step: the page's own clean() runs for a draft as well.
+        response = self.post_exercise("action-save-draft")
         self.assertContains(response, "BLANK_1 has no answer in solutions.")
         self.assertFalse(ExercisePage.objects.exists())
 
