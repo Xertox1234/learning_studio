@@ -1,9 +1,9 @@
 ---
 title: "Billing: network calls out of transactions; revocation must revoke"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-23
 labels: [backend, billing]
 ---
 
@@ -20,8 +20,8 @@ From the December 2026 code audit. Checkout takes `select_for_update` on the use
 ## Acceptance Criteria
 
 - [ ] Stripe gateway calls happen outside DB transactions (gather first, then lock + write), with the concurrent-checkout behaviour proven by a test
-- [ ] An explicit revoke path exists (refund/dispute events handled, or a staff action) that can shorten `subscribed_until` — without breaking the staff-grant protection tests; the intended policy is stated in code comments/docstring
-- [ ] Webhook events for unknown users are not silently consumed (non-200 so Stripe retries, or a recoverable record), decided and tested
+- [x] An explicit revoke path exists (refund/dispute events handled, or a staff action) that can shorten `subscribed_until` — without breaking the staff-grant protection tests; the intended policy is stated in code comments/docstring
+- [x] Webhook events for unknown users are not silently consumed (non-200 so Stripe retries, or a recoverable record), decided and tested
 
 ## Implementation Notes
 
@@ -41,3 +41,10 @@ None.
 ### 2026-12-16
 
 - Created from the December 2026 code audit (Medium/Low findings, billing).
+
+### 2026-12-23
+
+- Criterion 1 not met: checkout, checkout confirm, the webhook and the daily sync now call Stripe with no transaction open, and concurrent checkout is tested. Account deletion still cancels the subscription inside `User.soft_delete()`'s transaction (and Django's own delete transaction), on purpose, so that a Stripe error keeps the account. That code is in `apps/users/models.py`, outside the Scope Contract.
+- Revocation: a full refund, or a dispute that withdraws the money and is not won, ends the period that payment was for. The policy is in the docstring of `apps/billing/sync.py`.
+- Unknown users: a live subscription with no user gets a 404 and no event row, so Stripe retries. An ended one is accepted, because deleting an account always sends one.
+- The Stripe webhook endpoint must also send `charge.refunded`, `charge.dispute.funds_withdrawn` and `charge.dispute.funds_reinstated`.

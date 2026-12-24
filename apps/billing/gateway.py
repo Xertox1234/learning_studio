@@ -40,6 +40,32 @@ def retrieve_subscription(subscription_id: str) -> dict[str, Any]:
     return data
 
 
+def retrieve_charge(charge_id: str) -> dict[str, Any]:
+    """A charge fetched fresh from Stripe, as a plain dict."""
+    data: dict[str, Any] = client().v1.charges.retrieve(charge_id).to_dict()
+    return data
+
+
+def retrieve_dispute(dispute_id: str) -> dict[str, Any]:
+    """A dispute fetched fresh from Stripe, as a plain dict."""
+    data: dict[str, Any] = client().v1.disputes.retrieve(dispute_id).to_dict()
+    return data
+
+
+def invoice_for_payment(payment_intent_id: str) -> dict[str, Any] | None:
+    """The invoice a payment intent paid, as a plain dict; None when it paid no invoice."""
+    payments = client().v1.invoice_payments.list(
+        params={
+            "payment": {"type": "payment_intent", "payment_intent": payment_intent_id},
+            "expand": ["data.invoice"],
+        }
+    )
+    if not payments.data:
+        return None
+    invoice: dict[str, Any] = payments.data[0].to_dict()["invoice"]
+    return invoice
+
+
 def list_prices(ids: list[str]) -> list[dict[str, Any]]:
     """Each configured price with its product expanded, as plain dicts."""
     prices: list[dict[str, Any]] = []
@@ -94,12 +120,23 @@ def list_live_subscriptions(customer_id: str) -> list[dict[str, Any]]:
 
 def expire_open_checkout_sessions(customer_id: str) -> None:
     """Expire every open Checkout Session of the customer, so none of them can still be paid."""
-    stripe_client = client()
-    sessions = stripe_client.v1.checkout.sessions.list(
+    sessions = client().v1.checkout.sessions.list(
         params={"customer": customer_id, "status": "open"}
     )
     for session in sessions.auto_paging_iter():
-        stripe_client.v1.checkout.sessions.expire(session.id)
+        expire_checkout_session(session.id)
+
+
+def expire_checkout_session(session_id: str) -> None:
+    """Expire one Checkout Session. One that has already expired is fine."""
+    sessions = client().v1.checkout.sessions
+    try:
+        sessions.expire(session_id)
+    except stripe.InvalidRequestError:
+        # Stripe refuses unless the session is open. Two checkout requests may
+        # both close the same one; a completed one is still an error.
+        if sessions.retrieve(session_id).status != "expired":
+            raise
 
 
 def cancel_subscription_now(subscription_id: str) -> None:
