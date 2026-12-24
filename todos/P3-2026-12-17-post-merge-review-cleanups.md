@@ -1,63 +1,75 @@
 ---
-title: "Clean up post-merge review doc, todo and test blemishes"
+title: "Doc contradictions, stale sign-in browser tests and missing regression tests"
 status: backlog
 priority: low
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-24
 labels: [docs, tests, frontend, backend]
 ---
 
-# Clean up post-merge review doc, todo and test blemishes
+# Doc contradictions, stale sign-in browser tests and missing regression tests
 
 ## Summary
 
-Fix the small factual, metadata and coverage leftovers the post-merge review found in the December 2026 audit work, without changing product behaviour outside test helpers.
+Fix the small doc errors and test gaps left from the post-merge review of PRs #188 to #190. No product behaviour changes.
 
 ## Background
 
-The independent post-merge review of PRs #188–#190 found no blockers in the docs, todos or CI, but left a set of small items:
+Each point was checked against `main` on 2026-12-24.
 
-- `docs/rate-limiting.md` contradicts itself about lockout `Retry-After`: line 78 correctly says project chat is the only 429 that sets it, while line 147 calls the account-lockout 429 an exception. `apps/api/views/auth.py`'s plain `AccountLocked` exception sets no header; `apps/api/views/project_chat.py` does.
-- `docs/DOCKER_INTEGRATION.md:51` and `:53` call 256 MB and 30 seconds "maximum", contradicting its own line 47 and `apps/api/services/code_execution_service.py`, which clamp callers to 64–512 MB and 1–60 seconds. The listed values are executor defaults.
-- `docs/README.md:19` names the wrong successors for the archived keyboard-navigation guide. `.claude/rules/wagtail-pages.md`, the create-exercise skill and `frontend/src/components/code-editor/README.md` do not document keyboard behaviour; `docs/ACCESSIBILITY_TESTING.md` does.
-- `todos/P2-2026-12-16-exercise-publish-validation.md` points tests at nonexistent `apps/blog/tests/`; blog tests live in `apps/blog/tests.py`, `apps/blog/test_embed_sanitization.py` and `apps/blog/test_seed_site.py`.
-- Three gate-clear todos embed owner decisions that `todos/README.md` reserves for `human_led: true`: billing revocation policy, per-route demo deletion, and whether `/playground-legacy` is still wanted.
-- `todos/P3-2026-12-16-react-shell-caching-and-embed-blocks.md` mixes backend and frontend work despite the rule that one todo is one pull request, and contains a self-contradictory "split into two PRs" instruction.
-- `todos/P2-2026-12-16-frontend-session-and-fetch-honesty.md` says the audit-Highs api.js work should land first, but PR #189 already landed it; its line references and `docker/python-executor/execute_code.py` references in `todos/P2-2026-12-16-code-exec-output-and-result-honesty.md` have drifted.
-- The authenticated side of `e2e-tests/auth-protected-routes.spec.js` still calls public `/courses` and nonexistent `/profile` "protected", so parts pass without proving a guard; its authenticated deep link kept the stale pre-`/lessons/` path. The logout helper in `e2e-tests/helpers/auth.js` only works at xl viewports because the user-menu button is inside `hidden xl:flex` in `frontend/src/components/common/Navbar.jsx`; CI is desktop-only, but local all-project runs fail mobile logout. Two edited multi-tab tests also leave their explicitly created browser contexts unclosed.
-- Missing or hollow regression coverage: no failure-injection test pins the register transaction rollback in `apps/api/auth_views.py`; nothing makes `send_confirmation` raise to pin the swallowed-mail guard; no confirmation-link click-through proves verification flips `can_use_ai`; no `ReadableStream`-body test pins the retry guard in `frontend/src/utils/api.js`; the LoginPage demo-credentials DEV gate has no test; and broken-quiz (`kind: "broken"`) coverage should remain alongside broken-puzzle coverage after any refactors.
+**Docs**
+
+- `docs/rate-limiting.md` contradicts itself about `Retry-After`. "DRF throttle endpoints" says the project chat's 429 is the only one that sets it, which is right. Further down, "There is deliberately no `Retry-After` header" names the account-lockout 429 as an exception too, but `AccountLocked` in `apps/api/views/auth.py` sets none.
+- `docs/DOCKER_INTEGRATION.md`, "Docker Container Limits", calls 256 MB and 30 seconds the maximum. They are defaults: the paragraph just above says callers are clamped to 64–512 MB and 1–60 seconds.
+- `docs/README.md`, "Where retired topics live now", sends readers of the archived keyboard-navigation guide to three files that say nothing about the keyboard. `docs/ACCESSIBILITY_TESTING.md` does.
+
+**Browser tests**
+
+- `e2e-tests/auth-protected-routes.spec.js`, signed-in side: its "protected" list holds `/courses`, which is public, and `/profile`, which is not a route. The signed-in deep link uses `/courses/python-basics/lesson-1`; the real path has `/lessons/` in it. Those parts pass without proving that a guard lets a member in.
+- `logout` in `e2e-tests/helpers/auth.js` clicks the user-menu button, which is inside `hidden xl:flex` in `frontend/src/components/common/Navbar.jsx`. CI runs desktop only, but the two mobile projects in the Playwright config cannot log out.
+- The multi-tab tests in `auth-protected-routes.spec.js` and `auth-logout.spec.js` close their pages but not the browser context they made.
+
+**Tests that do not exist**
+
+- `register` in `apps/api/auth_views.py`: that the user is rolled back when the `EmailAddress` write fails, and that sign-up still succeeds when `send_confirmation` raises.
+- That opening the emailed confirmation link makes `can_use_ai` true.
+- That `frontend/src/utils/api.js` does not retry a request with a `ReadableStream` body after a 401.
+- That `frontend/src/pages/LoginPage.jsx` shows the demo sign-in only in development.
 
 ## Acceptance Criteria
 
-- [ ] `docs/rate-limiting.md`, `docs/DOCKER_INTEGRATION.md` and `docs/README.md` agree with the code they cite; a link check over the changed docs passes
-- [ ] `todos/P2-2026-12-16-exercise-publish-validation.md` names the real blog test files in both Implementation Notes and Scope Contract
-- [ ] The billing-revocation, frontend-dead-surface and legacy-playground todos no longer expose unattended owner decisions to a sweep: each is gated with `human_led: true` plus a one-line `blocked_reason`, or split into a gate-clear part and a gated decision part; `scripts/todo-gate-check.sh <file>` output matches the chosen treatment
-- [ ] `todos/P3-2026-12-16-react-shell-caching-and-embed-blocks.md` is split into backend and frontend todos that cross-reference each other and preserve every acceptance criterion, or narrowed to one side with the other side filed separately
-- [ ] Stale dependency wording and drifted line references in `todos/P2-2026-12-16-frontend-session-and-fetch-honesty.md` and `todos/P2-2026-12-16-code-exec-output-and-result-honesty.md` are corrected without changing their scope
-- [ ] The authenticated protected-route spec names routes that are actually guarded in `frontend/src/App.jsx`, the authenticated deep-link path matches a real protected lesson route, local mobile-project logout uses the mobile navigation, and both edited multi-tab tests close their contexts; `node_modules/.bin/playwright test --project=chromium --list` loads all four auth specs
-- [ ] New tests fail if the named fix is removed: register rollback on `EmailAddress` failure; registration success when `send_confirmation` raises; confirmation-link click-through flipping `can_use_ai`; no retry for a `ReadableStream` body after a 401; and the LoginPage demo affordances absent outside `import.meta.env.DEV`
-- [ ] Touched suites pass: the relevant Django registration/access tests, targeted Vitest files, `npm run type-check`, ESLint on touched frontend files, and pre-commit on all changed files
+- [ ] `docs/rate-limiting.md`, `docs/DOCKER_INTEGRATION.md` and `docs/README.md` agree with the code and files they name, and the links in them work
+- [ ] The signed-in part of the protected-routes spec names only routes inside `ProtectedRoute` in `frontend/src/App.jsx`, and its deep link has the form of a real lesson path
+- [ ] `logout` works in the mobile projects through the mobile menu, and both multi-tab tests close their contexts
+- [ ] The Playwright sign-in specs pass for `chromium`, and the logout spec for one mobile project, or the pull request says what could not be run
+- [ ] New tests cover each point under "Tests that do not exist", and each fails when the behaviour it pins is removed
+- [ ] The touched Django tests and Vitest files, `npm run type-check`, ESLint on touched files and pre-commit on changed files pass
 
 ## Implementation Notes
 
-This is deliberately docs, todo metadata, e2e helpers/specs and test coverage only. Do not change runtime behaviour to make a new test pass; if a new test exposes a product bug, stop and file or name that separately rather than expanding scope silently.
+Docs, browser tests and test coverage only. If a new test shows a product bug, stop and name it in the pull request instead of fixing it here.
 
-Files: `docs/rate-limiting.md`, `docs/DOCKER_INTEGRATION.md`, `docs/README.md`; the existing todos named in Background; `e2e-tests/auth-protected-routes.spec.js`, `e2e-tests/auth-logout.spec.js`, `e2e-tests/helpers/auth.js`; targeted tests in `apps/api/tests/test_signup_identifiers.py`, `apps/users/tests/test_ai_access.py` or the nearest existing auth test modules, `frontend/src/utils/api.test.js`, and a new `frontend/src/pages/LoginPage.test.jsx` if no closer LoginPage test exists by then. Read `todos/README.md` before editing gates: `human_led` means a person must name a todo to `/todo-fast`, and an executor never edits gates to get work moving. Adding a gate here is the point of the criterion; removing one is not authorized by this todo.
+Backend tests go in `apps/api/tests/test_signup_identifiers.py` or `apps/users/tests/test_ai_access.py`; frontend ones in `frontend/src/utils/api.test.js` and a new `frontend/src/pages/LoginPage.test.jsx`.
 
-For the confirmation click-through, use the real allauth confirmation URL/key from `mail.outbox` rather than flipping `verified` in the database. For rollback, force the address write to fail inside `register`'s atomic block and assert neither the user nor its profile remains.
+For the confirmation link, take the real URL from `mail.outbox`; do not set `verified` in the database. For the rollback, make the address write fail inside `register`'s atomic block and check that neither the user nor its profile remains.
+
+`todos/P3-2026-12-24-docs-behind-the-december-changes.md` edits another part of `docs/rate-limiting.md`. Neither needs the other first.
 
 ## Scope Contract
 
-- **Files in scope:** `docs/rate-limiting.md`, `docs/DOCKER_INTEGRATION.md`, `docs/README.md`; `todos/P2-2026-12-16-billing-transactions-and-revocation.md`, `todos/P2-2026-12-16-code-exec-output-and-result-honesty.md`, `todos/P2-2026-12-16-exercise-publish-validation.md`, `todos/P2-2026-12-16-frontend-session-and-fetch-honesty.md`, `todos/P3-2026-12-16-frontend-dead-surface-and-bundle.md`, `todos/P3-2026-12-16-legacy-playground-honesty.md`, `todos/P3-2026-12-16-react-shell-caching-and-embed-blocks.md` plus any split files replacing it; `e2e-tests/auth-protected-routes.spec.js`, `e2e-tests/auth-logout.spec.js`, `e2e-tests/helpers/auth.js`; targeted test files named in Implementation Notes, including a new `frontend/src/pages/LoginPage.test.jsx` if needed
-- No runtime/product code changes
-- Do not weaken an existing acceptance criterion while correcting a todo; preserve the work when splitting or gating it
+- **Files in scope:** the three docs above; `e2e-tests/auth-protected-routes.spec.js`, `e2e-tests/auth-logout.spec.js`, `e2e-tests/helpers/auth.js`; the four test files in Implementation Notes
+- No product code changes
 
 ## Dependencies
 
-None. Do this before a `/todo` sweep reaches the billing, dead-surface or legacy-playground todos, because their gate treatment is one of its criteria.
+None.
 
 ## Updates
 
 ### 2026-12-17
 
-- Created from the independent post-merge review of PRs #188–#190. The executor grading findings from that review are filed separately in `todos/P2-2026-12-17-executor-grading-hardening.md` because they are larger and human-led.
+- Created from the independent post-merge review of PRs #188 to #190. The grading findings are in `todos/P2-2026-12-17-executor-grading-hardening.md`.
+
+### 2026-12-24
+
+- Trimmed after the December `/todo` run. Gone: corrections to todos that are now archived (exercise publishing, billing, React shell, session and fetch, code output). Also gone: gating the two playground todos, which edits todos rather than docs or tests; those two name each other as dependencies, so no sweep starts either.

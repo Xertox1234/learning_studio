@@ -3,7 +3,7 @@ title: "Harden executor test grading before it gets a production caller"
 status: blocked
 priority: medium
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-24
 labels: [backend, code-execution, security]
 blocked_reason: "Settle with the owner-led server-side grading design before test_cases are wired to a production route"
 human_led: true
@@ -17,15 +17,14 @@ human_led: true
 
 ## Background
 
-The post-merge review of PR #189 probe-verified the remaining routes in `docker/python-executor/execute_code.py`. A test child executes learner code and then the author's test code in one process, with one globals dict and the live child payload:
+The post-merge review of PR #189 found ways round the grading in `docker/python-executor/execute_code.py`. Each was run again on 2026-12-24 against the image built from `main` (`66864a79bdee`), and each still works. A test child runs the learner's code and then the author's test code in one process (`run_child`), with one globals dict and the live payload:
 
-- In the learner phase, frame-walking reaches `run_child`'s `payload`, so learner code can read and mutate `test_code` before line 518 executes it. With an assert-style test whose expected value is embedded in its text, a wrong solution was graded as passing.
-- The test phase resolves `print` in learner-poisonable shared globals around lines 511–518, and `saved_fd` is readable in frame locals around line 509. Either route suppresses the test code's real captured output and replaces it.
-- `os._exit(0)` in either phase plus an empty `expected_output` passes at `run_test_cases` (`actual_output == expected_output` around line 405), including for assert-style tests that never ran.
-- Each child gets a fresh `time_limit` alarm and `time_limit + 5` supervisor timeout around line 337, and each test child reruns module-level learner setup. A two-second setup with three tests took 8.2 seconds end-to-end, while the container wait remains one run's budget. Slow legitimate submissions can therefore be container-killed mid-grading.
-- A dead or flooded run child can still yield `success: True` with empty stdout through the fallback in `_run_learner_child`, while grading proceeds.
-- The Linux memfd re-exec path has no test coverage: it is skipped off Linux and when `__name__ != "__main__"`, including under the current script runner. `setup_security` is stubbed in end-to-end script tests, so resource-limit inheritance into children is likewise unproved.
-- `ContainerSandboxKwargsTests` asserts named sandbox kwargs but not the complete key set, so adding a dangerous kwarg such as `privileged=True` or `volumes=` would not fail it.
+- During the learner phase, walking the frames reaches `run_child`'s `payload`, so learner code can read and replace `test_code` before it runs. A wrong `add` passed an assert-style test this way.
+- The test phase looks up `print` in globals the learner can change, and `saved_fd` can be read from the frame's locals. A function that writes the expected text to fd 1 and calls `os._exit(0)` passed an assert-style test. A learner's own `print` also makes a correct answer fail.
+- `os._exit(0)` in either phase passes a test whose `expected_output` is empty (`run_test_cases` compares only the text), although the assert never ran.
+- Each child gets its own `time_limit` alarm and a `time_limit + 5` timeout (`_spawn_child`), and each repeats the learner's module-level setup, while the container is given one `time_limit + 5` in all. Two seconds of setup and three tests took 8.9 seconds with a limit of 5. With a limit of 3 the container was killed during grading and a correct answer came back as "Time limit exceeded".
+- Nothing tests the Linux re-exec (`_reexec_with_clean_env`): it is skipped off Linux and when `__name__ != "__main__"`, as in the script tests. `setup_security` is stubbed in the end-to-end script tests, so nothing shows that children inherit the resource limits either.
+- `ContainerSandboxKwargsTests` checks named arguments, not the whole set, so adding a dangerous one such as `privileged=True` or `volumes=` would not fail it.
 
 This is latent today. The only production caller passes `test_cases=[]` (`apps/api/views/code_execution.py`), and Docker remains the containment boundary. It becomes a correctness and academic-integrity problem when server-side grading uses this path. The grading feature itself is blocked on an owner decision in `todos/P2-2026-12-06-coding-exercises-are-never-graded.md`; do not wire those routes until this hardening design is settled with that work.
 
@@ -36,11 +35,10 @@ This is latent today. The only production caller passes `test_cases=[]` (`apps/a
 - [ ] Learner shadowing of `print`, writes through a saved or discovered stdout fd, background-thread writes after the learner phase, and `os._exit(0)` cannot turn a failing or unrun assert-style test into a pass
 - [ ] Empty expected output passes only when the test phase demonstrably completed; `os._exit(0)` in either phase is a failure, pinned by tests
 - [ ] One overall supervisor deadline bounds the learner phase plus every test child and matches the container wait budget in `apps/learning/docker_executor.py`; a slow setup across multiple tests reports timeout/failure predictably rather than being killed mid-grading
-- [ ] A dead, flooded or unparseable run child does not report `success: True`
 - [ ] Tests exercise the Linux re-exec path and child resource-limit inheritance, or the pull request records the exact remaining unverified path and why it could not be exercised
 - [ ] `ContainerSandboxKwargsTests` pins the complete `containers.run` keyword set, so adding a dangerous kwarg fails the test
 - [ ] Existing no-test-case execution results keep their current response shape, and the updated tests pass: `apps/learning/tests/test_execute_code_script.py`, the touched Django executor/code-execution suites, `mypy apps/`, and `pre-commit run --all-files`
-- [ ] The stale module comments/docstrings in `docker/python-executor/execute_code.py` describe the final supervisor-compares design rather than a child-authored verdict
+- [ ] The comments in `docker/python-executor/execute_code.py` describe the final design, and the docstring of `apps/learning/tests/test_execute_code_script.py` no longer says a child returns "a JSON verdict"
 
 ## Implementation Notes
 
@@ -65,3 +63,7 @@ Code execution changes get the review pass however small (`CLAUDE.md`). Docker r
 ### 2026-12-17
 
 - Created from the post-merge review of PR #189. Probe output is recorded in the review: payload mutation through frames, forged/shadowed test stdout, `os._exit(0)` with empty expectations, and 8.2 seconds for one run plus three tests with a two-second setup.
+
+### 2026-12-24
+
+- Trimmed after the December `/todo` run. A run child that dies or prints unparseable output is now reported as a failure (PR #233), so that finding and its criterion are gone. Line numbers were replaced with function names, and the other findings were run again (see Background).
