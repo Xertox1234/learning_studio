@@ -67,12 +67,23 @@ const noop = () => {}
 /** The most of a run's output that is read out; the rest is on the page. */
 const SPOKEN_OUTPUT_LIMIT = 200
 
+const TRACEBACK = 'Traceback (most recent call last):'
+
+/**
+ * The error a failed program ended with: what follows the last traceback's indented
+ * lines, or the last line when there is no traceback (as for a syntax error).
+ */
+function errorIn(output: string): string {
+  const start = output.lastIndexOf(TRACEBACK)
+  const error = start < 0 ? null : /^\S[\s\S]*/m.exec(output.slice(start + TRACEBACK.length))
+  return error ? error[0] : output.slice(output.lastIndexOf('\n') + 1)
+}
+
 /** What a screen reader says when a run ends. */
 function spokenResult(result: ExecutionResult): string {
   const failed = Boolean(result.error) || !result.success
-  const text = (result.error || result.output || '').trim()
-  // A traceback names the error on its last line.
-  const useful = failed ? text.slice(text.lastIndexOf('\n') + 1) : text
+  const output = (result.output || '').trim()
+  const useful = result.error?.trim() || (failed ? errorIn(output) : output)
   const spoken =
     useful.length > SPOKEN_OUTPUT_LIMIT
       ? `${useful.slice(0, SPOKEN_OUTPUT_LIMIT)}… The rest is under Output.`

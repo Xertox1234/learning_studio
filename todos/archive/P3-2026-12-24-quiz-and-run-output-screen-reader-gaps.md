@@ -42,5 +42,5 @@ Run the `wcag-accessibility-auditor` agent on both files before finishing. `Fill
 ### 2026-12-24
 
 - Created from the leftovers of the December 2026 `/todo` run (pull requests #231 to #245).
-- Done. Each option's verdict is part of its label, and Run has a live region of its own beside the one for grading. At most 200 characters of output are read out; for a failed run, only the last line, which names the error.
+- Done. Each option's verdict is part of its label, and Run has a live region of its own beside the one for grading. At most 200 characters of output are read out; for a failed run, only the error it ended with.
 - Checked with tests and a read-only accessibility audit, not with a real screen reader.

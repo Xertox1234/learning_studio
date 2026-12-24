@@ -353,6 +353,8 @@ describe('FillBlankPuzzle', () => {
       ['output', { output: 'Alice\n', success: true }, 'Run finished. Output: Alice'],
       ['no output', { output: '', success: true }, 'Run finished. No output.'],
       ['a traceback', { output: traceback, success: false }, "Run failed. NameError: name 'x' is not defined"],
+      ['an error message of two lines', { output: 'Traceback (most recent call last):\n  File "main.py", line 1, in <module>\n    check()\nValueError: Bad age:\n-5\n', success: false }, 'Run failed. ValueError: Bad age:\n-5'],
+      ['a syntax error', { output: '  File "main.py", line 1\n    print(\n         ^\nSyntaxError: \'(\' was never closed\n', success: false }, "Run failed. SyntaxError: '(' was never closed"],
       ['an error from the server', { output: '', success: false, error: 'Please log in to run code.' }, 'Run failed. Please log in to run code.'],
       ['a failure that says nothing', { output: '', success: false }, 'Run failed. No output.'],
     ])('with %s', async (_, reply, said) => {
