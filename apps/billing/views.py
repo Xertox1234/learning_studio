@@ -3,6 +3,8 @@
 import logging
 import uuid
 from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import datetime
 from typing import TYPE_CHECKING, Any, cast
 
 import stripe
@@ -25,8 +27,20 @@ from apps.users.access import can_use_ai
 
 from . import gateway
 from .checkout import trial_end_for
+from .deletion import DEAD_STATUSES
 from .models import StripeEvent, Subscription
-from .sync import CHECKOUT_BLOCKED, sync_stripe_subscription, user_for_customer
+from .sync import (
+    CHECKOUT_BLOCKED,
+    StaleReadError,
+    account_named_in,
+    cut_revoked_access,
+    paid_period_end,
+    period_version,
+    restore_access,
+    set_period_revoked,
+    sync_stripe_subscription,
+    user_for_customer,
+)
 
 User = get_user_model()
 
@@ -35,7 +49,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-HANDLED_EVENTS = frozenset(
+SUBSCRIPTION_EVENTS = frozenset(
     {
         "checkout.session.completed",
         "customer.subscription.created",
@@ -44,6 +58,33 @@ HANDLED_EVENTS = frozenset(
         "invoice.paid",
     }
 )
+
+# A payment taken back, or given back after a won dispute. The dispute events are
+# the ones where money moves.
+REFUND_EVENT = "charge.refunded"
+REINSTATED_EVENT = "charge.dispute.funds_reinstated"
+DISPUTE_EVENTS = frozenset({"charge.dispute.funds_withdrawn", REINSTATED_EVENT})
+
+HANDLED_EVENTS = SUBSCRIPTION_EVENTS | DISPUTE_EVENTS | {REFUND_EVENT}
+
+
+@dataclass(frozen=True)
+class PaymentState:
+    """The period a refunded or disputed payment was for, and whether it is taken back."""
+
+    period_end: datetime
+    revoked: bool
+    # The version of the period's row before Stripe was asked.
+    seen_version: int
+
+
+@dataclass(frozen=True)
+class StripeFacts:
+    """What Stripe says now about the subscription an event concerns."""
+
+    subscription: dict[str, Any]
+    # Set for refunds and disputes only.
+    payment: PaymentState | None = None
 
 
 def subscription_id_from(event_obj: Mapping[str, Any], event_type: str) -> str | None:
@@ -58,9 +99,59 @@ def subscription_id_from(event_obj: Mapping[str, Any], event_type: str) -> str |
     return None
 
 
+def _is_taken_back(charge_id: str, event_type: str) -> bool:
+    """Whether a payment was refunded in full or lost to a dispute, as Stripe has it now."""
+    # `refunded` is false after a partial refund.
+    if gateway.retrieve_charge(charge_id).get("refunded"):
+        return True
+    if event_type == REFUND_EVENT:
+        return False
+    # A "warning_" status is an inquiry: no money has moved.
+    return any(
+        dispute["status"] != "won" and not dispute["status"].startswith("warning_")
+        for dispute in gateway.list_disputes(charge_id)
+    )
+
+
+def _payment_facts(charge_id: str, event_type: str) -> StripeFacts | None:
+    """What a refund or dispute of this charge means, or None to leave access alone."""
+    payment_intent = gateway.retrieve_charge(charge_id).get("payment_intent")
+    invoice = gateway.invoice_for_payment(payment_intent) if payment_intent else None
+    if invoice is None:
+        return None
+    sub_id = subscription_id_from(invoice, "invoice.paid")
+    period_end = paid_period_end(invoice)
+    if not sub_id or period_end is None:
+        return None
+    # The version first, then the state that can change.
+    seen_version = period_version(sub_id, period_end)
+    revoked = _is_taken_back(charge_id, event_type)
+    if not revoked and event_type != REINSTATED_EVENT:
+        # Only a won dispute gives a period back, not a partial refund.
+        return None
+    payment = PaymentState(period_end, revoked, seen_version)
+    return StripeFacts(gateway.retrieve_subscription(sub_id), payment)
+
+
+def _facts_for(event_obj: Mapping[str, Any], event_type: str) -> StripeFacts | None:
+    """Everything the webhook needs from Stripe, or None when there is nothing to do."""
+    if event_type == REFUND_EVENT:
+        return _payment_facts(event_obj["id"], event_type)
+    if event_type in DISPUTE_EVENTS:
+        return _payment_facts(event_obj["charge"], event_type)
+    sub_id = subscription_id_from(event_obj, event_type)
+    return StripeFacts(gateway.retrieve_subscription(sub_id)) if sub_id else None
+
+
 @csrf_exempt
 @require_POST
 def webhook(request: HttpRequest) -> HttpResponse:
+    """Apply a Stripe event once.
+
+    Stripe is asked first, with no transaction open; then one transaction stores
+    the event and applies it. If either part raises, no event row is left, the
+    response is a 500 and Stripe retries.
+    """
     if not settings.STRIPE_WEBHOOK_SECRET:
         return HttpResponse(status=503)
     try:
@@ -70,50 +161,85 @@ def webhook(request: HttpRequest) -> HttpResponse:
 
     event_id = event["id"]
     event_type = event["type"]
-    # One transaction: if anything below raises, the event row rolls back, the
-    # response is a 500 and Stripe retries.
-    with transaction.atomic():
-        _, created = StripeEvent.objects.get_or_create(event_id=event_id)
-        if not created:
-            return HttpResponse(status=200)
-        if event_type not in HANDLED_EVENTS:
-            return HttpResponse(status=200)
-        sub_id = subscription_id_from(event["data"]["object"], event_type)
-        if not sub_id:
-            logger.info("Stripe event %s (%s) has no subscription", event_id, event_type)
-            return HttpResponse(status=200)
+    # Saves the calls for a repeat; the insert below is what decides.
+    if StripeEvent.objects.filter(event_id=event_id).exists():
+        return HttpResponse(status=200)
+    facts = None
+    if event_type in HANDLED_EVENTS:
         try:
-            stripe_sub = gateway.retrieve_subscription(sub_id)
+            facts = _facts_for(event["data"]["object"], event_type)
         except stripe.InvalidRequestError as exc:
             if exc.code != "resource_missing":
                 raise
             # Gone at Stripe: a retry would never succeed, so keep the event.
             logger.warning(
-                "Stripe event %s (%s): subscription %s no longer exists",
-                event_id,
-                event_type,
-                sub_id,
+                "Stripe event %s (%s): its object no longer exists", event_id, event_type
             )
-            return HttpResponse(status=200)
-        user = user_for_customer(stripe_sub["customer"], stripe_sub.get("metadata"))
-        if user is None:
-            logger.warning(
-                "Stripe event %s (%s): no user for customer %s",
-                event_id,
-                event_type,
-                stripe_sub["customer"],
-            )
-            return HttpResponse(status=200)
-        if user.is_deleted or not user.is_active:
-            logger.info(
-                "Stripe event %s (%s): user %s is deleted or inactive; not synced",
-                event_id,
-                event_type,
-                user.pk,
-            )
-            return HttpResponse(status=200)
-        sync_stripe_subscription(stripe_sub, user)
+        else:
+            if facts is None:
+                logger.info("Stripe event %s (%s): nothing to apply", event_id, event_type)
+
+    try:
+        with transaction.atomic():
+            _, created = StripeEvent.objects.get_or_create(event_id=event_id)
+            if created and facts is not None and not _apply_facts(facts, event_id, event_type):
+                # Nobody to give a live subscription to. Forget the event and
+                # answer with an error: Stripe retries for days and shows the
+                # failure in its dashboard, where adding `user_id` to the
+                # subscription's metadata lets a retry succeed.
+                transaction.set_rollback(True)
+                return HttpResponse(status=404)
+    except StaleReadError:
+        logger.info("Stripe event %s (%s): overtaken; Stripe will retry", event_id, event_type)
+        return HttpResponse(status=503)
     return HttpResponse(status=200)
+
+
+def _apply_facts(facts: StripeFacts, event_id: str, event_type: str) -> bool:
+    """Write what Stripe said. False when a live subscription has no user."""
+    stripe_sub = facts.subscription
+    payment = facts.payment
+    lifted = False
+    if payment is not None:
+        # Before the sync, so that it cannot grant the period again.
+        lifted = set_period_revoked(
+            stripe_sub["id"], payment.period_end, payment.revoked, payment.seen_version
+        )
+    user = user_for_customer(stripe_sub["customer"], stripe_sub.get("metadata"))
+    if user is None and payment is not None:
+        # A closed account keeps its date, and may be restored later.
+        user = account_named_in(stripe_sub.get("metadata"))
+    if user is not None:
+        # The base manager also finds soft-deleted accounts.
+        user = User._base_manager.select_for_update().filter(pk=user.pk).first()
+    if user is None:
+        # An ended subscription gives nothing, so nothing is lost by dropping it.
+        # Deleting an account ends its subscription and sends such an event.
+        ended = stripe_sub["status"] in DEAD_STATUSES
+        logger.log(
+            logging.INFO if ended else logging.ERROR,
+            "Stripe event %s (%s): no user for customer %s",
+            event_id,
+            event_type,
+            stripe_sub["customer"],
+        )
+        return ended
+    if user.is_deleted or not user.is_active:
+        logger.info(
+            "Stripe event %s (%s): user %s is deleted or inactive; not synced",
+            event_id,
+            event_type,
+            user.pk,
+        )
+    else:
+        sync_stripe_subscription(stripe_sub, user)
+        user.refresh_from_db(fields=["subscribed_until"])
+    # Closed accounts too: one may be opened again later.
+    if payment is not None and payment.revoked:
+        cut_revoked_access(user, payment.period_end, timezone.now())
+    elif payment is not None and lifted:
+        restore_access(user, payment.period_end)
+    return True
 
 
 PLANS_CACHE_SECONDS = 600
@@ -176,15 +302,19 @@ def plans(request: Request) -> Response:
     return Response(body)
 
 
-def _customer_row(locked: "UserModel", row: Subscription | None) -> Subscription:
-    """The user's billing row, creating the Stripe customer once. Caller holds the lock."""
-    if row is None:
-        row = Subscription.objects.create(
-            user=locked,
-            stripe_customer_id=gateway.create_customer(locked),
-            status="",
-            had_subscription=False,
+def _claim_checkout(user: "UserModel", customer_id: str, attempt: str) -> Subscription | None:
+    """The user's billing row, marked with this attempt; None if already subscribed."""
+    with transaction.atomic():
+        locked = User.objects.select_for_update().get(pk=user.pk)
+        # Another request may have stored its customer first: that one is kept,
+        # and this one's stays unused at Stripe.
+        row, _ = Subscription.objects.get_or_create(
+            user=locked, defaults={"stripe_customer_id": customer_id}
         )
+        if row.status in CHECKOUT_BLOCKED:
+            return None
+        row.checkout_attempt = attempt
+        row.save(update_fields=["checkout_attempt"])
     return row
 
 
@@ -199,49 +329,57 @@ def checkout(request: Request) -> Response:
         return Response({"detail": "unknown price"}, status=status.HTTP_400_BAD_REQUEST)
     user = _user(request)
     now = timezone.now()
+    attempt = uuid.uuid4().hex
+    # No lock is held while Stripe answers. Two requests still cannot both leave
+    # an open session: each marks the row before it asks Stripe to expire the open
+    # ones, and looks at the mark again once its own session exists. Either the
+    # newer request marked the row after the older one's session was created, and
+    # expires it, or the older one sees the newer mark and closes its own. No URL
+    # leaves before that look, so a request that dies midway leaves nothing payable.
     try:
-        with transaction.atomic():
-            locked = User.objects.select_for_update().get(pk=user.pk)
-            existing = Subscription.objects.filter(user=locked).first()
-            if existing is not None and existing.status in CHECKOUT_BLOCKED:
-                return Response(ALREADY_SUBSCRIBED, status=status.HTTP_409_CONFLICT)
-            # Committed on its own, so a Stripe error below cannot orphan the customer.
-            row = _customer_row(locked, existing)
-        # The user lock is taken again so two requests cannot both leave an open
-        # session: whichever runs second expires the first one's.
-        with transaction.atomic():
-            locked = User.objects.select_for_update().get(pk=user.pk)
-            live = gateway.list_live_subscriptions(row.stripe_customer_id)
-            if live:
-                # Stripe knows of a subscription our row has missed.
-                sync_stripe_subscription(live[0], locked)
-                return Response(ALREADY_SUBSCRIBED, status=status.HTTP_409_CONFLICT)
-            gateway.expire_open_checkout_sessions(row.stripe_customer_id)
-            subscription_data: dict[str, Any] = {"metadata": {"user_id": str(user.pk)}}
-            trial_end = trial_end_for(locked, row, now)
-            if trial_end is not None:
-                subscription_data["trial_end"] = trial_end
-            params: dict[str, Any] = {
-                "mode": "subscription",
-                "customer": row.stripe_customer_id,
-                "client_reference_id": str(user.pk),
-                "line_items": [{"price": price_id, "quantity": 1}],
-                "subscription_data": subscription_data,
-                "success_url": (
-                    f"{settings.FRONTEND_BASE_URL}/subscribe/done"
-                    "?session_id={CHECKOUT_SESSION_ID}"
-                ),
-                "cancel_url": f"{settings.FRONTEND_BASE_URL}/subscribe",
-            }
-            if settings.STRIPE_AUTOMATIC_TAX:
-                params["automatic_tax"] = {"enabled": True}
-            # A fresh key per attempt: a repeated key would replay a session
-            # that the expiry above has just closed.
-            session = gateway.create_checkout_session(
-                f"checkout-{user.pk}-{uuid.uuid4().hex}", **params
-            )
+        existing = Subscription.objects.filter(user=user).first()
+        if existing is not None and existing.status in CHECKOUT_BLOCKED:
+            return Response(ALREADY_SUBSCRIBED, status=status.HTTP_409_CONFLICT)
+        customer_id = existing.stripe_customer_id if existing else gateway.create_customer(user)
+        row = _claim_checkout(user, customer_id, attempt)
+        if row is None:
+            return Response(ALREADY_SUBSCRIBED, status=status.HTTP_409_CONFLICT)
+        live = gateway.list_live_subscriptions(row.stripe_customer_id)
+        if live:
+            # Stripe knows of a subscription our row has missed.
+            sync_stripe_subscription(live[0], user)
+            return Response(ALREADY_SUBSCRIBED, status=status.HTTP_409_CONFLICT)
+        gateway.expire_open_checkout_sessions(row.stripe_customer_id)
+        subscription_data: dict[str, Any] = {"metadata": {"user_id": str(user.pk)}}
+        trial_end = trial_end_for(row.user, row, now)
+        if trial_end is not None:
+            subscription_data["trial_end"] = trial_end
+        params: dict[str, Any] = {
+            "mode": "subscription",
+            "customer": row.stripe_customer_id,
+            "client_reference_id": str(user.pk),
+            "line_items": [{"price": price_id, "quantity": 1}],
+            "subscription_data": subscription_data,
+            "success_url": (
+                f"{settings.FRONTEND_BASE_URL}/subscribe/done?session_id={{CHECKOUT_SESSION_ID}}"
+            ),
+            "cancel_url": f"{settings.FRONTEND_BASE_URL}/subscribe",
+        }
+        if settings.STRIPE_AUTOMATIC_TAX:
+            params["automatic_tax"] = {"enabled": True}
+        # A fresh key per attempt: a repeated key would replay a session
+        # that the expiry above has just closed.
+        session = gateway.create_checkout_session(f"checkout-{user.pk}-{attempt}", **params)
+        # No row any more means the account was deleted meanwhile.
+        current = Subscription.objects.filter(user=user).first()
+        subscribed = current is not None and current.status in CHECKOUT_BLOCKED
+        if current is None or subscribed or current.checkout_attempt != attempt:
+            gateway.expire_checkout_session(session["id"])
+        if subscribed:
+            return Response(ALREADY_SUBSCRIBED, status=status.HTTP_409_CONFLICT)
     except stripe.StripeError as exc:
         return _provider_error(exc)
+    # An overtaken request gets its closed session's URL: the newer one has the open one.
     return Response({"url": session["url"]})
 
 
