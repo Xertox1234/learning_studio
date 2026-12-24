@@ -12,10 +12,7 @@ from django.core.management.base import CommandError
 from django.test import TestCase
 from wagtail.models import Page, Revision
 
-from apps.blog.management.commands import (
-    create_interactive_python_course,
-    create_sample_exercises,
-)
+from apps.blog.management.commands import create_interactive_python_course, create_sample_exercises
 from apps.blog.models import CoursePage, ExercisePage, LessonPage, StepBasedExercisePage
 
 COURSE = "create_interactive_python_course"
@@ -80,9 +77,6 @@ class SampleExercisesTests(SeedCommandTestCase):
         super().setUpTestData()
         run(COURSE)
 
-    def sample_slugs(self) -> set[str]:
-        return set(Page.objects.filter(slug__in=SAMPLE_SLUGS).values_list("slug", flat=True))
-
     def test_it_creates_exactly_the_listed_samples(self) -> None:
         before = set(Page.objects.values_list("pk", flat=True))
         run(EXERCISES)
@@ -125,25 +119,48 @@ class SampleExercisesTests(SeedCommandTestCase):
         self.assertIn("Nothing was deleted", output)
         self.assertEqual(state(), before)
 
-    def test_confirmed_delete_replaces_the_samples_and_keeps_an_editors_pages(self) -> None:
+    def add_editors_calculator(self) -> Page:
+        """An editor's page whose title gives it the slug of a sample."""
+        page: Page = CoursePage.objects.get().add_child(
+            instance=StepBasedExercisePage(title="Sample Calculator", slug="sample-calculator")
+        )
+        return page
+
+    def test_confirmed_delete_replaces_the_samples_and_keeps_an_editors_page(self) -> None:
         run(EXERCISES)
-        old = set(Page.objects.filter(slug__in=SAMPLE_SLUGS).values_list("pk", flat=True))
-        course = CoursePage.objects.get()
-        by_title = course.add_child(
+        old = {page.pk for page in create_sample_exercises.find_samples()}
+        editors = CoursePage.objects.get().add_child(
             instance=ExercisePage(
                 title="Sample: My own", slug="my-own", description="d", starter_code="pass"
             )
         )
-        by_slug = course.add_child(
-            instance=StepBasedExercisePage(title="Sample Calculator", slug="sample-calculator")
-        )
 
         run(EXERCISES, "--delete", "--confirm")
 
+        new = {page.pk for page in create_sample_exercises.find_samples()}
+        self.assertEqual(len(new), 4)
+        self.assertFalse(new & old)
         self.assertFalse(Page.objects.filter(pk__in=old).exists())
-        self.assertTrue(Page.objects.filter(pk=by_title.pk).exists())
-        self.assertTrue(Page.objects.filter(pk=by_slug.pk).exists())
-        self.assertEqual(self.sample_slugs(), SAMPLE_SLUGS)
+        self.assertTrue(Page.objects.filter(pk=editors.pk).exists())
+
+    def test_confirmed_delete_keeps_an_editors_page_with_a_samples_slug(self) -> None:
+        editors = self.add_editors_calculator()
+        run(EXERCISES, "--delete", "--confirm")
+        self.assertEqual(StepBasedExercisePage.objects.get().pk, editors.pk)
+
+    def test_a_sample_that_could_not_be_created_again_is_not_deleted(self) -> None:
+        run(EXERCISES)
+        self.add_editors_calculator()
+        before = state()
+        with self.assertRaisesMessage(CommandError, "Nothing was deleted"):
+            run(EXERCISES, "--delete", "--confirm")
+        self.assertEqual(state(), before)
+
+    def test_no_home_page_is_an_error(self) -> None:
+        with patch.object(create_sample_exercises, "HomePage") as home_page:
+            home_page.objects.first.return_value = None
+            with self.assertRaisesMessage(CommandError, "No HomePage found"):
+                run(EXERCISES)
 
     def test_a_failed_recreate_undoes_the_delete(self) -> None:
         run(EXERCISES)

@@ -74,6 +74,7 @@ class Command(BaseCommand):
         if options["confirm"] and not options["delete"]:
             raise CommandError("--confirm only goes with --delete.")
 
+        deleted_slugs: set[str] = set()
         if options["delete"]:
             samples = find_samples()
             for page in samples:
@@ -86,6 +87,7 @@ class Command(BaseCommand):
                 )
                 return
             for page in samples:
+                deleted_slugs.add(page.slug)
                 page.delete()
             self.stdout.write(f"Deleted {len(samples)} sample exercise(s).")
 
@@ -97,6 +99,12 @@ class Command(BaseCommand):
                 self.stdout.write(f"Exercise '{slug}' already exists; left as it is.")
             else:
                 missing.add(slug)
+        # Raising undoes the delete: a sample that cannot be created again stays.
+        if blocked := sorted(deleted_slugs - missing):
+            raise CommandError(
+                f"Nothing was deleted: another page also uses the slug {', '.join(blocked)}, "
+                "so the sample could not be created again. Change that page's slug first."
+            )
         if not missing:
             return
 
@@ -105,10 +113,7 @@ class Command(BaseCommand):
         # Get or create necessary parent pages
         home_page = HomePage.objects.first()
         if not home_page:
-            self.stdout.write(
-                self.style.ERROR("No HomePage found. Please run create_wagtail_site first.")
-            )
-            return
+            raise CommandError("No HomePage found. Please run create_wagtail_site first.")
 
         # Find or create a course to add exercises to
         course_page = CoursePage.objects.filter(live=True).first()
