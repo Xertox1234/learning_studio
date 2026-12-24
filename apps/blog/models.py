@@ -37,6 +37,7 @@ from apps.blog.chapters import (
     CoursePageForm,
     LessonSlot,
     allowed_skills,
+    chapter_copy_in,
     content_problems,
     course_lesson_slots,
     order_problems,
@@ -1053,6 +1054,17 @@ class CoursePage(ServedByReact, Page):
 
         super().save(*args, **kwargs)
 
+        if self.alias_of_id:
+            # Publishing the original has just replaced this alias's chapters with
+            # new rows, which leaves its lessons with none: link them again.
+            aliases = LessonPage.objects.child_of(self).filter(alias_of__isnull=False)
+            for lesson in aliases:
+                original = LessonPage.objects.filter(pk=lesson.alias_of_id).first()
+                if original is not None and original.chapter is not None:
+                    LessonPage.objects.filter(pk=lesson.pk).update(
+                        chapter=chapter_copy_in(self.pk, original.chapter)
+                    )
+
     def _others_with_code(self, code: str) -> models.QuerySet:
         others: models.QuerySet = CoursePage.objects.filter(course_code=code)
         return others.exclude(pk=self.pk) if self.pk else others
@@ -1338,6 +1350,28 @@ class LessonPage(ServedByReact, Page):
 
     def react_path(self) -> str:
         return f"/courses/{self.get_parent().slug}/lessons/{self.slug}"
+
+    def _own_chapter(self, chapter: CourseChapter | None) -> CourseChapter | None:
+        """This chapter if it is in the lesson's course, else the course's copy of it."""
+        parent = self.get_parent()
+        if chapter is None or parent is None or chapter.page_id == parent.pk:
+            return chapter
+        return chapter_copy_in(parent.pk, chapter)
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        # Wagtail copies a course one page at a time, so a copied lesson still
+        # points at the original course's chapter.
+        if self._state.adding:
+            self.chapter = self._own_chapter(self.chapter)
+        super().save(*args, **kwargs)
+
+    def with_content_json(self, content: dict[str, Any]) -> Page:
+        # So does a copied revision. One whose chapter has no copy here any more
+        # (renamed since, say) keeps the lesson's present chapter.
+        page = super().with_content_json(content)
+        if page.chapter is not None:
+            page.chapter = self._own_chapter(page.chapter) or self._own_chapter(self.chapter)
+        return page
 
     template = "blog/lesson_page.html"
 
