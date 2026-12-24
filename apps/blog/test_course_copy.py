@@ -6,6 +6,7 @@ from collections import Counter
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 from wagtail.models import Page
@@ -104,6 +105,11 @@ class CourseCopyTests(TestCase):
             shared = Counter(model.objects.values_list("slug", flat=True))
             self.assertEqual([slug for slug, count in shared.items() if count > 1], [])
 
+    def assert_skill_in(self, *courses: CoursePage) -> None:
+        for course in courses:
+            rows = CourseSkill.objects.filter(chapter__page=course.pk)
+            self.assertEqual([skill.slug for skill in rows], ["print"], course.slug)
+
     def test_copying_a_course_twice_copies_the_whole_tree(self) -> None:
         source = list(self.course.get_descendants())
         for number, extra in enumerate((PUBLISH, {}), start=2):
@@ -136,6 +142,11 @@ class CourseCopyTests(TestCase):
                 copy.refresh_from_db()
                 self.assertTrue(copy.live)
                 self.assertEqual(copy.course_code, code)
+                self.assert_skill_in(self.course, copy)
+                older = first.as_object()
+                older.slug = slug
+                older.save()
+                self.assert_skill_in(self.course, copy)
             for page in copy.get_descendants().specific():
                 page.get_latest_revision().publish()
             self.assert_slugs_are_free()
@@ -164,6 +175,12 @@ class CourseCopyTests(TestCase):
         self.course.save_revision().publish()
         alias.refresh_from_db()
         self.assertEqual((alias.title, alias.course_code), ("New title", "PY101-2"))
+        self.assert_skill_in(self.course, alias)
+
+    def test_a_draft_without_a_code_is_not_given_one(self) -> None:
+        self.index.add_child(instance=CoursePage(title="One", slug="one", live=False))
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.index.add_child(instance=CoursePage(title="Two", slug="two", live=False))
 
     def test_a_saved_course_cannot_take_another_courses_code(self) -> None:
         other = self.add_course("JS101")

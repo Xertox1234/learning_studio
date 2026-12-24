@@ -1042,8 +1042,13 @@ class CoursePage(ServedByReact, Page):
 
         # Wagtail's copy saves a new course under the original's code, which must
         # be unique, so a new page moves to the next free one ("PY101-2"). The
-        # page editor's form refuses a taken code before this.
-        if self._state.adding and self._others_with_code(self.course_code).exists():
+        # page editor's form refuses a taken code before this. A draft saved with
+        # no code gets none here: it must still be asked for one.
+        if (
+            self._state.adding
+            and self.course_code
+            and self._others_with_code(self.course_code).exists()
+        ):
             self.course_code = self._next_free_code()
 
         super().save(*args, **kwargs)
@@ -1075,13 +1080,43 @@ class CoursePage(ServedByReact, Page):
     def with_content_json(self, content: dict[str, Any]) -> Page:
         # A revision copied from another course, or the original's content on its
         # way to an alias, names a code this page can't have: keep its own.
-        page = super().with_content_json(content)
+        page = super().with_content_json(self._without_foreign_skill_ids(content))
         if (
             page.course_code != self.course_code
             and self._others_with_code(page.course_code).exists()
         ):
             page.course_code = self.course_code
         return page
+
+    def _without_foreign_skill_ids(self, content: dict[str, Any]) -> dict[str, Any]:
+        """The content with no id on a skill whose row is in another course.
+
+        Wagtail gives a copied revision the ids of the copy's own chapters, but
+        not of the skills inside them. Publishing it would take the original's
+        skills away; without an id each is saved as a new row.
+        """
+        chapters = content.get("chapters") or []
+        ids = [skill["pk"] for chapter in chapters for skill in chapter.get("skills") or []]
+        foreign = set(
+            CourseSkill.objects.filter(pk__in=[pk for pk in ids if pk])
+            .exclude(chapter__page=self.pk)
+            .values_list("pk", flat=True)
+        )
+        if not foreign:
+            return content
+        return {
+            **content,
+            "chapters": [
+                {
+                    **chapter,
+                    "skills": [
+                        {**skill, "pk": None} if skill["pk"] in foreign else skill
+                        for skill in chapter.get("skills") or []
+                    ],
+                }
+                for chapter in chapters
+            ],
+        }
 
 
 class CourseChapter(Orderable, ClusterableModel):
