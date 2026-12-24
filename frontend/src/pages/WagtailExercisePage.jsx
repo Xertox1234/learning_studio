@@ -10,7 +10,6 @@ import ConfettiCelebration from '../components/common/ConfettiCelebration'
 import { usePageTitle } from '../utils/usePageTitle'
 import { 
   BookOpen, 
-  Clock, 
   Trophy, 
   ChevronLeft, 
   ArrowRight, 
@@ -361,16 +360,6 @@ const WagtailExercisePage = () => {
                   </div>
                   <span className="text-lg font-bold text-strong">{exercise.points}</span>
                 </div>
-                
-                {exercise.time_limit && (
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <Clock className="w-5 h-5 text-accent" />
-                      <span className="text-sm font-medium text-default">Time Limit</span>
-                    </div>
-                    <span className="text-lg font-bold text-strong">{exercise.time_limit}m</span>
-                  </div>
-                )}
                 
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">

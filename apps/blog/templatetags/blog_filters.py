@@ -1,67 +1,14 @@
 """
 Template filters for blog content rendering.
-
-SECURITY NOTE: These filters implement XSS prevention for CVE-2024-XSS-002.
 """
 
 import logging
 from typing import Optional
 
 from django import template
-from django.utils.safestring import SafeString, mark_safe
-
-from apps.blog.sanitization import sanitize_embed_code
 
 register = template.Library()
 logger = logging.getLogger(__name__)
-
-
-@register.filter(name="safe_embed")
-def safe_embed(value: Optional[str]) -> SafeString:
-    """
-    Sanitize and render embed code safely.
-
-    This filter is specifically designed to replace Django's |safe filter
-    for user-supplied embed code. It sanitizes the HTML to prevent XSS attacks
-    while allowing legitimate embeds from trusted sources.
-
-    Security features:
-    - Removes <script> tags and event handlers
-    - Blocks javascript: protocol in URLs
-    - Restricts iframes to whitelisted domains (YouTube, Vimeo, CodePen, etc.)
-    - Sanitizes CSS to prevent CSS-based attacks
-
-    Usage in templates:
-        {% load blog_filters %}
-        {{ embed_code|safe_embed|safe }}
-
-    IMPORTANT: The |safe filter is still needed AFTER sanitization because
-    we want to render the sanitized HTML. The sanitization happens first,
-    making the subsequent |safe filter actually safe to use.
-
-    Args:
-        value (str): Raw HTML embed code from user
-
-    Returns:
-        str: Sanitized HTML marked as safe for Django template rendering
-
-    Example:
-        {{ "<script>alert('XSS')</script>"|safe_embed }}
-        # Returns: "" (script tags removed)
-
-        {{ "<iframe src='https://youtube.com/embed/abc'></iframe>"|safe_embed }}
-        # Returns: "<iframe src='https://youtube.com/embed/abc'></iframe>" (allowed)
-    """
-    if not value:
-        return SafeString("")
-
-    # 🔒 SECURITY: Sanitize the embed code before rendering
-    sanitized = sanitize_embed_code(value)
-
-    # mark_safe() is acceptable here only because sanitize_embed_code() has just
-    # cleaned the value: bleach with a tag, attribute and protocol whitelist,
-    # then a domain whitelist for iframes. Never call it on unsanitised input.
-    return mark_safe(sanitized)  # nosec B308 B703
 
 
 @register.filter(name="truncate_html")

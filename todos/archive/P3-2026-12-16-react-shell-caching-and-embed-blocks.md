@@ -1,9 +1,9 @@
 ---
 title: "React shell caching, invisible embed blocks, unenforced exercise fields"
-status: backlog
+status: done
 priority: low
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-24
 labels: [backend, frontend]
 ---
 
@@ -19,11 +19,11 @@ From the December 2026 code audit. (1) `built_react_app` (`apps/frontend/views.p
 
 ## Acceptance Criteria
 
-- [ ] The React shell response carries sane cache headers (no-store or short max-age + correct `Vary`), and a missing-at-read-time build answers 503, not 500 — tests in `apps/frontend/tests.py`
-- [ ] The `embed` block either renders in React (via the one sanitizer) or is removed from the block list with existing content handled; the two embed sanitizers are unified or the legacy one deleted with its template path
-- [ ] `BlogIndexPage.get_context` uses `.public()`
-- [ ] `max_attempts`/`time_limit` are enforced or removed from the editor UI/API; dead enrollment methods removed
-- [ ] The enrolment recount on lesson publish is batched/bulk or moved off the request path, with behaviour otherwise unchanged
+- [x] The React shell response carries sane cache headers (no-store or short max-age + correct `Vary`), and a missing-at-read-time build answers 503, not 500 — tests in `apps/frontend/tests.py`
+- [x] The `embed` block either renders in React (via the one sanitizer) or is removed from the block list with existing content handled; the two embed sanitizers are unified or the legacy one deleted with its template path
+- [x] `BlogIndexPage.get_context` uses `.public()`
+- [x] `max_attempts`/`time_limit` are enforced or removed from the editor UI/API; dead enrollment methods removed
+- [x] The enrolment recount on lesson publish is batched/bulk or moved off the request path, with behaviour otherwise unchanged
 
 ## Implementation Notes
 
@@ -43,3 +43,10 @@ None.
 ### 2026-12-16
 
 - Created from the December 2026 code audit (Low findings, Wagtail/serving).
+
+### 2026-12-24
+
+- The shell is sent with `Cache-Control: no-store`, so nothing stores it and `Vary` stays as it was.
+- The `embed` block is removed, with its sanitizer. Migration 0026 turns a stored embed, in pages and revisions, into a paragraph of links to what it showed.
+- `time_limit` and `max_attempts` are gone from the editor, the API and the React pages. The two columns stay in the model, because the sample-exercise command and the `create-exercise` skill still write them.
+- The recount is one UPDATE for the whole course.
