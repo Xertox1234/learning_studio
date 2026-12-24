@@ -138,6 +138,16 @@ describe('SubscribePage', () => {
     expect((buttons[0] as HTMLButtonElement).disabled).toBe(false)
   })
 
+  it('refuses to leave for a page that is not on Stripe', async () => {
+    billing.startCheckout.mockResolvedValue('https://checkout.stripe.com.evil.example/c/abc')
+    renderPage()
+    const buttons = await screen.findAllByRole('button', { name: 'Subscribe' })
+    await userEvent.click(buttons[0])
+    expect((await screen.findByRole('alert')).textContent).toBe('Something went wrong. Try again.')
+    expect(assign).not.toHaveBeenCalled()
+    expect((buttons[0] as HTMLButtonElement).disabled).toBe(false)
+  })
+
   it('shows an error message when checkout fails', async () => {
     billing.startCheckout.mockRejectedValue(new Error('boom'))
     renderPage()

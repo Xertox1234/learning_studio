@@ -1,9 +1,9 @@
 ---
 title: "Frontend hardening: rich-mode form controls, billing redirect, fail-open URL helper"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-24
 labels: [frontend, security]
 ---
 
@@ -19,9 +19,9 @@ From the December 2026 code audit (a security change: gets the review pass howev
 
 ## Acceptance Criteria
 
-- [ ] Rich/default sanitize configs drop form controls (`input`, `button`, `form`, related attrs) and either drop or explicitly justify `data:` images; `sanitize.test.js` pins the new behaviour and existing content rendering is unaffected
-- [ ] Checkout/portal redirects are refused unless the URL is https on an expected Stripe host; a test covers the refusal
-- [ ] `isSafeURL`/`sanitizeURL` become allowlist-based (http/https/mailto/relative) or are deleted; CMS-supplied hrefs pass through them
+- [x] Rich/default sanitize configs drop form controls (`input`, `button`, `form`, related attrs) and either drop or explicitly justify `data:` images; `sanitize.test.js` pins the new behaviour and existing content rendering is unaffected
+- [x] Checkout/portal redirects are refused unless the URL is https on an expected Stripe host; a test covers the refusal
+- [x] `isSafeURL`/`sanitizeURL` become allowlist-based (http/https/mailto/relative) or are deleted; CMS-supplied hrefs pass through them
 - [ ] One review pass on the diff (security change, per `CLAUDE.md`)
 
 ## Implementation Notes

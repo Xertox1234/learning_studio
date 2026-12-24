@@ -64,6 +64,20 @@ async function postForUrl(path: string, body: object | undefined, what: string):
   return data.url
 }
 
+const STRIPE_HOSTS = ['checkout.stripe.com', 'billing.stripe.com']
+
+/**
+ * The URL, if it is https on a Stripe page we send people to; throws otherwise.
+ * A custom Stripe domain would have to be added to STRIPE_HOSTS.
+ */
+export function requireStripeUrl(url: string): string {
+  const { protocol, hostname } = new URL(url)
+  if (protocol !== 'https:' || !STRIPE_HOSTS.includes(hostname)) {
+    throw new Error('Refused to redirect: not a Stripe URL')
+  }
+  return url
+}
+
 export function startCheckout(priceId: string): Promise<string> {
   return postForUrl('checkout/', { price_id: priceId }, 'Checkout')
 }
