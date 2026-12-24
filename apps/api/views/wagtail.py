@@ -14,9 +14,8 @@ from rest_framework import permissions, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.request import Request
 from rest_framework.response import Response
-from wagtail.rich_text import expand_db_html
 
-from apps.api.content_serializers.common import sanitize_rich_text
+from apps.api.content_serializers.common import rich_text_field, sanitize_rich_text
 from apps.api.content_serializers.streamfield import serialize_streamfield
 from apps.api.request_user import signed_in_user
 from apps.blog.welcome import welcome_due, welcome_json
@@ -189,7 +188,8 @@ def blog_index(request: Request) -> Response:
                     body_content.append(
                         {
                             "type": "paragraph",
-                            "value": (
+                            # Cleaned after the cut, which can fall inside a tag.
+                            "value": sanitize_rich_text(
                                 str(block.value)[:200] + "..."
                                 if len(str(block.value)) > 200
                                 else str(block.value)
@@ -486,9 +486,7 @@ def wagtail_homepage(request: Request) -> Response:
                 "title": homepage.title,
                 "hero_title": homepage.hero_title,
                 "hero_subtitle": homepage.hero_subtitle,
-                "hero_description": (
-                    str(homepage.hero_description) if homepage.hero_description else ""
-                ),
+                "hero_description": rich_text_field(homepage.hero_description),
                 "features_title": homepage.features_title,
                 "features": features,
                 "stats": stats,
@@ -581,7 +579,7 @@ def learning_index(request: Request) -> Response:
         return Response(
             {
                 "title": learning_page.title,
-                "intro": str(learning_page.intro) if learning_page.intro else "",
+                "intro": rich_text_field(learning_page.intro),
                 "featured_courses_title": learning_page.featured_courses_title,
                 "featured_courses": featured_courses_data,
                 "skill_levels": skill_levels_data,
@@ -811,14 +809,14 @@ def course_detail(request: Request, course_slug: str) -> Response:
             "url": course.url,
             "course_code": course.course_code,
             "short_description": course.short_description,
-            "detailed_description": str(course.detailed_description),
+            "detailed_description": rich_text_field(course.detailed_description),
             "difficulty_level": course.difficulty_level,
             "estimated_duration": course.estimated_duration,
             "is_free": course.is_free,
             "price": str(course.price) if course.price else None,
             "enrollment_limit": course.enrollment_limit,
             "featured": course.featured,
-            "prerequisites": str(course.prerequisites) if course.prerequisites else "",
+            "prerequisites": rich_text_field(course.prerequisites),
             "instructor": instructor_data,
             "skill_level": (
                 {
@@ -1139,8 +1137,7 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
             "slug": lesson.slug,
             "lesson_number": lesson.lesson_number,
             "estimated_duration": lesson.estimated_duration,
-            # A RichTextField holds Wagtail's stored format; expand its page links and embeds first.
-            "intro": sanitize_rich_text(expand_db_html(lesson.intro or "")),
+            "intro": rich_text_field(lesson.intro),
             "objectives": [str(block.value) for block in lesson.lesson_objectives],
             "content": serialize_streamfield(lesson.content, request),
             "resources": [
@@ -1237,7 +1234,9 @@ def exercises_list(request: Request) -> Response:
                 "points": exercise.points,
                 "programming_language": exercise.programming_language,
                 "layout_type": exercise.layout_type,
-                "description": str(exercise.description) if exercise.description else "",
+                # Links are not expanded: a list row shows plain text, and each
+                # link would cost a query.
+                "description": sanitize_rich_text(exercise.description),
                 "has_template": bool(exercise.template_code),
                 "has_hints": bool(exercise.progressive_hints),
                 # Skip parent/grandparent to avoid N+1 queries
@@ -1419,7 +1418,9 @@ def exercise_detail(
         if exercise.exercise_content:
             for block in exercise.exercise_content:
                 if block.block_type == "instruction":
-                    exercise_content.append({"type": "instruction", "value": str(block.value)})
+                    exercise_content.append(
+                        {"type": "instruction", "value": sanitize_rich_text(str(block.value))}
+                    )
                 elif block.block_type == "code_example":
                     exercise_content.append(
                         {
@@ -1427,7 +1428,9 @@ def exercise_detail(
                             "title": block.value.get("title", ""),
                             "language": block.value.get("language", "python"),
                             "code": block.value.get("code", ""),
-                            "explanation": str(block.value.get("explanation", "")),
+                            "explanation": sanitize_rich_text(
+                                str(block.value.get("explanation", ""))
+                            ),
                         }
                     )
                 elif block.block_type == "hint_block":
@@ -1435,7 +1438,7 @@ def exercise_detail(
                         {
                             "type": "hint_block",
                             "hint_type": block.value.get("hint_type", "general"),
-                            "content": str(block.value.get("content", "")),
+                            "content": sanitize_rich_text(str(block.value.get("content", ""))),
                         }
                     )
 
@@ -1462,7 +1465,7 @@ def exercise_detail(
                 if block.block_type == "hint":
                     hints_data.append(
                         {
-                            "hint_text": str(block.value.get("hint_text", "")),
+                            "hint_text": sanitize_rich_text(str(block.value.get("hint_text", ""))),
                             "reveal_after_attempts": block.value.get("reveal_after_attempts", 3),
                         }
                     )
@@ -1494,7 +1497,7 @@ def exercise_detail(
                 "layout_type": exercise.layout_type,
                 "show_sidebar": exercise.show_sidebar,
                 "code_editor_height": exercise.code_editor_height,
-                "description": str(exercise.description) if exercise.description else "",
+                "description": rich_text_field(exercise.description),
                 "starter_code": exercise.starter_code,
                 "template_code": exercise.template_code,
                 "template": exercise.template_code,  # Alias for frontend compatibility
@@ -1613,7 +1616,7 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
                     step_data = {
                         "step_number": block.value.get("step_number", 1),
                         "title": block.value.get("title", ""),
-                        "description": str(block.value.get("description", "")),
+                        "description": sanitize_rich_text(str(block.value.get("description", ""))),
                         "exercise_type": block.value.get("exercise_type", "code"),
                         "template": block.value.get("template", ""),
                         "points": block.value.get("points", 10),
@@ -1651,7 +1654,7 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
                 if block.block_type == "hint":
                     general_hints.append(
                         {
-                            "hint_text": str(block.value.get("hint_text", "")),
+                            "hint_text": sanitize_rich_text(str(block.value.get("hint_text", ""))),
                             "reveal_after_attempts": block.value.get("reveal_after_attempts", 3),
                         }
                     )
@@ -1726,8 +1729,7 @@ def wagtail_playground(request: Request) -> Response:
     return Response(
         {
             "title": page.title,
-            # A RichTextField holds Wagtail's stored format; expand its page links and embeds first.
-            "description": sanitize_rich_text(expand_db_html(page.description or "")),
+            "description": rich_text_field(page.description),
             "default_code": page.default_code or PLAYGROUND_DEFAULT_CODE,
             "programming_language": page.programming_language,
             "settings": {

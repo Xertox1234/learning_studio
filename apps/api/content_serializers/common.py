@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 import bleach
 from django.http import HttpRequest
+from wagtail.rich_text import expand_db_html
 
 try:
     from wagtail.images.models import Image
@@ -18,6 +19,8 @@ logger = logging.getLogger(__name__)
 # Editor-safe RichText sanitization (CodeMirror-friendly)
 ALLOWED_TAGS = list(bleach.sanitizer.ALLOWED_TAGS) + [
     "p",
+    # Wagtail wraps an embed in one.
+    "div",
     "br",
     "pre",
     "code",
@@ -106,6 +109,16 @@ def sanitize_rich_text(html: Optional[str]) -> str:
         strip=False,
     )
     return cleaned
+
+
+def rich_text_field(html: Optional[str]) -> str:
+    """A RichTextField as clean HTML.
+
+    The field holds Wagtail's stored format, whose page links and embeds must be
+    expanded first. A RichTextBlock's value expands itself: give its str() to
+    sanitize_rich_text instead.
+    """
+    return sanitize_rich_text(expand_db_html(html or ""))
 
 
 def absolute_media_url(request: HttpRequest, url: Optional[str]) -> Optional[str]:
