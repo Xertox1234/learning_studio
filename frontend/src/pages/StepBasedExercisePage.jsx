@@ -637,11 +637,14 @@ const StepBasedExercisePage = () => {
               )}
             </div>
 
-            {isLastStep && onlyBrokenStepsLeft && (
-              <p role="note" className="mt-6 text-sm text-default">
-                A step in this exercise couldn&apos;t be shown, so the exercise hasn&apos;t been marked as complete.
-              </p>
-            )}
+            {/* Always in the page, so a screen reader announces the note when it arrives */}
+            <div role="status">
+              {isLastStep && onlyBrokenStepsLeft && (
+                <p className="mt-6 text-sm text-default">
+                  A step in this exercise couldn&apos;t be shown, so the exercise hasn&apos;t been marked as complete.
+                </p>
+              )}
+            </div>
 
             {/* Navigation Buttons */}
             <div className="mt-6 flex justify-between">
