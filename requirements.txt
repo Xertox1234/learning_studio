@@ -32,7 +32,6 @@ attrs==26.1.0
     #   referencing
 beautifulsoup4==4.15.0
     # via
-    #   -r requirements.in
     #   wagtail
 billiard==4.3.2
     # via
