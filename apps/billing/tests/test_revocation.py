@@ -35,6 +35,10 @@ def line(end: datetime, proration: bool = False) -> dict[str, Any]:
     }
 
 
+def renewal_invoice(status: str, end: datetime) -> dict[str, Any]:
+    return {**invoice(line(end)), "status": status}
+
+
 def invoice(*lines: dict[str, Any], sub_id: str = "sub_123") -> dict[str, Any]:
     return {
         "id": "in_1",
@@ -319,3 +323,155 @@ class RevocationTests(TestCase):
         assert not self.has_access()
         assert StripeEvent.objects.count() == 1
         assert Subscription.objects.get(user=self.user).status == "active"
+
+    # Case 1: an older, cancelled subscription still has paid time.
+
+    def two_subscriptions(self) -> datetime:
+        """sub_123 is cancelled with paid time left; sub_new, active, runs longer."""
+        self.subscribe()
+        self.sub["status"] = "canceled"
+        self.send("customer.subscription.deleted", "sub_123")
+        end = self.end + timedelta(days=20)
+        newer = {**stripe_sub(self.user.pk, period_end=ts(end)), "id": "sub_new"}
+        self.retrieve.side_effect = {"sub_123": self.sub, "sub_new": newer}.__getitem__
+        self.send("customer.subscription.created", "sub_new")
+        self.user.refresh_from_db()
+        assert self.user.subscribed_until == end
+        return end
+
+    def test_refunding_the_newer_subscription_keeps_the_older_paid_time(self) -> None:
+        end = self.two_subscriptions()
+        self.invoice.return_value = invoice(line(end), sub_id="sub_new")
+        self.refund()
+        assert self.has_access()
+        assert self.user.subscribed_until == self.end
+
+    def test_refunding_both_subscriptions_ends_access(self) -> None:
+        end = self.two_subscriptions()
+        self.refund()
+        assert self.has_access()
+        assert self.user.subscribed_until == end
+        self.invoice.return_value = invoice(line(end), sub_id="sub_new")
+        self.refund()
+        assert not self.has_access()
+
+    # Case 2: several payments settled one invoice.
+
+    def split_payment(self) -> dict[str, dict[str, Any]]:
+        """ch_1 and ch_2 paid the invoice together. Returns the charges, by id."""
+        self.subscribe()
+        charges: dict[str, dict[str, Any]] = {
+            name: {"id": name, "payment_intent": name.replace("ch", "pi"), "refunded": False}
+            for name in ("ch_1", "ch_2")
+        }
+        self.charge_disputes: dict[str, list[dict[str, Any]]] = {"ch_1": [], "ch_2": []}
+
+        def paid_invoice(payment_intent: str) -> dict[str, Any]:
+            others = [c["id"] for c in charges.values() if c["payment_intent"] != payment_intent]
+            return {**invoice(line(self.end)), "other_charges": others}
+
+        self.patch("retrieve_charge", None).side_effect = charges.__getitem__
+        self.disputes.side_effect = self.charge_disputes.__getitem__
+        self.invoice.side_effect = paid_invoice
+        return charges
+
+    def test_refunding_one_of_two_payments_keeps_the_period(self) -> None:
+        charges = self.split_payment()
+        charges["ch_1"]["refunded"] = True
+        self.send("charge.refunded", "ch_1")
+        assert self.has_access()
+        charges["ch_2"]["refunded"] = True
+        self.send("charge.refunded", "ch_2")
+        assert not self.has_access()
+
+    def test_losing_a_dispute_on_one_of_two_payments_keeps_the_period(self) -> None:
+        charges = self.split_payment()
+        self.charge_disputes["ch_1"] = [{"id": "dp_1", "status": "lost"}]
+        self.send("charge.dispute.funds_withdrawn", "ch_1")
+        assert self.has_access()
+        # The rest of the money goes back in another way.
+        charges["ch_2"]["refunded"] = True
+        self.send("charge.refunded", "ch_2")
+        assert not self.has_access()
+
+    def test_winning_one_of_two_lost_payments_gives_the_period_back(self) -> None:
+        self.split_payment()
+        for name in ("ch_1", "ch_2"):
+            self.charge_disputes[name] = [{"id": f"dp_{name}", "status": "lost"}]
+            self.send("charge.dispute.funds_withdrawn", name)
+        assert not self.has_access()
+        # Half of the invoice is paid again, as after refunding the other half.
+        self.charge_disputes["ch_1"][0]["status"] = "won"
+        self.send("charge.dispute.funds_reinstated", "ch_1")
+        assert self.has_access()
+
+    def test_won_dispute_with_no_money_left_stays_revoked(self) -> None:
+        charges = self.split_payment()
+        for name in ("ch_1", "ch_2"):
+            charges[name]["refunded"] = True
+            self.send("charge.refunded", name)
+        self.charge_disputes["ch_1"] = [{"id": "dp_1", "status": "won"}]
+        self.send("charge.dispute.funds_reinstated", "ch_1")
+        assert not self.has_access()
+
+    def test_money_paid_outside_stripe_keeps_the_period(self) -> None:
+        self.subscribe()
+        self.invoice.return_value = {**invoice(line(self.end)), "other_charges": [None]}
+        self.refund()
+        assert self.has_access()
+
+    # Case 3: a renewal that was never paid, of a subscription cancelled since.
+
+    def refund_a_year_after(self, *monthly: dict[str, Any]) -> None:
+        """Sync a refundable year, then each state of a monthly subscription."""
+        year = self.end + timedelta(days=300)
+        sync_stripe_subscription(stripe_sub(self.user.pk, period_end=ts(year)), self.user)
+        for state in monthly:
+            sync_stripe_subscription(
+                {**stripe_sub(self.user.pk, period_end=ts(self.end)), "id": "sub_new", **state},
+                self.user,
+            )
+        self.sub["status"] = "canceled"
+        self.invoice.return_value = invoice(line(year))
+        self.refund()
+
+    def test_refund_does_not_keep_an_unpaid_renewal_cancelled_since(self) -> None:
+        self.refund_a_year_after(
+            {"status": "active"}, {"status": "past_due"}, {"status": "canceled"}
+        )
+        assert not self.has_access()
+
+    def test_refund_does_not_keep_a_renewal_cancelled_before_it_was_charged(self) -> None:
+        # Stripe charges a renewal about an hour after it moves the period on.
+        self.refund_a_year_after(
+            {"status": "active", "latest_invoice": renewal_invoice("draft", self.end)},
+            {"status": "canceled", "latest_invoice": renewal_invoice("draft", self.end)},
+        )
+        assert not self.has_access()
+
+    def test_an_unpaid_renewal_stays_unpaid_when_only_its_invoice_id_is_known(self) -> None:
+        # As when the page that confirms the checkout is loaded again.
+        self.refund_a_year_after(
+            {"status": "active", "latest_invoice": renewal_invoice("draft", self.end)},
+            {"status": "active", "latest_invoice": "in_1"},
+            {"status": "canceled"},
+        )
+        assert not self.has_access()
+
+    def test_refund_keeps_a_renewal_paid_before_the_cancellation(self) -> None:
+        self.refund_a_year_after(
+            {"status": "active", "latest_invoice": renewal_invoice("draft", self.end)},
+            {"status": "canceled", "latest_invoice": renewal_invoice("paid", self.end)},
+        )
+        assert self.has_access()
+        assert self.user.subscribed_until == self.end
+
+    def test_refund_keeps_a_renewal_paid_late(self) -> None:
+        self.refund_a_year_after(
+            {"status": "active"},
+            {"status": "past_due"},
+            {"status": "active"},
+            {"status": "canceled"},
+        )
+        assert self.has_access()
+        assert self.user.subscribed_until == self.end

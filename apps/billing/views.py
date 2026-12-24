@@ -99,8 +99,11 @@ def subscription_id_from(event_obj: Mapping[str, Any], event_type: str) -> str |
     return None
 
 
-def _is_taken_back(charge_id: str, event_type: str) -> bool:
-    """Whether a payment was refunded in full or lost to a dispute, as Stripe has it now."""
+def _is_taken_back(charge_id: str, event_type: str | None = None) -> bool:
+    """Whether a payment was refunded in full or lost to a dispute, as Stripe has it now.
+
+    `event_type` is given for the payment the event is about.
+    """
     # `refunded` is false after a partial refund.
     if gateway.retrieve_charge(charge_id).get("refunded"):
         return True
@@ -125,7 +128,10 @@ def _payment_facts(charge_id: str, event_type: str) -> StripeFacts | None:
         return None
     # The version first, then the state that can change.
     seen_version = period_version(sub_id, period_end)
-    revoked = _is_taken_back(charge_id, event_type)
+    # A payment made outside Stripe (None) counts as money that is still there.
+    revoked = _is_taken_back(charge_id, event_type) and all(
+        other is not None and _is_taken_back(other) for other in invoice.get("other_charges", [])
+    )
     if not revoked and event_type != REINSTATED_EVENT:
         # Only a won dispute gives a period back, not a partial refund.
         return None

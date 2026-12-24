@@ -15,9 +15,6 @@ class Subscription(models.Model):
     status = models.CharField(max_length=32, blank=True)
     price_id = models.CharField(max_length=64, blank=True)
     current_period_end = models.DateTimeField(null=True, blank=True)
-    # The last period end seen while the subscription gave access. Unlike
-    # current_period_end, which moves on even when the renewal is not paid.
-    access_until = models.DateTimeField(null=True, blank=True)
     cancel_at_period_end = models.BooleanField(default=False)
     # Set the first time Stripe reports a subscription; blocks a second trial.
     had_subscription = models.BooleanField(default=False)
@@ -28,6 +25,27 @@ class Subscription(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user_id}: {self.status or 'no subscription'}"
+
+
+class SubscriptionAccess(models.Model):
+    """How far one Stripe subscription has given its user access.
+
+    `Subscription` holds only the user's newest subscription. An older, cancelled
+    one can still have paid time, so each keeps its own row here. When one is
+    refunded, the others decide what access is left.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="billing_access"
+    )
+    stripe_subscription_id = models.CharField(max_length=64, unique=True)
+    access_until = models.DateTimeField()
+    # False for a renewal that has not been paid: Stripe moves the period on
+    # before it takes the money.
+    paid = models.BooleanField(default=True)
+
+    def __str__(self) -> str:
+        return f"{self.stripe_subscription_id} to {self.access_until:%Y-%m-%d}"
 
 
 class PaidPeriod(models.Model):
