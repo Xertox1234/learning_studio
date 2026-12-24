@@ -1146,6 +1146,27 @@ def _same_number(key: str, number: str) -> bool:
     return key.strip().lstrip("0") == number.lstrip("0")
 
 
+def lesson_puzzle_problems(content: Any) -> list[str]:
+    """`puzzle_problems` of every puzzle card in a lesson's content."""
+    return [
+        f"Card {number} ({block.block_type}): {problem}"
+        for number, block in enumerate(content, start=1)
+        if block.block_type in ("fill_blank_code", "multiple_choice_code", "tap_build_code")
+        for problem in puzzle_problems(block.block_type, block.value)
+    ]
+
+
+def step_puzzle_problems(steps: Any) -> list[str]:
+    """`puzzle_problems` of every fill-in-the-blank step."""
+    return [
+        f"Step {number} ({block.value.get('title')}): {problem}"
+        for number, block in enumerate(steps, start=1)
+        # Quiz steps keep their questions in solutions; code steps have none.
+        if block.value.get("exercise_type") == "fill_blank"
+        for problem in puzzle_problems("fill_blank_code", block.value)
+    ]
+
+
 class LessonPageForm(WagtailAdminPageForm):
     """Every published lesson ends with a quiz a learner can pass; a draft may wait.
 
@@ -1198,12 +1219,7 @@ class LessonPageForm(WagtailAdminPageForm):
                 if problem not in existing:
                     self.add_error(None, problem)
         problems = content_problems(content, allowed)
-        for number, block in enumerate(content, start=1):
-            if block.block_type in ("fill_blank_code", "multiple_choice_code", "tap_build_code"):
-                problems.extend(
-                    f"Card {number} ({block.block_type}): {problem}"
-                    for problem in puzzle_problems(block.block_type, block.value)
-                )
+        problems.extend(lesson_puzzle_problems(content))
         if problems:
             self.add_error(
                 "content",
@@ -2074,13 +2090,7 @@ class StepBasedExercisePageForm(WagtailAdminPageForm):
         # Without steps the field has already failed its own validation.
         if self.is_deferred_validation or not steps:
             return cleaned_data
-        problems = [
-            f"Step {number} ({block.value.get('title')}): {problem}"
-            for number, block in enumerate(steps, start=1)
-            # Quiz steps keep their questions in solutions; code steps have none.
-            if block.value.get("exercise_type") == "fill_blank"
-            for problem in puzzle_problems("fill_blank_code", block.value)
-        ]
+        problems = step_puzzle_problems(steps)
         if problems:
             self.add_error(
                 "exercise_steps",

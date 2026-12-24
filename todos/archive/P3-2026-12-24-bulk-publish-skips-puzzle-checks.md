@@ -1,6 +1,6 @@
 ---
 title: "Bulk Publish skips the puzzle checks"
-status: backlog
+status: done
 priority: low
 created: 2026-12-24
 updated: 2026-12-24
@@ -19,9 +19,9 @@ The checks for lessons and step exercises live in their page forms (`LessonPageF
 
 ## Acceptance Criteria
 
-- [ ] A test publishes a lesson draft with a broken puzzle through the bulk action and finds it still a draft, with a message that names the page and the problem
-- [ ] The same holds for a step exercise and for a broken draft descendant
-- [ ] Sound pages still publish through the bulk action
+- [x] A test publishes a lesson draft with a broken puzzle through the bulk action and finds it still a draft, with a message that names the page and the problem
+- [x] The same holds for a step exercise and for a broken draft descendant
+- [x] Sound pages still publish through the bulk action
 
 ## Implementation Notes
 
@@ -41,3 +41,5 @@ Wagtail has a `before_bulk_action` hook, which gets the request, the action type
 ### 2026-12-24
 
 - Created from the leftovers of the December 2026 `/todo` run (pull requests #231 to #245).
+- Done. The fault was reproduced first: broken lessons, step exercises and template-less `fill_blank` exercises all went live through the bulk action. A `before_bulk_action` hook in `apps/blog/wagtail_hooks.py` now checks each page's latest revision. One broken page stops the whole batch, and the message names each broken page and its problems.
+- The lesson form's other rules (final quiz, lesson order, chapter skills) are still skipped by the bulk action; they are not puzzle checks.

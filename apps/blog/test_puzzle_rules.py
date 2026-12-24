@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from io import StringIO
 from typing import Any
+from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -372,6 +373,90 @@ class PuzzleRulesOnPagesTests(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertTrue(LessonPage.objects.get().live)
+
+    GOOD_PUZZLE = ("fill_blank_code", {"template": "{{BLANK_1}}", "solutions": '{"1": "a"}'})
+
+    def bulk_publish(self, *pages: Page, include_descendants: bool = False) -> Any:
+        """Choose the pages in the explorer and publish them together."""
+        listing = reverse("wagtailadmin_explore", args=(self.course.pk,))
+        query = urlencode({"next": listing, "id": [page.pk for page in pages]}, doseq=True)
+        url = reverse("wagtail_bulk_action", args=("wagtailcore", "page", "publish"))
+        data = {"include_descendants": "on"} if include_descendants else {}
+        response = self.client.post(f"{url}?{query}", data, follow=True)
+        self.assertRedirects(response, listing)
+        return response
+
+    def assertLive(self, page: Page, live: bool) -> None:
+        self.assertEqual(Page.objects.get(pk=page.pk).live, live)
+
+    def test_bulk_publish_refuses_a_broken_lesson(self) -> None:
+        self.post_lesson("action-save-draft", *self.BAD_PUZZLES)
+        lesson = LessonPage.objects.get()
+        response = self.bulk_publish(lesson)
+        self.assertLive(lesson, False)
+        self.assertContains(response, "Nothing was published")
+        self.assertContains(
+            response, "Loops: Card 1 (fill_blank_code): BLANK_01 has no answer in solutions."
+        )
+        self.assertContains(
+            response, "Card 3 (tap_build_code): Solutions must be a JSON object keyed by SLOT"
+        )
+
+    def test_bulk_publish_refuses_a_broken_step(self) -> None:
+        self.post_steps("action-save-draft")
+        steps = StepBasedExercisePage.objects.get()
+        response = self.bulk_publish(steps)
+        self.assertLive(steps, False)
+        self.assertContains(response, "Steps: Step 1 (First): BLANK_01 has no answer in solutions.")
+
+    def test_bulk_publish_refuses_a_blanks_exercise_without_a_template(self) -> None:
+        self.post_exercise("action-save-draft", template_code="")
+        exercise = ExercisePage.objects.get()
+        response = self.bulk_publish(exercise)
+        self.assertLive(exercise, False)
+        self.assertContains(response, "Blanks: The template has no {{BLANK_1}} style placeholder.")
+
+    def test_bulk_publish_refuses_a_broken_draft_descendant(self) -> None:
+        self.post_lesson("action-save-draft", *self.BAD_PUZZLES)
+        self.post_steps("action-save-draft", solutions='{"01": "a"}')
+        lesson, steps = LessonPage.objects.get(), StepBasedExercisePage.objects.get()
+        response = self.bulk_publish(self.course, include_descendants=True)
+        self.assertContains(response, "Loops: Card 1 (fill_blank_code): BLANK_01 has no answer")
+        # One broken page stops the whole batch.
+        self.assertLive(lesson, False)
+        self.assertLive(steps, False)
+
+        # Without its descendants the course has nothing broken to publish.
+        response = self.bulk_publish(self.course)
+        self.assertContains(response, "1 page has been published")
+        self.assertLive(lesson, False)
+
+    def test_bulk_publish_checks_the_revision_it_publishes(self) -> None:
+        self.post_lesson("action-publish", self.GOOD_PUZZLE)
+        lesson = LessonPage.objects.get()
+        name, value = self.BAD_PUZZLES[0]
+        lesson.content[0].value.update(value)
+        self.assertEqual(lesson.content[0].block_type, name)
+        lesson.save_revision()
+        response = self.bulk_publish(lesson)
+        self.assertContains(response, "Loops: Card 1 (fill_blank_code): BLANK_01 has no answer")
+        self.assertEqual(
+            LessonPage.objects.get().content[0].value["template"], self.GOOD_PUZZLE[1]["template"]
+        )
+
+    def test_bulk_publish_still_publishes_sound_pages(self) -> None:
+        self.post_lesson("action-save-draft", self.GOOD_PUZZLE)
+        self.post_steps("action-save-draft", solutions='{"01": "a"}')
+        self.post_exercise("action-save-draft", solutions='{"1": "a"}')
+        lesson, steps = LessonPage.objects.get(), StepBasedExercisePage.objects.get()
+        exercise = ExercisePage.objects.get()
+        response = self.bulk_publish(lesson, steps)
+        self.assertContains(response, "2 pages have been published")
+        self.assertLive(lesson, True)
+        self.assertLive(steps, True)
+
+        self.bulk_publish(self.course, include_descendants=True)
+        self.assertLive(exercise, True)
 
 
 class SeededExercisesStillSaveTests(TestCase):
