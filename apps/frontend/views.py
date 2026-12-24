@@ -16,20 +16,30 @@ def built_react_app(request: HttpRequest, head: PageHead | None = None) -> HttpR
 
     Vite builds with the base /static/react/ (frontend/vite.config.js), so the
     page already names its files by the addresses Django serves them at.
+
+    Never stored by a cache: the head tags differ by address and host, and a
+    page kept from before a deploy names script files that are gone.
     """
     react_html_path = os.path.join(settings.REACT_BUILD_DIR, "index.html")
 
-    if os.path.exists(react_html_path):
+    # Opened without asking first whether it exists: a deploy can replace the
+    # build between the two, and that has to be a 503, not a 500.
+    try:
         with open(react_html_path, "r", encoding="utf-8") as f:
             html_content = f.read()
+    except FileNotFoundError:
+        response = HttpResponse(
+            "<h1>React App Not Built</h1><p>Please run: cd frontend && npm run build</p>",
+            status=503,
+        )
+    else:
         if head is not None:
             html_content = with_head(html_content, head)
         html_content = with_general_picture(html_content, request)
+        response = HttpResponse(html_content, content_type="text/html")
 
-        return HttpResponse(html_content, content_type="text/html")
-    return HttpResponse(
-        "<h1>React App Not Built</h1><p>Please run: cd frontend && npm run build</p>", status=503
-    )
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 def react_login_view(request):

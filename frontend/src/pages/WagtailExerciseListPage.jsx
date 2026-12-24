@@ -174,7 +174,7 @@ const WagtailExerciseListPage = () => {
         </p>
 
         {/* Exercise Stats */}
-        <div className="grid grid-cols-3 gap-4 mb-4">
+        <div className="grid grid-cols-2 gap-4 mb-4">
           <div className="text-center">
             <div className="flex items-center justify-center mb-1">
               <Trophy className="w-4 h-4 text-accent" />
@@ -193,18 +193,6 @@ const WagtailExerciseListPage = () => {
               {exercise.programming_language}
             </div>
             <div className="text-xs text-muted">language</div>
-          </div>
-          
-          <div className="text-center">
-            <div className="flex items-center justify-center mb-1">
-              <Clock className="w-4 h-4 text-accent" />
-            </div>
-            <div className="text-sm font-semibold text-strong">
-              {exercise.time_limit || '∞'}
-            </div>
-            <div className="text-xs text-muted">
-              {exercise.time_limit ? 'minutes' : 'unlimited'}
-            </div>
           </div>
         </div>
 

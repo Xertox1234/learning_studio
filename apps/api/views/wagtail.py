@@ -1206,8 +1206,6 @@ def exercises_list(request: Request) -> Response:
                     "programming_language": exercise.programming_language,
                     "layout_type": exercise.layout_type,
                     "description": str(exercise.description) if exercise.description else "",
-                    "time_limit": exercise.time_limit,
-                    "max_attempts": exercise.max_attempts,
                     "has_template": bool(exercise.template_code),
                     "has_hints": bool(exercise.progressive_hints),
                     # Skip parent/grandparent to avoid N+1 queries
@@ -1524,8 +1522,6 @@ def exercise_detail(
                 "exercise_content": exercise_content,
                 "test_cases": test_cases,
                 "hints": hints_data,
-                "time_limit": exercise.time_limit,
-                "max_attempts": exercise.max_attempts,
                 "language": exercise.programming_language,  # Alias for frontend compatibility
                 "course_is_free": is_free_course_page(exercise),
                 "lesson": (

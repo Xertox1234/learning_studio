@@ -1,5 +1,5 @@
 {% extends 'base/base.html' %}
-{% load static wagtailcore_tags wagtailimages_tags blog_filters %}
+{% load static wagtailcore_tags wagtailimages_tags %}
 
 {% block title %}{{ page.title }} - Learning Studio{% endblock %}
 
@@ -145,11 +145,6 @@
                                 <div>{{ block.value.text|richtext }}</div>
                             </div>
                             
-                        {% elif block.block_type == 'embed' %}
-                            <div class="mb-4">
-                                {# 🔒 SECURITY FIX (CVE-2024-XSS-002): Sanitize embed code #}
-                                {{ block.value|safe_embed|safe }}
-                            </div>
                         {% endif %}
                     {% endfor %}
                 </article>

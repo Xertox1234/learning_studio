@@ -15,7 +15,6 @@ from django.core.validators import MaxValueValidator
 from django.db import models
 from django.forms.utils import ErrorList
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
-from django.utils import timezone
 from modelcluster.contrib.taggit import ClusterTaggableManager
 from modelcluster.fields import ParentalKey, ParentalManyToManyField
 from modelcluster.models import ClusterableModel
@@ -27,6 +26,7 @@ from wagtail.blocks import StreamBlockValidationError
 from wagtail.fields import RichTextField, StreamField
 from wagtail.images.blocks import ImageChooserBlock
 from wagtail.models import Orderable, Page
+from wagtail.query import PageQuerySet
 from wagtail.search import index
 from wagtail.snippets.blocks import SnippetChooserBlock
 from wagtail.snippets.models import register_snippet
@@ -245,7 +245,7 @@ class BlogIndexPage(Page):
         context = super().get_context(request)
 
         # Get all blog pages
-        blogpages = self.get_children().live().order_by("-first_published_at")
+        blogpages = self.get_children().live().public().order_by("-first_published_at")
 
         # Filter by category if provided
         category = request.GET.get("category")
@@ -322,7 +322,6 @@ class BlogPage(Page):
                     ]
                 ),
             ),
-            ("embed", blocks.RawHTMLBlock(help_text="Embed code (YouTube, CodePen, etc.)")),
             (
                 "callout",
                 blocks.StructBlock(
@@ -1873,7 +1872,7 @@ class ExercisePage(ServedByReact, Page):
         use_json_field=True,
     )
 
-    # Exercise constraints
+    # Nothing enforces these two, so neither the editor nor the API shows them.
     time_limit = models.PositiveIntegerField(
         null=True, blank=True, help_text="Time limit in minutes (leave blank for no limit)"
     )
@@ -1927,13 +1926,6 @@ class ExercisePage(ServedByReact, Page):
                 FieldPanel("question_data"),
             ],
             heading="Non-Coding Exercise Data",
-        ),
-        MultiFieldPanel(
-            [
-                FieldPanel("time_limit"),
-                FieldPanel("max_attempts"),
-            ],
-            heading="Exercise Constraints",
         ),
     ]
 
@@ -2438,6 +2430,11 @@ print(f"The answer to everything times 2 is: {result}")
 # ============================================================================
 
 
+def course_lessons(course: Page) -> PageQuerySet:
+    """The lessons that count towards progress in a course: live, and open to everyone."""
+    return LessonPage.objects.live().public().child_of(course)
+
+
 class WagtailCourseEnrollment(models.Model):
     """
     User enrollment in Wagtail courses.
@@ -2486,30 +2483,12 @@ class WagtailCourseEnrollment(models.Model):
     def __str__(self):
         return f"{self.user.username} enrolled in {self.course.title}"
 
-    def calculate_progress(self):
-        """Calculate progress based on completed lessons."""
-        total_lessons = self.course.get_children().live().count()
-        if total_lessons == 0:
-            return 0
-
-        # This would need to be implemented with lesson completion tracking
-        # For now, return the stored progress
-        return self.progress_percentage
-
-    def mark_completed(self):
-        """Mark the enrollment as completed."""
-        if not self.completed:
-            self.completed = True
-            self.completed_at = timezone.now()
-            self.progress_percentage = 100
-            self.save()
-
     def update_progress(self) -> tuple[int, int]:
         """Set progress_percentage to the share of the course's live lessons finished.
 
         Returns the number of lessons finished and the number in the course.
         """
-        lessons = LessonPage.objects.live().public().child_of(self.course)
+        lessons = course_lessons(self.course)
         total = lessons.count()
         done = WagtailLessonProgress.objects.filter(user=self.user, lesson__in=lessons).count()
         self.progress_percentage = done * 100 // total if total else 0
