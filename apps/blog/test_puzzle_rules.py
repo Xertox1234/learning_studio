@@ -1,0 +1,407 @@
+"""A puzzle the React app would refuse to show can't be published.
+
+The rules are those of the parsers in frontend/src/components/puzzle/parse.ts.
+"""
+
+from __future__ import annotations
+
+from io import StringIO
+from typing import Any
+
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.core.management import call_command
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
+from wagtail.models import Page
+from wagtail.test.utils.form_data import inline_formset, nested_form_data, rich_text, streamfield
+
+from apps.blog.models import (
+    CoursePage,
+    ExercisePage,
+    LessonPage,
+    SkillLevel,
+    StepBasedExercisePage,
+    puzzle_problems,
+)
+
+User = get_user_model()
+
+PUZZLE_BLOCKS = ("fill_blank_code", "multiple_choice_code", "tap_build_code")
+
+
+class PuzzleProblemsTests(SimpleTestCase):
+
+    def assertShown(self, card_type: str, **fields: Any) -> None:
+        self.assertEqual(puzzle_problems(card_type, fields), [])
+
+    def assertRefused(self, message: str, card_type: str, **fields: Any) -> None:
+        self.assertIn(message, " ".join(puzzle_problems(card_type, fields)))
+
+    def test_a_blank_with_an_answer(self) -> None:
+        template = "{{BLANK_1}} = 1\nprint({{BLANK_1}}, {{BLANK_2}})"
+        self.assertShown("fill_blank_code", template=template, solutions={"1": "x", "2": 0})
+        # Blocks hold the same thing as text; an answer with no blank is ignored.
+        self.assertShown(
+            "fill_blank_code", template=template, solutions='{"1": "x", "2": "y", "3": "z"}'
+        )
+
+    def test_a_placeholder_without_an_answer_is_named(self) -> None:
+        answers: list[dict[str, Any]] = [{}, {"2": ""}, {"2": "  "}, {"2": None}, {"2": []}]
+        for answer in answers:
+            with self.subTest(answer=answer):
+                problems = puzzle_problems(
+                    "fill_blank_code",
+                    {"template": "{{BLANK_1}} {{BLANK_2}}", "solutions": {"1": "a", **answer}},
+                )
+                self.assertEqual(problems, ["BLANK_2 has no answer in solutions."])
+        self.assertRefused(
+            "CHOICE_1 has no answer",
+            "multiple_choice_code",
+            template="{{CHOICE_1}}",
+            choices={"1": ["a"]},
+            solutions={},
+        )
+        self.assertRefused(
+            "SLOT_1 has no answer",
+            "tap_build_code",
+            template="{{SLOT_1}}",
+            solutions={"1": []},
+        )
+
+    def test_a_number_is_looked_up_as_it_is_written(self) -> None:
+        self.assertRefused(
+            'BLANK_01 has no answer in solutions. Its key must be "01", '
+            'exactly as in the template, not "1".',
+            "fill_blank_code",
+            template="{{BLANK_01}}",
+            solutions={"1": "a"},
+        )
+        self.assertRefused(
+            'BLANK_1 has no answer in solutions. Its key must be "1"',
+            "fill_blank_code",
+            template="{{BLANK_1}}",
+            solutions={"01": "a"},
+        )
+        self.assertShown("fill_blank_code", template="{{BLANK_01}}", solutions={"01": "a"})
+
+    def test_solutions_must_be_an_object(self) -> None:
+        for solutions in (["a"], "a", '["a"]', "{broken", "", 5, None):
+            with self.subTest(solutions=solutions):
+                self.assertRefused(
+                    "Solutions must be a JSON object",
+                    "fill_blank_code",
+                    template="{{BLANK_1}}",
+                    solutions=solutions,
+                )
+
+    def test_a_template_needs_a_placeholder_of_its_own_kind(self) -> None:
+        self.assertRefused(
+            "The template has no {{CHOICE_1}} style placeholder.",
+            "multiple_choice_code",
+            template="{{BLANK_1}}",
+            choices={"1": ["a"]},
+            solutions={"1": "a"},
+        )
+
+    def test_a_choice_answer_must_be_one_of_its_choices(self) -> None:
+        template = "{{CHOICE_1}}"
+        self.assertShown(
+            "multiple_choice_code",
+            template=template,
+            choices='{"1": [1, "b"]}',
+            solutions='{"1": "1"}',
+        )
+        # Compared exactly, spaces included; a gap with no choices has none to match.
+        for choices in ({"1": ["b", "a "]}, {"01": ["a"]}, {}):
+            with self.subTest(choices=choices):
+                self.assertRefused(
+                    "CHOICE_1's answer is not one of its choices.",
+                    "multiple_choice_code",
+                    template=template,
+                    choices=choices,
+                    solutions={"1": "a"},
+                )
+        self.assertRefused(
+            "Choices must be a JSON object",
+            "multiple_choice_code",
+            template=template,
+            choices="[",
+            solutions={"1": "a"},
+        )
+
+    def test_no_empty_pieces(self) -> None:
+        slot = {"template": "for {{SLOT_1}}:", "solutions": '{"1": ["i", " in ", "x"]}'}
+        self.assertShown("tap_build_code", **slot, distractors='[" of "]')
+        self.assertShown("tap_build_code", **slot, distractors="")
+        self.assertRefused(
+            "Distractors has an empty piece", "tap_build_code", **slot, distractors='[" "]'
+        )
+        self.assertRefused(
+            "SLOT_1 has an empty piece",
+            "tap_build_code",
+            template="{{SLOT_1}}",
+            solutions={"1": ["i", " "]},
+        )
+        self.assertRefused(
+            "CHOICE_1 has an empty option",
+            "multiple_choice_code",
+            template="{{CHOICE_1}}",
+            choices={"1": ["a", ""]},
+            solutions={"1": "a"},
+        )
+
+
+class PuzzleRulesOnPagesTests(TestCase):
+    """The rules where an editor meets them: saving a page and the admin's forms."""
+
+    def setUp(self) -> None:
+        root = Page.objects.filter(depth=1).first() or Page.add_root(title="Root", slug="root")
+        self.editor = User.objects.create_superuser(
+            username="editor", email="editor@example.com", password="testpass123"
+        )
+        self.course = root.add_child(
+            instance=CoursePage(
+                title="Course",
+                slug="course",
+                course_code="C1",
+                short_description="s",
+                detailed_description="d",
+                difficulty_level="beginner",
+                estimated_duration=1,
+                is_free=True,
+                instructor=self.editor,
+                skill_level=SkillLevel.objects.create(name="B", slug="beginner-puzzle", order=1),
+                live=True,
+            )
+        )
+        self.client.force_login(self.editor)
+
+    def exercise(self, **fields: Any) -> ExercisePage:
+        values = {
+            "title": "Blanks",
+            "slug": "blanks",
+            "description": "d",
+            "exercise_type": "fill_blank",
+            **fields,
+        }
+        page: ExercisePage = self.course.add_child(instance=ExercisePage(**values))
+        return page
+
+    def test_an_exercise_with_a_missing_answer_does_not_save(self) -> None:
+        with self.assertRaisesMessage(ValidationError, "BLANK_01 has no answer"):
+            self.exercise(template_code="{{BLANK_01}}", solutions={"1": "a"})
+        with self.assertRaisesMessage(ValidationError, "Solutions must be a JSON object"):
+            self.exercise(template_code="{{BLANK_1}}", solutions=["a"])
+        self.assertFalse(ExercisePage.objects.exists())
+
+        page = self.exercise(template_code="{{BLANK_1}}", solutions={"1": "a"})
+        page.solutions = {}
+        with self.assertRaisesMessage(ValidationError, "BLANK_1 has no answer"):
+            page.save_revision()
+
+    def test_other_exercise_types_are_not_puzzles(self) -> None:
+        self.exercise(exercise_type="project", template_code="{{BLANK_1}}")
+
+    def post(self, model: str, fields: dict[str, Any], action: str) -> Any:
+        data = nested_form_data({**fields, "comments": inline_formset([])})
+        data[action] = action
+        url = reverse("wagtailadmin_pages:add", args=("blog", model, self.course.id))
+        return self.client.post(url, data)
+
+    def post_exercise(self, action: str, **fields: str) -> Any:
+        return self.post(
+            "exercisepage",
+            {
+                "title": "Blanks",
+                "slug": "blanks",
+                "sequence_number": "0",
+                "exercise_type": "fill_blank",
+                "difficulty": "easy",
+                "points": "10",
+                "programming_language": "python",
+                "layout_type": "standard",
+                "code_editor_height": "400px",
+                "description": rich_text("<p>d</p>"),
+                "template_code": "{{BLANK_1}}",
+                "solutions": "{}",
+                "alternative_solutions": "{}",
+                "progressive_hints": "[]",
+                "question_data": "null",
+                "exercise_content": streamfield([]),
+                "test_cases": streamfield([]),
+                "hints": streamfield([]),
+                **fields,
+            },
+            action,
+        )
+
+    def test_the_exercise_editor_shows_the_problem(self) -> None:
+        response = self.post_exercise("action-publish")
+        self.assertContains(response, "BLANK_1 has no answer in solutions.")
+        self.assertFalse(ExercisePage.objects.exists())
+
+    def test_publishing_a_good_exercise(self) -> None:
+        response = self.post_exercise("action-publish", solutions='{"1": "a"}')
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(ExercisePage.objects.get().live)
+
+    def test_only_a_draft_may_leave_the_template_empty(self) -> None:
+        response = self.post_exercise("action-publish", template_code="")
+        self.assertContains(response, "A fill-in-the-blank exercise needs a template")
+        self.assertFalse(ExercisePage.objects.exists())
+        response = self.post_exercise("action-save-draft", template_code="")
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(ExercisePage.objects.get().live)
+
+    def post_steps(self, action: str, **step: str) -> Any:
+        value = {
+            "step_number": "1",
+            "title": "First",
+            "description": rich_text("<p>d</p>"),
+            "exercise_type": "fill_blank",
+            "template": "{{BLANK_01}}",
+            "solutions": '{"1": "a"}',
+            "alternative_solutions": "",
+            "points": "10",
+            "success_message": "Yes",
+            "hint": "",
+            "progressive_hints": "",
+            **step,
+        }
+        return self.post(
+            "stepbasedexercisepage",
+            {
+                "title": "Steps",
+                "slug": "steps",
+                "sequence_number": "0",
+                "total_points": "10",
+                "difficulty": "easy",
+                "estimated_time": "5",
+                "exercise_steps": streamfield([("exercise_step", value)]),
+                "general_hints": streamfield([]),
+                "completion_message": rich_text("<p>Done</p>"),
+            },
+            action,
+        )
+
+    def test_publishing_a_step_with_a_missing_answer(self) -> None:
+        response = self.post_steps("action-publish")
+        self.assertContains(response, "Step 1 (First): BLANK_01 has no answer in solutions.")
+        self.assertFalse(StepBasedExercisePage.objects.exists())
+
+    def test_publishing_good_steps(self) -> None:
+        response = self.post_steps("action-publish", solutions='{"01": "a"}')
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(StepBasedExercisePage.objects.get().live)
+
+    def test_a_quiz_step_is_not_a_puzzle(self) -> None:
+        response = self.post_steps(
+            "action-publish", exercise_type="quiz", template="", solutions='{"questions": []}'
+        )
+        self.assertEqual(response.status_code, 302)
+
+    def test_a_draft_step_may_wait(self) -> None:
+        response = self.post_steps("action-save-draft")
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(StepBasedExercisePage.objects.get().live)
+
+    def post_lesson(self, action: str, *puzzles: tuple[str, dict[str, str]]) -> Any:
+        common = {"title": "", "language": "python", "expected_output": "", "skill": ""}
+        quiz = {
+            "question": "Which?",
+            "options": streamfield([("item", "a"), ("item", "b")]),
+            "correct_answer": "1",
+            "explanation": rich_text(""),
+            "skill": "",
+        }
+        return self.post(
+            "lessonpage",
+            {
+                "title": "Loops",
+                "slug": "loops",
+                "lesson_number": "1",
+                "estimated_duration": "5 minutes",
+                "intro": rich_text("<p>Intro</p>"),
+                "lesson_objectives": streamfield([]),
+                "lesson_prerequisites": rich_text(""),
+                "content": streamfield(
+                    [*((name, {**common, **value}) for name, value in puzzles), ("quiz", quiz)]
+                ),
+                "resources": streamfield([]),
+            },
+            action,
+        )
+
+    BAD_PUZZLES = (
+        ("fill_blank_code", {"template": "{{BLANK_01}}", "solutions": '{"1": "a"}'}),
+        (
+            "multiple_choice_code",
+            {"template": "{{CHOICE_1}}", "choices": '{"1": ["a", "b"]}', "solutions": '{"1": "c"}'},
+        ),
+        ("tap_build_code", {"template": "{{SLOT_1}}", "solutions": '["a"]'}),
+    )
+
+    def test_publishing_a_lesson_with_bad_puzzles(self) -> None:
+        response = self.post_lesson("action-publish", *self.BAD_PUZZLES)
+        self.assertContains(response, "Card 1 (fill_blank_code): BLANK_01 has no answer")
+        self.assertContains(
+            response,
+            "Card 2 (multiple_choice_code): CHOICE_1&#x27;s answer is not one of its choices.",
+        )
+        self.assertContains(response, "Card 3 (tap_build_code): Solutions must be a JSON object")
+        self.assertFalse(LessonPage.objects.exists())
+
+    def test_a_draft_lesson_may_wait(self) -> None:
+        response = self.post_lesson("action-save-draft", *self.BAD_PUZZLES)
+        self.assertEqual(response.status_code, 302)
+
+    def test_publishing_a_lesson_with_good_puzzles(self) -> None:
+        response = self.post_lesson(
+            "action-publish",
+            ("fill_blank_code", {"template": "{{BLANK_1}}", "solutions": '{"1": "a"}'}),
+            (
+                "multiple_choice_code",
+                {"template": "{{CHOICE_1}}", "choices": '{"1": ["a"]}', "solutions": '{"1": "a"}'},
+            ),
+            ("tap_build_code", {"template": "{{SLOT_1}}", "solutions": '{"1": ["a"]}'}),
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(LessonPage.objects.get().live)
+
+
+class SeededExercisesStillSaveTests(TestCase):
+    """Every exercise the seed commands write passes the rules."""
+
+    def test_seeded_pages(self) -> None:
+        User.objects.create_superuser("admin", "admin@example.com", "x-unused-pass-0")
+        call_command("create_wagtail_site", stdout=StringIO())
+        for command in (
+            "create_sample_wagtail_content",
+            "create_interactive_python_course",
+            "create_sample_exercises",
+            "create_step_based_exercise",
+        ):
+            call_command(command, stdout=StringIO())
+
+        exercises = list(ExercisePage.objects.all())
+        self.assertTrue(any(page.exercise_type == "fill_blank" for page in exercises))
+        for page in exercises:
+            with self.subTest(page=page.slug):
+                page.save()
+                page.save_revision()
+
+        checked = 0
+        for steps in StepBasedExercisePage.objects.all():
+            for block in steps.exercise_steps:
+                if block.value["exercise_type"] == "fill_blank":
+                    checked += 1
+                    with self.subTest(page=steps.slug, step=block.value["title"]):
+                        self.assertEqual(puzzle_problems("fill_blank_code", block.value), [])
+        for lesson in LessonPage.objects.all():
+            for block in lesson.content:
+                if block.block_type in PUZZLE_BLOCKS:
+                    checked += 1
+                    with self.subTest(page=lesson.slug, card=block.value["title"]):
+                        self.assertEqual(puzzle_problems(block.block_type, block.value), [])
+        self.assertGreater(checked, 10)
