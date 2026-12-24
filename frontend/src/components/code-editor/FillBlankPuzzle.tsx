@@ -64,6 +64,23 @@ interface Props {
 
 const noop = () => {}
 
+/** The most of a run's output that is read out; the rest is on the page. */
+const SPOKEN_OUTPUT_LIMIT = 200
+
+/** What a screen reader says when a run ends. */
+function spokenResult(result: ExecutionResult): string {
+  const failed = Boolean(result.error) || !result.success
+  const text = (result.error || result.output || '').trim()
+  // A traceback names the error on its last line.
+  const useful = failed ? text.slice(text.lastIndexOf('\n') + 1) : text
+  const spoken =
+    useful.length > SPOKEN_OUTPUT_LIMIT
+      ? `${useful.slice(0, SPOKEN_OUTPUT_LIMIT)}… The rest is under Output.`
+      : useful || 'No output.'
+  if (failed) return `Run failed. ${spoken}`
+  return useful ? `Run finished. Output: ${spoken}` : `Run finished. ${spoken}`
+}
+
 // Untyped JavaScript components: state the props this file passes.
 const ExerciseTimer = ExerciseTimerJs as unknown as ComponentType<{ startTime: number }>
 
@@ -294,6 +311,12 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
         )}
         {showNote && <p className="mt-1 text-xs text-muted">{HINT_NOTE}</p>}
       </div>
+
+      {/* Always in the page, so a run's result is announced. Apart from the region above, which
+          would say its own line again with it. A new run empties it, so the same result is said again. */}
+      <p aria-live="polite" aria-atomic="true" className="sr-only">
+        {output && spokenResult(output)}
+      </p>
 
       {output && (
         <div className="bg-wash p-4 border-t">
