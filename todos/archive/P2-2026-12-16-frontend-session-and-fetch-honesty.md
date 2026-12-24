@@ -1,9 +1,9 @@
 ---
 title: "Frontend session/fetch honesty: logout, error shapes, races, stray fetches"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-24
 labels: [frontend]
 ---
 
@@ -19,10 +19,10 @@ From the December 2026 code audit. (1) `AuthContext.jsx` (~:188) swallows a fail
 
 ## Acceptance Criteria
 
-- [ ] Failed logout surfaces visibly (and the UI doesn't claim signed-out); `checkAuth` distinguishes 401 from transient errors; React Query cache is cleared on logout — each with tests
-- [ ] `api.post/put/delete` errors carry the parsed server body in the same shape as `api.get`; enroll failures show the server's reason
-- [ ] Page-level data loads for courses/blog/exercise pages cancel or ignore stale responses (AbortController or sequence guard), with a test or a documented manual check
-- [ ] The three raw-`fetch` pages go through the shared client (getting credentials, renewal and error shape for free)
+- [x] Failed logout surfaces visibly (and the UI doesn't claim signed-out); `checkAuth` distinguishes 401 from transient errors; React Query cache is cleared on logout — each with tests
+- [x] `api.post/put/delete` errors carry the parsed server body in the same shape as `api.get`; enroll failures show the server's reason
+- [x] Page-level data loads for courses/blog/exercise pages cancel or ignore stale responses (AbortController or sequence guard), with a test or a documented manual check
+- [x] The three raw-`fetch` pages go through the shared client (getting credentials, renewal and error shape for free)
 
 ## Implementation Notes
 
@@ -42,3 +42,7 @@ The audit-Highs frontend fix (api.js params/renewal) should land first to avoid 
 ### 2026-12-16
 
 - Created from the December 2026 code audit (Medium/Low findings, frontend core).
+
+### 2026-12-24
+
+- Done. Two things outside the four criteria were seen and left: `WagtailLessonPage.jsx` has the same late-answer race in `fetchLesson`, and `WagtailExerciseListPage.jsx` never sends its search and filters to the server.

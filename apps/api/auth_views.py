@@ -33,6 +33,22 @@ logger = logging.getLogger(__name__)
 User = get_user_model()
 
 
+def refresh_token_from_cookie(request: Request) -> str | None:
+    """The refresh token the browser sent, or None.
+
+    The cookie used to be set for the whole site ("/"), and a browser may still
+    hold that one beside the new one. Browsers send the cookie with the longer
+    path first; request.COOKIES keeps the last of two with one name, which
+    would be the old, spent token.
+    """
+    name = settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH"]
+    for pair in request.headers.get("cookie", "").split(";"):
+        key, _, value = pair.partition("=")
+        if key.strip() == name:
+            return value.strip() or None
+    return None
+
+
 def _profile_choices(user: Any) -> dict[str, Any]:
     """What the app remembers for the learner: the interface theme and tutor
     ("" for one never chosen) and the parts of the lesson tour they have seen.
@@ -266,7 +282,7 @@ def register(request):
             secure=settings.SIMPLE_JWT["AUTH_COOKIE_SECURE"],
             httponly=settings.SIMPLE_JWT["AUTH_COOKIE_HTTP_ONLY"],
             samesite=settings.SIMPLE_JWT["AUTH_COOKIE_SAMESITE"],
-            path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"],
+            path=settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH_PATH"],
         )
 
         return response
@@ -289,10 +305,10 @@ def logout(request):
     """
     try:
         # Try to blacklist the refresh token from cookie
-        refresh_token = request.COOKIES.get(settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH"])
+        refresh_token = refresh_token_from_cookie(request)
         if refresh_token:
             try:
-                token = RefreshToken(refresh_token)
+                token = RefreshToken(refresh_token)  # type: ignore[arg-type]  # stub names the wrong type
                 token.blacklist()
             except Exception as blacklist_error:
                 logger.warning(f"Token blacklist failed (token may be invalid): {blacklist_error}")
@@ -306,7 +322,7 @@ def logout(request):
         )
         response.delete_cookie(
             key=settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH"],
-            path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"],
+            path=settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH_PATH"],
         )
 
         return response
