@@ -3,8 +3,9 @@
 // Parsers never throw: bad data comes back as { ok: false, error } so one
 // broken puzzle cannot take a whole lesson down.
 //
-// What makes a puzzle refuse to show, in one place because the server's checks
-// (apps/blog) copy these rules: change both together.
+// What makes a puzzle refuse to show, in one place because the server has its own
+// copies for authors (the course importer in apps/blog/course_import and the
+// create-exercise skill): a rule changed here has to be changed there as well.
 //   - the template has none of its own kind's placeholders;
 //   - the template holds any other `{{`: another kind, a bad number, an unclosed
 //     one, or code that really uses `{{`. Left in, it would be part of an answer
@@ -53,7 +54,7 @@ function findPlaceholders(template: string, kind: Placeholder): Found[] {
 function strayPlaceholder(template: string, kind: Placeholder): string | null {
   // A newline in each gap's place, so the braces around a gap can't join up into a new `{{`.
   const rest = template.replace(new RegExp(`\\{\\{${kind}_\\d+\\}\\}`, 'g'), '\n')
-  return /\{\{[^\n}]*\}{0,2}/.exec(rest)?.[0] ?? null
+  return /\{\{[^\n}]{0,40}\}{0,2}/.exec(rest)?.[0] ?? null
 }
 
 /** Two different pieces that the bank would show with the same label, or null. */

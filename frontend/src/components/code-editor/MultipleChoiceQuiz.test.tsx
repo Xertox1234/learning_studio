@@ -77,6 +77,16 @@ describe('MultipleChoiceQuiz', () => {
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ score: 100, totalQuestions: 1 }))
   })
 
+  it('never makes up an id that a question already has', () => {
+    const questions = [{ ...sum, id: 'question-1' }, { ...colour, id: undefined }]
+    render(<MultipleChoiceQuiz quizData={{ questions }} />)
+    pick('2')
+    expect(submit().disabled).toBe(true)
+    pick('blue')
+    expect((screen.getByRole('radio', { name: '2' }) as HTMLInputElement).checked).toBe(true)
+    expect(submit().disabled).toBe(false)
+  })
+
   it('keeps answers apart when questions have no id or share one', () => {
     const onSubmit = vi.fn()
     const questions = [{ ...sum, id: undefined }, { ...colour, id: undefined }, { ...sum, id: 5, options: ['3', '4'] }, { ...colour, id: 5, options: ['up', 'down'] }]

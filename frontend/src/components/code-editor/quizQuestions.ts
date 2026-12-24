@@ -33,7 +33,8 @@ export function readQuestions(stored: unknown): { questions: QuizQuestion[]; lef
     if (correct === null) return
     // Answers are kept by id, so two questions must never share one.
     const usable = (typeof storedId === 'string' || typeof storedId === 'number') && !ids.has(String(storedId))
-    const id = usable ? storedId : `question-${i}`
+    let id = usable ? storedId : `question-${i}`
+    while (ids.has(String(id))) id = `${id}-again`
     ids.add(String(id))
     questions.push({
       id,
