@@ -2147,18 +2147,6 @@ class ExercisePage(ServedByReact, ExerciseSlugPage):
             models.Index(fields=["sequence_number"], name="exercise_page_seq_idx"),
         ]
 
-    def get_context(self, request):
-        context = super().get_context(request)
-
-        # Add lesson and course context
-        lesson = self.get_parent().specific
-        course = lesson.get_parent().specific
-
-        context["lesson"] = lesson
-        context["course"] = course
-
-        return context
-
     def clean(self):
         super().clean()
 

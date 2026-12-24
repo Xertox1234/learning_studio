@@ -38,8 +38,6 @@ def serialize_streamfield(stream_value: Any, request: HttpRequest) -> List[Dict[
             entry["value"] = str(val)
         elif btype in {"image"}:
             entry["value"] = serialize_image(val, request) or None
-        elif btype in {"embed"}:
-            entry["value"] = sanitize_rich_text(str(val))
         elif btype in {"code", "code_example", "runnable_code_example"}:
             # These blocks contain code; pass through verbatim with minimal struct normalization
             if isinstance(val, dict):
