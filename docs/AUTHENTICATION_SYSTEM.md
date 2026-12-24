@@ -43,7 +43,8 @@ as the browsable API. Token lifetimes and cookie settings are the
 `SIMPLE_JWT` block in `learning_community/settings/base.py`: the access
 token lasts 15 minutes and the refresh token 7 days, refresh tokens rotate
 and the old one is blacklisted on use, and the cookies are httpOnly with
-`SameSite=Lax` and `Secure` outside debug mode.
+`SameSite=Lax` and `Secure` outside debug mode. The browser sends the
+refresh cookie only to `/api/v1/auth/`.
 
 ## The fallback flow: django-allauth under /accounts/
 

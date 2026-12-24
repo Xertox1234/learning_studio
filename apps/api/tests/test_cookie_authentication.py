@@ -18,12 +18,19 @@ References:
 - OWASP Session Management Cheat Sheet
 """
 
+from typing import Any
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 
 User = get_user_model()
 
@@ -114,7 +121,7 @@ class CookieAuthenticationTests(TestCase):
         Verifies that:
         - SameSite is set to 'Lax' (CSRF protection)
         - Secure flag matches DEBUG setting
-        - Path is set to '/'
+        - Path is '/' for the access token, the auth endpoints for the refresh token
         """
         response = self.client.post(
             "/api/v1/auth/login/",
@@ -156,7 +163,7 @@ class CookieAuthenticationTests(TestCase):
 
         # Check path
         self.assertEqual(access_cookie["path"], "/")
-        self.assertEqual(refresh_cookie["path"], "/")
+        self.assertEqual(refresh_cookie["path"], "/api/v1/auth/")
 
     def test_authenticated_request_with_cookie(self):
         """
@@ -351,6 +358,128 @@ class CookieAuthenticationTests(TestCase):
 
         self.assertEqual(access_cookie["max-age"], expected_access_max_age)
         self.assertEqual(refresh_cookie["max-age"], expected_refresh_max_age)
+
+
+class RefreshCookiePathTests(TestCase):
+    """The refresh cookie goes only to the auth endpoints.
+
+    The test client sends every cookie everywhere, so these check the path on
+    each response that sets or deletes the cookie, not what a browser sends.
+    """
+
+    PATH = "/api/v1/auth/"
+
+    def setUp(self) -> None:
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.client = APIClient()
+        self.user = User.objects.create_user(
+            username="testuser", email="test@example.com", password="testpass123"
+        )
+
+    def _login(self) -> Any:
+        return self.client.post(
+            "/api/v1/auth/login/", {"email": "test@example.com", "password": "testpass123"}
+        )
+
+    def test_the_endpoints_that_read_it_are_under_the_path(self) -> None:
+        for name in ("api:auth-refresh", "api:auth-logout"):
+            self.assertTrue(reverse(name).startswith(self.PATH), name)
+
+    def test_register(self) -> None:
+        response = self.client.post(
+            "/api/v1/auth/register/",
+            {
+                "username": "newuser",
+                "email": "new@example.com",
+                "password": "newpass123",
+                "accepted_terms": True,
+            },
+            format="json",
+        )
+        self.assertEqual(response.cookies["refresh_token"]["path"], self.PATH)
+        self.assertEqual(response.cookies["access_token"]["path"], "/")
+
+    def test_refresh_then_logout(self) -> None:
+        self._login()
+        response = self.client.post("/api/v1/auth/refresh/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertNotEqual(response.cookies["refresh_token"].value, "")
+        self.assertEqual(response.cookies["refresh_token"]["path"], self.PATH)
+
+        rotated = response.cookies["refresh_token"].value
+        response = self.client.post("/api/v1/auth/logout/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.cookies["refresh_token"].value, "")
+        self.assertEqual(response.cookies["refresh_token"]["path"], self.PATH)
+
+        self.client.cookies["refresh_token"] = rotated
+        response = self.client.post("/api/v1/auth/refresh/")
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_refresh_for_a_deleted_user(self) -> None:
+        self._login()
+        self.user.soft_delete()
+        response = self.client.post("/api/v1/auth/refresh/")
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(response.cookies["refresh_token"].value, "")
+        self.assertEqual(response.cookies["refresh_token"]["path"], self.PATH)
+
+    def test_an_old_site_wide_cookie_does_not_hide_the_new_one(self) -> None:
+        """Browsers send the cookie with the longer path first."""
+        old = self._login().cookies["refresh_token"].value
+        new = self.client.post("/api/v1/auth/refresh/").cookies["refresh_token"].value
+        access = self.client.cookies["access_token"].value
+
+        # A client without cookies of its own, so that only this header is sent.
+        both = f"access_token={access}; refresh_token={new}; refresh_token={old}"
+        response = APIClient().post("/api/v1/auth/logout/", headers={"cookie": both})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(BlacklistedToken.objects.filter(token__token=new).exists())
+
+        latest = self._login().cookies["refresh_token"].value
+        both = f"refresh_token={latest}; refresh_token={old}"
+        response = APIClient().post("/api/v1/auth/refresh/", headers={"cookie": both})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+
+class LoginBookkeepingTests(TestCase):
+    """What a sign-in through the API writes, and what it leaves alone."""
+
+    def setUp(self) -> None:
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.client = APIClient()
+        self.user = User.objects.create_user(
+            username="testuser", email="test@example.com", password="testpass123"
+        )
+
+    def _login(self, password: str) -> Any:
+        return self.client.post(
+            "/api/v1/auth/login/", {"email": "test@example.com", "password": password}
+        )
+
+    def test_login_updates_last_login(self) -> None:
+        self.assertIsNone(self.user.last_login)
+        before = timezone.now()
+        self.assertEqual(self._login("testpass123").status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        assert self.user.last_login is not None
+        self.assertGreaterEqual(self.user.last_login, before)
+
+    def test_a_failed_login_does_not(self) -> None:
+        self.assertEqual(self._login("wrong").status_code, status.HTTP_401_UNAUTHORIZED)
+        self.user.refresh_from_db()
+        self.assertIsNone(self.user.last_login)
+
+    def test_an_existing_profile_is_read_not_written(self) -> None:
+        with CaptureQueriesContext(connection) as queries:
+            self.assertEqual(self._login("testpass123").status_code, status.HTTP_200_OK)
+            self.assertEqual(self.client.get("/api/v1/auth/user/").status_code, status.HTTP_200_OK)
+        profile_queries = [q["sql"] for q in queries if "users_userprofile" in q["sql"]]
+        self.assertTrue(profile_queries)
+        for sql in profile_queries:
+            self.assertTrue(sql.startswith("SELECT"), sql)
 
 
 class CookieAuthenticationIntegrationTests(TestCase):

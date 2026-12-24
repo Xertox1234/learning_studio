@@ -10,8 +10,8 @@ from .content_security_policy import production_policy
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-# base.py computes this from its own DEBUG before the line above runs, so set
-# it here: JWT cookies must always be HTTPS-only in production.
+# base.py computes this from its own DEBUG, which the environment can turn on,
+# so set it here: JWT cookies must always be HTTPS-only in production.
 SIMPLE_JWT = {**SIMPLE_JWT, "AUTH_COOKIE_SECURE": True}
 
 # Note: SECRET_KEY validation is handled in base.py
