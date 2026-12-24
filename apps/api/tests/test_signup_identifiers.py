@@ -62,6 +62,19 @@ class RegisterIdentifierTests(TestCase):
         self.assertEqual(self.register("someone@example.com", "own@example.com"), 400)
         self.assertFalse(User.objects.filter(email="own@example.com").exists())
 
+    def test_a_lookalike_at_sign_is_refused(self) -> None:
+        # create_user normalises a username (NFKC), which turns each of these
+        # into "@": saved, it would be another person's email address.
+        for sign in ("\uff20", "\ufe6b"):
+            with self.subTest(sign=sign):
+                self.assertEqual(self.register(f"victim{sign}example.com", "own@example.com"), 400)
+        self.assertEqual(User.objects.count(), 2)
+
+    def test_a_username_is_compared_as_it_will_be_saved(self) -> None:
+        with patch.object(login_lockout, "identifiers_in_use", return_value=True) as in_use:
+            self.assertEqual(self.register("\uff41lice", "new@example.com"), 400)
+        in_use.assert_called_once_with("alice", "new@example.com")
+
     def test_an_email_that_is_not_an_address_is_refused(self) -> None:
         # Every email contains "@" and no new username does, so they cannot meet.
         self.assertEqual(self.register("x1", "carol"), 400)
@@ -197,6 +210,10 @@ class AllauthSignupIdentifierTests(TestCase):
 
     def test_a_username_with_an_at_sign_is_refused(self) -> None:
         self.assertEqual(self.sign_up("someone@example.com", "own@example.com"), 200)
+        self.assertFalse(User.objects.filter(email="own@example.com").exists())
+
+    def test_a_lookalike_at_sign_is_refused(self) -> None:
+        self.assertEqual(self.sign_up("victim\uff20example.com", "own@example.com"), 200)
         self.assertFalse(User.objects.filter(email="own@example.com").exists())
 
     def test_an_email_equal_to_a_username_is_refused(self) -> None:

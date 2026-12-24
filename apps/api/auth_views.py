@@ -185,6 +185,10 @@ def register(request):
                 {"error": "Enter a valid email address."}, status=status.HTTP_400_BAD_REQUEST
             )
 
+        # create_user would do this after the checks below, and it can turn a
+        # character such as the full-width U+FF20 into "@".
+        username = User.normalize_username(username)
+
         # A username never contains "@" and an email always does, so one
         # account's username cannot equal another's email.
         if "@" in username:
