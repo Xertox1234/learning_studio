@@ -31,6 +31,9 @@ mounted paths (`apps/api/urls.py` is included under `api/`).
 | `POST /api/v1/execute/` | `10/m` and `30/m`, hardcoded | user, and client IP (two decorators) | `apps/api/views/code_execution.py:29-30` |
 | `POST /api/v1/tutor/` | `12/m`, hardcoded | user | `apps/api/views/tutor.py`, `ask_tutor` |
 | `POST /api/v1/puzzle-hints/` | `60/m`, hardcoded | user | `apps/api/views/puzzle_hints.py`, `record_puzzle_hint` |
+| `POST /api/v1/learning/courses/<slug>/enroll/` | `60/m`, hardcoded | user | `apps/api/views/wagtail.py`, `wagtail_course_enroll` |
+| `POST /api/v1/learning/courses/<slug>/unenroll/` | `60/m`, hardcoded | user | `apps/api/views/wagtail.py`, `wagtail_course_unenroll` |
+| `POST /api/v1/learning/courses/<slug>/lessons/<slug>/complete/` | `60/m`, hardcoded | user | `apps/api/views/wagtail.py`, `complete_lesson` |
 | `PUT`/`DELETE /api/v1/learning/courses/<slug>/lessons/<slug>/position/` | `120/m`, hardcoded (GET unlimited) | user | `apps/api/views/lesson_position.py`, `lesson_position` |
 | `POST /api/v1/learning/lesson-positions/import/` | `20/m`, hardcoded | user | `apps/api/views/lesson_position.py`, `import_lesson_positions` |
 | `POST /api/v1/billing/checkout/` | `10/m`, hardcoded | user | `apps/billing/views.py`, `checkout` |
