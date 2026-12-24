@@ -216,6 +216,15 @@ class AllauthSignupIdentifierTests(TestCase):
         self.assertEqual(self.sign_up("victim\uff20example.com", "own@example.com"), 200)
         self.assertFalse(User.objects.filter(email="own@example.com").exists())
 
+    def test_a_lookalike_of_a_taken_username_is_refused(self) -> None:
+        User.objects.create_user(username="alice", email="alice@example.com", password=PASSWORD)
+        self.assertEqual(self.sign_up("\uff41lice", "own@example.com"), 200)
+        self.assertFalse(User.objects.filter(email="own@example.com").exists())
+
+    def test_a_username_is_saved_normalised(self) -> None:
+        self.assertEqual(self.sign_up("\uff42ob", "bob@example.com"), 302)
+        self.assertTrue(User.objects.filter(username="bob").exists())
+
     def test_an_email_equal_to_a_username_is_refused(self) -> None:
         self.assertEqual(self.sign_up("decoy", "boss@example.com"), 200)
         self.assertFalse(User.objects.filter(username="decoy").exists())
