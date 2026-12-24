@@ -23,12 +23,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
 
-from apps.learning.docker_executor import (
-    MAX_RESULT_BYTES,
-    CachedCodeExecutor,
-    DockerCodeExecutor,
-    get_code_executor,
-)
+from apps.learning.docker_executor import MAX_RESULT_BYTES, CachedCodeExecutor, DockerCodeExecutor
 
 User = get_user_model()
 
@@ -728,7 +723,9 @@ class PerformanceTests(TestCase):
         self.mock_client = MagicMock()
         self.mock_docker.from_env.return_value = self.mock_client
 
-        self.executor = get_code_executor()
+        # Not get_code_executor(): its shared instance keeps the client of
+        # whichever test made it first.
+        self.executor = CachedCodeExecutor()
 
     def tearDown(self):
         """Clean up test environment."""
@@ -752,6 +749,8 @@ class PerformanceTests(TestCase):
         # Should timeout quickly, not wait for the full sleep
         self.assertLess(execution_time, 5)
         self.assertFalse(result["success"])
+        self.assertEqual(result["error_type"], "timeout")
+        self.mock_client.containers.run.assert_called_once()
 
     def test_memory_limits(self):
         """Test that memory limits are enforced."""
@@ -777,6 +776,8 @@ for i in range(1000000):
         result = self.executor.execute_code(code, memory_limit="64m")
 
         self.assertFalse(result["success"])
+        self.assertEqual(result["error_type"], "limit")
+        self.mock_client.containers.run.assert_called_once()
 
 
 if __name__ == "__main__":
