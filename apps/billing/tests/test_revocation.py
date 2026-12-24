@@ -187,6 +187,30 @@ class RevocationTests(TestCase):
         assert self.has_access()
         assert self.user.subscribed_until == end
 
+    def test_refund_does_not_keep_an_unpaid_renewal(self) -> None:
+        sync_stripe_subscription(self.sub, self.user)
+        end = self.end - timedelta(days=10)
+        monthly = {**stripe_sub(self.user.pk, period_end=ts(end)), "id": "sub_new"}
+        sync_stripe_subscription(monthly, self.user)
+        sync_stripe_subscription({**monthly, "status": "past_due"}, self.user)
+        self.sub["status"] = "canceled"
+        self.refund()
+        assert not self.has_access()
+
+    def test_partial_refund_never_gives_a_revoked_period_back(self) -> None:
+        self.subscribe()
+        self.refund()
+        self.charge["refunded"] = False
+        self.refund()
+        assert not self.has_access()
+
+    def test_partial_refund_ignores_a_dispute_on_the_payment(self) -> None:
+        self.subscribe()
+        self.charge["refunded"] = False
+        self.disputes.return_value = [{"id": "dp_1", "status": "prevented"}]
+        self.refund()
+        assert self.has_access()
+
     def test_staff_date_after_the_period_is_kept(self) -> None:
         self.subscribe()
         later = self.end + timedelta(days=100)

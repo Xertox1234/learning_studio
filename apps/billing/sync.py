@@ -119,7 +119,9 @@ def cut_revoked_access(user: "UserModel", period_end: datetime, now: datetime) -
         return
     until = now
     row = Subscription.objects.filter(user=user).first()
-    if row is not None and row.access_until is not None:
+    # An unpaid renewal moves access_until on before its payment fails.
+    unpaid = row is not None and row.status in ("past_due", "unpaid")
+    if row is not None and row.access_until is not None and not unpaid:
         if not _is_revoked(row.stripe_subscription_id, row.access_until):
             # Another period, paid for and not revoked, is still running.
             until = max(now, row.access_until)

@@ -62,7 +62,8 @@ SUBSCRIPTION_EVENTS = frozenset(
 # A payment taken back, or given back after a won dispute. The dispute events are
 # the ones where money moves.
 REFUND_EVENT = "charge.refunded"
-DISPUTE_EVENTS = frozenset({"charge.dispute.funds_withdrawn", "charge.dispute.funds_reinstated"})
+REINSTATED_EVENT = "charge.dispute.funds_reinstated"
+DISPUTE_EVENTS = frozenset({"charge.dispute.funds_withdrawn", REINSTATED_EVENT})
 
 HANDLED_EVENTS = SUBSCRIPTION_EVENTS | DISPUTE_EVENTS | {REFUND_EVENT}
 
@@ -98,11 +99,13 @@ def subscription_id_from(event_obj: Mapping[str, Any], event_type: str) -> str |
     return None
 
 
-def _is_taken_back(charge_id: str) -> bool:
+def _is_taken_back(charge_id: str, event_type: str) -> bool:
     """Whether a payment was refunded in full or lost to a dispute, as Stripe has it now."""
     # `refunded` is false after a partial refund.
     if gateway.retrieve_charge(charge_id).get("refunded"):
         return True
+    if event_type == REFUND_EVENT:
+        return False
     # A "warning_" status is an inquiry: no money has moved.
     return any(
         dispute["status"] != "won" and not dispute["status"].startswith("warning_")
@@ -110,7 +113,7 @@ def _is_taken_back(charge_id: str) -> bool:
     )
 
 
-def _payment_facts(charge_id: str) -> StripeFacts | None:
+def _payment_facts(charge_id: str, event_type: str) -> StripeFacts | None:
     """What a refund or dispute of this charge means, or None to leave access alone."""
     payment_intent = gateway.retrieve_charge(charge_id).get("payment_intent")
     invoice = gateway.invoice_for_payment(payment_intent) if payment_intent else None
@@ -122,16 +125,20 @@ def _payment_facts(charge_id: str) -> StripeFacts | None:
         return None
     # The version first, then the state that can change.
     seen_version = period_version(sub_id, period_end)
-    payment = PaymentState(period_end, _is_taken_back(charge_id), seen_version)
+    revoked = _is_taken_back(charge_id, event_type)
+    if not revoked and event_type != REINSTATED_EVENT:
+        # Only a won dispute gives a period back, not a partial refund.
+        return None
+    payment = PaymentState(period_end, revoked, seen_version)
     return StripeFacts(gateway.retrieve_subscription(sub_id), payment)
 
 
 def _facts_for(event_obj: Mapping[str, Any], event_type: str) -> StripeFacts | None:
     """Everything the webhook needs from Stripe, or None when there is nothing to do."""
     if event_type == REFUND_EVENT:
-        return _payment_facts(event_obj["id"])
+        return _payment_facts(event_obj["id"], event_type)
     if event_type in DISPUTE_EVENTS:
-        return _payment_facts(event_obj["charge"])
+        return _payment_facts(event_obj["charge"], event_type)
     sub_id = subscription_id_from(event_obj, event_type)
     return StripeFacts(gateway.retrieve_subscription(sub_id)) if sub_id else None
 
