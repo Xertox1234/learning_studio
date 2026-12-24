@@ -9,7 +9,12 @@ from django.http import HttpRequest
 from django.utils import timezone
 
 from .consent import CONSENT_REQUIRED_MESSAGE, LEGAL_POLICY_VERSION
-from .login_lockout import USERNAME_AT_SIGN_MESSAGE, email_is_a_username
+from .login_lockout import (
+    USERNAME_AT_SIGN_MESSAGE,
+    email_in_use,
+    email_is_a_username,
+    username_in_use,
+)
 
 if TYPE_CHECKING:
     from .models import User
@@ -36,7 +41,15 @@ class ConsentSignupForm(forms.Form):
         if username and "@" in username:
             self.add_error("username", USERNAME_AT_SIGN_MESSAGE)
         email = cleaned_data.get("email")
-        if email and email_is_a_username(email):
+        # allauth misses two clashes the database would refuse with a 500: a
+        # soft-deleted account's placeholder username, and an email stored
+        # with capitals (it looks for the lower-cased address). An email it
+        # does find is left to its own "account already exists" mail.
+        email_clash = email and (
+            email_is_a_username(email)
+            or (not getattr(self, "account_already_exists", False) and email_in_use(email))
+        )
+        if email_clash or (username and username_in_use(username)):
             # The same words as the API's register view: say nothing about
             # which identifier belongs to an existing account.
             self.add_error(None, "User with these credentials already exists")

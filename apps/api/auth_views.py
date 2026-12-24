@@ -13,7 +13,7 @@ from django.contrib.auth.models import update_last_login
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django_ratelimit.decorators import ratelimit
 from rest_framework import status
@@ -221,18 +221,27 @@ def register(request):
         # Create the user and its unverified address together: a failure
         # between them would leave an account with no EmailAddress row,
         # which must not silently count as verified for the AI trial.
-        with transaction.atomic():
-            user = User.objects.create_user(
-                username=username,
-                email=email,
-                password=password,
-                first_name=candidate.first_name,
-                last_name=candidate.last_name,
-                policy_version_accepted=LEGAL_POLICY_VERSION,
-                policy_accepted_at=timezone.now(),
-            )
-            email_address = EmailAddress.objects.create(
-                user=user, email=user.email, primary=True, verified=False
+        try:
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    username=username,
+                    email=email,
+                    password=password,
+                    first_name=candidate.first_name,
+                    last_name=candidate.last_name,
+                    policy_version_accepted=LEGAL_POLICY_VERSION,
+                    policy_accepted_at=timezone.now(),
+                )
+                email_address = EmailAddress.objects.create(
+                    user=user, email=user.email, primary=True, verified=False
+                )
+        except IntegrityError:
+            # Another request took the username or email after the check above.
+            # Do not log the error itself: PostgreSQL puts the address in it.
+            logger.warning("Registration refused by a database constraint")
+            return Response(
+                {"error": "User with these credentials already exists"},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         # Send allauth's confirmation. Sign-in (the JWT cookies below)

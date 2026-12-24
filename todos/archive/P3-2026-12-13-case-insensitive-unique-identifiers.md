@@ -1,9 +1,9 @@
 ---
 title: "Make usernames and emails unique ignoring case in the database"
-status: backlog
+status: done
 priority: low
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-24
 labels: [auth, data-integrity, migration]
 ---
 
@@ -23,7 +23,7 @@ Found by the `/code-review` pass on PR #175, 2026-12-13.
 
 ## Acceptance Criteria
 
-- [ ] Migration adds both constraints; `makemigrations --check` is clean.
-- [ ] A test saving "Bob" next to "bob" raises `IntegrityError`.
-- [ ] The register view turns that into a 400 with the generic message (test with the check patched out).
-- [ ] Backend tests, `mypy` and `pre-commit run --all-files` pass; one `/code-review` pass (authentication).
+- [x] Migration adds both constraints; `makemigrations --check` is clean.
+- [x] A test saving "Bob" next to "bob" raises `IntegrityError`.
+- [x] The register view turns that into a 400 with the generic message (test with the check patched out).
+- [x] Backend tests, `mypy` and `pre-commit run --all-files` pass; one `/code-review` pass (authentication).
