@@ -109,5 +109,12 @@ class GatewayTests(TestCase):
             self.assertEqual(
                 gateway.invoice_for_payment("pi_1"), {"id": "in_1", "lines": {"data": []}}
             )
+            found.invoice.lines.has_more = True
+            line = stripe.InvoiceLineItem.construct_from({"id": "il_11"}, None)
+            pages = client.return_value.v1.invoices.line_items.list
+            pages.return_value.auto_paging_iter.return_value = [line]
+            invoice = gateway.invoice_for_payment("pi_1")
+            assert invoice is not None
+            self.assertEqual(invoice["lines"]["data"], [{"id": "il_11"}])
             payments.return_value.data = []
             self.assertIsNone(gateway.invoice_for_payment("pi_1"))

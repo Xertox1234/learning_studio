@@ -46,14 +46,14 @@ def retrieve_charge(charge_id: str) -> dict[str, Any]:
     return data
 
 
-def retrieve_dispute(dispute_id: str) -> dict[str, Any]:
-    """A dispute fetched fresh from Stripe, as a plain dict."""
-    data: dict[str, Any] = client().v1.disputes.retrieve(dispute_id).to_dict()
-    return data
+def list_disputes(charge_id: str) -> list[dict[str, Any]]:
+    """The disputes of a charge, as plain dicts."""
+    disputes = client().v1.disputes.list(params={"charge": charge_id})
+    return [dispute.to_dict() for dispute in disputes.auto_paging_iter()]
 
 
 def invoice_for_payment(payment_intent_id: str) -> dict[str, Any] | None:
-    """The invoice a payment intent paid, as a plain dict; None when it paid no invoice."""
+    """The invoice a payment intent paid, with all its lines; None when it paid no invoice."""
     payments = client().v1.invoice_payments.list(
         params={
             "payment": {"type": "payment_intent", "payment_intent": payment_intent_id},
@@ -63,6 +63,10 @@ def invoice_for_payment(payment_intent_id: str) -> dict[str, Any] | None:
     if not payments.data:
         return None
     invoice: dict[str, Any] = payments.data[0].to_dict()["invoice"]
+    if invoice["lines"].get("has_more"):
+        # Only the first lines come with the invoice, and prorations sort first.
+        lines = client().v1.invoices.line_items.list(invoice["id"], params={"limit": 100})
+        invoice["lines"]["data"] = [line.to_dict() for line in lines.auto_paging_iter()]
     return invoice
 
 

@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.billing.models import RevokedPeriod, StripeEvent, Subscription
+from apps.billing.models import PaidPeriod, StripeEvent, Subscription
 from apps.billing.sync import sync_stripe_subscription
 from apps.users.access import can_use_ai
 
@@ -58,14 +58,10 @@ class RevocationTests(TestCase):
             "payment_intent": "pi_1",
             "refunded": True,
         }
-        self.dispute: dict[str, Any] = {
-            "id": "dp_1",
-            "charge": "ch_1",
-            "status": "needs_response",
-        }
+        self.dispute: dict[str, Any] = {"id": "dp_1", "status": "needs_response"}
         self.retrieve = self.patch("retrieve_subscription", self.sub)
         self.patch("retrieve_charge", self.charge)
-        self.patch("retrieve_dispute", self.dispute)
+        self.disputes = self.patch("list_disputes", [])
         self.invoice = self.patch("invoice_for_payment", invoice(line(self.end)))
         self.sent = 0
 
@@ -88,14 +84,24 @@ class RevocationTests(TestCase):
 
     def send(self, event_type: str, obj_id: str = "ch_1") -> None:
         self.sent += 1
-        response = signed_post(self.client, event(f"evt_{self.sent}", event_type, {"id": obj_id}))
-        assert response.status_code == 200
+        assert self.post(event_type, obj_id).status_code == 200
+
+    def post(self, event_type: str, obj_id: str = "ch_1") -> Any:
+        # A dispute names its charge; the other objects are looked up by id.
+        obj = {"id": obj_id, "charge": obj_id}
+        return signed_post(self.client, event(f"evt_{self.sent}", event_type, obj))
 
     def refund(self) -> None:
         self.send("charge.refunded")
 
     def withdraw(self) -> None:
-        self.send("charge.dispute.funds_withdrawn", "dp_1")
+        self.disputes.return_value = [self.dispute]
+        self.send("charge.dispute.funds_withdrawn")
+
+    def reinstate(self) -> None:
+        self.dispute["status"] = "won"
+        self.disputes.return_value = [self.dispute]
+        self.send("charge.dispute.funds_reinstated")
 
     def test_full_refund_ends_access_now(self) -> None:
         self.subscribe()
@@ -169,6 +175,18 @@ class RevocationTests(TestCase):
         assert self.has_access()
         assert self.user.subscribed_until == self.end
 
+    def test_refund_keeps_the_paid_time_of_another_cancelled_subscription(self) -> None:
+        sync_stripe_subscription(self.sub, self.user)
+        end = self.end - timedelta(days=10)
+        monthly = {**stripe_sub(self.user.pk, period_end=ts(end)), "id": "sub_new"}
+        sync_stripe_subscription(monthly, self.user)
+        sync_stripe_subscription({**monthly, "status": "canceled"}, self.user)
+        self.sub["status"] = "canceled"
+        # The refund is for the first subscription, sub_123.
+        self.refund()
+        assert self.has_access()
+        assert self.user.subscribed_until == end
+
     def test_staff_date_after_the_period_is_kept(self) -> None:
         self.subscribe()
         later = self.end + timedelta(days=100)
@@ -191,7 +209,7 @@ class RevocationTests(TestCase):
         self.charge["refunded"] = False
         self.refund()
         assert self.has_access()
-        assert not RevokedPeriod.objects.exists()
+        assert not PaidPeriod.objects.filter(revoked=True).exists()
 
     def test_refund_of_a_proration_or_a_one_off_payment_changes_nothing(self) -> None:
         self.subscribe()
@@ -211,8 +229,7 @@ class RevocationTests(TestCase):
         self.subscribe()
         self.charge["refunded"] = False
         self.withdraw()
-        self.dispute["status"] = "won"
-        self.send("charge.dispute.funds_reinstated", "dp_1")
+        self.reinstate()
         assert self.has_access()
         # The first event, delivered late, must not take it away again.
         self.withdraw()
@@ -220,8 +237,35 @@ class RevocationTests(TestCase):
 
     def test_won_dispute_on_a_refunded_payment_stays_revoked(self) -> None:
         self.subscribe()
-        self.dispute["status"] = "won"
-        self.send("charge.dispute.funds_reinstated", "dp_1")
+        self.reinstate()
+        assert not self.has_access()
+
+    def test_won_dispute_gives_the_period_back_after_the_subscription_ended(self) -> None:
+        self.subscribe()
+        self.charge["refunded"] = False
+        self.withdraw()
+        self.sub["status"] = "canceled"
+        self.send("customer.subscription.deleted", "sub_123")
+        assert not self.has_access()
+        self.reinstate()
+        assert self.has_access()
+        assert self.user.subscribed_until == self.end
+
+    def test_an_answer_older_than_another_webhooks_is_not_written(self) -> None:
+        # While this event reads "refunded", another webhook writes the period.
+        self.subscribe()
+
+        def overtaken(sub_id: str) -> dict[str, Any]:
+            PaidPeriod.objects.create(stripe_subscription_id=sub_id, period_end=self.end, version=1)
+            return self.sub
+
+        self.retrieve.side_effect = overtaken
+        assert self.post("charge.refunded").status_code == 503
+        assert not StripeEvent.objects.exists()
+        assert self.has_access()
+        # Stripe sends it again, and it reads the state afresh.
+        self.retrieve.side_effect = None
+        assert self.post("charge.refunded").status_code == 200
         assert not self.has_access()
 
     def test_inquiry_changes_nothing(self) -> None:
@@ -230,6 +274,19 @@ class RevocationTests(TestCase):
         self.dispute["status"] = "warning_needs_response"
         self.withdraw()
         assert self.has_access()
+
+    def test_refund_reaches_a_deleted_account(self) -> None:
+        self.subscribe()
+        with (
+            mock.patch(f"{G}.is_configured", return_value=True),
+            mock.patch(f"{G}.cancel_subscription_now"),
+        ):
+            self.user.soft_delete()
+        self.sub["status"] = "canceled"
+        self.refund()
+        user = User.objects.all_with_deleted().get(pk=self.user.pk)
+        user.restore()
+        assert not self.has_access()
 
     def test_refund_reaches_a_deactivated_account(self) -> None:
         self.subscribe()

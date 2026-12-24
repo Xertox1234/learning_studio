@@ -15,6 +15,9 @@ class Subscription(models.Model):
     status = models.CharField(max_length=32, blank=True)
     price_id = models.CharField(max_length=64, blank=True)
     current_period_end = models.DateTimeField(null=True, blank=True)
+    # The last period end seen while the subscription gave access. Unlike
+    # current_period_end, which moves on even when the renewal is not paid.
+    access_until = models.DateTimeField(null=True, blank=True)
     cancel_at_period_end = models.BooleanField(default=False)
     # Set the first time Stripe reports a subscription; blocks a second trial.
     had_subscription = models.BooleanField(default=False)
@@ -27,22 +30,27 @@ class Subscription(models.Model):
         return f"{self.user_id}: {self.status or 'no subscription'}"
 
 
-class RevokedPeriod(models.Model):
-    """A paid period whose payment was refunded or disputed: it gives no access.
+class PaidPeriod(models.Model):
+    """A paid period whose payment had a refund or a dispute.
 
-    Kept so that a later sync of the same subscription, which Stripe may still
-    call active, does not hand the period back.
+    While `revoked`, the period gives no access. The row is kept so that a later
+    sync of the same subscription, which Stripe may still call active, does not
+    hand the period back.
     """
 
     stripe_subscription_id = models.CharField(max_length=64)
     period_end = models.DateTimeField()
-    created_at = models.DateTimeField(auto_now_add=True)
+    revoked = models.BooleanField(default=False)
+    # Raised by every write, so that a webhook can tell that another one wrote
+    # while it was asking Stripe.
+    version = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
                 fields=["stripe_subscription_id", "period_end"],
-                name="billing_revoked_period_unique",
+                name="billing_paid_period_unique",
             )
         ]
 

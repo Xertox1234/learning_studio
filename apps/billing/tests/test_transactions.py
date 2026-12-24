@@ -173,7 +173,7 @@ class TransactionTests(TransactionTestCase):
         answers: dict[str, Any] = {
             "retrieve_subscription": stripe_sub(self.user.pk),
             "retrieve_charge": {"id": "ch_1", "payment_intent": "pi_1", "refunded": False},
-            "retrieve_dispute": {"id": "dp_1", "charge": "ch_1", "status": "lost"},
+            "list_disputes": [{"id": "dp_1", "status": "lost"}],
             "invoice_for_payment": {
                 "parent": {"subscription_details": {"subscription": "sub_123"}},
                 "lines": {
@@ -206,7 +206,9 @@ class TransactionTests(TransactionTestCase):
                 ("charge.dispute.funds_withdrawn", "dp_1"),
             ]
         ):
-            response = signed_post(Client(), event(f"evt_{n}", kind, {"id": obj_id}))
+            response = signed_post(
+                Client(), event(f"evt_{n}", kind, {"id": obj_id, "charge": "ch_1"})
+            )
             assert response.status_code == 200
         assert set(called) == set(answers)
         assert self.stripe.in_transaction == []

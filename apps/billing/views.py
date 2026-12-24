@@ -31,8 +31,12 @@ from .deletion import DEAD_STATUSES
 from .models import StripeEvent, Subscription
 from .sync import (
     CHECKOUT_BLOCKED,
+    StaleReadError,
+    account_named_in,
     cut_revoked_access,
     paid_period_end,
+    period_version,
+    restore_access,
     set_period_revoked,
     sync_stripe_subscription,
     user_for_customer,
@@ -56,7 +60,7 @@ SUBSCRIPTION_EVENTS = frozenset(
 )
 
 # A payment taken back, or given back after a won dispute. The dispute events are
-# the ones where money moves, so an inquiry does not count.
+# the ones where money moves.
 REFUND_EVENT = "charge.refunded"
 DISPUTE_EVENTS = frozenset({"charge.dispute.funds_withdrawn", "charge.dispute.funds_reinstated"})
 
@@ -64,14 +68,22 @@ HANDLED_EVENTS = SUBSCRIPTION_EVENTS | DISPUTE_EVENTS | {REFUND_EVENT}
 
 
 @dataclass(frozen=True)
+class PaymentState:
+    """The period a refunded or disputed payment was for, and whether it is taken back."""
+
+    period_end: datetime
+    revoked: bool
+    # The version of the period's row before Stripe was asked.
+    seen_version: int
+
+
+@dataclass(frozen=True)
 class StripeFacts:
     """What Stripe says now about the subscription an event concerns."""
 
     subscription: dict[str, Any]
-    # Set for refunds and disputes only: the period the payment was for, and
-    # whether that payment is taken back.
-    period_end: datetime | None = None
-    revoked: bool = False
+    # Set for refunds and disputes only.
+    payment: PaymentState | None = None
 
 
 def subscription_id_from(event_obj: Mapping[str, Any], event_type: str) -> str | None:
@@ -86,22 +98,21 @@ def subscription_id_from(event_obj: Mapping[str, Any], event_type: str) -> str |
     return None
 
 
-def _payment_facts(event_obj: Mapping[str, Any], event_type: str) -> StripeFacts | None:
-    """The period a refunded or disputed payment was for, or None to leave access alone."""
-    if event_type == REFUND_EVENT:
-        charge = gateway.retrieve_charge(event_obj["id"])
-        # `refunded` is false after a partial refund.
-        if not charge.get("refunded"):
-            return None
-        revoked = True
-    else:
-        # The status is read fresh, so events that arrive out of order agree.
-        dispute = gateway.retrieve_dispute(event_obj["id"])
-        if dispute["status"].startswith("warning_"):
-            return None
-        charge = gateway.retrieve_charge(dispute["charge"])
-        revoked = dispute["status"] != "won" or bool(charge.get("refunded"))
-    payment_intent = charge.get("payment_intent")
+def _is_taken_back(charge_id: str) -> bool:
+    """Whether a payment was refunded in full or lost to a dispute, as Stripe has it now."""
+    # `refunded` is false after a partial refund.
+    if gateway.retrieve_charge(charge_id).get("refunded"):
+        return True
+    # A "warning_" status is an inquiry: no money has moved.
+    return any(
+        dispute["status"] != "won" and not dispute["status"].startswith("warning_")
+        for dispute in gateway.list_disputes(charge_id)
+    )
+
+
+def _payment_facts(charge_id: str) -> StripeFacts | None:
+    """What a refund or dispute of this charge means, or None to leave access alone."""
+    payment_intent = gateway.retrieve_charge(charge_id).get("payment_intent")
     invoice = gateway.invoice_for_payment(payment_intent) if payment_intent else None
     if invoice is None:
         return None
@@ -109,13 +120,18 @@ def _payment_facts(event_obj: Mapping[str, Any], event_type: str) -> StripeFacts
     period_end = paid_period_end(invoice)
     if not sub_id or period_end is None:
         return None
-    return StripeFacts(gateway.retrieve_subscription(sub_id), period_end, revoked)
+    # The version first, then the state that can change.
+    seen_version = period_version(sub_id, period_end)
+    payment = PaymentState(period_end, _is_taken_back(charge_id), seen_version)
+    return StripeFacts(gateway.retrieve_subscription(sub_id), payment)
 
 
 def _facts_for(event_obj: Mapping[str, Any], event_type: str) -> StripeFacts | None:
     """Everything the webhook needs from Stripe, or None when there is nothing to do."""
-    if event_type not in SUBSCRIPTION_EVENTS:
-        return _payment_facts(event_obj, event_type)
+    if event_type == REFUND_EVENT:
+        return _payment_facts(event_obj["id"])
+    if event_type in DISPUTE_EVENTS:
+        return _payment_facts(event_obj["charge"])
     sub_id = subscription_id_from(event_obj, event_type)
     return StripeFacts(gateway.retrieve_subscription(sub_id)) if sub_id else None
 
@@ -156,25 +172,36 @@ def webhook(request: HttpRequest) -> HttpResponse:
             if facts is None:
                 logger.info("Stripe event %s (%s): nothing to apply", event_id, event_type)
 
-    with transaction.atomic():
-        _, created = StripeEvent.objects.get_or_create(event_id=event_id)
-        if created and facts is not None and not _apply_facts(facts, event_id, event_type):
-            # Nobody to give a live subscription to. Forget the event and answer
-            # with an error: Stripe retries for days and shows the failure in its
-            # dashboard, where adding `user_id` to the subscription's metadata
-            # lets a retry succeed.
-            transaction.set_rollback(True)
-            return HttpResponse(status=404)
+    try:
+        with transaction.atomic():
+            _, created = StripeEvent.objects.get_or_create(event_id=event_id)
+            if created and facts is not None and not _apply_facts(facts, event_id, event_type):
+                # Nobody to give a live subscription to. Forget the event and
+                # answer with an error: Stripe retries for days and shows the
+                # failure in its dashboard, where adding `user_id` to the
+                # subscription's metadata lets a retry succeed.
+                transaction.set_rollback(True)
+                return HttpResponse(status=404)
+    except StaleReadError:
+        logger.info("Stripe event %s (%s): overtaken; Stripe will retry", event_id, event_type)
+        return HttpResponse(status=503)
     return HttpResponse(status=200)
 
 
 def _apply_facts(facts: StripeFacts, event_id: str, event_type: str) -> bool:
     """Write what Stripe said. False when a live subscription has no user."""
     stripe_sub = facts.subscription
-    if facts.period_end is not None:
+    payment = facts.payment
+    lifted = False
+    if payment is not None:
         # Before the sync, so that it cannot grant the period again.
-        set_period_revoked(stripe_sub["id"], facts.period_end, facts.revoked)
+        lifted = set_period_revoked(
+            stripe_sub["id"], payment.period_end, payment.revoked, payment.seen_version
+        )
     user = user_for_customer(stripe_sub["customer"], stripe_sub.get("metadata"))
+    if user is None and payment is not None:
+        # A closed account keeps its date, and may be restored later.
+        user = account_named_in(stripe_sub.get("metadata"))
     if user is not None:
         # The base manager also finds soft-deleted accounts.
         user = User._base_manager.select_for_update().filter(pk=user.pk).first()
@@ -200,9 +227,11 @@ def _apply_facts(facts: StripeFacts, event_id: str, event_type: str) -> bool:
     else:
         sync_stripe_subscription(stripe_sub, user)
         user.refresh_from_db(fields=["subscribed_until"])
-    if facts.period_end is not None and facts.revoked:
-        # Inactive accounts too: one may be reactivated later.
-        cut_revoked_access(user, facts.period_end, timezone.now())
+    # Closed accounts too: one may be opened again later.
+    if payment is not None and payment.revoked:
+        cut_revoked_access(user, payment.period_end, timezone.now())
+    elif payment is not None and lifted:
+        restore_access(user, payment.period_end)
     return True
 
 
