@@ -22,14 +22,17 @@ from typing import Any, cast
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.models import update_last_login
 from django.utils.decorators import method_decorator
 from django_ratelimit.decorators import ratelimit
 from rest_framework import exceptions, status
 from rest_framework.response import Response
 from rest_framework_simplejwt.serializers import PasswordField, TokenObtainPairSerializer
+from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from apps.api.auth_views import refresh_token_from_cookie
 from apps.api.authentication import JWTCookieAuthentication
 from apps.users import login_lockout
 from apps.users.access import can_use_ai
@@ -95,6 +98,10 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
                     "refresh": str(refresh),
                     "access": str(refresh.access_token),
                 }
+
+                # The parent's validate() does this; it is not called here.
+                if api_settings.UPDATE_LAST_LOGIN:
+                    update_last_login(get_user_model(), user)
 
                 return data
 
@@ -177,7 +184,7 @@ class CookieTokenObtainPairView(TokenObtainPairView):
                     secure=settings.SIMPLE_JWT["AUTH_COOKIE_SECURE"],
                     httponly=settings.SIMPLE_JWT["AUTH_COOKIE_HTTP_ONLY"],
                     samesite=settings.SIMPLE_JWT["AUTH_COOKIE_SAMESITE"],
-                    path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"],
+                    path=settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH_PATH"],
                 )
 
             # 🔒 SECURITY: Remove tokens from response body
@@ -242,7 +249,7 @@ class CookieTokenRefreshView(TokenRefreshView):
         and injects it into request.data before calling the parent.
         """
         # Read refresh token from httpOnly cookie
-        refresh_token = request.COOKIES.get(settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH"])
+        refresh_token = refresh_token_from_cookie(request)
 
         if refresh_token:
             # 🔒 SECURITY: this view runs no authentication class, so the
@@ -274,7 +281,7 @@ class CookieTokenRefreshView(TokenRefreshView):
             )
             response.delete_cookie(
                 settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH"],
-                path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"],
+                path=settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH_PATH"],
             )
             return response
 
@@ -304,7 +311,7 @@ class CookieTokenRefreshView(TokenRefreshView):
                     secure=settings.SIMPLE_JWT["AUTH_COOKIE_SECURE"],
                     httponly=settings.SIMPLE_JWT["AUTH_COOKIE_HTTP_ONLY"],
                     samesite=settings.SIMPLE_JWT["AUTH_COOKIE_SAMESITE"],
-                    path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"],
+                    path=settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH_PATH"],
                 )
 
             # 🔒 SECURITY: Remove tokens from response body

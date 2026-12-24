@@ -54,7 +54,8 @@ if not SECRET_KEY or SECRET_KEY in INSECURE_SECRET_KEYS:
     raise ValueError(error_message)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = config("DEBUG", default=True, cast=bool)
+# Off unless asked for; development.py turns it on.
+DEBUG = config("DEBUG", default=False, cast=bool)
 
 ALLOWED_HOSTS = config(
     "ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=lambda v: [s.strip() for s in v.split(",")]
@@ -277,7 +278,8 @@ ACCOUNT_ADAPTER = "apps.users.adapters.AccountAdapter"
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = config("ACCOUNT_EMAIL_VERIFICATION", default="mandatory")
 
-# Email Configuration
+# Email Configuration. development.py and production.py each name their own
+# EMAIL_BACKEND; the environment variable counts only for other settings modules.
 EMAIL_BACKEND = config("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
 EMAIL_HOST = config("EMAIL_HOST", default="localhost")
 EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
@@ -353,10 +355,13 @@ SIMPLE_JWT = {
     # preventing XSS-based token theft
     "AUTH_COOKIE": "access_token",  # Cookie name for access token
     "AUTH_COOKIE_REFRESH": "refresh_token",  # Cookie name for refresh token
-    "AUTH_COOKIE_SECURE": not DEBUG,  # HTTPS only in production
+    "AUTH_COOKIE_SECURE": not DEBUG,  # HTTPS only unless DEBUG is asked for
     "AUTH_COOKIE_HTTP_ONLY": True,  # Not accessible to JavaScript
     "AUTH_COOKIE_SAMESITE": "Lax",  # CSRF protection
-    "AUTH_COOKIE_PATH": "/",  # Available for all paths
+    "AUTH_COOKIE_PATH": "/",  # The access token goes with every API request
+    # The refresh token lasts a week, so the browser sends it only to the auth
+    # endpoints; refresh and logout are the two that read it.
+    "AUTH_COOKIE_REFRESH_PATH": "/api/v1/auth/",
     "AUTH_COOKIE_DOMAIN": None,  # Same domain only
     # Signing settings
     "ALGORITHM": "HS256",
@@ -471,11 +476,11 @@ PROJECTS_MAX_FILE_CHARS = 100_000
 SESSION_COOKIE_AGE = 86400  # 24 hours
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_COOKIE_SAMESITE = "Lax"
-SESSION_COOKIE_SECURE = not DEBUG  # HTTPS only in production
+SESSION_COOKIE_SECURE = not DEBUG  # HTTPS only unless DEBUG is asked for
 
 # CSRF Protection for Cookie-Based Authentication
 CSRF_COOKIE_SAMESITE = "Lax"
-CSRF_COOKIE_SECURE = not DEBUG  # HTTPS only in production
+CSRF_COOKIE_SECURE = not DEBUG  # HTTPS only unless DEBUG is asked for
 CSRF_COOKIE_HTTPONLY = False  # CSRF token needs to be read by JavaScript for API calls
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:3000",
@@ -514,9 +519,6 @@ RATE_LIMIT_SETTINGS = {
     ),  # 20 code executions per minute
     "AI_REQUESTS": config("RATE_LIMIT_AI", default="30/h", cast=str),  # 30 AI requests per hour
 }
-
-# Email Configuration (will be overridden in environment-specific settings)
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # OpenAI API Key for AI features
 OPENAI_API_KEY = config("OPENAI_API_KEY", default="")
@@ -641,6 +643,19 @@ SENTRY_DSN = config("SENTRY_DSN", default="")
 SENTRY_TRACES_SAMPLE_RATE = config("SENTRY_TRACES_SAMPLE_RATE", default=0.1, cast=float)
 SENTRY_PROFILES_SAMPLE_RATE = config("SENTRY_PROFILES_SAMPLE_RATE", default=0.1, cast=float)
 
+
+def drop_events_in_debug(event: Any, hint: dict[str, Any]) -> Any:
+    """Sentry's before_send: send nothing while DEBUG is on or tests run.
+
+    Reads the settings in use, not this module's own DEBUG, which
+    development.py and production.py replace after this file has run. The test
+    runner turns DEBUG off, hence TESTING (development.py) as well.
+    """
+    from django.conf import settings
+
+    return None if settings.DEBUG or getattr(settings, "TESTING", False) else event
+
+
 if SENTRY_DSN:
     import sentry_sdk
     from sentry_sdk.integrations.celery import CeleryIntegration
@@ -679,6 +694,5 @@ if SENTRY_DSN:
         # Error handling
         attach_stacktrace=True,
         max_breadcrumbs=50,
-        # Before send hook to filter sensitive data
-        before_send=lambda event, hint: event if not DEBUG else None,
+        before_send=drop_events_in_debug,
     )
