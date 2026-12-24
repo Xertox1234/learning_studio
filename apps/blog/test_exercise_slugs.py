@@ -27,9 +27,7 @@ class ExerciseSlugTests(TestCase):
         self.index = Page.objects.get(depth=1).add_child(
             instance=LearningIndexPage(title="Learn", slug="learn-slugs")
         )
-        self.admin = User.objects.create_superuser(
-            username="slugs", email="slugs@example.com", password="testpass123"
-        )
+        self.admin = User.objects.create_superuser(username="slugs", email="slugs@example.com")
         self.skill = SkillLevel.objects.create(name="Beginner", slug="beginner-slugs", order=1)
         self.first = self.add_course("first")
         self.second = self.add_course("second")
@@ -95,6 +93,12 @@ class ExerciseSlugTests(TestCase):
 
     def test_a_slug_made_from_the_title_is_free_everywhere(self) -> None:
         self.assertEqual(self.add_exercise(self.second, "").slug, "practice-2")
+
+    def test_a_free_slug_fits_the_column(self) -> None:
+        long = "a" * 255
+        self.add_exercise(self.lesson, long)
+        self.assertEqual(self.add_exercise(self.second, long).slug, "a" * 245)
+        self.assertEqual(self.add_exercise(self.second, long).slug, "a" * 245 + "-2")
 
     def test_the_editor_refuses_a_taken_slug(self) -> None:
         url = reverse("wagtailadmin_pages:add", args=("blog", "exercisepage", self.second.pk))
@@ -162,7 +166,10 @@ class ExerciseSlugTests(TestCase):
                 with self.subTest(page=page.slug, extra=extra):
                     target = self.add_course(f"{page.slug}-{number}")
                     self.copy_in_admin(page, target, page.slug, **extra)
-                    self.assertEqual(type(page).objects.child_of(target).count(), 1)
+                    copy = type(page).objects.child_of(target).get()
+                    if copy.latest_revision:
+                        # Else publishing it later could change its address.
+                        self.assertEqual(copy.latest_revision.content["slug"], copy.slug)
                     self.assert_no_shared_slugs()
 
     def test_an_old_revision_does_not_take_back_a_slug_used_since(self) -> None:
