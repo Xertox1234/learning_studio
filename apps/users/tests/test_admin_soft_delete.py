@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.models import SocialAccount
 from django.contrib.auth import get_user_model
+from django.contrib.messages import get_messages
 from django.test import TestCase
 from django.urls import reverse
 
@@ -94,6 +95,8 @@ class AdminSoftDeleteTests(AdminDeleteTestBase):
 
         self.assertEqual(response.status_code, 302)
         self.assert_soft_deleted(self.alice)
+        shown = [str(message) for message in get_messages(response.wsgi_request)]
+        self.assertTrue(any("alice" in message for message in shown), shown)
 
     def test_wagtail_admin_bulk_delete(self) -> None:
         url = reverse(

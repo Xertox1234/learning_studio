@@ -31,8 +31,11 @@ class SoftDeleteUserAction(DeleteAction):
                 log(instance=self.instance, action=self.log_action, user=self.user, deleted=True)
             self.instance.soft_delete(reason=ADMIN_DELETE_REASON)
         # soft_delete saves a fresh copy; reload, so the after_delete_user
-        # hooks and the success message see the anonymised account.
+        # hooks see the anonymised account. Only the name stays on this copy,
+        # so the success message names the account staff chose to delete.
+        username = self.instance.username
         self.instance.refresh_from_db()
+        self.instance.username = username
 
 
 @hooks.register("register_actions")
