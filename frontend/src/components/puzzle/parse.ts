@@ -4,8 +4,10 @@
 // broken puzzle cannot take a whole lesson down.
 //
 // What makes a puzzle refuse to show, in one place because the server has its own
-// copies for authors (the course importer in apps/blog/course_import and the
-// create-exercise skill): a rule changed here has to be changed there as well.
+// copies for authors (puzzle_problems in apps/blog/models.py, the course importer in
+// apps/blog/course_import and the create-exercise skill): a rule changed here has to
+// be changed there as well, with an example in puzzle-examples.json, which the tests
+// here and on the server check.
 //   - the template has none of its own kind's placeholders;
 //   - the template holds any other `{{`: another kind, a bad number, an unclosed
 //     one, or code that really uses `{{`. Left in, it would be part of an answer

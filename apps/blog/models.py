@@ -1080,7 +1080,8 @@ def puzzle_problems(
     """Why the React app would refuse to show a puzzle; empty when it would show it.
 
     The same rules as the parsers in frontend/src/components/puzzle/parse.ts:
-    change both together. `card_type` is a lesson puzzle block's name; an exercise
+    change both together, and add an example to puzzle-examples.json beside it, which
+    the tests of both sides and of the course importer check. `card_type` is a lesson puzzle block's name; an exercise
     page and a fill-in-the-blank step are "fill_blank_code". `fields` holds
     `template`, `solutions` and, by type, `choices` or `distractors`.
     `needs_template=False` lets an empty template pass.
@@ -1090,7 +1091,9 @@ def puzzle_problems(
         PLACEHOLDER_KINDS,
         app_list,
         app_text,
+        lookalike_pieces,
         placeholder_numbers,
+        stray_placeholders,
     )
 
     kind = PLACEHOLDER_KINDS[card_type]
@@ -1111,7 +1114,10 @@ def puzzle_problems(
             'Choices must be a JSON object keyed by CHOICE number, such as {"1": ["...", "..."]}.'
         ]
 
-    problems: list[str] = []
+    problems = [
+        f"{stray} in the template is not one of its {kind} placeholders."
+        for stray in stray_placeholders(card_type, template)
+    ]
     for number in numbers:
         name = f"{kind}_{number}"
         answer = solutions.get(number)
@@ -1133,12 +1139,16 @@ def puzzle_problems(
                 problems.append(f"{name}'s answer is not one of its choices.")
             elif not all(option.strip() for option in options):
                 problems.append(f"{name} has an empty option in choices.")
+    distractors = _puzzle_json(fields.get("distractors"))
     if card_type == "tap_build_code":
-        distractors = _puzzle_json(fields.get("distractors"))
         if isinstance(distractors, list) and not all(
             piece.strip() for piece in app_list(distractors)
         ):
             problems.append("Distractors has an empty piece.")
+    problems.extend(
+        f"The pieces {pair} look the same to the learner."
+        for pair in lookalike_pieces(card_type, numbers, solutions, choices, distractors)
+    )
     return problems
 
 
