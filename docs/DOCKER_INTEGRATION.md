@@ -17,7 +17,7 @@ The platform uses Docker containers to provide secure, isolated code execution f
 
 1. **DockerCodeExecutor** (`apps/learning/docker_executor.py`): Core executor that manages Docker containers
 2. **CachedCodeExecutor** (same module): Wrapper that adds caching capabilities
-3. **Python Executor Container**: Specialized container for Python code execution, built from `docker/python-executor/`
+3. **Python Executor Container**: Specialized container for Python code execution, built from `docker/python-executor/` by `build.sh` in that folder. It is Python 3.13 with no added packages and no compiler: learner code can import only the modules listed under Safe Modules
 4. **CodeExecutionService** (`apps/api/services/code_execution_service.py`): The executor's one caller; it clamps limits and turns executor outages into `CodeExecutionUnavailable`
 5. **API Endpoint**: `POST /api/v1/execute/` (`apps/api/views/code_execution.py`)
 
@@ -25,7 +25,7 @@ The platform uses Docker containers to provide secure, isolated code execution f
 
 - **Network Isolation**: Containers run with `--network=none`
 - **Read-only Filesystem**: Container filesystem is read-only
-- **Non-root User**: Code executes as unprivileged user
+- **Non-root User**: Code executes as unprivileged user, with every Linux capability dropped
 - **Resource Limits**: Memory, CPU, and process limits enforced
 - **Code Validation**: Dangerous patterns detected and blocked
 - **Timeout Protection**: Execution time limits prevent infinite loops
@@ -42,7 +42,7 @@ Only one variable is read, by `get_code_executor()` in `apps/learning/docker_exe
 DOCKER_EXECUTOR_ENABLED=true
 ```
 
-The image name, memory limit, CPU limit and default time limit are hardcoded in `DockerCodeExecutor.__init__`; they are not configurable by environment variable. `learning_community/settings/production.py` also defines `DOCKER_EXECUTOR_IMAGE`, `DOCKER_EXECUTOR_NETWORK`, `DOCKER_EXECUTOR_MEMORY_LIMIT`, `DOCKER_EXECUTOR_CPU_LIMIT` and `DOCKER_EXECUTOR_TIME_LIMIT`, but nothing reads those settings, so changing them has no effect.
+The image name, memory limit, CPU limit and default time limit are hardcoded in `DockerCodeExecutor.__init__`; they are not configurable by environment variable. The image's tag is a hash of its sources (see Deployment). `learning_community/settings/production.py` also defines `DOCKER_EXECUTOR_IMAGE`, `DOCKER_EXECUTOR_NETWORK`, `DOCKER_EXECUTOR_MEMORY_LIMIT`, `DOCKER_EXECUTOR_CPU_LIMIT` and `DOCKER_EXECUTOR_TIME_LIMIT`, but nothing reads those settings, so changing them has no effect.
 
 Callers' limits are clamped in `CodeExecutionService.execute_code`: time limit to 1–60 seconds, memory limit to 64–512 MB.
 
@@ -143,20 +143,31 @@ Only these modules are available in the execution environment:
 # Start Redis (add --profile db for PostgreSQL too)
 docker compose up -d
 
-# Build executor image
-docker build -t python-learning-studio-executor docker/python-executor/
+# Build the executor image
+docker/python-executor/build.sh
 ```
 
 ### Production
 
 ```bash
-# Build the executor image (build-only profile; see the header of
-# docker-compose.prod.yml for the full first-start steps)
-docker compose -f docker-compose.prod.yml --profile build-only build
+# Build the executor image, at first setup and on every deploy (the header of
+# docker-compose.prod.yml has the full first-start steps)
+docker/python-executor/build.sh
 
 # Start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 ```
+
+### The executor image
+
+The image's tag is a hash of `docker/python-executor/Dockerfile` and `execute_code.py`. `build.sh` builds that tag, and the app works out the same one from its own copy of the files. So:
+
+- After a change to either file, run `build.sh` again. Until then every run answers 503 and the log names the missing image; the old image is never used in its place.
+- The app never builds or pulls the image. A learner's request does not wait for a build.
+- `build.sh` does nothing when the image is already there. `build.sh --print-tag` prints the name without building.
+- Images of earlier versions stay on the host. List them with `docker images python-learning-studio-executor` and remove the ones no running app uses.
+
+The base image is pinned by digest. To pick up Python and Debian security fixes, change the `FROM` line of the Dockerfile, which gives the image a new tag.
 
 ## Monitoring
 
@@ -190,11 +201,11 @@ Docker executor logs include:
 Code execution has no fallback: with Docker down, `manage.py check` fails with `security.E002` and the execute endpoint answers 503.
 **Solution**: Ensure Docker is installed and the daemon is running.
 
-#### Image Build Failures
+#### Executor Image Missing
 ```
-Error: Failed to build Docker image
+Docker image python-learning-studio-executor:<hash> is missing
 ```
-**Solution**: Check Dockerfile syntax and build context permissions.
+**Solution**: Run `docker/python-executor/build.sh` on the Docker host.
 
 #### Container Timeout
 ```

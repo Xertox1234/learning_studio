@@ -3,6 +3,7 @@ Docker-based code execution service.
 Provides secure, isolated code execution using Docker containers.
 """
 
+import hashlib
 import json
 import logging
 import re
@@ -55,30 +56,37 @@ class DockerCodeExecutor:
             logger.error(f"Failed to initialize Docker client: {e}")
             raise
 
-    def build_executor_image(self) -> bool:
-        """Build the code executor Docker image if it doesn't exist."""
+    # What the image is built from; docker/python-executor/build.sh hashes the
+    # same files in the same order.
+    IMAGE_SOURCES = ("Dockerfile", "execute_code.py")
+
+    def image_reference(self) -> str:
+        """
+        The image name with the tag for this checkout's sources.
+
+        The tag is a hash of the files, so a change to one of them asks for a
+        new image instead of quietly running the old one.
+        """
+        folder = Path(settings.BASE_DIR) / "docker" / "python-executor"
+        digest = hashlib.sha256()
+        for name in self.IMAGE_SOURCES:
+            digest.update((folder / name).read_bytes())
+        return f"{self.image_name}:{digest.hexdigest()[:12]}"
+
+    def image_exists(self, image: str) -> bool:
+        """
+        Whether the image is on the Docker host. Never builds or pulls it.
+
+        Check before `containers.run`, which pulls an image it cannot find.
+        """
         try:
-            # Check if image exists
-            try:
-                self.client.images.get(self.image_name)
-                logger.info(f"Docker image {self.image_name} already exists")
-                return True
-            except docker.errors.ImageNotFound:
-                pass
-
-            # Build the image
-            logger.info(f"Building Docker image {self.image_name}...")
-            dockerfile_path = Path(settings.BASE_DIR) / "docker" / "python-executor"
-
-            image, build_logs = self.client.images.build(
-                path=str(dockerfile_path), tag=self.image_name, rm=True, pull=True
-            )
-
-            logger.info(f"Successfully built Docker image {self.image_name}")
+            self.client.images.get(image)
             return True
-
-        except Exception as e:
-            logger.error(f"Failed to build Docker image: {e}")
+        except docker.errors.ImageNotFound:
+            logger.error(
+                f"Docker image {image} is missing; run docker/python-executor/build.sh "
+                "on the Docker host"
+            )
             return False
 
     def execute_code(
@@ -118,11 +126,11 @@ class DockerCodeExecutor:
         logger.info(f"Starting code execution {execution_id}")
 
         try:
-            # Ensure the executor image exists
-            if not self.build_executor_image():
+            image = self.image_reference()
+            if not self.image_exists(image):
                 return {
                     "success": False,
-                    "error": "Failed to prepare execution environment",
+                    "error": f"Executor image {image} is missing",
                     "error_type": "system",
                 }
 
@@ -136,7 +144,7 @@ class DockerCodeExecutor:
 
             # Run the container
             start_time = time.time()
-            result = self._run_container(env_vars, execution_id, memory_limit, time_limit)
+            result = self._run_container(image, env_vars, execution_id, memory_limit, time_limit)
             execution_time = time.time() - start_time
 
             # Add execution metadata
@@ -156,14 +164,19 @@ class DockerCodeExecutor:
             }
 
     def _run_container(
-        self, env_vars: Dict[str, str], execution_id: str, memory_limit: str, time_limit: int
+        self,
+        image: str,
+        env_vars: Dict[str, str],
+        execution_id: str,
+        memory_limit: str,
+        time_limit: int,
     ) -> Dict[str, Any]:
         """Run the code in a Docker container."""
         container = None
         try:
             # Create and start container
             container = self.client.containers.run(
-                image=self.image_name,
+                image=image,
                 environment=env_vars,
                 mem_limit=memory_limit,
                 nano_cpus=int(float(self.max_cpu) * 1e9),  # Convert to nanocpus
@@ -177,7 +190,6 @@ class DockerCodeExecutor:
                     "/app/output": "noexec,nosuid,size=50m",
                 },
                 cap_drop=["ALL"],
-                cap_add=["SETGID", "SETUID"],
                 pids_limit=50,
                 ulimits=[
                     docker.types.Ulimit(name="nproc", soft=50, hard=50),
@@ -442,8 +454,6 @@ class CachedCodeExecutor:
         A run that passed with a generous limit must not answer for one with a
         tighter limit, where the same code may time out or run out of memory.
         """
-        import hashlib
-
         content = json.dumps(
             {
                 "code": code,

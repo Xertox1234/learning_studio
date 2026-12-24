@@ -1,9 +1,9 @@
 ---
 title: "Executor image: Python 3.13, current pins, no compilers, built out-of-band"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-23
 labels: [backend, code-execution]
 ---
 
@@ -19,10 +19,10 @@ From the December 2026 code audit. `docker/python-executor/Dockerfile` (~:3) is 
 
 ## Acceptance Criteria
 
-- [ ] Executor `Dockerfile` is on Python 3.13 (matching lessons), with current pins, no compiler toolchain, and only packages the curriculum actually needs (justify each kept package)
-- [ ] The image is built/tagged out-of-band (deploy/CI step or an explicit management command), versioned (tag includes a hash/version so changes take effect), and a run with a missing image answers 503 quickly instead of building for minutes
-- [ ] `cap_add` SETUID/SETGID removed (with the suite still passing)
-- [ ] `docs/DOCKER_INTEGRATION.md` and `.claude/rules/code-execution.md` updated to match
+- [x] Executor `Dockerfile` is on Python 3.13 (matching lessons), with current pins, no compiler toolchain, and only packages the curriculum actually needs (justify each kept package)
+- [x] The image is built/tagged out-of-band (deploy/CI step or an explicit management command), versioned (tag includes a hash/version so changes take effect), and a run with a missing image answers 503 quickly instead of building for minutes
+- [x] `cap_add` SETUID/SETGID removed (with the suite still passing)
+- [x] `docs/DOCKER_INTEGRATION.md` and `.claude/rules/code-execution.md` updated to match
 
 ## Implementation Notes
 
@@ -42,3 +42,9 @@ None.
 ### 2026-12-16
 
 - Created from the December 2026 code audit (Medium findings, tests/infra + code execution).
+
+### 2026-12-23
+
+- Done. The image is `python:3.13.18-slim-trixie` pinned by digest, with no added packages: `safe_import` allows ten standard-library modules only, so none of the old ones could be imported by a lesson.
+- `docker/python-executor/build.sh` builds and tags it with a hash of its sources; the app asks for that tag and never builds or pulls.
+- `docker-compose.prod.yml` lost its build-only `code-executor` service, which built a tag the app no longer uses.

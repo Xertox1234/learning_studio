@@ -93,7 +93,7 @@ jobs:
           YAML
 
       - name: Build the image that runs learners' code
-        run: docker compose -f docker-compose.prod.yml --profile build-only build
+        run: docker/python-executor/build.sh
 
       - name: Start the stack
         run: |

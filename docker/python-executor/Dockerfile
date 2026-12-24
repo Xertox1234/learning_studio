@@ -1,34 +1,24 @@
 # Python Code Execution Environment
 # Secure, isolated container for running student code
-FROM python:3.11-slim
+#
+# Build it with ./build.sh, which tags it with a hash of this file and
+# execute_code.py. The app asks for exactly that tag and never builds it.
+#
+# The base is pinned by digest, so a security fix in it arrives only when this
+# line changes. To refresh: docker buildx imagetools inspect python:3.13-slim
+FROM python:3.13.18-slim-trixie@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
-ENV PIP_NO_CACHE_DIR=1
-ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 
 # Create a non-root user for security
 RUN groupadd -r coderunner && useradd -r -g coderunner coderunner
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
-    --no-install-recommends \
-    gcc \
-    g++ \
-    && rm -rf /var/lib/apt/lists/* \
-    && apt-get clean
-
-# Install common Python packages for educational purposes
-RUN pip install --no-cache-dir \
-    numpy==1.24.3 \
-    pandas==2.0.3 \
-    matplotlib==3.7.2 \
-    requests==2.31.0 \
-    beautifulsoup4==4.12.2 \
-    pillow==10.0.0 \
-    scipy==1.11.1 \
-    scikit-learn==1.3.0
+# No packages are installed, from apt or from PyPI: execute_code.py lets
+# learner code import ten standard-library modules and nothing else, so a
+# package here would only be something to attack. pip has no use either.
+RUN python -m pip uninstall --yes --root-user-action=ignore pip
 
 # Create necessary directories
 RUN mkdir -p /app/code /app/output /app/tests
