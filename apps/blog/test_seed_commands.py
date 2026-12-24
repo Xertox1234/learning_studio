@@ -179,3 +179,49 @@ class SampleExercisesTests(SeedCommandTestCase):
     def test_confirm_needs_delete(self) -> None:
         with self.assertRaisesMessage(CommandError, "--confirm only goes with --delete"):
             run(EXERCISES, "--confirm")
+
+
+class SampleExercisesNeedALessonTests(SeedCommandTestCase):
+    """The samples go into a live lesson; the command never makes one up."""
+
+    def assert_asks_for_a_course(self, *args: str) -> None:
+        before = state()
+        with self.assertRaisesMessage(CommandError, "create_interactive_python_course"):
+            run(EXERCISES, *args)
+        self.assertEqual(state(), before)
+
+    def test_no_live_course(self) -> None:
+        self.assert_asks_for_a_course()
+        run(COURSE)
+        CoursePage.objects.get().unpublish()
+        self.assert_asks_for_a_course()
+
+    def test_a_live_course_without_a_live_lesson(self) -> None:
+        run(COURSE)
+        for lesson in LessonPage.objects.all():
+            lesson.unpublish()
+        self.assertTrue(CoursePage.objects.get().live)
+        self.assert_asks_for_a_course()
+
+    def test_every_run_stops_even_when_the_samples_exist(self) -> None:
+        run(COURSE)
+        run(EXERCISES)
+        for lesson in LessonPage.objects.all():
+            lesson.unpublish()
+        self.assert_asks_for_a_course()
+        self.assert_asks_for_a_course("--delete")
+        self.assert_asks_for_a_course("--delete", "--confirm")
+
+    def test_running_the_named_command_is_enough_beside_an_empty_course(self) -> None:
+        run(COURSE)
+        course = CoursePage.objects.get()
+        course.course_code = "EMPTY"
+        course.slug = "empty"
+        course.save_revision().publish()
+        LessonPage.objects.all().delete()
+        self.assert_asks_for_a_course()
+
+        run(COURSE)
+        run(EXERCISES)
+
+        self.assertEqual(len(create_sample_exercises.find_samples()), 4)

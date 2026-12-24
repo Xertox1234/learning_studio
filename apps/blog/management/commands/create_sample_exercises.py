@@ -1,6 +1,9 @@
 """
 Management command to create sample exercises for testing the Wagtail exercise system.
 
+The samples go under the first live lesson of a live course. Without one every
+run, a rerun or a `--delete` list included, stops and asks for a course.
+
 Safe to rerun: a sample that already exists is left as it is. `--delete` lists
 the samples it would delete, and deletes and recreates them only with
 `--confirm`. The run is one transaction, so a failure changes nothing.
@@ -13,15 +16,7 @@ from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import transaction
 from wagtail.models import Page
 
-from apps.blog.models import (
-    CoursePage,
-    ExercisePage,
-    HomePage,
-    LearningIndexPage,
-    LessonPage,
-    SkillLevel,
-    StepBasedExercisePage,
-)
+from apps.blog.models import CoursePage, ExercisePage, HomePage, LessonPage, StepBasedExercisePage
 
 User = get_user_model()
 
@@ -46,6 +41,15 @@ def find_samples() -> list[Page]:
         for model, slug, title in SAMPLES
         for page in model.objects.filter(slug=slug, title=title).order_by("path")
     ]
+
+
+def find_live_lesson() -> Page | None:
+    """The first live lesson of the first live course that has one."""
+    for course in CoursePage.objects.live():
+        lesson: Page | None = course.get_children().live().type(LessonPage).first()
+        if lesson:
+            return lesson
+    return None
 
 
 class Command(BaseCommand):
@@ -74,6 +78,14 @@ class Command(BaseCommand):
         if options["confirm"] and not options["delete"]:
             raise CommandError("--confirm only goes with --delete.")
 
+        lesson_page = find_live_lesson()
+        if not lesson_page:
+            raise CommandError(
+                "No live course with a live lesson to put the samples in; nothing was "
+                "changed. Run create_interactive_python_course first. If its pages exist "
+                "but are not live, publish the course and a lesson."
+            )
+
         deleted_slugs: set[str] = set()
         if options["delete"]:
             samples = find_samples()
@@ -90,6 +102,8 @@ class Command(BaseCommand):
                 deleted_slugs.add(page.slug)
                 page.delete()
             self.stdout.write(f"Deleted {len(samples)} sample exercise(s).")
+            # The delete changed the lesson's child count, which add_child reads.
+            lesson_page.refresh_from_db()
 
         # The React app looks an exercise up by its slug alone, so a slug in use
         # anywhere on the site is skipped, not only one under the same lesson.
@@ -110,61 +124,8 @@ class Command(BaseCommand):
 
         self.stdout.write("Creating sample exercises...")
 
-        # Get or create necessary parent pages
-        home_page = HomePage.objects.first()
-        if not home_page:
+        if not HomePage.objects.first():
             raise CommandError("No HomePage found. Please run create_wagtail_site first.")
-
-        # Find or create a course to add exercises to
-        course_page = CoursePage.objects.filter(live=True).first()
-        if not course_page:
-            self.stdout.write("Creating a sample course for exercises...")
-            learning_page = LearningIndexPage.objects.first()
-            if not learning_page:
-                learning_page = LearningIndexPage(
-                    title="Learning Hub", intro="Welcome to our learning platform"
-                )
-                home_page.add_child(instance=learning_page)
-                learning_page.save_revision().publish()
-
-            # Get skill level
-            skill_level = SkillLevel.objects.first()
-            if not skill_level:
-                skill_level = SkillLevel.objects.create(
-                    name="Beginner",
-                    slug="beginner",
-                    description="For beginners",
-                    color="green",
-                    order=1,
-                )
-
-            course_page = CoursePage(
-                title="Python Programming Fundamentals",
-                slug="python-fundamentals",
-                course_code="PY101",
-                short_description="Learn Python programming from the ground up",
-                difficulty_level="beginner",
-                estimated_duration="4 weeks",
-                is_free=True,
-                featured=True,
-                skill_level=skill_level,
-            )
-            learning_page.add_child(instance=course_page)
-            course_page.save_revision().publish()
-
-        # Find or create a lesson within the course
-        lesson_page = course_page.get_children().live().type(LessonPage).first()
-        if not lesson_page:
-            self.stdout.write("Creating a sample lesson for exercises...")
-            lesson_page = LessonPage(
-                title="Variables and Data Types",
-                slug="variables-data-types",
-                lesson_number=1,
-                estimated_duration=45,
-                difficulty_level="beginner",
-            )
-            course_page.add_child(instance=lesson_page)
-            lesson_page.save_revision().publish()
 
         for slug, create_exercise in (
             ("sample-python-variables", self.create_fill_blank_exercise),
