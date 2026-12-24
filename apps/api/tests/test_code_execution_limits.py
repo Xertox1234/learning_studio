@@ -1,4 +1,4 @@
-"""CodeExecutionService clamps the time and memory limits from both sides."""
+"""CodeExecutionService clamps the limits from both sides, and caches only when asked."""
 
 from typing import Any, Tuple
 from unittest.mock import patch
@@ -31,3 +31,17 @@ class ExecutionLimitClampTests(SimpleTestCase):
 
     def test_large_limits_are_lowered_to_the_ceiling(self) -> None:
         self.assertEqual(self._limits_passed(time_limit=600, memory_limit=4096), (60, "512m"))
+
+
+class ExecutionCacheDefaultTests(SimpleTestCase):
+    def test_results_are_cached_only_when_the_caller_asks(self) -> None:
+        cases: Tuple[Tuple[dict[str, Any], bool], ...] = (({}, False), ({"use_cache": True}, True))
+        for options, expected in cases:
+            with (
+                self.subTest(options=options),
+                patch("apps.api.services.code_execution_service.get_code_executor") as get_executor,
+            ):
+                execute = get_executor.return_value.execute_code
+                execute.return_value = {"success": True, "stdout": "", "stderr": ""}
+                CodeExecutionService.execute_code(code="print(1)", **options)
+                self.assertIs(execute.call_args.kwargs["use_cache"], expected)

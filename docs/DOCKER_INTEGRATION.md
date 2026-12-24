@@ -95,6 +95,10 @@ result = executor.execute_code(
 
 Login is required, and the endpoint is rate-limited to 10 requests per minute per user and 30 per minute per IP. The primary authentication is the JWT in the httpOnly `access_token` cookie; an `Authorization: Bearer <token>` header is accepted as a fallback for API clients. Only Python runs, code is capped at 10,000 characters, and the endpoint sets its own execution limits — `time_limit` and `memory_limit` fields in the request body are ignored. If Docker is unavailable the response is 503; there is no fallback.
 
+Code that raises comes back as 200 with `success: false`, what it printed in `stdout` and the traceback in `stderr`. `stdout` and `stderr` are each cut at 50,000 characters, ending in an "output truncated" line.
+
+Changes to `docker/python-executor/` take effect only when the executor image is rebuilt (see Deployment below): an existing image is never refreshed by itself.
+
 ```http
 POST /api/v1/execute/
 Content-Type: application/json
@@ -202,11 +206,11 @@ Error: Container execution failed: timeout
 ```
 **Solution**: Code may have infinite loops or be too complex for time limit.
 
-#### Memory Limit Exceeded
+#### Time or Memory Limit Exceeded
 ```
-Error: Container killed due to memory limit
+Error: Time or memory limit exceeded
 ```
-**Solution**: Code may be allocating too much memory.
+**Solution**: The kernel killed the run for using too much memory or CPU time; the exit code does not say which.
 
 ### Debug Mode
 
