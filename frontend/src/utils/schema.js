@@ -197,11 +197,6 @@ export const generateExerciseSchema = (exercise, lesson, course) => {
       }
     }),
     
-    // Time constraints
-    ...(exercise.time_limit && {
-      timeRequired: `PT${exercise.time_limit}M` // ISO 8601 duration format
-    }),
-    
     // Points/scoring
     ...(exercise.points && {
       educationalCredentialAwarded: `${exercise.points} points`

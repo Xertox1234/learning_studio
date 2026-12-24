@@ -35,6 +35,32 @@ from io import StringIO
 SENSITIVE_ENV_VARS = ("CODE", "TEST_CASES")
 CHILD_ENV = "LS_CHILD"
 
+# The most characters of stdout, of stderr and of one test's output that a
+# result carries, marker included. As JSON a character takes up to 12 bytes;
+# MAX_RESULT_BYTES in apps/learning/docker_executor.py has to leave room.
+MAX_OUTPUT_CHARS = 50_000
+TRUNCATION_MARKER = "\n[output truncated: the program printed too much to show]\n"
+
+
+def cap_output(text):
+    """Cut text to MAX_OUTPUT_CHARS, saying so at the end if it was cut."""
+    if len(text) <= MAX_OUTPUT_CHARS:
+        return text
+    return text[: MAX_OUTPUT_CHARS - len(TRUNCATION_MARKER)] + TRUNCATION_MARKER
+
+
+class CappedOutput(StringIO):
+    """Captures prints, but holds no more than one character over the cap."""
+
+    def write(self, text):
+        room = MAX_OUTPUT_CHARS + 1 - self.tell()
+        if room > 0:
+            super().write(text[:room])
+        return len(text)
+
+    def getvalue(self):
+        return cap_output(super().getvalue())
+
 
 def _pop_sensitive_env():
     """Remove CODE/TEST_CASES from this process's environment."""
@@ -283,14 +309,28 @@ class CodeExecutor:
             if test_cases:
                 test_results = self.run_test_cases(code, test_cases)
 
-            return {
-                "success": True,
-                "stdout": run.get("stdout", ""),
-                "stderr": run.get("stderr", ""),
+            # Any error_type left here means the learner's code raised or its
+            # process died. Nothing else may pass through: "system" would
+            # read as an outage.
+            failed = bool(run.get("error_type"))
+            result = {
+                "success": not failed,
+                # Capped again here: code that writes to the real fd can put
+                # its own, larger result line in front of this process.
+                "stdout": cap_output(str(run.get("stdout", ""))),
+                "stderr": cap_output(str(run.get("stderr", ""))),
                 "execution_time": execution_time,
                 "test_results": test_results,
                 "memory_used": resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
             }
+            if failed:
+                result["error_type"] = "execution"
+                # Set when the process died. An exception has no "error": its
+                # traceback is in stderr, and the editors show "error" in
+                # place of the output.
+                if run.get("error"):
+                    result["error"] = cap_output(str(run["error"]))
+            return result
 
         except SecurityError as e:
             return {
@@ -362,6 +402,11 @@ class CodeExecutor:
                 continue
             if isinstance(result, dict) and "stdout" in result:
                 return result
+        if returncode in (-signal.SIGKILL, -signal.SIGXCPU):
+            # The kernel's kill for too much memory and for too much CPU
+            # time look the same from here.
+            message = "Time or memory limit exceeded"
+            return {"error_type": "execution", "error": message, "stdout": "", "stderr": ""}
         return {
             "error_type": "execution",
             "error": (err or "").strip()[-500:] or "Learner process failed",
@@ -404,7 +449,7 @@ class CodeExecutor:
                         "test_number": i + 1,
                         "passed": actual_output == expected_output,
                         "expected_output": expected_output,
-                        "actual_output": actual_output,
+                        "actual_output": cap_output(actual_output),
                         "test_name": test_name,
                     }
                 )
@@ -483,8 +528,8 @@ def run_child(mode):
         signal.alarm(max(1, time_limit))
         try:
             if mode == "run":
-                out_capture = StringIO()
-                err_capture = StringIO()
+                out_capture = CappedOutput()
+                err_capture = CappedOutput()
                 env = executor.create_safe_environment()
                 result = {"stdout": "", "stderr": ""}
                 with redirect_stdout(out_capture), redirect_stderr(err_capture):
@@ -496,6 +541,7 @@ def run_child(mode):
                         )
                         result["error"] = str(limit_error) or "Memory limit exceeded"
                     except (Exception, SystemExit, KeyboardInterrupt) as e:
+                        result["error_type"] = "execution"
                         err_capture.write(f"Error: {str(e)}\n")
                         err_capture.write(traceback.format_exc())
                 result["stdout"] = out_capture.getvalue()

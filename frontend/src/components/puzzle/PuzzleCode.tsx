@@ -55,7 +55,9 @@ export default function PuzzleCode({ spec, store, onEnter }: Props) {
   const view = useRef<EditorView | null>(null)
   const languageSlot = useRef(new Compartment())
   const onEnterRef = useRef(onEnter)
-  const languageAtCreate = useRef(spec.language)
+  // What a rebuilt editor starts with. Kept up to date below: a rebuild for a new template
+  // or store in the same language doesn't run the language effect.
+  const languageRef = useRef(spec.language)
   const { template, language } = spec
 
   useEffect(() => {
@@ -71,7 +73,7 @@ export default function PuzzleCode({ spec, store, onEnter }: Props) {
         extensions: [
           EditorState.readOnly.of(true),
           EditorView.editable.of(false),
-          languageSlot.current.of(LANGUAGE[languageAtCreate.current]()),
+          languageSlot.current.of(LANGUAGE[languageRef.current]()),
           tokenHighlighting,
           lineNumbers(),
           // Wrap, so no gap sits past the edge of a narrow screen.
@@ -97,6 +99,7 @@ export default function PuzzleCode({ spec, store, onEnter }: Props) {
   }, [template, store])
 
   useEffect(() => {
+    languageRef.current = language
     view.current?.dispatch({ effects: languageSlot.current.reconfigure(LANGUAGE[language]()) })
   }, [language])
 

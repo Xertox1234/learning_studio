@@ -1,9 +1,9 @@
 ---
 title: "Validate puzzle/exercise data at publish time in Wagtail"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-24
 labels: [backend, wagtail]
 ---
 
@@ -19,10 +19,10 @@ From the December 2026 code audit. `ExercisePage.clean()` (`apps/blog/models.py`
 
 ## Acceptance Criteria
 
-- [ ] Saving/publishing an `ExercisePage` fails validation when a `{{BLANK_N}}`/`{{CHOICE_N}}`/`{{SLOT_N}}` lacks a non-empty solution, when solutions is not a JSON object, or when a choice answer isn't among its choices — mirroring the frontend parser's rules
-- [ ] The same checks cover step-based exercises and the lesson puzzle blocks (in their forms' `clean()`)
-- [ ] Validation error messages name the offending placeholder; tests cover the `01` vs `1` case explicitly
-- [ ] All currently-valid seeded/sample exercises still save
+- [x] Saving/publishing an `ExercisePage` fails validation when a `{{BLANK_N}}`/`{{CHOICE_N}}`/`{{SLOT_N}}` lacks a non-empty solution, when solutions is not a JSON object, or when a choice answer isn't among its choices — mirroring the frontend parser's rules
+- [x] The same checks cover step-based exercises and the lesson puzzle blocks (in their forms' `clean()`)
+- [x] Validation error messages name the offending placeholder; tests cover the `01` vs `1` case explicitly
+- [x] All currently-valid seeded/sample exercises still save
 
 ## Implementation Notes
 
@@ -42,3 +42,8 @@ None.
 ### 2026-12-16
 
 - Created from the December 2026 code audit (Medium finding, Wagtail models).
+
+### 2026-12-24
+
+- Done. One helper, `puzzle_problems` in `apps/blog/models.py`, serves the three call sites. Tests are in `apps/blog/test_puzzle_rules.py`, because `apps/blog/tests/` does not exist and `tests.py` holds that name.
+- An `ExercisePage` of type `fill_blank` with an empty template is refused on publish in the editor, but still saves from code: the "Practice Variables" page of `create_sample_wagtail_content` has no template, and that command is outside the scope contract.

@@ -1,9 +1,9 @@
 ---
 title: "Puzzle/quiz robustness: stray placeholders, whitespace tokens, shared stores, unguarded quiz"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-24
 labels: [frontend]
 ---
 
@@ -19,11 +19,11 @@ From the December 2026 code audit, `frontend/src/components/`: (1) `parse.ts` (~
 
 ## Acceptance Criteria
 
-- [ ] Parse refuses (or strips-with-refusal) any `{{…}}` placeholder that isn't a matched blank of the expected kind, so code containing `{{` can never be submitted as "correct"; tests added to `parse.test.ts`
-- [ ] Tokens whose trimmed labels collide are made distinguishable (grading compares trimmed labels, or parse refuses such token sets) — decide, test it
-- [ ] The puzzle store is keyed by exercise identity (or reset on exercise change); two same-content exercises no longer share answers/hints; test covers navigation between them
-- [ ] `MultipleChoiceQuiz` gets an `isAnswerable`-style guard (no crash on missing options, no NaN scores, no submit with zero questions) and its first tests
-- [ ] The stale-language rebuild is fixed or proven unreachable with a comment/test
+- [x] Parse refuses (or strips-with-refusal) any `{{…}}` placeholder that isn't a matched blank of the expected kind, so code containing `{{` can never be submitted as "correct"; tests added to `parse.test.ts`
+- [x] Tokens whose trimmed labels collide are made distinguishable (grading compares trimmed labels, or parse refuses such token sets) — decide, test it
+- [x] The puzzle store is keyed by exercise identity (or reset on exercise change); two same-content exercises no longer share answers/hints; test covers navigation between them
+- [x] `MultipleChoiceQuiz` gets an `isAnswerable`-style guard (no crash on missing options, no NaN scores, no submit with zero questions) and its first tests
+- [x] The stale-language rebuild is fixed or proven unreachable with a comment/test
 
 ## Implementation Notes
 
@@ -43,3 +43,10 @@ None.
 ### 2026-12-16
 
 - Created from the December 2026 code audit (Medium/Low findings, frontend components).
+
+### 2026-12-24
+
+- Done. The refusal rules are listed at the top of `frontend/src/components/puzzle/parse.ts`.
+- Any `{{` left in a template once its own placeholders are taken out refuses the puzzle. This includes code that really uses double braces (an escaped f-string brace, a JSX style, a nested C++ initialiser), as the first criterion asks. No template in the development database (57 checked), the seed commands or `content/courses/` has one.
+- Pieces with the same trimmed label but different text are refused at parse. Comparing trimmed labels would have marked `i`, `in`, `range(3)` correct and built `iinrange(3)`.
+- A quiz question that can't be answered is left out with a note; a quiz with none left says so and has no Submit.

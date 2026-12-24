@@ -265,19 +265,35 @@ class WebhookTests(TestCase):
         self.assertEqual(row.stripe_subscription_id, "sub_new")
         self.assertEqual(row.status, "active")
 
-    def test_unknown_customer_logged_and_200(self) -> None:
+    def test_unknown_customer_is_refused_until_a_retry_finds_the_user(self) -> None:
         self.retrieve.return_value = stripe_sub(None)
-        with self.assertLogs("apps.billing", level="WARNING"):
-            resp = signed_post(
-                self.client,
-                event("evt_u", "customer.subscription.updated", {"id": "sub_123"}),
-            )
-        self.assertEqual(resp.status_code, 200)
+        ev = event("evt_u", "customer.subscription.updated", {"id": "sub_123"})
+        with self.assertLogs("apps.billing", level="ERROR"):
+            resp = signed_post(self.client, ev)
+        self.assertEqual(resp.status_code, 404)
         self.assertEqual(Subscription.objects.count(), 0)
+        self.assertFalse(StripeEvent.objects.filter(event_id="evt_u").exists())
+
+        # Stripe sends the same event again, after someone linked the customer.
+        self.retrieve.return_value = stripe_sub(self.user.pk)
+        self.assertEqual(signed_post(self.client, ev).status_code, 200)
+        self.assertEqual(Subscription.objects.get(user=self.user).status, "active")
         self.assertTrue(StripeEvent.objects.filter(event_id="evt_u").exists())
 
+    def test_ended_subscription_of_a_deleted_account_is_not_retried(self) -> None:
+        # Deleting an account cancels at Stripe and drops our row, so the event
+        # that follows never finds a user.
+        self.user.soft_delete()
+        self.retrieve.return_value = stripe_sub(self.user.pk, status="canceled")
+        resp = signed_post(
+            self.client, event("evt_g", "customer.subscription.deleted", {"id": "sub_123"})
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(StripeEvent.objects.filter(event_id="evt_g").exists())
+        self.assertEqual(Subscription.objects.count(), 0)
+
     def test_unhandled_event_200(self) -> None:
-        resp = signed_post(self.client, event("evt_x", "charge.refunded", {"id": "ch_1"}))
+        resp = signed_post(self.client, event("evt_x", "customer.created", {"id": "cus_1"}))
         self.assertEqual(resp.status_code, 200)
         self.retrieve.assert_not_called()
 
@@ -289,6 +305,17 @@ class WebhookTests(TestCase):
         )
         self.assertEqual(resp.status_code, 500)
         self.assertFalse(StripeEvent.objects.filter(event_id="evt_f").exists())
+
+    def test_failure_while_writing_rolls_back_event(self) -> None:
+        client = Client(raise_request_exception=False)
+        with mock.patch(
+            "apps.billing.views.sync_stripe_subscription", side_effect=RuntimeError("db")
+        ):
+            resp = signed_post(
+                client, event("evt_w", "customer.subscription.updated", {"id": "sub_123"})
+            )
+        self.assertEqual(resp.status_code, 500)
+        self.assertFalse(StripeEvent.objects.filter(event_id="evt_w").exists())
 
     def test_csrf_exempt(self) -> None:
         client = Client(enforce_csrf_checks=True)

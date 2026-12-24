@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { api } from '../utils/api'
 import { useAuth } from '../contexts/AuthContext'
 import { usePageTitle } from '../utils/usePageTitle'
 import { excerpt } from '../utils/excerpt'
@@ -26,6 +27,7 @@ const WagtailExerciseListPage = () => {
   const [exercises, setExercises] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const latestRequest = useRef(0)
   const [pagination, setPagination] = useState({})
   
   // Filter states
@@ -37,37 +39,31 @@ const WagtailExerciseListPage = () => {
 
   // Fetch exercises
   const fetchExercises = async (params = {}) => {
+    // Only the newest request may change the page: an older answer can arrive late.
+    const request = ++latestRequest.current
     try {
       setLoading(true)
       setError(null)
       
-      const baseUrl = import.meta.env.DEV 
-        ? 'http://localhost:8000' 
-        : ''
-      
-      const queryParams = new URLSearchParams({
-        page: params.page || searchParams.get('page') || '1',
-        page_size: '12',
-        ...(params.search && { search: params.search }),
-        ...(params.difficulty && { difficulty: params.difficulty }),
-        ...(params.type && { type: params.type }),
-        ...(params.language && { language: params.language })
+      const { data } = await api.get('/wagtail/exercises/', {
+        params: {
+          page: params.page || searchParams.get('page') || '1',
+          page_size: 12,
+          search: params.search || undefined,
+          difficulty: params.difficulty || undefined,
+          type: params.type || undefined,
+          language: params.language || undefined
+        }
       })
-
-      const response = await fetch(`${baseUrl}/api/v1/wagtail/exercises/?${queryParams}`)
-      
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-      }
-      
-      const data = await response.json()
+      if (request !== latestRequest.current) return
       setExercises(data.exercises || [])
       setPagination(data.pagination || {})
     } catch (err) {
+      if (request !== latestRequest.current) return
       console.error('Failed to fetch exercises:', err)
-      setError(err.message)
+      setError('Please try again later.')
     } finally {
-      setLoading(false)
+      if (request === latestRequest.current) setLoading(false)
     }
   }
 
@@ -178,7 +174,7 @@ const WagtailExerciseListPage = () => {
         </p>
 
         {/* Exercise Stats */}
-        <div className="grid grid-cols-3 gap-4 mb-4">
+        <div className="grid grid-cols-2 gap-4 mb-4">
           <div className="text-center">
             <div className="flex items-center justify-center mb-1">
               <Trophy className="w-4 h-4 text-accent" />
@@ -197,18 +193,6 @@ const WagtailExerciseListPage = () => {
               {exercise.programming_language}
             </div>
             <div className="text-xs text-muted">language</div>
-          </div>
-          
-          <div className="text-center">
-            <div className="flex items-center justify-center mb-1">
-              <Clock className="w-4 h-4 text-accent" />
-            </div>
-            <div className="text-sm font-semibold text-strong">
-              {exercise.time_limit || '∞'}
-            </div>
-            <div className="text-xs text-muted">
-              {exercise.time_limit ? 'minutes' : 'unlimited'}
-            </div>
           </div>
         </div>
 

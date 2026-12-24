@@ -1,6 +1,7 @@
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useMemo } from 'react'
 import { CheckCircle, XCircle, RotateCcw, Send } from 'lucide-react'
 import AuthorHints from './AuthorHints'
+import { readQuestions } from './quizQuestions'
 import { sanitizeHTML } from '../../utils/sanitize'
 
 const MultipleChoiceQuiz = ({
@@ -13,8 +14,9 @@ const MultipleChoiceQuiz = ({
   const [validationResults, setValidationResults] = useState({})
   const [score, setScore] = useState(0)
 
-  // Parse quiz questions from quizData
-  const questions = quizData?.questions || []
+  // Only the questions that can be answered: the rest are left out, as the server does.
+  const stored = quizData?.questions
+  const { questions, leftOut } = useMemo(() => readQuestions(stored), [stored])
   const totalQuestions = questions.length
 
   // Handle answer selection
@@ -34,8 +36,7 @@ const MultipleChoiceQuiz = ({
 
     questions.forEach(question => {
       const userAnswer = selectedAnswers[question.id]
-      const correctAnswer = parseInt(question.correct)
-      const isCorrect = userAnswer === correctAnswer
+      const isCorrect = userAnswer === question.correct
 
       results[question.id] = isCorrect
       if (isCorrect) correctCount++
@@ -67,6 +68,14 @@ const MultipleChoiceQuiz = ({
 
   // Check if all questions are answered
   const allQuestionsAnswered = questions.every(q => selectedAnswers[q.id] !== undefined)
+
+  if (totalQuestions === 0) {
+    return (
+      <p role="alert" className="p-4 text-sm text-danger bg-danger-wash rounded-lg">
+        This quiz can&apos;t be shown: it has no questions that can be answered.
+      </p>
+    )
+  }
 
   return (
     <div className={`multiple-choice-quiz ${className}`}>
@@ -105,6 +114,12 @@ const MultipleChoiceQuiz = ({
 
       {/* Questions */}
       <div className="quiz-questions p-6 space-y-6 bg-panel">
+        {leftOut > 0 && (
+          <p className="text-sm text-muted">
+            {leftOut === 1 ? '1 question' : `${leftOut} questions`} can&apos;t be shown and{' '}
+            {leftOut === 1 ? "doesn't" : "don't"} count.
+          </p>
+        )}
         {questions.map((question, qIndex) => {
           const isAnswered = selectedAnswers[question.id] !== undefined
           const isCorrect = validationResults[question.id]
@@ -145,7 +160,7 @@ const MultipleChoiceQuiz = ({
               <div className="space-y-2 ml-9">
                 {question.options.map((option, optionIndex) => {
                   const isSelected = selectedAnswers[question.id] === optionIndex
-                  const isCorrectOption = optionIndex === parseInt(question.correct)
+                  const isCorrectOption = optionIndex === question.correct
                   const showCorrect = isValidated && isCorrectOption
                   const showIncorrect = isValidated && isSelected && !isCorrectOption
 

@@ -1,9 +1,9 @@
 ---
 title: "Settings fail-safes: DEBUG default, dead email config, last_login, cookie scope"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-23
 labels: [backend]
 ---
 
@@ -19,11 +19,11 @@ From the December 2026 code audit, all in `learning_community/settings/base.py` 
 
 ## Acceptance Criteria
 
-- [ ] `DEBUG` defaults to `False` in `base.py` and `True` only in `development.py`; cookie `Secure` defaults no longer derive from a default-true DEBUG (dev still works over http via the development module)
-- [ ] The double `EMAIL_BACKEND` assignment is resolved to one obvious source; development/production behaviour unchanged
-- [ ] API login updates `last_login`, pinned by a test
-- [ ] Refresh cookie path scoped to the auth endpoints that need it (or a code comment recording why `/` is required), with login/refresh/logout tests passing
-- [ ] The avatar-compare locking in `User.save()` actually covers the write or is removed; no write-on-read for existing profiles
+- [x] `DEBUG` defaults to `False` in `base.py` and `True` only in `development.py`; cookie `Secure` defaults no longer derive from a default-true DEBUG (dev still works over http via the development module)
+- [x] The double `EMAIL_BACKEND` assignment is resolved to one obvious source; development/production behaviour unchanged
+- [x] API login updates `last_login`, pinned by a test
+- [x] Refresh cookie path scoped to the auth endpoints that need it (or a code comment recording why `/` is required), with login/refresh/logout tests passing
+- [x] The avatar-compare locking in `User.save()` actually covers the write or is removed; no write-on-read for existing profiles
 
 ## Implementation Notes
 
@@ -43,3 +43,9 @@ None.
 ### 2026-12-16
 
 - Created from the December 2026 code audit (Medium/Low findings, settings/auth).
+
+### 2026-12-23
+
+- Done. The refresh cookie's path changes in production too (`/` to `/api/v1/auth/`), which criterion 4 asks for; the other production cookie, email and debug values are as before.
+- Sentry's `before_send` read `DEBUG` from `base.py` itself, so the old default also dropped every event in production unless `DEBUG` was set there. It now reads the settings in use.
+- Existing profiles were already only read on sign-in and `GET /auth/user/`; a test now pins it.

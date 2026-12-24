@@ -2,6 +2,19 @@
 // `serialize_streamfield` (lesson blocks) and the exercise detail view send.
 // Parsers never throw: bad data comes back as { ok: false, error } so one
 // broken puzzle cannot take a whole lesson down.
+//
+// What makes a puzzle refuse to show, in one place because the server has its own
+// copies for authors (the course importer in apps/blog/course_import and the
+// create-exercise skill): a rule changed here has to be changed there as well.
+//   - the template has none of its own kind's placeholders;
+//   - the template holds any other `{{`: another kind, a bad number, an unclosed
+//     one, or code that really uses `{{`. Left in, it would be part of an answer
+//     marked correct;
+//   - a gap has no answer, or a CHOICE answer is not among its choices;
+//   - a piece is empty or only spaces;
+//   - two different pieces look the same once trimmed (`" in "` and `"in"`): the
+//     bank shows trimmed text, but grading compares the exact text.
+// A solution whose placeholder is not in the template is ignored.
 
 import type { BlankDef, Expected, ParseResult, PuzzleLanguage, PuzzleSpec, Token } from './types'
 
@@ -35,6 +48,25 @@ function findPlaceholders(template: string, kind: Placeholder): Found[] {
     if (!seen.has(id)) seen.set(id, { id, n: m[1] })
   }
   return [...seen.values()]
+}
+
+/** The first `{{…}}` in the template that is not a gap of this kind, for the error; null when there is none. */
+function strayPlaceholder(template: string, kind: Placeholder): string | null {
+  // A newline in each gap's place, so the braces around a gap can't join up into a new `{{`.
+  const rest = template.replace(new RegExp(`\\{\\{${kind}_\\d+\\}\\}`, 'g'), '\n')
+  return /\{\{[^\n}]{0,40}\}{0,2}/.exec(rest)?.[0] ?? null
+}
+
+/** Two different pieces that the bank would show with the same label, or null. */
+function lookalikes(texts: readonly string[]): [string, string] | null {
+  const byLabel = new Map<string, string>()
+  for (const text of texts) {
+    const label = text.trim()
+    const seen = byLabel.get(label)
+    if (seen !== undefined && seen !== text) return [seen, text]
+    byLabel.set(label, text)
+  }
+  return null
 }
 
 function isMissing(v: unknown): boolean {
@@ -96,6 +128,7 @@ function outputText(raw: unknown): string | undefined {
 }
 
 function buildSpec(
+  kind: Placeholder,
   template: string,
   lang: PuzzleLanguage,
   found: Found[],
@@ -105,8 +138,17 @@ function buildSpec(
   expectedOutput?: string,
 ): ParseResult {
   if (found.length === 0) return { ok: false, error: 'This puzzle has no blanks.' }
+  const stray = strayPlaceholder(template, kind)
+  if (stray !== null) {
+    return { ok: false, error: `This puzzle can't be shown: ${stray} in its code is not one of its blanks.` }
+  }
   if (tokenTexts.some((t) => t.trim() === '')) {
     return { ok: false, error: "This puzzle can't be shown: one of its tokens is empty." }
+  }
+  const alike = lookalikes(tokenTexts)
+  if (alike) {
+    const [a, b] = alike.map((t) => JSON.stringify(t))
+    return { ok: false, error: `This puzzle can't be shown: its pieces ${a} and ${b} look the same.` }
   }
   const blanks: BlankDef[] = found.map((f, i) => {
     const e = expected[f.id]
@@ -142,6 +184,7 @@ function textPuzzle(
     expected[f.id] = { kind: 'text', accepted }
   }
   return buildSpec(
+    'BLANK',
     template,
     language(rawLanguage),
     found,
@@ -199,6 +242,7 @@ export function fromMultipleChoiceBlock(v: {
   for (const [text, n] of answers) counts.set(text, Math.max(counts.get(text) ?? 0, n))
   const tokenTexts = [...counts].flatMap(([text, n]) => Array<string>(n).fill(text))
   return buildSpec(
+    'CHOICE',
     template,
     language(v.language),
     found,
@@ -229,6 +273,7 @@ export function fromTapBuildBlock(v: {
   }
   tokenTexts.push(...(Array.isArray(v.distractors) ? asList(v.distractors) : []))
   return buildSpec(
+    'SLOT',
     template,
     language(v.language),
     found,

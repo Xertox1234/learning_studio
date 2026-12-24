@@ -102,4 +102,28 @@ describe('usePuzzle hints', () => {
     expect(result.current.hintMessage).toBe('')
     expect(result.current.hintMessages).toEqual([])
   })
+
+  it.each([
+    ['another page', { pageId: 8, puzzleKey: 'block-1' }],
+    ['another puzzle on the page', { pageId: 7, puzzleKey: 'block-2' }],
+  ])('the same content on %s starts empty, with three hints', (_, other) => {
+    const { result, rerender } = renderHook(({ t }) => usePuzzle(one, t), {
+      initialProps: { t: target },
+    })
+    act(() => result.current.hint())
+    act(() => result.current.store.setText('BLANK_1', 'abc'))
+    // A new object for the same place keeps the answers.
+    rerender({ t: { ...target } })
+    expect(result.current.store.getSnapshot().text.BLANK_1).toBe('abc')
+    expect(result.current.hintsLeft).toBe(2)
+    rerender({ t: other })
+    expect(result.current.store.getSnapshot().text.BLANK_1).toBe('')
+    expect(result.current.hintsLeft).toBe(3)
+    act(() => result.current.hint())
+    expect(post).toHaveBeenLastCalledWith('/puzzle-hints/', {
+      page_id: other.pageId,
+      puzzle_key: other.puzzleKey,
+      level: 1,
+    })
+  })
 })

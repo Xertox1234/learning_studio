@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { usePageTitle } from '../utils/usePageTitle'
 import { Calendar, Clock, User, ArrowLeft, ExternalLink, Copy, Check, Tag, ChevronRight } from 'lucide-react'
@@ -13,6 +13,7 @@ export default function BlogPostPage() {
   usePageTitle(post?.seo_title || post?.title)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const latestRequest = useRef(0)
   const [copiedUrl, setCopiedUrl] = useState(false)
   const [readingProgress, setReadingProgress] = useState(0)
 
@@ -33,16 +34,20 @@ export default function BlogPostPage() {
   }, [])
 
   const fetchPost = async () => {
+    // Only the newest request may change the page: an older answer can arrive late.
+    const request = ++latestRequest.current
     try {
       setLoading(true)
       const response = await api.get(`/blog/${slug}/`)
+      if (request !== latestRequest.current) return
       setPost(response.data)
       setError(null)
     } catch (err) {
+      if (request !== latestRequest.current) return
       console.error('Error fetching blog post:', err)
       setError(err.response?.status === 404 ? 'Blog post not found.' : 'Failed to load blog post. Please try again later.')
     } finally {
-      setLoading(false)
+      if (request === latestRequest.current) setLoading(false)
     }
   }
 

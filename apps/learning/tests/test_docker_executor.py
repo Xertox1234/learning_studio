@@ -6,10 +6,12 @@ apps/api/tests/test_code_execution_endpoints.py.
 """
 
 import json
+import threading
 import time
 import unittest
 import uuid
 from io import StringIO
+from typing import Iterator
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
@@ -17,7 +19,12 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
 
-from apps.learning.docker_executor import CachedCodeExecutor, DockerCodeExecutor, get_code_executor
+from apps.learning.docker_executor import (
+    MAX_RESULT_BYTES,
+    CachedCodeExecutor,
+    DockerCodeExecutor,
+    get_code_executor,
+)
 
 User = get_user_model()
 
@@ -86,9 +93,11 @@ class DockerCodeExecutorTests(TestCase):
         # Mock successful container execution
         mock_container = MagicMock()
         mock_container.wait.return_value = {"StatusCode": 0}
-        mock_container.logs.return_value = json.dumps(
-            {"success": True, "stdout": "Hello, World!\n", "stderr": "", "execution_time": 0.1}
-        ).encode("utf-8")
+        mock_container.logs.return_value = [
+            json.dumps(
+                {"success": True, "stdout": "Hello, World!\n", "stderr": "", "execution_time": 0.1}
+            ).encode("utf-8")
+        ]
 
         self.mock_client.containers.run.return_value = mock_container
         self.mock_client.images.get.return_value = MagicMock()  # Image exists
@@ -115,28 +124,30 @@ print(add(2, 3))
         # Mock successful execution with test results
         mock_container = MagicMock()
         mock_container.wait.return_value = {"StatusCode": 0}
-        mock_container.logs.return_value = json.dumps(
-            {
-                "success": True,
-                "stdout": "5\n",
-                "stderr": "",
-                "execution_time": 0.2,
-                "test_results": [
-                    {
-                        "test_number": 1,
-                        "passed": True,
-                        "expected_output": "5",
-                        "actual_output": "5",
-                    },
-                    {
-                        "test_number": 2,
-                        "passed": True,
-                        "expected_output": "30",
-                        "actual_output": "30",
-                    },
-                ],
-            }
-        ).encode("utf-8")
+        mock_container.logs.return_value = [
+            json.dumps(
+                {
+                    "success": True,
+                    "stdout": "5\n",
+                    "stderr": "",
+                    "execution_time": 0.2,
+                    "test_results": [
+                        {
+                            "test_number": 1,
+                            "passed": True,
+                            "expected_output": "5",
+                            "actual_output": "5",
+                        },
+                        {
+                            "test_number": 2,
+                            "passed": True,
+                            "expected_output": "30",
+                            "actual_output": "30",
+                        },
+                    ],
+                }
+            ).encode("utf-8")
+        ]
 
         self.mock_client.containers.run.return_value = mock_container
         self.mock_client.images.get.return_value = MagicMock()
@@ -170,13 +181,15 @@ print(add(2, 3))
         # Mock security error response
         mock_container = MagicMock()
         mock_container.wait.return_value = {"StatusCode": 1}
-        mock_container.logs.return_value = json.dumps(
-            {
-                "success": False,
-                "error": "Security Error: Restricted pattern detected: import os",
-                "error_type": "security",
-            }
-        ).encode("utf-8")
+        mock_container.logs.return_value = [
+            json.dumps(
+                {
+                    "success": False,
+                    "error": "Security Error: Restricted pattern detected: import os",
+                    "error_type": "security",
+                }
+            ).encode("utf-8")
+        ]
 
         self.mock_client.containers.run.return_value = mock_container
         self.mock_client.images.get.return_value = MagicMock()
@@ -185,6 +198,72 @@ print(add(2, 3))
 
         self.assertFalse(result["success"])
         self.assertEqual(result["error_type"], "security")
+
+    def test_exit_137_names_both_limits(self) -> None:
+        # The kernel's kill for CPU time gives the same exit code as memory.
+        container = MagicMock()
+        container.wait.return_value = {"StatusCode": 137}
+        self.mock_client.containers.run.return_value = container
+
+        result = self.executor.execute_code("print('x')")
+
+        self.assertFalse(result["success"])
+        self.assertEqual(result["error"], "Time or memory limit exceeded")
+        self.assertEqual(result["error_type"], "limit")
+
+    def test_a_result_over_the_cap_is_not_read_whole(self) -> None:
+        chunks_read = 0
+
+        def endless_logs():
+            nonlocal chunks_read
+            while True:
+                chunks_read += 1
+                yield b"x" * 65536
+
+        container = MagicMock()
+        container.wait.return_value = {"StatusCode": 0}
+        container.logs.return_value = endless_logs()
+        self.mock_client.containers.run.return_value = container
+
+        result = self.executor.execute_code("print('x')")
+
+        self.assertLessEqual(chunks_read, MAX_RESULT_BYTES // 65536 + 1)
+        self.assertFalse(result["success"])
+        self.assertIn("output truncated", result["error"])
+        # Not "system": that would be answered with a 503.
+        self.assertEqual(result["error_type"], "output")
+
+    def test_a_stalled_daemon_ends_the_read_as_an_outage(self) -> None:
+        closed = threading.Event()
+
+        class StalledStream:
+            def __iter__(self) -> Iterator[bytes]:
+                yield b'{"success": '
+                closed.wait(10)
+
+            def close(self) -> None:
+                closed.set()
+
+        container = MagicMock()
+        container.wait.return_value = {"StatusCode": 0}
+        container.logs.return_value = StalledStream()
+        self.mock_client.containers.run.return_value = container
+
+        with patch("apps.learning.docker_executor.READ_RESULT_SECONDS", 0.05):
+            result = self.executor.execute_code("print('x')")
+
+        self.assertTrue(closed.is_set())
+        self.assertEqual(result["error_type"], "system")
+        container.remove.assert_called_once_with(force=True)
+
+    def test_a_result_in_several_chunks_is_joined(self) -> None:
+        raw = json.dumps({"success": True, "stdout": "h\u00e9\n"}, ensure_ascii=False).encode()
+        container = MagicMock()
+        container.wait.return_value = {"StatusCode": 0}
+        container.logs.return_value = [raw[i : i + 1] for i in range(len(raw))]
+        self.mock_client.containers.run.return_value = container
+
+        self.assertEqual(self.executor.execute_code("x")["stdout"], "h\u00e9\n")
 
     def test_parse_memory_limit(self):
         """Test memory limit parsing."""
@@ -220,7 +299,7 @@ class ContainerSandboxKwargsTests(TestCase):
     def run_kwargs(self) -> dict:
         container = MagicMock()
         container.wait.return_value = {"StatusCode": 0}
-        container.logs.return_value = json.dumps({"success": True, "stdout": "hi\n"}).encode()
+        container.logs.return_value = [json.dumps({"success": True, "stdout": "hi\n"}).encode()]
         self.mock_client.containers.run.return_value = container
         self.mock_client.images.get.return_value = MagicMock()
 
@@ -318,9 +397,9 @@ class ContainerSweepTests(TestCase):
         """Run code through the executor and wait for any sweep it started."""
         container = MagicMock()
         container.wait.return_value = {"StatusCode": 0}
-        container.logs.return_value = json.dumps(
-            output or {"success": True, "stdout": "hi\n"}
-        ).encode()
+        container.logs.return_value = [
+            json.dumps(output or {"success": True, "stdout": "hi\n"}).encode()
+        ]
         self.mock_client.containers.run.return_value = container
         self.executor._sweep_thread = None  # type: ignore[assignment]
         result = self.executor.execute_code("print('hi')")
@@ -520,9 +599,11 @@ class CachedCodeExecutorTests(TestCase):
         # Mock successful execution
         mock_container = MagicMock()
         mock_container.wait.return_value = {"StatusCode": 0}
-        mock_container.logs.return_value = json.dumps(
-            {"success": True, "stdout": "Hello, World!\n", "stderr": "", "execution_time": 0.1}
-        ).encode("utf-8")
+        mock_container.logs.return_value = [
+            json.dumps(
+                {"success": True, "stdout": "Hello, World!\n", "stderr": "", "execution_time": 0.1}
+            ).encode("utf-8")
+        ]
 
         self.mock_client.containers.run.return_value = mock_container
         self.mock_client.images.get.return_value = MagicMock()
@@ -538,9 +619,11 @@ class CachedCodeExecutorTests(TestCase):
         self.mock_cache.get.return_value = None
         mock_container = MagicMock()
         mock_container.wait.return_value = {"StatusCode": 0}
-        mock_container.logs.return_value = json.dumps(
-            {"success": True, "stdout": "hi\n", "stderr": "", "execution_time": 0.1}
-        ).encode("utf-8")
+        mock_container.logs.return_value = [
+            json.dumps(
+                {"success": True, "stdout": "hi\n", "stderr": "", "execution_time": 0.1}
+            ).encode("utf-8")
+        ]
         self.mock_client.containers.run.return_value = mock_container
         self.mock_client.images.get.return_value = MagicMock()
 
@@ -665,10 +748,12 @@ for i in range(1000000):
 
         # Mock memory limit exceeded response
         mock_container = MagicMock()
-        mock_container.wait.return_value = {"StatusCode": 137}  # SIGKILL (out of memory)
-        mock_container.logs.return_value = json.dumps(
-            {"success": False, "error": "Memory limit exceeded", "error_type": "memory"}
-        ).encode("utf-8")
+        mock_container.wait.return_value = {"StatusCode": 137}  # SIGKILL
+        mock_container.logs.return_value = [
+            json.dumps(
+                {"success": False, "error": "Memory limit exceeded", "error_type": "memory"}
+            ).encode("utf-8")
+        ]
 
         self.mock_client.containers.run.return_value = mock_container
         self.mock_client.images.get.return_value = MagicMock()
