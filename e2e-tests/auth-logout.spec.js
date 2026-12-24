@@ -173,8 +173,7 @@ test.describe('JWT Cookie Authentication - Logout Flow', () => {
     expect(page2.url()).toContain('/login');
 
     // Cleanup
-    await page1.close();
-    await page2.close();
+    await context.close();
   });
 });
 

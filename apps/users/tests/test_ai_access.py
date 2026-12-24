@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta
 from datetime import timezone as dt_timezone
 from decimal import Decimal
 from typing import Any
+from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
+from django.core import mail
+from django.core.cache import cache
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -17,6 +21,7 @@ from wagtail.models import Page
 from apps.blog.models import CoursePage, ExercisePage, LearningIndexPage, LessonPage, SkillLevel
 from apps.users.access import can_use_ai, course_of, is_free_course_page, tutor_mode
 from apps.users.models import User as UserModel
+from apps.users.models import UserProfile
 
 User = get_user_model()
 
@@ -227,3 +232,67 @@ class TutorModeTests(TestCase):
         lapsed = self._user(NOW - timedelta(days=4))
         self.assertEqual(tutor_mode(lapsed, self.index_exercise, now=NOW), "scripted")
         self.assertEqual(tutor_mode(trial, self.index_exercise, now=NOW), "ai")
+
+
+class SignUpToTrialTests(TestCase):
+    """The React sign-up makes the unverified address the AI trial waits on."""
+
+    def setUp(self) -> None:
+        cache.clear()  # sign-up is limited per address
+        self.addCleanup(cache.clear)
+
+    def _register(self, client: APIClient) -> Any:
+        body = {
+            "username": "newbie",
+            "email": "newbie@example.com",
+            "password": "Str0ng-pass-123!",
+            "accepted_terms": True,
+        }
+        return client.post("/api/v1/auth/register/", body, format="json")
+
+    def test_a_failed_address_write_takes_the_user_back(self) -> None:
+        # An account with no address row would count as verified.
+        user_was_written = []
+
+        def fail(**kwargs: Any) -> None:
+            user_was_written.append(User.objects.filter(username="newbie").exists())
+            raise RuntimeError("no address today")
+
+        with (
+            patch.object(EmailAddress.objects, "create", side_effect=fail),
+            self.assertLogs("apps.api.auth_views", "ERROR"),
+        ):
+            response = self._register(APIClient())
+
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(user_was_written, [True])
+        self.assertFalse(User.objects.filter(username="newbie").exists())
+        self.assertFalse(UserProfile.objects.exists())
+
+    def test_sign_up_survives_a_confirmation_that_cannot_be_sent(self) -> None:
+        with (
+            patch.object(EmailAddress, "send_confirmation", side_effect=OSError("no mail server")),
+            self.assertLogs("apps.api.auth_views", "WARNING"),
+        ):
+            response = self._register(APIClient())
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertIn("access_token", response.cookies)
+        address = EmailAddress.objects.get(user__username="newbie")
+        self.assertFalse(address.verified)
+
+    def test_the_emailed_link_starts_the_trial(self) -> None:
+        client = APIClient()
+        self.assertEqual(self._register(client).status_code, 200)
+        user = User.objects.get(username="newbie")
+        self.assertFalse(can_use_ai(user))
+
+        link = re.search(r"https?://[^/\s]+(/\S+)", str(mail.outbox[0].body))
+        assert link is not None
+        page = self.client.get(link[1])
+        # The link opens a page with a "Confirm Email" button, a form that
+        # posts to the address below.
+        self.assertContains(page, f'<form method="POST" action="{link[1]}">')
+        self.client.post(link[1])
+
+        self.assertTrue(can_use_ai(user))

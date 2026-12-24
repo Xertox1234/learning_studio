@@ -146,8 +146,9 @@ with 403. Two pieces of wiring turn it into a 429 with one shared body,
 
 There is deliberately no `Retry-After` header and no `retry_after`
 field: the limits use different windows and django-ratelimit does not
-say which one was hit. (The manually checked project-chat throttle and
-the account-lockout 429 are the exceptions described above.)
+say which one was hit. (The manually checked project-chat throttle,
+described above, is the one 429 that sets the header. The account-lockout
+429 has its own body but no `Retry-After`.)
 
 `RATELIMIT_ENABLE` in `base.py` (default `True`, environment variable of
 the same name) switches django-ratelimit off entirely; tests that assert

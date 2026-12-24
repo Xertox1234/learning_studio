@@ -12,6 +12,17 @@ import {
   verifyProtectedRouteRedirect,
 } from './helpers/auth.js';
 
+/**
+ * Check that ProtectedRoute let a signed-in member stay on `route`.
+ * The address alone proves nothing at first: it is right while the guard is
+ * still asking the server who the visitor is. The Navbar has its user menu
+ * only once that answer is in (on a narrow screen it is there but hidden).
+ */
+async function expectLetIn(page, route) {
+  await expect(page.locator('[data-testid="user-menu-button"]')).toBeAttached();
+  await expect(page).toHaveURL(route);
+}
+
 test.describe('JWT Cookie Authentication - Protected Routes', () => {
   test.beforeEach(async ({ page }) => {
     // Clear all cookies and localStorage before each test
@@ -27,20 +38,16 @@ test.describe('JWT Cookie Authentication - Protected Routes', () => {
     // Navigate to various protected routes
     const protectedRoutes = [
       '/dashboard',
-      '/courses',
       '/exercises',
-      '/profile',
+      '/projects',
+      '/subscribe',
     ];
 
     for (const route of protectedRoutes) {
       await page.goto(route);
 
-      // Should successfully load the route
-      await page.waitForURL(`**${route}`, { timeout: 5000 });
-      expect(page.url()).toContain(route);
-
-      // Should NOT be redirected to login
-      expect(page.url()).not.toContain('/login');
+      // Should load the route and NOT be redirected to login
+      await expectLetIn(page, route);
     }
   });
 
@@ -67,14 +74,14 @@ test.describe('JWT Cookie Authentication - Protected Routes', () => {
     await login(page);
 
     // Navigate to different routes
-    await page.goto('/courses');
-    expect(page.url()).toContain('/courses');
+    await page.goto('/projects');
+    await expectLetIn(page, '/projects');
 
     await page.goto('/exercises');
-    expect(page.url()).toContain('/exercises');
+    await expectLetIn(page, '/exercises');
 
     await page.goto('/dashboard');
-    expect(page.url()).toContain('/dashboard');
+    await expectLetIn(page, '/dashboard');
 
     // Verify cookies still exist after navigation
     const { accessToken, refreshToken } = await verifyJWTCookiesSet(page, expect);
@@ -86,29 +93,24 @@ test.describe('JWT Cookie Authentication - Protected Routes', () => {
     await login(page);
 
     // Navigate to a protected route
-    await page.goto('/courses');
+    await page.goto('/projects');
 
     // Reload the page
     await page.reload();
 
-    // Should still be on the courses page
-    expect(page.url()).toContain('/courses');
-
-    // Should NOT be redirected to login
-    expect(page.url()).not.toContain('/login');
+    // Should still be on the projects page, NOT redirected to login
+    await expectLetIn(page, '/projects');
   });
 
   test('should handle deep links to protected routes when authenticated', async ({ page }) => {
     await login(page);
 
-    // Directly navigate to a deep route
-    await page.goto('/courses/python-basics/lesson-1');
+    // Directly navigate to a lesson. The slugs are made up, so the lesson page
+    // itself says so: only a visitor the guard let in gets that far.
+    await page.goto('/courses/no-such-course/lessons/no-such-lesson');
 
-    // Should load the route (or show 404 if doesn't exist, but NOT login)
-    await page.waitForTimeout(2000);
-
-    // Should NOT be redirected to login
-    expect(page.url()).not.toContain('/login');
+    await expect(page.getByText('Lesson not found.')).toBeVisible();
+    await expect(page).toHaveURL('/courses/no-such-course/lessons/no-such-lesson');
   });
 
   test('should redirect deep links to login when unauthenticated', async ({ page }) => {
@@ -244,8 +246,8 @@ test.describe('JWT Cookie Authentication - Browser Navigation', () => {
   test('should maintain authentication with browser back button', async ({ page }) => {
     await login(page);
 
-    // Navigate to courses
-    await page.goto('/courses');
+    // Navigate to projects
+    await page.goto('/projects');
 
     // Navigate to exercises
     await page.goto('/exercises');
@@ -253,16 +255,15 @@ test.describe('JWT Cookie Authentication - Browser Navigation', () => {
     // Use browser back button
     await page.goBack();
 
-    // Should be back on courses and still authenticated
-    expect(page.url()).toContain('/courses');
-    expect(page.url()).not.toContain('/login');
+    // Should be back on projects and still authenticated
+    await expectLetIn(page, '/projects');
   });
 
   test('should maintain authentication with browser forward button', async ({ page }) => {
     await login(page);
 
-    // Navigate to courses
-    await page.goto('/courses');
+    // Navigate to projects
+    await page.goto('/projects');
 
     // Navigate to exercises
     await page.goto('/exercises');
@@ -274,8 +275,7 @@ test.describe('JWT Cookie Authentication - Browser Navigation', () => {
     await page.goForward();
 
     // Should be on exercises and still authenticated
-    expect(page.url()).toContain('/exercises');
-    expect(page.url()).not.toContain('/login');
+    await expectLetIn(page, '/exercises');
   });
 
   test('should handle multiple browser tabs with same authentication', async ({ browser }) => {
@@ -293,11 +293,9 @@ test.describe('JWT Cookie Authentication - Browser Navigation', () => {
     await page2.goto('/dashboard');
 
     // Should be authenticated in second tab too (shared cookies)
-    expect(page2.url()).toContain('/dashboard');
-    expect(page2.url()).not.toContain('/login');
+    await expectLetIn(page2, '/dashboard');
 
     // Cleanup
-    await page1.close();
-    await page2.close();
+    await context.close();
   });
 });
