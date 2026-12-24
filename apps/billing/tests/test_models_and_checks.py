@@ -1,5 +1,8 @@
 """Models, the key-pair system check and the unconfigured gateway."""
 
+from unittest import mock
+
+import stripe
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
@@ -84,3 +87,34 @@ class GatewayTests(TestCase):
     def test_gateway_configured(self) -> None:
         self.assertTrue(gateway.is_configured())
         self.assertIsNotNone(gateway.client())
+
+    def test_expire_session_accepts_only_an_already_expired_one(self) -> None:
+        refused = stripe.InvalidRequestError("not open", "session")
+        with mock.patch("apps.billing.gateway.client") as client:
+            sessions = client.return_value.v1.checkout.sessions
+            sessions.expire.side_effect = refused
+            sessions.retrieve.return_value.status = "expired"
+            gateway.expire_checkout_session("cs_1")
+            sessions.retrieve.return_value.status = "complete"
+            with self.assertRaises(stripe.InvalidRequestError):
+                gateway.expire_checkout_session("cs_1")
+
+    def test_invoice_for_payment(self) -> None:
+        found = stripe.InvoicePayment.construct_from(
+            {"id": "inpay_1", "invoice": {"id": "in_1", "lines": {"data": []}}}, None
+        )
+        with mock.patch("apps.billing.gateway.client") as client:
+            payments = client.return_value.v1.invoice_payments.list
+            payments.return_value.data = [found]
+            self.assertEqual(
+                gateway.invoice_for_payment("pi_1"), {"id": "in_1", "lines": {"data": []}}
+            )
+            found.invoice.lines.has_more = True
+            line = stripe.InvoiceLineItem.construct_from({"id": "il_11"}, None)
+            pages = client.return_value.v1.invoices.line_items.list
+            pages.return_value.auto_paging_iter.return_value = [line]
+            invoice = gateway.invoice_for_payment("pi_1")
+            assert invoice is not None
+            self.assertEqual(invoice["lines"]["data"], [{"id": "il_11"}])
+            payments.return_value.data = []
+            self.assertIsNone(gateway.invoice_for_payment("pi_1"))

@@ -1,5 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { language } from '@codemirror/language'
+import { EditorView } from '@codemirror/view'
 import PuzzleCode from './PuzzleCode'
 import { fromFillBlankBlock, fromTapBuildBlock } from './parse'
 import { grade } from './grade'
@@ -57,6 +59,27 @@ describe('PuzzleCode', () => {
     const [def, body] = container.querySelectorAll<HTMLElement>('.cm-line')
     expect([def.style.paddingLeft, def.style.textIndent]).toEqual(['2ch', '-2ch'])
     expect([body.style.paddingLeft, body.style.textIndent]).toEqual(['6ch', '-6ch'])
+  })
+
+  it('keeps the current language when a new template or store rebuilds the editor', () => {
+    const noop = () => {}
+    const page = (over: Partial<PuzzleSpec>, store: PuzzleStore) => (
+      <PuzzleCode spec={{ ...greet, ...over }} store={store} onEnter={noop} />
+    )
+    const store = new PuzzleStore(greet)
+    const { container, rerender } = render(page({}, store))
+    const shown = () =>
+      EditorView.findFromDOM(container.querySelector<HTMLElement>('.cm-editor')!)?.state.facet(language)?.name
+    expect(shown()).toBe('python')
+    rerender(page({ language: 'css' }, store))
+    expect(shown()).toBe('css')
+    rerender(page({ language: 'css' }, new PuzzleStore(greet)))
+    expect(shown()).toBe('css')
+    rerender(page({ language: 'css', template: 'a { color: {{BLANK_1}} }' }, store))
+    expect(shown()).toBe('css')
+    // Both at once.
+    rerender(page({ language: 'java', template: 'int x = {{BLANK_1}};' }, store))
+    expect(shown()).toBe('java')
   })
 
   it('counts tabs to the next stop when it measures indentation', () => {

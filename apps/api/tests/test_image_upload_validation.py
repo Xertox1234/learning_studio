@@ -21,6 +21,7 @@ import sys
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -476,6 +477,49 @@ class MIMETypeValidationTests(ImageUploadTestCase):
         with patch("magic.from_buffer", return_value="application/octet-stream"):
             errors = check_image_type_detection(app_configs=None)
         self.assertEqual([e.id for e in errors], ["security.E003"])
+
+
+class AvatarThrottleTests(ImageUploadTestCase):
+    """Both routes that write an avatar share one limit of 10 a minute."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        cache.clear()  # the throttle's counters
+        self.addCleanup(cache.clear)
+
+    def _patch_me(self) -> int:
+        response = self.client.patch(
+            "/api/v1/users/me/", {"avatar": self.create_test_image()}, format="multipart"
+        )
+        return response.status_code
+
+    def _upload(self) -> int:
+        response = self.client.post(
+            "/api/v1/users/upload_avatar/",
+            {"avatar": self.create_test_image()},
+            format="multipart",
+        )
+        return response.status_code
+
+    def test_patch_me_is_throttled(self) -> None:
+        self.assertEqual([self._patch_me() for _ in range(11)], [200] * 10 + [429])
+
+    def test_the_two_routes_share_one_limit(self) -> None:
+        statuses = [write() for _ in range(5) for write in (self._patch_me, self._upload)]
+        self.assertEqual(statuses, [200] * 10)
+        self.assertEqual((self._patch_me(), self._upload()), (429, 429))
+
+    def test_clearing_the_avatar_counts_too(self) -> None:
+        for _ in range(10):
+            self._patch_me()
+        response = self.client.patch("/api/v1/users/me/", {"avatar": None}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+    def test_reading_me_is_not_throttled(self) -> None:
+        for _ in range(11):
+            self._patch_me()
+        self.assertEqual(self.client.get("/api/v1/users/me/").status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.head("/api/v1/users/me/").status_code, status.HTTP_200_OK)
 
 
 class DimensionValidationTests(ImageUploadTestCase):

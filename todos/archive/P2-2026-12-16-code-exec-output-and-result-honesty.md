@@ -1,9 +1,9 @@
 ---
 title: "Code execution: cap output size and report failures honestly"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-23
 labels: [backend, code-execution]
 ---
 
@@ -19,10 +19,10 @@ From the December 2026 code audit. In-container output accumulates in an unbound
 
 ## Acceptance Criteria
 
-- [ ] Output is truncated at a named cap (in-container and/or host logs read) with a visible "output truncated" marker; a test proves a print-loop result stays under the cap
-- [ ] A learner exception yields `success: False` at the run endpoint, pinned by a test
-- [ ] Exit-137 messaging no longer claims memory when the cause was CPU, or says limits generically
-- [ ] `use_cache` defaults to `False` in the service (callers opt in explicitly)
+- [x] Output is truncated at a named cap (in-container and/or host logs read) with a visible "output truncated" marker; a test proves a print-loop result stays under the cap
+- [x] A learner exception yields `success: False` at the run endpoint, pinned by a test
+- [x] Exit-137 messaging no longer claims memory when the cause was CPU, or says limits generically
+- [x] `use_cache` defaults to `False` in the service (callers opt in explicitly)
 
 ## Implementation Notes
 
@@ -42,3 +42,7 @@ None. (Test-case isolation was fixed separately in the audit-Highs work.)
 ### 2026-12-16
 
 - Created from the December 2026 code audit (Medium/Low findings, code execution).
+
+### 2026-12-23
+
+- Done. The in-container changes (the output marker, `success: False` for an exception) take effect on a machine only once its executor image is rebuilt; `P2-2026-12-16-executor-image-refresh.md` covers why that is not automatic.

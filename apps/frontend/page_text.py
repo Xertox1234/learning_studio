@@ -10,7 +10,7 @@ React replaces them with the real page when it starts.
 Every value here comes from the CMS, so nothing an editor typed is passed
 through as HTML. A page is reduced to (tag, text) pairs, the tags are this
 module's own short list, and the text is escaped where it is written out.
-Rich text is reduced to its words; an embed block (raw HTML) is left out.
+Rich text is reduced to its words.
 """
 
 import re
@@ -73,7 +73,7 @@ def _blog_block(kind: str, value: Any) -> list[Part]:
         return _plain("blockquote", value.get("text")) + _plain("p", value.get("attribute_name"))
     if kind == "callout":
         return _plain("p", value.get("title")) + _paragraphs(value.get("text"))
-    # A picture has no words, and an embed is raw HTML: both are left out.
+    # A picture has no words.
     return []
 
 

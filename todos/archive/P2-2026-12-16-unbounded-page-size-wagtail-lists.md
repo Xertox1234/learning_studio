@@ -1,9 +1,9 @@
 ---
 title: "Bound page_size on the Wagtail list views"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-23
 labels: [backend, api, performance]
 ---
 
@@ -19,9 +19,9 @@ Flagged as Finding #2 in the October 2025 PR #23 audit (`docs/archive/PR-23-N-PL
 
 ## Acceptance Criteria
 
-- [ ] `apps/api/views/wagtail.py` clamps `page_size` to a named maximum (100, matching `apps/api/pagination.py`) and a minimum of 1 in all three list views (lines 52, 556, 1048), ideally via one shared helper
-- [ ] A non-integer `page_size` does not 500: the view falls back to its default page size or answers 400 (either is acceptable; the test pins whichever is chosen)
-- [ ] Tests in `apps/api/tests/` cover an over-large and a malformed `page_size` for at least one of the three views, and `apps/api/tests/test_query_performance.py` still passes
+- [x] `apps/api/views/wagtail.py` clamps `page_size` to a named maximum (100, matching `apps/api/pagination.py`) and a minimum of 1 in all three list views (lines 52, 556, 1048), ideally via one shared helper
+- [x] A non-integer `page_size` does not 500: the view falls back to its default page size or answers 400 (either is acceptable; the test pins whichever is chosen)
+- [x] Tests in `apps/api/tests/` cover an over-large and a malformed `page_size` for at least one of the three views, and `apps/api/tests/test_query_performance.py` still passes
 
 ## Implementation Notes
 

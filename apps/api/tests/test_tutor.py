@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import threading
+import time
 from datetime import timedelta
 from decimal import Decimal
 from io import StringIO
@@ -13,16 +15,17 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from openai import OpenAIError
 from rest_framework import status
 from rest_framework.test import APIClient
-from wagtail.models import Page, PageViewRestriction
+from wagtail.models import Locale, Page, PageViewRestriction
 
 from apps.api.services import lesson_points, tutor
 from apps.api.services.scripted_tutor import SCRIPTED_END
+from apps.api.views import tutor as tutor_view
 from apps.blog.models import (
     CoursePage,
     ExercisePage,
@@ -32,10 +35,12 @@ from apps.blog.models import (
     WagtailLessonProgress,
 )
 from apps.learning.models import TutorExchange
+from apps.learning.tests.concurrency_utils import db_thread
 
 User = get_user_model()
 
 URL = "/api/v1/tutor/"
+WAITING = "Wait for the answer to your last question, then ask again."
 SECRET_SOLUTION = "print('the hidden solution')"
 
 
@@ -292,12 +297,81 @@ class TutorTests(TestCase):
         body = self.ask().json()
         self.assertEqual((body["emotion"], body["gesture"]), ("neutral", ""))
 
-    def test_long_reply_is_cut_and_long_code_is_flagged(self) -> None:
-        code = "```python\n" + "\n".join(f"line{i} = {i}" for i in range(10)) + "\n```"
-        self.complete.return_value = model_reply(say=code + "x" * 900)
-        body = self.ask().json()
-        self.assertEqual(len(body["say"]), tutor.MAX_SAY)
-        self.assertTrue(TutorExchange.objects.get().flagged)
+    def test_long_reply_is_cut(self) -> None:
+        self.complete.return_value = model_reply(say="x" * 900)
+        self.assertEqual(self.ask().json()["say"], "x" * tutor.MAX_SAY)
+        self.assertFalse(TutorExchange.objects.get().flagged)
+
+    @override_settings(TUTOR_DAILY_LIMIT=100)
+    def test_a_reply_with_too_much_code_is_withheld(self) -> None:
+        code = "\n".join(f"line{i} = {i}" for i in range(tutor.MAX_CODE_LINES + 1))
+        for label, say in (
+            ("named language", f"```python\n{code}\n```"),
+            ("no language", f"```\n{code}\n```"),
+            ("never closed", f"```python\n{code}"),
+            ("past the cut", "x" * tutor.MAX_SAY + f"```python\n{code}\n```"),
+        ):
+            with self.subTest(label):
+                TutorExchange.objects.all().delete()
+                self.complete.return_value = model_reply(say=say)
+                response = self.ask()
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
+                self.assertEqual(
+                    response.json(),
+                    {
+                        "say": tutor.WITHHELD_SAY,
+                        "emotion": "neutral",
+                        "gesture": "",
+                        "remaining": 99,
+                        "card_points": 8,
+                        "mode": "ai",
+                    },
+                )
+                # Staff can still read what the model said.
+                row = TutorExchange.objects.get()
+                self.assertTrue(row.flagged)
+                self.assertEqual(row.reply, say[: tutor.MAX_SAY])
+
+    def test_a_reply_with_a_little_code_is_delivered(self) -> None:
+        code = "\n".join(f"line{i} = {i}" for i in range(tutor.MAX_CODE_LINES))
+        for say in (f"```python\n{code}\n```", f"```\n{code}\n```"):
+            with self.subTest(say=say):
+                self.complete.return_value = model_reply(say=say)
+                self.assertEqual(self.ask().json()["say"], say)
+
+    def waiting_rows(self, count: int) -> None:
+        for _ in range(count):
+            TutorExchange.objects.create(user=self.learner, page=self.lesson, question="q")
+
+    @override_settings(TUTOR_DAILY_LIMIT=100)
+    def test_too_many_questions_waiting_is_a_429_that_spends_nothing(self) -> None:
+        self.waiting_rows(tutor_view.MAX_WAITING)
+        response = self.ask()
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        self.assertEqual(response.json(), {"error": WAITING})
+        self.complete.assert_not_called()
+        self.assertEqual(TutorExchange.objects.count(), tutor_view.MAX_WAITING)
+
+    @override_settings(TUTOR_DAILY_LIMIT=100)
+    def test_questions_left_by_a_dead_request_hold_no_place(self) -> None:
+        self.waiting_rows(tutor_view.MAX_WAITING)
+        TutorExchange.objects.update(
+            created_at=timezone.now() - timedelta(seconds=tutor.TIMEOUT + 11)
+        )
+        self.assertEqual(self.ask().status_code, status.HTTP_200_OK)
+
+    @override_settings(TUTOR_DAILY_LIMIT=100)
+    def test_another_learners_waiting_questions_hold_no_place_of_mine(self) -> None:
+        self.waiting_rows(tutor_view.MAX_WAITING)
+        other = User.objects.create_user(username="other3", email="o3@example.com", password="x")
+        self.client.force_authenticate(other)
+        self.assertEqual(self.ask().status_code, status.HTTP_200_OK)
+
+    @override_settings(TUTOR_DAILY_LIMIT=100)
+    def test_scripted_hints_are_given_while_questions_wait(self) -> None:
+        self.waiting_rows(tutor_view.MAX_WAITING)
+        self.lapse()
+        self.assertEqual(self.ask().json()["mode"], "scripted")
 
     def test_reply_that_is_not_json_is_a_503_kept_as_failed_with_its_cost(self) -> None:
         self.complete.return_value = SimpleNamespace(
@@ -606,8 +680,9 @@ class TutorTests(TestCase):
         self.course.is_free = True
         self.course.save()
         page = self.hinted_lesson()
-        with override_settings(TUTOR_DAILY_LIMIT=5), patch.object(
-            tutor, "is_set_up", return_value=False
+        with (
+            override_settings(TUTOR_DAILY_LIMIT=5),
+            patch.object(tutor, "is_set_up", return_value=False),
         ):
             replies = [self.ask(page_id=page.pk, card_key="x1") for _ in range(3)]
         self.assertEqual([r.status_code for r in replies], [200, 200, 200])
@@ -831,3 +906,76 @@ class TutorTests(TestCase):
         TutorExchange.objects.update(created_at=timezone.now() - timedelta(days=91))
         call_command("prune_tutor_chats", stdout=StringIO())
         self.assertFalse(TutorExchange.objects.exists())
+
+
+@override_settings(OPENROUTER_API_KEY="test-key", TUTOR_DAILY_LIMIT=100)
+class ConcurrencyTests(TransactionTestCase):
+    def setUp(self) -> None:
+        cache.clear()
+        self.addCleanup(cache.clear)
+        # An earlier TransactionTestCase's flush removes the rows Wagtail's migrations made.
+        Locale.objects.get_or_create(language_code="en")
+        root = Page.objects.filter(depth=1).first() or Page.add_root(title="Root", slug="root")
+        self.exercise: ExercisePage = root.add_child(
+            instance=ExercisePage(
+                title="Race",
+                slug="race",
+                description="<p>d</p>",
+                template_code="print({{BLANK_1}})",
+                solutions={"1": "3"},
+                solution_code=SECRET_SOLUTION,
+                live=True,
+            )
+        )
+        self.learner = User.objects.create_user(
+            username="racer", email="racer@example.com", password="testpass123"
+        )
+
+    def test_parallel_questions_cannot_all_reach_the_model(self) -> None:
+        """Four questions at once: the cap's worth reach the model, the rest are refused.
+
+        The count is slowed so that, without the lock on the learner's row, all
+        four would read it before any row exists. The model answers only once
+        the refusals are in, so the first rows are still pending by then.
+        """
+        asked = 4
+        refused = asked - tutor_view.MAX_WAITING
+        replies: list[tuple[int, Any]] = []
+        refusals_in = threading.Event()
+
+        def answer_late(*args: Any) -> SimpleNamespace:
+            refusals_in.wait(timeout=10)
+            return model_reply()
+
+        real_waiting = tutor_view._waiting
+
+        def slow_waiting(user: Any) -> int:
+            count = real_waiting(user)
+            time.sleep(0.2)
+            return count
+
+        @db_thread
+        def post() -> None:
+            client = APIClient()
+            client.force_authenticate(self.learner)
+            body = {"page_id": self.exercise.pk, "card_key": "", "message": "hi"}
+            response = client.post(URL, body, format="json")
+            replies.append((response.status_code, response.json().get("error")))
+            if len(replies) >= refused:
+                refusals_in.set()
+
+        with (
+            patch.object(tutor, "complete", side_effect=answer_late) as complete,
+            patch.object(tutor_view, "_waiting", slow_waiting),
+        ):
+            threads = [threading.Thread(target=post) for _ in range(asked)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+        self.assertEqual(
+            sorted(replies, key=lambda reply: reply[0]),
+            [(200, None)] * tutor_view.MAX_WAITING + [(429, WAITING)] * refused,
+        )
+        self.assertEqual(complete.call_count, tutor_view.MAX_WAITING)
+        self.assertEqual(TutorExchange.objects.count(), tutor_view.MAX_WAITING)

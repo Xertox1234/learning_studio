@@ -130,10 +130,11 @@ CSRF_TRUSTED_ORIGINS = [
     "http://127.0.0.1:8000",
 ]
 
-# Session configuration for development
+# Session and cookie configuration for development, which runs over plain http
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
 SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False
+SIMPLE_JWT = {**SIMPLE_JWT, "AUTH_COOKIE_SECURE": False}
 
 # Static files configuration for development
 STORAGES = {

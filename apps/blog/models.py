@@ -2,7 +2,9 @@
 Wagtail page models for Learning Studio blog and learning content.
 """
 
+import json
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 from django import forms
@@ -13,7 +15,6 @@ from django.core.validators import MaxValueValidator
 from django.db import models
 from django.forms.utils import ErrorList
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
-from django.utils import timezone
 from modelcluster.contrib.taggit import ClusterTaggableManager
 from modelcluster.fields import ParentalKey, ParentalManyToManyField
 from modelcluster.models import ClusterableModel
@@ -25,6 +26,7 @@ from wagtail.blocks import StreamBlockValidationError
 from wagtail.fields import RichTextField, StreamField
 from wagtail.images.blocks import ImageChooserBlock
 from wagtail.models import Orderable, Page
+from wagtail.query import PageQuerySet
 from wagtail.search import index
 from wagtail.snippets.blocks import SnippetChooserBlock
 from wagtail.snippets.models import register_snippet
@@ -243,7 +245,7 @@ class BlogIndexPage(Page):
         context = super().get_context(request)
 
         # Get all blog pages
-        blogpages = self.get_children().live().order_by("-first_published_at")
+        blogpages = self.get_children().live().public().order_by("-first_published_at")
 
         # Filter by category if provided
         category = request.GET.get("category")
@@ -320,7 +322,6 @@ class BlogPage(Page):
                     ]
                 ),
             ),
-            ("embed", blocks.RawHTMLBlock(help_text="Embed code (YouTube, CodePen, etc.)")),
             (
                 "callout",
                 blocks.StructBlock(
@@ -980,8 +981,92 @@ class CourseSkill(Orderable):
         return self.name
 
 
+def _puzzle_json(value: Any) -> Any:
+    """A puzzle field as JSON: blocks and steps hold it as text. None if it isn't JSON."""
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except ValueError:
+            return None
+    return value
+
+
+def puzzle_problems(
+    card_type: str, fields: Mapping[str, Any], *, needs_template: bool = True
+) -> list[str]:
+    """Why the React app would refuse to show a puzzle; empty when it would show it.
+
+    The same rules as the parsers in frontend/src/components/puzzle/parse.ts:
+    change both together. `card_type` is a lesson puzzle block's name; an exercise
+    page and a fill-in-the-blank step are "fill_blank_code". `fields` holds
+    `template`, `solutions` and, by type, `choices` or `distractors`.
+    `needs_template=False` lets an empty template pass.
+    """
+    # Not at the top of the file: course_import.files imports this module.
+    from apps.blog.course_import.files import (
+        PLACEHOLDER_KINDS,
+        app_list,
+        app_text,
+        placeholder_numbers,
+    )
+
+    kind = PLACEHOLDER_KINDS[card_type]
+    solutions = _puzzle_json(fields.get("solutions"))
+    if not isinstance(solutions, dict):
+        return [f'Solutions must be a JSON object keyed by {kind} number, such as {{"1": "..."}}.']
+    template = fields.get("template") or ""
+    numbers = placeholder_numbers(card_type, template)
+    if not numbers:
+        if not needs_template and not template.strip():
+            return []
+        return [f"The template has no {{{{{kind}_1}}}} style placeholder."]
+
+    is_choice = card_type == "multiple_choice_code"
+    choices = _puzzle_json(fields.get("choices")) if is_choice else None
+    if is_choice and not isinstance(choices, dict):
+        return [
+            'Choices must be a JSON object keyed by CHOICE number, such as {"1": ["...", "..."]}.'
+        ]
+
+    problems: list[str] = []
+    for number in numbers:
+        name = f"{kind}_{number}"
+        answer = solutions.get(number)
+        pieces = app_list(answer) if card_type == "tap_build_code" else [app_text(answer)]
+        if answer is None or not any(piece.strip() for piece in pieces):
+            problem = f"{name} has no answer in solutions."
+            # {{BLANK_01}} looks up "01", so an answer under "1" is never found.
+            near = [key for key in solutions if key != number and _same_number(key, number)]
+            if number not in solutions and near:
+                problem += (
+                    f' Its key must be "{number}", exactly as in the template, not "{near[0]}".'
+                )
+            problems.append(problem)
+        elif not all(piece.strip() for piece in pieces):
+            problems.append(f"{name} has an empty piece in solutions.")
+        elif choices is not None:
+            options = app_list(choices.get(number))
+            if pieces[0] not in options:
+                problems.append(f"{name}'s answer is not one of its choices.")
+            elif not all(option.strip() for option in options):
+                problems.append(f"{name} has an empty option in choices.")
+    if card_type == "tap_build_code":
+        distractors = _puzzle_json(fields.get("distractors"))
+        if isinstance(distractors, list) and not all(
+            piece.strip() for piece in app_list(distractors)
+        ):
+            problems.append("Distractors has an empty piece.")
+    return problems
+
+
+def _same_number(key: str, number: str) -> bool:
+    return key.strip().lstrip("0") == number.lstrip("0")
+
+
 class LessonPageForm(WagtailAdminPageForm):
     """Every published lesson ends with a quiz a learner can pass; a draft may wait.
+
+    Its puzzles must be ones the React app can show (`puzzle_problems`).
 
     The step player lets a learner past a quiz it can't show, so a quiz whose
     correct answer is not one of its options would not be a gate.
@@ -1030,6 +1115,12 @@ class LessonPageForm(WagtailAdminPageForm):
                 if problem not in existing:
                     self.add_error(None, problem)
         problems = content_problems(content, allowed)
+        for number, block in enumerate(content, start=1):
+            if block.block_type in ("fill_blank_code", "multiple_choice_code", "tap_build_code"):
+                problems.extend(
+                    f"Card {number} ({block.block_type}): {problem}"
+                    for problem in puzzle_problems(block.block_type, block.value)
+                )
         if problems:
             self.add_error(
                 "content",
@@ -1544,6 +1635,27 @@ class LessonPage(ServedByReact, Page):
         return context
 
 
+class ExercisePageForm(WagtailAdminPageForm):
+    """A fill-in-the-blank exercise needs a template before it is published.
+
+    `ExercisePage.clean()` checks a template against its solutions, but lets a page
+    without one save: a sample page that a seed command writes has none.
+    """
+
+    def clean(self) -> dict[str, Any]:
+        cleaned_data: dict[str, Any] = super().clean()
+        if (
+            not self.is_deferred_validation
+            and cleaned_data.get("exercise_type") == "fill_blank"
+            and not (cleaned_data.get("template_code") or "").strip()
+        ):
+            self.add_error(
+                "template_code",
+                "A fill-in-the-blank exercise needs a template with {{BLANK_1}} style placeholders.",
+            )
+        return cleaned_data
+
+
 class ExercisePage(ServedByReact, Page):
     """
     Interactive coding exercise page with validation and hints.
@@ -1760,7 +1872,7 @@ class ExercisePage(ServedByReact, Page):
         use_json_field=True,
     )
 
-    # Exercise constraints
+    # Nothing enforces these two, so neither the editor nor the API shows them.
     time_limit = models.PositiveIntegerField(
         null=True, blank=True, help_text="Time limit in minutes (leave blank for no limit)"
     )
@@ -1815,14 +1927,9 @@ class ExercisePage(ServedByReact, Page):
             ],
             heading="Non-Coding Exercise Data",
         ),
-        MultiFieldPanel(
-            [
-                FieldPanel("time_limit"),
-                FieldPanel("max_attempts"),
-            ],
-            heading="Exercise Constraints",
-        ),
     ]
+
+    base_form_class = ExercisePageForm
 
     # Parent page rules
     parent_page_types = ["blog.LessonPage", "blog.CoursePage"]
@@ -1864,6 +1971,41 @@ class ExercisePage(ServedByReact, Page):
                 raise ValidationError(
                     "Either starter code or solution code is required for coding exercises"
                 )
+        # The only type whose template and solutions the React page reads.
+        if self.exercise_type == "fill_blank":
+            problems = puzzle_problems(
+                "fill_blank_code",
+                {"template": self.template_code, "solutions": self.solutions},
+                needs_template=False,
+            )
+            if problems:
+                raise ValidationError(problems)
+
+
+class StepBasedExercisePageForm(WagtailAdminPageForm):
+    """A published fill-in-the-blank step must be one the React app can show; a draft may wait."""
+
+    def clean(self) -> dict[str, Any]:
+        cleaned_data: dict[str, Any] = super().clean()
+        steps = cleaned_data.get("exercise_steps")
+        # Without steps the field has already failed its own validation.
+        if self.is_deferred_validation or not steps:
+            return cleaned_data
+        problems = [
+            f"Step {number} ({block.value.get('title')}): {problem}"
+            for number, block in enumerate(steps, start=1)
+            # Quiz steps keep their questions in solutions; code steps have none.
+            if block.value.get("exercise_type") == "fill_blank"
+            for problem in puzzle_problems("fill_blank_code", block.value)
+        ]
+        if problems:
+            self.add_error(
+                "exercise_steps",
+                StreamBlockValidationError(
+                    non_block_errors=ErrorList([ValidationError(problem) for problem in problems])
+                ),
+            )
+        return cleaned_data
 
 
 class StepBasedExercisePage(ServedByReact, Page):
@@ -2038,6 +2180,8 @@ class StepBasedExercisePage(ServedByReact, Page):
             heading="Completion Settings",
         ),
     ]
+
+    base_form_class = StepBasedExercisePageForm
 
     # Parent page rules
     parent_page_types = ["blog.LessonPage", "blog.CoursePage"]
@@ -2286,6 +2430,11 @@ print(f"The answer to everything times 2 is: {result}")
 # ============================================================================
 
 
+def course_lessons(course: Page) -> PageQuerySet:
+    """The lessons that count towards progress in a course: live, and open to everyone."""
+    return LessonPage.objects.live().public().child_of(course)
+
+
 class WagtailCourseEnrollment(models.Model):
     """
     User enrollment in Wagtail courses.
@@ -2334,30 +2483,12 @@ class WagtailCourseEnrollment(models.Model):
     def __str__(self):
         return f"{self.user.username} enrolled in {self.course.title}"
 
-    def calculate_progress(self):
-        """Calculate progress based on completed lessons."""
-        total_lessons = self.course.get_children().live().count()
-        if total_lessons == 0:
-            return 0
-
-        # This would need to be implemented with lesson completion tracking
-        # For now, return the stored progress
-        return self.progress_percentage
-
-    def mark_completed(self):
-        """Mark the enrollment as completed."""
-        if not self.completed:
-            self.completed = True
-            self.completed_at = timezone.now()
-            self.progress_percentage = 100
-            self.save()
-
     def update_progress(self) -> tuple[int, int]:
         """Set progress_percentage to the share of the course's live lessons finished.
 
         Returns the number of lessons finished and the number in the course.
         """
-        lessons = LessonPage.objects.live().public().child_of(self.course)
+        lessons = course_lessons(self.course)
         total = lessons.count()
         done = WagtailLessonProgress.objects.filter(user=self.user, lesson__in=lessons).count()
         self.progress_percentage = done * 100 // total if total else 0

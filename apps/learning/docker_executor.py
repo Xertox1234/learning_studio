@@ -39,6 +39,51 @@ SWEEP_MAX_REMOVALS = 20
 SWEEP_MAX_FAILURES = 3
 SWEEP_CACHE_KEY = "code_execution:container_sweep"
 
+# The most a run's result may weigh when read from the container's logs. The
+# in-container script caps the output far below this (MAX_OUTPUT_CHARS there);
+# this bounds the web worker's memory if a learner gets around the script.
+MAX_RESULT_BYTES = 2 * 1024 * 1024
+
+
+# docker-py turns the socket timeout off for a streamed read, so the read gets
+# its own deadline: a stalled daemon must not hold a web worker for ever.
+READ_RESULT_SECONDS = 30
+
+
+def _read_result(container: Any) -> Optional[bytes]:
+    """
+    The container's stdout, or None if it is over MAX_RESULT_BYTES.
+
+    Raises if Docker has not sent it all within READ_RESULT_SECONDS.
+    """
+    stream = container.logs(stdout=True, stderr=False, stream=True, follow=False)
+    expired = threading.Event()
+
+    def give_up() -> None:
+        expired.set()
+        try:
+            stream.close()  # ends the read below
+        except Exception as e:
+            # Usually the read finished at the same moment.
+            logger.debug(f"Could not close the executor log stream: {e}")
+
+    deadline = threading.Timer(READ_RESULT_SECONDS, give_up)
+    deadline.daemon = True
+    deadline.start()
+    result = bytearray()
+    try:
+        for chunk in stream:
+            if len(result) + len(chunk) > MAX_RESULT_BYTES:
+                # Unread log data is left behind; dropping the response
+                # closes its connection.
+                return None
+            result += chunk
+    finally:
+        deadline.cancel()
+    if expired.is_set():
+        raise RuntimeError("Docker stopped sending the container's output")
+    return bytes(result)
+
 
 class DockerCodeExecutor:
     """Docker-based code executor for secure Python code execution."""
@@ -206,15 +251,24 @@ class DockerCodeExecutor:
             # Wait for container to complete with timeout
             try:
                 result = container.wait(timeout=time_limit + 5)
-                # 137 = killed by SIGKILL, which for a container that was not
-                # stopped by us means the kernel enforced mem_limit.
+                # 137 = killed by SIGKILL. We did not stop the container, so
+                # the kernel enforced a limit: memory or CPU time, which look
+                # the same here.
                 if result.get("StatusCode") == 137:
                     return {
                         "success": False,
-                        "error": "Memory limit exceeded",
-                        "error_type": "memory",
+                        "error": "Time or memory limit exceeded",
+                        "error_type": "limit",
                     }
-                logs = container.logs(stdout=True, stderr=False).decode("utf-8")
+                raw_result = _read_result(container)
+                if raw_result is None:
+                    # The learner's doing, so not a "system" error (a 503).
+                    return {
+                        "success": False,
+                        "error": "The program printed too much to show (output truncated)",
+                        "error_type": "output",
+                    }
+                logs = raw_result.decode("utf-8")
 
                 # Parse the JSON output from the executor
                 try:

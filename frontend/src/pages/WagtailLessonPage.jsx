@@ -19,7 +19,7 @@ import ConfettiCelebration from '../components/common/ConfettiCelebration'
 import ChapterComplete from '../components/lesson/ChapterComplete'
 import ChapterIntro from '../components/lesson/ChapterIntro'
 import { pointsText } from '../utils/points'
-import { sanitizeHTML } from '../utils/sanitize'
+import { sanitizeHTML, sanitizeURL } from '../utils/sanitize'
 import clsx from 'clsx'
 import { usePageTitle } from '../utils/usePageTitle'
 
@@ -71,6 +71,7 @@ function CodeExampleBlock({ content }) {
 
 function VideoBlock({ content }) {
   const { title, video_url, description } = content
+  const videoHref = sanitizeURL(video_url)
   
   return (
     <div className="bg-panel border border-edge rounded-lg p-6 mb-6">
@@ -85,14 +86,16 @@ function VideoBlock({ content }) {
         <div className="text-center">
           <PlayCircle className="h-16 w-16 text-muted mx-auto mb-2" />
           <p className="text-muted">Video Player</p>
-          <a 
-            href={video_url} 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="text-accent hover:underline text-sm mt-2 inline-block"
-          >
-            Watch Video →
-          </a>
+          {videoHref && (
+            <a
+              href={videoHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent hover:underline text-sm mt-2 inline-block"
+            >
+              Watch Video →
+            </a>
+          )}
         </div>
       </div>
       
@@ -569,14 +572,18 @@ export default function WagtailLessonPage() {
                    resource.type === 'article' ? '📄' : '🔗'}
                 </div>
                 <div>
-                  <a
-                    href={resource.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-accent hover:underline"
-                  >
-                    {resource.title}
-                  </a>
+                  {sanitizeURL(resource.url) ? (
+                    <a
+                      href={sanitizeURL(resource.url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-accent hover:underline"
+                    >
+                      {resource.title}
+                    </a>
+                  ) : (
+                    <span className="font-medium">{resource.title}</span>
+                  )}
                   {resource.description && (
                     <p className="text-sm text-muted mt-1">{resource.description}</p>
                   )}
