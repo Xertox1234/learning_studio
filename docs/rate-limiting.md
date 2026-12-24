@@ -67,7 +67,7 @@ the hardcoded `10/m` per user and `30/m` per IP in
 | --- | --- | --- | --- |
 | `/api/v1/projects/…` list, detail, file list and file detail views | `300/minute` (scope `projects`) | user | `ProjectsThrottle` in `apps/api/views/projects.py`; set as `throttle_classes` on each view |
 | `POST /api/v1/projects/<id>/chat/` | `6/minute` (scope `project_chat`), on top of the `projects` throttle | user | `ProjectChatThrottle` in `apps/api/views/project_chat.py`, checked by hand inside `post` after the access and message checks |
-| `POST /api/v1/users/upload_avatar/` | `10/minute` (scope `file_upload`) | user (IP if anonymous) | `FileUploadThrottle` in `apps/api/throttle.py`; set on the `upload_avatar` action in `apps/api/viewsets/user.py` |
+| `POST /api/v1/users/upload_avatar/` and `PATCH /api/v1/users/me/` | `10/minute` (scope `file_upload`), one count for both; `GET` of `me` is unlimited | user (IP if anonymous) | `FileUploadThrottle` in `apps/api/throttle.py`; set on the `upload_avatar` action, and for `me` in `UserViewSet.get_throttles`, in `apps/api/viewsets/user.py` |
 
 The scope rates live in `REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]` in
 `learning_community/settings/base.py`.

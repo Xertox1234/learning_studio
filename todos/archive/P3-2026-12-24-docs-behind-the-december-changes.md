@@ -1,6 +1,6 @@
 ---
 title: "CLAUDE.md and the rate-limit table are behind the December changes"
-status: backlog
+status: done
 priority: low
 created: 2026-12-24
 updated: 2026-12-24
@@ -21,9 +21,9 @@ Setup and CI notes miss a step a new checkout now needs, and one table misses a 
 
 ## Acceptance Criteria
 
-- [ ] `CLAUDE.md`'s first-time setup runs `docker/python-executor/build.sh` and says when to run it again
-- [ ] `CLAUDE.md`'s CI paragraph names the lock check and the ESLint warning limit
-- [ ] The `file_upload` row in `docs/rate-limiting.md` names both routes
+- [x] `CLAUDE.md`'s first-time setup runs `docker/python-executor/build.sh` and says when to run it again
+- [x] `CLAUDE.md`'s CI paragraph names the lock check and the ESLint warning limit
+- [x] The `file_upload` row in `docs/rate-limiting.md` names both routes
 
 ## Implementation Notes
 
@@ -45,3 +45,4 @@ Files: `CLAUDE.md`, `docs/rate-limiting.md`. The executor image pull request (#2
 ### 2026-12-24
 
 - Created from the leftovers of the December 2026 `/todo` run (pull requests #231 to #245).
+- Done. The ESLint limit's number is left to `frontend-ci.yml`, because it goes down as warnings are fixed.
