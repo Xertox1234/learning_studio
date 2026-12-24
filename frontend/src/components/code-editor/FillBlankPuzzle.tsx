@@ -64,6 +64,34 @@ interface Props {
 
 const noop = () => {}
 
+/** The most of a run's output that is read out; the rest is on the page. */
+const SPOKEN_OUTPUT_LIMIT = 200
+
+const TRACEBACK = 'Traceback (most recent call last):'
+
+/**
+ * The error a failed program ended with: what follows the last traceback's indented
+ * lines, or the last line when there is no traceback (as for a syntax error).
+ */
+function errorIn(output: string): string {
+  const start = output.lastIndexOf(TRACEBACK)
+  const error = start < 0 ? null : /^\S[\s\S]*/m.exec(output.slice(start + TRACEBACK.length))
+  return error ? error[0] : output.slice(output.lastIndexOf('\n') + 1)
+}
+
+/** What a screen reader says when a run ends. */
+function spokenResult(result: ExecutionResult): string {
+  const failed = Boolean(result.error) || !result.success
+  const output = (result.output || '').trim()
+  const useful = result.error?.trim() || (failed ? errorIn(output) : output)
+  const spoken =
+    useful.length > SPOKEN_OUTPUT_LIMIT
+      ? `${useful.slice(0, SPOKEN_OUTPUT_LIMIT)}… The rest is under Output.`
+      : useful || 'No output.'
+  if (failed) return `Run failed. ${spoken}`
+  return useful ? `Run finished. Output: ${spoken}` : `Run finished. ${spoken}`
+}
+
 // Untyped JavaScript components: state the props this file passes.
 const ExerciseTimer = ExerciseTimerJs as unknown as ComponentType<{ startTime: number }>
 
@@ -294,6 +322,12 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
         )}
         {showNote && <p className="mt-1 text-xs text-muted">{HINT_NOTE}</p>}
       </div>
+
+      {/* Always in the page, so a run's result is announced. Apart from the region above, which
+          would say its own line again with it. A new run empties it, so the same result is said again. */}
+      <p aria-live="polite" aria-atomic="true" className="sr-only">
+        {output && spokenResult(output)}
+      </p>
 
       {output && (
         <div className="bg-wash p-4 border-t">

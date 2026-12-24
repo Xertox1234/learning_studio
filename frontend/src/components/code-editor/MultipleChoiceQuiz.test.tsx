@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ComponentType } from 'react'
 import MultipleChoiceQuizJs from './MultipleChoiceQuiz'
 
@@ -96,5 +96,39 @@ describe('MultipleChoiceQuiz', () => {
     pick('up')
     fireEvent.click(submit())
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ score: 100, totalQuestions: 4 }))
+  })
+
+  it("groups each question's options under the question's text", () => {
+    render(<MultipleChoiceQuiz quizData={{ questions: [sum, { ...colour, id: 'sky colour' }] }} />)
+    expect(screen.getAllByRole('radiogroup')).toHaveLength(2)
+    const sky = within(screen.getByRole('radiogroup', { name: 'Sky colour?' }))
+    expect(sky.getAllByRole('radio').map((r) => (r as HTMLInputElement).labels?.[0].textContent)).toEqual(['blue', 'red'])
+  })
+
+  it('announces the score in a live region that was there before Submit', () => {
+    render(<MultipleChoiceQuiz quizData={{ questions: [sum, colour] }} />)
+    const region = screen.getByRole('status')
+    expect(region.textContent).toBe('')
+    pick('1')
+    pick('blue')
+    expect(region.textContent).toBe('')
+    fireEvent.click(submit())
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region.textContent).toBe('You scored 50%: 1 of 2 correct.')
+    fireEvent.click(screen.getByRole('button', { name: 'Retry Quiz' }))
+    expect(region.textContent).toBe('')
+  })
+
+  it('says in text which options are right and which answer was wrong', () => {
+    const three = { ...colour, options: ['blue', 'red', 'green'] }
+    render(<MultipleChoiceQuiz quizData={{ questions: [sum, three] }} />)
+    const names = () => screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).labels?.[0].textContent)
+    pick('1')
+    pick('blue')
+    expect(names()).toEqual(['1', '2', 'blue', 'red', 'green'])
+    fireEvent.click(submit())
+    expect(names()).toEqual(['1 (your answer, wrong)', '2 (right answer)', 'blue (your answer, right)', 'red', 'green'])
+    // The words are part of the name a screen reader gives the option.
+    expect(screen.getByRole('radio', { name: '1 (your answer, wrong)' })).toBeTruthy()
   })
 })
