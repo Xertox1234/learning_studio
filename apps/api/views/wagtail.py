@@ -23,6 +23,21 @@ from apps.users.access import is_free_course_page
 
 logger = logging.getLogger(__name__)
 
+# The same limit as StandardResultsSetPagination in apps/api/pagination.py.
+MAX_PAGE_SIZE = 100
+
+
+def _page_size(request: Request, default: int) -> int:
+    """The page_size a client asked for, kept between 1 and MAX_PAGE_SIZE.
+
+    A missing or non-integer value gives the default.
+    """
+    try:
+        requested = int(request.GET.get("page_size", default))
+    except ValueError:
+        return default
+    return max(1, min(requested, MAX_PAGE_SIZE))
+
 
 def _public_instructor(instructor: Any, with_id: bool = False) -> Optional[dict[str, Any]]:
     """What the public course routes say about a course's instructor.
@@ -50,7 +65,7 @@ def blog_index(request: Request) -> Response:
         category_slug = request.GET.get("category")
         tag = request.GET.get("tag")
         page = int(request.GET.get("page", 1))
-        page_size = int(request.GET.get("page_size", 9))
+        page_size = _page_size(request, default=9)
 
         # Get all published blog pages with optimized prefetch
         blog_pages = (
@@ -554,7 +569,7 @@ def courses_list(request: Request) -> Response:
         is_free = request.GET.get("is_free")
         search = request.GET.get("search")
         page_num = int(request.GET.get("page", 1))
-        page_size = int(request.GET.get("page_size", 12))
+        page_size = _page_size(request, default=12)
 
         # Start with base queryset with optimized prefetch
         from django.db.models import Count, IntegerField, OuterRef, Subquery
@@ -1149,7 +1164,7 @@ def exercises_list(request: Request) -> Response:
         programming_language = request.GET.get("language")
         search = request.GET.get("search")
         page_num = int(request.GET.get("page", 1))
-        page_size = int(request.GET.get("page_size", 12))
+        page_size = _page_size(request, default=12)
         include_step_based = request.GET.get("step_based", "true").lower() == "true"
 
         exercises = []
