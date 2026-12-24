@@ -6,14 +6,18 @@ apps/api/tests/test_code_execution_endpoints.py.
 """
 
 import json
+import subprocess  # nosec B404  # fixed argv below, no shell
+import tempfile
 import threading
 import time
 import unittest
 import uuid
 from io import StringIO
+from pathlib import Path
 from typing import Iterator
 from unittest.mock import MagicMock, patch
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -55,36 +59,48 @@ class DockerCodeExecutorTests(TestCase):
         self.assertEqual(self.executor.max_execution_time, 30)
         self.assertEqual(self.executor.max_memory, "256m")
 
-    def test_build_executor_image_success(self):
-        """Test successful Docker image building."""
+    def test_image_tag_matches_the_build_script(self) -> None:
+        """The app must ask for the image that build.sh builds."""
+        script = Path(settings.BASE_DIR) / "docker" / "python-executor" / "build.sh"
+        printed = subprocess.run(  # nosec B603  # fixed argv, no shell
+            [str(script), "--print-tag"], capture_output=True, text=True, check=True
+        ).stdout.strip()
 
-        # Mock image doesn't exist. The docker module is mocked, so give it
-        # a real exception class for the executor's `except` clause to match.
+        self.assertRegex(printed, r"^python-learning-studio-executor:[0-9a-f]{12}$")
+        self.assertEqual(self.executor.image_reference(), printed)
+
+    def test_image_tag_changes_with_either_source(self) -> None:
+        with tempfile.TemporaryDirectory() as base:
+            folder = Path(base) / "docker" / "python-executor"
+            folder.mkdir(parents=True)
+            (folder / "Dockerfile").write_text("FROM a\n")
+            (folder / "execute_code.py").write_text("print(1)\n")
+            with self.settings(BASE_DIR=base):
+                tags = [self.executor.image_reference()]
+                (folder / "execute_code.py").write_text("print(2)\n")
+                tags.append(self.executor.image_reference())
+                (folder / "Dockerfile").write_text("FROM b\n")
+                tags.append(self.executor.image_reference())
+
+        self.assertEqual(len(set(tags)), 3)
+
+    def test_a_missing_image_is_an_outage_and_is_not_built_or_pulled(self) -> None:
+        # The docker module is mocked, so give it a real exception class for
+        # the executor's `except` clause to match.
         class ImageNotFound(Exception):
             pass
 
         self.mock_docker.errors.ImageNotFound = ImageNotFound
         self.mock_client.images.get.side_effect = ImageNotFound("Image not found")
 
-        # Mock successful build
-        mock_image = MagicMock()
-        self.mock_client.images.build.return_value = (mock_image, [])
+        result = self.executor.execute_code("print('hi')")
 
-        result = self.executor.build_executor_image()
-
-        self.assertTrue(result)
-        self.mock_client.images.build.assert_called_once()
-
-    def test_build_executor_image_already_exists(self):
-        """Test when Docker image already exists."""
-        # Mock image exists
-        mock_image = MagicMock()
-        self.mock_client.images.get.return_value = mock_image
-
-        result = self.executor.build_executor_image()
-
-        self.assertTrue(result)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["error_type"], "system")
         self.mock_client.images.build.assert_not_called()
+        self.mock_client.images.pull.assert_not_called()
+        # containers.run pulls an image it cannot find.
+        self.mock_client.containers.run.assert_not_called()
 
     def test_execute_code_simple(self):
         """Test simple code execution."""
@@ -312,11 +328,11 @@ class ContainerSandboxKwargsTests(TestCase):
     def test_isolation_kwargs(self) -> None:
         kwargs = self.run_kwargs()
 
-        self.assertEqual(kwargs["image"], "python-learning-studio-executor")
+        self.assertEqual(kwargs["image"], self.executor.image_reference())
         self.assertTrue(kwargs["network_disabled"])
         self.assertTrue(kwargs["read_only"])
         self.assertEqual(kwargs["cap_drop"], ["ALL"])
-        self.assertEqual(kwargs["cap_add"], ["SETGID", "SETUID"])
+        self.assertNotIn("cap_add", kwargs)
         self.assertIn("no-new-privileges:true", kwargs["security_opt"])
         self.assertEqual(
             kwargs["tmpfs"],
