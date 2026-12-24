@@ -15,6 +15,7 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
@@ -895,10 +896,44 @@ class TutorTests(TestCase):
 
     def test_help_kept_without_its_words_is_not_sent_as_history(self) -> None:
         self.ask(message="Earlier question")
-        call_command("prune_tutor_chats", "--days", "0", stdout=StringIO())
+        TutorExchange.objects.update(created_at=timezone.now() - timedelta(days=91))
+        call_command("prune_tutor_chats", stdout=StringIO())
         self.ask(message="Now")
         learner_lines = [m["content"] for m in self.sent_messages()[3::2]]
         self.assertEqual(learner_lines, ["Now"])
+
+    def test_prune_twice_changes_nothing_more(self) -> None:
+        self.ask(message="old question")
+        self.ask(card_key="h1", message="old reading")
+        TutorExchange.objects.update(created_at=timezone.now() - timedelta(days=91))
+        call_command("prune_tutor_chats", stdout=StringIO())
+        rows = list(TutorExchange.objects.values())
+        out = StringIO()
+        call_command("prune_tutor_chats", stdout=out)
+        self.assertEqual(list(TutorExchange.objects.values()), rows)
+        self.assertIn("Deleted 0 tutor chat rows", out.getvalue())
+        self.assertIn("emptied 0 kept", out.getvalue())
+
+    def test_prune_refuses_fewer_than_thirty_days(self) -> None:
+        self.ask(card_key="h1", message="recent")
+        TutorExchange.objects.update(created_at=timezone.now() - timedelta(days=29))
+        for days in ("-365", "0", "9", "29"):
+            with self.subTest(days=days):
+                with self.assertRaisesMessage(CommandError, "--days must be at least 30"):
+                    call_command("prune_tutor_chats", f"--days={days}", stdout=StringIO())
+        call_command("prune_tutor_chats", "--days=30", stdout=StringIO())
+        self.assertEqual(TutorExchange.objects.get().question, "recent")
+
+    def test_prune_dry_run_reports_and_changes_nothing(self) -> None:
+        self.ask(message="old question")
+        self.ask(card_key="h1", message="old reading")
+        TutorExchange.objects.update(created_at=timezone.now() - timedelta(days=91))
+        rows = list(TutorExchange.objects.values())
+        out = StringIO()
+        call_command("prune_tutor_chats", "--dry-run", stdout=out)
+        self.assertEqual(list(TutorExchange.objects.values()), rows)
+        self.assertIn("Would delete 1 tutor chat rows", out.getvalue())
+        self.assertIn("would empty 1 kept", out.getvalue())
 
     def test_prune_deletes_old_help_on_a_finished_lesson(self) -> None:
         self.ask(message="old question")

@@ -1,9 +1,9 @@
 ---
 title: "Management commands: idempotency, transactions, destructive guards"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-23
 labels: [backend]
 ---
 
@@ -19,10 +19,10 @@ From the December 2026 code audit. `create_interactive_python_course` returns th
 
 ## Acceptance Criteria
 
-- [ ] Rerunning `create_interactive_python_course` and `create_sample_exercises` is a no-op or a clean update — no partial writes (each wrapped in `transaction.atomic`)
-- [ ] `create_sample_exercises --delete` only deletes pages it created (by slug set, not title prefix) and requires an explicit confirmation pattern like `drop_legacy_forum_tables`
-- [ ] `prune_tutor_chats` rejects `--days` below a sane floor (e.g. < 1, or < 30 — decide and document) and supports `--dry-run`
-- [ ] Tests or a documented manual check cover rerun behaviour for each touched command
+- [x] Rerunning `create_interactive_python_course` and `create_sample_exercises` is a no-op or a clean update — no partial writes (each wrapped in `transaction.atomic`)
+- [x] `create_sample_exercises --delete` only deletes pages it created (by slug set, not title prefix) and requires an explicit confirmation pattern like `drop_legacy_forum_tables`
+- [x] `prune_tutor_chats` rejects `--days` below a sane floor (e.g. < 1, or < 30 — decide and document) and supports `--dry-run`
+- [x] Tests or a documented manual check cover rerun behaviour for each touched command
 
 ## Implementation Notes
 
@@ -41,3 +41,9 @@ None.
 ### 2026-12-16
 
 - Created from the December 2026 code audit (Medium/Low findings, management commands).
+
+### 2026-12-23
+
+- The floor for `prune_tutor_chats --days` is 30: it stops negative numbers and slips such as 9 for 90. It is stated in the command's help text.
+- `create_sample_exercises --delete` matches page type, slug and exact title, because an editor's "Sample Calculator" gets the slug `sample-calculator` too. It only lists without `--confirm`.
+- Tests: `apps/blog/test_seed_commands.py`, `apps/api/tests/test_tutor.py`, `apps/projects/tests/test_models.py`.
