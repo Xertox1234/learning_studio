@@ -259,3 +259,14 @@ class CopiedChapterTests(CourseCopyCase):
         self.last.refresh_from_db()
         self.last.save_revision(clean=False).publish()
         self.assert_own_chapters(alias)
+
+    def test_a_revision_whose_chapter_is_gone_still_opens(self) -> None:
+        old = self.last.get_latest_revision()
+        gone = self.last.chapter
+        self.last.chapter = self.course.chapters.first()
+        self.last.save_revision(clean=False).publish()
+        CourseChapter.objects.get(pk=gone.pk).delete()
+        self.assertEqual(old.content["chapter"], gone.pk)
+        self.assertIsNone(old.as_object().chapter)
+        url = reverse("wagtailadmin_pages:revisions_revert", args=(self.last.pk, old.pk))
+        self.assertEqual(self.client.get(url).status_code, 200)
