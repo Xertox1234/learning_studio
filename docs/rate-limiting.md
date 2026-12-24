@@ -77,8 +77,8 @@ The scope rates live in `REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]` in
 
 The project chat is the odd one out: because its throttle is checked
 manually, its 429 is the view's own `{"error": "Slow down a little, then
-try again."}` and it does set a `Retry-After` header when DRF reports a
-wait. It is the only 429 here that does.
+try again."}`. Like the 429s that DRF answers itself, it sets a
+`Retry-After` header when DRF reports a wait.
 
 ### Forum throttling
 
@@ -147,10 +147,11 @@ with 403. Two pieces of wiring turn it into a 429 with one shared body,
   `ratelimited()` in `apps/api/mixins.py`, which returns the same body
   as a plain `JsonResponse` with status 429.
 
-There is deliberately no `Retry-After` header and no `retry_after`
-field: the limits use different windows and django-ratelimit does not
-say which one was hit. (The manually checked project-chat throttle and
-the account-lockout 429 are the exceptions described above.)
+This body deliberately comes with no `Retry-After` header and no
+`retry_after` field: the limits use different windows and django-ratelimit does not
+say which one was hit. The account-lockout 429 has its own body and no
+`Retry-After` either. DRF's throttles do set the header: DRF answers those
+requests itself, and the project chat copies it.
 
 `RATELIMIT_ENABLE` in `base.py` (default `True`, environment variable of
 the same name) switches django-ratelimit off entirely; tests that assert

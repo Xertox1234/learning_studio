@@ -16,7 +16,8 @@ The six guides below were checked against the code in December 2026. Everything 
 ## Where retired topics live now
 
 - **API routes**: the live OpenAPI schema (`/api/schema/`, Swagger at `/api/docs/`, ReDoc at `/api/redoc/`) replaces the archived `api-reference.md`, a pasted copy of the August 2025 URL configuration
-- **Exercises and the code editor**: [`.claude/rules/wagtail-pages.md`](../.claude/rules/wagtail-pages.md), the `create-exercise` skill and [`frontend/src/components/code-editor/README.md`](../frontend/src/components/code-editor/README.md) replace the archived fill-in-the-blank, CodeMirror and keyboard-navigation guides, which described the pre-puzzle-card editor
+- **Exercises and the code editor**: [`.claude/rules/wagtail-pages.md`](../.claude/rules/wagtail-pages.md), the `create-exercise` skill and [`frontend/src/components/code-editor/README.md`](../frontend/src/components/code-editor/README.md) replace the archived fill-in-the-blank and CodeMirror guides, which described the pre-puzzle-card editor
+- **Keyboard navigation**: [ACCESSIBILITY_TESTING.md](./ACCESSIBILITY_TESTING.md) replaces the archived keyboard-navigation guide
 - **Themes**: [`frontend/src/styles/tokens.css`](../frontend/src/styles/tokens.css) and the December 2026 theme-tokens design in [`superpowers/specs/`](./superpowers/specs/) replace the archived Bootswatch-era `theme-system.md`
 - **Security patterns**: [`CLAUDE.md`](../CLAUDE.md) and [`.claude/rules/api.md`](../.claude/rules/api.md) (per-user data, CSRF by login type, throttles) replace the archived October 2025 security overviews, CVE tracker, PR #23 audit and IDOR guides
 - **E2E tests**: [`e2e-tests/README.md`](../e2e-tests/README.md) replaces the archived PR #15 guide

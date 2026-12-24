@@ -48,9 +48,9 @@ Callers' limits are clamped in `CodeExecutionService.execute_code`: time limit t
 
 ### Docker Container Limits
 
-- **Memory**: 256MB maximum
+- **Memory**: 256 MB by default; a caller may ask for 64–512 MB
 - **CPU**: 0.5 cores maximum
-- **Execution Time**: 30 seconds maximum (default)
+- **Execution Time**: 30 seconds by default; a caller may ask for 1–60 seconds
 - **Processes**: 50 maximum
 - **File Descriptors**: 1024 maximum
 

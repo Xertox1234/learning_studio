@@ -172,6 +172,22 @@ describe('api client', () => {
     })
   })
 
+  test('does not renew or resend a request whose body is a stream', async () => {
+    // A renewal would succeed, so only the stream keeps the request from going out again.
+    vi.mocked(refreshAccessToken).mockResolvedValue(true)
+    fetchMock.mockImplementation(async () => reply(401, { detail: 'expired' }))
+
+    const response = await apiRequest('/api/v1/projects/', {
+      method: 'POST',
+      body: new ReadableStream(),
+    })
+
+    expect(response.status).toBe(401)
+    expect(await response.json()).toEqual({ detail: 'expired' })
+    expect(refreshAccessToken).not.toHaveBeenCalled()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   test('concurrent 401s share one renewal', async () => {
     vi.mocked(refreshAccessToken).mockImplementation(
       () => new Promise((resolve) => setTimeout(() => resolve(true), 10)),
