@@ -1,6 +1,6 @@
 ---
 title: "Exercise list: search and filters never reach the server"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-24
 updated: 2026-12-24
@@ -19,10 +19,10 @@ Searching or filtering on `/exercises` changes the address but not the list, bec
 
 ## Acceptance Criteria
 
-- [ ] A Vitest test opens the page with `?search=loop&difficulty=beginner&type=coding&language=python` and sees all four in the request
-- [ ] Choosing a filter, searching and clearing the filters each send a request that matches the address; a test covers each
-- [ ] After Back or Forward, the search box and the three selects show what the address says
-- [ ] Paging keeps the search and the filters
+- [x] A Vitest test opens the page with `?search=loop&difficulty=beginner&type=coding&language=python` and sees all four in the request
+- [x] Choosing a filter, searching and clearing the filters each send a request that matches the address; a test covers each
+- [x] After Back or Forward, the search box and the three selects show what the address says
+- [x] Paging keeps the search and the filters
 
 ## Implementation Notes
 
@@ -42,3 +42,4 @@ File: `frontend/src/pages/WagtailExerciseListPage.jsx`, with its test beside it.
 ### 2026-12-24
 
 - Created from the leftovers of the December 2026 `/todo` run (pull requests #231 to #245).
+- Done. Choosing a filter also submits text typed in the search box but not yet entered, so the box, the address and the list agree. Search together with a filter needs the server fix in pull request #247.
