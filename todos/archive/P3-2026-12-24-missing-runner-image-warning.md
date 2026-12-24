@@ -1,6 +1,6 @@
 ---
 title: "Warn when the code runner image is missing"
-status: backlog
+status: done
 priority: low
 created: 2026-12-24
 updated: 2026-12-24
@@ -19,9 +19,9 @@ The runner image's tag is a hash of its files, so a new checkout, and any change
 
 ## Acceptance Criteria
 
-- [ ] With Docker running and the image missing, `manage.py check` gives a warning that names the image and `docker/python-executor/build.sh`; with the image there it gives none. Tests cover both with Docker mocked
-- [ ] It is a warning, not an error, so tests and migrations still run without the image
-- [ ] `PerformanceTests` uses its own executor, and each of its tests passes alone and in any order
+- [x] With Docker running and the image missing, `manage.py check` gives a warning that names the image and `docker/python-executor/build.sh`; with the image there it gives none. Tests cover both with Docker mocked
+- [x] It is a warning, not an error, so tests and migrations still run without the image
+- [x] `PerformanceTests` uses its own executor, and each of its tests passes alone and in any order
 
 ## Implementation Notes
 
@@ -42,3 +42,4 @@ Files: `apps/api/services/code_execution_service.py`, `apps/learning/docker_exec
 ### 2026-12-24
 
 - Created from the leftovers of the December 2026 `/todo` run (pull requests #231 to #245).
+- Built as its own check in `apps/api/checks.py`, registered in `ApiConfig.ready()`. The Docker check in `code_execution_service.py` is registered only when the URLs load, too late for `manage.py check`: that command does not report `security.E002` even with Docker down, before and after this change.

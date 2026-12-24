@@ -88,11 +88,12 @@ def _read_result(container: Any) -> Optional[bytes]:
 class DockerCodeExecutor:
     """Docker-based code executor for secure Python code execution."""
 
+    image_name = "python-learning-studio-executor"
+
     def __init__(self):
         """Initialize the Docker client and configuration."""
         try:
             self.client = docker.from_env()
-            self.image_name = "python-learning-studio-executor"
             self.network_name = "python_learning_network"
             self.max_execution_time = 30  # seconds
             self.max_memory = "256m"
@@ -105,7 +106,8 @@ class DockerCodeExecutor:
     # same files in the same order.
     IMAGE_SOURCES = ("Dockerfile", "execute_code.py")
 
-    def image_reference(self) -> str:
+    @classmethod
+    def image_reference(cls) -> str:
         """
         The image name with the tag for this checkout's sources.
 
@@ -114,9 +116,9 @@ class DockerCodeExecutor:
         """
         folder = Path(settings.BASE_DIR) / "docker" / "python-executor"
         digest = hashlib.sha256()
-        for name in self.IMAGE_SOURCES:
+        for name in cls.IMAGE_SOURCES:
             digest.update((folder / name).read_bytes())
-        return f"{self.image_name}:{digest.hexdigest()[:12]}"
+        return f"{cls.image_name}:{digest.hexdigest()[:12]}"
 
     def image_exists(self, image: str) -> bool:
         """
