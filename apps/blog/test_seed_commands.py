@@ -151,6 +151,8 @@ class SampleExercisesTests(SeedCommandTestCase):
     def test_a_sample_that_could_not_be_created_again_is_not_deleted(self) -> None:
         run(EXERCISES)
         self.add_editors_calculator()
+        # Written past the page model, which may give a new page a free slug.
+        Page.objects.filter(title="Sample Calculator").update(slug="sample-calculator")
         before = state()
         with self.assertRaisesMessage(CommandError, "Nothing was deleted"):
             run(EXERCISES, "--delete", "--confirm")
