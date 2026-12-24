@@ -39,6 +39,54 @@ def _public_instructor(instructor: Any, with_id: bool = False) -> Optional[dict[
     return data
 
 
+def _public_author(author: Any) -> Optional[dict[str, str]]:
+    """What the public blog routes say about a post's author.
+
+    A soft-deleted author is shown as no author, like an instructor.
+    """
+    if author is None or author.is_deleted:
+        return None
+    return {
+        "username": author.username,
+        "display_name": author.get_full_name() or author.username,
+    }
+
+
+def _only_exercise(exercises: Any, slug: str) -> Any:
+    """The one exercise with this slug among the given pages, else a 404.
+
+    The page models keep exercise slugs unique, but rows written without them
+    may share one. The address then names no single exercise, so it is refused
+    rather than answered with a guess.
+    """
+    matches = list(exercises.filter(slug=slug)[:2])
+    if len(matches) > 1:
+        logger.error("Several %s pages share the slug %r", type(matches[0]).__name__, slug)
+        raise Http404("More than one exercise has this address.")
+    if not matches:
+        raise Http404("No exercise matches the given address.")
+    return matches[0]
+
+
+def _exercise_place(exercise: Any) -> dict[str, Optional[dict[str, Any]]]:
+    """The lesson and course an exercise is in; an exercise straight under a course has no lesson."""
+    from apps.blog.models import CoursePage, LessonPage
+
+    parent = exercise.get_parent()
+    page = parent.specific if parent else None
+    lesson = page if isinstance(page, LessonPage) else None
+    if lesson is not None:
+        page = lesson.get_parent().specific
+    course = page if isinstance(page, CoursePage) else None
+
+    def link(found: Any) -> Optional[dict[str, Any]]:
+        if found is None:
+            return None
+        return {"id": found.id, "title": found.title, "slug": found.slug, "url": found.url}
+
+    return {"lesson": link(lesson), "course": link(course)}
+
+
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def blog_index(request: Request) -> Response:
@@ -115,18 +163,7 @@ def blog_index(request: Request) -> Response:
                     "slug": post.slug,
                     "intro": post.intro,
                     "url": post.url,
-                    "author": (
-                        {
-                            "username": post.author.username if post.author else "Anonymous",
-                            "display_name": (
-                                post.author.get_full_name()
-                                if post.author and post.author.get_full_name()
-                                else (post.author.username if post.author else "Anonymous")
-                            ),
-                        }
-                        if post.author
-                        else None
-                    ),
+                    "author": _public_author(post.author),
                     "date": post.date.isoformat() if post.date else None,
                     "reading_time": post.reading_time,
                     "ai_generated": post.ai_generated,
@@ -228,18 +265,7 @@ def blog_post_detail(request: Request, post_slug: str) -> Response:
                 "slug": post.slug,
                 "intro": post.intro,
                 "url": post.url,
-                "author": (
-                    {
-                        "username": post.author.username if post.author else "Anonymous",
-                        "display_name": (
-                            post.author.get_full_name()
-                            if post.author and post.author.get_full_name()
-                            else (post.author.username if post.author else "Anonymous")
-                        ),
-                    }
-                    if post.author
-                    else None
-                ),
+                "author": _public_author(post.author),
                 "date": post.date.isoformat() if post.date else None,
                 "reading_time": post.reading_time,
                 "ai_generated": post.ai_generated,
@@ -269,13 +295,13 @@ def blog_categories(request: Request) -> Response:
     try:
         from django.db.models import Count, Q
 
-        from apps.blog.models import BlogCategory
+        from apps.blog.models import BlogCategory, BlogPage
 
-        # Use annotation to count related blog posts (prevents N+1)
-        # Note: Filter matches .live().public() criteria used in blog_index
+        # Counted in the same query, over the posts blog_index lists.
+        listed = Q(blogpage__in=BlogPage.objects.live().public())
         categories = (
             BlogCategory.objects.all()
-            .annotate(post_count=Count("blogpage", filter=Q(blogpage__live=True), distinct=True))
+            .annotate(post_count=Count("blogpage", filter=listed, distinct=True))
             .order_by("name")
         )
 
@@ -311,7 +337,7 @@ def wagtail_homepage(request: Request) -> Response:
         from apps.blog.models import BlogPage, HomePage
 
         # Get the homepage
-        homepage = HomePage.objects.live().first()
+        homepage = HomePage.objects.live().public().first()
         if not homepage:
             # Return default homepage data when HomePage doesn't exist yet
             recent_posts = (
@@ -453,7 +479,7 @@ def learning_index(request: Request) -> Response:
         from apps.blog.models import CoursePage, LearningIndexPage, SkillLevel
 
         # Get the learning index page
-        learning_page = LearningIndexPage.objects.live().first()
+        learning_page = LearningIndexPage.objects.live().public().first()
         if not learning_page:
             return Response(
                 {"error": "Learning index page not found"}, status=status.HTTP_404_NOT_FOUND
@@ -1356,9 +1382,7 @@ def exercise_detail(
 
         # Get the exercise with optimized prefetch
         # Note: ExercisePage doesn't have tags field
-        exercises = (
-            ExercisePage.objects.live().public().select_related("owner").filter(slug=exercise_slug)
-        )
+        exercises = ExercisePage.objects.live().public().select_related("owner")
         if course_slug is not None:
             from apps.blog.models import CoursePage, LessonPage
 
@@ -1367,11 +1391,7 @@ def exercise_detail(
                 LessonPage.objects.live().public().child_of(course), slug=lesson_slug
             )
             exercises = exercises.child_of(lesson)
-        # Slugs are unique among siblings only; take the first in tree order
-        # instead of failing when two pages share one.
-        exercise = exercises.order_by("path").first()
-        if exercise is None:
-            raise Http404("No exercise matches the given address.")
+        exercise = _only_exercise(exercises, exercise_slug)
 
         # Parse progressive hints JSON
         progressive_hints = []
@@ -1459,17 +1479,6 @@ def exercise_detail(
                         }
                     )
 
-        # Get context (lesson and course info)
-        # Cache parent lookups to avoid N+1 queries (prevents calling get_parent() multiple times)
-        parent_page = exercise.get_parent()
-        lesson = parent_page.specific if parent_page else None
-
-        if lesson:
-            grandparent_page = lesson.get_parent()
-            course = grandparent_page.specific if grandparent_page else None
-        else:
-            course = None
-
         # A quiz is checked in the browser, like a fill-in-the-blank, so its
         # answers go with it. No other type sends anything from question_data.
         quiz = {}
@@ -1513,16 +1522,7 @@ def exercise_detail(
                 "max_attempts": exercise.max_attempts,
                 "language": exercise.programming_language,  # Alias for frontend compatibility
                 "course_is_free": is_free_course_page(exercise),
-                "lesson": (
-                    {"id": lesson.id, "title": lesson.title, "slug": lesson.slug, "url": lesson.url}
-                    if lesson
-                    else None
-                ),
-                "course": (
-                    {"id": course.id, "title": course.title, "slug": course.slug, "url": course.url}
-                    if course
-                    else None
-                ),
+                **_exercise_place(exercise),
             }
         )
 
@@ -1618,9 +1618,8 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
 
         # Get the exercise with optimized prefetch
         # Note: StepBasedExercisePage doesn't have tags field
-        exercise = get_object_or_404(
-            StepBasedExercisePage.objects.live().public().select_related("owner"),
-            slug=exercise_slug,
+        exercise = _only_exercise(
+            StepBasedExercisePage.objects.live().public().select_related("owner"), exercise_slug
         )
 
         # Serialize exercise steps
@@ -1674,17 +1673,6 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
                         }
                     )
 
-        # Get context (lesson and course info)
-        # Cache parent lookups to avoid N+1 queries (prevents calling get_parent() multiple times)
-        parent_page = exercise.get_parent()
-        lesson = parent_page.specific if parent_page else None
-
-        if lesson:
-            grandparent_page = lesson.get_parent()
-            course = grandparent_page.specific if grandparent_page else None
-        else:
-            course = None
-
         return Response(
             {
                 "id": exercise.id,
@@ -1700,16 +1688,7 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
                 "step_count": len(steps),
                 "general_hints": general_hints,
                 "course_is_free": is_free_course_page(exercise),
-                "lesson": (
-                    {"id": lesson.id, "title": lesson.title, "slug": lesson.slug, "url": lesson.url}
-                    if lesson
-                    else None
-                ),
-                "course": (
-                    {"id": course.id, "title": course.title, "slug": course.slug, "url": course.url}
-                    if course
-                    else None
-                ),
+                **_exercise_place(exercise),
             }
         )
 

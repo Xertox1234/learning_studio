@@ -74,17 +74,21 @@ class WagtailRouteTests(TestCase):
                     live=True,
                 )
             )
-            lesson.add_child(
+            exercise = lesson.add_child(
                 instance=ExercisePage(
                     title=title,
-                    slug="practice",
+                    slug=f"practice-{lesson_slug}",
                     description="d",
                     exercise_type="coding",
                     starter_code="pass",
                     live=True,
                 )
             )
+            # The models refuse a shared slug, so these two are given one
+            # behind their backs, as rows written another way might have.
+            ExercisePage.objects.filter(pk=exercise.pk).update(slug="practice")
         self.root = root
+        self.a_course = a_course
         self.client = APIClient()
 
     def add_step_page(
@@ -248,9 +252,41 @@ class WagtailRouteTests(TestCase):
             self.client.get(nested.format("a-course", "no-lesson", "practice")).status_code, 404
         )
 
-    def test_flat_address_with_a_shared_slug_still_answers(self) -> None:
-        response = self.client.get("/api/v1/wagtail/exercises/practice/")
-        self.assertEqual(response.status_code, 200)
+    def test_flat_address_with_a_shared_slug_is_refused_not_guessed(self) -> None:
+        with self.assertLogs("apps.api.views.wagtail", level="ERROR"):
+            response = self.client.get("/api/v1/wagtail/exercises/practice/")
+        self.assertEqual(response.status_code, 404)
+
+    def test_step_address_with_a_shared_slug_is_refused_not_guessed(self) -> None:
+        self.add_step_page("steps")
+        self.add_step_page("other-steps")
+        StepBasedExercisePage.objects.filter(slug="other-steps").update(slug="steps")
+        with self.assertLogs("apps.api.views.wagtail", level="ERROR"):
+            response = self.client.get("/api/v1/wagtail/step-exercises/steps/")
+        self.assertEqual(response.status_code, 404)
+
+    def place(self, path: str) -> tuple[Any, Any]:
+        body = self.client.get(f"/api/v1/{path}").json()
+        return tuple(body[key] and body[key]["slug"] for key in ("lesson", "course"))
+
+    def test_an_exercise_in_a_lesson_names_its_lesson_and_course(self) -> None:
+        path = "learning/courses/a-course/lessons/a-lesson/exercises/practice/"
+        self.assertEqual(self.place(path), ("a-lesson", "a-course"))
+
+    def test_an_exercise_straight_under_a_course_has_no_lesson(self) -> None:
+        self.a_course.add_child(
+            instance=ExercisePage(
+                title="Direct", slug="direct", exercise_type="project", description="d"
+            )
+        )
+        self.a_course.add_child(instance=StepBasedExercisePage(title="Steps", slug="direct-steps"))
+        self.assertEqual(self.place("wagtail/exercises/direct/"), (None, "a-course"))
+        self.assertEqual(self.place("wagtail/step-exercises/direct-steps/"), (None, "a-course"))
+
+    def test_an_exercise_outside_any_course_names_neither(self) -> None:
+        self.add_step_page("loose-steps")
+        self.assertEqual(self.place("wagtail/exercises/sum-a-list/"), (None, None))
+        self.assertEqual(self.place("wagtail/step-exercises/loose-steps/"), (None, None))
 
     def add_quiz_page(self, slug: str, question_data: Any, exercise_type: str = "quiz") -> None:
         self.root.add_child(
