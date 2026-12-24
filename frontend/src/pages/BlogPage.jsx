@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Calendar, Clock, User, FileText, Search, Tag, ChevronLeft, ChevronRight } from 'lucide-react'
 import { api } from '../utils/api'
@@ -11,6 +11,7 @@ export default function BlogPage() {
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const latestRequest = useRef(0)
   const [pagination, setPagination] = useState({})
   const [searchParams, setSearchParams] = useSearchParams()
   const [searchQuery, setSearchQuery] = useState('')
@@ -24,6 +25,8 @@ export default function BlogPage() {
   }, [searchParams])
 
   const fetchBlogData = async () => {
+    // Only the newest request may change the page: an older answer can arrive late.
+    const request = ++latestRequest.current
     try {
       setLoading(true)
       
@@ -40,15 +43,17 @@ export default function BlogPage() {
         api.get('/blog/categories/')
       ])
 
+      if (request !== latestRequest.current) return
       setPosts(postsResponse.data.posts)
       setPagination(postsResponse.data.pagination)
       setCategories(categoriesResponse.data.categories)
       setError(null)
     } catch (err) {
+      if (request !== latestRequest.current) return
       console.error('Error fetching blog data:', err)
       setError('Failed to load blog posts. Please try again later.')
     } finally {
-      setLoading(false)
+      if (request === latestRequest.current) setLoading(false)
     }
   }
 

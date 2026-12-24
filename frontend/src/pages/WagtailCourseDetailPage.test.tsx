@@ -113,6 +113,20 @@ describe('the welcome', () => {
   })
 
   it.each([
+    ["the server's reason", { response: { status: 400, data: { error: 'The course is full.' } } }, 'The course is full.'],
+    ['a general message when there is none', {}, 'Failed to enroll in course. Please try again.'],
+  ])('is not reached by a refused enrolment, which shows %s', async (_name, extra, message) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    post.mockRejectedValue(Object.assign(new Error('HTTP error! status: 400'), extra))
+    serve(lessons, 'one', [], { enrolled: false, welcome, welcome_due: true })
+    show()
+    await enrol()
+    await waitFor(() => expect(alert).toHaveBeenCalledWith(message))
+    expect(screen.queryByText('the welcome')).toBeNull()
+    vi.mocked(console.error).mockRestore()
+  })
+
+  it.each([
     ['the course has no welcome', lessons, {}],
     ['the learner is not due it', lessons, { welcome }],
     // The welcome leads to a first lesson, so without one it would only lead back here.

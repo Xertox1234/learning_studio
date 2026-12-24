@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   BookOpen, Clock, Users, Award, Star, CheckCircle, PlayCircle,
@@ -35,6 +35,9 @@ export default function WagtailCourseDetailPage() {
   const [activeTab, setActiveTab] = useState('overview')
   const [enrollmentStatus, setEnrollmentStatus] = useState(null)
   const [enrollmentLoading, setEnrollmentLoading] = useState(false)
+  // The course on screen now. A request keeps the slug it was made for, so an
+  // answer that arrives after the page moved to another course can be dropped.
+  const shownSlug = useRef(courseSlug)
   // The welcome ends at the first lesson, so a course without lessons has none to show.
   const hasWelcome = course?.welcome?.length > 0 && course.lessons?.length > 0
   const welcomeDue = hasWelcome && course.welcome_due
@@ -47,6 +50,9 @@ export default function WagtailCourseDetailPage() {
   useSuppressUpgradeBanner(course?.is_free === true && !course?.price)
 
   useEffect(() => {
+    shownSlug.current = courseSlug
+    setEnrollmentStatus(null)
+    setExercises([])
     fetchCourse()
     fetchExercises()
   }, [courseSlug])
@@ -89,6 +95,7 @@ export default function WagtailCourseDetailPage() {
     try {
       setLoading(true)
       const response = await api.get(`/learning/courses/${courseSlug}/`)
+      if (shownSlug.current !== courseSlug) return
       setCourse(response.data)
 
       // Set enrollment status if it's included in the course response
@@ -98,18 +105,21 @@ export default function WagtailCourseDetailPage() {
 
       setError(null)
     } catch (err) {
+      if (shownSlug.current !== courseSlug) return
       console.error('Error fetching course:', err)
       setError(err.response?.status === 404 ? 'Course not found.' : 'Failed to load course. Please try again later.')
     } finally {
-      setLoading(false)
+      if (shownSlug.current === courseSlug) setLoading(false)
     }
   }
 
   const fetchExercises = async () => {
     try {
       const response = await api.get(`/learning/courses/${courseSlug}/exercises/`)
+      if (shownSlug.current !== courseSlug) return
       setExercises(response.data.exercises || [])
     } catch (err) {
+      if (shownSlug.current !== courseSlug) return
       console.error('Error fetching exercises:', err)
       setExercises([])
     }
@@ -118,8 +128,10 @@ export default function WagtailCourseDetailPage() {
   const checkEnrollmentStatus = async () => {
     try {
       const response = await api.get(`/learning/courses/${courseSlug}/enrollment-status/`)
+      if (shownSlug.current !== courseSlug) return
       setEnrollmentStatus(response.data)
     } catch (err) {
+      if (shownSlug.current !== courseSlug) return
       console.error('Error checking enrollment status:', err)
       setEnrollmentStatus(null)
     }
@@ -151,6 +163,7 @@ export default function WagtailCourseDetailPage() {
       setEnrollmentLoading(true)
       
       const response = await api.post(`/learning/courses/${courseSlug}/enroll/`)
+      if (shownSlug.current !== courseSlug) return
 
       if (welcomeDue) {
         navigate(welcomeUrl)
@@ -169,6 +182,7 @@ export default function WagtailCourseDetailPage() {
       // Show success message
       alert(response.data.message || 'Successfully enrolled in course!')
     } catch (err) {
+      if (shownSlug.current !== courseSlug) return
       console.error('Error enrolling in course:', err)
       console.error('Error details:', err.response)
       console.error('Error response data:', err.response?.data)
@@ -189,6 +203,7 @@ export default function WagtailCourseDetailPage() {
     try {
       setEnrollmentLoading(true)
       const response = await api.post(`/learning/courses/${courseSlug}/unenroll/`)
+      if (shownSlug.current !== courseSlug) return
 
       // Update enrollment status
       setEnrollmentStatus({
@@ -202,6 +217,7 @@ export default function WagtailCourseDetailPage() {
       // Show success message
       alert(response.data.message || 'Successfully unenrolled from course.')
     } catch (err) {
+      if (shownSlug.current !== courseSlug) return
       console.error('Error unenrolling from course:', err)
       alert(err.response?.data?.error || 'Failed to unenroll from course. Please try again.')
     } finally {

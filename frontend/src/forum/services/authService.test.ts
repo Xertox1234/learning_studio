@@ -68,6 +68,32 @@ describe('forum session upkeep', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    [400, true], // no refresh cookie
+    [401, true],
+    [403, false],
+    [500, false],
+  ])('knows whether a %s means there is no session (%s)', async (status, refused) => {
+    fetchMock.mockImplementation(async () => reply(status));
+    expect(await auth.refreshAccessToken()).toBe(false);
+    expect(auth.wasRenewalRefused()).toBe(refused);
+  });
+
+  it.each([
+    ['the request fails', () => Promise.reject(new TypeError('offline'))],
+    ['the server has a fault', async () => reply(503)],
+  ])('asks again after a short pause when %s', async (_name, answer) => {
+    fetchMock.mockImplementation(answer);
+    expect(await auth.refreshAccessToken()).toBe(false);
+    expect(auth.wasRenewalRefused()).toBe(false);
+    expect(await auth.refreshAccessToken()).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(6 * 1000);
+    fetchMock.mockImplementation(async () => reply(200));
+    expect(await auth.refreshAccessToken()).toBe(true);
+  });
+
   it('retries a request once after a 401, with a renewed session', async () => {
     const statuses = [401, 200, 200]; // request, refresh, request again
     fetchMock.mockImplementation(async () => reply(statuses.shift() ?? 500));

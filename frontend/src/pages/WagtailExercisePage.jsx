@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
+import { api } from '../utils/api'
 import { useAuth } from '../contexts/AuthContext'
 import { sanitizeHTML } from '../utils/sanitize'
 import FillBlankPuzzle from '../components/code-editor/FillBlankPuzzle'
@@ -39,6 +40,8 @@ const WagtailExercisePage = () => {
 
   // Fetch exercise data
   useEffect(() => {
+    // An answer that arrives after the learner moved to another exercise is dropped.
+    let current = true
     const fetchExercise = async () => {
       try {
         setLoading(true)
@@ -48,28 +51,23 @@ const WagtailExercisePage = () => {
         setSubmissionResults(null)
         setValidationResults(null)
         setShowCelebration(false)
-        const baseUrl = import.meta.env.DEV 
-          ? 'http://localhost:8000' 
-          : ''
-        
-        const response = await fetch(`${baseUrl}/api/v1/wagtail/exercises/${exerciseSlug}/`)
-        
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-        }
-        
-        const data = await response.json()
+        const { data } = await api.get(`/wagtail/exercises/${exerciseSlug}/`)
+        if (!current) return
         setExercise(data)
       } catch (err) {
+        if (!current) return
         console.error('Failed to fetch exercise:', err)
-        setError(err.message)
+        setError(err.response?.status === 404 ? 'Exercise not found.' : 'Failed to load exercise. Please try again later.')
       } finally {
-        setLoading(false)
+        if (current) setLoading(false)
       }
     }
 
     if (exerciseSlug) {
       fetchExercise()
+    }
+    return () => {
+      current = false
     }
   }, [exerciseSlug])
 
