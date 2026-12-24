@@ -1,6 +1,6 @@
 ---
 title: "Icon saves release their lock too early; register sets no last login"
-status: backlog
+status: done
 priority: low
 created: 2026-12-24
 updated: 2026-12-24
@@ -19,9 +19,9 @@ Two leftovers of the settings work: the avatar fix was not made for two sister m
 
 ## Acceptance Criteria
 
-- [ ] In both models the row stays locked from reading the old icon to writing the new one; tests check the order of the queries, as `apps/users/tests/test_avatar_replacement.py` does
-- [ ] The old icon's file is deleted only after a successful save
-- [ ] After registering, the account's `last_login` is set; a test covers it
+- [x] In both models the row stays locked from reading the old icon to writing the new one; tests check the order of the queries, as `apps/users/tests/test_avatar_replacement.py` does
+- [x] The old icon's file is deleted only after a successful save
+- [x] After registering, the account's `last_login` is set; a test covers it
 
 ## Implementation Notes
 
@@ -41,3 +41,5 @@ Follow `User.save()`. Its early return for `update_fields` without the file fiel
 ### 2026-12-24
 
 - Created from the leftovers of the December 2026 `/todo` run (pull requests #231 to #245).
+- Done. `register` follows the `UPDATE_LAST_LOGIN` setting, as signing in does.
+- A save that named its columns and left the icon out used to delete the old icon's file while the row still pointed at it; the early return ends that too.

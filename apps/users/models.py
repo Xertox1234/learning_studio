@@ -603,25 +603,26 @@ class ProgrammingLanguage(models.Model):
         """
         Delete old icon when uploading new one.
 
-        Uses select_for_update() to prevent race conditions when
-        multiple requests attempt to update the same language concurrently.
+        The row stays locked from reading the old icon until the new one is
+        written, as in User.save(), so of two requests that change it at once,
+        the second sees the first one's file and deletes it. A save that names
+        its columns and leaves the icon out skips all this.
         """
         from django.db import transaction
 
+        update_fields = kwargs.get("update_fields")
+        if not self.pk or (update_fields is not None and "icon" not in update_fields):
+            super().save(*args, **kwargs)
+            return
+
         old_icon = None
-
-        if self.pk:
-            try:
-                # Lock the row to prevent concurrent modifications
-                with transaction.atomic():
-                    old_instance = ProgrammingLanguage.objects.select_for_update().get(pk=self.pk)
-                    if old_instance.icon and self.icon != old_instance.icon:
-                        old_icon = old_instance.icon
-            except ProgrammingLanguage.DoesNotExist:
-                pass
-
-        # Save the new icon
-        super().save(*args, **kwargs)
+        with transaction.atomic():
+            old_instance = (
+                ProgrammingLanguage.objects.select_for_update().filter(pk=self.pk).first()
+            )
+            if old_instance and old_instance.icon and self.icon != old_instance.icon:
+                old_icon = old_instance.icon
+            super().save(*args, **kwargs)
 
         # Delete old file after successful save
         if old_icon:
@@ -684,25 +685,24 @@ class Achievement(models.Model):
         """
         Delete old icon when uploading new one.
 
-        Uses select_for_update() to prevent race conditions when
-        multiple requests attempt to update the same achievement concurrently.
+        The row stays locked from reading the old icon until the new one is
+        written, as in User.save(), so of two requests that change it at once,
+        the second sees the first one's file and deletes it. A save that names
+        its columns and leaves the icon out skips all this.
         """
         from django.db import transaction
 
+        update_fields = kwargs.get("update_fields")
+        if not self.pk or (update_fields is not None and "icon" not in update_fields):
+            super().save(*args, **kwargs)
+            return
+
         old_icon = None
-
-        if self.pk:
-            try:
-                # Lock the row to prevent concurrent modifications
-                with transaction.atomic():
-                    old_instance = Achievement.objects.select_for_update().get(pk=self.pk)
-                    if old_instance.icon and self.icon != old_instance.icon:
-                        old_icon = old_instance.icon
-            except Achievement.DoesNotExist:
-                pass
-
-        # Save the new icon
-        super().save(*args, **kwargs)
+        with transaction.atomic():
+            old_instance = Achievement.objects.select_for_update().filter(pk=self.pk).first()
+            if old_instance and old_instance.icon and self.icon != old_instance.icon:
+                old_icon = old_instance.icon
+            super().save(*args, **kwargs)
 
         # Delete old file after successful save
         if old_icon:
