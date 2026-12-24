@@ -5,9 +5,12 @@ The rules are those of the parsers in frontend/src/components/puzzle/parse.ts.
 
 from __future__ import annotations
 
+import json
 from io import StringIO
+from pathlib import Path
 from typing import Any
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
@@ -27,6 +30,9 @@ from apps.blog.models import (
 
 User = get_user_model()
 
+# Checked against parse.ts and the course importer too (parse.test.ts, test_files.py).
+PUZZLE_EXAMPLES = Path(settings.BASE_DIR) / "frontend/src/components/puzzle/puzzle-examples.json"
+
 PUZZLE_BLOCKS = ("fill_blank_code", "multiple_choice_code", "tap_build_code")
 
 
@@ -37,6 +43,44 @@ class PuzzleProblemsTests(SimpleTestCase):
 
     def assertRefused(self, message: str, card_type: str, **fields: Any) -> None:
         self.assertIn(message, " ".join(puzzle_problems(card_type, fields)))
+
+    def test_the_examples_shared_with_the_app(self) -> None:
+        for example in json.loads(PUZZLE_EXAMPLES.read_text(encoding="utf-8")):
+            with self.subTest(example["name"]):
+                problems = puzzle_problems(example["card_type"], example["fields"])
+                self.assertEqual(problems == [], example["shown"], problems)
+
+    def test_every_leftover_placeholder_is_named(self) -> None:
+        self.assertEqual(
+            puzzle_problems(
+                "fill_blank_code",
+                {
+                    "template": "{{BLANK_1}} {{x}}\n{{SLOT_1}} {{x}} {{BLANK_2\r\n",
+                    "solutions": {"1": "a"},
+                },
+            ),
+            [
+                "{{x}} in the template is not one of its BLANK placeholders.",
+                "{{SLOT_1}} in the template is not one of its BLANK placeholders.",
+                "{{BLANK_2 in the template is not one of its BLANK placeholders.",
+            ],
+        )
+
+    def test_pieces_that_look_the_same_are_named(self) -> None:
+        self.assertEqual(
+            puzzle_problems(
+                "tap_build_code",
+                {
+                    "template": "{{SLOT_1}}",
+                    "solutions": '{"1": ["i", " in ", "x"]}',
+                    "distractors": '["in", "x\ufeff"]',
+                },
+            ),
+            [
+                'The pieces " in " and "in" look the same to the learner.',
+                'The pieces "x" and "x\ufeff" look the same to the learner.',
+            ],
+        )
 
     def test_a_blank_with_an_answer(self) -> None:
         template = "{{BLANK_1}} = 1\nprint({{BLANK_1}}, {{BLANK_2}})"

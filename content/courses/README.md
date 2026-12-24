@@ -203,6 +203,11 @@ are keyed by blank number.
 - `tap_build_code` uses `{{SLOT_1}}`. A solution is a list of tokens, spaces included:
   `{"1": ["<a ", "href="]}`. `distractors` is a list of extra tokens. No token may be empty or only spaces.
 
+In every kind, the template may hold no other `{{`: not another kind's placeholder, not a
+misspelt or unclosed one, and not code that really uses `{{`. In the two tapped kinds, no two
+different tokens or choices may look the same once the spaces at their ends are gone, such as
+`" in "` and `"in"`: the learner could not tell them apart.
+
 Every placeholder needs an answer in `solutions` (and, for `CHOICE`, an entry in `choices`), and
 every answer needs a placeholder. The importer and the dry run report a puzzle that breaks these
 rules. The browser check covers the rest. HTML and CSS puzzles show the page as the learner works.
