@@ -38,6 +38,14 @@ const WagtailExerciseListPage = () => {
   const selectedType = searchParams.get('type') || ''
   const selectedLanguage = searchParams.get('language') || ''
   const [searchQuery, setSearchQuery] = useState(currentSearch)
+  // Every move, Back and Forward included, puts the address's search in the box.
+  // The key changes even when the move lands on the same search. Set while
+  // rendering, not in an effect, so the old text is never shown first.
+  const [searchBoxKey, setSearchBoxKey] = useState(locationKey)
+  if (searchBoxKey !== locationKey) {
+    setSearchBoxKey(locationKey)
+    setSearchQuery(currentSearch)
+  }
   const [showFilters, setShowFilters] = useState(false)
 
   // Fetch exercises
@@ -74,12 +82,6 @@ const WagtailExerciseListPage = () => {
   useEffect(() => {
     fetchExercises()
   }, [searchParams])
-
-  // Every move, Back and Forward included, puts the address's search in the box.
-  // The key changes even when the move lands on the same search.
-  useEffect(() => {
-    setSearchQuery(currentSearch)
-  }, [locationKey, currentSearch])
 
   // Handle search
   const handleSearch = (e) => {
