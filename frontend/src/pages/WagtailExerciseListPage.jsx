@@ -84,7 +84,7 @@ const WagtailExerciseListPage = () => {
   // Handle search
   const handleSearch = (e) => {
     e.preventDefault()
-    updateSearchParams({ search: searchQuery, page: 1 })
+    updateSearchParams({ search: searchQuery.trim(), page: 1 })
   }
 
   // Update URL search parameters
@@ -105,7 +105,7 @@ const WagtailExerciseListPage = () => {
   // Handle filter changes. Text typed but not yet submitted goes along, so that
   // choosing a filter does not throw it away.
   const handleFilterChange = (filterType, value) => {
-    updateSearchParams({ search: searchQuery, [filterType]: value, page: 1 })
+    updateSearchParams({ search: searchQuery.trim(), [filterType]: value, page: 1 })
   }
 
   // Clear all filters

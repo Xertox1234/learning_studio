@@ -109,6 +109,15 @@ describe('the exercise list', () => {
     expectAsked({ difficulty: 'easy', search: 'loop', page: '1' }, 2)
   })
 
+  it('does not search for spaces', async () => {
+    await open('?search=loop')
+    await userEvent.clear(box())
+    await userEvent.type(box(), '  {Enter}')
+    await settled()
+    expectAsked({ page: '1' }, 2)
+    expect(box().value).toBe('')
+  })
+
   it('takes typed text along when a filter is chosen', async () => {
     await open('')
     await userEvent.type(box(), 'loop')
