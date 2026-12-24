@@ -89,6 +89,8 @@ describe('focus after "Try again"', () => {
     show(<LoadingPage />)
     await tryAgain()
     expect(document.activeElement).toBe(main())
+    // A modifier on its own, such as Control to silence a screen reader, changes nothing.
+    await userEvent.keyboard('{Control}')
     await act(async () => arrive())
     expect(main().textContent).toBe('the page')
     expect(document.activeElement).toBe(main())
@@ -97,7 +99,7 @@ describe('focus after "Try again"', () => {
   it('is not moved again once the visitor has done something', async () => {
     show(<LoadingPage />)
     await tryAgain()
-    await userEvent.keyboard('{Shift}')
+    await userEvent.keyboard('{ArrowDown}')
     await act(async () => arrive())
     expect(main().textContent).toBe('the page')
     expect(document.activeElement).toBe(document.body)

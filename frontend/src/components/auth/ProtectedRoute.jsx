@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 
+// Pressed alone these do nothing on the page; Control also silences a screen reader.
+const MODIFIER_KEYS = ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock']
+
 // "Try again" goes away when it works, and keyboard focus with it: put it on the
 // page's <main>. A page may have none yet (loading its code), or replace it when
 // its data arrives, so watch until the visitor does something or focus is elsewhere.
@@ -22,14 +25,17 @@ function keepFocusOnMain() {
   const observer = new MutationObserver(place)
   const stop = () => {
     observer.disconnect()
-    document.removeEventListener('keydown', stop, true)
+    document.removeEventListener('keydown', onKey, true)
     document.removeEventListener('pointerdown', stop, true)
     document.removeEventListener('focusin', onFocus)
+  }
+  const onKey = (event) => {
+    if (!MODIFIER_KEYS.includes(event.key)) stop()
   }
   const onFocus = (event) => {
     if (event.target !== main) stop()
   }
-  document.addEventListener('keydown', stop, true)
+  document.addEventListener('keydown', onKey, true)
   document.addEventListener('pointerdown', stop, true)
   document.addEventListener('focusin', onFocus)
   observer.observe(document.body, { childList: true, subtree: true })
