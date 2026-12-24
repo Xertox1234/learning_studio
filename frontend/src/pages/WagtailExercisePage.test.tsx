@@ -139,4 +139,22 @@ describe('WagtailExercisePage', () => {
     await show({ exercise_type: 'quiz', quiz: { questions: [] } })
     expect(screen.getByRole('status').textContent).toContain('no questions yet')
   })
+
+  it.each([
+    ['a missing exercise', 404, 'Exercise Not Found', 'Exercise not found.'],
+    ['a server fault', 500, 'Exercise Could Not Be Loaded', 'Failed to load exercise. Please try again later.'],
+  ])('heads %s by what went wrong', async (_name, status, heading, text) => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error": "a reason"}', { status })))
+    render(
+      <MemoryRouter initialEntries={['/exercises/an-exercise']}>
+        <Routes>
+          <Route path="/exercises/:exerciseSlug" element={<WagtailExercisePage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(heading)
+    expect(screen.getByText(text)).toBeTruthy()
+  })
 })
