@@ -1,9 +1,9 @@
 ---
 title: "Exercise slug lookups assume global uniqueness Wagtail doesn't give"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-24
 labels: [backend, api, wagtail]
 ---
 
@@ -19,9 +19,9 @@ From the December 2026 code audit. `exercise_detail` copes by silently taking th
 
 ## Acceptance Criteria
 
-- [ ] Duplicate exercise slugs under different parents can no longer produce a 500 or silently serve the wrong page — either routes carry enough context (course/lesson slugs) or a publish-time/model check enforces globally unique exercise slugs, with tests for the duplicate case
-- [ ] Exercise context labels are correct for direct course children
-- [ ] The three `.public()` gaps and the soft-deleted-author inconsistency are aligned with the file's dominant policy, with tests
+- [x] Duplicate exercise slugs under different parents can no longer produce a 500 or silently serve the wrong page — either routes carry enough context (course/lesson slugs) or a publish-time/model check enforces globally unique exercise slugs, with tests for the duplicate case
+- [x] Exercise context labels are correct for direct course children
+- [x] The three `.public()` gaps and the soft-deleted-author inconsistency are aligned with the file's dominant policy, with tests
 
 ## Implementation Notes
 
@@ -41,3 +41,9 @@ None.
 ### 2026-12-16
 
 - Created from the December 2026 code audit (Medium/Low findings, Wagtail/API).
+
+### 2026-12-24
+
+- Done with the model check; no address changed. The development database holds no exercise pages and `content/courses/` creates none, so no existing content breaks the rule.
+- Slugs are unique within each type (`ExercisePage`, `StepBasedExercisePage`), drafts included: the two types have separate addresses. The editor refuses a taken slug; a copied exercise gets the next free one (`practice-2`).
+- Two rows that share a slug anyway (written by SQL or `QuerySet.update`) answer 404 at the flat address, with an error in the log, not a guess.
