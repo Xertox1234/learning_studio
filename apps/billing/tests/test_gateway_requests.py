@@ -254,3 +254,82 @@ class GatewayRequestTests(SimpleTestCase):
         )
         gateway.cancel_subscription_now("sub_1")
         self.assertEqual(fake.sent, [("delete", "/v1/subscriptions/sub_1", {})])
+
+    def test_retrieve_subscription_fetches_the_latest_invoice(self) -> None:
+        invoice = {
+            "id": "in_1",
+            "object": "invoice",
+            "status": "open",
+            "lines": page("/v1/invoices/in_1/lines", {"id": "il_1", "object": "line_item"}),
+        }
+        body = {**subscription("sub_1", "past_due"), "latest_invoice": "in_1"}
+        self.fake_stripe(
+            ("get", "/v1/subscriptions/sub_1", body), ("get", "/v1/invoices/in_1", invoice)
+        )
+        result = gateway.retrieve_subscription("sub_1")
+        self.assertEqual(result, {**body, "latest_invoice": invoice})
+        self.assertIs(type(result["latest_invoice"]["lines"]["data"][0]), dict)
+
+    def test_invoice_for_payment_names_the_other_charges(self) -> None:
+        def payment(n: int, amount: int = 500, **paid_by: Any) -> dict[str, Any]:
+            return {
+                "id": f"inpay_{n}",
+                "object": "invoice_payment",
+                "amount_paid": amount,
+                "payment": paid_by,
+            }
+
+        def intent(n: int) -> dict[str, Any]:
+            return {"id": f"pi_{n}", "object": "payment_intent", "latest_charge": f"ch_{n}"}
+
+        path = "/v1/invoice_payments"
+        invoice = {
+            "id": "in_1",
+            "object": "invoice",
+            "lines": page("/v1/invoices/in_1/lines", {"id": "il_1", "object": "line_item"}),
+        }
+        own = {**payment(1, type="payment_intent", payment_intent="pi_1"), "invoice": invoice}
+        fake = self.fake_stripe(
+            ("get", path, page(path, own)),
+            (
+                "get",
+                path,
+                page(
+                    path,
+                    payment(1, type="payment_intent", payment_intent=intent(1)),
+                    payment(2, type="payment_intent", payment_intent=intent(2)),
+                    has_more=True,
+                ),
+            ),
+            (
+                "get",
+                path,
+                page(
+                    path,
+                    payment(3, type="charge", charge="ch_3"),
+                    payment(4, type="payment_record", payment_record="pr_4"),
+                    payment(5, amount=0, type="payment_intent", payment_intent=intent(5)),
+                ),
+            ),
+        )
+        self.assertEqual(
+            gateway.invoice_for_payment("pi_1"),
+            {**invoice, "other_charges": ["ch_2", "ch_3", None]},
+        )
+        listed = {"invoice": "in_1", "status": "paid", "expand[0]": "data.payment.payment_intent"}
+        self.assertEqual(
+            fake.sent,
+            [
+                (
+                    "get",
+                    path,
+                    {
+                        "payment[type]": "payment_intent",
+                        "payment[payment_intent]": "pi_1",
+                        "expand[0]": "data.invoice",
+                    },
+                ),
+                ("get", path, listed),
+                ("get", path, {**listed, "starting_after": "inpay_2"}),
+            ],
+        )

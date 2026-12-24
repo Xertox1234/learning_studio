@@ -9,6 +9,10 @@ Only this module writes `subscribed_until` in the billing code. The policy:
   dispute that is not won. The period it paid for is marked in `PaidPeriod`,
   which stops later syncs from granting it, and `cut_revoked_access` ends access
   now. A date later than that period (a staff grant, or a later paid period) stays.
+  So does the paid time of the user's other subscriptions, cancelled ones too, but
+  not a renewal that was never paid (`SubscriptionAccess`).
+- When several payments settled one invoice, giving back some of them is a partial
+  refund. The period ends once no payment is left.
 - A partial refund, a refunded proration and a dispute inquiry (no money moved)
   change nothing. A dispute won later gives the period back.
 - A refund that fails keeps access ended: Stripe returns the money to the seller,
@@ -25,7 +29,7 @@ from typing import TYPE_CHECKING, Any
 from django.contrib.auth import get_user_model
 from django.db import transaction
 
-from .models import PaidPeriod, Subscription
+from .models import PaidPeriod, Subscription, SubscriptionAccess
 
 if TYPE_CHECKING:
     from apps.users.models import User as UserModel
@@ -103,7 +107,7 @@ def set_period_revoked(
     return lifted
 
 
-def _is_revoked(subscription_id: str | None, period_end: datetime) -> bool:
+def _is_revoked(subscription_id: str, period_end: datetime) -> bool:
     return PaidPeriod.objects.filter(
         stripe_subscription_id=subscription_id, period_end=period_end, revoked=True
     ).exists()
@@ -117,15 +121,14 @@ def cut_revoked_access(user: "UserModel", period_end: datetime, now: datetime) -
     existing = user.subscribed_until
     if existing is None or existing > period_end or existing <= now:
         return
-    until = now
-    row = Subscription.objects.filter(user=user).first()
-    # An unpaid renewal moves access_until on before its payment fails.
-    unpaid = row is not None and row.status in ("past_due", "unpaid")
-    if row is not None and row.access_until is not None and not unpaid:
-        if not _is_revoked(row.stripe_subscription_id, row.access_until):
-            # Another period, paid for and not revoked, is still running.
-            until = max(now, row.access_until)
-    user.subscribed_until = min(existing, until)
+    # Other periods, paid for and not revoked, that are still running.
+    running = SubscriptionAccess.objects.filter(user=user, paid=True, access_until__gt=now)
+    kept = [
+        row.access_until
+        for row in running
+        if not _is_revoked(row.stripe_subscription_id, row.access_until)
+    ]
+    user.subscribed_until = min(existing, max(kept, default=now))
     user.save(update_fields=["subscribed_until"])
 
 
@@ -143,7 +146,8 @@ def apply_subscription(sub: Subscription) -> None:
     """Extend the user's access to the period end; never shorten it."""
     if sub.status not in ACCESS_STATUSES or sub.current_period_end is None:
         return
-    if _is_revoked(sub.stripe_subscription_id, sub.current_period_end):
+    sub_id = sub.stripe_subscription_id
+    if sub_id is not None and _is_revoked(sub_id, sub.current_period_end):
         return
     user = sub.user
     existing = user.subscribed_until
@@ -151,6 +155,40 @@ def apply_subscription(sub: Subscription) -> None:
         max(existing, sub.current_period_end) if existing else sub.current_period_end
     )
     user.save(update_fields=["subscribed_until"])
+
+
+def _is_period_paid(stripe_sub: Mapping[str, Any], period_end: datetime) -> bool | None:
+    """Whether the subscription's current period is paid; None when Stripe's answer does not say."""
+    if stripe_sub["status"] in ("past_due", "unpaid"):
+        return False
+    invoice = stripe_sub.get("latest_invoice")
+    if isinstance(invoice, str):
+        # Only its id: the checkout calls do not fetch the invoice.
+        return None
+    # The latest invoice may also be for a proration.
+    if invoice is not None and paid_period_end(invoice) == period_end:
+        return bool(invoice["status"] == "paid")
+    return True if stripe_sub["status"] in ACCESS_STATUSES else None
+
+
+def _record_access(stripe_sub: Mapping[str, Any], user: "UserModel") -> None:
+    """Keep the subscription's `SubscriptionAccess` row in step with Stripe."""
+    period_end = period_end_of(stripe_sub)
+    if period_end is None:
+        return
+    paid = _is_period_paid(stripe_sub, period_end)
+    rows = SubscriptionAccess.objects.filter(stripe_subscription_id=stripe_sub["id"])
+    if stripe_sub["status"] in ACCESS_STATUSES:
+        if paid is None:
+            # Keep what is known of this period; Stripe calls the subscription good.
+            paid = not rows.filter(access_until=period_end, paid=False).exists()
+        SubscriptionAccess.objects.update_or_create(
+            stripe_subscription_id=stripe_sub["id"],
+            defaults={"user": user, "access_until": period_end, "paid": paid},
+        )
+    elif paid is not None:
+        # No row means that it never gave access.
+        rows.update(access_until=period_end, paid=paid)
 
 
 def sync_stripe_subscription(stripe_sub: Mapping[str, Any], user: "UserModel") -> Subscription:
@@ -162,6 +200,9 @@ def sync_stripe_subscription(stripe_sub: Mapping[str, Any], user: "UserModel") -
         sub, _ = Subscription.objects.select_for_update().get_or_create(
             user=user, defaults={"stripe_customer_id": stripe_sub["customer"]}
         )
+        # Before the return below: a late event may be the one that says whether an
+        # older subscription's last period was paid.
+        _record_access(stripe_sub, user)
         other = sub.stripe_subscription_id not in (None, stripe_sub["id"])
         live = stripe_sub["status"] in CHECKOUT_BLOCKED
         gives_access = stripe_sub["status"] in ACCESS_STATUSES
@@ -170,8 +211,6 @@ def sync_stripe_subscription(stripe_sub: Mapping[str, Any], user: "UserModel") -
             # row of another one. A dead row gives way to any live subscription.
             return sub
         items = (stripe_sub.get("items") or {}).get("data") or []
-        if other:
-            sub.access_until = None
         sub.user = user
         sub.stripe_customer_id = stripe_sub["customer"]
         sub.stripe_subscription_id = stripe_sub["id"]
@@ -183,8 +222,6 @@ def sync_stripe_subscription(stripe_sub: Mapping[str, Any], user: "UserModel") -
         sub.cancel_at_period_end = bool(
             stripe_sub.get("cancel_at_period_end") or stripe_sub.get("cancel_at") is not None
         )
-        if sub.status in ACCESS_STATUSES:
-            sub.access_until = sub.current_period_end
         sub.had_subscription = True
         sub.save()
         apply_subscription(sub)
