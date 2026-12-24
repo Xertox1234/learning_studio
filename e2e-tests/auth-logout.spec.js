@@ -350,9 +350,9 @@ test.describe('JWT Cookie Authentication - Security Verification', () => {
     const accessToken = cookies.find(c => c.name === 'access_token');
     const refreshToken = cookies.find(c => c.name === 'refresh_token');
 
-    // Verify path is set (should be '/' for app-wide cookies)
+    // The access token goes everywhere, the refresh token only to the auth endpoints
     expect(accessToken.path).toBe('/');
-    expect(refreshToken.path).toBe('/');
+    expect(refreshToken.path).toBe('/api/v1/auth/');
 
     // Verify domain is set correctly (localhost for development)
     expect(accessToken.domain).toContain('localhost');

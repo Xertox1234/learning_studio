@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useParams, Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   ChevronLeft, ChevronRight, Clock, BookOpen, CheckCircle,
   ArrowLeft, Code, FileText, Video, AlertCircle, Info,
-  User, Calendar, Target, PlayCircle
+  User, Calendar, Target, PlayCircle, Lightbulb, OctagonAlert
 } from 'lucide-react'
 import { api } from '../utils/api'
 import { useAuth } from '../contexts/AuthContext'
@@ -12,10 +12,14 @@ import StepPlayer from '../components/step-player/StepPlayer'
 import { lessonCards } from '../components/step-player/lessonCards'
 import { useLessonPosition } from '../components/step-player/useLessonPosition'
 import { tutorAccess } from '../components/step-player/tutorMode'
+import { useLessonTour } from '../components/tour/useLessonTour'
 import { useTutorCharacter } from '../components/tutor/useTutorCharacter'
 import { useTheme } from '../contexts/ThemeContext'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
-import { sanitizeHTML } from '../utils/sanitize'
+import ChapterComplete from '../components/lesson/ChapterComplete'
+import ChapterIntro from '../components/lesson/ChapterIntro'
+import { pointsText } from '../utils/points'
+import { sanitizeHTML, sanitizeURL } from '../utils/sanitize'
 import clsx from 'clsx'
 import { usePageTitle } from '../utils/usePageTitle'
 
@@ -23,7 +27,7 @@ import { usePageTitle } from '../utils/usePageTitle'
 function TextBlock({ content }) {
   return (
     <div
-      className="prose prose-lg max-w-none mb-6"
+      className="lesson-text mb-6"
       dangerouslySetInnerHTML={{ __html: sanitizeHTML(content, { mode: 'rich' }) }}
     />
   )
@@ -57,7 +61,7 @@ function CodeExampleBlock({ content }) {
       
       {explanation && (
         <div
-          className="prose text-sm"
+          className="lesson-text text-sm"
           dangerouslySetInnerHTML={{ __html: sanitizeHTML(explanation, { mode: 'rich' }) }}
         />
       )}
@@ -67,6 +71,7 @@ function CodeExampleBlock({ content }) {
 
 function VideoBlock({ content }) {
   const { title, video_url, description } = content
+  const videoHref = sanitizeURL(video_url)
   
   return (
     <div className="bg-panel border border-edge rounded-lg p-6 mb-6">
@@ -81,20 +86,22 @@ function VideoBlock({ content }) {
         <div className="text-center">
           <PlayCircle className="h-16 w-16 text-muted mx-auto mb-2" />
           <p className="text-muted">Video Player</p>
-          <a 
-            href={video_url} 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="text-accent hover:underline text-sm mt-2 inline-block"
-          >
-            Watch Video →
-          </a>
+          {videoHref && (
+            <a
+              href={videoHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent hover:underline text-sm mt-2 inline-block"
+            >
+              Watch Video →
+            </a>
+          )}
         </div>
       </div>
       
       {description && (
         <div
-          className="prose text-sm"
+          className="lesson-text text-sm"
           dangerouslySetInnerHTML={{ __html: sanitizeHTML(description, { mode: 'rich' }) }}
         />
       )}
@@ -102,43 +109,27 @@ function VideoBlock({ content }) {
   )
 }
 
+// DESIGN.md, Reading: info and tip take the accent; warning and danger a red ring and icon, never a red fill.
+const CALLOUTS = {
+  info: { label: 'Info', Icon: Info, box: 'border-accent bg-info-wash', icon: 'text-accent' },
+  tip: { label: 'Tip', Icon: Lightbulb, box: 'border-accent bg-info-wash', icon: 'text-accent' },
+  warning: { label: 'Warning', Icon: AlertCircle, box: 'border-danger bg-wash', icon: 'text-danger' },
+  danger: { label: 'Danger', Icon: OctagonAlert, box: 'border-danger bg-wash', icon: 'text-danger' }
+}
+
 function CalloutBlock({ content }) {
   const { type, title, text } = content
-  
-  const getCalloutStyles = (type) => {
-    switch (type) {
-      case 'warning':
-        return 'border-edge-strong bg-wash-strong text-strong'
-      case 'error':
-        return 'border-edge-strong bg-danger-wash text-danger'
-      case 'success':
-        return 'border-edge-strong bg-success-wash text-success'
-      default:
-        return 'border-edge-strong bg-info-wash text-accent'
-    }
-  }
-  
-  const getIcon = (type) => {
-    switch (type) {
-      case 'warning':
-        return <AlertCircle className="h-5 w-5" />
-      case 'error':
-        return <AlertCircle className="h-5 w-5" />
-      case 'success':
-        return <CheckCircle className="h-5 w-5" />
-      default:
-        return <Info className="h-5 w-5" />
-    }
-  }
-  
+  const { label, Icon, box, icon } = CALLOUTS[type] ?? CALLOUTS.info
+
   return (
-    <div className={clsx('border rounded-lg p-4 mb-6', getCalloutStyles(type))}>
+    <div className={clsx('border rounded-lg p-4 mb-6 text-default', box)}>
       <div className="flex items-start space-x-3">
-        {getIcon(type)}
-        <div className="flex-1">
-          {title && <h4 className="font-semibold mb-2">{title}</h4>}
+        <Icon className={clsx('h-5 w-5 shrink-0', icon)} aria-hidden="true" />
+        <div className="relative min-w-0 flex-1">
+          <span className="sr-only">{label}</span>
+          {title && <h4 className="font-semibold mb-2 text-strong">{title}</h4>}
           <div
-            className="prose prose-sm max-w-none"
+            className="lesson-text text-sm"
             dangerouslySetInnerHTML={{ __html: sanitizeHTML(text, { mode: 'rich' }) }}
           />
         </div>
@@ -184,7 +175,7 @@ function InteractiveExerciseBlock({ content }) {
       </div>
       
       <div
-        className="prose mb-4"
+        className="lesson-text mb-4"
         dangerouslySetInnerHTML={{ __html: sanitizeHTML(instructions, { mode: 'rich' }) }}
       />
       
@@ -271,6 +262,7 @@ function LessonContent({ content }) {
 export default function WagtailLessonPage() {
   const { courseSlug, lessonSlug } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const { user, isAuthenticated, loading: authLoading } = useAuth()
   const [lesson, setLesson] = useState(null)
   usePageTitle(lesson?.title)
@@ -295,9 +287,13 @@ export default function WagtailLessonPage() {
   const saveFailed = lesson !== null && saveFailedSlug === lesson.slug
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [showCourseComplete, setShowCourseComplete] = useState(false)
+  // The end screen to show over the finished lesson, kept with its slug so it
+  // goes when the learner moves to another lesson: { slug, kind: 'chapter' | 'course' }.
+  const [endScreen, setEndScreen] = useState(null)
+  const shownEnd = lesson !== null && endScreen?.slug === lesson.slug ? endScreen.kind : null
   const { theme } = useTheme()
   const [tutorCharacter, setTutorCharacter] = useTutorCharacter()
+  const lessonTour = useLessonTour()
   const cards = useMemo(() => lessonCards(lesson?.content ?? []), [lesson])
   const position = useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, authLoading })
 
@@ -353,19 +349,22 @@ export default function WagtailLessonPage() {
     }
   }
 
-  const handleCourseCompleteConfetti = () => {
-    setShowCourseComplete(false)
-  }
+  const closeEndScreen = () => setEndScreen(null)
 
   // The learner reached the end of the step player. Every quiz and puzzle had to be
   // answered correctly to get there, the lesson's final quiz included, so this is
   // when the lesson counts as finished; recording it also enrols the learner in
-  // the course. It is also when a final assessment is passed.
+  // the course. Finishing a chapter's quiz also shows the chapter screen, or the
+  // course screen after the last chapter; any other lesson shows neither.
   const handleLessonFinished = () => {
-    const isAssessment = /Final Assessment|Quiz/.test(lesson?.title ?? '')
-    const hasQuiz = (lesson?.content ?? []).some((block) => block.type === 'quiz')
-    if (isAssessment && hasQuiz) setTimeout(() => setShowCourseComplete(true), 1000)
     if (!lesson) return
+    const chapter = lesson.chapter
+    if (chapter?.is_quiz) {
+      const kind = chapter.is_last ? 'course' : 'chapter'
+      const slug = lesson.slug
+      // A moment on the finished screen first.
+      setTimeout(() => setEndScreen({ slug, kind }), 1000)
+    }
     setFinishedSlug(lesson.slug)
     if (isAuthenticated) saveProgress()
     else position.onFinished()
@@ -423,7 +422,24 @@ export default function WagtailLessonPage() {
 
   const courseUrl = `/courses/${courseSlug}`
 
-  // The first card: what this lesson is. The page's real heading is the
+  // A new learner sees the course's welcome before its first lesson. Not when they
+  // have just left it: recording that may have failed, and the lesson opens all the
+  // same. Nor while the next lesson loads, when `lesson` is still the first one.
+  if (lesson.welcome_due && lesson.slug === lessonSlug && !location.state?.fromWelcome) {
+    return <Navigate to={`${courseUrl}/welcome`} replace />
+  }
+
+  // Before a chapter's first lesson: what the chapter covers.
+  const chapterIntro = lesson.chapter?.is_first ? (
+    <ChapterIntro
+      number={lesson.chapter.number}
+      title={lesson.chapter.title}
+      description={lesson.chapter.description}
+      skills={lesson.chapter.skills}
+    />
+  ) : undefined
+
+  // The lesson's opening card: what this lesson is. The page's real heading is the
   // hidden <h1> below, so the title here is not announced twice.
   const opening = (
     <div className="space-y-6">
@@ -435,6 +451,11 @@ export default function WagtailLessonPage() {
           <span aria-hidden="true"> · </span>
           Lesson {lesson.lesson_number}
         </p>
+        {lesson.chapter && (
+          <p className="text-sm font-medium text-accent mb-1">
+            {`Chapter ${lesson.chapter.number} · ${lesson.chapter.title}`}
+          </p>
+        )}
         <p className="text-3xl font-bold text-strong" aria-hidden="true">
           {lesson.title}
         </p>
@@ -449,7 +470,7 @@ export default function WagtailLessonPage() {
             <CheckCircle className="h-4 w-4" aria-hidden="true" />
             <span>
               Completed
-              {points && points.possible > 0 ? `, ${points.earned} of ${points.possible} points` : ''}
+              {points && points.possible > 0 ? `, ${pointsText(points, lesson.course_is_free)}` : ''}
             </span>
           </div>
         )}
@@ -457,7 +478,7 @@ export default function WagtailLessonPage() {
 
       {lesson.intro && (
         <div
-          className="prose prose-lg max-w-none text-muted"
+          className="lesson-text text-muted"
           dangerouslySetInnerHTML={{ __html: sanitizeHTML(lesson.intro, { mode: 'rich' }) }}
         />
       )}
@@ -495,7 +516,7 @@ export default function WagtailLessonPage() {
         )}
         {completed && !saveFailed && points && points.possible > 0 && (
           <p className="text-strong font-semibold">
-            You earned {points.earned} of {points.possible} points.
+            You earned {pointsText(points, lesson.course_is_free)}.
           </p>
         )}
         {saveFailed && (
@@ -551,14 +572,18 @@ export default function WagtailLessonPage() {
                    resource.type === 'article' ? '📄' : '🔗'}
                 </div>
                 <div>
-                  <a
-                    href={resource.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-accent hover:underline"
-                  >
-                    {resource.title}
-                  </a>
+                  {sanitizeURL(resource.url) ? (
+                    <a
+                      href={sanitizeURL(resource.url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-accent hover:underline"
+                    >
+                      {resource.title}
+                    </a>
+                  ) : (
+                    <span className="font-medium">{resource.title}</span>
+                  )}
                   {resource.description && (
                     <p className="text-sm text-muted mt-1">{resource.description}</p>
                   )}
@@ -576,9 +601,10 @@ export default function WagtailLessonPage() {
       <h1 className="sr-only">{lesson.title}</h1>
       {position.ready ? (
         <StepPlayer
-          // A new lesson starts again: at the card the learner left, else its opening card.
+          // A new lesson starts again: at the card the learner left, else its first card.
           key={lesson.slug}
           fullScreen
+          chapterIntro={chapterIntro}
           opening={opening}
           closing={closing}
           cards={cards}
@@ -588,6 +614,9 @@ export default function WagtailLessonPage() {
           renderReading={(blocks) => <LessonContent content={blocks} />}
           onExit={() => navigate(courseUrl)}
           onComplete={handleLessonFinished}
+          // The end was reached, but this is not a completion: forget the
+          // saved card so the learner is not resumed at the finish forever.
+          onBrokenFinished={position.onFinished}
           isDark={theme !== 'frost'}
           pageId={lesson.id}
           pointsSettled={pointsSettled}
@@ -600,6 +629,7 @@ export default function WagtailLessonPage() {
           lessonTitle={lesson.title}
           tutorCharacter={tutorCharacter}
           onTutorCharacterChange={setTutorCharacter}
+          tour={lessonTour.seen ? { seen: lessonTour.seen, onSeen: lessonTour.markSeen } : undefined}
         />
       ) : (
         // Shown while a signed-in learner's saved card loads; styled like the page's own loading state.
@@ -610,12 +640,23 @@ export default function WagtailLessonPage() {
         </div>
       )}
 
+      {lesson.chapter && (
+        <ChapterComplete
+          open={shownEnd === 'chapter'}
+          chapterNumber={lesson.chapter.number}
+          chapterTitle={lesson.chapter.title}
+          skills={lesson.chapter.skills ?? []}
+          nextHref={lesson.navigation?.next ? `${courseUrl}/lessons/${lesson.navigation.next.slug}` : null}
+          onClose={closeEndScreen}
+        />
+      )}
+
       {/* Course Completion Confetti */}
       <ConfettiCelebration
-        isVisible={showCourseComplete}
-        onComplete={handleCourseCompleteConfetti}
+        isVisible={shownEnd === 'course'}
+        onComplete={closeEndScreen}
         title="🎓 Course Complete!"
-        message="Congratulations! You've successfully completed the Interactive Python Fundamentals course!"
+        message={`Congratulations! You've completed the ${lesson.course.title} course!`}
         type="course"
         autoHide={false}
       />

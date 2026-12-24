@@ -1,18 +1,27 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import WagtailLessonPage from './WagtailLessonPage'
+import axios from 'axios'
 import { api } from '../utils/api'
+import { CHAPTER_WORD, SKILLS_HEADING } from '../components/lesson/ChapterIntro'
 import { UPGRADE_NOTE } from '../components/step-player/tutorMode'
+import { pointsText } from '../utils/points'
+import { tourCopy } from '../components/tour/tourCopy'
 
 const auth = vi.hoisted(() => ({
   isAuthenticated: true,
   loading: false,
-  user: null as null | { can_use_ai: boolean },
+  user: null as null | { can_use_ai?: boolean; lesson_tour_seen?: string[] },
+  updateUser: vi.fn(),
 }))
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
 vi.mock('../utils/api', () => ({ api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }))
+vi.mock('axios', async (original) => {
+  const actual = await original<typeof import('axios')>()
+  return { ...actual, default: { ...actual.default, patch: vi.fn(() => Promise.resolve({ data: {} })) } }
+})
 vi.mock('../forum/services/authService', () => ({ refreshAccessToken: vi.fn(() => Promise.resolve(false)) }))
 
 const LESSON_URL = '/learning/courses/python/lessons/loops/'
@@ -58,7 +67,7 @@ const show = async ({
       </Routes>
     </MemoryRouter>
   )
-  await screen.findByRole('heading', { name: 'Loops' })
+  await screen.findByRole('heading', { name: (extra.title as string | undefined) ?? 'Loops' })
   // The step player appears once the card to open at is known.
   await screen.findByRole('progressbar', { name: 'Lesson progress' })
 }
@@ -77,6 +86,23 @@ describe('WagtailLessonPage', () => {
     window.localStorage.clear()
   })
 
+  it('links resources and videos only to safe URLs', async () => {
+    const resource = (title: string, url: string) => ({ title, url, description: '', type: 'article' })
+    const video = (title: string, video_url: string) => ({ type: 'video', id: title, value: { title, video_url, description: '' } })
+    await show({
+      content: [video('Good clip', 'https://example.com/clip'), video('Bad clip', 'data:text/html,x')],
+      extra: { resources: [resource('Good page', 'https://example.com/page'), resource('Bad page', 'data:text/html,x')] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /start/i }))
+    expect(screen.getByText('Bad clip')).toBeTruthy()
+    const videos = screen.getAllByRole('link', { name: /watch video/i })
+    expect(videos.map((link) => link.getAttribute('href'))).toEqual(['https://example.com/clip'])
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+    expect((await screen.findByRole('link', { name: 'Good page' })).getAttribute('href')).toBe('https://example.com/page')
+    expect(screen.getByText('Bad page')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Bad page' })).toBeNull()
+  })
+
   it('records the lesson when a learner reaches the end', async () => {
     await show()
     await waitFor(() =>
@@ -91,6 +117,32 @@ describe('WagtailLessonPage', () => {
     await waitFor(() => expect(api.post).toHaveBeenCalledWith(`${LESSON_URL}complete/`))
     expect(await screen.findByText('You earned 6 of 10 points.')).toBeTruthy()
     expect(await screen.findByText('Completed')).toBeTruthy()
+  })
+
+  it('does not record or trap a learner in a lesson with a broken card', async () => {
+    await show({
+      content: [
+        ...lesson.content,
+        {
+          type: 'quiz',
+          id: 'broken-quiz',
+          value: { question: 'Which keyword?', options: ['for'], correct_answer: 5, explanation: '' },
+        },
+      ],
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /start/i }))
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+    expect(screen.getByText(/this quiz can't be shown/i)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+
+    expect(await screen.findByRole('heading', { name: 'Lesson not complete' })).toBeTruthy()
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith(POSITION_URL))
+    expect(api.post).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restart lesson' }))
+    fireEvent.click(screen.getByRole('button', { name: /start/i }))
+    expect(api.delete).toHaveBeenCalledTimes(1)
   })
 
   it('says when the progress could not be saved, and saves it on retry', async () => {
@@ -110,6 +162,17 @@ describe('WagtailLessonPage', () => {
   it('shows a lesson the learner finished before as completed', async () => {
     await show({ completed: true })
     expect(await screen.findByText('Completed, 6 of 10 points')).toBeTruthy()
+  })
+
+  it('gives bare points in a free course, on the finished screen and on a return', async () => {
+    await show({ completed: true, extra: { course_is_free: true } })
+    const earned = pointsText(POINTS, true)
+    expect(await screen.findByText(`Completed, ${earned}`)).toBeTruthy()
+
+    finish()
+
+    expect(await screen.findByText(`You earned ${earned}.`)).toBeTruthy()
+    expect(screen.queryByText(/6 of 10/)).toBeNull()
   })
 
   it('tells the tutor chat what a card is worth after an earlier visit', async () => {
@@ -250,10 +313,245 @@ describe('WagtailLessonPage', () => {
     })
   })
 
+  describe('chapters', () => {
+    const chapter = (over: Record<string, unknown> = {}) => ({
+      title: 'Forms', number: 2, is_quiz: false, is_last: false, is_first: false,
+      description: 'Collect what a visitor types.',
+      skills: [{ slug: 'label-an-input', name: 'Label an input' }],
+      ...over,
+    })
+    const nextLesson = { slug: 'tables', title: 'Tables' }
+
+    it('shows the chapter label', async () => {
+      await show({ extra: { chapter: chapter() } })
+      const label = screen.getByText('Chapter 2 · Forms')
+      const title = screen.getByText('Loops', { selector: 'p' })
+      expect(label.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('opens a chapter’s first lesson with what the chapter covers', async () => {
+      await show({ extra: { chapter: chapter({ is_first: true }) } })
+      expect(screen.getByRole('heading', { level: 2, name: 'Forms' })).toBeTruthy()
+      expect(screen.getByText(`${CHAPTER_WORD} 2`)).toBeTruthy()
+      expect(screen.getByText('Collect what a visitor types.')).toBeTruthy()
+      expect(screen.getByRole('heading', { level: 3, name: SKILLS_HEADING })).toBeTruthy()
+      expect(screen.getByRole('list').textContent).toBe('Label an input')
+      // The page's own heading stays the only first-level one.
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+
+      fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+      expect(screen.queryByRole('heading', { name: 'Forms' })).toBeNull()
+      expect(screen.getByRole('button', { name: /start/i })).toBeTruthy()
+    })
+
+    it('shows no chapter card on a later lesson of the chapter', async () => {
+      await show({ extra: { chapter: chapter() } })
+      expect(screen.queryByRole('heading', { name: 'Forms' })).toBeNull()
+      expect(screen.getByRole('button', { name: /start/i })).toBeTruthy()
+    })
+
+    it('leaves out the skills and the description when the chapter has none', async () => {
+      await show({ extra: { chapter: chapter({ is_first: true, skills: [], description: '' }) } })
+      const card = screen.getByRole('heading', { level: 2, name: 'Forms' }).parentElement as HTMLElement
+      expect(screen.queryByRole('heading', { name: SKILLS_HEADING })).toBeNull()
+      expect(screen.queryByRole('list')).toBeNull()
+      expect(card.querySelectorAll('p')).toHaveLength(1)
+    })
+
+    it('draws the description as text, not as HTML', async () => {
+      const description = 'Use <label> with <input>.'
+      await show({ extra: { chapter: chapter({ is_first: true, description }) } })
+      expect(screen.getByText(description)).toBeTruthy()
+    })
+
+    it('finishing a chapter quiz opens the chapter screen', async () => {
+      await show({
+        extra: { chapter: chapter({ is_quiz: true }), navigation: { previous: null, next: nextLesson } },
+      })
+      finish()
+      const dialog = await screen.findByRole('dialog', { name: 'Chapter 2 complete: Forms' }, { timeout: 3000 })
+      expect(dialog.textContent).toContain('Label an input')
+      expect(screen.getByRole('link', { name: 'Next chapter' }).getAttribute('href')).toBe(
+        '/courses/python/lessons/tables'
+      )
+      expect(screen.queryByText(/Course Complete!/)).toBeNull()
+    })
+
+    it('finishing the last chapter quiz shows course complete', async () => {
+      await show({ extra: { chapter: chapter({ is_quiz: true, is_last: true }) } })
+      finish()
+      expect(await screen.findByRole('heading', { name: /Course Complete!/ }, { timeout: 3000 })).toBeTruthy()
+      expect(screen.getByText(/completed the Python course/)).toBeTruthy()
+      expect(screen.queryByText(/Interactive Python Fundamentals/)).toBeNull()
+      expect(screen.queryByRole('dialog', { name: /Chapter 2 complete/ })).toBeNull()
+    })
+
+    it('a lesson titled Final Assessment in a course without chapters shows no end screen', async () => {
+      const quiz = {
+        type: 'quiz',
+        id: 'quiz-1',
+        value: { question: 'Which keyword?', options: ['for', 'def'], correct_answer: 0, explanation: '' },
+      }
+      await show({ content: [...lesson.content, quiz], extra: { title: 'Final Assessment', chapter: null } })
+      fireEvent.click(screen.getByRole('button', { name: /start/i }))
+      fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+      fireEvent.click(screen.getByRole('radio', { name: /for/ }))
+      fireEvent.click(screen.getByRole('button', { name: /check/i }))
+      fireEvent.click(await screen.findByRole('button', { name: /continue/i }))
+      await waitFor(() => expect(api.post).toHaveBeenCalledWith(`${LESSON_URL}complete/`))
+      await new Promise((resolve) => setTimeout(resolve, 1200))
+      expect(screen.queryByText(/Course Complete!/)).toBeNull()
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+  })
+
+  describe('the welcome', () => {
+    const LOOPS = '/courses/python/lessons/loops'
+    const next = { ...lesson, title: 'Lists', slug: 'lists' }
+
+    function Welcome() {
+      const navigate = useNavigate()
+      return <button onClick={() => navigate(-1)}>the welcome</button>
+    }
+
+    const open = (state?: unknown) => {
+      vi.mocked(api.get).mockImplementation(async (url: string) => {
+        if (url === LESSON_URL) {
+          return ok({ ...lesson, welcome_due: true, navigation: { previous: null, next } })
+        }
+        if (url === '/learning/courses/python/lessons/lists/') return ok({ ...next, welcome_due: false })
+        if (url.endsWith('position/')) return ok(NO_POSITION)
+        return ok({ completed: false, completed_at: null })
+      })
+      vi.mocked(api.post).mockResolvedValue(ok({ completed: true }))
+      vi.mocked(api.delete).mockResolvedValue({ data: null, status: 204, statusText: 'No Content' })
+      render(
+        <MemoryRouter initialEntries={['/before', { pathname: LOOPS, state }]}>
+          <Routes>
+            <Route path="/before" element={<p>the page before</p>} />
+            <Route path="/courses/:courseSlug/welcome" element={<Welcome />} />
+            <Route path="/courses/:courseSlug/lessons/:lessonSlug" element={<WagtailLessonPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+    }
+
+    it('takes the place of the lesson for a learner who is due it', async () => {
+      open()
+      fireEvent.click(await screen.findByRole('button', { name: 'the welcome' }))
+      expect(await screen.findByText('the page before')).toBeTruthy()
+    })
+
+    it('does not come back for a learner who has just left it, here or on the next lesson', async () => {
+      open({ fromWelcome: true })
+      expect(await screen.findByRole('heading', { name: 'Loops' })).toBeTruthy()
+      await screen.findByRole('progressbar', { name: 'Lesson progress' })
+      finish()
+      // The first lesson's reply still says the welcome is due while the next lesson loads.
+      fireEvent.click(await screen.findByRole('link', { name: /Lists/ }))
+      expect(await screen.findByRole('heading', { name: 'Lists' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'the welcome' })).toBeNull()
+    })
+  })
+
+  describe('callouts', () => {
+    const callout = (type: string) => ({
+      type: 'callout',
+      id: `callout-${type}`,
+      value: { type, title: `The ${type} title`, text: `<p>The ${type} text.</p>` },
+    })
+    const showCallouts = async (types: string[]) => {
+      await show({ content: types.map(callout) })
+      fireEvent.click(screen.getByRole('button', { name: /start/i }))
+    }
+    const box = (type: string) =>
+      screen.getByRole('heading', { name: `The ${type} title` }).closest('.border') as HTMLElement
+    const icon = (type: string) => box(type).querySelector('svg') as SVGElement
+
+    const LOOKS = {
+      info: ['Info', 'border-accent', 'text-accent'],
+      tip: ['Tip', 'border-accent', 'text-accent'],
+      warning: ['Warning', 'border-danger', 'text-danger'],
+      danger: ['Danger', 'border-danger', 'text-danger'],
+    }
+    const types = Object.keys(LOOKS)
+
+    it('gives each type its ring and icon colour, and never a red fill', async () => {
+      await showCallouts(types)
+      for (const [type, [, ring, colour]] of Object.entries(LOOKS)) {
+        expect(box(type).classList.contains(ring), type).toBe(true)
+        expect(icon(type).classList.contains(colour), type).toBe(true)
+        expect(box(type).className, type).not.toContain('bg-danger')
+      }
+    })
+
+    it('says its type to screen readers, with or without a title', async () => {
+      await show({
+        content: [...types.map(callout), { type: 'callout', id: 'bare', value: { type: 'danger', text: '<p>Bare.</p>' } }],
+      })
+      fireEvent.click(screen.getByRole('button', { name: /start/i }))
+      for (const [type, [label]] of Object.entries(LOOKS)) {
+        expect(box(type).querySelector('.sr-only')?.textContent, type).toBe(label)
+      }
+      const bare = screen.getByText('Bare.').closest('.border') as HTMLElement
+      expect(bare.querySelector('.sr-only')?.textContent).toBe('Danger')
+    })
+
+    it('gives each type its own icon, hidden from screen readers', async () => {
+      await showCallouts(types)
+      expect(new Set(types.map((type) => icon(type).innerHTML)).size).toBe(types.length)
+      for (const type of types) expect(icon(type).getAttribute('aria-hidden'), type).toBe('true')
+    })
+
+    it('has no look for names the editor does not offer', async () => {
+      await showCallouts(['info', 'error', 'success'])
+      for (const type of ['error', 'success']) {
+        expect(box(type).className).toBe(box('info').className)
+        expect(icon(type).innerHTML).toBe(icon('info').innerHTML)
+      }
+    })
+  })
+
   it('passes the course and lesson titles to the player header', async () => {
     await show()
     const crumbs = document.querySelector('.sp-crumbs') as HTMLElement
     expect(crumbs.textContent).toContain('Python')
     expect(crumbs.textContent).toContain('Loops')
+  })
+
+  it('explains the lesson screen to a learner who has not seen it, and remembers that', async () => {
+    auth.user = { lesson_tour_seen: [] }
+    await show()
+    const dialog = await screen.findByRole('dialog', { name: tourCopy.dots.title })
+    const next = within(dialog).getByRole('button', { name: tourCopy.next })
+    await waitFor(() => expect(document.activeElement).toBe(next))
+    fireEvent.keyDown(next, { key: 'Escape' })
+    expect(axios.patch).toHaveBeenCalledWith('/auth/lesson-tour/', { seen: ['opening'] })
+    expect(auth.updateUser).toHaveBeenCalledWith({ lesson_tour_seen: ['opening'] })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('explains the lesson screen in a lesson resumed partway too', async () => {
+    auth.user = { lesson_tour_seen: [] }
+    const quiz = {
+      type: 'quiz', id: 'q', value: { question: 'Which?', options: ['a', 'b'], correct_answer: 0 },
+    }
+    await show({ content: [quiz, ...lesson.content], position: { card_index: 1, card_key: 'intro-text' } })
+    expect(screen.getByText('Read this.')).toBeTruthy()
+    expect(await screen.findByRole('dialog', { name: tourCopy.dots.title })).toBeTruthy()
+  })
+
+  it('shows no tour to a learner who has seen it, nor when the account does not say', async () => {
+    auth.user = { lesson_tour_seen: ['opening', 'question', 'puzzle'] }
+    await show()
+    // The pop-up comes just after the card.
+    await act(async () => {})
+    expect(screen.queryByRole('dialog')).toBeNull()
+    cleanup()
+    auth.user = {}
+    await show()
+    // The pop-up comes just after the card.
+    await act(async () => {})
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

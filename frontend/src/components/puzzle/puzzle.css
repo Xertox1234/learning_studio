@@ -173,7 +173,8 @@
   padding: 16px 0 18px;
 }
 .pz-panel .pz-code .cm-editor .cm-line {
-  padding: 0 28px 0 0;
+  /* Small on the right: lines wrap there, so this space comes off every row. */
+  padding: 0 8px 0 0;
 }
 .pz-panel .pz-code .cm-editor .cm-gutters {
   /* CodeMirror keeps the gutter sticky; opaque, so code scrolling sideways passes under it. */
@@ -196,6 +197,13 @@
   color: var(--t-warn);
 }
 
+/* A line's hanging indent (hangingIndent.ts) is inherited; the text inside a gap has none. */
+.pz-field,
+.pz-chip,
+.pz-hole {
+  text-indent: 0;
+}
+
 /* Fields inside the code. Each has a fixed height inside the fixed line
    height, so a line with a field is exactly as tall as one without. */
 
@@ -203,6 +211,8 @@
   position: relative;
   z-index: 1;
   box-sizing: content-box;
+  /* Never wider than the line: the padding and margin make up the 12px. */
+  max-width: calc(100% - 12px);
   height: 26px;
   margin: 0 2px;
   padding: 0 4px;
@@ -355,11 +365,44 @@
     inset 0 0 0 1.5px var(--t-warn);
 }
 
-/* The gap a hint points at; cleared by the next change. */
+/* The gap a hint points at; cleared by the next change. A tint and a bar under the
+   gap, never an outline: the gap may have the focus too (a hint moves it to a typed
+   blank), and the focus ring has to show around it. The bar is drawn over the space
+   between lines, so nothing moves. */
 .pz-field.pz-hinted,
-.pz-slot.pz-hinted {
-  outline: 2px solid var(--t-focus);
-  outline-offset: 2px;
+.pz-hinted .pz-hole,
+.pz-hinted .pz-chip {
+  background-color: var(--t-wash-strong);
+}
+.pz-hinted .pz-hole {
+  position: relative;
+}
+.pz-field-wrap:has(> .pz-hinted)::before,
+.pz-hinted .pz-hole::before,
+.pz-hinted .pz-chip::before {
+  content: '';
+  position: absolute;
+  /* Placed from inside the gap's border, which only forced colours give it. */
+  top: calc(100% + var(--pz-edge, 0px) + 1px);
+  left: calc(-1 * var(--pz-edge, 0px));
+  right: calc(-1 * var(--pz-edge, 0px));
+  height: 3px;
+  border-radius: 2px;
+  background: var(--t-accent);
+  pointer-events: none;
+}
+/* The wrapper is as tall as its text, a little less than the field, and holds the
+   field's side margins: this puts the bar 1px below the field too. */
+.pz-field-wrap:has(> .pz-hinted)::before {
+  top: calc(100% + 3px);
+  left: 2px;
+  right: 2px;
+}
+/* The ring stands clear of the bar. */
+.pz-field.pz-hinted:focus-visible,
+.pz-slot.pz-hinted:focus-visible,
+.pz-hinted .pz-chip:focus-visible {
+  outline-offset: 5px;
 }
 
 .pz-locked .pz-field,
@@ -538,10 +581,15 @@
 
 /* Preview */
 
+.pz-preview {
+  display: flex;
+  flex-direction: column;
+}
 .pz-preview iframe {
   display: block;
   width: 100%;
-  min-height: 140px;
+  /* Room for a heading on two lines and a paragraph; beside longer code it fills the panel. */
+  flex: 1 0 180px;
   border: 0;
   /* The learner's page is shown as a browser would: dark text on white. */
   color-scheme: light;
@@ -611,9 +659,6 @@
   .pz-panel .pz-code .cm-editor .cm-content {
     padding: 8px 0 10px;
   }
-  .pz-panel .pz-code .cm-editor .cm-line {
-    padding-right: 14px;
-  }
   .pz-panel .pz-code .cm-lineNumbers .cm-gutterElement {
     min-width: 36px;
     padding-right: 12px;
@@ -623,6 +668,9 @@
     height: 22px;
     line-height: 22px;
     font-size: 16px;
+  }
+  .pz-field-wrap:has(> .pz-hinted)::before {
+    top: calc(100% + 2px);
   }
   .pz-chip,
   .pz-hole {
@@ -694,5 +742,131 @@
   .pz-key,
   .pz-keys {
     display: none;
+  }
+}
+
+/* Forced colours (Windows High Contrast) drop the shadows and the theme's fills, so
+   every edge and state here is a border: thin is unchecked, thick is right, thick and
+   dashed is wrong. Outlines stay the focus ring's. Border and padding (and height, on
+   a field) always add up to the usual size, so nothing moves when a state changes. Last in the file: it has to win over the phone rules above. */
+@media (forced-colors: active) {
+  .pz-hole {
+    --pz-edge: 2px;
+    border: 2px solid CanvasText;
+  }
+  .pz-fresh .pz-hole {
+    --pz-edge: 1px;
+    border-width: 1px;
+  }
+  .pz-slot.pz-incorrect .pz-hole {
+    --pz-edge: 3px;
+    border: 3px dashed CanvasText;
+  }
+
+  .pz-field {
+    height: 24px;
+    padding: 0 3px;
+    border: 1px solid CanvasText;
+  }
+  .pz-field.pz-correct,
+  .pz-field.pz-incorrect {
+    height: 20px;
+    padding: 0 1px;
+    border-width: 3px;
+  }
+  .pz-field.pz-incorrect {
+    border-style: dashed;
+  }
+
+  /* A right piece has its tick. */
+  .pz-chip {
+    --pz-edge: 1px;
+    padding: 0 7px;
+    border: 1px solid ButtonText;
+  }
+  .pz-slot.pz-incorrect .pz-chip {
+    --pz-edge: 3px;
+    padding: 0 5px;
+    border: 3px dashed ButtonText;
+  }
+  .pz-slot .pz-chip.pz-armed {
+    --pz-edge: 3px;
+    padding: 0 5px;
+    border: 3px solid Highlight;
+  }
+
+  /* An svg with a colour of its own keeps it in this mode, and the site's theme need
+     not match the system's: a dark theme's tick would be lost on a white button. */
+  .pz-slot .pz-chip .pz-okm,
+  .pz-slot .pz-chip .pz-rmm {
+    color: ButtonText;
+  }
+
+  .pz-token {
+    padding: 0 15px;
+    border: 1px solid ButtonText;
+  }
+  /* The dashes move from the outline to the border, so the focus ring leaves them in place. */
+  .pz-token-used {
+    border-style: dashed;
+    outline: none;
+  }
+  .pz-key {
+    border: 1px solid ButtonText;
+  }
+  .pz-hint {
+    padding: 0 17px;
+    border: 1px solid ButtonText;
+  }
+
+  /* Drawn over the panel, which has no padding to trade for a border, and above
+     the code. Isolated, so that it stays under an open chat and the footer band. */
+  .pz-panel {
+    position: relative;
+    isolation: isolate;
+  }
+  .pz-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 1px solid CanvasText;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  /* The wrong line's tint is gone: its number is reversed instead. */
+  .pz-panel .pz-code .cm-lineNumbers .cm-gutterElement.pz-gutter-wrong {
+    forced-color-adjust: none;
+    background: CanvasText;
+    color: Canvas;
+  }
+  .pz-field-wrap:has(> .pz-hinted)::before,
+  .pz-hinted .pz-hole::before,
+  .pz-hinted .pz-chip::before {
+    background: Highlight;
+  }
+
+  @container lesson (max-width: 600px) {
+    .pz-field {
+      height: 20px;
+    }
+    /* 22px less two thick borders is too low for the text: these stand 1px out of
+       their row above and below, which the margin takes back. */
+    .pz-field.pz-correct,
+    .pz-field.pz-incorrect {
+      height: 18px;
+      margin-block: -1px;
+    }
+    .pz-field-wrap:has(> .pz-hinted.pz-incorrect)::before {
+      top: calc(100% + 3px);
+    }
+    .pz-slot.pz-incorrect .pz-chip,
+    .pz-slot .pz-chip.pz-armed {
+      height: 24px;
+      margin-block: -1px;
+    }
+    .pz-token {
+      padding: 0 9px;
+    }
   }
 }

@@ -1,0 +1,12 @@
+[
+  {
+    "model": "blog.conceptlesson",
+    "fields": {
+      "title": "Sample concept",
+      "slug": "sample-concept",
+      "html": "<!doctype html><title>Sample</title><p>Sample concept</p>",
+      "transcript": "",
+      "updated_at": "2026-12-20T00:00:00Z"
+    }
+  }
+]

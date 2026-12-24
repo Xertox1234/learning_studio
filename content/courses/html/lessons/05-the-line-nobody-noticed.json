@@ -1,0 +1,132 @@
+{
+  "slug": "the-line-nobody-noticed",
+  "title": "The line nobody noticed",
+  "intro": "<p>You look after the website of Maple Yard. Shard runs the gallery there. The front door is shut this week, and her page says so in the middle of the directions. People follow the directions in order, so the words are in the right place, but they look like the words round them.</p><p>\u201cFour visitors at the front door this morning. What did they miss?\u201d</p>",
+  "chapter": "text-on-a-page",
+  "is_chapter_quiz": false,
+  "estimated_duration": "6 minutes",
+  "cards": [
+    {
+      "type": "heading",
+      "value": "At the wrong door"
+    },
+    {
+      "type": "text",
+      "value": "<p>This is the code of the directions on Shard's page.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "Shard's page now: nothing stands out",
+      "language": "html",
+      "code": "<p>Walk past the long window. The front door is shut this week, so use the side door. The stairs are on your left.</p>"
+    },
+    {
+      "type": "heading",
+      "value": "Words the reader must not miss"
+    },
+    {
+      "type": "text",
+      "value": "<p><code>&lt;strong&gt;</code> and <code>&lt;/strong&gt;</code> mark the words in a sentence that the reader must not miss. They go inside the paragraph, right round those words.</p><p>Browsers usually show the words in bold, and the rest of the sentence stays as it is.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "Important words in a sentence",
+      "language": "html",
+      "code": "<p>The garden gate shuts <strong>at 5</strong>, so start back in good time.</p>",
+      "explanation": "<p>Only the time is between the <code>strong</code> tags. It is still part of the same sentence and the same paragraph.</p>"
+    },
+    {
+      "type": "quiz",
+      "question": "Which words stand out on the page? <p>Booking closes <strong>on Friday</strong> at noon.</p>",
+      "options": [
+        "The whole sentence",
+        "At noon",
+        "On Friday"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>Only the words between <code>&lt;strong&gt;</code> and <code>&lt;/strong&gt;</code> are marked. The <code>p</code> tags hold the whole sentence, but they only make it a paragraph.</p>",
+      "skill": "html-important-words"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Mark the words that tell visitors which door to use",
+      "language": "html",
+      "template": "<p>Walk past the long window.\nThe front door is shut this week,\nso use the\n{{SLOT_1}}.\nThe stairs are on your left.</p>",
+      "solutions": {
+        "1": [
+          "<strong>",
+          "side door",
+          "</strong>"
+        ]
+      },
+      "distractors": [
+        "<p>"
+      ],
+      "explanation": "The opening tag goes right before the words and the closing tag right after them. A p tag in the middle would start a new paragraph and break the directions in two.",
+      "skill": "html-important-words"
+    },
+    {
+      "type": "heading",
+      "value": "A few words, not the whole page"
+    },
+    {
+      "type": "text",
+      "value": "<p>Shard walks through the directions once more. \u201cThe side door. You see it before you get there.\u201d</p><p>On any page, put <code>&lt;strong&gt;</code> round the few words that matter most to the reader. The more you mark, the less each one stands out.</p>"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Orb runs the workshop. Mark what people must do before they pack a lamp",
+      "language": "html",
+      "template": "<p>Before you pack your lamp,\n<{{BLANK_1}}>unplug it</{{BLANK_1}}>\nand let it cool.</p>",
+      "solutions": {
+        "1": "strong"
+      },
+      "alternative_solutions": {
+        "1": [
+          "STRONG",
+          "Strong"
+        ]
+      },
+      "ai_hints": {
+        "1": "strong says that these words matter most in the sentence. An h1 would make them a heading, and they are a part of a sentence."
+      },
+      "skill": "html-important-words"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Alto runs the kitchen. Type both tags to mark the day that visitors must not miss",
+      "language": "html",
+      "template": "<p>The kitchen is open all week but\n{{BLANK_1}}shut on Mondays{{BLANK_2}}.</p>",
+      "solutions": {
+        "1": "<strong>",
+        "2": "</strong>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<STRONG>",
+          "<Strong>"
+        ],
+        "2": [
+          "</STRONG>",
+          "</Strong>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The words between the two tags stand out from the rest of the sentence. Without the slash in the second tag, the marked part would not end there."
+      },
+      "skill": "html-important-words"
+    },
+    {
+      "type": "quiz",
+      "question": "Every sentence on a page is inside its own strong tags. What goes wrong for the reader?",
+      "options": [
+        "No words stand out from the rest",
+        "The browser shows only the first one",
+        "The sentences turn into headings"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p><code>strong</code> works because the words round it are ordinary. When everything is marked, the reader cannot tell what matters most. The words are bold, as in a heading, but they are still sentences in paragraphs.</p>",
+      "skill": "html-important-words"
+    }
+  ]
+}

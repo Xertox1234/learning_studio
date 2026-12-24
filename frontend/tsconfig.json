@@ -26,6 +26,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.js", "vitest.config.js"],
+  "include": ["src/**/*.ts", "src/**/*.tsx", "tests/course-check/*.ts", "vite.config.js", "vitest.config.js"],
   "exclude": ["node_modules", "dist", "coverage", "src/forum"]
 }

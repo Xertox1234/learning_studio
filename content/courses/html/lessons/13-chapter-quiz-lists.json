@@ -1,0 +1,237 @@
+{
+  "slug": "chapter-quiz-lists",
+  "title": "Chapter quiz: Lists",
+  "intro": "<p>You look after the website of Maple Yard. Shard runs the gallery there. One part of her page tells people about their visit: what they can do, how to get to the show and what hangs there. It is one block of text, with a few lists that were left half done, so people arrive without having taken any of it in.</p><p>\u201cThey come in, and then they ask. What was the page for?\u201d</p>",
+  "chapter": "lists",
+  "is_chapter_quiz": true,
+  "estimated_duration": "8 minutes",
+  "cards": [
+    {
+      "type": "heading",
+      "value": "Before you come"
+    },
+    {
+      "type": "text",
+      "value": "<p>You set out this part of Shard's page from the top to the bottom, one piece at a time. Some pieces have a slip in them, made by the helper who types up the pages.</p>"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Your visit is a part of the gallery page. Things to do is a part of your visit. Type the two levels",
+      "language": "html",
+      "template": "<h1>Gallery</h1>\n<{{BLANK_1}}>Your visit</{{BLANK_1}}>\n<p>Open from Wednesday to Sunday.</p>\n<{{BLANK_2}}>Things to do</{{BLANK_2}}>\n<p>See the show, or buy a postcard.</p>",
+      "solutions": {
+        "1": "h2",
+        "2": "h3"
+      },
+      "alternative_solutions": {
+        "1": [
+          "H2"
+        ],
+        "2": [
+          "H3"
+        ]
+      },
+      "ai_hints": {
+        "1": "Your visit is one level under the name of the page, and Things to do is one level under that. Each heading goes above the part that it names."
+      },
+      "skill": "html-section-headings"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "People can do these things in any order. Type all the tags of the list",
+      "language": "html",
+      "template": "<h3>Things to do</h3>\n{{BLANK_1}}\n  {{BLANK_2}}See the show{{BLANK_3}}\n  {{BLANK_2}}Buy a postcard{{BLANK_3}}\n{{BLANK_4}}",
+      "solutions": {
+        "1": "<ul>",
+        "2": "<li>",
+        "3": "</li>",
+        "4": "</ul>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<UL>",
+          "<Ul>"
+        ],
+        "2": [
+          "<LI>",
+          "<Li>"
+        ],
+        "3": [
+          "</LI>",
+          "</Li>"
+        ],
+        "4": [
+          "</UL>",
+          "</Ul>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The order makes no difference, so the list is a ul. An ol would number the two things, as if everybody had to see the show first."
+      },
+      "skill": "html-bulleted-list"
+    },
+    {
+      "type": "quiz",
+      "question": "The way to the show is in a ul: past the long window, in by the side door, up the stairs. Why should it be an ol?",
+      "options": [
+        "It only works in this order",
+        "It has more than two items",
+        "Its items are not single words"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>If you swap two of the steps, nobody finds the show, so the order matters. The number of items and their length make no difference to the kind of list.</p>",
+      "skill": "html-numbered-list"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Type both tags round the way to the show, to make it a numbered list. One step has no tags of its own yet, and that comes next",
+      "language": "html",
+      "template": "<h3>How to find the show</h3>\n{{BLANK_1}}\n  <li>Walk past the long window</li>\n  Go in by the side door\n  <li>Climb the stairs</li>\n{{BLANK_2}}",
+      "solutions": {
+        "1": "<ol>",
+        "2": "</ol>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<OL>",
+          "<Ol>"
+        ],
+        "2": [
+          "</OL>",
+          "</Ol>"
+        ]
+      },
+      "ai_hints": {
+        "1": "ol is a list in order, and the browser writes the numbers. With ul, the steps would have bullets and no numbers."
+      },
+      "skill": "html-numbered-list"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "The helper left one step without tags, so it has no number. Make it a step like the others",
+      "language": "html",
+      "template": "<ol>\n  <li>Walk past the long window</li>\n  {{SLOT_1}}\n  <li>Climb the stairs</li>\n</ol>",
+      "solutions": {
+        "1": [
+          "<li>",
+          "Go in by the side door",
+          "</li>"
+        ]
+      },
+      "distractors": [
+        "<p>"
+      ],
+      "explanation": "Only li elements go directly inside a list, and only they are counted. In a p tag the step would still have no number.",
+      "skill": "html-list-items"
+    },
+    {
+      "type": "quiz",
+      "question": "Which number does the page show beside Go up? <ol><li>Go in</li><p>Mind the step</p><li>Turn left</li><li>Go up</li></ol>",
+      "options": [
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>Go up is the third <code>li</code>. Mind the step is a paragraph, so it has no number and is not counted.</p>",
+      "skill": "html-list-items"
+    },
+    {
+      "type": "multiple_choice_code",
+      "title": "Close the last item and then the list, so that the paragraph is not part of it",
+      "language": "html",
+      "template": "<ul>\n  <li>Postcards</li>\n  <li>Prints{{CHOICE_1}}\n{{CHOICE_2}}\n<p>Please pay at the desk.</p>",
+      "choices": {
+        "1": [
+          "<li>",
+          "</li>"
+        ],
+        "2": [
+          "</ul>",
+          "<ul>"
+        ]
+      },
+      "solutions": {
+        "1": "</li>",
+        "2": "</ul>"
+      },
+      "ai_explanations": {
+        "1": "Each closing tag has the name of the element that it ends, with a slash. Without the slash, the last tag would open a second list, and the paragraph would be inside it."
+      },
+      "skill": "html-close-elements"
+    },
+    {
+      "type": "quiz",
+      "question": "This list is never closed. How does the page show the line about dogs? <ul><li>Prints</li><li>Frames</li><p>Dogs are welcome.</p>",
+      "options": [
+        "With a bullet, like Prints and Frames",
+        "At the left, like any other paragraph",
+        "Set in from the left, like the items"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>With no <code>&lt;/ul&gt;</code>, the browser carries on with the list, so the line is set in with the items. It has no bullet, because it is a paragraph and not an <code>li</code>.</p>",
+      "skill": "html-close-elements"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Shops and buses are the two kinds of window in the photographs. Put them in a smaller list, inside the item Windows, and close the smaller list before the item",
+      "language": "html",
+      "template": "<h3>What hangs there</h3>\n<ul>\n  <li>Puddles</li>\n  <li>Windows\n    {{SLOT_1}}\n      <li>Shops</li>\n      <li>Buses</li>\n    {{SLOT_2}}\n</ul>",
+      "solutions": {
+        "1": [
+          "<ul>"
+        ],
+        "2": [
+          "</ul>",
+          "</li>"
+        ]
+      },
+      "distractors": [
+        "<li>"
+      ],
+      "explanation": "The smaller list opens after the word Windows and closes before that item does. With the two closing tags the other way round, the page can look the same, but the tags cross. An li tag without the slash would start another item.",
+      "skill": "html-list-in-list"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Three closing tags are missing here. Type them all, the inner ones before the outer ones",
+      "language": "html",
+      "template": "<ul>\n  <li>People\n    <ul>\n      <li>Waiting</li>\n      <li>Running{{BLANK_1}}\n    {{BLANK_2}}\n  {{BLANK_3}}\n</ul>",
+      "solutions": {
+        "1": "</li>",
+        "2": "</ul>",
+        "3": "</li>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "</LI>",
+          "</Li>"
+        ],
+        "2": [
+          "</UL>",
+          "</Ul>"
+        ],
+        "3": [
+          "</LI>",
+          "</Li>"
+        ]
+      },
+      "ai_hints": {
+        "1": "Running was opened last, so it closes first. Then the smaller list closes, and then the item that holds it. In any other order the tags would cross."
+      },
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "quiz",
+      "question": "Small and Large are sizes of print. Which code puts them in a smaller list, inside the item Prints?",
+      "options": [
+        "<li>Prints<ul><li>Small</li><li>Large</li></ul></li>",
+        "<li>Prints</li><ul><li>Small</li><li>Large</li></ul>",
+        "<li>Prints</li><li>Small</li><li>Large</li>"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The <code>ul</code> opens and closes before the <code>&lt;/li&gt;</code> of Prints. Where Prints is closed first, the smaller list is outside the item, though the page looks the same. With no <code>ul</code>, the sizes look like two more things for sale.</p>",
+      "skill": "html-list-in-list"
+    }
+  ]
+}

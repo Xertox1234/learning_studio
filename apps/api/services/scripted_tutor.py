@@ -78,7 +78,8 @@ def _step_hints(page: StepBasedExercisePage, card_key: str) -> list[str]:
 
 
 def _lesson_hints(page: LessonPage, card_key: str) -> list[str]:
-    """The hints of the first `interactive_exercise` in the card that has any.
+    """The hints of the first `interactive_exercise` in the card that has any,
+    or a concept card's transcript lines.
 
     A reading card is keyed by its first block, often a heading, so the
     exercise can sit further down the card. Only an interactive exercise has
@@ -90,6 +91,10 @@ def _lesson_hints(page: LessonPage, card_key: str) -> list[str]:
     if not card_key:
         return []
     for block in lesson_card_blocks(page, card_key):
+        if block.block_type == "concept_card":
+            # A concept card's hints are its narration, step by step.
+            lesson = block.value.get("lesson")
+            return lesson.transcript_lines() if lesson else []
         if block.block_type == "interactive_exercise":
             hints = [text for text in (_plain(h) for h in block.value.get("hints") or []) if text]
             if hints:

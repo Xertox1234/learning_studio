@@ -73,6 +73,18 @@ describe('FillBlankPuzzle', () => {
     expect(onValidate).toHaveBeenCalledWith({ '1': true }, { '1': 'name' })
   })
 
+  it.each(['"Alice"', '"Bob"'])('checks once for a held Enter in a blank holding %s', (answer) => {
+    const onValidate = vi.fn()
+    render(<FillBlankPuzzle exerciseData={exercise()} onValidate={onValidate} />)
+    type(answer)
+    const field = screen.getByRole('textbox', { name: 'Blank 1 of 1' })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    fireEvent.keyDown(field, { key: 'Enter', repeat: true })
+    fireEvent.keyDown(field, { key: 'Enter', repeat: true })
+    expect(onValidate).toHaveBeenCalledTimes(1)
+    expect(executeCode).not.toHaveBeenCalled()
+  })
+
   it('runs the filled code only once every blank is correct', async () => {
     vi.mocked(executeCode).mockResolvedValue({ output: 'Alice\n', success: true })
     const onSubmit = vi.fn()
@@ -225,6 +237,38 @@ describe('FillBlankPuzzle', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['page', { id: 2 }, { pageId: 2, puzzleKey: '' }],
+    ['id, with no hint target', { id: 2 }, undefined],
+  ])('starts another exercise with the same content afresh, told apart by %s', async (_, extra, target) => {
+    vi.mocked(executeCode).mockResolvedValue({ output: 'Alice', success: true })
+    const first = target && { pageId: 1, puzzleKey: '' }
+    const { rerender } = render(<FillBlankPuzzle exerciseData={exercise()} hintTarget={first} />)
+    const allHints = button(/hint/i).textContent
+    fireEvent.click(button(/hint/i))
+    expect(button(/hint/i).textContent).not.toBe(allHints)
+    type('"Alice"')
+    fireEvent.click(button(/^check/i))
+    fireEvent.click(button(/^run/i))
+    await screen.findByText('Output:')
+    // The same exercise, sent again, keeps everything.
+    rerender(<FillBlankPuzzle exerciseData={exercise()} hintTarget={first} />)
+    expect(screen.getByText('Output:')).toBeTruthy()
+
+    rerender(<FillBlankPuzzle exerciseData={exercise(extra)} hintTarget={target} />)
+    expect((screen.getByRole('textbox', { name: 'Blank 1 of 1' }) as HTMLInputElement).value).toBe('')
+    expect(screen.queryByText('Output:')).toBeNull()
+    expect(screen.queryByText(/all answers are correct/i)).toBeNull()
+    expect(button(/^run/i).disabled).toBe(true)
+    expect(button(/hint/i).textContent).toBe(allHints)
+  })
+
+  it('refuses a template with a placeholder that is not a blank, so it can never be run', () => {
+    render(<FillBlankPuzzle exerciseData={exercise({ template: 'name = {{BLANK_1}}\nprint({{SLOT_1}})' })} />)
+    expect(screen.getByRole('alert').textContent).toContain('{{SLOT_1}} in its code is not one of its blanks')
+    expect(screen.queryByRole('button', { name: /^(check|run)/i })).toBeNull()
+  })
+
   it('asks the server to run the exercise in its own language, even one the editor does not colour', async () => {
     vi.mocked(executeCode).mockResolvedValue({ output: '', success: false, error: 'Unsupported language' })
     render(<FillBlankPuzzle exerciseData={exercise({ programming_language: 'sql', template: 'SELECT {{BLANK_1}};', solutions: { '1': '1' } })} />)
@@ -232,6 +276,54 @@ describe('FillBlankPuzzle', () => {
     fireEvent.click(button(/^check/i))
     fireEvent.click(button(/^run/i))
     await waitFor(() => expect(executeCode).toHaveBeenCalledWith('SELECT 1;', 'sql'))
+  })
+
+  it('exercise page shows the live preview for an HTML puzzle', () => {
+    render(
+      <FillBlankPuzzle
+        exerciseData={exercise({ programming_language: 'html', template: '<h1>{{BLANK_1}}</h1>', solutions: { '1': 'Menu' } })}
+      />,
+    )
+    const frame = document.querySelector('iframe')!
+    expect(frame.getAttribute('sandbox')).toBe('')
+    expect(frame.getAttribute('srcdoc')).toContain('<h1></h1>')
+    type('Menu')
+    expect(frame.getAttribute('srcdoc')).toContain('<h1>Menu</h1>')
+  })
+
+  it.each([
+    ['html', '<h1>{{BLANK_1}}</h1>', 'Menu', '<h1>Menu</h1>'],
+    ['css', 'h1 { color: {{BLANK_1}}; }', 'red', 'h1 { color: red; }'],
+  ])('has no Run for %s, before or after Check, and shows the result', (language, template, answer, filled) => {
+    const onValidate = vi.fn()
+    render(
+      <FillBlankPuzzle
+        exerciseData={exercise({ programming_language: language, template, solutions: { '1': answer } })}
+        onValidate={onValidate}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: /^run/i })).toBeNull()
+    type(answer)
+    fireEvent.click(button(/^check/i))
+    expect(onValidate).toHaveBeenCalledWith({ '1': true }, { '1': answer })
+    expect(screen.queryByRole('button', { name: /^run/i })).toBeNull()
+    // Nor does the solved line send the learner to a button that is not there.
+    expect(screen.getByRole('status').textContent).toBe('All answers are correct!')
+    const frame = screen.getByTitle(`Result of your ${language.toUpperCase()}`)
+    expect(frame.getAttribute('sandbox')).toBe('')
+    expect(frame.getAttribute('srcdoc')).toContain(filled)
+  })
+
+  it('has Run for Python, and the solved line points to it', async () => {
+    vi.mocked(executeCode).mockResolvedValue({ output: 'Alice\n', success: true })
+    render(<FillBlankPuzzle exerciseData={exercise()} />)
+    type('"Alice"')
+    fireEvent.click(button(/^check/i))
+    expect(screen.getByRole('status').textContent).toBe(
+      'All answers are correct! Run the code to see what it does.',
+    )
+    fireEvent.click(button(/^run code$/i))
+    expect(await screen.findByText('Alice')).toBeTruthy()
   })
 
   it('says so when the exercise data cannot be read', () => {

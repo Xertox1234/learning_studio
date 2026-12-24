@@ -1,6 +1,6 @@
 // Hints generated from the answer the puzzle already holds, so every puzzle
 // has them without anyone writing hint text. Three per puzzle, free:
-//   1. ring the first wrong gap and say what it needs,
+//   1. mark the first wrong gap and say what it needs,
 //   2. put the start of the answer in that gap,
 //   3. fill every gap with the answer (the learner still presses Check).
 

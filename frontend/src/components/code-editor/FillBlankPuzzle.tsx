@@ -9,6 +9,7 @@ import {
   type HintTarget,
   type PuzzleSpec,
 } from '../puzzle'
+import { hasPreview } from '../puzzle/hasPreview'
 import type { PuzzleState } from '../puzzle/puzzleStore'
 import ExerciseTimerJs from './ExerciseTimer'
 import { StepTutorProvider, StepTutorSlot } from '../step-player/StepTutor'
@@ -45,7 +46,7 @@ interface ExecutionResult {
 
 interface Props {
   exerciseData: ExerciseData
-  /** After Run: the filled code, what running it gave, and the answers. */
+  /** After Run (never for HTML or CSS, which have no Run): the filled code, what running it gave, and the answers. */
   onSubmit?: (code: string, result: ExecutionResult, answers: Record<string, string>) => void
   /** After Check: whether each blank is right, and what it held, keyed by blank number. */
   onValidate?: (results: Record<string, boolean>, answers: Record<string, string>) => void
@@ -67,10 +68,21 @@ const noop = () => {}
 const ExerciseTimer = ExerciseTimerJs as unknown as ComponentType<{ startTime: number }>
 
 /**
- * A fill-in-the-blank exercise on the puzzle module: type into the blanks in the
- * code, Check them, and once every blank is right, Run the finished code.
+ * One exercise, mounted afresh for each: a page that moves to another exercise, even one
+ * with the same content, starts with empty answers, no output, all hints and a new clock.
  */
-export default function FillBlankPuzzle({
+export default function FillBlankPuzzle(props: Props) {
+  const { hintTarget, exerciseData } = props
+  const identity = hintTarget ? `${hintTarget.pageId}/${hintTarget.puzzleKey}` : `id/${exerciseData?.id ?? ''}`
+  return <FillBlankExercise key={identity} {...props} />
+}
+
+/**
+ * A fill-in-the-blank exercise on the puzzle module: type into the blanks in the
+ * code, Check them, and once every blank is right, Run the finished code. HTML
+ * and CSS have no Run: the page they make is shown beside the code instead.
+ */
+function FillBlankExercise({
   exerciseData,
   onSubmit = noop,
   onValidate = noop,
@@ -210,6 +222,7 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
 
   const canCheck = complete && status === 'answering'
   const solved = status === 'correct'
+  const canRun = !hasPreview(spec.language)
   const hintIsNewer = hintsAtCheck === null || hintsLeft < hintsAtCheck
   // The hints panel shows and speaks the hint while it is open, so it is said once.
   const hintsPanelOpen = useHintsPanelOpen()
@@ -275,7 +288,8 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
         {solved && (
           <p className="flex items-center gap-2 text-success">
             <CheckCircle className="w-4 h-4" aria-hidden />
-            {exerciseData?.success_message || 'All answers are correct!'} Run the code to see what it does.
+            {exerciseData?.success_message || 'All answers are correct!'}
+            {canRun && ' Run the code to see what it does.'}
           </p>
         )}
         {showNote && <p className="mt-1 text-xs text-muted">{HINT_NOTE}</p>}
@@ -303,20 +317,22 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
             type="button"
             onClick={runCheck}
             disabled={!canCheck}
-            className="flex items-center gap-2 px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors forced-colors:border forced-colors:border-[color:ButtonText] forced-colors:px-[15px] forced-colors:py-[7px]"
           >
             <CheckCircle className="w-4 h-4" aria-hidden />
             Check
           </button>
-          <button
-            type="button"
-            onClick={run}
-            disabled={!solved || running}
-            className="flex items-center gap-2 whitespace-nowrap px-4 py-2 bg-chip border border-chip-edge text-strong rounded-lg hover:bg-wash-strong disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            <Play className="w-4 h-4" aria-hidden />
-            {running ? 'Running…' : 'Run Code'}
-          </button>
+          {canRun && (
+            <button
+              type="button"
+              onClick={run}
+              disabled={!solved || running}
+              className="flex items-center gap-2 whitespace-nowrap px-4 py-2 bg-chip border border-chip-edge text-strong rounded-lg hover:bg-wash-strong disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              <Play className="w-4 h-4" aria-hidden />
+              {running ? 'Running…' : 'Run Code'}
+            </button>
+          )}
           <HintButton puzzle={puzzle} onAnswerShown={() => (focusCheck.current = true)} />
         </div>
         {/* pz-vars: the chat panel's colours, as inside a lesson. */}

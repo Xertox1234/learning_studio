@@ -1,0 +1,140 @@
+{
+  "slug": "tags-that-cross-over",
+  "title": "Tags that cross over",
+  "intro": "<p>You look after the website of Maple Yard. Joe looks after the garden there. Only the time that the gate shuts should stand out on his page. The helper who types up the pages made a slip, and the next line is bold too: \u201cBring gloves if you have them.\u201d In bold it looks like a rule, so people with no gloves ask where to buy some.</p><p>\u201cThey're welcome with bare hands, same as the worms. No rush, but could that line go back to being quiet?\u201d</p>",
+  "chapter": "text-on-a-page",
+  "is_chapter_quiz": false,
+  "estimated_duration": "7 minutes",
+  "cards": [
+    {
+      "type": "heading",
+      "value": "The wrong line is bold"
+    },
+    {
+      "type": "text",
+      "value": "<p>This is the code of Joe's page. Look for the place where <code>strong</code> is closed.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "Joe's page now: broken",
+      "language": "html",
+      "code": "<p>The gate shuts at <strong>5 o'clock.</p>\n<p>Bring gloves if you have them.</strong></p>",
+      "explanation": "<p><code>strong</code> opens in the first paragraph, but its closing tag is in the second.</p>"
+    },
+    {
+      "type": "heading",
+      "value": "Last opened, first closed"
+    },
+    {
+      "type": "text",
+      "value": "<p>One element can be inside another. The one that holds the other is the outer element, and the one inside it is the inner element.</p><p>An inner element has to end before the outer one does. The first line of Joe's page is <code>&lt;p&gt;The gate shuts at &lt;strong&gt;5 o'clock.&lt;/p&gt;</code>. The paragraph ends while <code>strong</code> is still open, so the browser carries the bold on into the next paragraph.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "The inner element closes first",
+      "language": "html",
+      "code": "<p>The kitchen is <strong>shut on Mondays</strong>.</p>",
+      "explanation": "<p><code>p</code> opens, then <code>strong</code> opens inside it. <code>strong</code> closes, then <code>p</code> closes.</p>"
+    },
+    {
+      "type": "quiz",
+      "question": "Which element is still open at the word sharp? <p>The class starts at <strong>10</strong> sharp.</p>",
+      "options": [
+        "Only strong",
+        "Only p",
+        "Both p and strong"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p><code>strong</code> was closed after 10, so it holds nothing but the number. The paragraph goes on until <code>&lt;/p&gt;</code>, at the end.</p>",
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Close both elements in the first paragraph of Joe's page, the inner one before the outer one",
+      "language": "html",
+      "template": "<p>The gate shuts at\n<strong>5 o'clock.{{SLOT_1}}\n<p>Bring gloves if you have them.</p>",
+      "solutions": {
+        "1": [
+          "</strong>",
+          "</p>"
+        ]
+      },
+      "distractors": [
+        "<strong>"
+      ],
+      "explanation": "strong was opened last, so it is closed first. Then the paragraph can end. With </p> first the page can look the same, but the tags cross. The tag without the slash would open a second strong, and the bold would go on.",
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "heading",
+      "value": "When the page looks fine"
+    },
+    {
+      "type": "text",
+      "value": "<p>Joe looks at the two lines. \u201cThe time stands up tall and the gloves lie flat. That's how I'd say it.\u201d</p><p>Sometimes the browser hides the mistake. <code>&lt;p&gt;The gate shuts at &lt;strong&gt;5 o'clock.&lt;/p&gt;&lt;/strong&gt;</code> looks right on the page, though the tags cross: <code>p</code> closes before the <code>strong</code> inside it. Close them in the right order anyway, because the next change to the page can bring the mistake to light.</p><p>On any page, the element you opened last is the one you close first.</p>"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Orb runs the workshop. Close both elements at the end of this sentence",
+      "language": "html",
+      "template": "<p>For the lamp class, bring\n<strong>one lamp{{BLANK_1}}{{BLANK_2}}",
+      "solutions": {
+        "1": "</strong>",
+        "2": "</p>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "</STRONG>",
+          "</Strong>"
+        ],
+        "2": [
+          "</P>"
+        ]
+      },
+      "ai_hints": {
+        "1": "strong is inside the paragraph, so it ends first. With the two tags the other way round, strong would end outside the paragraph that it started in."
+      },
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Alto runs the kitchen. Mark the word today with strong, then close the heading",
+      "language": "html",
+      "template": "<h1>Kitchen: open\n{{BLANK_1}}today{{BLANK_2}}{{BLANK_3}}\n<p>There is soup and flatbread.</p>",
+      "solutions": {
+        "1": "<strong>",
+        "2": "</strong>",
+        "3": "</h1>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<STRONG>",
+          "<Strong>"
+        ],
+        "2": [
+          "</STRONG>",
+          "</Strong>"
+        ],
+        "3": [
+          "</H1>"
+        ]
+      },
+      "ai_hints": {
+        "1": "Here the outer element is a heading, and the order is the same: strong was opened last, so it is closed first, and then the h1."
+      },
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "quiz",
+      "question": "In which line is every element closed, and in the right order?",
+      "options": [
+        "<p>Use the <strong>side door</strong></p>",
+        "<p>Use the <strong>side door</p></strong>",
+        "<p>Use the <strong>side door</strong>"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p><code>strong</code> was opened last, so <code>&lt;/strong&gt;</code> comes before <code>&lt;/p&gt;</code>. In the line that ends with <code>&lt;/p&gt;&lt;/strong&gt;</code> the tags cross. In the line that ends with <code>&lt;/strong&gt;</code> the paragraph is never closed.</p>",
+      "skill": "html-nest-elements"
+    }
+  ]
+}

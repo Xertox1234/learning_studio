@@ -6,7 +6,7 @@ paths:
 
 # Tutor characters: what a new one must meet
 
-Five characters exist (`robot`, `floater`, `orb`, `shard`, `joe`). A new one is a model file in `frontend/src/assets/tutor/`, an entry in `CHARACTERS` and `CHARACTER_SPECS` (`frontend/src/components/tutor/characters.ts`), a kit in `KITS` (`avatarScene.ts`) and a portrait in `PORTRAITS` (`TutorAvatar.tsx`). Each point below names what makes it true; `npm test` and `npm run type-check` in `frontend/` check the ones a test or a type covers.
+Five characters exist (`robot`, `floater`, `orb`, `shard`, `joe`). A new one is a model file in `frontend/src/assets/tutor/`, an entry in `CHARACTERS` and `CHARACTER_SPECS` (`frontend/src/components/tutor/characters.ts`), a kit in `KITS` (`avatarScene.ts`) and a portrait in `PORTRAITS` (`portraits.ts`). Each point below names what makes it true; `npm test` and `npm run type-check` in `frontend/` check the ones a test or a type covers.
 
 ## Clips
 
@@ -36,4 +36,5 @@ Models come from the separate tripo-models workshop. Two export notes from todo 
 
 - `name` is unique and at most 12 characters, for the picker ("gives each tutor a short name for the picker").
 - `views` gives a camera for both framings, `full` and `bust` (type `Record<Framing, CameraView>`); the numbers are set by eye.
-- `settleSeconds` is 0 for a character that stops as it stands. Only Floater eases to rest, in under a second ("holding still").
+- `settleSeconds` is 0 for a character that stops as it stands. Only Floater and Joe ease to rest, in under a second ("holding still").
+- `celebration` (optional) is the gesture for a right answer in a lesson, if not `happy_hop`; Joe's is `cheer`. `wideGestures` (optional) lists gestures whose hands leave the `bust` view lessons use: the camera eases to the `full` view while one plays.

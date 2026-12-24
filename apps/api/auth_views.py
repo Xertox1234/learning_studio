@@ -33,10 +33,32 @@ logger = logging.getLogger(__name__)
 User = get_user_model()
 
 
-def _profile_choices(user: Any) -> dict[str, str]:
-    """The learner's saved interface theme and tutor ("" for one never chosen)."""
+def refresh_token_from_cookie(request: Request) -> str | None:
+    """The refresh token the browser sent, or None.
+
+    The cookie used to be set for the whole site ("/"), and a browser may still
+    hold that one beside the new one. Browsers send the cookie with the longer
+    path first; request.COOKIES keeps the last of two with one name, which
+    would be the old, spent token.
+    """
+    name = settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH"]
+    for pair in request.headers.get("cookie", "").split(";"):
+        key, _, value = pair.partition("=")
+        if key.strip() == name:
+            return value.strip() or None
+    return None
+
+
+def _profile_choices(user: Any) -> dict[str, Any]:
+    """What the app remembers for the learner: the interface theme and tutor
+    ("" for one never chosen) and the parts of the lesson tour they have seen.
+    """
     profile = UserProfile.objects.get_or_create(user=user)[0]
-    return {"theme": profile.theme, "tutor": profile.tutor}
+    return {
+        "theme": profile.theme,
+        "tutor": profile.tutor,
+        "lesson_tour_seen": profile.lesson_tour_seen,
+    }
 
 
 @api_view(["GET"])
@@ -48,7 +70,6 @@ def current_user(request):
     """
     try:
         user = request.user
-        profile = user.userprofile if hasattr(user, "userprofile") else None
 
         user_data = {
             "id": user.id,
@@ -61,19 +82,6 @@ def current_user(request):
             "date_joined": user.date_joined,
             "can_use_ai": can_use_ai(user),
         }
-
-        if profile:
-            user_data.update(
-                {
-                    "bio": profile.bio,
-                    "location": profile.location,
-                    "github_username": profile.github_username,
-                    "linkedin_profile": profile.linkedin_profile,
-                    "preferred_language": profile.preferred_language,
-                    "learning_goals": profile.learning_goals,
-                    "skill_level": profile.skill_level,
-                }
-            )
 
         user_data.update(_profile_choices(user))
 
@@ -117,6 +125,29 @@ def tutor_preference(request: Request) -> Response:
     profile.tutor = tutor
     profile.save(update_fields=["tutor", "updated_at"])
     return Response({"tutor": profile.tutor})
+
+
+@api_view(["PATCH"])
+@permission_classes([IsAuthenticated])
+def lesson_tour(request: Request) -> Response:
+    """Replace the list of lesson tour parts the learner has seen.
+
+    An empty list brings the whole tour back.
+    """
+    parts = UserProfile.TOUR_PARTS
+    seen = request.data.get("seen") if hasattr(request.data, "get") else None
+    # The string test comes first: a list or an object must not reach ``in``.
+    if not isinstance(seen, list) or not all(
+        isinstance(part, str) and part in parts for part in seen
+    ):
+        return Response(
+            {"seen": f"Must be a list of: {', '.join(parts)}."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    profile, _created = UserProfile.objects.get_or_create(user=signed_in_user(request))
+    profile.lesson_tour_seen = [part for part in parts if part in seen]
+    profile.save(update_fields=["lesson_tour_seen", "updated_at"])
+    return Response({"lesson_tour_seen": profile.lesson_tour_seen})
 
 
 @api_view(["POST"])
@@ -251,7 +282,7 @@ def register(request):
             secure=settings.SIMPLE_JWT["AUTH_COOKIE_SECURE"],
             httponly=settings.SIMPLE_JWT["AUTH_COOKIE_HTTP_ONLY"],
             samesite=settings.SIMPLE_JWT["AUTH_COOKIE_SAMESITE"],
-            path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"],
+            path=settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH_PATH"],
         )
 
         return response
@@ -274,10 +305,10 @@ def logout(request):
     """
     try:
         # Try to blacklist the refresh token from cookie
-        refresh_token = request.COOKIES.get(settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH"])
+        refresh_token = refresh_token_from_cookie(request)
         if refresh_token:
             try:
-                token = RefreshToken(refresh_token)
+                token = RefreshToken(refresh_token)  # type: ignore[arg-type]  # stub names the wrong type
                 token.blacklist()
             except Exception as blacklist_error:
                 logger.warning(f"Token blacklist failed (token may be invalid): {blacklist_error}")
@@ -291,7 +322,7 @@ def logout(request):
         )
         response.delete_cookie(
             key=settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH"],
-            path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"],
+            path=settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH_PATH"],
         )
 
         return response

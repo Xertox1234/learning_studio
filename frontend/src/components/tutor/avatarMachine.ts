@@ -34,6 +34,19 @@ export function chooseMode(env: { reducedMotion: boolean; webgl: boolean }): Ava
 /** How much of the robot the picture shows: all of it, or head and chest for small spots. */
 export type Framing = 'full' | 'bust'
 
+/** How long the camera takes to ease back for a wide gesture, and to return. */
+export const PULL_BACK_SECONDS = 0.6
+
+/**
+ * How far the camera has eased from the bust view to the full one (0 to 1),
+ * `time` seconds into a wide gesture. It is 0 at both ends, so the camera is
+ * back in place when the gesture finishes.
+ */
+export function pullBack(time: number, duration: number): number {
+  const t = Math.min(1, Math.max(0, Math.min(time, duration - time) / PULL_BACK_SECONDS))
+  return t * t * (3 - 2 * t)
+}
+
 /** The head sits this far down the robot's box, as a fraction of its height. */
 const HEAD_AT = 0.26
 /** A pointer this many robot-heights away turns the eyes all the way. */

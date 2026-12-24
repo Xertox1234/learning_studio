@@ -1,8 +1,11 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { language } from '@codemirror/language'
+import { EditorView } from '@codemirror/view'
 import PuzzleCode from './PuzzleCode'
 import { fromFillBlankBlock, fromTapBuildBlock } from './parse'
 import { grade } from './grade'
+import { leadingColumns } from './hangingIndent'
 import { PuzzleStore } from './puzzleStore'
 import type { ParseResult, PuzzleSpec } from './types'
 
@@ -44,6 +47,48 @@ describe('PuzzleCode', () => {
     expect(field.value).toBe('nam')
   })
 
+  it('wraps long lines, so no gap sits past the edge of a narrow screen', () => {
+    const store = new PuzzleStore(greet)
+    const { container } = render(<PuzzleCode spec={greet} store={store} onEnter={() => {}} />)
+    expect(container.querySelector('.cm-content')?.classList.contains('cm-lineWrapping')).toBe(true)
+  })
+
+  it('starts the later rows of a wrapped line inside its own indentation', () => {
+    const store = new PuzzleStore(greet)
+    const { container } = render(<PuzzleCode spec={greet} store={store} onEnter={() => {}} />)
+    const [def, body] = container.querySelectorAll<HTMLElement>('.cm-line')
+    expect([def.style.paddingLeft, def.style.textIndent]).toEqual(['2ch', '-2ch'])
+    expect([body.style.paddingLeft, body.style.textIndent]).toEqual(['6ch', '-6ch'])
+  })
+
+  it('keeps the current language when a new template or store rebuilds the editor', () => {
+    const noop = () => {}
+    const page = (over: Partial<PuzzleSpec>, store: PuzzleStore) => (
+      <PuzzleCode spec={{ ...greet, ...over }} store={store} onEnter={noop} />
+    )
+    const store = new PuzzleStore(greet)
+    const { container, rerender } = render(page({}, store))
+    const shown = () =>
+      EditorView.findFromDOM(container.querySelector<HTMLElement>('.cm-editor')!)?.state.facet(language)?.name
+    expect(shown()).toBe('python')
+    rerender(page({ language: 'css' }, store))
+    expect(shown()).toBe('css')
+    rerender(page({ language: 'css' }, new PuzzleStore(greet)))
+    expect(shown()).toBe('css')
+    rerender(page({ language: 'css', template: 'a { color: {{BLANK_1}} }' }, store))
+    expect(shown()).toBe('css')
+    // Both at once.
+    rerender(page({ language: 'java', template: 'int x = {{BLANK_1}};' }, store))
+    expect(shown()).toBe('java')
+  })
+
+  it('counts tabs to the next stop when it measures indentation', () => {
+    expect(leadingColumns('\tx', 4)).toBe(4)
+    expect(leadingColumns('  \tx', 4)).toBe(4)
+    expect(leadingColumns('x', 4)).toBe(0)
+    expect(leadingColumns('', 4)).toBe(0)
+  })
+
   it('makes the field read-only once the answer is locked', () => {
     const store = new PuzzleStore(greet)
     render(<PuzzleCode spec={greet} store={store} isDark={false} onEnter={() => {}} />)
@@ -56,7 +101,7 @@ describe('PuzzleCode', () => {
     expect(field.readOnly).toBe(true)
   })
 
-  it('rings the gap a hint points at until the next edit', () => {
+  it('marks the gap a hint points at until the next edit', () => {
     const store = new PuzzleStore(greet)
     render(<PuzzleCode spec={greet} store={store} isDark={false} onEnter={() => {}} />)
     const field = screen.getByRole('textbox', { name: 'Blank 1 of 1' })
@@ -73,6 +118,20 @@ describe('PuzzleCode', () => {
     render(<PuzzleCode spec={greet} store={store} isDark={false} onEnter={() => entered++} />)
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Blank 1 of 1' }), { key: 'Enter' })
     expect(entered).toBe(1)
+  })
+
+  it('calls onEnter once for a held Enter, and keeps every repeat from the browser', () => {
+    const store = new PuzzleStore(greet)
+    let entered = 0
+    render(<PuzzleCode spec={greet} store={store} isDark={false} onEnter={() => entered++} />)
+    const field = screen.getByRole('textbox', { name: 'Blank 1 of 1' })
+    const enter = (repeat: boolean) => fireEvent.keyDown(field, { key: 'Enter', repeat })
+    expect(enter(false)).toBe(false)
+    expect(enter(true)).toBe(false)
+    expect(enter(true)).toBe(false)
+    expect(entered).toBe(1)
+    enter(false)
+    expect(entered).toBe(2)
   })
 
   it('shows placed tokens as removable chips in the slot', () => {

@@ -33,6 +33,13 @@ export interface CharacterSpec {
   label: string
   /** The gestures this character has clips of its own for. */
   gestures: readonly AnyGesture[]
+  /** The gesture for a right answer in a lesson, if not the usual happy_hop. */
+  celebration?: AnyGesture
+  /**
+   * Gestures whose hands leave the bust view. While one plays there, the
+   * camera eases back to the full view, then in again before it ends.
+   */
+  wideGestures?: readonly AnyGesture[]
   /**
    * The clip in the model file for the resting pose and for every gesture.
    * A gesture the character has no clip for borrows its nearest one.
@@ -164,7 +171,7 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
   },
   // Joe, a gentle-giant robot gorilla, also comes from the character workshop.
   // His file has the seven standard clips under their own names, plus
-  // chest_tap, knuckle_lean and shrug. He is 1.74 m tall and 1.85 m across
+  // chest_tap, knuckle_lean, shrug and cheer. He is 1.74 m tall and 1.85 m across
   // his hands, nearly twice Alto's size, so both views stand much further
   // back and aim higher: the full view keeps both hands in the 4:5 frame, and
   // the bust view aims at his head, which sits low between high shoulders.
@@ -172,6 +179,8 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
     name: 'Joe',
     label: 'Joe, the tutor gorilla',
     gestures: ['wave', 'think', 'point', 'nod', 'happy_hop', 'turn_point_up', 'cheer'],
+    celebration: 'cheer',
+    wideGestures: ['cheer'],
     clips: {
       idle: 'idle',
       wave: 'wave',
@@ -180,7 +189,7 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
       nod: 'nod',
       happy_hop: 'happy_hop',
       turn_point_up: 'turn_point_up',
-      cheer: 'chest_tap',
+      cheer: 'cheer',
       no: 'shrug',
       spin: 'turn_point_up',
       boost: 'happy_hop',
@@ -189,7 +198,9 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
       full: { from: [0.64, 1.0, 5.9], at: [0, 0.86, 0] },
       bust: { from: [0.2, 1.52, 2.3], at: [0, 1.42, 0.1] },
     },
-    settleSeconds: 0,
+    // His cheer nearly fills the time he may move: on a slow page he would
+    // otherwise stop with his arms up and the camera pulled back.
+    settleSeconds: 0.5,
   },
 }
 

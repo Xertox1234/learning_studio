@@ -505,3 +505,56 @@ describe('PuzzleStep Check before the answer is complete', () => {
     expect(verdict().textContent).not.toContain(REASON)
   })
 })
+
+describe('PuzzleStep with Enter held down', () => {
+  const field = () => screen.getByRole('textbox', { name: 'Blank 1 of 1' }) as HTMLInputElement
+  /** False when the page stopped the browser's own action. */
+  const enter = (repeat = false) => fireEvent.keyDown(field(), { key: 'Enter', repeat })
+  const finishCheck = () =>
+    act(() => {
+      vi.advanceTimersByTime(CHECK_DELAY_MS)
+    })
+
+  function renderAnswered(answer: string) {
+    const onNext = vi.fn()
+    render(<PuzzleStep spec={typed} title="Count" isDark={false} onNext={onNext} />)
+    fireEvent.input(field(), { target: { value: answer } })
+    return onNext
+  }
+
+  it('in a gap, shows Correct and stays on the card', () => {
+    const onNext = renderAnswered('1')
+    enter()
+    enter(true)
+    finishCheck()
+    expect(head()).toBe('Correct')
+    enter(true)
+    enter(true)
+    expect(onNext).not.toHaveBeenCalled()
+    expect(head()).toBe('Correct')
+  })
+
+  it('in a gap, a second separate press continues', () => {
+    const onNext = renderAnswered('1')
+    enter()
+    finishCheck()
+    enter(true)
+    enter()
+    expect(onNext).toHaveBeenCalledTimes(1)
+  })
+
+  it('in a gap, every repeat is still kept from the browser', () => {
+    renderAnswered('1')
+    expect(enter()).toBe(false)
+    expect(enter(true)).toBe(false)
+  })
+
+  it('on the Check button, only the first press reaches the button', () => {
+    renderAnswered('1')
+    const primary = button(/^Check/)
+    // The browser presses a focused button on each Enter it is not told to leave alone.
+    expect(fireEvent.keyDown(primary, { key: 'Enter' })).toBe(true)
+    expect(fireEvent.keyDown(primary, { key: 'Enter', repeat: true })).toBe(false)
+    expect(fireEvent.keyDown(primary, { key: 'Tab', repeat: true })).toBe(true)
+  })
+})

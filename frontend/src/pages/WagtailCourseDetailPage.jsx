@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   BookOpen, Clock, Users, Award, Star, CheckCircle, PlayCircle,
@@ -11,6 +11,17 @@ import { generateCourseSchema, injectStructuredData } from '../utils/schema'
 import { sanitizeHTML } from '../utils/sanitize'
 import clsx from 'clsx'
 import { useSuppressUpgradeBanner } from '../components/common/upgradeBannerVisibility'
+import { welcomeCopy } from '../components/welcome/welcomeCopy'
+import CourseLessons from '../components/course/CourseLessons'
+
+const TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'curriculum', label: 'Curriculum' },
+  { id: 'instructor', label: 'Instructor' }
+]
+const TITLE_ID = 'course-title'
+const PANEL_ID = 'course-tabpanel'
+const tabDomId = (id) => `course-tab-${id}`
 
 export default function WagtailCourseDetailPage() {
   const { courseSlug } = useParams()
@@ -24,11 +35,24 @@ export default function WagtailCourseDetailPage() {
   const [activeTab, setActiveTab] = useState('overview')
   const [enrollmentStatus, setEnrollmentStatus] = useState(null)
   const [enrollmentLoading, setEnrollmentLoading] = useState(false)
+  // The course on screen now. A request keeps the slug it was made for, so an
+  // answer that arrives after the page moved to another course can be dropped.
+  const shownSlug = useRef(courseSlug)
+  // The welcome ends at the first lesson, so a course without lessons has none to show.
+  const hasWelcome = course?.welcome?.length > 0 && course.lessons?.length > 0
+  const welcomeDue = hasWelcome && course.welcome_due
+  const welcomeUrl = `/courses/${courseSlug}/welcome`
+  const visibleTabs = TABS.filter((tab) => tab.id !== 'instructor' || course?.instructor)
+  // The page can move to another course without being rebuilt, and that one may lack the chosen tab.
+  const openTab = visibleTabs.some((tab) => tab.id === activeTab) ? activeTab : 'overview'
   // A free course's tutor is scripted for everyone, so "your AI help ended" does not apply here.
   // A priced course is paid even if its old "free" box is still ticked.
   useSuppressUpgradeBanner(course?.is_free === true && !course?.price)
 
   useEffect(() => {
+    shownSlug.current = courseSlug
+    setEnrollmentStatus(null)
+    setExercises([])
     fetchCourse()
     fetchExercises()
   }, [courseSlug])
@@ -71,6 +95,7 @@ export default function WagtailCourseDetailPage() {
     try {
       setLoading(true)
       const response = await api.get(`/learning/courses/${courseSlug}/`)
+      if (shownSlug.current !== courseSlug) return
       setCourse(response.data)
 
       // Set enrollment status if it's included in the course response
@@ -80,18 +105,21 @@ export default function WagtailCourseDetailPage() {
 
       setError(null)
     } catch (err) {
+      if (shownSlug.current !== courseSlug) return
       console.error('Error fetching course:', err)
       setError(err.response?.status === 404 ? 'Course not found.' : 'Failed to load course. Please try again later.')
     } finally {
-      setLoading(false)
+      if (shownSlug.current === courseSlug) setLoading(false)
     }
   }
 
   const fetchExercises = async () => {
     try {
       const response = await api.get(`/learning/courses/${courseSlug}/exercises/`)
+      if (shownSlug.current !== courseSlug) return
       setExercises(response.data.exercises || [])
     } catch (err) {
+      if (shownSlug.current !== courseSlug) return
       console.error('Error fetching exercises:', err)
       setExercises([])
     }
@@ -100,11 +128,33 @@ export default function WagtailCourseDetailPage() {
   const checkEnrollmentStatus = async () => {
     try {
       const response = await api.get(`/learning/courses/${courseSlug}/enrollment-status/`)
+      if (shownSlug.current !== courseSlug) return
       setEnrollmentStatus(response.data)
     } catch (err) {
+      if (shownSlug.current !== courseSlug) return
       console.error('Error checking enrollment status:', err)
       setEnrollmentStatus(null)
     }
+  }
+
+  const handleTabKeyDown = (event) => {
+    // Alt or Cmd with an arrow is the browser's back and forward.
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const index = visibleTabs.findIndex((tab) => tab.id === openTab)
+    let next
+    if (event.key === 'ArrowRight') next = (index + 1) % visibleTabs.length
+    else if (event.key === 'ArrowLeft') next = (index - 1 + visibleTabs.length) % visibleTabs.length
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = visibleTabs.length - 1
+    else return
+    event.preventDefault()
+    setActiveTab(visibleTabs[next].id)
+    document.getElementById(tabDomId(visibleTabs[next].id))?.focus()
+  }
+
+  // The learner may have moved to another course since: then say which one this is about.
+  const reportFailure = (message) => {
+    alert(shownSlug.current === courseSlug ? message : `${course.title}: ${message}`)
   }
 
   const handleEnrollment = async () => {
@@ -118,6 +168,12 @@ export default function WagtailCourseDetailPage() {
       setEnrollmentLoading(true)
       
       const response = await api.post(`/learning/courses/${courseSlug}/enroll/`)
+      if (shownSlug.current !== courseSlug) return
+
+      if (welcomeDue) {
+        navigate(welcomeUrl)
+        return
+      }
 
       // Update enrollment status (backend returns enrollment object directly)
       setEnrollmentStatus({
@@ -137,7 +193,7 @@ export default function WagtailCourseDetailPage() {
       console.error('Error response status:', err.response?.status)
       
       const errorMessage = err.response?.data?.error || err.response?.data?.detail || 'Failed to enroll in course. Please try again.'
-      alert(errorMessage)
+      reportFailure(errorMessage)
     } finally {
       setEnrollmentLoading(false)
     }
@@ -151,6 +207,7 @@ export default function WagtailCourseDetailPage() {
     try {
       setEnrollmentLoading(true)
       const response = await api.post(`/learning/courses/${courseSlug}/unenroll/`)
+      if (shownSlug.current !== courseSlug) return
 
       // Update enrollment status
       setEnrollmentStatus({
@@ -165,7 +222,7 @@ export default function WagtailCourseDetailPage() {
       alert(response.data.message || 'Successfully unenrolled from course.')
     } catch (err) {
       console.error('Error unenrolling from course:', err)
-      alert(err.response?.data?.error || 'Failed to unenroll from course. Please try again.')
+      reportFailure(err.response?.data?.error || 'Failed to unenroll from course. Please try again.')
     } finally {
       setEnrollmentLoading(false)
     }
@@ -238,6 +295,23 @@ export default function WagtailCourseDetailPage() {
     )
   }
 
+  const lessons = course.lessons || []
+  const hasLessons = lessons.length > 0
+  // Under the lessons, exercises sit beneath their own h3, so their titles drop a level.
+  const ExerciseHeading = hasLessons ? 'h4' : 'h3'
+  // An enrolled learner's main button: the first lesson before any is done, the next
+  // lesson after that, and the first lesson again once every lesson is done.
+  let lessonButton = null
+  if (hasLessons) {
+    if (!course.next_lesson) {
+      lessonButton = { slug: lessons[0].slug, label: 'Review course' }
+    } else if (lessons.some((lesson) => lesson.completed)) {
+      lessonButton = { slug: course.next_lesson, label: 'Continue' }
+    } else {
+      lessonButton = { slug: course.next_lesson, label: 'Start course', toWelcome: welcomeDue }
+    }
+  }
+
   return (
     <div className="container-custom py-8">
       <div className="max-w-6xl mx-auto">
@@ -275,7 +349,7 @@ export default function WagtailCourseDetailPage() {
               </div>
 
               {/* Title and Description */}
-              <h1 className="text-4xl font-medium tracking-tight mb-4 text-strong">{course.title}</h1>
+              <h1 id={TITLE_ID} className="text-4xl font-medium tracking-tight mb-4 text-strong">{course.title}</h1>
               <p className="text-xl text-muted mb-6">{course.short_description}</p>
 
               {/* Course Meta */}
@@ -317,18 +391,25 @@ export default function WagtailCourseDetailPage() {
             {/* Tabs */}
             <div className="mb-6">
               <div className="border-b border-edge">
-                <nav className="-mb-px flex space-x-8">
-                  {[
-                    { id: 'overview', label: 'Overview' },
-                    { id: 'curriculum', label: 'Curriculum' },
-                    { id: 'instructor', label: 'Instructor' }
-                  ].map((tab) => (
+                <div
+                  role="tablist"
+                  aria-labelledby={TITLE_ID}
+                  onKeyDown={handleTabKeyDown}
+                  className="-mb-px flex space-x-8"
+                >
+                  {visibleTabs.map((tab) => (
                     <button
                       key={tab.id}
+                      type="button"
+                      role="tab"
+                      id={tabDomId(tab.id)}
+                      aria-selected={openTab === tab.id}
+                      aria-controls={PANEL_ID}
+                      tabIndex={openTab === tab.id ? 0 : -1}
                       onClick={() => setActiveTab(tab.id)}
                       className={clsx(
                         'py-2 px-1 border-b-2 font-medium text-sm transition-colors',
-                        activeTab === tab.id
+                        openTab === tab.id
                           ? 'border-accent text-accent'
                           : 'border-transparent text-muted hover:text-strong hover:border-edge-strong'
                       )}
@@ -336,13 +417,19 @@ export default function WagtailCourseDetailPage() {
                       {tab.label}
                     </button>
                   ))}
-                </nav>
+                </div>
               </div>
             </div>
 
-            {/* Tab Content */}
-            <div className="space-y-6">
-              {activeTab === 'overview' && (
+            {/* Tab Content: focusable, because Overview and Instructor may hold nothing that is */}
+            <div
+              role="tabpanel"
+              id={PANEL_ID}
+              aria-labelledby={tabDomId(openTab)}
+              tabIndex={0}
+              className="space-y-6 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus"
+            >
+              {openTab === 'overview' && (
                 <>
                   {/* Course Description */}
                   <div>
@@ -404,120 +491,96 @@ export default function WagtailCourseDetailPage() {
                 </>
               )}
 
-              {activeTab === 'curriculum' && (
+              {openTab === 'curriculum' && (
                 <div>
                   <h2 className="text-2xl font-semibold mb-4">Course Curriculum</h2>
                   
-                  {/* Syllabus */}
-                  {course.syllabus?.length > 0 ? (
-                    <div className="space-y-6">
-                      {course.syllabus.map((module, moduleIndex) => (
-                        <div key={moduleIndex} className="border border-edge rounded-lg p-6">
-                          <h3 className="text-xl font-semibold mb-3">{module.title}</h3>
-                          <div
-                            className="prose max-w-none mb-4"
-                            dangerouslySetInnerHTML={{ __html: sanitizeHTML(module.description, { mode: 'rich' }) }}
-                          />
-                          {module.lessons.length > 0 && (
-                            <div className="space-y-2">
-                              <h4 className="font-medium">Lessons:</h4>
-                              <ul className="space-y-2">
-                                {module.lessons.map((lesson, lessonIndex) => (
-                                  <li key={lessonIndex} className="flex items-center justify-between p-3 bg-wash/30 rounded-sm">
-                                    <div>
-                                      <div className="font-medium">{lesson.lesson_title}</div>
-                                      <div className="text-sm text-muted">{lesson.lesson_description}</div>
-                                    </div>
-                                    {lesson.estimated_time && (
-                                      <div className="text-sm text-muted flex items-center space-x-1">
-                                        <Clock className="h-4 w-4" />
-                                        <span>{lesson.estimated_time}</span>
-                                      </div>
-                                    )}
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    /* Course Exercises */
-                    <div className="space-y-4">
-                      {exercises.map((exercise, index) => {
-                        const isFirstExercise = index === 0
-                        const canAccess = enrollmentStatus?.enrolled && (isFirstExercise || !exercise.require_sequential)
-                        const isLocked = !isFirstExercise && exercise.require_sequential && !enrollmentStatus?.enrolled
+                  {hasLessons && (
+                    <CourseLessons
+                      courseSlug={courseSlug}
+                      lessons={lessons}
+                      chapters={course.chapters || []}
+                      nextLesson={course.next_lesson ?? null}
+                    />
+                  )}
 
-                        return (
-                          <div
-                            key={exercise.id}
-                            className={clsx(
-                              "border border-edge rounded-lg p-4 transition-colors",
-                              canAccess ? "hover:bg-wash/30" : "opacity-60"
-                            )}
-                          >
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center space-x-3">
-                                <div className="w-8 h-8 bg-wash text-accent rounded-full flex items-center justify-center text-sm font-medium">
-                                  {exercise.sequence_number || index + 1}
-                                </div>
-                                <div>
-                                  <div className="flex items-center space-x-2">
-                                    <h3 className="font-semibold">{exercise.title}</h3>
-                                    {exercise.type === 'step_based' && (
-                                      <span className="text-xs bg-info-wash text-accent px-2 py-0.5 rounded-sm">
-                                        {exercise.step_count} steps
-                                      </span>
-                                    )}
-                                    <span className={clsx(
-                                      "text-xs px-2 py-0.5 rounded-sm",
-                                      exercise.difficulty === 'easy' && "bg-success-wash text-success",
-                                      exercise.difficulty === 'medium' && "bg-wash-strong text-strong",
-                                      exercise.difficulty === 'hard' && "bg-danger-wash text-danger"
-                                    )}>
-                                      {exercise.difficulty}
+                  {/* Course Exercises */}
+                  {hasLessons && exercises.length > 0 && (
+                    <h3 className="text-xl font-semibold mt-8 mb-4">Exercises</h3>
+                  )}
+                  <div className="space-y-4">
+                    {exercises.map((exercise, index) => {
+                      const isFirstExercise = index === 0
+                      const canAccess = enrollmentStatus?.enrolled && (isFirstExercise || !exercise.require_sequential)
+                      const isLocked = !isFirstExercise && exercise.require_sequential && !enrollmentStatus?.enrolled
+
+                      return (
+                        <div
+                          key={exercise.id}
+                          className={clsx(
+                            "border border-edge rounded-lg p-4 transition-colors",
+                            canAccess ? "hover:bg-wash/30" : "opacity-60"
+                          )}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center space-x-3">
+                              <div className="w-8 h-8 bg-wash text-accent rounded-full flex items-center justify-center text-sm font-medium">
+                                {exercise.sequence_number || index + 1}
+                              </div>
+                              <div>
+                                <div className="flex items-center space-x-2">
+                                  <ExerciseHeading className="font-semibold">{exercise.title}</ExerciseHeading>
+                                  {exercise.type === 'step_based' && (
+                                    <span className="text-xs bg-info-wash text-accent px-2 py-0.5 rounded-sm">
+                                      {exercise.step_count} steps
                                     </span>
-                                  </div>
-                                  <p className="text-sm text-muted">{exercise.points} points</p>
-                                </div>
-                              </div>
-                              <div className="flex items-center space-x-4">
-                                {exercise.estimated_time && (
-                                  <div className="text-sm text-muted flex items-center space-x-1">
-                                    <Clock className="h-4 w-4" />
-                                    <span>{exercise.estimated_time} min</span>
-                                  </div>
-                                )}
-                                {canAccess ? (
-                                  <Link
-                                    to={`/exercises/${exercise.slug}`}
-                                    className="btn-secondary text-sm"
-                                  >
-                                    {isFirstExercise ? 'Start Exercise' : 'Continue'}
-                                  </Link>
-                                ) : isLocked ? (
-                                  <div className="flex items-center space-x-2 text-sm text-muted">
-                                    <Lock className="h-4 w-4" />
-                                    <span>Complete previous exercises</span>
-                                  </div>
-                                ) : (
-                                  <span className="text-sm text-muted">
-                                    {course.is_free ? 'Enroll to access' : course.price ? 'Purchase required' : null}
+                                  )}
+                                  <span className={clsx(
+                                    "text-xs px-2 py-0.5 rounded-sm",
+                                    exercise.difficulty === 'easy' && "bg-success-wash text-success",
+                                    exercise.difficulty === 'medium' && "bg-wash-strong text-strong",
+                                    exercise.difficulty === 'hard' && "bg-danger-wash text-danger"
+                                  )}>
+                                    {exercise.difficulty}
                                   </span>
-                                )}
+                                </div>
+                                <p className="text-sm text-muted">{exercise.points} points</p>
                               </div>
+                            </div>
+                            <div className="flex items-center space-x-4">
+                              {exercise.estimated_time && (
+                                <div className="text-sm text-muted flex items-center space-x-1">
+                                  <Clock className="h-4 w-4" />
+                                  <span>{exercise.estimated_time} min</span>
+                                </div>
+                              )}
+                              {canAccess ? (
+                                <Link
+                                  to={`/exercises/${exercise.slug}`}
+                                  className="btn-secondary text-sm"
+                                >
+                                  {isFirstExercise ? 'Start Exercise' : 'Continue'}
+                                </Link>
+                              ) : isLocked ? (
+                                <div className="flex items-center space-x-2 text-sm text-muted">
+                                  <Lock className="h-4 w-4" />
+                                  <span>Complete previous exercises</span>
+                                </div>
+                              ) : (
+                                <span className="text-sm text-muted">
+                                  {course.is_free ? 'Enroll to access' : course.price ? 'Purchase required' : null}
+                                </span>
+                              )}
                             </div>
                           </div>
-                        )
-                      })}
-                    </div>
-                  )}
+                        </div>
+                      )
+                    })}
+                  </div>
                 </div>
               )}
 
-              {activeTab === 'instructor' && course.instructor && (
+              {openTab === 'instructor' && (
                 <div>
                   <h2 className="text-2xl font-semibold mb-4">Meet Your Instructor</h2>
                   <div className="bg-panel border border-edge rounded-lg p-6">
@@ -563,8 +626,15 @@ export default function WagtailCourseDetailPage() {
                     ✓ Enrolled
                   </div>
                   
-                  {/* Start Course / Continue Learning Button */}
-                  {exercises.length > 0 && (
+                  {/* Main button: the next lesson, or the first exercise for a course with no lessons */}
+                  {lessonButton ? (
+                    <Link
+                      to={lessonButton.toWelcome ? welcomeUrl : `/courses/${courseSlug}/lessons/${lessonButton.slug}`}
+                      className="w-full btn-primary mb-2 text-center inline-block"
+                    >
+                      {lessonButton.label}
+                    </Link>
+                  ) : exercises.length > 0 && (
                     <Link
                       to={exercises[0].type === 'step_based' ? `/step-exercises/${exercises[0].slug}` : `/exercises/${exercises[0].slug}`}
                       className="w-full btn-primary mb-2 text-center inline-block"
@@ -597,6 +667,15 @@ export default function WagtailCourseDetailPage() {
                     : 'Enroll Now'
                   }
                 </button>
+              )}
+
+              {isAuthenticated && hasWelcome && (
+                <Link
+                  to={welcomeUrl}
+                  className="mb-4 flex min-h-11 items-center justify-center rounded-sm text-center text-accent underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                >
+                  {welcomeCopy.howItWorks}
+                </Link>
               )}
 
               <div className="space-y-3 text-sm">

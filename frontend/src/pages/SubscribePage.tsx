@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  fetchPlans, fetchStatus, formatPrice, isPriced, openPortal, startCheckout,
+  fetchPlans, fetchStatus, formatPrice, isPriced, openPortal, requireStripeUrl, startCheckout,
   type BillingStatus, type PricedPlan,
 } from '../services/billing'
 import { CircleAlert } from 'lucide-react'
@@ -74,7 +74,7 @@ export default function SubscribePage() {
     setBusy(true)
     setFailed(false)
     try {
-      window.location.assign(await getUrl())
+      window.location.assign(requireStripeUrl(await getUrl()))
     } catch {
       setFailed(true)
       setBusy(false)

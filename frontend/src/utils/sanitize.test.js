@@ -104,9 +104,7 @@ describe('XSS Protection - JavaScript Protocol Injection', () => {
   test('strips an img src whose data: URL carries a script tag', () => {
     const dirty = '<img src="data:text/html,<script>alert(1)</script>">'
     const clean = sanitizeHTML(dirty)
-    // DOMPurify still allows data: URLs in <img src> (a plain
-    // data:text/html,hello survives). This src is removed because its value
-    // contains a closing script tag. The tag survives; the src does not.
+    // The tag survives; the src does not.
     expect(clean).toContain('<img')
     expect(clean).not.toContain('data:text/html')
     expect(clean).not.toContain('script')
@@ -287,7 +285,7 @@ describe('Sanitization Modes - Rich', () => {
 
 describe('ARIA Attribute Preservation', () => {
   test('preserves aria-label', () => {
-    const dirty = '<button aria-label="Close dialog">X</button>'
+    const dirty = '<span aria-label="Close dialog">X</span>'
     const clean = sanitizeHTML(dirty)
     expect(clean).toContain('aria-label')
     expect(clean).toContain('Close dialog')
@@ -300,7 +298,7 @@ describe('ARIA Attribute Preservation', () => {
   })
 
   test('preserves aria-describedby', () => {
-    const dirty = '<input aria-describedby="help-text">'
+    const dirty = '<span aria-describedby="help-text">Text</span>'
     const clean = sanitizeHTML(dirty)
     expect(clean).toContain('aria-describedby')
   })
@@ -312,7 +310,7 @@ describe('ARIA Attribute Preservation', () => {
   })
 
   test('preserves aria-expanded', () => {
-    const dirty = '<button aria-expanded="false">Toggle</button>'
+    const dirty = '<div aria-expanded="false">Toggle</div>'
     const clean = sanitizeHTML(dirty)
     expect(clean).toContain('aria-expanded')
   })
@@ -324,22 +322,17 @@ describe('ARIA Attribute Preservation', () => {
     expect(clean).toContain('alert')
   })
 
-  test('handles tabindex (may be stripped by DOMPurify for security)', () => {
-    const dirty = '<div tabindex="0">Focusable</div>'
-    const clean = sanitizeHTML(dirty)
-    // DOMPurify may strip tabindex to prevent keyboard trap attacks
-    // Content should still be preserved
-    expect(clean).toContain('Focusable')
+  test('strips tabindex and keeps the content', () => {
+    expect(sanitizeHTML('<div tabindex="0">Focusable</div>')).toBe('<div>Focusable</div>')
   })
 
   test('preserves multiple ARIA attributes', () => {
-    const dirty = '<button aria-label="Menu" aria-expanded="false" aria-controls="menu-panel" role="button" tabindex="0">Menu</button>'
+    const dirty = '<div aria-label="Menu" aria-expanded="false" aria-controls="menu-panel" role="group">Menu</div>'
     const clean = sanitizeHTML(dirty)
     expect(clean).toContain('aria-label')
     expect(clean).toContain('aria-expanded')
     expect(clean).toContain('aria-controls')
     expect(clean).toContain('role')
-    // Note: tabindex may be stripped by DOMPurify for security
   })
 
   test('strict mode preserves essential ARIA attributes', () => {
@@ -387,8 +380,27 @@ describe('URL Sanitization - isSafeURL', () => {
     expect(isSafeURL('mailto:user@example.com')).toBe(true)
   })
 
-  test('allows tel: URLs', () => {
-    expect(isSafeURL('tel:+1234567890')).toBe(true)
+  test('refuses every scheme that is not on the list', () => {
+    for (const url of ['tel:+1234567890', 'ftp://example.com/x', 'blob:https://example.com/1', 'foo:bar']) {
+      expect(isSafeURL(url), url).toBe(false)
+    }
+  })
+
+  test('refuses schemes hidden with control characters', () => {
+    for (const url of ['java\tscript:alert(1)', 'java\nscript:alert(1)', '\u0001javascript:alert(1)', 'da\rta:text/html,x']) {
+      expect(isSafeURL(url), JSON.stringify(url)).toBe(false)
+    }
+  })
+
+  test('refuses blank and unparseable URLs', () => {
+    expect(isSafeURL('   ')).toBe(false)
+    expect(isSafeURL('https://')).toBe(false)
+  })
+
+  test('allows relative URLs', () => {
+    for (const url of ['/courses/', '#part', '?q=a:b', 'page.html', '../up']) {
+      expect(isSafeURL(url), url).toBe(true)
+    }
   })
 
   test('returns false for null/undefined', () => {
@@ -533,10 +545,7 @@ describe('Real-World Attack Vectors', () => {
   test('sanitizes base64 encoded XSS (removes malicious content)', () => {
     const dirty = '<img src="data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+PC9zdmc+">'
     const clean = sanitizeHTML(dirty)
-    // DOMPurify allows data: URIs but sanitizes embedded content
-    // The key is that onload handlers and scripts are removed
-    expect(clean).not.toContain('onload')
-    expect(clean).not.toContain('alert')
+    expect(clean).toBe('<img>')
   })
 
   test('blocks HTML5 form attributes', () => {
@@ -585,5 +594,54 @@ describe('Link Sanitization', () => {
     const clean = sanitizeHTML(dirty)
     expect(clean).toContain('href="https://example.com"')
     // Note: rel attribute may be stripped by DOMPurify's security policy
+  })
+})
+
+describe('Form controls and data: images', () => {
+  test.each([['default', sanitizeHTML], ['rich', sanitizeRich]])('%s mode drops form controls', (_mode, sanitize) => {
+    const dirty =
+      '<p>Before</p><form action="https://evil.example"><input type="password" value="x">' +
+      '<select><option>One</option></select><textarea>Two</textarea>' +
+      '<button type="submit" disabled>Log in</button></form>'
+    const clean = sanitize(dirty)
+    expect(clean).toContain('<p>Before</p>')
+    expect(clean).not.toMatch(/<(form|input|select|option|textarea|button)/i)
+  })
+
+  test.each([['default', sanitizeHTML], ['rich', sanitizeRich]])('%s mode drops their attributes', (_mode, sanitize) => {
+    expect(sanitize('<div type="text" value="x" disabled tabindex="0">Hi</div>')).toBe('<div>Hi</div>')
+  })
+
+  test.each([['default', sanitizeHTML], ['rich', sanitizeRich]])('%s mode drops data: images', (_mode, sanitize) => {
+    for (const src of ['data:image/png;base64,iVBORw0KGgo=', ' DATA:image/svg+xml,x', 'data:text/html,hello']) {
+      expect(sanitize(`<img src="${src}" alt="A">`), src).toBe('<img alt="A">')
+    }
+  })
+
+  test('keeps images served from a URL', () => {
+    const html = '<img src="/media/images/a.png" alt="A">'
+    expect(sanitizeRich(html)).toBe(html)
+  })
+
+  test('keeps form tags shown as code', () => {
+    const html = '<p><code>&lt;input type="text"&gt;</code></p>'
+    expect(sanitizeRich(html)).toBe(html)
+  })
+})
+
+describe('Bold and italic written by the Wagtail editor', () => {
+  test('keeps <b> and <i> in the default and rich modes', () => {
+    const html = '<p>A <b>tag</b> and an <i>aside</i></p>'
+    expect(sanitizeHTML(html)).toBe(html)
+    expect(sanitizeRich(html)).toBe(html)
+  })
+
+  test('still strips event handlers and styles from them', () => {
+    const dirty = '<b onclick="alert(1)" style="position:fixed">x</b><i onmouseover="alert(1)">y</i>'
+    expect(sanitizeRich(dirty)).toBe('<b>x</b><i>y</i>')
+  })
+
+  test('strict mode still drops them and keeps the words', () => {
+    expect(sanitizeStrict('<b>x</b><i>y</i>')).toBe('xy')
   })
 })

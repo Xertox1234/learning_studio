@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPrice, type PricedPlan } from './billing'
+import { formatPrice, requireStripeUrl, type PricedPlan } from './billing'
 
 const plan = (extra: Partial<PricedPlan>): PricedPlan => ({
   id: 'price_1', product_name: 'Learning Studio', unit_amount: 900, currency: 'gbp',
@@ -30,5 +30,24 @@ describe('formatPrice', () => {
 
   it('scales GBP by 100', () => {
     expect(formatPrice(plan({ unit_amount: 900 }), 'en-GB')).toContain('£9.00')
+  })
+})
+
+describe('requireStripeUrl', () => {
+  it.each(['https://checkout.stripe.com/c/pay/cs_1#x', 'https://billing.stripe.com/p/session/1'])('accepts %s', (url) => {
+    expect(requireStripeUrl(url)).toBe(url)
+  })
+
+  it.each([
+    'http://checkout.stripe.com/c/1',
+    'https://checkout.stripe.com.evil.example/c/1',
+    'https://checkout.stripe.com@evil.example/c/1',
+    'https://evil.example/?x=checkout.stripe.com',
+    'javascript:alert(1)',
+    '//checkout.stripe.com/c/1',
+    '/subscribe',
+    '',
+  ])('refuses %s', (url) => {
+    expect(() => requireStripeUrl(url)).toThrow()
   })
 })

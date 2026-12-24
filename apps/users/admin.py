@@ -8,6 +8,7 @@ from typing import Any
 
 from django.contrib import admin, messages
 from django.contrib.admin import helpers
+from django.contrib.admin.options import InlineModelAdmin
 from django.contrib.admin.utils import model_ngettext
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.core.exceptions import PermissionDenied
@@ -83,6 +84,16 @@ class UserAdmin(BaseUserAdmin):
     add_fieldsets = BaseUserAdmin.add_fieldsets + (
         ("Additional Information", {"fields": ("email", "experience_level")}),
     )
+
+    def get_inlines(
+        self, request: HttpRequest, obj: User | None
+    ) -> list[type[InlineModelAdmin]] | tuple[type[InlineModelAdmin], ...]:
+        # No profile on the add page: saving the new user creates it
+        # (ensure_user_profile), and the inline would then insert a second one.
+        # The change page, which opens next, has it.
+        if obj is None:
+            return ()
+        return super().get_inlines(request, obj)
 
     # Deleting a user here soft-deletes the account: it is anonymised and
     # closed, and every row that points at it stays. The Wagtail admin's

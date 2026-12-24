@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { Check, X } from 'lucide-react'
 import { sanitizeRich } from '../../utils/sanitize'
 import StepFooter, { type Primary, type StepStatus } from './StepFooter'
 
@@ -62,7 +63,7 @@ export default function QuizStep({ value, onNext }: Props) {
         <p className="sp-question" id={questionId}>
           {value.question}
         </p>
-        <div className="sp-options" role="radiogroup" aria-labelledby={questionId}>
+        <div className="sp-options" data-tour="answers" role="radiogroup" aria-labelledby={questionId}>
           {options.map((opt, i) => {
             const isSel = selected === i
             const mark = checked && isSel ? (i === correct ? 'pz-correct' : 'pz-incorrect') : ''
@@ -77,6 +78,11 @@ export default function QuizStep({ value, onNext }: Props) {
                 onClick={() => choose(i)}
               >
                 <span className="sp-option-text">{opt}</span>
+                {/* Seen in forced colours only, where the mark's colours are gone; the footer says the verdict. */}
+                <span className="sp-option-mark" aria-hidden>
+                  {mark === 'pz-correct' && <Check size={20} strokeWidth={3} />}
+                  {mark === 'pz-incorrect' && <X size={20} strokeWidth={3} />}
+                </span>
                 {i < 9 && (
                   <span className="sp-option-key" aria-hidden>
                     {i + 1}

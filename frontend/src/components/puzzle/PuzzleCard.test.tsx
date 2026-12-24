@@ -153,6 +153,60 @@ describe('PuzzleCard output strip', () => {
   })
 })
 
+describe('PuzzleCard live preview', () => {
+  const page = spec(
+    fromFillBlankBlock({ language: 'html', template: '<p>Soup {{BLANK_1}} bread</p>', solutions: { '1': 'and' } }),
+  )
+  const type = (value: string) => {
+    const field = document.querySelector<HTMLInputElement>('.pz-field')!
+    field.value = value
+    fireEvent.input(field)
+  }
+  const frame = () => document.querySelector('iframe')!
+  const srcdoc = () => frame().getAttribute('srcdoc') ?? ''
+
+  it('shows the HTML preview before any answer, with gaps empty', () => {
+    render(<Card s={page} />)
+    expect(srcdoc()).toContain('<p>Soup  bread</p>')
+    expect(screen.getByText('Your page')).toBeTruthy()
+    expect(frame().getAttribute('title')).toBe('Your page so far')
+  })
+
+  it('updates the preview as the learner types', () => {
+    render(<Card s={page} />)
+    type('an')
+    expect(srcdoc()).toContain('<p>Soup an bread</p>')
+    type('and')
+    expect(srcdoc()).toContain('<p>Soup and bread</p>')
+  })
+
+  it('labels the preview Result once correct', () => {
+    render(<CheckCard s={page} />)
+    type('and')
+    expect(screen.getByText('Your page')).toBeTruthy()
+    expect(screen.queryByText('Result')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    expect(screen.getByText('Result')).toBeTruthy()
+    expect(screen.queryByText('Your page')).toBeNull()
+    expect(frame().getAttribute('title')).toBe('Result of your HTML')
+  })
+
+  it('keeps the iframe sandbox empty', () => {
+    render(<CheckCard s={page} />)
+    expect(frame().getAttribute('sandbox')).toBe('')
+    type('<script>alert(1)</script>')
+    expect(frame().getAttribute('sandbox')).toBe('')
+    type('and')
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    expect(frame().getAttribute('sandbox')).toBe('')
+  })
+
+  it('shows no preview for Python', () => {
+    render(<Card s={loop} />)
+    expect(document.querySelector('iframe')).toBeNull()
+  })
+})
+
 describe('PuzzleCard keyboard', () => {
   it('Backspace outside the card leaves the pieces alone', () => {
     render(
@@ -230,7 +284,7 @@ describe('ResultPreview', () => {
     const store = new PuzzleStore(s)
     store.setText('BLANK_1', 'red')
     store.setMarks({ BLANK_1: 'correct' })
-    const { container } = render(<ResultPreview spec={s} store={store} />)
+    const { container } = render(<ResultPreview spec={s} store={store} solved />)
     const frame = container.querySelector('iframe')!
     expect(frame.getAttribute('sandbox')).toBe('')
     const doc = frame.getAttribute('srcdoc') ?? ''
@@ -244,13 +298,36 @@ describe('ResultPreview', () => {
     )
     const store = new PuzzleStore(s)
     store.setText('BLANK_1', "$& $1 $'")
-    const { container } = render(<ResultPreview spec={s} store={store} />)
+    const { container } = render(<ResultPreview spec={s} store={store} solved={false} />)
     expect(container.querySelector('iframe')!.getAttribute('srcdoc')).toContain("<p>$& $1 $'</p>")
+  })
+
+  it('marks a page with more below on html, leaving the learner markup last and the sandbox empty', () => {
+    const template = '<h1>Garden{{BLANK_1}}'
+    const s = spec(fromFillBlankBlock({ language: 'html', template, solutions: { '1': '</h1>' } }))
+    const { container } = render(<ResultPreview spec={s} store={new PuzzleStore(s)} solved={false} />)
+    const frame = container.querySelector('iframe')!
+    expect(frame.getAttribute('sandbox')).toBe('')
+    const doc = frame.getAttribute('srcdoc') ?? ''
+    expect(doc).toContain('animation-timeline:scroll(root)')
+    expect(doc).toContain('content:"\\2193"/""')
+    // Nothing after the learner's markup, where an unclosed tag would swallow it.
+    expect(doc.endsWith('</style><h1>Garden')).toBe(true)
+  })
+
+  it('leaves out the white strip on a page that sets its own background', () => {
+    const doc = (template: string) => {
+      const s = spec(fromFillBlankBlock({ language: 'css', template, solutions: { '1': 'red' } }))
+      const { container } = render(<ResultPreview spec={s} store={new PuzzleStore(s)} solved={false} />)
+      return container.querySelector('iframe')!.getAttribute('srcdoc')
+    }
+    expect(doc('h1 { color: {{BLANK_1}}; }')).toContain('html::after')
+    expect(doc('body { background: {{BLANK_1}}; }')).not.toContain('html::after')
   })
 
   it('renders nothing for Python', () => {
     const s = spec(fromFillBlankBlock({ template: 'x = {{BLANK_1}}', solutions: { '1': '1' } }))
-    const { container } = render(<ResultPreview spec={s} store={new PuzzleStore(s)} />)
+    const { container } = render(<ResultPreview spec={s} store={new PuzzleStore(s)} solved={false} />)
     expect(container.innerHTML).toBe('')
   })
 

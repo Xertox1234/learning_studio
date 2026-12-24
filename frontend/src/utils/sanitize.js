@@ -7,7 +7,20 @@
  * @module utils/sanitize
  */
 
-import DOMPurify from 'dompurify'
+import createDOMPurify from 'dompurify'
+
+// An instance of our own: hooks belong to an instance, and the forum code
+// sanitises with the package's shared one.
+const DOMPurify = createDOMPurify()
+
+// DOMPurify lets data: URLs through on <img src> whatever ALLOWED_URI_REGEXP says,
+// and has no option to turn that off. An SVG in one can draw a fake form, and
+// Wagtail serves its images from real URLs, so nothing here needs them.
+DOMPurify.addHook('uponSanitizeAttribute', (_node, data) => {
+  if (data.attrName === 'src' && /^\s*data:/i.test(data.attrValue)) {
+    data.keepAttr = false
+  }
+})
 
 /**
  * Default DOMPurify configuration for general content
@@ -16,24 +29,23 @@ import DOMPurify from 'dompurify'
 const DEFAULT_CONFIG = {
   ALLOWED_TAGS: [
     'p', 'br', 'strong', 'em', 'u', 'a', 'ul', 'ol', 'li',
+    // Wagtail's bold and italic buttons write these, not strong and em
+    'b', 'i',
     'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
     'blockquote', 'code', 'pre',
     'table', 'thead', 'tbody', 'tr', 'th', 'td',
-    'img', 'span', 'div',
-    // Interactive elements for accessibility
-    'button', 'input'
+    'img', 'span', 'div'
+    // No form controls: an author could draw a fake login or payment form with them
   ],
   ALLOWED_ATTR: [
     'href', 'target', 'rel', 'src', 'alt', 'title', 'class', 'id',
-    // Form attributes
-    'type', 'value', 'disabled',
     // ARIA attributes for accessibility (WCAG 2.1 compliance)
     'aria-label', 'aria-labelledby', 'aria-describedby',
     'aria-hidden', 'aria-expanded', 'aria-controls',
-    'role', 'tabindex'
+    'role'
   ],
   // Only allow safe protocols - blocks javascript:, vbscript:, file: and data:.
-  // Exception: DOMPurify itself still lets data: URLs through on <img src>.
+  // data: on <img src> needs the hook above as well.
   ALLOWED_URI_REGEXP: /^(?:https?|mailto|tel|callto|sms|cid|xmpp):|^(?:\/|\.\/|\.\.\/|#)/i,
   ALLOW_DATA_ATTR: false,
   SAFE_FOR_TEMPLATES: true,
@@ -183,31 +195,32 @@ export const useSanitizedHTML = (html, options = {}) => {
   return sanitizeHTML(html, options)
 }
 
+const SAFE_URL_PROTOCOLS = ['http:', 'https:', 'mailto:']
+
 /**
- * Validates if a URL is safe to use
- * Checks against common XSS vectors in URLs
+ * Whether a URL may be used as a link: http, https, mailto or relative.
+ * Everything else is refused. The browser's own parser reads the scheme, so
+ * control characters hidden in it ("java\tscript:") do not get past.
  *
  * @param {string} url - The URL to validate
  * @returns {boolean} True if URL is safe, false otherwise
  */
 export const isSafeURL = (url) => {
-  if (!url || typeof url !== 'string') {
+  if (!url || typeof url !== 'string' || !url.trim()) {
     return false
   }
 
-  // Block javascript: data: and other dangerous protocols
-  const dangerousProtocols = /^(?:javascript|data|vbscript|file|about):/i
-
-  if (dangerousProtocols.test(url.trim())) {
+  try {
+    // A relative URL takes the base's https:
+    return SAFE_URL_PROTOCOLS.includes(new URL(url.trim(), 'https://relative.invalid').protocol)
+  } catch {
     return false
   }
-
-  return true
 }
 
 /**
- * Sanitizes a URL by removing dangerous protocols
- * Returns empty string if URL is unsafe
+ * Returns the trimmed URL, or an empty string if isSafeURL refuses it.
+ * Render no link for an empty string: href="" points at the current page.
  *
  * @param {string} url - The URL to sanitize
  * @returns {string} Sanitized URL or empty string

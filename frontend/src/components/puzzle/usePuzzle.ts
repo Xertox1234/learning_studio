@@ -25,7 +25,7 @@ export interface Puzzle {
   hintMessages: readonly string[]
   /**
    * Use the next hint. Does nothing once the puzzle is correct or no hints are left.
-   * A hint rings its gap and moves focus there; `{ focus: false }` leaves focus where it is.
+   * A hint marks its gap and moves focus there; `{ focus: false }` leaves focus where it is.
    */
   hint: (options?: { focus?: boolean }) => void
 }
@@ -46,11 +46,14 @@ function fresh(key: string, spec: PuzzleSpec): Current {
 
 /**
  * One store per puzzle, plus the status React needs to draw the card and its footer.
- * The store is state, not a memo, and is rebuilt only when the spec's content
- * changes, so a caller that re-parses its block on every render keeps the answers.
+ * The store is state, not a memo, and is rebuilt only when the puzzle's place (`target`)
+ * or the spec's content changes, so a caller that re-parses its block on every render keeps
+ * the answers, and two exercises with the same content don't share them.
  */
 export function usePuzzle(input: PuzzleSpec, target?: HintTarget): Puzzle {
-  const key = useMemo(() => JSON.stringify(input), [input])
+  const pageId = target?.pageId
+  const puzzleKey = target?.puzzleKey
+  const key = useMemo(() => JSON.stringify([pageId, puzzleKey, input]), [pageId, puzzleKey, input])
   const [stored, setCurrent] = useState(() => fresh(key, input))
   let current = stored
   if (current.key !== key) {
@@ -73,8 +76,6 @@ export function usePuzzle(input: PuzzleSpec, target?: HintTarget): Puzzle {
     )
   }, [spec, store])
 
-  const pageId = target?.pageId
-  const puzzleKey = target?.puzzleKey
   const hint = useCallback(
     (options?: { focus?: boolean }) => {
       if (store.isLocked()) return

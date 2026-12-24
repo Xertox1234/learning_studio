@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { BookOpen, Clock, Users, Star, Filter, Search, ChevronLeft, ChevronRight, Award } from 'lucide-react'
 import { api } from '../utils/api'
@@ -12,6 +12,7 @@ export default function WagtailCoursesPage() {
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const latestRequest = useRef(0)
   const [pagination, setPagination] = useState({})
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -27,6 +28,8 @@ export default function WagtailCoursesPage() {
   }, [searchParams])
 
   const fetchCourses = async () => {
+    // Only the newest request may change the page: an older answer can arrive late.
+    const request = ++latestRequest.current
     try {
       setLoading(true)
       
@@ -46,15 +49,17 @@ export default function WagtailCoursesPage() {
         api.get('/learning/')
       ])
 
+      if (request !== latestRequest.current) return
       setCourses(coursesResponse.data.courses)
       setPagination(coursesResponse.data.pagination)
       setSkillLevels(learningResponse.data.skill_levels)
       setError(null)
     } catch (err) {
+      if (request !== latestRequest.current) return
       console.error('Error fetching courses:', err)
       setError('Failed to load courses. Please try again later.')
     } finally {
-      setLoading(false)
+      if (request === latestRequest.current) setLoading(false)
     }
   }
 

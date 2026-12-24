@@ -1,0 +1,80 @@
+{
+  "slug": "sample-html",
+  "course_code": "SAMPLE-HTML",
+  "title": "Sample: your first web page",
+  "short_description": "Fix a bakery's web page: add a heading, separate the paragraphs and mend a link.",
+  "detailed_description": "<p>A small course about <b>HTML</b>, the language web pages are written in. Sam's bakery has a page that is not quite right, and you fix it one tag at a time.</p>",
+  "difficulty_level": "beginner",
+  "estimated_duration": "20 minutes",
+  "is_free": true,
+  "welcome": [
+    {
+      "title": "What you will make",
+      "text": [
+        "Sam's bakery has a web page, and it needs mending."
+      ],
+      "example": {
+        "before": "Sam's Bakery Bread is ready at eight. Cakes come at ten.",
+        "after": "<h2>Sam's Bakery</h2><p>Bread is ready at eight.</p><p>Cakes come at ten.</p>",
+        "label": "Plain text on one side, and the same words as a page with a heading and two paragraphs on the other"
+      },
+      "more_text": [
+        "Tags tell the browser what each part of a page is."
+      ]
+    },
+    {
+      "title": "What we will cover",
+      "chapters": true,
+      "more_text": [
+        "Each lesson ends with a question."
+      ]
+    },
+    {
+      "title": "How it works",
+      "text": [
+        "You read a little, then try it yourself."
+      ],
+      "points": [
+        {
+          "title": "Getting it wrong is fine",
+          "text": "You can try again as often as you like."
+        },
+        {
+          "title": "Stop when you like",
+          "text": "Your place is saved when you leave."
+        }
+      ]
+    }
+  ],
+  "chapters": [
+    {
+      "key": "text-on-a-page",
+      "title": "Text on a page",
+      "description": "Headings and paragraphs.",
+      "skills": [
+        {
+          "slug": "html-headings",
+          "name": "Headings",
+          "description": "Mark a page's main heading with a heading tag."
+        },
+        {
+          "slug": "html-paragraphs",
+          "name": "Paragraphs",
+          "description": "Keep separate thoughts in separate paragraphs."
+        }
+      ]
+    },
+    {
+      "key": "links",
+      "title": "Links",
+      "description": "Send readers somewhere else.",
+      "skills": [
+        {
+          "slug": "html-links",
+          "name": "Links",
+          "description": "Make a link with the a tag and its href."
+        }
+      ]
+    }
+  ]
+}

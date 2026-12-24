@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chooseMode, isGesture, gazeToward } from './avatarMachine'
+import { chooseMode, isGesture, gazeToward, pullBack, PULL_BACK_SECONDS } from './avatarMachine'
 
 describe('avatar clips', () => {
   it('does not count idle as a gesture', () => {
@@ -34,5 +34,22 @@ describe('gaze toward a point', () => {
 
   it('looks ahead when the robot has no size yet', () => {
     expect(gazeToward({ left: 0, top: 0, width: 0, height: 0 }, 50, 50)).toEqual([0, 0])
+  })
+})
+
+describe('pulling back for a wide gesture', () => {
+  it('starts and ends in the close view, with the full view between', () => {
+    expect(pullBack(0, 4)).toBe(0)
+    expect(pullBack(4, 4)).toBe(0)
+    expect(pullBack(PULL_BACK_SECONDS, 4)).toBe(1)
+    expect(pullBack(2, 4)).toBe(1)
+    expect(pullBack(4 - PULL_BACK_SECONDS / 2, 4)).toBeCloseTo(0.5)
+  })
+
+  it('never leaves the range between the two views', () => {
+    for (const time of [-1, 0.1, 3.9, 5]) {
+      expect(pullBack(time, 4)).toBeGreaterThanOrEqual(0)
+      expect(pullBack(time, 4)).toBeLessThanOrEqual(1)
+    }
   })
 })

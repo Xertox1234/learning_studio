@@ -7,7 +7,9 @@
 #   2. Put a TLS certificate in ./ssl as fullchain.pem and privkey.pem. The
 #      site only answers over HTTPS; nginx will not start without them.
 #   3. Build the image that runs learners' code:
-#        docker compose -f docker-compose.prod.yml --profile build-only build
+#        docker/python-executor/build.sh
+#      Run it again on every deploy, before the line below: the app asks for
+#      the image that matches its own code, and answers 503 without it.
 #
 # Start:   docker compose -f docker-compose.prod.yml up -d --build
 # A new database also needs, once:
@@ -157,15 +159,6 @@ services:
       - backend
     security_opt:
       - no-new-privileges:true
-
-  # Never started. It exists so that step 3 above builds the image learners'
-  # code runs in, under the name the app asks Docker for.
-  code-executor:
-    image: python-learning-studio-executor
-    build:
-      context: ./docker/python-executor
-    profiles:
-      - build-only
 
 volumes:
   postgres_data:

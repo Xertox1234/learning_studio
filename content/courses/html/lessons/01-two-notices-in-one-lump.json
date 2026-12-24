@@ -1,0 +1,138 @@
+{
+  "slug": "two-notices-in-one-lump",
+  "title": "Two notices in one lump",
+  "intro": "<p>This is your first job on the Maple Yard website. Alto runs the kitchen at the Yard, and his page has two notices: when soup is served, and that anyone can sit at the long table all day.</p><p>\u201cCome in, welcome! I did put them on two lines, but the page pushes them together, and now people think they can only sit down while there's soup.\u201d</p>",
+  "chapter": "text-on-a-page",
+  "is_chapter_quiz": false,
+  "estimated_duration": "7 minutes",
+  "cards": [
+    {
+      "type": "heading",
+      "value": "Two lines became one"
+    },
+    {
+      "type": "text",
+      "value": "<p>A web page is made from <b>code</b>: text written so that a computer can follow it. The code for web pages is called <b>HTML</b>. This is the code of Alto's page.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "Alto's page now: not right yet",
+      "language": "html",
+      "code": "Soup is served from 12 to 3.\nAnyone can sit at the long table all day."
+    },
+    {
+      "type": "text",
+      "value": "<p>There are two lines in the code, but the browser shows a new line as a space. The page reads: Soup is served from 12 to 3. Anyone can sit at the long table all day. An empty line in the code would not help, because it is shown as a space too.</p>"
+    },
+    {
+      "type": "heading",
+      "value": "A pair of tags makes a paragraph"
+    },
+    {
+      "type": "text",
+      "value": "<p>A <b>tag</b> is a short label between <code>&lt;</code> and <code>&gt;</code>. It tells the browser what a piece of text is.</p><p><code>&lt;p&gt;</code> is the opening tag of a paragraph, and <code>&lt;/p&gt;</code> is its closing tag. The slash, <code>/</code>, makes it a closing tag. The browser starts each paragraph on a new line, with a gap between them.</p>"
+    },
+    {
+      "type": "code_example",
+      "title": "Two paragraphs",
+      "language": "html",
+      "code": "<p>Bread is baked at 8.</p>\n<p>The kitchen is shut on Mondays.</p>",
+      "explanation": "<p>The bread notice is between the first pair of tags, and the Monday notice is between the second. The tags do not show on the page.</p>"
+    },
+    {
+      "type": "quiz",
+      "question": "What does the page show for this code? <p>The Yard opens at 9.</p><p>Everyone is welcome.</p>",
+      "options": [
+        "One line with both sentences in it",
+        "Two paragraphs, one under the other",
+        "The sentences with the tags round them"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>Each pair of tags makes its own paragraph, even when the code is on one line. The browser reads the tags and does not show them.</p>",
+      "skill": "html-paragraphs"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Give each of Alto's notices its own paragraph",
+      "language": "html",
+      "template": "{{SLOT_1}}Soup is served from 12 to 3.{{SLOT_2}}\n{{SLOT_3}}Anyone can sit at the long table\nall day.{{SLOT_4}}",
+      "solutions": {
+        "1": [
+          "<p>"
+        ],
+        "2": [
+          "</p>"
+        ],
+        "3": [
+          "<p>"
+        ],
+        "4": [
+          "</p>"
+        ]
+      },
+      "distractors": [],
+      "explanation": "Each notice has an opening tag before it and a closing tag, with the slash, after it. With one pair round both notices, they would still be one paragraph.",
+      "skill": "html-paragraphs"
+    },
+    {
+      "type": "heading",
+      "value": "The same on every page"
+    },
+    {
+      "type": "text",
+      "value": "<p>Alto reads his page again. \u201cThere they are, two notices! Now people can see that the long table is theirs all day.\u201d</p><p>On any page, put each separate thought between its own <code>&lt;p&gt;</code> and <code>&lt;/p&gt;</code>. Starting a new line in the code does not make a paragraph.</p>"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Shard runs the gallery. Make this notice a paragraph",
+      "language": "html",
+      "template": "<{{BLANK_1}}>The gallery is open from\nWednesday to Sunday.</{{BLANK_1}}>",
+      "solutions": {
+        "1": "p"
+      },
+      "alternative_solutions": {
+        "1": [
+          "P"
+        ]
+      },
+      "ai_hints": {
+        "1": "p is short for paragraph. The same letter goes in both tags, so that the browser knows which closing tag belongs to which opening tag."
+      },
+      "skill": "html-paragraphs"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Orb runs the workshop. Type both tags to make this line a paragraph",
+      "language": "html",
+      "template": "{{BLANK_1}}Bring your bike on Saturday.{{BLANK_2}}",
+      "solutions": {
+        "1": "<p>",
+        "2": "</p>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<P>"
+        ],
+        "2": [
+          "</P>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The opening tag says that a paragraph starts, and the closing tag says that it ends. Without the slash, the second tag would start another paragraph."
+      },
+      "skill": "html-paragraphs"
+    },
+    {
+      "type": "quiz",
+      "question": "Joe's garden page shows a line about seeds and a line about the gate as one lump. What turns the lump into two paragraphs?",
+      "options": [
+        "A pair of p tags round each line",
+        "A pair of p tags round both lines",
+        "A new line in the code between them"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>Each thought needs its own <code>&lt;p&gt;</code> and <code>&lt;/p&gt;</code>. One pair round both makes one paragraph, and the browser shows a new line in the code as a space.</p>",
+      "skill": "html-paragraphs"
+    }
+  ]
+}

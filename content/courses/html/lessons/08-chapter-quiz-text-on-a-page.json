@@ -1,0 +1,217 @@
+{
+  "slug": "chapter-quiz-text-on-a-page",
+  "title": "Chapter quiz: Text on a page",
+  "intro": "<p>You look after the website of Maple Yard. The home page belongs to all four who work there: Alto in the kitchen, Orb in the workshop, Shard in the gallery and Joe in the garden. It is a page of typed notes in which nothing stands out, and visitors ask at the gate what the page could have told them.</p>",
+  "chapter": "text-on-a-page",
+  "is_chapter_quiz": true,
+  "estimated_duration": "8 minutes",
+  "cards": [
+    {
+      "type": "heading",
+      "value": "The page everyone shares"
+    },
+    {
+      "type": "text",
+      "value": "<p>You put tags on the home page from the top to the bottom, one piece at a time. Some pieces have a slip in them, made by the helper who types up the pages.</p>"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Maple Yard is the name of the whole page. Mark it",
+      "language": "html",
+      "template": "<{{BLANK_1}}>Maple Yard</{{BLANK_1}}>\n<p>A kitchen, a workshop,\na gallery and a garden.</p>",
+      "solutions": {
+        "1": "h1"
+      },
+      "alternative_solutions": {
+        "1": [
+          "H1"
+        ]
+      },
+      "ai_hints": {
+        "1": "The name says what the whole page is about, so it is the main heading. An h2 would name only a part of the page."
+      },
+      "skill": "html-main-heading"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Type both tags to make the line under the heading a paragraph",
+      "language": "html",
+      "template": "<h1>Maple Yard</h1>\n{{BLANK_1}}Everyone is welcome.{{BLANK_2}}",
+      "solutions": {
+        "1": "<p>",
+        "2": "</p>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<P>"
+        ],
+        "2": [
+          "</P>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The p tags say where the paragraph starts and ends. With h1 tags the line would be a second main heading, and it is an ordinary sentence."
+      },
+      "skill": "html-paragraphs"
+    },
+    {
+      "type": "quiz",
+      "question": "The helper typed this. What does the page show? <h2>Kitchen<h2><p>Soup is served from 12 to 3.</p>",
+      "options": [
+        "The heading large, the other line ordinary",
+        "Both lines, as large as a heading",
+        "Both lines, at the ordinary size"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The second tag has no slash, so it opens another heading, and the paragraph becomes part of it. With <code>&lt;/h2&gt;</code> there, only Kitchen would be large.</p>",
+      "skill": "html-close-elements"
+    },
+    {
+      "type": "multiple_choice_code",
+      "title": "Close the heading and the paragraph in the kitchen's part of the home page",
+      "language": "html",
+      "template": "<h2>Kitchen{{CHOICE_1}}\n<p>Soup is served from 12 to 3.{{CHOICE_2}}",
+      "choices": {
+        "1": [
+          "</h2>",
+          "<h2>"
+        ],
+        "2": [
+          "</p>",
+          "<p>"
+        ]
+      },
+      "solutions": {
+        "1": "</h2>",
+        "2": "</p>"
+      },
+      "ai_explanations": {
+        "1": "Each closing tag has the name of the element that it ends, with a slash. A tag without the slash would open a new element."
+      },
+      "skill": "html-close-elements"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The garden is a part of the home page. Seed day is a part of the garden. Type the two levels",
+      "language": "html",
+      "template": "<h1>Maple Yard</h1>\n<{{BLANK_1}}>Garden</{{BLANK_1}}>\n<p>The gate shuts at 5.</p>\n<{{BLANK_2}}>Seed day</{{BLANK_2}}>\n<p>The first Saturday of the month.</p>",
+      "solutions": {
+        "1": "h2",
+        "2": "h3"
+      },
+      "alternative_solutions": {
+        "1": [
+          "H2"
+        ],
+        "2": [
+          "H3"
+        ]
+      },
+      "ai_hints": {
+        "1": "The garden is one level under the name of the page, and seed day is one level under the garden. If both were h2, seed day would look like something apart from the garden."
+      },
+      "skill": "html-section-headings"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Mark the day that a hungry visitor must not miss",
+      "language": "html",
+      "template": "<p>Alto's kitchen is shut on\n{{SLOT_1}}\nand open every other day.</p>",
+      "solutions": {
+        "1": [
+          "<strong>",
+          "Mondays",
+          "</strong>"
+        ]
+      },
+      "distractors": [
+        "<p>"
+      ],
+      "explanation": "strong marks what matters most, inside the sentence. A p tag there would break the sentence into two paragraphs.",
+      "skill": "html-important-words"
+    },
+    {
+      "type": "quiz",
+      "question": "What does the stress in this sentence tell you? <p>Shard's photographs are <em>upstairs</em> this week.</p>",
+      "options": [
+        "They are upstairs and not downstairs",
+        "They are photographs and not paintings",
+        "They are there this week and not next"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The <code>em</code> is round upstairs, so the place is what the sentence puts right. To rule out paintings, the stress would be on photographs.</p>",
+      "skill": "html-stressed-words"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "People think that they have to pay to see Shard's photographs. Type both tags to stress the word that answers them",
+      "language": "html",
+      "template": "<p>You do {{BLANK_1}}not{{BLANK_2}} need\na ticket for the gallery.</p>",
+      "solutions": {
+        "1": "<em>",
+        "2": "</em>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<EM>",
+          "<Em>"
+        ],
+        "2": [
+          "</EM>",
+          "</Em>"
+        ]
+      },
+      "ai_hints": {
+        "1": "Your voice leans on not, because the sentence answers people who thought the opposite."
+      },
+      "skill": "html-stressed-words"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Close both elements at the end of this sentence",
+      "language": "html",
+      "template": "<p>The gallery's front door is shut, so\n<strong>use the side door{{BLANK_1}}{{BLANK_2}}",
+      "solutions": {
+        "1": "</strong>",
+        "2": "</p>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "</STRONG>",
+          "</Strong>"
+        ],
+        "2": [
+          "</P>"
+        ]
+      },
+      "ai_hints": {
+        "1": "strong was opened last, so it closes first, and then the paragraph. The other way round, the tags would cross."
+      },
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "quiz",
+      "question": "In which line is every element closed, and in the right order?",
+      "options": [
+        "<h2>Soup <strong>today</h2></strong>",
+        "<h2>Soup <strong>today<strong></h2>",
+        "<h2>Soup <strong>today</strong></h2>"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p><code>strong</code> was opened inside the heading, so it closes inside it. In <code>&lt;/h2&gt;&lt;/strong&gt;</code> the tags cross. The line with <code>&lt;strong&gt;</code> twice never closes it, because the second one has no slash.</p>",
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "quiz",
+      "question": "How many paragraphs does this code make? <p>Soup is on from 12. Bread is baked at 8.</p><p>Everyone is welcome.</p>",
+      "options": [
+        "One",
+        "Three",
+        "Two"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>There are two pairs of <code>p</code> tags, so there are two paragraphs. The first holds two sentences, but a full stop does not start a new paragraph.</p>",
+      "skill": "html-paragraphs"
+    }
+  ]
+}

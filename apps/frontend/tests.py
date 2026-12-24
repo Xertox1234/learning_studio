@@ -5,6 +5,7 @@ import re
 import tempfile
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.staticfiles import finders
@@ -310,6 +311,14 @@ class PageHeadTagTests(BuiltAppTestCase):
         self.assertIn("<title>Loops for beginners | Learning Studio</title>", html)
         self.assertIn('<meta name="description" content="A gentle look at loops." />', html)
 
+    def test_no_cache_keeps_the_app_page(self) -> None:
+        # A post, a plain view and a route that only the fallback middleware serves.
+        for address in ("/blog/loops-slowly/", "/login/", "/", "/dashboard"):
+            with self.subTest(address=address):
+                response = self.client.get(address, headers={"Accept": "text/html"})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response["Cache-Control"], "no-store")
+
     def test_text_from_the_cms_is_escaped(self) -> None:
         self.post.title = '</title><script>alert(1)</script> "quoted" \\1 \\g<0> & more'
         self.post.intro = '"><img src=x onerror=alert(1)>'
@@ -345,7 +354,6 @@ class PageHeadTagTests(BuiltAppTestCase):
                 {"language": "python", "code": "\n    for n in range(3):\n        print(n)\n"},
             ),
             ("quote", {"text": "Slow is smooth.", "attribute_name": "A teacher"}),
-            ("embed", '<iframe src="https://example.com/x"></iframe>'),
             ("callout", {"type": "tip", "title": "Try it", "text": "<p>Change the 3.</p>"}),
         ]
         self.post.save()
@@ -362,8 +370,6 @@ class PageHeadTagTests(BuiltAppTestCase):
             "</article></div>",
             html,
         )
-        # The embed block is raw HTML and is left out.
-        self.assertNotIn("iframe", html)
 
     def test_a_course_carries_its_own_words(self) -> None:
         self.course.detailed_description = "<p>Six short lessons.</p><p>No setup.</p>"
@@ -441,6 +447,11 @@ class PageHeadTagTests(BuiltAppTestCase):
         self.assert_general_head(
             self.page("/courses/first-steps/lessons/hello", Accept="text/html")
         )
+
+    def test_a_courses_welcome_is_the_react_app_with_the_general_head(self) -> None:
+        for address in ("/courses/first-steps/welcome", "/courses/first-steps/welcome/"):
+            with self.subTest(address=address):
+                self.assert_general_head(self.page(address, Accept="text/html"))
 
     def test_a_post_with_a_picture_names_it_by_its_full_address(self) -> None:
         from wagtail.images import get_image_model
@@ -654,6 +665,13 @@ class NoBuildTests(TestCase):
         response = self.client.get("/login/")
         self.assertEqual(response.status_code, 503)
         self.assertIn("npm run build", response.content.decode())
+
+    def test_a_build_that_goes_away_before_it_is_read_is_a_503(self) -> None:
+        # What a deploy can do: the file is there when looked for, gone when opened.
+        with patch("os.path.exists", return_value=True):
+            response = self.client.get("/login/")
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response["Cache-Control"], "no-store")
 
     def test_react_route_stays_a_404(self) -> None:
         response = self.client.get("/dashboard/", headers={"Accept": "text/html"})

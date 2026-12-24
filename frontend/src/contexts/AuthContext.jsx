@@ -1,6 +1,8 @@
-import React, { createContext, useCallback, useContext, useState, useEffect } from 'react'
+import React, { createContext, useCallback, useContext, useRef, useState, useEffect } from 'react'
 import axios from 'axios'
-import { clearDraftsOnSignOut, refreshAccessToken } from '../forum/services/authService'
+import { toast } from 'react-hot-toast'
+import { useQueryClient } from '@tanstack/react-query'
+import { clearDraftsOnSignOut, refreshAccessToken, skipRenewalPause, wasRenewalRefused } from '../forum/services/authService'
 import { moveGuestPositionsToAccount } from '../components/step-player/lessonPosition'
 
 const AuthContext = createContext()
@@ -39,13 +41,14 @@ function getCsrfToken() {
 // Pages a signed-out visitor may stay on: the auth pages, the forum, and the
 // pages App.jsx routes without ProtectedRoute (home, course catalogue, blog).
 // Every page asks "who am I"; on these a 401 must not send the visitor to
-// /login. Lessons under /courses/ are members-only and are left out.
+// /login. Lessons and a course's welcome, under /courses/, are members-only
+// and are left out.
 export function isPublicPath(rawPathname) {
   // Django serves these pages with a trailing slash (/login/). Without this,
   // a signed-out visitor there was sent to /login, redirected back to
   // /login/, and reloaded forever.
   const pathname = rawPathname.length > 1 ? rawPathname.replace(/\/+$/, '') : rawPathname
-  if (/^\/courses\/[^/]+\/lessons(\/|$)/.test(pathname)) return false
+  if (/^\/courses\/[^/]+\/(lessons(\/|$)|welcome$)/.test(pathname)) return false
   return (
     pathname === '/' ||
     pathname === '/login' ||
@@ -98,8 +101,15 @@ axios.interceptors.response.use(
         // Token refreshed successfully (new token set in httpOnly cookie)
         // Retry the original request
         return axios(originalRequest)
-      } catch (refreshError) {
-        // Refresh failed, redirect to login. Not from pages a signed-out
+      } catch {
+        // No answer to the refresh (offline, server fault): the session may
+        // still be good, so this 401 does not mean signed out.
+        if (!wasRenewalRefused()) {
+          error.sessionUnknown = true
+          return Promise.reject(error)
+        }
+
+        // Refresh refused, redirect to login. Not from pages a signed-out
         // visitor may use: the "who am I" check gets a 401 for every one of
         // them, so redirecting would lock guests out of the public forum
         // and reload the auth pages forever.
@@ -113,10 +123,31 @@ axios.interceptors.response.use(
   }
 )
 
+// Did the server say there is no session, as opposed to not answering?
+const isSignedOutError = (err) => err.response?.status === 401 && !err.sessionUnknown
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  // The last "who am I" check got no usable answer, so `user` may be out of date.
+  const [authCheckFailed, setAuthCheckFailed] = useState(false)
+  const queryClient = useQueryClient()
+
+  // Counts identity checks and changes, so that a slow "who am I" answer
+  // cannot undo a login or logout that happened after it was asked.
+  const identityVersion = useRef(0)
+  const knownUserId = useRef(null)
+  const settleIdentity = (nextUser) => {
+    identityVersion.current += 1
+    // Nothing fetched for one user may be shown to the next, however the first one left.
+    const nextUserId = nextUser?.id ?? null
+    if (knownUserId.current !== null && knownUserId.current !== nextUserId) queryClient.clear()
+    knownUserId.current = nextUserId
+    setUser(nextUser)
+    setAuthCheckFailed(false)
+    setLoading(false)
+  }
 
   useEffect(() => {
     checkAuth()
@@ -131,21 +162,29 @@ export function AuthProvider({ children }) {
     moveGuestPositionsToAccount().catch(() => {})
   }, [userId])
 
+  // Never throws. Only the server's own "not signed in" signs the user out;
+  // a network error or server fault leaves the user as they were.
   const checkAuth = async () => {
+    const version = ++identityVersion.current
+    skipRenewalPause()
     try {
       // 🔒 SECURITY: No need to check localStorage
       // Authentication cookies are sent automatically with withCredentials: true
       const response = await axios.get('/auth/user/')
-      setUser(response.data.user || response.data)
+      if (version !== identityVersion.current) return
+      settleIdentity(response.data.user || response.data)
     } catch (err) {
       // 🔒 SECURITY: Only log errors in development to avoid exposing internals
       if (import.meta.env.DEV) {
         console.error('Auth check failed:', err)
       }
-      // Only log the error, don't crash the app
-      setUser(null)
-    } finally {
-      setLoading(false)
+      if (version !== identityVersion.current) return
+      if (isSignedOutError(err)) {
+        settleIdentity(null)
+      } else {
+        setAuthCheckFailed(true)
+        setLoading(false)
+      }
     }
   }
 
@@ -157,7 +196,7 @@ export function AuthProvider({ children }) {
 
       // 🔒 SECURITY: No localStorage! Tokens are in httpOnly cookies
       // Cookies are set automatically by the server and sent with subsequent requests
-      setUser(user)
+      settleIdentity(user)
 
       return { success: true }
     } catch (err) {
@@ -175,7 +214,7 @@ export function AuthProvider({ children }) {
 
       // 🔒 SECURITY: No localStorage! Tokens are in httpOnly cookies
       // Cookies are set automatically by the server and sent with subsequent requests
-      setUser(user)
+      settleIdentity(user)
 
       return { success: true }
     } catch (err) {
@@ -187,6 +226,7 @@ export function AuthProvider({ children }) {
 
   const logout = async () => {
     try {
+      skipRenewalPause()
       // Call logout endpoint to clear httpOnly cookies
       await axios.post('/auth/logout/')
     } catch (err) {
@@ -194,15 +234,22 @@ export function AuthProvider({ children }) {
       if (import.meta.env.DEV) {
         console.error('Logout request failed:', err)
       }
-      // Continue with client-side logout even if server logout fails
-    } finally {
-      // 🔒 SECURITY: No localStorage to clear!
-      // Cookies are cleared by the server's logout endpoint
-      setUser(null)
-      // Forum drafts sit in sessionStorage per topic, not per user: drop them
-      // so the next person to sign in on this device does not inherit them.
-      clearDraftsOnSignOut()
+      // 🔒 SECURITY: the httpOnly cookies are still there, and only the server
+      // can clear them. Showing "signed out" would leave the session open to
+      // the next person on this device. A 401 is different: no session is left.
+      if (!isSignedOutError(err)) {
+        toast.error('Logging out failed, so you may still be signed in. Please try again.')
+        return { success: false }
+      }
     }
+
+    // 🔒 SECURITY: No localStorage to clear!
+    // Cookies are cleared by the server's logout endpoint
+    settleIdentity(null)
+    // Forum drafts sit in sessionStorage per topic, not per user: drop them
+    // so the next person to sign in on this device does not inherit them.
+    clearDraftsOnSignOut()
+    return { success: true }
   }
 
   // Merge fields the server has just saved (a profile choice, say) into the
@@ -219,6 +266,7 @@ export function AuthProvider({ children }) {
     register,
     logout,
     checkAuth,
+    authCheckFailed,
     updateUser,
     isAuthenticated: !!user,
   }

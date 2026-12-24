@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { StrictMode } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { api, apiRequest } from '../../utils/api'
-import StepPlayer from './StepPlayer'
+import StepPlayer, { START_DELAY_MS } from './StepPlayer'
 import { lessonCards, type LessonBlock, type LessonCard } from './lessonCards'
 import { NO_HINTS, UPGRADE_NOTE } from './tutorMode'
 
@@ -56,9 +56,15 @@ const renderReading = (bs: LessonBlock[]) => (
   <div data-testid="reading">{bs.map((b) => String(b.value)).join(' ')}</div>
 )
 
-function player(bs: LessonBlock[], onExit = () => {}, onComplete?: () => void) {
+function player(bs: LessonBlock[], onExit = () => {}, onComplete?: () => void, onBrokenFinished?: () => void) {
   return render(
-    <StepPlayer cards={lessonCards(bs)} renderReading={renderReading} onExit={onExit} onComplete={onComplete} />,
+    <StepPlayer
+      cards={lessonCards(bs)}
+      renderReading={renderReading}
+      onExit={onExit}
+      onComplete={onComplete}
+      onBrokenFinished={onBrokenFinished}
+    />,
   )
 }
 
@@ -115,6 +121,52 @@ describe('StepPlayer', () => {
     expect(screen.getByText('Correct')).toBeTruthy()
   })
 
+  it('marks the checked answer with a cross or a tick, unseen by screen readers', () => {
+    player([blocks[1]])
+    const marks = () => [...document.querySelectorAll('.sp-option-mark')].map((m) => m.querySelector('svg')?.getAttribute('class') ?? '')
+    fireEvent.click(screen.getByRole('radio', { name: 'function' }))
+    expect(marks()).toEqual(['', ''])
+    fireEvent.click(button(/^Check/))
+    expect(marks()).toEqual([expect.stringContaining('lucide-x'), ''])
+    fireEvent.click(screen.getByRole('radio', { name: 'def' }))
+    expect(marks()).toEqual(['', ''])
+    fireEvent.click(button(/^Check/))
+    expect(marks()).toEqual(['', expect.stringContaining('lucide-check')])
+    // The answer's name is its own words, mark or no mark.
+    expect(screen.getByRole('radio', { name: 'def' }).querySelector('.sp-option-mark')?.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  describe('with Mod+Enter held down', () => {
+    /** False when the page stopped the browser's own action, as it must for every Mod+Enter. */
+    const modEnter = (repeat = false) => fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true, repeat })
+    const cards: LessonCard[] = ['One', 'Two', 'Three'].map((value) => ({
+      kind: 'reading',
+      blocks: [{ type: 'text', value }],
+    }))
+
+    it('goes on by one card until the keys are released', () => {
+      render(<StepPlayer cards={cards} renderReading={renderReading} onExit={() => {}} />)
+      modEnter()
+      expect(screen.getByTestId('reading').textContent).toBe('Two')
+      // Still kept from the browser, or it would press the focused button.
+      expect(modEnter(true)).toBe(false)
+      expect(modEnter(true)).toBe(false)
+      expect(screen.getByTestId('reading').textContent).toBe('Two')
+      modEnter()
+      expect(screen.getByTestId('reading').textContent).toBe('Three')
+    })
+
+    it('checks an answer without going on past what the check said', () => {
+      player([blocks[1], blocks[0]])
+      fireEvent.keyDown(window, { key: '2' })
+      modEnter()
+      modEnter(true)
+      expect(screen.getByText('Correct')).toBeTruthy()
+      modEnter()
+      expect(screen.getByTestId('reading')).toBeTruthy()
+    })
+  })
+
   it('shows a notice for an empty lesson', () => {
     player([])
     expect(screen.getByText('This lesson has no content yet.')).toBeTruthy()
@@ -122,13 +174,31 @@ describe('StepPlayer', () => {
 
   it('shows a broken puzzle’s error, lets the learner continue, but does not complete the lesson', () => {
     const onComplete = vi.fn()
-    player([{ type: 'fill_blank_code', value: { template: '{{BLANK_1}}', solutions: {} } }], () => {}, onComplete)
+    const onBrokenFinished = vi.fn()
+    player(
+      [{ type: 'fill_blank_code', value: { template: '{{BLANK_1}}', solutions: {} } }],
+      () => {},
+      onComplete,
+      onBrokenFinished,
+    )
     expect(screen.getByText("This puzzle can't be shown: BLANK_1 has no answer.")).toBeTruthy()
     const next = button(/^Continue/)
     expect(next.hasAttribute('disabled')).toBe(false)
     fireEvent.click(next)
     expect(screen.getByRole('heading', { name: 'Lesson not complete' })).toBeTruthy()
     expect(onComplete).not.toHaveBeenCalled()
+    expect(onBrokenFinished).toHaveBeenCalledTimes(1)
+
+    // The learner is not trapped on the finish screen: restarting opens the card again.
+    fireEvent.click(button('Restart lesson'))
+    expect(screen.getByText("This puzzle can't be shown: BLANK_1 has no answer.")).toBeTruthy()
+    expect(progress().getAttribute('aria-valuenow')).toBe('0')
+
+    // Reaching the end again withholds completion again.
+    fireEvent.click(button(/^Continue/))
+    expect(screen.getByRole('heading', { name: 'Lesson not complete' })).toBeTruthy()
+    expect(onComplete).not.toHaveBeenCalled()
+    expect(onBrokenFinished).toHaveBeenCalledTimes(2)
   })
 
   it('offers hints on a puzzle card, records them and still asks for Check', () => {
@@ -468,6 +538,29 @@ describe('StepPlayer resuming', () => {
     expect(onComplete).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['a full-screen lesson brings its top into view', true],
+    ['an embedded player only takes focus', false],
+  ])('at a new card, %s', (_, fullScreen) => {
+    const brought = vi.fn(function (this: Element) {
+      expect(this).toBe(screen.getByRole('group', { name: 'Lesson card' }))
+    })
+    Element.prototype.scrollIntoView = brought
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    try {
+      open({ fullScreen })
+      expect(brought).not.toHaveBeenCalled()
+      fireEvent.click(button(/^Continue/))
+      expect(document.activeElement).toBe(screen.getByRole('group', { name: 'Lesson card' }))
+      expect(focus.mock.lastCall?.[0]?.preventScroll ?? false).toBe(fullScreen)
+      expect(brought.mock.calls).toEqual(fullScreen ? [[{ block: 'start' }]] : [])
+    } finally {
+      // jsdom has none of its own.
+      delete (Element.prototype as Partial<Element>).scrollIntoView
+      focus.mockRestore()
+    }
+  })
+
   it('reports each card moved to, but not the first one shown', () => {
     const onIndexChange = vi.fn()
     open({ initialIndex: 0, onIndexChange })
@@ -505,6 +598,119 @@ describe('StepPlayer resuming', () => {
     expect(onIndexChange).toHaveBeenLastCalledWith(0)
     fireEvent.click(button(/^Continue/))
     expect(onIndexChange).toHaveBeenLastCalledWith(1)
+  })
+
+  describe('with a chapter card before the opening card', () => {
+    const five: LessonCard[] = Array.from({ length: 5 }, (_, i) => ({
+      kind: 'reading',
+      blocks: [{ type: 'text', value: `<p>Card ${i}</p>` }],
+    }))
+    const both = { cards: five, chapterIntro: <p>About this chapter</p>, opening: <p>About this lesson</p> }
+    /** Longer than Start waits after the chapter card's Continue. */
+    const pause = () => act(() => void vi.advanceTimersByTime(START_DELAY_MS))
+    // Only the player's clock: the timers testing-library waits with stay real.
+    beforeEach(() => void vi.useFakeTimers({ toFake: ['performance'] }))
+    afterEach(() => void vi.useRealTimers())
+
+    it('ignores a Start that follows Continue at once, by press or by keys', () => {
+      open(both)
+      fireEvent.click(button(/^Continue/))
+      fireEvent.click(button(/^Start/))
+      fireEvent.keyDown(window, { key: 'Enter', metaKey: true })
+      expect(screen.getByText('About this lesson')).toBeTruthy()
+      // Nothing to see: the button is not switched off while it waits.
+      expect(button(/^Start/).hasAttribute('disabled')).toBe(false)
+      expect(button(/^Start/).hasAttribute('aria-disabled')).toBe(false)
+
+      act(() => void vi.advanceTimersByTime(START_DELAY_MS - 1))
+      fireEvent.click(button(/^Start/))
+      expect(screen.getByText('About this lesson')).toBeTruthy()
+
+      act(() => void vi.advanceTimersByTime(1))
+      fireEvent.click(button(/^Start/))
+      expect(screen.getByTestId('reading').textContent).toContain('Card 0')
+    })
+
+    it('starts at once when no chapter card came before', () => {
+      open({ cards: five, opening: <p>About this lesson</p> })
+      fireEvent.click(button(/^Start/))
+      expect(screen.getByTestId('reading').textContent).toContain('Card 0')
+    })
+
+    it('shows the chapter card, then the opening card, then the lesson, each one step', () => {
+      const onIndexChange = vi.fn()
+      open({ ...both, onIndexChange })
+      expect(screen.getByText('About this chapter')).toBeTruthy()
+      expect(screen.queryByText('About this lesson')).toBeNull()
+      expect(progress().getAttribute('aria-valuetext')).toBe('Card 1 of 7')
+
+      fireEvent.click(button(/^Continue/))
+      expect(screen.queryByText('About this chapter')).toBeNull()
+      expect(screen.getByText('About this lesson')).toBeTruthy()
+      expect(progress().getAttribute('aria-valuetext')).toBe('Card 2 of 7')
+      // Neither leading card is one of the lesson's own, so no place is saved for it.
+      expect(onIndexChange).not.toHaveBeenCalled()
+
+      pause()
+      fireEvent.click(button(/^Start/))
+      expect(screen.getByTestId('reading').textContent).toContain('Card 0')
+      expect(progress().getAttribute('aria-valuetext')).toBe('Card 3 of 7')
+      expect(onIndexChange).toHaveBeenCalledTimes(1)
+      expect(onIndexChange).toHaveBeenLastCalledWith(0)
+    })
+
+    it('opens a saved place at that lesson card and still counts the lesson’s own cards', () => {
+      const onIndexChange = vi.fn()
+      open({ ...both, initialIndex: 3, onIndexChange })
+      expect(screen.queryByText('About this chapter')).toBeNull()
+      expect(screen.getByTestId('reading').textContent).toContain('Card 3')
+      expect(progress().getAttribute('aria-valuenow')).toBe('5')
+      expect(onIndexChange).not.toHaveBeenCalled()
+
+      fireEvent.click(button(/^Continue/))
+      expect(onIndexChange).toHaveBeenLastCalledWith(4)
+    })
+
+    it('finishes only after the lesson’s last card', () => {
+      const onComplete = vi.fn()
+      open({ ...both, cards: five.slice(0, 1), onComplete })
+      fireEvent.click(button(/^Continue/))
+      pause()
+      fireEvent.click(button(/^Start/))
+      expect(onComplete).not.toHaveBeenCalled()
+      fireEvent.click(button(/^Continue/))
+      expect(onComplete).toHaveBeenCalledTimes(1)
+    })
+
+    it('restarts at the chapter card', () => {
+      const onIndexChange = vi.fn()
+      open({ ...both, cards: [{ kind: 'broken', error: 'Not shown.' }], onIndexChange })
+      fireEvent.click(button(/^Continue/))
+      pause()
+      fireEvent.click(button(/^Start/))
+      fireEvent.click(button(/^Continue/))
+      onIndexChange.mockClear()
+
+      fireEvent.click(button('Restart lesson'))
+      expect(screen.getByText('About this chapter')).toBeTruthy()
+      expect(onIndexChange).toHaveBeenCalledTimes(1)
+      expect(onIndexChange).toHaveBeenLastCalledWith(0)
+    })
+
+    it('works without an opening card', () => {
+      const onIndexChange = vi.fn()
+      open({ cards: five, chapterIntro: <p>About this chapter</p>, onIndexChange })
+      expect(progress().getAttribute('aria-valuetext')).toBe('Card 1 of 6')
+      fireEvent.click(button(/^Continue/))
+      expect(screen.getByTestId('reading').textContent).toContain('Card 0')
+      expect(onIndexChange).toHaveBeenLastCalledWith(0)
+    })
+
+    it('leaves it out of a lesson with no cards', () => {
+      open({ ...both, cards: [] })
+      expect(screen.getByText('About this lesson')).toBeTruthy()
+      expect(screen.queryByText('About this chapter')).toBeNull()
+    })
   })
 
   it('says progress is saved on the close button only when it is', () => {

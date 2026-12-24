@@ -6,7 +6,7 @@
      endpoint lists do not belong: the code and git history hold them.
      Rewritten 2026-12 from a 788-line version; see git history. -->
 
-A Django 6.1 and Wagtail 8.1 backend (Python 3.13, PostgreSQL) with a React 19 single-page app in `frontend/` (Vite 8, Tailwind 4, TypeScript 6). It teaches Python through courses and exercises written in Wagtail, runs learners' code in Docker, and has a forum that comes from the shared `wagtail_forum` package.
+A Django 6.1 and Wagtail 8.1.1 backend (Python 3.13, PostgreSQL) with a React 19 single-page app in `frontend/` (Vite 8, Tailwind 4, TypeScript 6). It teaches Python through courses and exercises written in Wagtail, runs learners' code in Docker, and has a forum that comes from the shared `wagtail_forum` package.
 
 ## How to work here
 
@@ -30,6 +30,8 @@ DJANGO_SETTINGS_MODULE=learning_community.settings.development .venv/bin/python 
 .venv/bin/python manage.py migrate
 .venv/bin/mypy apps/ --config-file=mypy.ini
 scripts/compile-requirements.sh    # after editing requirements.in or requirements-dev.in; never edit the .txt files
+
+# Writing a course: /build-course <language or course folder> guides it (content/courses/README.md)
 
 # First-time setup
 brew install libmagic                                # image uploads are refused without it (check security.E003)
@@ -62,6 +64,7 @@ A fresh database has no users. Create one with `manage.py createsuperuser`; the 
 - **Code execution needs Docker and has no fallback.** Do not add a non-Docker path.
 - **User-supplied HTML.** Render it through `sanitizeHTML`, `sanitizeStrict` or `sanitizeRich` from `frontend/src/utils/sanitize.js`; never pass unsanitised content to `dangerouslySetInnerHTML`. The copied forum code uses its own `createSafeMarkup` from `frontend/src/forum/utils/sanitize.ts`; leave that as upstream has it.
 - **Project preview frame.** `/preview-frame/` (`apps/projects/views.py`) is the page the workspace's sandboxed iframe loads; it is security code: its `sandbox` list stays exactly `allow-scripts allow-forms`, its policy is `PREVIEW_CSP`, and a change to it gets the review pass. Vite proxies it in development.
+- **Concept frame.** `/concept-frame/<slug>/` (`apps/blog/views.py`) serves a concept lesson's stored HTML, a Visualize explainer played as a concept card in lessons. It is security code like the preview frame: its policy `CONCEPT_FRAME_CSP` keeps `sandbox allow-scripts` without `allow-same-origin` and `connect-src 'none'`, and a change to it gets the review pass. The HTML is stored in the database, never under `MEDIA_ROOT`. Lesson sources and how to build them are in `content/concepts/`.
 - **Scheduled jobs.** Nothing in the app schedules work, so the server must run these from cron or its host's scheduler, each once a day:
   - `manage.py prune_tutor_chats` deletes tutor chat rows and project AI chats older than 90 days; without it, learners' questions are kept for ever.
   - `manage.py send_ai_access_emails` sends the "AI help ends tomorrow" or "has ended" email, whichever applies, one email per account in total.

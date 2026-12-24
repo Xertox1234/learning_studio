@@ -18,9 +18,25 @@ from wagtail.rich_text import expand_db_html
 from apps.api.content_serializers.common import sanitize_rich_text
 from apps.api.content_serializers.streamfield import serialize_streamfield
 from apps.api.request_user import signed_in_user
+from apps.blog.welcome import welcome_due, welcome_json
 from apps.users.access import is_free_course_page
 
 logger = logging.getLogger(__name__)
+
+# The same limit as StandardResultsSetPagination in apps/api/pagination.py.
+MAX_PAGE_SIZE = 100
+
+
+def _page_size(request: Request, default: int) -> int:
+    """The page_size a client asked for, kept between 1 and MAX_PAGE_SIZE.
+
+    A missing or non-integer value gives the default.
+    """
+    try:
+        requested = int(request.GET.get("page_size", default))
+    except ValueError:
+        return default
+    return max(1, min(requested, MAX_PAGE_SIZE))
 
 
 def _public_instructor(instructor: Any, with_id: bool = False) -> Optional[dict[str, Any]]:
@@ -38,6 +54,54 @@ def _public_instructor(instructor: Any, with_id: bool = False) -> Optional[dict[
     return data
 
 
+def _public_author(author: Any) -> Optional[dict[str, str]]:
+    """What the public blog routes say about a post's author.
+
+    A soft-deleted author is shown as no author, like an instructor.
+    """
+    if author is None or author.is_deleted:
+        return None
+    return {
+        "username": author.username,
+        "display_name": author.get_full_name() or author.username,
+    }
+
+
+def _only_exercise(exercises: Any, slug: str) -> Any:
+    """The one exercise with this slug among the given pages, else a 404.
+
+    The page models keep exercise slugs unique, but rows written without them
+    may share one. The address then names no single exercise, so it is refused
+    rather than answered with a guess.
+    """
+    matches = list(exercises.filter(slug=slug)[:2])
+    if len(matches) > 1:
+        logger.error("Several %s pages share the slug %r", type(matches[0]).__name__, slug)
+        raise Http404("More than one exercise has this address.")
+    if not matches:
+        raise Http404("No exercise matches the given address.")
+    return matches[0]
+
+
+def _exercise_place(exercise: Any) -> dict[str, Optional[dict[str, Any]]]:
+    """The lesson and course an exercise is in; an exercise straight under a course has no lesson."""
+    from apps.blog.models import CoursePage, LessonPage
+
+    parent = exercise.get_parent()
+    page = parent.specific if parent else None
+    lesson = page if isinstance(page, LessonPage) else None
+    if lesson is not None:
+        page = lesson.get_parent().specific
+    course = page if isinstance(page, CoursePage) else None
+
+    def link(found: Any) -> Optional[dict[str, Any]]:
+        if found is None:
+            return None
+        return {"id": found.id, "title": found.title, "slug": found.slug, "url": found.url}
+
+    return {"lesson": link(lesson), "course": link(course)}
+
+
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def blog_index(request: Request) -> Response:
@@ -49,7 +113,7 @@ def blog_index(request: Request) -> Response:
         category_slug = request.GET.get("category")
         tag = request.GET.get("tag")
         page = int(request.GET.get("page", 1))
-        page_size = int(request.GET.get("page_size", 9))
+        page_size = _page_size(request, default=9)
 
         # Get all published blog pages with optimized prefetch
         blog_pages = (
@@ -114,18 +178,7 @@ def blog_index(request: Request) -> Response:
                     "slug": post.slug,
                     "intro": post.intro,
                     "url": post.url,
-                    "author": (
-                        {
-                            "username": post.author.username if post.author else "Anonymous",
-                            "display_name": (
-                                post.author.get_full_name()
-                                if post.author and post.author.get_full_name()
-                                else (post.author.username if post.author else "Anonymous")
-                            ),
-                        }
-                        if post.author
-                        else None
-                    ),
+                    "author": _public_author(post.author),
                     "date": post.date.isoformat() if post.date else None,
                     "reading_time": post.reading_time,
                     "ai_generated": post.ai_generated,
@@ -227,18 +280,7 @@ def blog_post_detail(request: Request, post_slug: str) -> Response:
                 "slug": post.slug,
                 "intro": post.intro,
                 "url": post.url,
-                "author": (
-                    {
-                        "username": post.author.username if post.author else "Anonymous",
-                        "display_name": (
-                            post.author.get_full_name()
-                            if post.author and post.author.get_full_name()
-                            else (post.author.username if post.author else "Anonymous")
-                        ),
-                    }
-                    if post.author
-                    else None
-                ),
+                "author": _public_author(post.author),
                 "date": post.date.isoformat() if post.date else None,
                 "reading_time": post.reading_time,
                 "ai_generated": post.ai_generated,
@@ -268,13 +310,13 @@ def blog_categories(request: Request) -> Response:
     try:
         from django.db.models import Count, Q
 
-        from apps.blog.models import BlogCategory
+        from apps.blog.models import BlogCategory, BlogPage
 
-        # Use annotation to count related blog posts (prevents N+1)
-        # Note: Filter matches .live().public() criteria used in blog_index
+        # Counted in the same query, over the posts blog_index lists.
+        listed = Q(blogpage__in=BlogPage.objects.live().public())
         categories = (
             BlogCategory.objects.all()
-            .annotate(post_count=Count("blogpage", filter=Q(blogpage__live=True), distinct=True))
+            .annotate(post_count=Count("blogpage", filter=listed, distinct=True))
             .order_by("name")
         )
 
@@ -310,7 +352,7 @@ def wagtail_homepage(request: Request) -> Response:
         from apps.blog.models import BlogPage, HomePage
 
         # Get the homepage
-        homepage = HomePage.objects.live().first()
+        homepage = HomePage.objects.live().public().first()
         if not homepage:
             # Return default homepage data when HomePage doesn't exist yet
             recent_posts = (
@@ -452,7 +494,7 @@ def learning_index(request: Request) -> Response:
         from apps.blog.models import CoursePage, LearningIndexPage, SkillLevel
 
         # Get the learning index page
-        learning_page = LearningIndexPage.objects.live().first()
+        learning_page = LearningIndexPage.objects.live().public().first()
         if not learning_page:
             return Response(
                 {"error": "Learning index page not found"}, status=status.HTTP_404_NOT_FOUND
@@ -553,7 +595,7 @@ def courses_list(request: Request) -> Response:
         is_free = request.GET.get("is_free")
         search = request.GET.get("search")
         page_num = int(request.GET.get("page", 1))
-        page_size = int(request.GET.get("page_size", 12))
+        page_size = _page_size(request, default=12)
 
         # Start with base queryset with optimized prefetch
         from django.db.models import Count, IntegerField, OuterRef, Subquery
@@ -730,6 +772,25 @@ def course_detail(request: Request, course_slug: str) -> Response:
                     "total_time_spent": enrollment.total_time_spent,
                 }
 
+        from apps.blog.models import LessonPage, WagtailLessonProgress
+
+        lessons = list(
+            LessonPage.objects.live()
+            .public()
+            .child_of(course)
+            .only("id", "title", "slug", "lesson_number", "chapter_id", "is_chapter_quiz", "path")
+            .order_by("lesson_number", "path")
+        )
+        done_ids: Optional[set[int]] = None
+        if request.user.is_authenticated:
+            done_ids = set(
+                WagtailLessonProgress.objects.filter(
+                    user=request.user, lesson_id__in=[lesson.pk for lesson in lessons]
+                ).values_list("lesson_id", flat=True)
+            )
+        lesson_items, chapter_items, next_lesson = _course_chapters(course, lessons, done_ids)
+        lesson_ids = [lesson.pk for lesson in lessons]
+
         # Serialize course data
         course_data = {
             "id": course.id,
@@ -766,12 +827,16 @@ def course_detail(request: Request, course_slug: str) -> Response:
                 }
                 for obj in course.learning_objectives.all()
             ],
-            "syllabus": serialize_streamfield(course.syllabus, request) if course.syllabus else [],
             "features": serialize_streamfield(course.features, request) if course.features else [],
             "course_image": course.course_image.url if course.course_image else None,
             # Live pages directly under the course: the same count the courses list shows.
             "lesson_count": course.get_children().live().count(),
             "enrollment_status": enrollment_data,  # Add enrollment status directly to course response
+            "lessons": lesson_items,
+            "chapters": chapter_items,
+            "next_lesson": next_lesson,
+            "welcome": welcome_json(course),
+            "welcome_due": welcome_due(request.user, course, lesson_ids),
         }
 
         return Response(course_data)
@@ -889,6 +954,47 @@ def _lesson_link(lesson: Optional[Any]) -> Optional[dict[str, str]]:
     return {"slug": lesson.slug, "title": lesson.title} if lesson else None
 
 
+def _course_chapters(
+    course: Any, lessons: list[Any], done_ids: Optional[set[int]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], Optional[str]]:
+    """The course's lessons, its chapters and the learner's next lesson slug.
+
+    `lessons` are the live lessons in order. A lesson whose chapter is null or
+    belongs to another course sits in no chapter. `done_ids` is None for a visitor, who has no next lesson.
+    """
+    from apps.blog.chapters import skills_of
+
+    finished = done_ids or set()
+    lesson_items = [
+        {
+            "slug": lesson.slug,
+            "title": lesson.title,
+            "lesson_number": lesson.lesson_number,
+            "completed": lesson.pk in finished,
+        }
+        for lesson in lessons
+    ]
+    chapter_items: list[dict[str, Any]] = []
+    for chapter in course.chapters.all().prefetch_related("skills"):
+        members = [lesson for lesson in lessons if lesson.chapter_id == chapter.pk]
+        quiz = next((lesson for lesson in members if lesson.is_chapter_quiz), None)
+        chapter_items.append(
+            {
+                "id": chapter.pk,
+                "title": chapter.title,
+                "description": chapter.description,
+                "skills": [{"slug": s.slug, "name": s.name} for s in skills_of(chapter)],
+                "lessons": [lesson.slug for lesson in members],
+                "quiz_lesson": quiz.slug if quiz else None,
+                "quiz_done": quiz is not None and quiz.pk in finished,
+            }
+        )
+    next_lesson = None
+    if done_ids is not None:
+        next_lesson = next((lesson.slug for lesson in lessons if lesson.pk not in done_ids), None)
+    return lesson_items, chapter_items, next_lesson
+
+
 def _live_lesson(course_slug: str, lesson_slug: str) -> Any:
     """A live, public lesson of a live, public course, or a 404."""
     from apps.blog.models import CoursePage, LessonPage
@@ -976,6 +1082,40 @@ def complete_lesson(request: Request, course_slug: str, lesson_slug: str) -> Res
     )
 
 
+def _lesson_chapter(course: Any, lessons: list[Any], lesson: Any) -> dict[str, Any] | None:
+    """The lesson's chapter, or None when it has none in this course.
+
+    `is_first` marks the chapter's first live lesson, which opens with what the
+    chapter covers. `is_last` marks the quiz that completes the course: the last
+    chapter's, once every chapter has a live quiz.
+
+    `lessons` are the course's live lessons with `chapter_id` and
+    `is_chapter_quiz` loaded; the chapters and their skills are one more query.
+    """
+    from apps.blog.chapters import all_quizzes_live, skills_of
+
+    if lesson.chapter_id is None:
+        return None
+    chapters = list(course.chapters.all().prefetch_related("skills"))
+    position = next((i for i, c in enumerate(chapters) if c.pk == lesson.chapter_id), None)
+    if position is None:  # the chapter belongs to another course
+        return None
+    chapter = chapters[position]
+    return {
+        "title": chapter.title,
+        "description": chapter.description,
+        "number": position + 1,
+        "is_first": next(item.pk for item in lessons if item.chapter_id == chapter.pk) == lesson.pk,
+        "is_quiz": lesson.is_chapter_quiz,
+        "is_last": (
+            lesson.is_chapter_quiz
+            and position == len(chapters) - 1
+            and all_quizzes_live(chapters, lessons)
+        ),
+        "skills": [{"slug": s.slug, "name": s.name} for s in skills_of(chapter)],
+    }
+
+
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Response:
@@ -1000,6 +1140,7 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
     if index is None:
         raise Http404("No such lesson in this course.")
     lesson = LessonPage.objects.get(pk=lessons[index].pk)
+    chapter_info = _lesson_chapter(course, lessons, lessons[index])
 
     return Response(
         {
@@ -1022,8 +1163,12 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
                 for block in lesson.resources
             ],
             "course": {"id": course.id, "slug": course.slug, "title": course.title},
+            "chapter": chapter_info,
             # The lesson is a child of this course, so it is the nearest one.
             "course_is_free": course.tutor_is_free,
+            # Opening the course's first lesson is one of the ways into its welcome.
+            "welcome_due": index == 0
+            and welcome_due(request.user, course, [item.pk for item in lessons]),
             "navigation": {
                 "previous": _lesson_link(lessons[index - 1] if index > 0 else None),
                 "next": _lesson_link(lessons[index + 1] if index + 1 < len(lessons) else None),
@@ -1045,7 +1190,7 @@ def exercises_list(request: Request) -> Response:
         programming_language = request.GET.get("language")
         search = request.GET.get("search")
         page_num = int(request.GET.get("page", 1))
-        page_size = int(request.GET.get("page_size", 12))
+        page_size = _page_size(request, default=12)
         include_step_based = request.GET.get("step_based", "true").lower() == "true"
 
         exercises = []
@@ -1087,8 +1232,6 @@ def exercises_list(request: Request) -> Response:
                     "programming_language": exercise.programming_language,
                     "layout_type": exercise.layout_type,
                     "description": str(exercise.description) if exercise.description else "",
-                    "time_limit": exercise.time_limit,
-                    "max_attempts": exercise.max_attempts,
                     "has_template": bool(exercise.template_code),
                     "has_hints": bool(exercise.progressive_hints),
                     # Skip parent/grandparent to avoid N+1 queries
@@ -1252,9 +1395,7 @@ def exercise_detail(
 
         # Get the exercise with optimized prefetch
         # Note: ExercisePage doesn't have tags field
-        exercises = (
-            ExercisePage.objects.live().public().select_related("owner").filter(slug=exercise_slug)
-        )
+        exercises = ExercisePage.objects.live().public().select_related("owner")
         if course_slug is not None:
             from apps.blog.models import CoursePage, LessonPage
 
@@ -1263,11 +1404,7 @@ def exercise_detail(
                 LessonPage.objects.live().public().child_of(course), slug=lesson_slug
             )
             exercises = exercises.child_of(lesson)
-        # Slugs are unique among siblings only; take the first in tree order
-        # instead of failing when two pages share one.
-        exercise = exercises.order_by("path").first()
-        if exercise is None:
-            raise Http404("No exercise matches the given address.")
+        exercise = _only_exercise(exercises, exercise_slug)
 
         # Parse progressive hints JSON
         progressive_hints = []
@@ -1355,17 +1492,6 @@ def exercise_detail(
                         }
                     )
 
-        # Get context (lesson and course info)
-        # Cache parent lookups to avoid N+1 queries (prevents calling get_parent() multiple times)
-        parent_page = exercise.get_parent()
-        lesson = parent_page.specific if parent_page else None
-
-        if lesson:
-            grandparent_page = lesson.get_parent()
-            course = grandparent_page.specific if grandparent_page else None
-        else:
-            course = None
-
         # A quiz is checked in the browser, like a fill-in-the-blank, so its
         # answers go with it. No other type sends anything from question_data.
         quiz = {}
@@ -1405,20 +1531,9 @@ def exercise_detail(
                 "exercise_content": exercise_content,
                 "test_cases": test_cases,
                 "hints": hints_data,
-                "time_limit": exercise.time_limit,
-                "max_attempts": exercise.max_attempts,
                 "language": exercise.programming_language,  # Alias for frontend compatibility
                 "course_is_free": is_free_course_page(exercise),
-                "lesson": (
-                    {"id": lesson.id, "title": lesson.title, "slug": lesson.slug, "url": lesson.url}
-                    if lesson
-                    else None
-                ),
-                "course": (
-                    {"id": course.id, "title": course.title, "slug": course.slug, "url": course.url}
-                    if course
-                    else None
-                ),
+                **_exercise_place(exercise),
             }
         )
 
@@ -1514,9 +1629,8 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
 
         # Get the exercise with optimized prefetch
         # Note: StepBasedExercisePage doesn't have tags field
-        exercise = get_object_or_404(
-            StepBasedExercisePage.objects.live().public().select_related("owner"),
-            slug=exercise_slug,
+        exercise = _only_exercise(
+            StepBasedExercisePage.objects.live().public().select_related("owner"), exercise_slug
         )
 
         # Serialize exercise steps
@@ -1570,17 +1684,6 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
                         }
                     )
 
-        # Get context (lesson and course info)
-        # Cache parent lookups to avoid N+1 queries (prevents calling get_parent() multiple times)
-        parent_page = exercise.get_parent()
-        lesson = parent_page.specific if parent_page else None
-
-        if lesson:
-            grandparent_page = lesson.get_parent()
-            course = grandparent_page.specific if grandparent_page else None
-        else:
-            course = None
-
         return Response(
             {
                 "id": exercise.id,
@@ -1596,16 +1699,7 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
                 "step_count": len(steps),
                 "general_hints": general_hints,
                 "course_is_free": is_free_course_page(exercise),
-                "lesson": (
-                    {"id": lesson.id, "title": lesson.title, "slug": lesson.slug, "url": lesson.url}
-                    if lesson
-                    else None
-                ),
-                "course": (
-                    {"id": course.id, "title": course.title, "slug": course.slug, "url": course.url}
-                    if course
-                    else None
-                ),
+                **_exercise_place(exercise),
             }
         )
 
@@ -1699,7 +1793,16 @@ def wagtail_playground(request: Request) -> Response:
 @api_view(["POST"])
 @permission_classes([permissions.IsAuthenticated])
 def wagtail_course_enroll(request: Request, course_slug: str) -> Response:
-    """Enroll in a Wagtail course."""
+    """Enroll in a Wagtail course.
+
+    {"welcomed": true} also records that the learner has left the course's welcome.
+    """
+    welcomed = request.data.get("welcomed", False) if isinstance(request.data, dict) else False
+    if not isinstance(welcomed, bool):
+        return Response(
+            {"error": "welcomed must be true or false"}, status=status.HTTP_400_BAD_REQUEST
+        )
+
     try:
         from apps.blog.models import CoursePage, WagtailCourseEnrollment
 
@@ -1712,6 +1815,9 @@ def wagtail_course_enroll(request: Request, course_slug: str) -> Response:
         )
         # Lessons finished before enrolling (or before unenrolling) still count.
         enrollment.update_progress()
+        if welcomed:
+            enrollment.welcomed = True
+            enrollment.save(update_fields=["welcomed"])
 
         if created:
             return Response(

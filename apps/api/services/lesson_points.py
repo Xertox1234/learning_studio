@@ -15,6 +15,7 @@ from typing import Any
 
 from django.db.models import Count
 
+from apps.blog.chapters import SCORED_CARD
 from apps.blog.models import LessonPage, WagtailLessonProgress
 from apps.learning.models import LessonScore, TutorExchange
 from apps.users.models import User
@@ -23,8 +24,9 @@ CARD_POINTS = 10
 TUTOR_COST = 2
 CARD_FLOOR = 4
 
-# Blocks that are a card of their own in the step player.
-OWN_CARD = {"quiz", "fill_blank_code", "multiple_choice_code", "tap_build_code"}
+# Blocks that are a card of their own in the step player. A concept card is
+# one but gives no points: its try-it check runs in an untrusted frame.
+OWN_CARD = SCORED_CARD | {"concept_card"}
 
 
 def _answerable(block: Any) -> bool:
@@ -40,7 +42,7 @@ def scoring_keys(page: LessonPage) -> list[str]:
     return [
         block.id
         for block in page.content
-        if block.block_type in OWN_CARD and block.id and _answerable(block)
+        if block.block_type in SCORED_CARD and block.id and _answerable(block)
     ]
 
 
