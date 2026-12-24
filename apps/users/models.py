@@ -11,6 +11,7 @@ from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as DjangoUserManager
 from django.core.validators import FileExtensionValidator
 from django.db import models
+from django.db.models.functions import Lower
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
@@ -213,6 +214,21 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
             models.Index(fields=["is_deleted", "deleted_at"], name="user_deleted_at_idx"),
             # Active users lookup
             models.Index(fields=["is_deleted", "is_active"], name="user_active_idx"),
+        ]
+        constraints = [
+            # Sign-in ignores case (login_lockout.find_account), so "Bob" and
+            # "bob" must not both exist. Soft-deleted accounts count too: they
+            # keep their username and can be restored.
+            models.UniqueConstraint(
+                Lower("username"),
+                name="user_username_ci_unique",
+                violation_error_message="A user with that username already exists.",
+            ),
+            models.UniqueConstraint(
+                Lower("email"),
+                name="user_email_ci_unique",
+                violation_error_message="A user with that email already exists.",
+            ),
         ]
 
     def __str__(self):

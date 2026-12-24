@@ -71,7 +71,17 @@ def _every_account() -> QuerySet[Any]:
 
 def email_is_a_username(email: str) -> bool:
     """True when an account's username equals this email (any case)."""
-    return _every_account().filter(username__iexact=email).exists()
+    return username_in_use(email)
+
+
+def username_in_use(username: str) -> bool:
+    """True when an account, soft-deleted ones included, has this username (any case)."""
+    return _every_account().filter(username__iexact=username).exists()
+
+
+def email_in_use(email: str) -> bool:
+    """True when an account has this email (any case)."""
+    return _every_account().filter(email__iexact=email).exists()
 
 
 def identifiers_in_use(username: str, email: str) -> bool:
