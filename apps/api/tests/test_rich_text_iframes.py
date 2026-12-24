@@ -1,4 +1,5 @@
-"""Iframes in rich text the API serves load only allowed video players."""
+"""Rich text the API serves: iframes load only allowed video players, and no
+address is a data: URL."""
 
 from django.test import SimpleTestCase
 
@@ -54,6 +55,47 @@ class RichTextIframeTests(SimpleTestCase):
         for attribute in ("onload", "srcdoc", "sandbox"):
             self.assertNotIn(attribute, html)
 
-    def test_images_still_allow_data_urls(self) -> None:
-        html = sanitize_rich_text('<img src="data:image/png;base64,AAAA" alt="x">')
-        self.assertIn('src="data:image/png;base64,AAAA"', html)
+
+class RichTextDataUrlTests(SimpleTestCase):
+    """An SVG in a data: address can draw a fake form, so none is let through."""
+
+    DATA_URLS = (
+        "data:image/png;base64,AAAA",
+        "data:image/svg+xml,<svg></svg>",
+        "DATA:image/png;base64,AAAA",
+        "DaTa:text/html,hello",
+        "   data:image/png;base64,AAAA",
+        # Browsers ignore control characters and decode entities in an address.
+        "\t\ndata:image/png;base64,AAAA",
+        "\x01data:image/png;base64,AAAA",
+        "da\tta:image/png;base64,AAAA",
+        "da\nta:image/png;base64,AAAA",
+        "&#9;data:image/png;base64,AAAA",
+        "&#100;ata:image/png;base64,AAAA",
+        "&#x64;ata:image/png;base64,AAAA",
+        "data&#58;image/png;base64,AAAA",
+    )
+
+    def test_drops_data_urls_from_images(self) -> None:
+        for src in self.DATA_URLS:
+            with self.subTest(src=src):
+                html = sanitize_rich_text(f'<img src="{src}" alt="x">')
+                self.assertEqual(html, '<img alt="x">')
+
+    def test_drops_data_urls_from_links(self) -> None:
+        for href in self.DATA_URLS:
+            with self.subTest(href=href):
+                html = sanitize_rich_text(f'<a href="{href}">link</a>')
+                self.assertEqual(html, "<a>link</a>")
+
+    def test_keeps_ordinary_images(self) -> None:
+        for src in ("https://example.com/a.png", "/media/images/a.png"):
+            with self.subTest(src=src):
+                html = f'<img src="{src}" alt="x">'
+                self.assertEqual(sanitize_rich_text(html), html)
+
+    def test_keeps_ordinary_links(self) -> None:
+        for href in ("https://example.com/", "/courses/", "#part", "mailto:a@example.com"):
+            with self.subTest(href=href):
+                html = f'<a href="{href}">link</a>'
+                self.assertEqual(sanitize_rich_text(html), html)
