@@ -554,4 +554,66 @@ describe('WagtailLessonPage', () => {
     await act(async () => {})
     expect(screen.queryByRole('dialog')).toBeNull()
   })
+
+  describe('moving on before a lesson has loaded', () => {
+    const LISTS_URL = '/learning/courses/python/lessons/lists/'
+    type Reply = { answer: (value: ReturnType<typeof ok>) => void; refuse: (reason: Error) => void }
+
+    /** Asks for Loops, then for Lists, with neither answered yet. */
+    const moveOn = async () => {
+      const replies: Record<string, Reply> = {}
+      vi.mocked(api.get).mockImplementation((url: string) => {
+        if (url === LESSON_URL || url === LISTS_URL) {
+          return new Promise((answer, refuse) => (replies[url] = { answer, refuse }))
+        }
+        return Promise.resolve(ok(url.endsWith('position/') ? NO_POSITION : { completed: false, completed_at: null }))
+      })
+      function ToLists() {
+        const navigate = useNavigate()
+        return <button onClick={() => navigate('/courses/python/lessons/lists')}>to lists</button>
+      }
+      render(
+        <MemoryRouter initialEntries={['/courses/python/lessons/loops']}>
+          <ToLists />
+          <Routes>
+            <Route path="/courses/:courseSlug/lessons/:lessonSlug" element={<WagtailLessonPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'to lists' }))
+      await waitFor(() => expect(Object.keys(replies)).toEqual([LESSON_URL, LISTS_URL]))
+      return { loops: replies[LESSON_URL], lists: replies[LISTS_URL] }
+    }
+    const lists = { ...lesson, id: 43, slug: 'lists', title: 'Lists' }
+
+    it.each([
+      ['answer', ({ answer }: Reply) => answer(ok(lesson))],
+      ['failure', ({ refuse }: Reply) => refuse(new Error('Network Error'))],
+    ])('drops the late %s of the lesson left behind', async (_name, settle) => {
+      const { loops, lists: asked } = await moveOn()
+      await act(async () => asked.answer(ok(lists)))
+      await act(async () => settle(loops))
+
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Lists')
+      expect(screen.queryByRole('status', { name: 'Loading lesson' })).toBeNull()
+      finish()
+      await waitFor(() => expect(api.post).toHaveBeenCalled())
+      expect(vi.mocked(api.post).mock.calls).toEqual([[`${LISTS_URL}complete/`]])
+      // Nothing was read or saved for the lesson left behind, beyond asking for it.
+      const urls = [api.get, api.put, api.delete].flatMap((call) => vi.mocked(call).mock.calls.map(([url]) => url))
+      expect(urls.filter((url) => url.startsWith(LESSON_URL))).toEqual([LESSON_URL])
+    })
+
+    it.each([
+      ['answer', ({ answer }: Reply) => answer(ok(lesson))],
+      ['failure', ({ refuse }: Reply) => refuse(new Error('Network Error'))],
+    ])('keeps loading through the first %s while the lesson asked for last is on its way', async (_name, settle) => {
+      const { loops, lists: asked } = await moveOn()
+      await act(async () => settle(loops))
+      expect(screen.getByRole('status', { name: 'Loading lesson' })).toBeTruthy()
+      expect(screen.queryByRole('heading')).toBeNull()
+      await act(async () => asked.answer(ok(lists)))
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Lists')
+    })
+  })
 })

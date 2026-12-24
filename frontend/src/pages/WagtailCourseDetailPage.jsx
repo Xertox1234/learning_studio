@@ -107,7 +107,11 @@ export default function WagtailCourseDetailPage() {
     } catch (err) {
       if (shownSlug.current !== courseSlug) return
       console.error('Error fetching course:', err)
-      setError(err.response?.status === 404 ? 'Course not found.' : 'Failed to load course. Please try again later.')
+      setError(
+        err.response?.status === 404
+          ? { heading: 'Course Not Found', text: 'Course not found.' }
+          : { heading: 'Course Could Not Be Loaded', text: 'Failed to load course. Please try again later.' }
+      )
     } finally {
       if (shownSlug.current === courseSlug) setLoading(false)
     }
@@ -259,8 +263,8 @@ export default function WagtailCourseDetailPage() {
       <div className="container-custom py-8">
         <div className="max-w-4xl mx-auto text-center">
           <div className="bg-danger-wash border border-edge-strong rounded-lg p-8">
-            <h1 className="text-2xl font-semibold text-danger mb-4">Course Not Found</h1>
-            <p className="text-muted mb-6">{error}</p>
+            <h1 className="text-2xl font-semibold text-danger mb-4">{error.heading}</h1>
+            <p className="text-muted mb-6">{error.text}</p>
             <Link
               to="/courses"
               className="inline-flex items-center space-x-2 px-4 py-2 bg-go text-on-go rounded-md hover:bg-go-hover active:bg-go-press transition-colors"

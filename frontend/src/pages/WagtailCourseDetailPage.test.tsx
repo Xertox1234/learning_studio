@@ -292,3 +292,20 @@ describe('the tabs', () => {
     expect(document.activeElement).toBe(tab('Curriculum'))
   })
 })
+
+describe('a course that does not load', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['a missing course', 404, 'Course Not Found', 'Course not found.'],
+    ['a server fault', 500, 'Course Could Not Be Loaded', 'Failed to load course. Please try again later.'],
+  ])('is headed by what went wrong: %s', async (_name, status, heading, text) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    get.mockReset().mockRejectedValue(Object.assign(new Error('refused'), { response: { status, data: {} } }))
+    show()
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(heading)
+    expect(screen.getByText(text)).toBeTruthy()
+  })
+})
