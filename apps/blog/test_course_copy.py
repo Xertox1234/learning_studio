@@ -26,7 +26,7 @@ User = get_user_model()
 PUBLISH = {"publish_copies": "on"}
 
 
-class CourseCopyTests(TestCase):
+class CourseCopyCase(TestCase):
 
     def setUp(self) -> None:
         self.index = Page.objects.get(depth=1).add_child(
@@ -35,9 +35,14 @@ class CourseCopyTests(TestCase):
         self.admin = User.objects.create_superuser(username="copier", email="c@example.com")
         self.client.force_login(self.admin)
         self.course = self.add_course("PY101")
-        chapter = CourseChapter(title="Basics")
+        chapter = CourseChapter(title="Basics", sort_order=0)
         chapter.skills = [CourseSkill(slug="print", name="Printing")]
-        self.course.chapters = [chapter]
+        # The same title twice, so a title alone does not name a chapter.
+        self.course.chapters = [
+            chapter,
+            CourseChapter(title="More", sort_order=1),
+            CourseChapter(title="More", sort_order=2),
+        ]
         self.course.save()
         # Next to each other on purpose: the exercise's copy can't be "practice",
         # and "practice-2" and "practice-3" belong to siblings copied after it.
@@ -69,7 +74,7 @@ class CourseCopyTests(TestCase):
                 slug=slug,
                 lesson_number=number,
                 intro="i",
-                chapter=self.course.chapters.get(),
+                chapter=self.course.chapters.first(),
             )
         )
         return lesson
@@ -110,6 +115,8 @@ class CourseCopyTests(TestCase):
             rows = CourseSkill.objects.filter(chapter__page=course.pk)
             self.assertEqual([skill.slug for skill in rows], ["print"], course.slug)
 
+
+class CourseCopyTests(CourseCopyCase):
     def test_copying_a_course_twice_copies_the_whole_tree(self) -> None:
         source = list(self.course.get_descendants())
         for number, extra in enumerate((PUBLISH, {}), start=2):
@@ -117,7 +124,7 @@ class CourseCopyTests(TestCase):
                 copy = self.copy_in_admin(self.course, f"copy-{number}", **extra)
                 self.assertEqual(copy.course_code, f"PY101-{number}")
                 self.assertEqual(copy.live, bool(extra))
-                self.assertEqual(copy.chapters.get().skills.get().slug, "print")
+                self.assertEqual(copy.chapters.first().skills.get().slug, "print")
                 pages = list(copy.get_descendants())
                 self.assertEqual(
                     [(page.title, page.specific_class, page.depth) for page in pages],
@@ -187,3 +194,68 @@ class CourseCopyTests(TestCase):
         other.course_code = "PY101"
         with self.assertRaises(ValidationError):
             other.save()
+
+
+class CopiedChapterTests(CourseCopyCase):
+    """A copied lesson belongs to the copy's own chapter, not the original's."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.last = LessonPage.objects.get(slug="last")
+        self.last.chapter = self.course.chapters.all()[2]
+        self.last.is_chapter_quiz = True
+        self.last.save_revision(clean=False).publish()
+
+    def assert_own_chapters(self, course: CoursePage) -> None:
+        chapters = list(CourseChapter.objects.filter(page=course.pk).order_by("sort_order"))
+        lessons = LessonPage.objects.child_of(course).order_by("lesson_number")
+        self.assertEqual(
+            [lesson.chapter_id for lesson in lessons], [chapters[0].pk, chapters[2].pk]
+        )
+
+    def test_the_copys_lessons_are_in_the_copys_chapters(self) -> None:
+        for slug, extra in (("own-live", PUBLISH), ("own-draft", {})):
+            with self.subTest(slug=slug):
+                copy = self.copy_in_admin(self.course, slug, **extra)
+                self.assert_own_chapters(copy)
+                copy.get_latest_revision().publish()
+                for page in copy.get_descendants().specific():
+                    page.get_latest_revision().publish()
+                self.assert_own_chapters(copy)
+                self.assert_own_chapters(self.course)
+
+    def test_a_copied_older_revision_keeps_to_the_copys_chapters(self) -> None:
+        copy = self.copy_in_admin(self.course, "older", **PUBLISH)
+        lesson = LessonPage.objects.child_of(copy).get(slug="last")
+        # Its first revision has the original's first chapter, "Basics".
+        lesson.revisions.order_by("pk").first().publish()
+        lesson.refresh_from_db()
+        self.assertEqual(lesson.chapter, copy.chapters.first())
+
+    def test_a_draft_move_to_another_chapter_is_copied(self) -> None:
+        self.last.chapter = self.course.chapters.all()[1]
+        self.last.save_revision(clean=False)
+        copy = self.copy_in_admin(self.course, "moved")
+        self.assert_own_chapters(copy)
+        lesson = LessonPage.objects.child_of(copy).get(slug="last")
+        self.assertEqual(lesson.get_latest_revision_as_object().chapter, copy.chapters.all()[1])
+
+    def test_a_lesson_copied_to_another_course_leaves_its_chapter(self) -> None:
+        other = self.add_course("JS101")
+        lesson = self.last.copy(to=other, keep_live=False)
+        self.assertIsNone(lesson.chapter)
+        self.assertIsNone(lesson.get_latest_revision_as_object().chapter)
+
+    def test_a_lesson_copied_inside_its_course_keeps_its_chapter(self) -> None:
+        lesson = self.last.copy(update_attrs={"slug": "last-2"}, keep_live=False)
+        self.assertEqual(lesson.chapter, self.last.chapter)
+
+    def test_an_aliass_lessons_follow_when_the_original_is_published(self) -> None:
+        alias = self.copy_in_admin(self.course, "alias-own", alias="on")
+        self.assert_own_chapters(alias)
+        self.course.refresh_from_db()
+        self.course.save_revision().publish()
+        self.assert_own_chapters(alias)
+        self.last.refresh_from_db()
+        self.last.save_revision(clean=False).publish()
+        self.assert_own_chapters(alias)

@@ -32,6 +32,28 @@ def skills_of(chapter: CourseChapter) -> list[SkillInfo]:
     return [SkillInfo(skill.slug, skill.name) for skill in chapter.skills.all()]
 
 
+def chapter_copy_in(course_id: int, chapter: CourseChapter) -> CourseChapter | None:
+    """The chapter of another course that is a copy of this one, or None.
+
+    A copy has the same title and skills. When a course has several such chapters,
+    they pair up in order.
+    """
+    skills = [skill.slug for skill in chapter.skills.all()]
+
+    def alike(page_id: int) -> list[CourseChapter]:
+        rows = type(chapter).objects.filter(page=page_id, title=chapter.title)
+        return [
+            row
+            for row in rows.order_by("sort_order", "pk")
+            if [skill.slug for skill in row.skills.all()] == skills
+        ]
+
+    for original, copy in zip(alike(chapter.page_id), alike(course_id)):
+        if original.pk == chapter.pk:
+            return copy
+    return None
+
+
 def all_quizzes_live(chapters: Iterable[CourseChapter], lessons: Iterable[LessonPage]) -> bool:
     """Whether every chapter has its quiz among `lessons`, the course's live ones.
 
