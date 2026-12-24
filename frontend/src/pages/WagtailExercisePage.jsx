@@ -56,7 +56,11 @@ const WagtailExercisePage = () => {
       } catch (err) {
         if (!current) return
         console.error('Failed to fetch exercise:', err)
-        setError(err.response?.status === 404 ? 'Exercise not found.' : 'Failed to load exercise. Please try again later.')
+        setError(
+          err.response?.status === 404
+            ? { heading: 'Exercise Not Found', text: 'Exercise not found.' }
+            : { heading: 'Exercise Could Not Be Loaded', text: 'Failed to load exercise. Please try again later.' }
+        )
       } finally {
         if (current) setLoading(false)
       }
@@ -244,10 +248,10 @@ const WagtailExercisePage = () => {
           <div className="max-w-2xl mx-auto text-center">
             <XCircle className="mx-auto h-16 w-16 text-danger mb-4" />
             <h1 className="text-3xl font-bold text-strong mb-4">
-              Exercise Not Found
+              {error?.heading || 'Exercise Could Not Be Loaded'}
             </h1>
             <p className="text-muted mb-8">
-              {error || "The exercise you are looking for does not exist or could not be loaded."}
+              {error?.text || "The exercise you are looking for does not exist or could not be loaded."}
             </p>
             <Link
               to="/exercises"

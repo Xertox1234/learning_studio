@@ -50,7 +50,8 @@ ALLOWED_ATTRIBUTES = {
     "iframe": lambda tag, name, value: _allow_iframe_attribute(name, value),
 }
 
-ALLOWED_PROTOCOLS = list(bleach.sanitizer.ALLOWED_PROTOCOLS) + ["data"]
+# http, https and mailto. Not data: an SVG in a data: image can draw a fake form.
+ALLOWED_PROTOCOLS = list(bleach.sanitizer.ALLOWED_PROTOCOLS)
 
 # Video players an iframe may load: the hosts Wagtail's oEmbed finder returns
 # for YouTube and Vimeo, plus YouTube's no-cookie host. Matched exactly, never

@@ -1,6 +1,6 @@
 ---
 title: "create_sample_exercises fails when no course is live"
-status: backlog
+status: done
 priority: low
 created: 2026-12-24
 updated: 2026-12-24
@@ -19,9 +19,9 @@ Reproduced on 2026-12-24: after `create_wagtail_site` alone, `create_sample_exer
 
 ## Acceptance Criteria
 
-- [ ] With no live course, or a live course without a live lesson, the command raises a `CommandError` that names `create_interactive_python_course` as the command to run first, and writes nothing; tests cover both
-- [ ] The code that made up a course, a lesson, an index page and a skill level is gone
-- [ ] With a live course and lesson the command works as before
+- [x] With no live course, or a live course without a live lesson, the command raises a `CommandError` that names `create_interactive_python_course` as the command to run first, and writes nothing; tests cover both
+- [x] The code that made up a course, a lesson, an index page and a skill level is gone
+- [x] With a live course and lesson the command works as before
 
 ## Implementation Notes
 
@@ -41,3 +41,5 @@ File: `apps/blog/management/commands/create_sample_exercises.py`, tests in `apps
 ### 2026-12-24
 
 - Created from the leftovers of the December 2026 `/todo` run (pull requests #231 to #245).
+- Done. The error comes before everything else, so a rerun with all samples in place, and `--delete` without `--confirm`, also stop when no lesson is live.
+- The command looks past a live course that has no live lesson. Otherwise running `create_interactive_python_course` beside such a course would not clear the error.

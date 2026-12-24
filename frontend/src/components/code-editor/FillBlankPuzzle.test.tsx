@@ -326,6 +326,68 @@ describe('FillBlankPuzzle', () => {
     expect(await screen.findByText('Alice')).toBeTruthy()
   })
 
+  describe('says the result of a run to a screen reader', () => {
+    /** Solves the exercise and gives its two live regions: the one for checking, and the one for runs. */
+    const solve = () => {
+      render(<FillBlankPuzzle exerciseData={exercise()} />)
+      const runRegion = document.querySelector('[role="status"] + [aria-live="polite"]')!
+      expect(runRegion.textContent).toBe('')
+      type('"Alice"')
+      fireEvent.click(button(/^check/i))
+      expect(runRegion.textContent).toBe('')
+      return { runRegion, checkRegion: screen.getByRole('status') }
+    }
+
+    /** Runs the code with a reply that waits, and checks nothing is said until it comes. */
+    const runWith = async (region: Element, reply: object) => {
+      let finish: (value: object) => void = () => {}
+      vi.mocked(executeCode).mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+      fireEvent.click(button(/^run/i))
+      expect(region.textContent).toBe('')
+      await act(async () => finish(reply))
+    }
+
+    const traceback = 'Alice\nTraceback (most recent call last):\n  File "main.py", line 2\nNameError: name \'x\' is not defined\n'
+
+    it.each([
+      ['output', { output: 'Alice\n', success: true }, 'Run finished. Output: Alice'],
+      ['no output', { output: '', success: true }, 'Run finished. No output.'],
+      ['a traceback', { output: traceback, success: false }, "Run failed. NameError: name 'x' is not defined"],
+      ['an error message of two lines', { output: 'Traceback (most recent call last):\n  File "main.py", line 1, in <module>\n    check()\nValueError: Bad age:\n-5\n', success: false }, 'Run failed. ValueError: Bad age:\n-5'],
+      ['a syntax error', { output: '  File "main.py", line 1\n    print(\n         ^\nSyntaxError: \'(\' was never closed\n', success: false }, "Run failed. SyntaxError: '(' was never closed"],
+      ['an error from the server', { output: '', success: false, error: 'Please log in to run code.' }, 'Run failed. Please log in to run code.'],
+      ['a failure that says nothing', { output: '', success: false }, 'Run failed. No output.'],
+    ])('with %s', async (_, reply, said) => {
+      const { runRegion, checkRegion } = solve()
+      const checked = checkRegion.textContent
+      const heard: string[] = []
+      const observer = new MutationObserver(() => heard.push(runRegion.textContent ?? ''))
+      observer.observe(runRegion, { childList: true, characterData: true, subtree: true })
+      await runWith(runRegion, reply)
+      expect(runRegion.textContent).toBe(said)
+      expect(heard).toEqual([said])
+      observer.disconnect()
+      // The region for checking has nothing new to say.
+      expect(checkRegion.textContent).toBe(checked)
+      expect(checkRegion.isConnected && runRegion.isConnected).toBe(true)
+    })
+
+    it('again for a second run with the same output', async () => {
+      const { runRegion } = solve()
+      await runWith(runRegion, { output: 'Alice', success: true })
+      // runWith checks that the region empties before the second result.
+      await runWith(runRegion, { output: 'Alice', success: true })
+      expect(runRegion.textContent).toBe('Run finished. Output: Alice')
+    })
+
+    it('without reading out a long output in full', async () => {
+      const { runRegion } = solve()
+      await runWith(runRegion, { output: 'spam '.repeat(1000), success: true })
+      expect(runRegion.textContent).toMatch(/^Run finished\. Output: spam .*… The rest is under Output\.$/)
+      expect(runRegion.textContent!.length).toBeLessThan(300)
+    })
+  })
+
   it('says so when the exercise data cannot be read', () => {
     render(<FillBlankPuzzle exerciseData={exercise({ solutions: {} })} />)
     expect(screen.getByRole('alert').textContent).toMatch(/can't be shown/i)

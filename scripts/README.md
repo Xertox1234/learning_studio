@@ -15,12 +15,13 @@ scripts/compile-requirements.sh
 ```
 
 It runs `python -m piptools`, so activate `.venv` first. Shared packages stay on the versions in
-`plant_id_community`'s lock, read from the checkout next to this one, or from `SHARED_LOCK`.
+`plant_id_community`'s lock at the commit `requirements.in` pins, which the script downloads, or in the
+file that `SHARED_LOCK` names.
 
 #### `check-requirements-lock.sh`
 Compiles both files again in a temporary folder and fails, with a diff, if the committed ones differ.
-CI runs it. It takes `plant_id_community`'s lock at the commit `requirements.in` pins, so a compile
-against a newer checkout, or without one, can fail here; the failure prints the commands to run.
+CI runs it. It runs the script above without `SHARED_LOCK`, so locks compiled against another file can
+fail here; the failure says how to compile them again.
 
 ```bash
 scripts/check-requirements-lock.sh

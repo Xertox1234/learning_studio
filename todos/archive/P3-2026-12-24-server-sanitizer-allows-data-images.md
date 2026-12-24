@@ -1,6 +1,6 @@
 ---
 title: "The API still sends data: images in rich text"
-status: backlog
+status: done
 priority: low
 created: 2026-12-24
 updated: 2026-12-24
@@ -19,9 +19,9 @@ React now drops `data:` images from stored HTML, but the API still sends them, s
 
 ## Acceptance Criteria
 
-- [ ] `sanitize_rich_text` drops a `data:` address from an image and from a link, in any letter case and with leading spaces; tests cover these
-- [ ] Ordinary `https:` and `/media/` images and the allowed video players still pass
-- [ ] The old test is replaced, not only deleted
+- [x] `sanitize_rich_text` drops a `data:` address from an image and from a link, in any letter case and with leading spaces; tests cover these
+- [x] Ordinary `https:` and `/media/` images and the allowed video players still pass
+- [x] The old test is replaced, not only deleted
 
 ## Implementation Notes
 
@@ -41,3 +41,5 @@ Files: `apps/api/content_serializers/common.py`, `apps/api/tests/test_rich_text_
 ### 2026-12-24
 
 - Created from the leftovers of the December 2026 `/todo` run (pull requests #231 to #245).
+- Done. No `data:` image or link is stored in `content/`, the seed commands or the development database, so no caller relied on one.
+- The review found rich text that `apps/api/views/wagtail.py` sends without `sanitize_rich_text` at all, such as a course's `detailed_description` and an exercise's `description`. A `data:` address in those still goes out. They are outside this todo's scope, so they were left.

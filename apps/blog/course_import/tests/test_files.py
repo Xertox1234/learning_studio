@@ -5,10 +5,14 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from django.conf import settings
 from django.test import SimpleTestCase
 
 from apps.blog.course_import.files import Problem, read_course
 from apps.users.models import UserProfile
+
+# Checked against parse.ts and the Wagtail editor's rules too (parse.test.ts, test_puzzle_rules.py).
+PUZZLE_EXAMPLES = Path(settings.BASE_DIR) / "frontend/src/components/puzzle/puzzle-examples.json"
 
 
 def valid_course() -> dict[str, Any]:
@@ -466,6 +470,37 @@ class ReadCourseTests(SimpleTestCase):
         prefix = f"lessons/01-a.json: card 1 ({card_type}): "
         return [str(problem).removeprefix(prefix) for problem in problems]
 
+    def test_the_examples_shared_with_the_app(self) -> None:
+        for example in json.loads(PUZZLE_EXAMPLES.read_text(encoding="utf-8")):
+            with self.subTest(example["name"]):
+                problems = self.puzzle_problems(example["card_type"], **example["fields"])
+                self.assertEqual(problems == [], example["shown"], problems)
+
+    def test_every_leftover_placeholder_is_a_problem(self) -> None:
+        self.assertEqual(
+            self.puzzle_problems(
+                "fill_blank_code", template="{{BLANK_1}} {{x}} {{SLOT_1}}", solutions={"1": "p"}
+            ),
+            [
+                "{{x}} in the template is not one of its BLANK placeholders",
+                "{{SLOT_1}} in the template is not one of its BLANK placeholders",
+            ],
+        )
+
+    def test_pieces_that_look_the_same_are_a_problem(self) -> None:
+        self.assertEqual(
+            self.puzzle_problems(
+                "tap_build_code",
+                template="{{SLOT_1}}",
+                solutions={"1": ["<a ", "href="]},
+                distractors=["<a", " href="],
+            ),
+            [
+                'the pieces "<a " and "<a" look the same to the learner',
+                'the pieces "href=" and " href=" look the same to the learner',
+            ],
+        )
+
     def test_a_blank_without_an_answer_is_a_problem(self) -> None:
         problems = self.puzzle_problems(
             "fill_blank_code", template="{{BLANK_1}} {{BLANK_2}}", solutions={"1": "p"}
@@ -497,13 +532,14 @@ class ReadCourseTests(SimpleTestCase):
         )
 
     def test_tap_build_blanks_are_slots(self) -> None:
-        # A BLANK_ placeholder is plain text to a tap-to-build puzzle.
+        # A BLANK_ placeholder is not a gap of a tap-to-build puzzle.
         problems = self.puzzle_problems(
             "tap_build_code", template="{{SLOT_1}} {{BLANK_2}}", solutions={"2": ["a"]}
         )
         self.assertEqual(
             problems,
             [
+                "{{BLANK_2}} in the template is not one of its SLOT placeholders",
                 "SLOT_1 has no answer in solutions",
                 "solutions has an answer for 2, but the template has no SLOT_2",
             ],
@@ -605,7 +641,7 @@ class ReadCourseTests(SimpleTestCase):
                 "multiple_choice_code",
                 template="{{CHOICE_1}} {{CHOICE_2}}",
                 solutions={"1": answer, "2": "h1"},
-                choices={"1": choices, "2": ["h1", "p"]},
+                choices={"1": choices, "2": ["h1", "h2"]},
             )
 
         message = "CHOICE_1's answer is not one of its choices"

@@ -79,12 +79,23 @@ class RegisterIdentifierTests(TestCase):
                 response = APIClient().post(URL, body, format="json")
                 self.assertEqual(response.status_code, 400)
 
-    def test_a_soft_deleted_accounts_identifiers_are_still_taken(self) -> None:
-        # It keeps its username and can be restored; a clash was a 500 (the
-        # unique index) or, in another case, a second "alice" after restore().
+    def test_a_soft_deleted_accounts_old_identifiers_are_free(self) -> None:
+        # Decided 2026-12-24: the old username is free again, as the old email
+        # already was, so nothing about the person has to be kept to refuse it.
         self.existing.soft_delete()
-        self.assertEqual(self.register("alice", "new@example.com"), 400)
-        self.assertEqual(self.register("Alice", "new@example.com"), 400)
+        self.assertEqual(self.register("Alice", "alice@example.com"), 200)
+        # Restoring the old account does not make a second "alice".
+        self.existing.refresh_from_db()
+        self.assertTrue(self.existing.restore())
+        self.assertEqual(User.objects.filter(username__iexact="alice").count(), 1)
+
+    def test_a_soft_deleted_accounts_placeholders_are_taken(self) -> None:
+        # Its row still holds the unique index; a clash was a 500.
+        self.existing.soft_delete()
+        self.existing.refresh_from_db()
+        for username in (self.existing.username, self.existing.username.upper()):
+            with self.subTest(username=username):
+                self.assertEqual(self.register(username, "new@example.com"), 400)
         self.assertFalse(User.objects.filter(email="new@example.com").exists())
 
     def test_a_clash_the_check_missed_is_the_same_400(self) -> None:

@@ -62,8 +62,9 @@ USERNAME_AT_SIGN_MESSAGE = "A username cannot contain @."
 def _every_account() -> QuerySet[Any]:
     """
     Every account, soft-deleted ones included. The default manager hides
-    them, but a soft-deleted account keeps its username, holds the unique
-    index, and can be restored, so a new account must not clash with it.
+    them, but a soft-deleted account's row still holds the unique indexes
+    and can be restored, so a new account must not clash with it. What it
+    holds are placeholders: its old username and email are free again.
     """
     accounts: QuerySet[Any] = get_user_model().objects.all_with_deleted()
     return accounts

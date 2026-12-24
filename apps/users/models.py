@@ -3,6 +3,7 @@ User models for Learning Studio.
 """
 
 import logging
+import secrets
 from collections.abc import Iterable
 from typing import ClassVar
 
@@ -45,8 +46,7 @@ def deleted_email_digest(email: str, secret: str | None = None) -> str:
     lower-cased address: without the key nobody can check a guessed address
     against the stored values. Search also tries SECRET_KEY_FALLBACKS, so a
     rotation done the Django way keeps old hashes findable until the old key
-    is dropped; after that they are unfindable, which is accepted: the
-    account can still be found by username.
+    is dropped; after that they are unfindable by address, which is accepted.
     """
     return salted_hmac(
         "apps.users.deleted_email", email.strip().lower(), secret=secret, algorithm="sha256"
@@ -57,6 +57,15 @@ def deleted_email_digests(email: str) -> list[str]:
     """deleted_email_digest() under SECRET_KEY and each fallback key."""
     secrets = [settings.SECRET_KEY, *getattr(settings, "SECRET_KEY_FALLBACKS", [])]
     return [deleted_email_digest(email, secret) for secret in secrets]
+
+
+def deleted_username() -> str:
+    """The username a soft-deleted account gets in place of its own.
+
+    Random, not built from the primary key: nobody can register it beforehand
+    and so make the rename, and with it the deletion, fail on the unique index.
+    """
+    return f"deleted_user_{secrets.token_hex(8)}"
 
 
 def soft_delete_each(users: Iterable["User"], reason: str) -> int:
@@ -248,9 +257,9 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         Soft delete user account (GDPR "right to be forgotten").
 
         Anonymizes personal data while preserving community contributions:
-        - Forum posts remain but show "[Deleted User]"
+        - Forum posts remain but show the placeholder username
         - Course enrollment history preserved for statistics
-        - Personal data (email, name, bio) anonymized
+        - Personal data (username, email, name, bio) anonymized
 
         Idempotent - safe to call multiple times.
 
@@ -300,20 +309,29 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
             EmailAddress.objects.filter(user=user).delete()
             SocialAccount.objects.filter(user=user).delete()
 
+            # The forum shows this name before the username, and members often
+            # enter their username here; blank falls back to the placeholder.
+            from wagtail_forum.models import ForumProfile
+
+            ForumProfile.objects.filter(user=user).update(display_name="")
+
     def anonymize_personal_data(self):
         """
         Anonymize user's personal data for GDPR compliance.
 
-        Removes PII while keeping username structure for foreign key integrity.
-        Community content (posts, reviews) remains with "[Deleted User]" attribution.
+        Community content (posts, reviews) stays, under the placeholder name.
 
         Fields anonymized:
+        - Username: deleted_user_{random}. The old one is free for a new
+          account, as the old email is, and restore() does not bring it back.
         - Email: deleted_user_{id}@deleted.local
         - Name: [Deleted User]
         - Bio, location, website, social links: cleared
         - Avatar: deleted
         - Learning preferences: cleared
         """
+        self.username = deleted_username()
+
         # Generate unique anonymous email (prevents unique constraint violations)
         self.email = f"deleted_user_{self.pk}{DELETED_EMAIL_DOMAIN}"
 
@@ -601,25 +619,26 @@ class ProgrammingLanguage(models.Model):
         """
         Delete old icon when uploading new one.
 
-        Uses select_for_update() to prevent race conditions when
-        multiple requests attempt to update the same language concurrently.
+        The row stays locked from reading the old icon until the new one is
+        written, as in User.save(), so of two requests that change it at once,
+        the second sees the first one's file and deletes it. A save that names
+        its columns and leaves the icon out skips all this.
         """
         from django.db import transaction
 
+        update_fields = kwargs.get("update_fields")
+        if not self.pk or (update_fields is not None and "icon" not in update_fields):
+            super().save(*args, **kwargs)
+            return
+
         old_icon = None
-
-        if self.pk:
-            try:
-                # Lock the row to prevent concurrent modifications
-                with transaction.atomic():
-                    old_instance = ProgrammingLanguage.objects.select_for_update().get(pk=self.pk)
-                    if old_instance.icon and self.icon != old_instance.icon:
-                        old_icon = old_instance.icon
-            except ProgrammingLanguage.DoesNotExist:
-                pass
-
-        # Save the new icon
-        super().save(*args, **kwargs)
+        with transaction.atomic():
+            old_instance = (
+                ProgrammingLanguage.objects.select_for_update().filter(pk=self.pk).first()
+            )
+            if old_instance and old_instance.icon and self.icon != old_instance.icon:
+                old_icon = old_instance.icon
+            super().save(*args, **kwargs)
 
         # Delete old file after successful save
         if old_icon:
@@ -682,25 +701,24 @@ class Achievement(models.Model):
         """
         Delete old icon when uploading new one.
 
-        Uses select_for_update() to prevent race conditions when
-        multiple requests attempt to update the same achievement concurrently.
+        The row stays locked from reading the old icon until the new one is
+        written, as in User.save(), so of two requests that change it at once,
+        the second sees the first one's file and deletes it. A save that names
+        its columns and leaves the icon out skips all this.
         """
         from django.db import transaction
 
+        update_fields = kwargs.get("update_fields")
+        if not self.pk or (update_fields is not None and "icon" not in update_fields):
+            super().save(*args, **kwargs)
+            return
+
         old_icon = None
-
-        if self.pk:
-            try:
-                # Lock the row to prevent concurrent modifications
-                with transaction.atomic():
-                    old_instance = Achievement.objects.select_for_update().get(pk=self.pk)
-                    if old_instance.icon and self.icon != old_instance.icon:
-                        old_icon = old_instance.icon
-            except Achievement.DoesNotExist:
-                pass
-
-        # Save the new icon
-        super().save(*args, **kwargs)
+        with transaction.atomic():
+            old_instance = Achievement.objects.select_for_update().filter(pk=self.pk).first()
+            if old_instance and old_instance.icon and self.icon != old_instance.icon:
+                old_icon = old_instance.icon
+            super().save(*args, **kwargs)
 
         # Delete old file after successful save
         if old_icon:

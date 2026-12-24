@@ -32,11 +32,21 @@ export async function login(page, email = 'test@pythonlearning.studio', password
  * @param {import('@playwright/test').Page} page
  */
 export async function logout(page) {
-  // Logout lives in the user menu (Navbar): open it, then click Logout.
-  await page.locator('[data-testid="user-menu-button"]').click();
-  const menu = page.locator('[data-testid="user-menu"]');
-  await menu.waitFor({ state: 'visible' });
-  await menu.locator('button:has-text("Logout")').click();
+  // The Navbar shows the user menu on a wide screen and the "Open menu"
+  // button on a narrow one. Logout is in whichever of the two is there.
+  const mobileMenuButton = page.getByRole('button', { name: 'Open menu' });
+  const userMenuButton = page.locator('[data-testid="user-menu-button"]');
+  await mobileMenuButton.or(userMenuButton).filter({ visible: true }).waitFor();
+
+  if (await mobileMenuButton.isVisible()) {
+    await mobileMenuButton.click();
+    await page.getByRole('navigation').getByRole('button', { name: 'Logout' }).click();
+  } else {
+    await userMenuButton.click();
+    const menu = page.locator('[data-testid="user-menu"]');
+    await menu.waitFor({ state: 'visible' });
+    await menu.locator('button:has-text("Logout")').click();
+  }
 
   // Wait for redirect to login page
   await page.waitForURL('**/login', { timeout: 10000 });

@@ -53,6 +53,13 @@ ITEM_NOUNS = {
 }
 NUL = "\x00"
 
+# What JavaScript's trim() takes off. Python's strip() differs: it keeps U+FEFF and
+# takes off some control characters.
+JS_WHITESPACE = (
+    "\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a"
+    "\u2028\u2029\u202f\u205f\u3000\ufeff"
+)
+
 ALLOWED_TAGS = frozenset({"p", "h2", "h3", "b", "i", "code", "ul", "ol", "li", "a"})
 EXTERNAL_HREF = re.compile(r"^https?://\S+$", re.IGNORECASE)
 
@@ -293,6 +300,50 @@ def placeholder_numbers(card_type: str, template: str) -> list[str]:
     return list(dict.fromkeys(re.findall(r"\{\{" + kind + r"_([0-9]+)\}\}", template)))
 
 
+def stray_placeholders(card_type: str, template: str) -> list[str]:
+    """Each different ``{{...}}`` that is not one of the puzzle's own blanks.
+
+    The app refuses the puzzle for the first of them (``strayPlaceholder`` in
+    puzzle/parse.ts), code that really uses ``{{`` included.
+    """
+    kind = PLACEHOLDER_KINDS[card_type]
+    template = re.sub(r"\r\n?", "\n", template)
+    # A newline in each gap's place, so the braces around a gap can't join up into a new "{{".
+    rest = re.sub(r"\{\{" + kind + r"_[0-9]+\}\}", "\n", template)
+    return list(dict.fromkeys(re.findall(r"\{\{[^\n}]{0,40}\}{0,2}", rest)))
+
+
+def lookalike_pieces(
+    card_type: str, numbers: list[str], solutions: Any, choices: Any, distractors: Any
+) -> list[str]:
+    """Pairs of different pieces that the app's bank would show with the same label.
+
+    Each pair is ready for a message, such as ``" in " and "in"``. The app refuses
+    the puzzle for the first (``lookalikes`` in puzzle/parse.ts). Only the pieces
+    it would put in the bank count, and typed blanks have none.
+    """
+    pieces: list[str] = []
+    if card_type == "multiple_choice_code" and isinstance(choices, dict):
+        pieces = [piece for number in numbers for piece in app_list(choices.get(number))]
+    elif card_type == "tap_build_code":
+        if isinstance(solutions, dict):
+            pieces = [piece for number in numbers for piece in app_list(solutions.get(number))]
+        if isinstance(distractors, list):
+            pieces += app_list(distractors)
+    first: dict[str, str] = {}
+    pairs: list[str] = []
+    for piece in dict.fromkeys(pieces):
+        label = piece.strip(JS_WHITESPACE)
+        if not label:
+            continue  # an empty piece is a problem of its own
+        seen = first.setdefault(label, piece)
+        if seen != piece:
+            pairs.append(
+                f"{json.dumps(seen, ensure_ascii=False)} and {json.dumps(piece, ensure_ascii=False)}"
+            )
+    return pairs
+
+
 def card_fields(card: dict[str, Any]) -> dict[str, Any]:
     """A card's fields without its type.
 
@@ -328,12 +379,17 @@ def _answer_problem(
 
 
 def _check_blanks(card_type: str, fields: dict[str, Any], where: str, errors: FileProblems) -> None:
-    """Every placeholder has an answer the app can show, and every answer a placeholder."""
+    """The app can show the puzzle, and every answer has a placeholder.
+
+    ``puzzle_problems`` in apps/blog/models.py has the same rules for the Wagtail
+    editor; puzzle-examples.json beside puzzle/parse.ts is checked against both.
+    """
     kind = PLACEHOLDER_KINDS[card_type]
     solutions = _by_blank_number(fields, "solutions", where, errors)
     choices = None
     if card_type == "multiple_choice_code":
         choices = _by_blank_number(fields, "choices", where, errors)
+    distractors = None
     if card_type == "tap_build_code":
         distractors = _parsed(fields.get("distractors"))
         if isinstance(distractors, list) and _has_blank_piece(distractors):
@@ -349,6 +405,10 @@ def _check_blanks(card_type: str, fields: dict[str, Any], where: str, errors: Fi
     if not numbers:
         errors.add(f"the template has no {kind} placeholder, such as {{{{{kind}_1}}}}", where)
         return
+    for stray in stray_placeholders(card_type, template):
+        errors.add(f"{stray} in the template is not one of its {kind} placeholders", where)
+    for pair in lookalike_pieces(card_type, numbers, solutions, choices, distractors):
+        errors.add(f"the pieces {pair} look the same to the learner", where)
     if solutions is not None:
         for number in numbers:
             if number not in solutions:

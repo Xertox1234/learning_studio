@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from 'react'
+import React, { useState, useCallback, useId, useMemo } from 'react'
 import { CheckCircle, XCircle, RotateCcw, Send } from 'lucide-react'
 import AuthorHints from './AuthorHints'
 import { readQuestions } from './quizQuestions'
@@ -13,6 +13,7 @@ const MultipleChoiceQuiz = ({
   const [isValidated, setIsValidated] = useState(false)
   const [validationResults, setValidationResults] = useState({})
   const [score, setScore] = useState(0)
+  const quizId = useId()
 
   // Only the questions that can be answered: the rest are left out, as the server does.
   const stored = quizData?.questions
@@ -69,6 +70,8 @@ const MultipleChoiceQuiz = ({
   // Check if all questions are answered
   const allQuestionsAnswered = questions.every(q => selectedAnswers[q.id] !== undefined)
 
+  const correctCount = Object.values(validationResults).filter(v => v).length
+
   if (totalQuestions === 0) {
     return (
       <p role="alert" className="p-4 text-sm text-danger bg-danger-wash rounded-lg">
@@ -79,6 +82,11 @@ const MultipleChoiceQuiz = ({
 
   return (
     <div className={`multiple-choice-quiz ${className}`}>
+      {/* Always in the page, so a screen reader announces the score when it arrives */}
+      <p role="status" className="sr-only">
+        {isValidated && `You scored ${score}%: ${correctCount} of ${totalQuestions} correct.`}
+      </p>
+
       {/* Quiz Header */}
       <div className="quiz-header bg-wash p-4 rounded-t-lg border-b">
         <div className="flex justify-between items-center">
@@ -105,7 +113,7 @@ const MultipleChoiceQuiz = ({
                 {score}%
               </div>
               <div className="text-xs text-muted">
-                {Object.values(validationResults).filter(v => v).length}/{totalQuestions} correct
+                {correctCount}/{totalQuestions} correct
               </div>
             </div>
           )}
@@ -123,6 +131,8 @@ const MultipleChoiceQuiz = ({
         {questions.map((question, qIndex) => {
           const isAnswered = selectedAnswers[question.id] !== undefined
           const isCorrect = validationResults[question.id]
+          // Not the author's id, which can hold spaces.
+          const questionTextId = `${quizId}-question-${qIndex}`
 
           return (
             <div
@@ -141,28 +151,31 @@ const MultipleChoiceQuiz = ({
                   {qIndex + 1}
                 </div>
                 <div className="flex-1">
-                  <p className="text-base font-medium text-strong">
+                  <p id={questionTextId} className="text-base font-medium text-strong">
                     {question.question}
                   </p>
                 </div>
                 {isValidated && (
                   <div className="shrink-0">
                     {isCorrect ? (
-                      <CheckCircle className="w-6 h-6 text-success" />
+                      <CheckCircle className="w-6 h-6 text-success" aria-hidden="true" />
                     ) : (
-                      <XCircle className="w-6 h-6 text-danger" />
+                      <XCircle className="w-6 h-6 text-danger" aria-hidden="true" />
                     )}
                   </div>
                 )}
               </div>
 
               {/* Options */}
-              <div className="space-y-2 ml-9">
+              <div className="space-y-2 ml-9" role="radiogroup" aria-labelledby={questionTextId}>
                 {question.options.map((option, optionIndex) => {
                   const isSelected = selectedAnswers[question.id] === optionIndex
                   const isCorrectOption = optionIndex === question.correct
                   const showCorrect = isValidated && isCorrectOption
                   const showIncorrect = isValidated && isSelected && !isCorrectOption
+                  const verdict = showIncorrect
+                    ? '(your answer, wrong)'
+                    : showCorrect && (isSelected ? '(your answer, right)' : '(right answer)')
 
                   return (
                     <label
@@ -196,12 +209,14 @@ const MultipleChoiceQuiz = ({
                           : 'text-default '
                       }`}>
                         {option}
+                        {/* What the icon and the colour say, as part of the option's name */}
+                        {verdict && <>{' '}<span className="sr-only">{verdict}</span></>}
                       </span>
                       {showCorrect && (
-                        <CheckCircle className="w-4 h-4 text-success" />
+                        <CheckCircle className="w-4 h-4 text-success" aria-hidden="true" />
                       )}
                       {showIncorrect && (
-                        <XCircle className="w-4 h-4 text-danger" />
+                        <XCircle className="w-4 h-4 text-danger" aria-hidden="true" />
                       )}
                     </label>
                   )

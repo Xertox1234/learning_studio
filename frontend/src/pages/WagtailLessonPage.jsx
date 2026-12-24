@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { useParams, Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   ChevronLeft, ChevronRight, Clock, BookOpen, CheckCircle,
@@ -287,6 +287,7 @@ export default function WagtailLessonPage() {
   const saveFailed = lesson !== null && saveFailedSlug === lesson.slug
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const latestRequest = useRef(0)
   // The end screen to show over the finished lesson, kept with its slug so it
   // goes when the learner moves to another lesson: { slug, kind: 'chapter' | 'course' }.
   const [endScreen, setEndScreen] = useState(null)
@@ -322,13 +323,17 @@ export default function WagtailLessonPage() {
   }, [lesson, isAuthenticated, courseSlug])
 
   const fetchLesson = async () => {
+    // Only the newest request may change the page: an older answer can arrive late.
+    const request = ++latestRequest.current
     try {
       setLoading(true)
       const response = await api.get(`/learning/courses/${courseSlug}/lessons/${lessonSlug}/`)
+      if (request !== latestRequest.current) return
       const lessonData = response.data
       setLesson(lessonData)
       setError(null)
     } catch (err) {
+      if (request !== latestRequest.current) return
       console.error('Error fetching lesson:', err)
       console.error('Error details:', {
         status: err.response?.status,
@@ -345,7 +350,7 @@ export default function WagtailLessonPage() {
         setError(`Failed to load lesson: ${err.message}. Please try again later.`)
       }
     } finally {
-      setLoading(false)
+      if (request === latestRequest.current) setLoading(false)
     }
   }
 

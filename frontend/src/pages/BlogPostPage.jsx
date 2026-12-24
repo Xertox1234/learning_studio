@@ -45,7 +45,11 @@ export default function BlogPostPage() {
     } catch (err) {
       if (request !== latestRequest.current) return
       console.error('Error fetching blog post:', err)
-      setError(err.response?.status === 404 ? 'Blog post not found.' : 'Failed to load blog post. Please try again later.')
+      setError(
+        err.response?.status === 404
+          ? { heading: 'Post Not Found', text: 'Blog post not found.' }
+          : { heading: 'Post Could Not Be Loaded', text: 'Failed to load blog post. Please try again later.' }
+      )
     } finally {
       if (request === latestRequest.current) setLoading(false)
     }
@@ -202,8 +206,8 @@ export default function BlogPostPage() {
       <div className="container-custom py-8">
         <div className="max-w-4xl mx-auto text-center">
           <div className="bg-danger-wash border border-edge-strong rounded-lg p-8">
-            <h1 className="text-2xl font-semibold text-danger mb-4">Post Not Found</h1>
-            <p className="text-muted mb-6">{error}</p>
+            <h1 className="text-2xl font-semibold text-danger mb-4">{error.heading}</h1>
+            <p className="text-muted mb-6">{error.text}</p>
             <Link
               to="/blog"
               className="inline-flex items-center space-x-2 px-4 py-2 bg-go text-on-go rounded-md hover:bg-go-hover transition-colors"

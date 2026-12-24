@@ -1,6 +1,6 @@
 ---
 title: "compile-requirements.sh can write locks that CI refuses"
-status: backlog
+status: done
 priority: low
 created: 2026-12-24
 updated: 2026-12-24
@@ -19,10 +19,10 @@ The script constrains the locks with whatever `plant_id_community` checkout sits
 
 ## Acceptance Criteria
 
-- [ ] Run without `SHARED_LOCK`, `scripts/compile-requirements.sh` uses the lock at the commit pinned in `requirements.in`, whatever is next to the repository
-- [ ] Setting `SHARED_LOCK` still works
-- [ ] If the pinned lock can't be fetched, the script stops with a clear message and changes no lock
-- [ ] `scripts/check-requirements-lock.sh` passes right after a compile, and the commit lookup exists in one place only
+- [x] Run without `SHARED_LOCK`, `scripts/compile-requirements.sh` uses the lock at the commit pinned in `requirements.in`, whatever is next to the repository
+- [x] Setting `SHARED_LOCK` still works
+- [x] If the pinned lock can't be fetched, the script stops with a clear message and changes no lock
+- [x] `scripts/check-requirements-lock.sh` passes right after a compile, and the commit lookup exists in one place only
 
 ## Implementation Notes
 
@@ -42,3 +42,4 @@ Files: `scripts/compile-requirements.sh`, `scripts/check-requirements-lock.sh`. 
 ### 2026-12-24
 
 - Created from the leftovers of the December 2026 `/todo` run (pull requests #231 to #245).
+- Done. `compile-requirements.sh` now looks up the pin and downloads the lock itself; the check runs that script on a copy. The sibling checkout is not read at all: a compile needs GitHub for `wagtail-forum` anyway.

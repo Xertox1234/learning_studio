@@ -5,6 +5,7 @@ import {
   fromMultipleChoiceBlock,
   fromTapBuildBlock,
 } from './parse'
+import examples from './puzzle-examples.json'
 import type { ParseResult, PuzzleSpec } from './types'
 
 function spec(r: ParseResult): PuzzleSpec {
@@ -15,6 +16,22 @@ function spec(r: ParseResult): PuzzleSpec {
 function texts(s: PuzzleSpec): string[] {
   return s.tokens.map((t) => t.text).sort()
 }
+
+// The same examples are checked against the server's rules, in apps/blog/test_puzzle_rules.py
+// and apps/blog/course_import/tests/test_files.py.
+describe('the examples shared with the server', () => {
+  type Parser = (fields: never) => ParseResult
+  const parsers: Record<string, Parser[]> = {
+    fill_blank_code: [fromFillBlankBlock, fromExercise],
+    multiple_choice_code: [fromMultipleChoiceBlock],
+    tap_build_code: [fromTapBuildBlock],
+  }
+
+  it.each(examples)('$name', ({ card_type, fields, shown }) => {
+    expect(parsers[card_type]).toBeDefined()
+    for (const parse of parsers[card_type]) expect(parse(fields as never).ok).toBe(shown)
+  })
+})
 
 // The prototype's sample cards, rewritten into the block shapes.
 const greet = {

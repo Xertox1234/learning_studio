@@ -142,9 +142,11 @@ class DeletedUserAdmin(admin.ModelAdmin):
     list_filter = ["deletion_reason", "deleted_at"]
     search_fields = ["username", "email"]
     search_help_text = (
-        "Username, or the email address the person had: it is matched against a "
-        "keyed hash kept at deletion, so type the whole address. Accounts deleted "
-        "before 15 December 2026 have no hash and are found by username only."
+        "The email address the person had: it is matched against a keyed hash kept "
+        "at deletion, so type the whole address. The account no "
+        "longer has its old username; the admin history of a delete made by staff "
+        "still names it. Accounts deleted before 15 December 2026 have no hash: look "
+        "for them by deletion date, or by deleted_user_ and the account's id."
     )
     ordering = ["-deleted_at"]
     fields = [
@@ -226,9 +228,9 @@ class DeletedUserAdmin(admin.ModelAdmin):
         self.message_user(
             request,
             f"Restored {restored} {model_ngettext(self.opts, restored)}. "
-            "Their email and name were anonymised and cannot come back, and they "
-            "cannot log in until they have a real address: set each one's email "
-            "under Users, then they verify it on their next login, or use "
+            "Their username, email and name were anonymised and cannot come back, and "
+            "they cannot log in until they have a real address: set each one's email "
+            "(and username) under Users, then they verify it on their next login, or use "
             '"Forgot password" if they signed in with Google or GitHub.',
             messages.SUCCESS,
         )

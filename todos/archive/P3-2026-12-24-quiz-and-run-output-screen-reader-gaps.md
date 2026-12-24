@@ -1,6 +1,6 @@
 ---
 title: "Quizzes and run output: screen-reader gaps"
-status: backlog
+status: done
 priority: low
 created: 2026-12-24
 updated: 2026-12-24
@@ -19,10 +19,10 @@ In `frontend/src/components/code-editor/MultipleChoiceQuiz.jsx` the radio button
 
 ## Acceptance Criteria
 
-- [ ] Each question's options are one named group (`fieldset` with `legend`, or `radiogroup` with a label); a test finds the group by the question's text
-- [ ] After submitting, the score is announced through a live region that was already on the page
-- [ ] Each option marked right or wrong says so in text that a screen reader reads, and does not depend on colour
-- [ ] Run's result, including an error, is announced once per run; a test covers success and failure
+- [x] Each question's options are one named group (`fieldset` with `legend`, or `radiogroup` with a label); a test finds the group by the question's text
+- [x] After submitting, the score is announced through a live region that was already on the page
+- [x] Each option marked right or wrong says so in text that a screen reader reads, and does not depend on colour
+- [x] Run's result, including an error, is announced once per run; a test covers success and failure
 
 ## Implementation Notes
 
@@ -42,3 +42,5 @@ Run the `wcag-accessibility-auditor` agent on both files before finishing. `Fill
 ### 2026-12-24
 
 - Created from the leftovers of the December 2026 `/todo` run (pull requests #231 to #245).
+- Done. Each option's verdict is part of its label, and Run has a live region of its own beside the one for grading. At most 200 characters of output are read out; for a failed run, only the error it ended with.
+- Checked with tests and a read-only accessibility audit, not with a real screen reader.

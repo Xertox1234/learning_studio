@@ -1,9 +1,9 @@
 ---
 title: "Wagtail API: stop leaking exception text; fix list performance and throttle writes"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-24
 labels: [backend, api, performance]
 ---
 
@@ -19,10 +19,10 @@ From the December 2026 code audit, all in `apps/api/views/wagtail.py`: (1) the r
 
 ## Acceptance Criteria
 
-- [ ] No Wagtail API response contains exception text: unexpected errors return a generic message (and log server-side); malformed `page`/`page_size` input returns the default or a 400, pinned by tests
-- [ ] `exercises_list` paginates in the database (or otherwise bounds work per page), with a query-count/perf test in `apps/api/tests/test_query_performance.py`
-- [ ] `course_exercises` gets a query-count test and no per-lesson query loop
-- [ ] `complete_lesson`, enroll and unenroll have per-user rate limits comparable to `lesson_position`
+- [x] No Wagtail API response contains exception text: unexpected errors return a generic message (and log server-side); malformed `page`/`page_size` input returns the default or a 400, pinned by tests
+- [x] `exercises_list` paginates in the database (or otherwise bounds work per page), with a query-count/perf test in `apps/api/tests/test_query_performance.py`
+- [x] `course_exercises` gets a query-count test and no per-lesson query loop
+- [x] `complete_lesson`, enroll and unenroll have per-user rate limits comparable to `lesson_position`
 
 ## Implementation Notes
 

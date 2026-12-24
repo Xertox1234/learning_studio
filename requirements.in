@@ -4,9 +4,9 @@
 # requirements.txt by hand. Change this file, then run
 # `bash scripts/compile-requirements.sh`, which rewrites both locks.
 #
-# The compile is constrained by plant_id_community's lock when that checkout
-# is present, so the two projects stay on the same versions of the packages
-# they share (the forum package `wagtail_forum` is developed there).
+# The compile is constrained by plant_id_community's lock at the commit pinned
+# below, so shared packages stay on the versions that project ran then (the
+# forum package `wagtail_forum` is developed there).
 #
 # Dev and test tools live in requirements-dev.in.
 
@@ -52,7 +52,6 @@ sentry-sdk
 pillow
 python-magic
 bleach[css]
-beautifulsoup4
 
 # Payments
 stripe

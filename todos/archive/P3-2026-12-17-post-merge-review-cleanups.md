@@ -1,6 +1,6 @@
 ---
 title: "Doc contradictions, stale sign-in browser tests and missing regression tests"
-status: backlog
+status: done
 priority: low
 created: 2026-12-17
 updated: 2026-12-24
@@ -38,12 +38,12 @@ Each point was checked against `main` on 2026-12-24.
 
 ## Acceptance Criteria
 
-- [ ] `docs/rate-limiting.md`, `docs/DOCKER_INTEGRATION.md` and `docs/README.md` agree with the code and files they name, and the links in them work
-- [ ] The signed-in part of the protected-routes spec names only routes inside `ProtectedRoute` in `frontend/src/App.jsx`, and its deep link has the form of a real lesson path
-- [ ] `logout` works in the mobile projects through the mobile menu, and both multi-tab tests close their contexts
-- [ ] The Playwright sign-in specs pass for `chromium`, and the logout spec for one mobile project, or the pull request says what could not be run
-- [ ] New tests cover each point under "Tests that do not exist", and each fails when the behaviour it pins is removed
-- [ ] The touched Django tests and Vitest files, `npm run type-check`, ESLint on touched files and pre-commit on changed files pass
+- [x] `docs/rate-limiting.md`, `docs/DOCKER_INTEGRATION.md` and `docs/README.md` agree with the code and files they name, and the links in them work
+- [x] The signed-in part of the protected-routes spec names only routes inside `ProtectedRoute` in `frontend/src/App.jsx`, and its deep link has the form of a real lesson path
+- [x] `logout` works in the mobile projects through the mobile menu, and both multi-tab tests close their contexts
+- [x] The Playwright sign-in specs pass for `chromium`, and the logout spec for one mobile project, or the pull request says what could not be run
+- [x] New tests cover each point under "Tests that do not exist", and each fails when the behaviour it pins is removed
+- [x] The touched Django tests and Vitest files, `npm run type-check`, ESLint on touched files and pre-commit on changed files pass
 
 ## Implementation Notes
 
@@ -73,3 +73,4 @@ None.
 ### 2026-12-24
 
 - Trimmed after the December `/todo` run. Gone: corrections to todos that are now archived (exercise publishing, billing, React shell, session and fetch, code output). Also gone: gating the two playground todos, which edits todos rather than docs or tests; those two name each other as dependencies, so no sweep starts either.
+- Done. Opening the emailed link does not confirm by itself: it shows a page whose "Confirm Email" button does. The new test opens the link and submits that button's form.

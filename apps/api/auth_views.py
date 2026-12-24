@@ -9,6 +9,7 @@ from typing import Any
 from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import update_last_login
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
@@ -253,6 +254,10 @@ def register(request):
             logger.warning(
                 f"Email confirmation send failed for user {user.id}: {confirmation_error}"
             )
+
+        # The cookies below sign the person in, so record it as sign-in does.
+        if settings.SIMPLE_JWT["UPDATE_LAST_LOGIN"]:
+            update_last_login(User, user)
 
         # Generate JWT tokens
         refresh = RefreshToken.for_user(user)

@@ -1,6 +1,6 @@
 ---
 title: "Nothing proposes updates for pinned actions and the runner's base image"
-status: backlog
+status: done
 priority: low
 created: 2026-12-24
 updated: 2026-12-24
@@ -19,10 +19,10 @@ There is no `.github/dependabot.yml`. The pinned actions include `claude-code-ac
 
 ## Acceptance Criteria
 
-- [ ] `.github/dependabot.yml` covers `github-actions` for the workflows and `docker` for `docker/python-executor`, on a monthly schedule
-- [ ] Updates are grouped, so that a month brings at most one pull request for actions and one for the image
-- [ ] The file passes the pre-commit hooks
-- [ ] The pull request says that updating the runner's base image changes its tag, so `docker/python-executor/build.sh` must be run after merging
+- [x] `.github/dependabot.yml` covers `github-actions` for the workflows and `docker` for `docker/python-executor`, on a monthly schedule
+- [x] Updates are grouped, so that a month brings at most one pull request for actions and one for the image
+- [x] The file passes the pre-commit hooks
+- [x] The pull request says that updating the runner's base image changes its tag, so `docker/python-executor/build.sh` must be run after merging
 
 ## Implementation Notes
 
@@ -43,3 +43,4 @@ Check the current options in GitHub's Dependabot documentation before writing th
 ### 2026-12-24
 
 - Created from the leftovers of the December 2026 `/todo` run (pull requests #231 to #245).
+- Done. The docker entry also ignores new minor and major versions of `python`: the registry already has 3.15, and Dependabot offers only the newest version it is allowed, so without the rule the 3.13 fixes would never be offered.

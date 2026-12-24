@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { api } from '../utils/api'
 import { useAuth } from '../contexts/AuthContext'
 import { usePageTitle } from '../utils/usePageTitle'
@@ -21,6 +21,7 @@ import {
 
 const WagtailExerciseListPage = () => {
   const [searchParams, setSearchParams] = useSearchParams()
+  const { key: locationKey } = useLocation()
   const { isAuthenticated } = useAuth()
   
   usePageTitle('Exercises')
@@ -30,15 +31,25 @@ const WagtailExerciseListPage = () => {
   const latestRequest = useRef(0)
   const [pagination, setPagination] = useState({})
   
-  // Filter states
-  const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '')
-  const [selectedDifficulty, setSelectedDifficulty] = useState(searchParams.get('difficulty') || '')
-  const [selectedType, setSelectedType] = useState(searchParams.get('type') || '')
-  const [selectedLanguage, setSelectedLanguage] = useState(searchParams.get('language') || '')
+  // The address holds the search and the filters. Only the text being typed is
+  // kept here, until it is submitted.
+  const currentSearch = searchParams.get('search') || ''
+  const selectedDifficulty = searchParams.get('difficulty') || ''
+  const selectedType = searchParams.get('type') || ''
+  const selectedLanguage = searchParams.get('language') || ''
+  const [searchQuery, setSearchQuery] = useState(currentSearch)
+  // Every move, Back and Forward included, puts the address's search in the box.
+  // The key changes even when the move lands on the same search. Set while
+  // rendering, not in an effect, so the old text is never shown first.
+  const [searchBoxKey, setSearchBoxKey] = useState(locationKey)
+  if (searchBoxKey !== locationKey) {
+    setSearchBoxKey(locationKey)
+    setSearchQuery(currentSearch)
+  }
   const [showFilters, setShowFilters] = useState(false)
 
   // Fetch exercises
-  const fetchExercises = async (params = {}) => {
+  const fetchExercises = async () => {
     // Only the newest request may change the page: an older answer can arrive late.
     const request = ++latestRequest.current
     try {
@@ -47,12 +58,12 @@ const WagtailExerciseListPage = () => {
       
       const { data } = await api.get('/wagtail/exercises/', {
         params: {
-          page: params.page || searchParams.get('page') || '1',
+          page: searchParams.get('page') || '1',
           page_size: 12,
-          search: params.search || undefined,
-          difficulty: params.difficulty || undefined,
-          type: params.type || undefined,
-          language: params.language || undefined
+          search: currentSearch || undefined,
+          difficulty: selectedDifficulty || undefined,
+          type: selectedType || undefined,
+          language: selectedLanguage || undefined
         }
       })
       if (request !== latestRequest.current) return
@@ -75,7 +86,7 @@ const WagtailExerciseListPage = () => {
   // Handle search
   const handleSearch = (e) => {
     e.preventDefault()
-    updateSearchParams({ search: searchQuery, page: 1 })
+    updateSearchParams({ search: searchQuery.trim(), page: 1 })
   }
 
   // Update URL search parameters
@@ -93,32 +104,16 @@ const WagtailExerciseListPage = () => {
     setSearchParams(params)
   }
 
-  // Handle filter changes
+  // Handle filter changes. Text typed but not yet submitted goes along, so that
+  // choosing a filter does not throw it away.
   const handleFilterChange = (filterType, value) => {
-    switch (filterType) {
-      case 'difficulty':
-        setSelectedDifficulty(value)
-        updateSearchParams({ difficulty: value, page: 1 })
-        break
-      case 'type':
-        setSelectedType(value)
-        updateSearchParams({ type: value, page: 1 })
-        break
-      case 'language':
-        setSelectedLanguage(value)
-        updateSearchParams({ language: value, page: 1 })
-        break
-    }
+    updateSearchParams({ search: searchQuery.trim(), [filterType]: value, page: 1 })
   }
 
   // Clear all filters
-  const hasFilters = Boolean(searchQuery || selectedDifficulty || selectedType || selectedLanguage)
+  const hasFilters = Boolean(currentSearch || selectedDifficulty || selectedType || selectedLanguage)
 
   const clearFilters = () => {
-    setSearchQuery('')
-    setSelectedDifficulty('')
-    setSelectedType('')
-    setSelectedLanguage('')
     setSearchParams({})
   }
 

@@ -31,6 +31,9 @@ mounted paths (`apps/api/urls.py` is included under `api/`).
 | `POST /api/v1/execute/` | `10/m` and `30/m`, hardcoded | user, and client IP (two decorators) | `apps/api/views/code_execution.py:29-30` |
 | `POST /api/v1/tutor/` | `12/m`, hardcoded | user | `apps/api/views/tutor.py`, `ask_tutor` |
 | `POST /api/v1/puzzle-hints/` | `60/m`, hardcoded | user | `apps/api/views/puzzle_hints.py`, `record_puzzle_hint` |
+| `POST /api/v1/learning/courses/<slug>/enroll/` | `60/m`, hardcoded | user | `apps/api/views/wagtail.py`, `wagtail_course_enroll` |
+| `POST /api/v1/learning/courses/<slug>/unenroll/` | `60/m`, hardcoded | user | `apps/api/views/wagtail.py`, `wagtail_course_unenroll` |
+| `POST /api/v1/learning/courses/<slug>/lessons/<slug>/complete/` | `60/m`, hardcoded | user | `apps/api/views/wagtail.py`, `complete_lesson` |
 | `PUT`/`DELETE /api/v1/learning/courses/<slug>/lessons/<slug>/position/` | `120/m`, hardcoded (GET unlimited) | user | `apps/api/views/lesson_position.py`, `lesson_position` |
 | `POST /api/v1/learning/lesson-positions/import/` | `20/m`, hardcoded | user | `apps/api/views/lesson_position.py`, `import_lesson_positions` |
 | `POST /api/v1/billing/checkout/` | `10/m`, hardcoded | user | `apps/billing/views.py`, `checkout` |
@@ -67,15 +70,15 @@ the hardcoded `10/m` per user and `30/m` per IP in
 | --- | --- | --- | --- |
 | `/api/v1/projects/…` list, detail, file list and file detail views | `300/minute` (scope `projects`) | user | `ProjectsThrottle` in `apps/api/views/projects.py`; set as `throttle_classes` on each view |
 | `POST /api/v1/projects/<id>/chat/` | `6/minute` (scope `project_chat`), on top of the `projects` throttle | user | `ProjectChatThrottle` in `apps/api/views/project_chat.py`, checked by hand inside `post` after the access and message checks |
-| `POST /api/v1/users/upload_avatar/` | `10/minute` (scope `file_upload`) | user (IP if anonymous) | `FileUploadThrottle` in `apps/api/throttle.py`; set on the `upload_avatar` action in `apps/api/viewsets/user.py` |
+| `POST /api/v1/users/upload_avatar/` and `PATCH /api/v1/users/me/` | `10/minute` (scope `file_upload`), one count for both; `GET` of `me` is unlimited | user (IP if anonymous) | `FileUploadThrottle` in `apps/api/throttle.py`; set on the `upload_avatar` action, and for `me` in `UserViewSet.get_throttles`, in `apps/api/viewsets/user.py` |
 
 The scope rates live in `REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]` in
 `learning_community/settings/base.py`.
 
 The project chat is the odd one out: because its throttle is checked
 manually, its 429 is the view's own `{"error": "Slow down a little, then
-try again."}` and it does set a `Retry-After` header when DRF reports a
-wait. It is the only 429 here that does.
+try again."}`. Like the 429s that DRF answers itself, it sets a
+`Retry-After` header when DRF reports a wait.
 
 ### Forum throttling
 
@@ -144,10 +147,11 @@ with 403. Two pieces of wiring turn it into a 429 with one shared body,
   `ratelimited()` in `apps/api/mixins.py`, which returns the same body
   as a plain `JsonResponse` with status 429.
 
-There is deliberately no `Retry-After` header and no `retry_after`
-field: the limits use different windows and django-ratelimit does not
-say which one was hit. (The manually checked project-chat throttle and
-the account-lockout 429 are the exceptions described above.)
+This body deliberately comes with no `Retry-After` header and no
+`retry_after` field: the limits use different windows and django-ratelimit does not
+say which one was hit. The account-lockout 429 has its own body and no
+`Retry-After` either. DRF's throttles do set the header: DRF answers those
+requests itself, and the project chat copies it.
 
 `RATELIMIT_ENABLE` in `base.py` (default `True`, environment variable of
 the same name) switches django-ratelimit off entirely; tests that assert

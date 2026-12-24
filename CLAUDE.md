@@ -14,7 +14,7 @@ Size the process to the task. A typo, a doc edit or a config change needs no pla
 
 Review: before calling a change to application code done, run one review pass on the diff with the built-in `/code-review`, fix the findings that are real, and re-run the tests they touch. That is one pass, not a loop; review the fixes again only if they were large. Docs, comments, config and this file need no review. A change to authentication, permissions, code execution or HTML sanitising gets the pass however small it is.
 
-CI runs on pull requests to `main` and on pushes to it (`.github/workflows/backend-ci.yml` and `frontend-ci.yml`): Django system checks, the missing-migration check, `mypy`, the backend tests on PostgreSQL and the hooks in `.pre-commit-config.yaml` (isort, black, flake8, bandit and file checks) over every file; for `frontend/`, the type-check, ESLint, Vitest and a production build; and a build of both Docker images (`docker-image.yml`), which checks that the React app ends up inside. Run the same checks locally for the code you touch, and report what you ran; for lint that is `pre-commit run --all-files`, twice, because isort and black fix files on the first run.
+CI runs on pull requests to `main` and on pushes to it (`.github/workflows/backend-ci.yml` and `frontend-ci.yml`): Django system checks, the missing-migration check, `mypy`, the backend tests on PostgreSQL and the hooks in `.pre-commit-config.yaml` (isort, black, flake8, bandit and file checks) over every file, and a check that the requirements `.txt` files are what the `.in` files compile to (`scripts/check-requirements-lock.sh`); for `frontend/`, the type-check, ESLint with a limit on warnings (`--max-warnings` in `frontend-ci.yml`; `npm run lint` does not apply it), Vitest and a production build; and a build of both Docker images (`docker-image.yml`), which checks that the React app ends up inside. Run the same checks locally for the code you touch, and report what you ran; for lint that is `pre-commit run --all-files`, twice, because isort and black fix files on the first run.
 
 `manage.py check` and `manage.py test` fail with `security.E002` unless the Docker daemon is running. The tests mock the code executor, so start Docker rather than setting `CODE_EXECUTION_REQUIRE_DOCKER=False`, which makes two tests fail. In a Claude Code session the sandbox must also be allowed to reach Docker: add the Docker socket (`~/.docker/run/docker.sock` for Docker Desktop, written as a full path) to `sandbox.network.allowUnixSockets` in your own `~/.claude/settings.json`. Without it the same check fails and "Run" answers 503.
 
@@ -41,6 +41,8 @@ createdb learning_studio
 .venv/bin/python manage.py create_wagtail_site       # home and blog pages
 .venv/bin/python manage.py seed_default_forum        # forum index page and three starter boards; safe to rerun
 (cd frontend && npm ci && npm run build)             # the React app Django serves; see "The React build" below
+docker/python-executor/build.sh                      # the image that runs learners' code; without it "Run" answers 503.
+                                                     # Run it again when its Dockerfile or execute_code.py changes, also after a pull
 
 # Frontend
 cd frontend

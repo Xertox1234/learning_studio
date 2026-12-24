@@ -34,10 +34,21 @@ def construct_event(payload: bytes, sig_header: str) -> dict[str, Any]:
 
 
 def retrieve_subscription(subscription_id: str) -> dict[str, Any]:
-    """A subscription fetched fresh from Stripe, as a plain dict."""
+    """A subscription fetched fresh from Stripe, with its latest invoice, as a plain dict."""
     sub = client().v1.subscriptions.retrieve(subscription_id)
     data: dict[str, Any] = sub.to_dict()
+    if data.get("latest_invoice"):
+        invoice = client().v1.invoices.retrieve(data["latest_invoice"])
+        data["latest_invoice"] = _with_all_lines(invoice.to_dict())
     return data
+
+
+def _with_all_lines(invoice: dict[str, Any]) -> dict[str, Any]:
+    """The invoice with every line: only the first come with it, and prorations sort first."""
+    if invoice["lines"].get("has_more"):
+        lines = client().v1.invoices.line_items.list(invoice["id"], params={"limit": 100})
+        invoice["lines"]["data"] = [line.to_dict() for line in lines.auto_paging_iter()]
+    return invoice
 
 
 def retrieve_charge(charge_id: str) -> dict[str, Any]:
@@ -53,7 +64,11 @@ def list_disputes(charge_id: str) -> list[dict[str, Any]]:
 
 
 def invoice_for_payment(payment_intent_id: str) -> dict[str, Any] | None:
-    """The invoice a payment intent paid, with all its lines; None when it paid no invoice."""
+    """The invoice a payment intent paid, with all its lines; None when it paid no invoice.
+
+    When other payments settled it too, the key `other_charges` is added: their
+    charge ids, with None for a payment made outside Stripe.
+    """
     payments = client().v1.invoice_payments.list(
         params={
             "payment": {"type": "payment_intent", "payment_intent": payment_intent_id},
@@ -63,11 +78,30 @@ def invoice_for_payment(payment_intent_id: str) -> dict[str, Any] | None:
     if not payments.data:
         return None
     invoice: dict[str, Any] = payments.data[0].to_dict()["invoice"]
-    if invoice["lines"].get("has_more"):
-        # Only the first lines come with the invoice, and prorations sort first.
-        lines = client().v1.invoices.line_items.list(invoice["id"], params={"limit": 100})
-        invoice["lines"]["data"] = [line.to_dict() for line in lines.auto_paging_iter()]
-    return invoice
+    others = _other_charges(invoice["id"], payment_intent_id)
+    if others:
+        invoice["other_charges"] = others
+    return _with_all_lines(invoice)
+
+
+def _other_charges(invoice_id: str, payment_intent_id: str) -> list[str | None]:
+    """The charges of an invoice's paid payments, without those of one payment intent."""
+    payments = client().v1.invoice_payments.list(
+        params={
+            "invoice": invoice_id,
+            "status": "paid",
+            "expand": ["data.payment.payment_intent"],
+        }
+    )
+    charges: list[str | None] = []
+    for item in payments.auto_paging_iter():
+        paid = item.to_dict()
+        intent = paid["payment"].get("payment_intent")
+        if not paid["amount_paid"] or (intent and intent["id"] == payment_intent_id):
+            continue
+        # A payment made outside Stripe has neither an intent nor a charge.
+        charges.append(intent["latest_charge"] if intent else paid["payment"].get("charge"))
+    return charges
 
 
 def list_prices(ids: list[str]) -> list[dict[str, Any]]:

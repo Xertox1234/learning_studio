@@ -1,6 +1,6 @@
 ---
 title: "Puzzle rules: the editor and the importer accept puzzles the app refuses"
-status: backlog
+status: done
 priority: medium
 created: 2026-12-24
 updated: 2026-12-24
@@ -19,10 +19,10 @@ React refuses two kinds of puzzle that Wagtail's publish check and the course im
 
 ## Acceptance Criteria
 
-- [ ] `puzzle_problems()` and `_check_blanks()` both refuse a leftover `{{` and look-alike tokens, with messages that name the blank or the tokens
-- [ ] One set of example puzzles, good and bad, is checked by the Python tests and by the Vitest tests of `parse.ts`, so a rule added on one side alone fails a test
-- [ ] Every puzzle under `content/courses/` still passes the importer's dry run
-- [ ] `.claude/rules/wagtail-pages.md` and `content/courses/README.md` name both rules
+- [x] `puzzle_problems()` and `_check_blanks()` both refuse a leftover `{{` and look-alike tokens, with messages that name the blank or the tokens
+- [x] One set of example puzzles, good and bad, is checked by the Python tests and by the Vitest tests of `parse.ts`, so a rule added on one side alone fails a test
+- [x] Every puzzle under `content/courses/` still passes the importer's dry run
+- [x] `.claude/rules/wagtail-pages.md` and `content/courses/README.md` name both rules
 
 ## Implementation Notes
 
@@ -43,3 +43,6 @@ Files: `apps/blog/models.py`, `apps/blog/course_import/files.py`, `apps/blog/tes
 ### 2026-12-24
 
 - Created from the leftovers of the December 2026 `/todo` run (pull requests #231 to #245).
+- Done. Both rules are one function each in `apps/blog/course_import/files.py`, used by the importer and by `puzzle_problems()`. The shared examples are in `frontend/src/components/puzzle/puzzle-examples.json`.
+- All 78 puzzles under `content/courses/` pass both Python checks. The dry run of `sample-html` against a database without its `sample-concept` lesson still stops on that missing lesson, which is not a puzzle problem.
+- Authors see every leftover and every look-alike pair at once; the app names only the first.

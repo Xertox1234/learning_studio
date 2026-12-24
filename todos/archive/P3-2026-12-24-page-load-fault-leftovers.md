@@ -1,6 +1,6 @@
 ---
 title: "Page loading: late lesson answers, wrong Not Found headings, lost focus"
-status: backlog
+status: done
 priority: low
 created: 2026-12-24
 updated: 2026-12-24
@@ -23,9 +23,9 @@ All read from the code, not reproduced in a browser.
 
 ## Acceptance Criteria
 
-- [ ] A test answers two lesson requests in the wrong order and sees the lesson that was asked for last, with no error or loading state from the other
-- [ ] The four pages say "Not Found" only for a 404; any other failure gets a heading that says the page could not be loaded. Tests cover a 404 and a 500
-- [ ] After a successful "Try again", focus is on the main content or heading of the page that opens, not on `body`; a test covers it
+- [x] A test answers two lesson requests in the wrong order and sees the lesson that was asked for last, with no error or loading state from the other
+- [x] The four pages say "Not Found" only for a 404; any other failure gets a heading that says the page could not be loaded. Tests cover a 404 and a 500
+- [x] After a successful "Try again", focus is on the main content or heading of the page that opens, not on `body`; a test covers it
 
 ## Implementation Notes
 
@@ -47,3 +47,4 @@ Use the late-answer pattern already in `frontend/src/pages/WagtailExerciseListPa
 ### 2026-12-24
 
 - Created from the leftovers of the December 2026 `/todo` run (pull requests #231 to #245).
+- Done. All three faults are fixed and covered by tests; the headings and the focus were also checked in Chrome against a build with made-up API answers.
