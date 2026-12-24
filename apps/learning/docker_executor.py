@@ -44,16 +44,43 @@ SWEEP_CACHE_KEY = "code_execution:container_sweep"
 MAX_RESULT_BYTES = 2 * 1024 * 1024
 
 
+# docker-py turns the socket timeout off for a streamed read, so the read gets
+# its own deadline: a stalled daemon must not hold a web worker for ever.
+READ_RESULT_SECONDS = 30
+
+
 def _read_result(container: Any) -> Optional[bytes]:
-    """The container's stdout, or None if it is over MAX_RESULT_BYTES."""
+    """
+    The container's stdout, or None if it is over MAX_RESULT_BYTES.
+
+    Raises if Docker has not sent it all within READ_RESULT_SECONDS.
+    """
     stream = container.logs(stdout=True, stderr=False, stream=True, follow=False)
+    expired = threading.Event()
+
+    def give_up() -> None:
+        expired.set()
+        try:
+            stream.close()  # ends the read below
+        except Exception as e:
+            # Usually the read finished at the same moment.
+            logger.debug(f"Could not close the executor log stream: {e}")
+
+    deadline = threading.Timer(READ_RESULT_SECONDS, give_up)
+    deadline.daemon = True
+    deadline.start()
     result = bytearray()
-    for chunk in stream:
-        if len(result) + len(chunk) > MAX_RESULT_BYTES:
-            # Unread log data is left behind; dropping the response closes
-            # its connection.
-            return None
-        result += chunk
+    try:
+        for chunk in stream:
+            if len(result) + len(chunk) > MAX_RESULT_BYTES:
+                # Unread log data is left behind; dropping the response
+                # closes its connection.
+                return None
+            result += chunk
+    finally:
+        deadline.cancel()
+    if expired.is_set():
+        raise RuntimeError("Docker stopped sending the container's output")
     return bytes(result)
 
 

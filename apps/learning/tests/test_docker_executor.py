@@ -6,10 +6,12 @@ apps/api/tests/test_code_execution_endpoints.py.
 """
 
 import json
+import threading
 import time
 import unittest
 import uuid
 from io import StringIO
+from typing import Iterator
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
@@ -230,6 +232,29 @@ print(add(2, 3))
         self.assertIn("output truncated", result["error"])
         # Not "system": that would be answered with a 503.
         self.assertEqual(result["error_type"], "output")
+
+    def test_a_stalled_daemon_ends_the_read_as_an_outage(self) -> None:
+        closed = threading.Event()
+
+        class StalledStream:
+            def __iter__(self) -> Iterator[bytes]:
+                yield b'{"success": '
+                closed.wait(10)
+
+            def close(self) -> None:
+                closed.set()
+
+        container = MagicMock()
+        container.wait.return_value = {"StatusCode": 0}
+        container.logs.return_value = StalledStream()
+        self.mock_client.containers.run.return_value = container
+
+        with patch("apps.learning.docker_executor.READ_RESULT_SECONDS", 0.05):
+            result = self.executor.execute_code("print('x')")
+
+        self.assertTrue(closed.is_set())
+        self.assertEqual(result["error_type"], "system")
+        container.remove.assert_called_once_with(force=True)
 
     def test_a_result_in_several_chunks_is_joined(self) -> None:
         raw = json.dumps({"success": True, "stdout": "h\u00e9\n"}, ensure_ascii=False).encode()
