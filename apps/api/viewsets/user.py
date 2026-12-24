@@ -6,12 +6,12 @@ from typing import Any, Dict
 
 from django.contrib.auth import get_user_model
 from django.db.models import QuerySet
-from rest_framework import permissions, status, viewsets
+from rest_framework import mixins, permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.serializers import BaseSerializer
+from rest_framework.throttling import BaseThrottle
 
 from apps.users.models import UserProfile
 
@@ -41,6 +41,17 @@ class UserViewSet(viewsets.GenericViewSet):
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
+    def get_throttles(self) -> list[BaseThrottle]:
+        """Count every PATCH of ``me`` as an avatar upload, since any may carry one.
+
+        The limit is shared with ``upload_avatar``. It is applied without
+        looking at the body, so a refused upload is never parsed. Reading
+        ``me`` is not limited.
+        """
+        if self.action == "me" and self.request.method == "PATCH":
+            return [FileUploadThrottle()]
+        return super().get_throttles()
+
     @action(
         detail=False, methods=["get", "patch"], permission_classes=[permissions.IsAuthenticated]
     )
@@ -53,6 +64,7 @@ class UserViewSet(viewsets.GenericViewSet):
         - PATCH: Update user profile (including avatar upload)
 
         Security:
+        - PATCH rate limited to 10 per minute, shared with upload_avatar
         - Avatar uploads validated for extension, MIME type, size, dimensions
         - File paths generated with UUID (no user input)
         - Old avatars deleted automatically on update
@@ -116,9 +128,17 @@ class UserViewSet(viewsets.GenericViewSet):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-class UserProfileViewSet(viewsets.ModelViewSet):
+class UserProfileViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    viewsets.GenericViewSet,
+):
     """
     ViewSet for UserProfile model with object-level authorization.
+
+    Read and update only; POST and DELETE answer 405, for staff too. A signal
+    gives every account its one profile, and a profile goes with its account.
 
     Security:
         - Users can only view/edit their own profile
@@ -143,18 +163,14 @@ class UserProfileViewSet(viewsets.ModelViewSet):
         This ensures users cannot enumerate or access other users' profiles.
         """
         user = self.request.user
+        # The serializer nests the user and lists the languages of each profile.
+        profiles = UserProfile.objects.select_related("user").prefetch_related(
+            "programming_languages"
+        )
 
         if user.is_staff or user.is_superuser:
             # Admins see all profiles
-            return UserProfile.objects.all()
+            return profiles
 
         # Regular users can only see their own profile
-        return UserProfile.objects.filter(user=signed_in_user(self.request))
-
-    def perform_create(self, serializer: BaseSerializer[Any]) -> None:
-        """
-        Force ownership to authenticated user.
-
-        Security: Prevents ownership hijacking by forcing user=request.user
-        """
-        serializer.save(user=self.request.user)
+        return profiles.filter(user=signed_in_user(self.request))

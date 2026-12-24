@@ -85,7 +85,26 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UserProfile
-        fields = "__all__"
+        # Named one by one, so that a new column is neither shown nor writable.
+        fields = [
+            "id",
+            "user",
+            "theme",
+            "tutor",
+            "lesson_tour_seen",
+            "programming_languages",
+            "skill_level",
+            "total_courses_completed",
+            "total_exercises_solved",
+            "total_study_hours",
+            "current_streak",
+            "longest_streak",
+            "followers_count",
+            "following_count",
+            "profile_visibility",
+            "created_at",
+            "updated_at",
+        ]
         # The counters are the server's record, not the learner's to set.
         read_only_fields = [
             "user",
