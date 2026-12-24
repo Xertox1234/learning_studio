@@ -19,8 +19,9 @@ class _Addresses(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         # Not <script>: its address is code, nothing a reader could open.
-        wanted = {"iframe": "src", "video": "src", "audio": "src", "source": "src", "a": "href"}
-        address = (dict(attrs).get(wanted.get(tag, "")) or "").strip()
+        if tag not in ("iframe", "video", "audio", "source", "img", "embed", "a"):
+            return
+        address = (dict(attrs).get("href" if tag == "a" else "src") or "").strip()
         if address.startswith("//"):
             address = f"https:{address}"
         if address.lower().startswith(("https://", "http://")) and address not in self.found:
@@ -31,23 +32,25 @@ class EmbedToLinks(BaseBlockOperation):
     """Turn each embed block into a paragraph of links to what it showed.
 
     Wagtail drops a block of a type it no longer knows, without a word, so the
-    address would be lost. An embed that holds no address is removed.
+    content would be lost. An embed code with no address in a tag (a bare
+    address, a script) is kept as text; only an empty one is removed.
     """
 
     def apply(self, block_value: list[dict[str, Any]]) -> list[dict[str, Any]]:
         blocks = []
         for block in block_value:
             if block["type"] == "embed":
-                parser = _Addresses()
-                parser.feed(block["value"] or "")
-                parser.close()
-                if not parser.found:
+                code = (block["value"] or "").strip()
+                if not code:
                     continue
+                parser = _Addresses()
+                parser.feed(code)
+                parser.close()
                 links = "".join(
                     f'<p><a href="{escape(address)}">{escape(address)}</a></p>'
                     for address in parser.found
                 )
-                block = {**block, "type": "paragraph", "value": links}
+                block = {**block, "type": "paragraph", "value": links or f"<p>{escape(code)}</p>"}
             blocks.append(block)
         return blocks
 

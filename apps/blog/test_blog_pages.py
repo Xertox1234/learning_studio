@@ -38,7 +38,7 @@ class BlogIndexListingTests(BlogPagesCase):
 
 
 class EmbedBlockMigrationTests(BlogPagesCase):
-    """Migration 0026 keeps the address an embed block showed, as a link."""
+    """Migration 0026 keeps what an embed block held, as links or as plain text."""
 
     BODY = [
         {"type": "heading", "value": "Watch", "id": "1"},
@@ -49,6 +49,8 @@ class EmbedBlockMigrationTests(BlogPagesCase):
             "id": "2",
         },
         {"type": "embed", "value": '<a href="javascript:alert(1)">x</a>', "id": "3"},
+        {"type": "embed", "value": "https://youtu.be/abc", "id": "4"},
+        {"type": "embed", "value": " ", "id": "5"},
     ]
     KEPT = [
         {"type": "heading", "value": "Watch", "id": "1"},
@@ -58,6 +60,12 @@ class EmbedBlockMigrationTests(BlogPagesCase):
             "https://www.youtube.com/embed/abc?a=1&amp;b=2</a></p>",
             "id": "2",
         },
+        {
+            "type": "paragraph",
+            "value": "<p>&lt;a href=&quot;javascript:alert(1)&quot;&gt;x&lt;/a&gt;</p>",
+            "id": "3",
+        },
+        {"type": "paragraph", "value": "<p>https://youtu.be/abc</p>", "id": "4"},
     ]
 
     def stored_body(self, page: BlogPage) -> Any:
@@ -66,7 +74,7 @@ class EmbedBlockMigrationTests(BlogPagesCase):
             raw = cursor.fetchone()[0]
         return json.loads(raw) if isinstance(raw, str) else raw
 
-    def test_embeds_become_links_in_the_page_and_its_revisions(self) -> None:
+    def test_embeds_become_paragraphs_in_the_page_and_its_revisions(self) -> None:
         page = self.post("video")
         revision = page.save_revision()
         revision.content["body"] = json.dumps(self.BODY)

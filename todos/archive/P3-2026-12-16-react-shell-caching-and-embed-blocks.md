@@ -47,6 +47,6 @@ None.
 ### 2026-12-24
 
 - The shell is sent with `Cache-Control: no-store`, so nothing stores it and `Vary` stays as it was.
-- The `embed` block is removed, with its sanitizer. Migration 0026 turns a stored embed, in pages and revisions, into a paragraph of links to what it showed.
+- The `embed` block is removed, with its sanitizer. Migration 0026 turns a stored embed, in pages and revisions, into a paragraph of links to what it showed, or of its code as text when it holds no link.
 - `time_limit` and `max_attempts` are gone from the editor, the API and the React pages. The two columns stay in the model, because the sample-exercise command and the `create-exercise` skill still write them.
 - The recount is one UPDATE for the whole course.
