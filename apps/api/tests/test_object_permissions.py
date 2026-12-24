@@ -13,6 +13,7 @@ from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
 
+from apps.api.serializers import UserProfileSerializer
 from apps.api.tests.test_lesson_position import LessonPositionCase
 from apps.blog.models import LessonPage, WagtailLessonPosition
 from apps.users.models import UserProfile
@@ -97,15 +98,15 @@ class UserProfilePermissionTests(APITestCase):
         Test: User A cannot delete User B's profile.
 
         Security: Prevents IDOR attack via DELETE /api/v1/user-profiles/{id}/
-        Expected: 404 Not Found or 403 Forbidden
+        Expected: 405 Method Not Allowed (no profile can be deleted here)
         """
         self.client.force_authenticate(user=self.user_a)
 
         response = self.client.delete(f"/api/v1/user-profiles/{self.profile_b.id}/")
 
-        self.assertIn(
+        self.assertEqual(
             response.status_code,
-            [status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND],
+            status.HTTP_405_METHOD_NOT_ALLOWED,
             "User A should not be able to delete User B's profile",
         )
 
@@ -114,6 +115,49 @@ class UserProfilePermissionTests(APITestCase):
             UserProfile.objects.filter(id=self.profile_b.id).exists(),
             "Profile should not have been deleted",
         )
+
+    def test_nobody_can_delete_a_profile(self) -> None:
+        """A profile goes with its account, so not even its owner or staff delete it."""
+        for user in (self.user_a, self.admin):
+            with self.subTest(user=user.username):
+                self.client.force_authenticate(user=user)
+                response = self.client.delete(f"/api/v1/user-profiles/{self.profile_a.id}/")
+                self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+                self.assertTrue(UserProfile.objects.filter(id=self.profile_a.id).exists())
+
+    def test_nobody_can_create_a_profile(self) -> None:
+        """Every account already has its one profile, so there is none to create."""
+        for user in (self.user_a, self.admin):
+            with self.subTest(user=user.username):
+                self.client.force_authenticate(user=user)
+                response = self.client.post(
+                    "/api/v1/user-profiles/", {"skill_level": "expert"}, format="json"
+                )
+                self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+                self.assertEqual(UserProfile.objects.filter(user=user).count(), 1)
+
+    def test_profile_fields(self) -> None:
+        """What a profile shows, and which of it can be written. A new column is neither."""
+        writable = {"theme", "tutor", "programming_languages", "skill_level", "profile_visibility"}
+        read_only = {
+            "id",
+            "user",
+            "lesson_tour_seen",
+            "total_courses_completed",
+            "total_exercises_solved",
+            "total_study_hours",
+            "current_streak",
+            "longest_streak",
+            "followers_count",
+            "following_count",
+            "created_at",
+            "updated_at",
+        }
+        self.client.force_authenticate(user=self.user_a)
+        response = self.client.get(f"/api/v1/user-profiles/{self.profile_a.id}/")
+        self.assertEqual(set(response.data), writable | read_only)
+        fields = UserProfileSerializer().fields
+        self.assertEqual({name for name, f in fields.items() if not f.read_only}, writable)
 
     def test_can_access_own_profile(self):
         """
