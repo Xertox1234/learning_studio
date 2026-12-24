@@ -174,7 +174,9 @@ class RestoreKeepsABanTests(DeletedAccountsAdminTestBase):
         self.assertFalse(row.is_active)
         self.assertIsNone(row.was_active_before_delete)
         shown = [str(message) for message in response.context["messages"]]
-        self.assertTrue(any("still inactive: bannedcarl" in message for message in shown), shown)
+        self.assertTrue(
+            any(f"still inactive: {banned.username}" in message for message in shown), shown
+        )
 
     def test_an_account_active_before_its_delete_comes_back_active(self) -> None:
         self.client.force_login(self.staff)
@@ -219,7 +221,9 @@ class RestoreKeepsABanTests(DeletedAccountsAdminTestBase):
         self.assertFalse(User.objects.get(pk=banned.pk).is_active)
         shown = " ".join(str(message) for message in response.context["messages"])
         self.assertIn("1 of them had been deactivated", shown)
-        self.assertNotIn("gonebob", shown)
+        self.gone.refresh_from_db()
+        self.assertIn(banned.username, shown)
+        self.assertNotIn(self.gone.username, shown)
 
 
 class FindByEmailTests(DeletedAccountsAdminTestBase):
@@ -241,8 +245,11 @@ class FindByEmailTests(DeletedAccountsAdminTestBase):
         # A live account's address does not reach this page either.
         self.assertEqual(self.search("alice@example.com"), set())
 
-    def test_username_search_still_works(self) -> None:
-        self.assertEqual(self.search("gonebob"), {self.gone.pk})
+    def test_the_old_username_finds_nothing_and_the_placeholder_does(self) -> None:
+        self.assertEqual(self.search("gonebob"), set())
+        self.gone.refresh_from_db()
+        self.assertEqual(self.search(self.gone.username), {self.gone.pk})
+        self.assertEqual(self.search(f"deleted_user_{self.gone.pk}@"), {self.gone.pk})
 
     def test_the_stored_value_is_a_keyed_hash(self) -> None:
         stored = User.objects.all_with_deleted().get(pk=self.gone.pk).deleted_email_hash
@@ -293,7 +300,8 @@ class EraseTests(DeletedAccountsAdminTestBase):
         self.assertContains(response, "Yes, erase them")
         self.assertContains(response, 'value="erase_selected"')
         # What will go: the account and its related rows, such as the profile.
-        self.assertContains(response, "gonebob")
+        self.gone.refresh_from_db()
+        self.assertContains(response, self.gone.username)
         self.assertContains(response, "User profile")
         self.assertTrue(User.objects.all_with_deleted().filter(pk=self.gone.pk).exists())
 

@@ -202,21 +202,21 @@ class SoftDeleteRestorationTests(TestCase):
         self.assertEqual(User.objects.all().count(), 0)
 
         # Restore using all_with_deleted
-        deleted_user = User.objects.all_with_deleted().get(username="testuser")
+        deleted_user = User.objects.all_with_deleted().get(pk=self.user.pk)
         deleted_user.restore()
 
         # User should be visible again
-        restored_user = User.objects.get(username="testuser")
+        restored_user = User.objects.get(pk=self.user.pk)
         self.assertFalse(restored_user.is_deleted)
         self.assertIsNone(restored_user.deleted_at)
         self.assertTrue(restored_user.is_active)
 
     def test_restore_does_not_recover_anonymized_data(self):
         """restore() cannot recover anonymized personal data."""
-        deleted_user = User.objects.all_with_deleted().get(username="testuser")
+        deleted_user = User.objects.all_with_deleted().get(pk=self.user.pk)
         deleted_user.restore()
 
-        restored_user = User.objects.get(username="testuser")
+        restored_user = User.objects.get(pk=self.user.pk)
 
         # Data remains anonymized
         self.assertEqual(restored_user.email, f"deleted_user_{restored_user.pk}@deleted.local")

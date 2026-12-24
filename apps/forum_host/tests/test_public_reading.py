@@ -21,7 +21,7 @@ from rest_framework.response import Response
 from rest_framework.settings import api_settings
 from rest_framework.test import APIClient
 from wagtail_forum.api import urls as package_urls
-from wagtail_forum.models import Forum, ForumGrant, ForumIndex, ForumRole, Post, Topic
+from wagtail_forum.models import Forum, ForumGrant, ForumIndex, ForumProfile, ForumRole, Post, Topic
 from wagtail_forum.services.forum_permissions import hide_for_everyone, set_grant
 
 from apps.forum_host import api_urls
@@ -126,6 +126,47 @@ class GuestCanReadPublicForumTests(PublicReadingTestCase):
     def test_guest_search_finds_the_public_topic(self) -> None:
         body = self.get(self.guest, "search/?q=zebrawood").content.decode()
         self.assertIn(self.topics[PUBLIC].title, body)
+
+
+class DeletedAuthorTests(PublicReadingTestCase):
+    def test_a_soft_deleted_authors_old_name_is_not_shown(self) -> None:
+        # Name an author no board or topic text mentions.
+        self.author.username = "john.smith.1987"
+        self.author.save()
+        profile = ForumProfile.for_user(self.author)
+        profile.display_name = "John.Smith.1987"
+        profile.save()
+        topic = self.topics[PUBLIC]
+        paths = [
+            f"boards/{PUBLIC}/topics/",
+            f"boards/{PUBLIC}/contributors/",
+            "boards/",
+            "categories/",
+            "topics/recent/",
+            f"topics/{topic.pk}/",
+            f"topics/{topic.pk}/posts/",
+            f"topics/{topic.pk}/latest-replies/",
+            "search/?q=zebrawood",
+            "sync/",
+            "community/stats/",
+        ]
+        before = self.get(self.guest, f"topics/{topic.pk}/").content.decode().lower()
+        self.assertIn("john.smith.1987", before)
+
+        self.author.soft_delete()
+        cache.clear()
+        for path in paths:
+            with self.subTest(path=path):
+                response = self.get(self.guest, path)
+                self.assertEqual(response.status_code, 200)
+                self.assertNotIn("john.smith.1987", response.content.decode().lower())
+
+        self.author.refresh_from_db()
+        shown = self.get(self.guest, f"topics/{topic.pk}/").json()["author"]
+        self.assertEqual(shown["username"], self.author.username)
+        self.assertEqual(shown["display_name"], self.author.username)
+        profile_path = "users/john.smith.1987/"
+        self.assertEqual(self.get(self.member_client, profile_path).status_code, 404)
 
 
 class PrivateForumsStayPrivateTests(PublicReadingTestCase):
