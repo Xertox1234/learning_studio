@@ -284,3 +284,65 @@ describe('expected output', () => {
     expect(s.expectedOutput).toBeUndefined()
   })
 })
+
+describe('a stray placeholder', () => {
+  const refusal = (what: string) => ({
+    ok: false,
+    error: `This puzzle can't be shown: ${what} in its code is not one of its blanks.`,
+  })
+
+  it.each(['{{SLOT_1}}', '{{BLANK_}}', '{{BLANK_x}}', '{{blank_2}}', '{{ BLANK_2 }}', '{{BLANK_2}', '{{BLANK_2', '{{}}'])(
+    'refuses %s in a fill-blank template',
+    (stray) => {
+      const template = `x = {{BLANK_1}}\ny = ${stray}`
+      expect(fromFillBlankBlock({ template, solutions: { '1': 'a', '2': 'b' } })).toEqual(refusal(stray))
+      expect(fromExercise({ template, solutions: { '1': 'a', '2': 'b' } })).toEqual(refusal(stray))
+    },
+  )
+
+  it('refuses another kind in the tapped puzzles', () => {
+    expect(
+      fromMultipleChoiceBlock({
+        template: '{{CHOICE_1}} {{BLANK_1}}',
+        choices: { '1': ['a', 'b'] },
+        solutions: { '1': 'a' },
+      }),
+    ).toEqual(refusal('{{BLANK_1}}'))
+    expect(fromTapBuildBlock({ ...loop, template: '{{SLOT_1}} {{CHOICE_2}}' })).toEqual(refusal('{{CHOICE_2}}'))
+  })
+
+  it('refuses code that uses double braces, which nobody could tell from a broken blank', () => {
+    expect(
+      fromFillBlankBlock({ template: 'print(f"{{x}} {{{BLANK_1}}}")', solutions: { '1': 'x' } }),
+    ).toEqual(refusal('{{x}}'))
+  })
+
+  it('allows single braces, also right around a blank', () => {
+    const template = 'd = {"a": {"b": 1}}\nprint(f"{{{BLANK_1}}}{{{BLANK_1}}}")'
+    expect(spec(fromFillBlankBlock({ template, solutions: { '1': 'd' } })).template).toBe(template)
+  })
+})
+
+describe('pieces that look the same', () => {
+  it('refuses a distractor that differs from a piece only by its spaces', () => {
+    expect(fromTapBuildBlock({ ...loop, distractors: ['in'] })).toEqual({
+      ok: false,
+      error: 'This puzzle can\'t be shown: its pieces " in " and "in" look the same.',
+    })
+  })
+
+  it('refuses them across the choices of two blanks', () => {
+    expect(
+      fromMultipleChoiceBlock({
+        template: '{{CHOICE_1}} {{CHOICE_2}}',
+        choices: { '1': ['a', 'b'], '2': ['b ', 'c'] },
+        solutions: { '1': 'a', '2': 'c' },
+      }),
+    ).toEqual({ ok: false, error: 'This puzzle can\'t be shown: its pieces "b" and "b " look the same.' })
+  })
+
+  it('allows the same piece twice', () => {
+    const s = spec(fromTapBuildBlock({ ...loop, distractors: [' in '] }))
+    expect(texts(s).filter((t) => t === ' in ')).toHaveLength(2)
+  })
+})

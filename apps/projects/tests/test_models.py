@@ -121,6 +121,16 @@ class ProjectChatMessageTests(TestCase):
         call_command("prune_tutor_chats", stdout=StringIO())
         self.assertEqual(ProjectChatUsage.objects.get().day, today - timedelta(days=89))
 
+    def test_prune_dry_run_keeps_messages_and_counts(self) -> None:
+        old = timezone.now() - timedelta(days=91)
+        ProjectChatMessage.objects.filter(pk=self.message().pk).update(created_at=old)
+        ProjectChatUsage.objects.create(user=self.user, day=old.date(), count=1)
+        out = StringIO()
+        call_command("prune_tutor_chats", "--dry-run", stdout=out)
+        self.assertEqual(ProjectChatMessage.objects.count(), 1)
+        self.assertEqual(ProjectChatUsage.objects.count(), 1)
+        self.assertIn("Would delete 1 project AI chat rows and 1 daily counts.", out.getvalue())
+
     def test_admin_shows_the_question_and_reply_read_only(self) -> None:
         row = self.message("How do I centre a div?")
         ProjectChatMessage.objects.filter(pk=row.pk).update(

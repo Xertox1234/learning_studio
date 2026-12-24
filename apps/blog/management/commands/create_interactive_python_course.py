@@ -1,12 +1,17 @@
 """
 Management command to create the Interactive Python Fundamentals course
 with all new interactive CodeMirror components.
+
+Safe to rerun: it adds only the pages that are missing and never changes one
+that exists. The run is one transaction, so a failure leaves nothing behind.
 """
 
 import json
+from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 from wagtail.models import Page
 
 from apps.blog.models import (
@@ -21,9 +26,13 @@ User = get_user_model()
 
 
 class Command(BaseCommand):
-    help = "Creates the Interactive Python Fundamentals course with all interactive components"
+    help = (
+        "Creates the Interactive Python Fundamentals course with all interactive components. "
+        "Safe to rerun: pages that already exist are left as they are."
+    )
 
-    def handle(self, *args, **options):
+    @transaction.atomic
+    def handle(self, *args: Any, **options: Any) -> None:
         self.stdout.write("Creating Interactive Python Fundamentals course...")
 
         # The course is owned by a superuser. One is never created here: it
@@ -59,16 +68,21 @@ class Command(BaseCommand):
         # Create the course
         course = self.create_course(learning_index, instructor)
 
-        # Create all lessons
-        self.create_lesson_1(course)
-        self.create_lesson_2(course)
-        self.create_lesson_3(course)
-        self.create_lesson_4(course)
-        self.create_final_quiz(course)
+        # Create the lessons the course does not have yet. An existing page keeps
+        # its slug, whatever its type or status, and is never overwritten.
+        for slug, create_lesson in (
+            ("python-basics-variables-strings", self.create_lesson_1),
+            ("control-flow-conditionals", self.create_lesson_2),
+            ("functions-and-logic", self.create_lesson_3),
+            ("putting-it-all-together", self.create_lesson_4),
+            ("final-assessment-quiz", self.create_final_quiz),
+        ):
+            if course.get_children().filter(slug=slug).exists():
+                self.stdout.write(f"Lesson '{slug}' already exists; left as it is.")
+            else:
+                create_lesson(course)
 
-        self.stdout.write(
-            self.style.SUCCESS("Interactive Python Fundamentals course created successfully!")
-        )
+        self.stdout.write(self.style.SUCCESS("Interactive Python Fundamentals course is in place."))
         self.stdout.write(self.style.SUCCESS(f"Course URL: /learning/courses/{course.slug}/"))
 
     def create_prerequisites(self):
@@ -113,7 +127,7 @@ class Command(BaseCommand):
         # Check if course already exists
         existing_course = CoursePage.objects.filter(course_code="PY-INTERACTIVE-101").first()
         if existing_course:
-            self.stdout.write(self.style.WARNING("Course already exists, updating..."))
+            self.stdout.write("Course already exists; left as it is.")
             return existing_course
 
         course = CoursePage(

@@ -1,9 +1,17 @@
 """
 Management command to create sample exercises for testing the Wagtail exercise system.
+
+Safe to rerun: a sample that already exists is left as it is. `--delete` lists
+the samples it would delete, and deletes and recreates them only with
+`--confirm`. The run is one transaction, so a failure changes nothing.
 """
 
+from typing import Any
+
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError, CommandParser
+from django.db import transaction
+from wagtail.models import Page
 
 from apps.blog.models import (
     CoursePage,
@@ -18,31 +26,94 @@ from apps.blog.models import (
 User = get_user_model()
 
 
-class Command(BaseCommand):
-    help = "Create sample exercises for testing the Wagtail exercise system"
+# (page type, slug, title) of every exercise this command creates.
+SAMPLES: tuple[tuple[type[Page], str, str], ...] = (
+    (ExercisePage, "sample-python-variables", "Sample: Python Variables"),
+    (ExercisePage, "sample-circle-area", "Sample: Calculate Circle Area"),
+    (ExercisePage, "sample-python-lists", "Sample: Python Lists"),
+    (StepBasedExercisePage, "sample-calculator", "Sample: Build a Calculator"),
+)
 
-    def add_arguments(self, parser):
+
+def find_samples() -> list[Page]:
+    """The pages this command created.
+
+    The title must match as well as the slug: an editor's own "Sample
+    Calculator" gets the slug sample-calculator too.
+    """
+    return [
+        page
+        for model, slug, title in SAMPLES
+        for page in model.objects.filter(slug=slug, title=title).order_by("path")
+    ]
+
+
+class Command(BaseCommand):
+    help = (
+        "Create sample exercises for testing the Wagtail exercise system. "
+        "Safe to rerun: samples that already exist are left as they are."
+    )
+
+    def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument(
             "--delete",
             action="store_true",
-            help="Delete existing sample exercises first",
+            help=(
+                "List the existing sample exercises; with --confirm, "
+                "delete them and create them again"
+            ),
+        )
+        parser.add_argument(
+            "--confirm",
+            action="store_true",
+            help="With --delete: really delete. The pages cannot be recovered afterwards.",
         )
 
-    def handle(self, *args, **options):
+    @transaction.atomic
+    def handle(self, *args: Any, **options: Any) -> None:
+        if options["confirm"] and not options["delete"]:
+            raise CommandError("--confirm only goes with --delete.")
+
+        deleted_slugs: set[str] = set()
         if options["delete"]:
-            self.stdout.write("Deleting existing sample exercises...")
-            ExercisePage.objects.filter(title__startswith="Sample").delete()
-            StepBasedExercisePage.objects.filter(title__startswith="Sample").delete()
+            samples = find_samples()
+            for page in samples:
+                self.stdout.write(f"{page.title} (id {page.pk}, {page.url_path})")
+            if not options["confirm"]:
+                self.stdout.write(
+                    f"{len(samples)} sample exercise(s) found. Nothing was deleted or "
+                    "created. Check the list, then rerun with --delete --confirm to "
+                    "delete them and create them again."
+                )
+                return
+            for page in samples:
+                deleted_slugs.add(page.slug)
+                page.delete()
+            self.stdout.write(f"Deleted {len(samples)} sample exercise(s).")
+
+        # The React app looks an exercise up by its slug alone, so a slug in use
+        # anywhere on the site is skipped, not only one under the same lesson.
+        missing = set()
+        for model, slug, _title in SAMPLES:
+            if model.objects.filter(slug=slug).exists():
+                self.stdout.write(f"Exercise '{slug}' already exists; left as it is.")
+            else:
+                missing.add(slug)
+        # Raising undoes the delete: a sample that cannot be created again stays.
+        if blocked := sorted(deleted_slugs - missing):
+            raise CommandError(
+                f"Nothing was deleted: another page also uses the slug {', '.join(blocked)}, "
+                "so the sample could not be created again. Change that page's slug first."
+            )
+        if not missing:
+            return
 
         self.stdout.write("Creating sample exercises...")
 
         # Get or create necessary parent pages
         home_page = HomePage.objects.first()
         if not home_page:
-            self.stdout.write(
-                self.style.ERROR("No HomePage found. Please run create_wagtail_site first.")
-            )
-            return
+            raise CommandError("No HomePage found. Please run create_wagtail_site first.")
 
         # Find or create a course to add exercises to
         course_page = CoursePage.objects.filter(live=True).first()
@@ -95,13 +166,14 @@ class Command(BaseCommand):
             course_page.add_child(instance=lesson_page)
             lesson_page.save_revision().publish()
 
-        # Create sample regular exercises
-        self.create_fill_blank_exercise(lesson_page)
-        self.create_coding_exercise(lesson_page)
-        self.create_multiple_choice_exercise(lesson_page)
-
-        # Create sample step-based exercise
-        self.create_step_based_exercise(lesson_page)
+        for slug, create_exercise in (
+            ("sample-python-variables", self.create_fill_blank_exercise),
+            ("sample-circle-area", self.create_coding_exercise),
+            ("sample-python-lists", self.create_multiple_choice_exercise),
+            ("sample-calculator", self.create_step_based_exercise),
+        ):
+            if slug in missing:
+                create_exercise(lesson_page)
 
         self.stdout.write(self.style.SUCCESS("Successfully created sample exercises"))
 

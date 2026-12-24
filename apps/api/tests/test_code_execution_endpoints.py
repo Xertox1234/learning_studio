@@ -17,6 +17,9 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient
 
+from apps.learning.docker_executor import CachedCodeExecutor
+from apps.learning.tests.test_execute_code_script import run_main
+
 User = get_user_model()
 
 EXECUTOR = "apps.api.services.code_execution_service.get_code_executor"
@@ -141,6 +144,23 @@ class CodeExecutionEndpointTests(TestCase):
             with self.subTest(url_name=url_name):
                 response = self.post(url_name, "while True: pass")
                 self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_code_that_raised_is_a_failed_run_with_its_output(self) -> None:
+        # The real in-container script's result, read by the real executor;
+        # only the Docker client is a stand-in.
+        code = "print('before')\nprint(missing_name)"
+        container = MagicMock()
+        container.wait.return_value = {"StatusCode": 0}
+        container.logs.return_value = [run_main(code, []).stdout.encode()]
+        with patch("apps.learning.docker_executor.docker") as docker:
+            docker.from_env.return_value.containers.run.return_value = container
+            self.get_executor.return_value = CachedCodeExecutor()
+            response = self.post("api:execute-code", code)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIs(response.data["success"], False)
+        self.assertEqual(response.data["stdout"], "before\n")
+        self.assertIn("missing_name", response.data["stderr"])
 
     def test_code_that_is_not_a_string_is_rejected(self) -> None:
         response = self.post("api:execute-code", ["print(1)"])

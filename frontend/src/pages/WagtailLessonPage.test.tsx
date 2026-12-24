@@ -86,6 +86,23 @@ describe('WagtailLessonPage', () => {
     window.localStorage.clear()
   })
 
+  it('links resources and videos only to safe URLs', async () => {
+    const resource = (title: string, url: string) => ({ title, url, description: '', type: 'article' })
+    const video = (title: string, video_url: string) => ({ type: 'video', id: title, value: { title, video_url, description: '' } })
+    await show({
+      content: [video('Good clip', 'https://example.com/clip'), video('Bad clip', 'data:text/html,x')],
+      extra: { resources: [resource('Good page', 'https://example.com/page'), resource('Bad page', 'data:text/html,x')] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /start/i }))
+    expect(screen.getByText('Bad clip')).toBeTruthy()
+    const videos = screen.getAllByRole('link', { name: /watch video/i })
+    expect(videos.map((link) => link.getAttribute('href'))).toEqual(['https://example.com/clip'])
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+    expect((await screen.findByRole('link', { name: 'Good page' })).getAttribute('href')).toBe('https://example.com/page')
+    expect(screen.getByText('Bad page')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Bad page' })).toBeNull()
+  })
+
   it('records the lesson when a learner reaches the end', async () => {
     await show()
     await waitFor(() =>

@@ -154,6 +154,24 @@ describe('api client', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  test.each([
+    ['get', () => api.get('/things/')],
+    ['post', () => api.post('/things/', {})],
+    ['put', () => api.put('/things/', {})],
+    ['delete', () => api.delete('/things/')],
+  ])('a refused api.%s carries the parsed body, or the text of one that is not JSON', async (_name, send) => {
+    fetchMock.mockResolvedValueOnce(reply(400, { error: 'The course is full' }))
+    await expect(send()).rejects.toMatchObject({
+      message: 'HTTP error! status: 400',
+      response: { status: 400, data: { error: 'The course is full' } },
+    })
+
+    fetchMock.mockResolvedValueOnce(new Response('<h1>Bad gateway</h1>', { status: 502 }))
+    await expect(send()).rejects.toMatchObject({
+      response: { status: 502, data: '<h1>Bad gateway</h1>' },
+    })
+  })
+
   test('concurrent 401s share one renewal', async () => {
     vi.mocked(refreshAccessToken).mockImplementation(
       () => new Promise((resolve) => setTimeout(() => resolve(true), 10)),

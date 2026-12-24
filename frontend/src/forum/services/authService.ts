@@ -20,6 +20,7 @@ const REFRESH_AFTER_MS = 10 * 60 * 1000;
 let signedIn = false;
 let lastRefreshAt = 0;
 let lastFailureAt = 0;
+let lastFailureWasRefusal = false;
 let inFlight: Promise<boolean> | null = null;
 
 /**
@@ -86,6 +87,24 @@ if (typeof window !== 'undefined') {
 }
 
 /**
+ * After `refreshAccessToken` resolved false: did the server say there is no
+ * session to renew (401, or 400 when there is no refresh cookie)? False means
+ * the request failed or the server had a fault, so the session may be good.
+ */
+export function wasRenewalRefused(): boolean {
+  return lastFailureWasRefusal;
+}
+
+/**
+ * Let the next renewal go out at once. For something the user asked for, like
+ * "try again" or logging out: the pause after a failure is there for polls.
+ * A refusal keeps its pause, because asking again would not change it.
+ */
+export function skipRenewalPause(): void {
+  if (!lastFailureWasRefusal) lastFailureAt = 0;
+}
+
+/**
  * Ask the server for a new access cookie. Resolves true when it was issued.
  * Concurrent callers share one request.
  */
@@ -103,13 +122,20 @@ export function refreshAccessToken(): Promise<boolean> {
           ...(token && { 'X-CSRFToken': token }),
         },
       });
-      if (response.ok) lastRefreshAt = Date.now();
-      else lastFailureAt = Date.now();
-      return response.ok;
+      if (response.ok) {
+        lastRefreshAt = Date.now();
+        return true;
+      }
+      lastFailureWasRefusal = response.status === 400 || response.status === 401;
+      lastFailureAt = Date.now();
+      // A server fault passes sooner than a refusal, like the thrown request below.
+      if (response.status >= 500) lastFailureAt -= RETRY_AFTER_FAILURE_MS - RETRY_AFTER_ERROR_MS;
+      return false;
     } catch (error) {
       logger.warn('[forum] Could not renew the session', { error: String(error) });
       // A thrown request (offline, server restarting) gets a short pause, not
       // the full one: the session is probably still good.
+      lastFailureWasRefusal = false;
       lastFailureAt = Date.now() - RETRY_AFTER_FAILURE_MS + RETRY_AFTER_ERROR_MS;
       return false;
     } finally {

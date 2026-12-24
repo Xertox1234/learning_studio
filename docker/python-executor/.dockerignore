@@ -1,0 +1,4 @@
+# Only what the image's tag is a hash of may go into the image. To copy another
+# file in, add it here, in build.sh and in IMAGE_SOURCES (docker_executor.py).
+*
+!execute_code.py

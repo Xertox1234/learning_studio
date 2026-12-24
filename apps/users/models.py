@@ -389,29 +389,29 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         """
         Delete old avatar when uploading new one.
 
-        Uses select_for_update() to prevent race conditions when
-        multiple requests attempt to update the same user concurrently.
+        The row stays locked from reading the old avatar until the new one is
+        written, so of two requests that change it at once, the second sees
+        the first one's file and deletes it. A save that names its columns and
+        leaves the avatar out (such as last_login at sign-in) skips all this.
 
         Handles soft-deleted users correctly using all_with_deleted().
         """
         from django.db import transaction
 
+        update_fields = kwargs.get("update_fields")
+        if not self.pk or (update_fields is not None and "avatar" not in update_fields):
+            super().save(*args, **kwargs)
+            return
+
         old_avatar = None
-
-        if self.pk:
-            try:
-                # Use all_with_deleted() to handle soft-deleted users
-                with transaction.atomic():
-                    old_instance = (
-                        User.objects.all_with_deleted().select_for_update().get(pk=self.pk)
-                    )
-                    if old_instance.avatar and self.avatar != old_instance.avatar:
-                        old_avatar = old_instance.avatar
-            except User.DoesNotExist:
-                pass
-
-        # Save the new avatar
-        super().save(*args, **kwargs)
+        with transaction.atomic():
+            # Use all_with_deleted() to handle soft-deleted users
+            old_instance = (
+                User.objects.all_with_deleted().select_for_update().filter(pk=self.pk).first()
+            )
+            if old_instance and old_instance.avatar and self.avatar != old_instance.avatar:
+                old_avatar = old_instance.avatar
+            super().save(*args, **kwargs)
 
         # Delete old file after successful save
         if old_avatar:

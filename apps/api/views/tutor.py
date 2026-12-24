@@ -26,6 +26,11 @@ from apps.users.models import User
 # Earlier questions on the same card are shown to the model for this long.
 HISTORY_WINDOW = timedelta(hours=12)
 
+# How many of one learner's questions may wait for the model at once: each one
+# holds a web worker thread. Two, so a learner who moves on to another card
+# while an answer is still coming can ask there too.
+MAX_WAITING = 2
+
 # Pages the tutor answers on. Only lessons score points.
 TUTOR_PAGES = (LessonPage, ExercisePage, StepBasedExercisePage)
 
@@ -61,6 +66,27 @@ def _limit_reply() -> Response:
     )
 
 
+def _waiting(user: User) -> int:
+    """The learner's questions the model is answering now.
+
+    A pending row older than the window was left by a request that died, and
+    must not hold a place for ever. The model's timeout is per read, so a reply
+    that trickles in can outlive the window, as in the project chat.
+    """
+    stale_before = timezone.now() - timedelta(seconds=tutor.TIMEOUT + 10)
+    return TutorExchange.objects.filter(
+        user=user, status=TutorExchange.Status.PENDING, created_at__gte=stale_before
+    ).count()
+
+
+def _waiting_reply() -> Response:
+    # No `remaining`: the message was not counted.
+    return Response(
+        {"error": "Wait for the answer to your last question, then ask again."},
+        status=status.HTTP_429_TOO_MANY_REQUESTS,
+    )
+
+
 def _lock_and_count(user: User) -> int | None:
     """Lock the learner's row and return the messages left today, or None when none are.
 
@@ -74,17 +100,20 @@ def _lock_and_count(user: User) -> int | None:
 
 def _reserve(
     user: User, page: Page, card_key: str, message: str
-) -> tuple[TutorExchange, int] | None:
-    """Count the message against today's limit, or return None when none are left.
+) -> tuple[TutorExchange, int] | Response:
+    """Count the message against today's limit, or answer why it is refused.
 
     The learner's row is locked while counting, so two requests at once cannot
-    both take the last message. The lock ends here, before the model is called.
+    both take the last message or the last place in `MAX_WAITING`. The lock
+    ends here, before the model is called.
     Returns the pending row and the messages left after this one.
     """
     with transaction.atomic():
         left = _lock_and_count(user)
         if left is None:
-            return None
+            return _limit_reply()
+        if _waiting(user) >= MAX_WAITING:
+            return _waiting_reply()
         exchange = TutorExchange.objects.create(
             user=user,
             page=page,
@@ -192,8 +221,8 @@ def ask_tutor(request: Request) -> Response:
 
     history = _history(user, page, card_key)
     reserved = _reserve(user, page, card_key, data["message"])
-    if reserved is None:
-        return _limit_reply()
+    if isinstance(reserved, Response):
+        return reserved
     exchange, remaining = reserved
 
     try:
@@ -218,6 +247,7 @@ def ask_tutor(request: Request) -> Response:
         raise
 
     exchange.status = TutorExchange.Status.ANSWERED
+    # The model's own words, a flagged reply's included: staff review them in the admin.
     exchange.reply = reply.say
     exchange.emotion = reply.emotion
     exchange.gesture = reply.gesture
@@ -227,11 +257,15 @@ def ask_tutor(request: Request) -> Response:
     exchange.save(
         update_fields=["status", "reply", "emotion", "gesture", "model", "cost_usd", "flagged"]
     )
+    say, emotion, gesture = reply.say, reply.emotion, reply.gesture
+    if reply.flagged:
+        # Too much code is an answer, not a hint: the learner never sees it.
+        say, emotion, gesture = tutor.WITHHELD_SAY, "neutral", ""
     return Response(
         {
-            "say": reply.say,
-            "emotion": reply.emotion,
-            "gesture": reply.gesture,
+            "say": say,
+            "emotion": emotion,
+            "gesture": gesture,
             "remaining": remaining,
             "card_points": _card_points(user, page, card_key),
             "mode": "ai",

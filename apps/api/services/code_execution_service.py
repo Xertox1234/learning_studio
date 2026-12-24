@@ -90,7 +90,7 @@ class CodeExecutionService:
         test_cases: Optional[List[Dict]] = None,
         time_limit: int = 30,
         memory_limit: int = 256,
-        use_cache: bool = True,
+        use_cache: bool = False,
         language: str = "python",
     ) -> Dict[str, Any]:
         """
@@ -101,7 +101,8 @@ class CodeExecutionService:
             test_cases: Optional list of test cases to run
             time_limit: Maximum execution time in seconds (clamped to 1-60)
             memory_limit: Maximum memory in MB (clamped to 64-512)
-            use_cache: Whether to use cached results
+            use_cache: Whether to reuse and store results. A cached result can be
+                another user's run, so opt in only for deterministic code.
             language: Programming language (currently only 'python' supported)
 
         Returns:
@@ -211,10 +212,10 @@ class CodeExecutionService:
             score = int((passed_tests / total_tests) * 100) if total_tests > 0 else 0
         else:
             # Nothing to grade against: a run that finishes without an error
-            # passes. The executor reports
-            # success=True even when the code raised, and writes the
-            # traceback to stderr. Warnings go to stderr as well, so look for
-            # the traceback and not for any output at all.
+            # passes. An executor image built before December 23, 2026 reports
+            # success=True even when the code raised, so look for the
+            # traceback in stderr too. Warnings go to stderr as well, so any
+            # output there is not enough.
             clean_run = bool(
                 result.get("success")
             ) and "Traceback (most recent call last)" not in str(result.get("stderr", ""))

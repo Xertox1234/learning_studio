@@ -68,11 +68,21 @@ const noop = () => {}
 const ExerciseTimer = ExerciseTimerJs as unknown as ComponentType<{ startTime: number }>
 
 /**
+ * One exercise, mounted afresh for each: a page that moves to another exercise, even one
+ * with the same content, starts with empty answers, no output, all hints and a new clock.
+ */
+export default function FillBlankPuzzle(props: Props) {
+  const { hintTarget, exerciseData } = props
+  const identity = hintTarget ? `${hintTarget.pageId}/${hintTarget.puzzleKey}` : `id/${exerciseData?.id ?? ''}`
+  return <FillBlankExercise key={identity} {...props} />
+}
+
+/**
  * A fill-in-the-blank exercise on the puzzle module: type into the blanks in the
  * code, Check them, and once every blank is right, Run the finished code. HTML
  * and CSS have no Run: the page they make is shown beside the code instead.
  */
-export default function FillBlankPuzzle({
+function FillBlankExercise({
   exerciseData,
   onSubmit = noop,
   onValidate = noop,
