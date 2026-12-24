@@ -33,21 +33,18 @@
 - **Scenario:** Alto runs the kitchen at Maple Yard. His page has two notices: soup is served from 12 to 3, and anyone can sit at the long table all day. He put them on two lines, but the page shows them as one lump, and people think that they can sit there only from 12 to 3. The learner gives each notice its own paragraph.
 - **The change that saves the day:** `<p>` and `</p>` round each notice. Pressing Enter does not do it, because the browser shows a new line in the code as a space.
 - **Rule without the story:** on any page, each separate thought goes between its own `<p>` and `</p>`.
-- **Cards:** 14, about 7 minutes.
-  1. Heading: two lines became one.
-  2. Text: who Alto is, what is wrong, what code and HTML are.
-  3. Code example, marked as not right yet: the two plain lines.
-  4. Text: the browser shows a new line as a space.
-  5. Heading: a pair of tags makes a paragraph.
-  6. Text: what a tag is; the opening and closing tag.
-  7. Code example, complete: two other lines from the kitchen page, each in `p` tags.
-  8. Quiz: reads `<p>…</p><p>…</p>` written on one line and says what the page shows.
-  9. Tap: puts `<p>`, `</p>`, `<p>`, `</p>` round Alto's two notices. No extra pieces.
-  10. Heading: the same on every page.
-  11. Text: what Alto now sees; the rule without the story.
-  12. Typed: the tag name `p`, once for both tags (gallery page).
-  13. Typed: the whole opening tag and the whole closing tag (workshop page).
-  14. Quiz: how to separate two thoughts on another page.
+- **Cards:** 11, about 4 minutes. Rebuilt on 2026-12-23 at the owner's request: less reading, more doing. Every card is a task, and the page is seen before a question asks about it.
+  1. Quiz: which one is the paragraph tag. Explains tag.
+  2. Tap: a whole paragraph from three pieces. Says that the closing tag is the one with the slash.
+  3. Typed: a word between the tags.
+  4. Quiz: which tag ends a paragraph.
+  5. Tap: the closing tag from its four signs.
+  6. Tap: a pair of tags round each of Alto's two notices. The learner sees one line become two paragraphs.
+  7. Quiz: how the page shows two paragraphs written on one line.
+  8. Typed: the letter `p`, once for both tags (gallery page).
+  9. Typed: both whole tags (workshop page).
+  10. Typed: all four tags round two notices (garden page).
+  11. Quiz: two lines of code with no tags show as one line.
 - **Used on:** kitchen, gallery, workshop, garden.
 
 ## Lesson 2: What is this page called?
