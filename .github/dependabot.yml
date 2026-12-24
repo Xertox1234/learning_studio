@@ -1,0 +1,40 @@
+# Dependabot opens pull requests that update what is pinned here by commit or
+# digest. It never merges them. It looks once a month, on the 1st, and each
+# group below puts everything it finds in one pull request.
+#
+# Those pull requests need reading by hand: the automated Claude review does
+# not run on them.
+#
+# Python and npm packages are left out on purpose. requirements.in is compiled
+# against plant_id_community's lock, with scripts/compile-requirements.sh.
+
+version: 2
+
+updates:
+  # The actions used in .github/workflows; "/" is how Dependabot spells that.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # The base image of the container that runs learners' code. A change to its
+  # Dockerfile changes the image's tag, so after merging one of these run
+  # docker/python-executor/build.sh on the Docker host, or Run answers 503.
+  - package-ecosystem: docker
+    directory: /docker/python-executor
+    schedule:
+      interval: monthly
+    groups:
+      runner-base-image:
+        patterns: ["*"]
+    ignore:
+      # Learners' code runs on Python 3.13, the version the app and the lessons
+      # use. Without this, Dependabot would offer the newest Python instead of
+      # the 3.13 fixes. Moving to a new Python is done by hand.
+      - dependency-name: python
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
