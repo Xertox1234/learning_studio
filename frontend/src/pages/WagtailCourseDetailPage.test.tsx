@@ -126,6 +126,21 @@ describe('the welcome', () => {
     vi.mocked(console.error).mockRestore()
   })
 
+  it('names the course when the learner has moved on before the enrolment is refused', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    let refuse: (error: Error) => void = () => {}
+    post.mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)))
+    serve(lessons, 'one', [], { enrolled: false })
+    show()
+    await enrol()
+    serve(lessons, 'one', [], { enrolled: false, slug: 'b', title: 'B course' })
+    await userEvent.click(screen.getByRole('link', { name: 'to course b' }))
+    await screen.findByRole('heading', { level: 1, name: 'B course' })
+    refuse(Object.assign(new Error('refused'), { response: { status: 400, data: { error: 'It is full.' } } }))
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('A course: It is full.'))
+    vi.mocked(console.error).mockRestore()
+  })
+
   it.each([
     ['the course has no welcome', lessons, {}],
     ['the learner is not due it', lessons, { welcome }],

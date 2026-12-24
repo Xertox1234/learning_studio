@@ -152,6 +152,11 @@ export default function WagtailCourseDetailPage() {
     document.getElementById(tabDomId(visibleTabs[next].id))?.focus()
   }
 
+  // The learner may have moved to another course since: then say which one this is about.
+  const reportFailure = (message) => {
+    alert(shownSlug.current === courseSlug ? message : `${course.title}: ${message}`)
+  }
+
   const handleEnrollment = async () => {
     if (!isAuthenticated) {
       // Come back to this course after logging in
@@ -182,14 +187,13 @@ export default function WagtailCourseDetailPage() {
       // Show success message
       alert(response.data.message || 'Successfully enrolled in course!')
     } catch (err) {
-      if (shownSlug.current !== courseSlug) return
       console.error('Error enrolling in course:', err)
       console.error('Error details:', err.response)
       console.error('Error response data:', err.response?.data)
       console.error('Error response status:', err.response?.status)
       
       const errorMessage = err.response?.data?.error || err.response?.data?.detail || 'Failed to enroll in course. Please try again.'
-      alert(errorMessage)
+      reportFailure(errorMessage)
     } finally {
       setEnrollmentLoading(false)
     }
@@ -217,9 +221,8 @@ export default function WagtailCourseDetailPage() {
       // Show success message
       alert(response.data.message || 'Successfully unenrolled from course.')
     } catch (err) {
-      if (shownSlug.current !== courseSlug) return
       console.error('Error unenrolling from course:', err)
-      alert(err.response?.data?.error || 'Failed to unenroll from course. Please try again.')
+      reportFailure(err.response?.data?.error || 'Failed to unenroll from course. Please try again.')
     } finally {
       setEnrollmentLoading(false)
     }

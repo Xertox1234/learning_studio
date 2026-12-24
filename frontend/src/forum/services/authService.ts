@@ -96,6 +96,15 @@ export function wasRenewalRefused(): boolean {
 }
 
 /**
+ * Let the next renewal go out at once. For something the user asked for, like
+ * "try again" or logging out: the pause after a failure is there for polls.
+ * A refusal keeps its pause, because asking again would not change it.
+ */
+export function skipRenewalPause(): void {
+  if (!lastFailureWasRefusal) lastFailureAt = 0;
+}
+
+/**
  * Ask the server for a new access cookie. Resolves true when it was issued.
  * Concurrent callers share one request.
  */

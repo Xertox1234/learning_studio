@@ -13,6 +13,7 @@ vi.mock('react-hot-toast', () => ({ toast: { error: vi.fn() } }))
 vi.mock('../forum/services/authService', () => ({
   clearDraftsOnSignOut: vi.fn(),
   refreshAccessToken: vi.fn(),
+  skipRenewalPause: vi.fn(),
   wasRenewalRefused: vi.fn(),
 }))
 vi.mock('../components/step-player/lessonPosition', () => ({
@@ -157,6 +158,16 @@ describe('checking who is signed in', () => {
     show()
     expect((await screen.findByRole('alert')).textContent).toContain('could not check whether you are signed in')
     expect(screen.queryByText('the login page')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Log in again' }).getAttribute('href')).toBe('/login')
+
+    // Failing again is announced again, and the button keeps the focus.
+    let fail: (value: { status: number }) => void = () => {}
+    answers['/auth/user/'] = new Promise((resolve) => (fail = resolve))
+    await press('Try again')
+    expect(screen.getByRole('alert').textContent).toContain('Checking')
+    await act(async () => fail({ status: 500 }))
+    expect(screen.getByRole('alert').textContent).toContain('could not check')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Try again' }))
 
     answers['/auth/user/'] = { status: 200, data: ada }
     await press('Try again')
@@ -174,5 +185,18 @@ describe('checking who is signed in', () => {
     answers['/auth/user/'] = { status: 401 }
     await press('check')
     expect(await screen.findByText('the login page')).toBeTruthy()
+    expect(queryClient.getQueryData(['secret'])).toBeUndefined()
+  })
+
+  it('forgets what was fetched when someone else turns out to be signed in', async () => {
+    show()
+    await screen.findByText('signed in as ada')
+    await press('check')
+    expect(queryClient.getQueryData(['secret'])).toBe('of ada')
+
+    answers['/auth/user/'] = { status: 200, data: { user: { id: 2, username: 'bob' } } }
+    await press('check')
+    await screen.findByText('signed in as bob')
+    expect(queryClient.getQueryData(['secret'])).toBeUndefined()
   })
 })

@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useRef, useState, useEff
 import axios from 'axios'
 import { toast } from 'react-hot-toast'
 import { useQueryClient } from '@tanstack/react-query'
-import { clearDraftsOnSignOut, refreshAccessToken, wasRenewalRefused } from '../forum/services/authService'
+import { clearDraftsOnSignOut, refreshAccessToken, skipRenewalPause, wasRenewalRefused } from '../forum/services/authService'
 import { moveGuestPositionsToAccount } from '../components/step-player/lessonPosition'
 
 const AuthContext = createContext()
@@ -137,8 +137,13 @@ export function AuthProvider({ children }) {
   // Counts identity checks and changes, so that a slow "who am I" answer
   // cannot undo a login or logout that happened after it was asked.
   const identityVersion = useRef(0)
+  const knownUserId = useRef(null)
   const settleIdentity = (nextUser) => {
     identityVersion.current += 1
+    // Nothing fetched for one user may be shown to the next, however the first one left.
+    const nextUserId = nextUser?.id ?? null
+    if (knownUserId.current !== null && knownUserId.current !== nextUserId) queryClient.clear()
+    knownUserId.current = nextUserId
     setUser(nextUser)
     setAuthCheckFailed(false)
     setLoading(false)
@@ -161,6 +166,7 @@ export function AuthProvider({ children }) {
   // a network error or server fault leaves the user as they were.
   const checkAuth = async () => {
     const version = ++identityVersion.current
+    skipRenewalPause()
     try {
       // 🔒 SECURITY: No need to check localStorage
       // Authentication cookies are sent automatically with withCredentials: true
@@ -220,6 +226,7 @@ export function AuthProvider({ children }) {
 
   const logout = async () => {
     try {
+      skipRenewalPause()
       // Call logout endpoint to clear httpOnly cookies
       await axios.post('/auth/logout/')
     } catch (err) {
@@ -239,8 +246,6 @@ export function AuthProvider({ children }) {
     // 🔒 SECURITY: No localStorage to clear!
     // Cookies are cleared by the server's logout endpoint
     settleIdentity(null)
-    // Nothing fetched for this user may be shown to the next one.
-    queryClient.clear()
     // Forum drafts sit in sessionStorage per topic, not per user: drop them
     // so the next person to sign in on this device does not inherit them.
     clearDraftsOnSignOut()

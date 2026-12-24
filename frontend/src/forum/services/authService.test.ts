@@ -94,6 +94,19 @@ describe('forum session upkeep', () => {
     expect(await auth.refreshAccessToken()).toBe(true);
   });
 
+  it('asks again at once when told to, but not after a refusal', async () => {
+    fetchMock.mockImplementation(async () => reply(403));
+    await auth.refreshAccessToken();
+    auth.skipRenewalPause();
+    fetchMock.mockImplementation(async () => reply(401));
+    await auth.refreshAccessToken();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    auth.skipRenewalPause();
+    await auth.refreshAccessToken();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('retries a request once after a 401, with a renewed session', async () => {
     const statuses = [401, 200, 200]; // request, refresh, request again
     fetchMock.mockImplementation(async () => reply(statuses.shift() ?? 500));
