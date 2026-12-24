@@ -159,7 +159,8 @@ function FillBlankExercise({
         />
       ) : (
         <p role="alert" className="p-4 text-sm text-danger bg-danger-wash rounded-b-lg">
-          This exercise can&apos;t be shown: {parsed.error}
+          {/* Most of the parser's errors already open with these words. */}
+          {parsed.error.includes("can't be shown") ? parsed.error : `This exercise can't be shown: ${parsed.error}`}
         </p>
       )}
     </div>

@@ -394,6 +394,16 @@ describe('FillBlankPuzzle', () => {
   })
 })
 
+describe('FillBlankPuzzle that cannot be shown', () => {
+  it.each([
+    ['a blank without an answer', { solutions: {} }, "This puzzle can't be shown: BLANK_1 has no answer."],
+    ['no blanks', { template: 'print(1)' }, "This exercise can't be shown: This puzzle has no blanks."],
+  ])('says so once, with the reason: %s', (_, data, message) => {
+    render(<FillBlankPuzzle exerciseData={exercise(data)} />)
+    expect(screen.getByRole('alert').textContent).toBe(message)
+  })
+})
+
 describe('FillBlankPuzzle shortcuts', () => {
   it('number keys place pieces and the key legend shows', async () => {
     const actual = (await vi.importActual<typeof import('../puzzle')>('../puzzle')).fromExercise

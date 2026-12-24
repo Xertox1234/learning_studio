@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import StepBasedExercisePage from './StepBasedExercisePage'
@@ -6,15 +6,17 @@ import StepBasedExercisePage from './StepBasedExercisePage'
 const auth = vi.hoisted(() => ({ user: null as null | { can_use_ai: boolean } }))
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true, user: auth.user }) }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
-vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
-  default: ({ exerciseData, onValidate, onSubmit, hintTarget, tutor, onChatOpenChange }: {
-    exerciseData: { title: string; alternativeSolutions?: unknown }
+vi.mock('../components/code-editor/FillBlankPuzzle', async (importActual) => {
+  const { default: Real } = await importActual<typeof import('../components/code-editor/FillBlankPuzzle')>()
+  return { default: ({ exerciseData, onValidate, onSubmit, hintTarget, tutor, onChatOpenChange }: {
+    exerciseData: { title: string; solutions: Record<string, unknown>; alternativeSolutions?: Record<string, unknown> }
     hintTarget?: unknown
     tutor?: unknown
     onChatOpenChange?: (open: boolean) => void
     onValidate: (r: Record<string, boolean>, a: Record<string, string>) => void
     onSubmit: (code: string, result: object, a: Record<string, string>) => void
-  }) => (
+  // A step without answers shows the real component, which refuses it.
+  }) => Object.keys(exerciseData.solutions).length === 0 ? <Real exerciseData={exerciseData} /> : (
     <div>
       <p>Showing {exerciseData.title}</p>
       <p>Alternatives {JSON.stringify(exerciseData.alternativeSolutions)}</p>
@@ -25,8 +27,8 @@ vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
       <button onClick={() => onValidate({ '1': true }, { '1': 'x' })}>mock check</button>
       <button onClick={() => onSubmit('x', { output: 'ok', success: true }, { '1': 'x' })}>mock run</button>
     </div>
-  ),
-}))
+  ) }
+})
 
 const step = (n: number) => ({
   title: `Step ${n}`, description: '<p>Do it.</p>', exercise_type: 'fill_blank', points: 5,
@@ -48,7 +50,7 @@ const show = async (extra: Record<string, unknown> = {}) => {
       </Routes>
     </MemoryRouter>,
   )
-  await screen.findByText('Showing Step 1')
+  await screen.findByRole('heading', { level: 1, name: 'Steps' })
 }
 
 describe('StepBasedExercisePage', () => {
@@ -102,6 +104,69 @@ describe('StepBasedExercisePage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Next Step/ }))
     await screen.findByText('Showing Step 2')
     expect(screen.getByText('Tutor {"pageId":1,"cardKey":"step-1","costsPoints":false,"mode":"ai","upgrade":false}')).toBeTruthy()
+  })
+
+  describe('with a step that cannot be shown', () => {
+    const brokenPuzzle = { ...step(1), solutions: {} }
+    const brokenQuiz = {
+      ...step(2), exercise_type: 'quiz',
+      solutions: { questions: [{ question: 'Which?', options: ['a', 'b'], correct: 5 }] },
+    }
+    const tab = (n: number) => screen.getByRole<HTMLButtonElement>('button', { name: `Step ${n}` })
+    const next = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Next Step' })
+    const notComplete = /couldn't be shown, so the exercise hasn't been marked as complete/
+
+    beforeEach(() => {
+      vi.spyOn(console, 'log').mockImplementation(() => {})
+    })
+
+    it.each([
+      ['puzzle', brokenPuzzle, /puzzle can't be shown/],
+      ['quiz', brokenQuiz, /quiz can't be shown/],
+    ])('lets the learner pass a broken %s step with Next or the tabs, unearned', async (_name, broken, message) => {
+      await show({ steps: [broken, step(2), step(3)] })
+      expect(screen.getByRole('alert').textContent).toMatch(message)
+      expect(tab(2).disabled).toBe(false)
+      expect(tab(3).disabled).toBe(true)
+      fireEvent.click(next())
+      expect(screen.getByText('Showing Step 2')).toBeTruthy()
+      fireEvent.click(tab(1))
+      expect(screen.getByRole('alert').textContent).toMatch(message)
+      fireEvent.click(tab(2))
+      expect(screen.getByText('Showing Step 2')).toBeTruthy()
+      // Not completed: no tick, no success message and no points.
+      expect(tab(1).className).not.toContain('text-success')
+      expect(screen.queryByText(/You earned/)).toBeNull()
+      expect(screen.getByText('0 / 10 points')).toBeTruthy()
+    })
+
+    it('passes two broken steps in a row, but opens nothing past an unfinished sound step', async () => {
+      await show({ steps: [step(1), brokenPuzzle, brokenQuiz, step(4)] })
+      expect([1, 2, 3, 4].map((n) => tab(n).disabled)).toEqual([false, true, true, true])
+      expect(next().disabled).toBe(true)
+      fireEvent.click(screen.getByRole('button', { name: 'mock check' }))
+      expect([1, 2, 3, 4].map((n) => tab(n).disabled)).toEqual([false, false, false, false])
+      fireEvent.click(next())
+      fireEvent.click(next())
+      fireEvent.click(next())
+      expect(screen.getByText('Showing Step 4')).toBeTruthy()
+    })
+
+    it('is not completed at the end, and says why once the other steps are done', async () => {
+      await show({ steps: [brokenPuzzle, step(2)] })
+      fireEvent.click(next())
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Complete All Steps' }).disabled).toBe(true)
+      const status = screen.getByRole('status')
+      expect(status.textContent).toBe('')
+      fireEvent.click(screen.getByRole('button', { name: 'mock check' }))
+      // The region was there before its text, so the note is announced.
+      expect(screen.getByRole('status')).toBe(status)
+      expect(status.textContent).toMatch(notComplete)
+      expect(screen.getByRole('link', { name: 'Back to Exercises' }).getAttribute('href')).toBe('/exercises')
+      expect(screen.queryByText('All Steps Completed!')).toBeNull()
+      expect(screen.queryByRole('link', { name: 'Complete Exercise' })).toBeNull()
+      expect(screen.getByText('5 / 10 points')).toBeTruthy()
+    })
   })
 
   it('gives the exercise the full width on a wide screen while the tutor chat is open', async () => {

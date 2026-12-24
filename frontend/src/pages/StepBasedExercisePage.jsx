@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { api } from '../utils/api'
 import { useAuth } from '../contexts/AuthContext'
@@ -8,6 +8,8 @@ import { tutorAccess } from '../components/step-player/tutorMode'
 import RunButtonCodeEditor from '../components/code-editor/RunButtonCodeEditor'
 import MultipleChoiceQuiz from '../components/code-editor/MultipleChoiceQuiz'
 import AuthorHints from '../components/code-editor/AuthorHints'
+import { readQuestions } from '../components/code-editor/quizQuestions'
+import { fromExercise } from '../components/puzzle'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
 import { usePageTitle } from '../utils/usePageTitle'
 import {
@@ -27,6 +29,38 @@ import {
   Award
 } from 'lucide-react'
 
+/** The fields of a fill-in-the-blank step that its puzzle is made from. */
+const puzzleData = (step) => ({
+  template_code: step.template,
+  template: step.template,
+  solutions: step.solutions || {},
+  alternativeSolutions: step.alternative_solutions || {},
+  programming_language: 'python'
+})
+
+/** A quiz step's questions, which are kept in its solutions field. */
+const parseQuizData = (step) => {
+  try {
+    return typeof step.solutions === 'string' ? JSON.parse(step.solutions) : step.solutions
+  } catch (e) {
+    console.error('Failed to parse quiz data:', e)
+    return { questions: [] }
+  }
+}
+
+/** The step's puzzle or quiz refuses to show, by the same checks its component makes. */
+const isBrokenStep = (step) => {
+  switch (step.exercise_type) {
+    case 'fill_blank':
+      return !fromExercise(puzzleData(step)).ok
+    case 'quiz':
+    case 'multiple_choice':
+      return readQuestions(parseQuizData(step)?.questions).questions.length === 0
+    default:
+      return false
+  }
+}
+
 const StepBasedExercisePage = () => {
   const { exerciseSlug } = useParams()
   const navigate = useNavigate()
@@ -43,6 +77,9 @@ const StepBasedExercisePage = () => {
   const [showCelebration, setShowCelebration] = useState(false)
   const [stepResults, setStepResults] = useState({})
   const [totalPoints, setTotalPoints] = useState(0)
+  // Whether each step can't be shown. As in a lesson, the learner may pass such a step,
+  // but it never counts as completed, so neither does the exercise.
+  const brokenSteps = useMemo(() => (exercise?.steps ?? []).map(isBrokenStep), [exercise])
 
   // Fetch exercise data
   useEffect(() => {
@@ -170,22 +207,17 @@ const StepBasedExercisePage = () => {
     }
   }
 
+  // In a sequential exercise a step opens once the nearest earlier step that can be shown is completed.
+  const isStepOpen = (stepIndex) => {
+    if (!exercise.require_sequential || stepCompletion[stepIndex]) return true
+    let previous = stepIndex - 1
+    while (previous >= 0 && brokenSteps[previous]) previous -= 1
+    return previous < 0 || Boolean(stepCompletion[previous])
+  }
+
   // Navigate to specific step
   const goToStep = (stepIndex) => {
-    // Check if step is accessible
-    if (exercise.require_sequential) {
-      // Can only access completed steps or the next uncompleted step
-      const canAccess = stepIndex === 0 || 
-                       stepCompletion[stepIndex - 1] || 
-                       stepCompletion[stepIndex]
-      
-      if (canAccess) {
-        setCurrentStep(stepIndex)
-      }
-    } else {
-      // All steps are accessible
-      setCurrentStep(stepIndex)
-    }
+    if (isStepOpen(stepIndex)) setCurrentStep(stepIndex)
   }
 
   // Handle quiz submission
@@ -260,12 +292,8 @@ const StepBasedExercisePage = () => {
     const stepData = {
       ...step,
       exercise_type: step.exercise_type,
-      template_code: step.template,
-      template: step.template,
-      solutions: step.solutions || {},
-      alternativeSolutions: step.alternative_solutions || {},
-      progressiveHints: progressiveHints,
-      programming_language: 'python'
+      ...puzzleData(step),
+      progressiveHints: progressiveHints
     }
 
     switch (step.exercise_type) {
@@ -291,23 +319,12 @@ const StepBasedExercisePage = () => {
 
       case 'quiz':
       case 'multiple_choice':
-        // Parse quiz data from solutions field
-        let quizData
-        try {
-          quizData = typeof step.solutions === 'string'
-            ? JSON.parse(step.solutions)
-            : step.solutions
-        } catch (e) {
-          console.error('Failed to parse quiz data:', e)
-          quizData = { questions: [] }
-        }
-
         return (
           <MultipleChoiceQuiz
             // A new step starts with fresh answers and hints.
             key={stepIndex}
             quizData={{
-              ...quizData,
+              ...parseQuizData(step),
               title: step.title,
               description: step.description,
               progressiveHints
@@ -440,8 +457,11 @@ const StepBasedExercisePage = () => {
   const currentStepData = exercise.steps[currentStep]
   const isLastStep = currentStep === exercise.steps.length - 1
   const isFirstStep = currentStep === 0
-  const canNavigateNext = !exercise.require_sequential || stepCompletion[currentStep]
+  const canNavigateNext = isStepOpen(currentStep + 1)
   const allStepsCompleted = Object.values(stepCompletion).every(completed => completed)
+  // Everything the learner could do is done, but a step that can't be shown withholds completion.
+  const onlyBrokenStepsLeft = !allStepsCompleted &&
+    exercise.steps.every((_, index) => stepCompletion[index] || brokenSteps[index])
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -546,10 +566,7 @@ const StepBasedExercisePage = () => {
             {exercise.steps.map((step, index) => {
               const isCompleted = stepCompletion[index]
               const isCurrent = index === currentStep
-              const isLocked = exercise.require_sequential && 
-                           index > 0 && 
-                           !stepCompletion[index - 1] && 
-                           !isCompleted
+              const isLocked = !isStepOpen(index)
               
               return (
                 <button
@@ -624,6 +641,15 @@ const StepBasedExercisePage = () => {
               )}
             </div>
 
+            {/* Always in the page, so a screen reader announces the note when it arrives */}
+            <div role="status">
+              {isLastStep && onlyBrokenStepsLeft && (
+                <p className="mt-6 text-sm text-default">
+                  A step in this exercise couldn&apos;t be shown, so the exercise hasn&apos;t been marked as complete.
+                </p>
+              )}
+            </div>
+
             {/* Navigation Buttons */}
             <div className="mt-6 flex justify-between">
               <button
@@ -663,6 +689,13 @@ const StepBasedExercisePage = () => {
                 >
                   Complete Exercise
                   <Award className="w-4 h-4 ml-2" />
+                </Link>
+              ) : onlyBrokenStepsLeft ? (
+                <Link
+                  to="/exercises"
+                  className="inline-flex items-center px-6 py-3 bg-go text-on-go font-medium rounded-lg shadow-lg hover:shadow-xl hover:bg-go-hover transition-all"
+                >
+                  Back to Exercises
                 </Link>
               ) : (
                 <button

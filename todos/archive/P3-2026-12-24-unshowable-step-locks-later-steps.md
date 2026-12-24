@@ -1,6 +1,6 @@
 ---
 title: "Step exercises: a step that can't be shown locks every step after it"
-status: backlog
+status: done
 priority: low
 created: 2026-12-24
 updated: 2026-12-24
@@ -19,10 +19,10 @@ In an exercise with `require_sequential`, a step whose puzzle or quiz can't be s
 
 ## Acceptance Criteria
 
-- [ ] With `require_sequential`, a learner can pass a step that can't be shown, through the Next button and the step tabs; a test covers a broken puzzle step and a broken quiz step
-- [ ] A skipped broken step is not shown as completed and earns no points
-- [ ] A sound step still has to be completed before the next one opens
-- [ ] The message says once that the puzzle can't be shown
+- [x] With `require_sequential`, a learner can pass a step that can't be shown, through the Next button and the step tabs; a test covers a broken puzzle step and a broken quiz step
+- [x] A skipped broken step is not shown as completed and earns no points
+- [x] A sound step still has to be completed before the next one opens
+- [x] The message says once that the puzzle can't be shown
 
 ## Implementation Notes
 
@@ -43,3 +43,4 @@ Files: `frontend/src/pages/StepBasedExercisePage.jsx` (`goToStep`, `canNavigateN
 ### 2026-12-24
 
 - Created from the leftovers of the December 2026 `/todo` run (pull requests #231 to #245).
+- Done. As in the lesson player, a step that can't be shown can be passed but never counts as completed, so an exercise with one can be worked through to its last step but is not marked complete. The last step then says why and links back to the exercises.
