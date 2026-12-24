@@ -4,34 +4,26 @@ This directory contains utility scripts for maintaining and updating the Learnin
 
 ## Available Scripts
 
-### Security & Updates
+### Python dependencies
 
-#### `update_security_patches.sh`
-Automatically updates packages with security vulnerabilities (non-breaking changes only).
+#### `compile-requirements.sh`
+Rewrites `requirements.txt` and `requirements-dev.txt` from the `.in` files. Run it after editing
+either `.in` file; never edit the `.txt` files by hand.
 
 ```bash
-# Dry run to see what would be updated
-./scripts/update_security_patches.sh --dry-run
-
-# Apply security patches
-./scripts/update_security_patches.sh
+scripts/compile-requirements.sh
 ```
 
-**Features:**
-- Automatic backups before updates
-- Updates Python and JavaScript packages
-- Post-update security audit
-- Safe rollback capability
+It runs `python -m piptools`, so activate `.venv` first. Shared packages stay on the versions in
+`plant_id_community`'s lock, read from the checkout next to this one, or from `SHARED_LOCK`.
 
-#### `update_vite_major.sh`
-Updates Vite to v7 (fixes esbuild security vulnerability, but includes breaking changes).
+#### `check-requirements-lock.sh`
+Compiles both files again in a temporary folder and fails, with a diff, if the committed ones differ.
+CI runs it. It takes `plant_id_community`'s lock at the commit `requirements.in` pins, so a compile
+against a newer checkout, or without one, can fail here; the failure prints the commands to run.
 
 ```bash
-# Dry run
-./scripts/update_vite_major.sh --dry-run
-
-# Apply update (test thoroughly after!)
-./scripts/update_vite_major.sh
+scripts/check-requirements-lock.sh
 ```
 
 ### Courses
@@ -64,28 +56,17 @@ socket, Docker running, Google Chrome (no Playwright browser is downloaded) and 
 `PYTHON` overrides the interpreter (default `.venv/bin/python`). In a Claude Code session, Chrome
 does not start inside the sandbox; run the script outside it.
 
-### Database
+### Todos
 
-#### `validate_indexes.py`
-Validates database index migrations and provides deployment guidance.
-
-```bash
-python scripts/validate_indexes.py
-```
-
----
-
-## Documentation
-
-- **Quick Start Guide:** `../docs/QUICK_START_UPDATES.md`
-- **Detailed Documentation:** `../docs/SECURITY_UPDATES.md`
+`todo-worktree-setup.sh` and `todo-gate-check.sh` are run by the `/todo` and `/todo-fast` skills; see
+`todos/README.md`.
 
 ---
 
 ## Script Requirements
 
 All scripts assume:
-- Virtual environment at `venv/` in project root
+- Virtual environment at `.venv/` in project root
 - Node.js and npm installed
 - Project structure intact
 

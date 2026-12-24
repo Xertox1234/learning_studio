@@ -1,9 +1,9 @@
 ---
 title: "CI and test hardening: pins, lock drift, vacuous tests, integration gaps"
-status: backlog
+status: done
 priority: low
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-24
 labels: [backend, frontend]
 ---
 
@@ -19,12 +19,12 @@ From the December 2026 code audit. Known-dangerous scripts (`scripts/update_secu
 
 ## Acceptance Criteria
 
-- [ ] `scripts/update_security_patches.sh` and `scripts/update_vite_major.sh` deleted (with `scripts/README.md` fixed to match: no `validate_indexes.py`, `.venv` not `venv/`)
-- [ ] GitHub Actions pinned to commit SHAs (at minimum third-party ones), runner versions pinned consistently
-- [ ] A lock-drift check exists (compile in CI with the sibling checkout provided, or diff a frozen hash) and ESLint runs with `--max-warnings` at today's count, ratcheting down
-- [ ] Source-grep security tests replaced by behavioural assertions (delete the comment-existence ones); the 503 assertion is exact
-- [ ] At least one test exercises `apps/billing/gateway.py` call shapes against a fake at the `StripeClient` boundary (not `gateway.*`), so SDK bumps break loudly
-- [ ] CI Postgres and prod Postgres majors aligned (one direction or the other, decided in the PR)
+- [x] `scripts/update_security_patches.sh` and `scripts/update_vite_major.sh` deleted (with `scripts/README.md` fixed to match: no `validate_indexes.py`, `.venv` not `venv/`)
+- [x] GitHub Actions pinned to commit SHAs (at minimum third-party ones), runner versions pinned consistently
+- [x] A lock-drift check exists (compile in CI with the sibling checkout provided, or diff a frozen hash) and ESLint runs with `--max-warnings` at today's count, ratcheting down
+- [x] Source-grep security tests replaced by behavioural assertions (delete the comment-existence ones); the 503 assertion is exact
+- [x] At least one test exercises `apps/billing/gateway.py` call shapes against a fake at the `StripeClient` boundary (not `gateway.*`), so SDK bumps break loudly
+- [x] CI Postgres and prod Postgres majors aligned (one direction or the other, decided in the PR)
 
 ## Implementation Notes
 
@@ -44,3 +44,10 @@ None.
 ### 2026-12-16
 
 - Created from the December 2026 code audit (Medium/Low findings, tests/infra/CI).
+
+### 2026-12-24
+
+- Done. PostgreSQL: CI moved to 15, the major version production's compose file runs; the whole suite passes on it.
+- The lock check compiles again against `plant_id_community`'s lock at the commit `requirements.in` pins (`scripts/check-requirements-lock.sh`).
+- ESLint's limit starts at 76 warnings, the count today.
+- Left as notes: the flaky-test smells, a coverage gate and version bounds in `requirements.in`. None is an acceptance criterion.
