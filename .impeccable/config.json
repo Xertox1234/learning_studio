@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "frontend/src/components/puzzle/puzzle.css"
+        ],
+        "createdAt": "2026-12-25T22:53:05.447Z",
+        "reason": "Claude decided: the hit is the 8px bracket and arrowhead of .pz-link-rail, not a card; it copies #rail in the owner's approved linked-code mockup"
+      }
+    ]
+  }
+}
