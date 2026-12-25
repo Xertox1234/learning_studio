@@ -1,0 +1,31 @@
+/* The lesson's own look, laid over the Visualize player: the scene fills the frame, controls stay small and plain. */
+:root,html[data-theme="light"],body[data-theme="light"]{--canvas:#bcd8ff;--canvas-bg:none;--ink:#0d1d3f;--ink-2:#23365f;--ink-3:#2f426c;--hair:rgba(13,29,63,.25);--hair-strong:rgba(13,29,63,.5);--glass:transparent;--glass-strong:#d9e8ff;--glass-hover:rgba(13,29,63,.1);--pill-active:#0d1d3f;--pill-active-ink:#fff;--accent:#0d1d3f;--shadow-soft:none;--shadow-chip:none;--sans:"Lesson Sans",system-ui,sans-serif;--mono:"Lesson Mono",ui-monospace,monospace}
+html[data-theme="dark"],body[data-theme="dark"]{--canvas:#0f2350;--canvas-bg:none;--ink:#f2f6ff;--ink-2:#c9d6f2;--ink-3:#b3c3e6;--hair:rgba(220,232,255,.25);--hair-strong:rgba(220,232,255,.5);--glass:transparent;--glass-strong:#1a3166;--glass-hover:rgba(220,232,255,.14);--pill-active:#f2f6ff;--pill-active-ink:#0f2350;--accent:#f2f6ff;--shadow-soft:none;--shadow-chip:none;--sans:"Lesson Sans",system-ui,sans-serif;--mono:"Lesson Mono",ui-monospace,monospace}
+.sd-title,.sd-steps,.sd-utils,.sd-dock{background:var(--canvas)!important;border-radius:14px!important}
+body:not(:has(.sd-challenge:not([hidden]))) .sd-variants{display:none}
+.sd-title{font-weight:650;font-size:16px;letter-spacing:-.01em}
+.sd-about,.sd-modes,.sd-telemetry,.sd-divider,.sd-tune-btn,#sd-tune-btn,#sd-challenge-btn{display:none!important}
+.sd-steps,.sd-util-btn,.sd-subtitle,.sd-dock,.sd-variants{border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0}
+.sd-steps{padding:0;gap:0}
+.sd-step,.sd-step[aria-current="step"]{background:none;padding:0;width:26px;height:26px;justify-content:center;border-radius:50%}
+.sd-step-num,.sd-step .sd-step-name,.sd-step[aria-current="step"] .sd-step-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sd-step{position:relative}.sd-step::before{content:"";width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink)}
+.sd-step[aria-current="step"]::before{background:var(--ink)}
+.sd-util-btn{font-size:13px;color:var(--ink)}
+.sd-subtitle{padding:4px 16px;border-radius:14px;background:var(--canvas);font:550 19px/1.42 var(--sans);letter-spacing:-.01em;cursor:default}
+.sd-sub-progress{display:none}
+.sd-dock{height:44px;padding:0}.sd-btn{font-size:14px;font-weight:550}
+.sd-btn-play,.sd-btn-play:hover{background:none;color:var(--ink);font-weight:650}.sd-btn-play:hover{background:var(--glass-hover)}
+.sd-variants{gap:2px;margin-left:10px;padding:3px;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--hair-strong)}.sd-variant-btn{font-size:14px;font-weight:550;color:var(--ink)}
+body .sd-challenge,body[data-mode] .sd-challenge{top:calc(var(--sd-top-height,50px) + 6px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;padding:9px 18px;border:0;border-radius:999px;background:#ffc52e;backdrop-filter:none;-webkit-backdrop-filter:none}
+body .sd-challenge[hidden]{display:none}.sd-challenge-head,.sd-challenge-actions{margin:0}
+.sd-challenge-kicker{font:700 15px/1.3 var(--sans);letter-spacing:0;text-transform:none;color:#14213d}
+.sd-challenge-prompt,.sd-challenge[data-verified="true"] .sd-challenge-status{margin:0;font:500 15px/1.35 var(--sans);color:#14213d}.sd-challenge-status{display:none}
+.sd-challenge[data-verified="true"] .sd-challenge-prompt,.sd-challenge[data-verified="true"] .sd-challenge-head{display:none}.sd-challenge[data-verified="true"] .sd-challenge-status{display:block}
+.sd-continue-btn{background:#14213d;color:#fff;font-size:14px;padding:9px 14px}
+@media (max-width:700px),(max-height:500px) and (orientation:landscape){.sd-title,.sd-steps,.sd-utils,.sd-dock{background:var(--canvas)!important;border-radius:14px!important}
+body:not(:has(.sd-challenge:not([hidden]))) .sd-variants{display:none}
+.sd-title{font-size:15px}.sd-subtitle{font-size:16px}.sd-utils{grid-column:1/-1!important;justify-self:center}.sd-step,.sd-step[aria-current="step"]{padding:0;width:32px;height:32px}.sd-dock{height:auto;gap:6px}.sd-variants{margin:0;padding:3px}body .sd-challenge,body[data-mode] .sd-challenge{border-radius:18px;text-align:center}}
+
+/* While the voice explains the result, it moves on by itself. */
+body:has(#sd-play[data-playing="true"]) .sd-continue-btn{display:none}

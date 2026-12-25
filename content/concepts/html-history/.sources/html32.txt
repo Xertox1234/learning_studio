@@ -1,0 +1,2 @@
+14-Jan-1997
+HTML 3.2 adds widely deployed features such as tables

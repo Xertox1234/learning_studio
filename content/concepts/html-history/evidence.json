@@ -1,0 +1,876 @@
+{
+  "version": 2,
+  "sources": [
+    {
+      "id": "cern-1990",
+      "title": "CERN · A short history of the Web",
+      "url": "https://home.cern/science/computing/the-birth-of-the-web/short-history-web/",
+      "location": "How the Web began",
+      "accessed": "2026-12-24",
+      "sha256": "bb331cd0648f0c39a150685d75a51c6806a6ca243a9e1719e9008bd0ec879bf3",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "page-1990",
+      "title": "W3C archive · Hypertext Links, last changed 13 November 1990",
+      "url": "https://www.w3.org/History/19921103-hypertext/hypertext/WWW/Link.html",
+      "location": "The whole page, with its source; the date is the Last-Modified the server sends",
+      "accessed": "2026-12-24",
+      "sha256": "9a0b5b61f09c39540452931574d6294d928aa7f63079bc5d7e6053d25c0a6433",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "tags-1992",
+      "title": "W3C archive · HTML Tags, copy of 3 November 1992",
+      "url": "https://www.w3.org/History/19921103-hypertext/hypertext/WWW/MarkUp/Tags.html",
+      "location": "First sentence and Headings; the rest of the list has no picture tag",
+      "accessed": "2026-12-24",
+      "sha256": "d46e781fe48d693b241bac552b76e2d022abb0f21680c404b4472f4da50fc66b",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "img-1993",
+      "title": "www-talk · proposed new tag: IMG, 25 February 1993",
+      "url": "https://ksi.cpsc.ucalgary.ca/archives/WWW-TALK/www-talk-1993q1.messages/174.html",
+      "location": "Date, first sentence and the paragraph on X Mosaic",
+      "accessed": "2026-12-24",
+      "sha256": "716b588044472c772cfc54a8390712324a4cb4e1e770e65b48442a030d0a4db8",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "html32",
+      "title": "W3C · HTML 3.2, 14 January 1997",
+      "url": "https://www.w3.org/TR/2018/SPSD-html32-20180315/",
+      "location": "Date and introduction",
+      "accessed": "2026-12-24",
+      "sha256": "56741cd49860da0d47805bdc9e43a00101ef1635b121e154a9f89578ba2b9990",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "html-hist",
+      "title": "HTML Standard · History",
+      "url": "https://html.spec.whatwg.org/multipage/introduction.html#history-2",
+      "location": "Paragraphs on 1998, XHTML2, 2004 and the principles",
+      "accessed": "2026-12-24",
+      "sha256": "bdad661b70af8d14f0f603e4cc311e1f2c0e88522e90b4050d09040bcdd20586",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "xhtml-faq",
+      "title": "W3C · FAQ about the future of XHTML, 2 July 2009",
+      "url": "https://www.w3.org/2009/06/xhtml-faq.html",
+      "location": "On the XHTML 2 Working Group",
+      "accessed": "2026-12-24",
+      "sha256": "61f0f9666b9bd7b1f4d51804ce03d379d7517689e3fb622c993bd3f38ff99354",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "html5-2014",
+      "title": "W3C · HTML5 Recommendation, 28 October 2014",
+      "url": "https://www.w3.org/2014/10/html5-rec.html.en",
+      "location": "Paragraph on what is new",
+      "accessed": "2026-12-24",
+      "sha256": "fd29313c20c46aa81d86cb0ca6a4c9d4072b7a6bdfaae11008d513367aebbc3f",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "one-html",
+      "title": "W3C · HTML",
+      "url": "https://www.w3.org/html/",
+      "location": "The agreement",
+      "accessed": "2026-12-24",
+      "sha256": "6fab87eded7eb0a34bc4ef449f79aa66edef7dfa762073b23f482e0b83717e79",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "mou-2019",
+      "title": "W3C and WHATWG · Memorandum of Understanding",
+      "url": "https://www.w3.org/2019/04/WHATWG-W3C-MOU.html",
+      "location": "Date and plan",
+      "accessed": "2026-12-24",
+      "sha256": "16fd9e12da0221e5a89f1c4bb0194636f3645c97ac54f78d749128d4ab3aff78",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "unversioned",
+      "title": "WHATWG blog · HTML is the new HTML5, 2011",
+      "url": "https://blog.whatwg.org/html-is-the-new-html5",
+      "location": "Paragraph on the new development model",
+      "accessed": "2026-12-24",
+      "sha256": "04da3925a030f26bf645aa5f5fcf9f7b3ab3312cea9e045c209b50ad4da8dbca",
+      "recheckBy": "2027-12-24"
+    }
+  ],
+  "limits": [
+    "Only one or two additions are shown for each date. HTML gained many more tags than these.",
+    "Not everything was kept: a few old tags, such as applet and frame, are now obsolete.",
+    "HTML 2.0 (1995), HTML 4 (1997) and style sheets (1996) are left out.",
+    "The replacement is a family, XHTML. Its first version was HTML 4 in a new notation; it was XHTML 2 that did not fit old pages.",
+    "The dates for tables and video are when the W3C's rules took them in. Browsers had both earlier.",
+    "The lantern page is made up. The page at the end is a drawing of a real one, with its exact words; the real page was opened in Chrome 159."
+  ],
+  "claims": [
+    {
+      "id": "since-1990",
+      "kind": "sourced",
+      "steps": [
+        0,
+        1
+      ],
+      "sources": [
+        "cern-1990",
+        "page-1990"
+      ],
+      "text": "HTML has been in use since 1990, more than thirty years.",
+      "basis": "CERN dates the first browser to the end of 1990, and a page from November 1990 is written in HTML.",
+      "passages": {
+        "cern-1990": "By the end of 1990, Tim Berners-Lee had the first Web server and browser up and running at CERN",
+        "page-1990": "Last-Modified: Tue, 13 Nov 1990 15:17:00 GMT"
+      }
+    },
+    {
+      "id": "video-today",
+      "kind": "sourced",
+      "steps": [
+        0,
+        5
+      ],
+      "sources": [
+        "html5-2014"
+      ],
+      "text": "HTML has a tag for video, and it is in the official rules.",
+      "basis": "W3C named it as new when it published HTML5 as a Recommendation on 28 October 2014. Browsers could play it before that.",
+      "passages": {
+        "html5-2014": "HTML5 brings to the Web video and audio tracks without needing plugins"
+      }
+    },
+    {
+      "id": "rules-2014",
+      "kind": "sourced",
+      "steps": [
+        5
+      ],
+      "sources": [
+        "html5-2014"
+      ],
+      "text": "In 2014 a new version of the official rules came out.",
+      "basis": "The announcement of HTML5.",
+      "passages": {
+        "html5-2014": "28 October 2014 — The World Wide Web Consortium (W3C) published a Recommendation of HTML5"
+      }
+    },
+    {
+      "id": "first-browser",
+      "kind": "sourced",
+      "steps": [
+        1
+      ],
+      "sources": [
+        "cern-1990"
+      ],
+      "text": "By the end of 1990, Tim Berners-Lee had the first web browser running at CERN.",
+      "basis": "Stated by CERN.",
+      "passages": {
+        "cern-1990": "By the end of 1990, Tim Berners-Lee had the first Web server and browser up and running at CERN"
+      }
+    },
+    {
+      "id": "first-pages",
+      "kind": "sourced",
+      "steps": [
+        1
+      ],
+      "sources": [
+        "page-1990"
+      ],
+      "text": "The first pages had headings, words and links.",
+      "basis": "The 1990 page itself uses h1 and a.",
+      "passages": {
+        "page-1990": "<title>Hypertext Links</title> <h1>Links and Anchors</h1> A link is the connection between one piece of <a href=WhatIs.html>hypertext</a> and another."
+      }
+    },
+    {
+      "id": "no-picture-tag",
+      "kind": "sourced",
+      "steps": [
+        1
+      ],
+      "sources": [
+        "tags-1992",
+        "img-1993"
+      ],
+      "text": "There was no tag for a picture.",
+      "basis": "The list of tags, in its copy of November 1992, has none. The one proposed in 1993 is called new.",
+      "passages": {
+        "tags-1992": "This is a list of tags used in the HTML language.",
+        "img-1993": "I'd like to propose a new, optional HTML tag: IMG"
+      }
+    },
+    {
+      "id": "img-asked",
+      "kind": "sourced",
+      "steps": [
+        2
+      ],
+      "sources": [
+        "img-1993"
+      ],
+      "text": "Marc Andreessen asked for a new tag, for pictures.",
+      "basis": "The message itself, sent on 25 February 1993.",
+      "passages": {
+        "img-1993": "I'd like to propose a new, optional HTML tag: IMG"
+      }
+    },
+    {
+      "id": "img-working",
+      "kind": "sourced",
+      "steps": [
+        2,
+        3
+      ],
+      "sources": [
+        "img-1993"
+      ],
+      "text": "Mosaic, the browser Andreessen was working on, could already show pictures.",
+      "basis": "The same message says so.",
+      "passages": {
+        "img-1993": "This is required functionality for X Mosaic; we have this working"
+      }
+    },
+    {
+      "id": "tables-1997",
+      "kind": "sourced",
+      "steps": [
+        3
+      ],
+      "sources": [
+        "html32",
+        "html-hist"
+      ],
+      "text": "In 1997 the official rules added tables, which many browsers could already show.",
+      "basis": "HTML 3.2 became a Recommendation on 14 January 1997 and says that what it adds was widely deployed.",
+      "passages": {
+        "html32": "HTML 3.2 adds widely deployed features such as tables",
+        "html-hist": "HTML 3.2, which was completed in 1997."
+      }
+    },
+    {
+      "id": "stopped-1998",
+      "kind": "sourced",
+      "steps": [
+        4
+      ],
+      "sources": [
+        "html-hist"
+      ],
+      "text": "The W3C, which made the rules, stopped adding to HTML and turned to a replacement.",
+      "basis": "XHTML, in the year after 1997: 1998.",
+      "passages": {
+        "html-hist": "known as HTML 3.2, which was completed in 1997. HTML4 quickly followed later that same year. The following year, the W3C membership decided to stop evolving HTML and instead begin work on an XML-based equivalent, called XHTML."
+      }
+    },
+    {
+      "id": "did-not-fit",
+      "kind": "sourced",
+      "steps": [
+        4
+      ],
+      "sources": [
+        "html-hist"
+      ],
+      "text": "The replacement did not match the HTML of older pages.",
+      "basis": "XHTML 2. The standard calls it not compatible with earlier HTML.",
+      "passages": {
+        "html-hist": "a new language that was not compatible with the earlier HTML and XHTML languages, calling it XHTML2"
+      }
+    },
+    {
+      "id": "three-makers",
+      "kind": "sourced",
+      "steps": [
+        4
+      ],
+      "sources": [
+        "html-hist"
+      ],
+      "text": "The makers of three browsers carried on with HTML.",
+      "basis": "Apple, Mozilla and Opera, shortly after a W3C workshop in 2004.",
+      "passages": {
+        "html-hist": "Apple, Mozilla, and Opera jointly announced their intent to continue working on the effort"
+      }
+    },
+    {
+      "id": "given-up-2009",
+      "kind": "sourced",
+      "steps": [
+        4
+      ],
+      "sources": [
+        "xhtml-faq"
+      ],
+      "text": "In 2009 the W3C gave its replacement up.",
+      "basis": "It decided to let the group that made it end that year.",
+      "passages": {
+        "xhtml-faq": "W3C management has decided to allow the Working Group's charter to expire at the end of 2009 and not to renew it."
+      }
+    },
+    {
+      "id": "one-shared",
+      "kind": "sourced",
+      "steps": [
+        5
+      ],
+      "sources": [
+        "mou-2019",
+        "one-html"
+      ],
+      "text": "Since 2019 the W3C and the browser makers have shared one HTML.",
+      "basis": "The browser makers are behind the WHATWG. W3C and WHATWG signed the agreement on 28 May 2019.",
+      "passages": {
+        "mou-2019": "May 28, 2019, between the World Wide Web Consortium",
+        "one-html": "is the single version of HTML being actively developed"
+      }
+    },
+    {
+      "id": "no-number",
+      "kind": "sourced",
+      "steps": [
+        5
+      ],
+      "sources": [
+        "unversioned",
+        "one-html"
+      ],
+      "text": "HTML has no version number, and it still changes.",
+      "basis": "WHATWG dropped the number in 2011, and since 2019 its HTML is the only one being developed.",
+      "passages": {
+        "unversioned": "the technology is not versioned and instead we just have a living document that defines the technology as it evolves",
+        "one-html": "is the single version of HTML being actively developed"
+      }
+    },
+    {
+      "id": "real-page",
+      "kind": "sourced",
+      "steps": [
+        6
+      ],
+      "sources": [
+        "page-1990"
+      ],
+      "text": "The words on the bottom step are those of a real page, last changed on 13 November 1990.",
+      "basis": "Its source, and the date that the W3C server sends with it.",
+      "passages": {
+        "page-1990": "Last-Modified: Tue, 13 Nov 1990 15:17:00 GMT"
+      }
+    },
+    {
+      "id": "still-works",
+      "kind": "sourced",
+      "steps": [
+        6
+      ],
+      "sources": [
+        "html-hist",
+        "page-1990"
+      ],
+      "text": "Even a page this old can still open, because HTML grew mostly by adding.",
+      "basis": "Opened on 24 December 2026 in Chrome 159: heading, words and link all show. That is one simple page, not every old page. Keeping old pages working is a principle of the group that carried HTML on.",
+      "passages": {
+        "html-hist": "technologies need to be backwards compatible",
+        "page-1990": "<title>Hypertext Links</title> <h1>Links and Anchors</h1> A link is the connection between one piece of <a href=WhatIs.html>hypertext</a> and another."
+      }
+    },
+    {
+      "id": "slabs",
+      "kind": "analogy",
+      "steps": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "text": "Slabs stand for what was added to HTML, and later ones lie on earlier ones.",
+      "basis": "Relationship: one slab for each addition shown, and the earlier ones stay underneath. Where it breaks down: HTML gained far more than one tag at each date, a few old tags have since been dropped from the rules, and a page needs none of the older pages to work. The lantern page is made up."
+    },
+    {
+      "id": "all-layers",
+      "kind": "simulated",
+      "steps": [
+        0
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "Four layers lie under the page of today, the oldest from 1990.",
+      "basis": "1990, 1993, 1997, 2014.",
+      "checks": [
+        {
+          "field": "layerCount",
+          "eq": 4
+        },
+        {
+          "field": "oldestLayer",
+          "eq": 1990
+        },
+        {
+          "field": "hasVideo",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "layer-1990",
+      "kind": "simulated",
+      "steps": [
+        1
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "In 1990 there is one layer, with a heading and a link and no picture.",
+      "basis": "h1 and a.",
+      "checks": [
+        {
+          "field": "layerCount",
+          "eq": 1
+        },
+        {
+          "field": "tags",
+          "eq": "h1, a"
+        },
+        {
+          "field": "hasPicture",
+          "eq": false
+        }
+      ]
+    },
+    {
+      "id": "layer-1993",
+      "kind": "simulated",
+      "steps": [
+        2
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "In 1993 the picture is added.",
+      "basis": "A second layer.",
+      "checks": [
+        {
+          "field": "layerCount",
+          "eq": 2
+        },
+        {
+          "field": "hasPicture",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "layer-1997",
+      "kind": "simulated",
+      "steps": [
+        3
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "In 1997 the table is added.",
+      "basis": "A third layer.",
+      "checks": [
+        {
+          "field": "layerCount",
+          "eq": 3
+        },
+        {
+          "field": "hasTable",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "replaced",
+      "kind": "simulated",
+      "steps": [
+        4
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "In 2009 the replacement is given up and HTML has its three layers still.",
+      "basis": "No layer was added or lost.",
+      "checks": [
+        {
+          "field": "replacement",
+          "eq": "given up"
+        },
+        {
+          "field": "layerCount",
+          "eq": 3
+        }
+      ]
+    },
+    {
+      "id": "layer-2014",
+      "kind": "simulated",
+      "steps": [
+        5
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "In 2014 video is added.",
+      "basis": "A fourth layer.",
+      "checks": [
+        {
+          "field": "layerCount",
+          "eq": 4
+        },
+        {
+          "field": "hasVideo",
+          "eq": true
+        },
+        {
+          "field": "newestLayer",
+          "eq": 2014
+        }
+      ]
+    },
+    {
+      "id": "closed",
+      "kind": "simulated",
+      "steps": [
+        6
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "The 1990 page is at the bottom and not open yet.",
+      "basis": "Nothing pressed.",
+      "checks": [
+        {
+          "field": "openPage",
+          "eq": 0
+        },
+        {
+          "field": "oldestLayer",
+          "eq": 1990
+        }
+      ]
+    },
+    {
+      "id": "opens",
+      "kind": "simulated",
+      "steps": [
+        6
+      ],
+      "when": "success",
+      "text": "The 1990 page is open.",
+      "basis": "The preset opens it.",
+      "checks": [
+        {
+          "field": "openPage",
+          "eq": 1990
+        },
+        {
+          "field": "variant",
+          "eq": "oldest"
+        }
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "title": [
+        "since-1990",
+        "all-layers"
+      ],
+      "narration": [
+        "video-today",
+        "since-1990",
+        "all-layers",
+        "slabs"
+      ]
+    },
+    {
+      "title": [
+        "first-pages",
+        "layer-1990"
+      ],
+      "narration": [
+        "first-browser",
+        "first-pages",
+        "no-picture-tag",
+        "layer-1990",
+        "slabs"
+      ]
+    },
+    {
+      "title": [
+        "img-asked",
+        "layer-1993"
+      ],
+      "narration": [
+        "img-asked",
+        "img-working",
+        "layer-1993",
+        "slabs"
+      ]
+    },
+    {
+      "title": [
+        "tables-1997",
+        "layer-1997"
+      ],
+      "narration": [
+        "img-working",
+        "tables-1997",
+        "layer-1997",
+        "slabs"
+      ]
+    },
+    {
+      "title": [
+        "given-up-2009",
+        "replaced"
+      ],
+      "narration": [
+        "stopped-1998",
+        "did-not-fit",
+        "three-makers",
+        "given-up-2009",
+        "replaced",
+        "slabs"
+      ]
+    },
+    {
+      "title": [
+        "one-shared",
+        "no-number",
+        "layer-2014"
+      ],
+      "narration": [
+        "video-today",
+        "rules-2014",
+        "one-shared",
+        "no-number",
+        "layer-2014",
+        "slabs"
+      ]
+    },
+    {
+      "title": [
+        "still-works",
+        "real-page"
+      ],
+      "narration": [
+        "closed",
+        "real-page",
+        "slabs"
+      ],
+      "prompt": [
+        "closed",
+        "opens"
+      ],
+      "success": [
+        "opens",
+        "still-works",
+        "real-page"
+      ],
+      "variant.oldest": [
+        "opens",
+        "real-page",
+        "still-works"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "c-all-layers",
+      "claim": "all-layers",
+      "step": 0,
+      "variant": "whole",
+      "params": {
+        "year": 2014
+      },
+      "basis": "1990, 1993, 1997, 2014.",
+      "checks": [
+        {
+          "field": "layerCount",
+          "eq": 4
+        },
+        {
+          "field": "oldestLayer",
+          "eq": 1990
+        },
+        {
+          "field": "hasVideo",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "c-layer-1990",
+      "claim": "layer-1990",
+      "step": 1,
+      "variant": "whole",
+      "params": {
+        "year": 1990
+      },
+      "basis": "h1 and a.",
+      "checks": [
+        {
+          "field": "layerCount",
+          "eq": 1
+        },
+        {
+          "field": "tags",
+          "eq": "h1, a"
+        },
+        {
+          "field": "hasPicture",
+          "eq": false
+        }
+      ]
+    },
+    {
+      "id": "c-layer-1993",
+      "claim": "layer-1993",
+      "step": 2,
+      "variant": "whole",
+      "params": {
+        "year": 1993
+      },
+      "basis": "A second layer.",
+      "checks": [
+        {
+          "field": "layerCount",
+          "eq": 2
+        },
+        {
+          "field": "hasPicture",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "c-layer-1997",
+      "claim": "layer-1997",
+      "step": 3,
+      "variant": "whole",
+      "params": {
+        "year": 1997
+      },
+      "basis": "A third layer.",
+      "checks": [
+        {
+          "field": "layerCount",
+          "eq": 3
+        },
+        {
+          "field": "hasTable",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "c-replaced",
+      "claim": "replaced",
+      "step": 4,
+      "variant": "whole",
+      "params": {
+        "year": 2009
+      },
+      "basis": "No layer was added or lost.",
+      "checks": [
+        {
+          "field": "replacement",
+          "eq": "given up"
+        },
+        {
+          "field": "layerCount",
+          "eq": 3
+        }
+      ]
+    },
+    {
+      "id": "c-layer-2014",
+      "claim": "layer-2014",
+      "step": 5,
+      "variant": "whole",
+      "params": {
+        "year": 2014
+      },
+      "basis": "A fourth layer.",
+      "checks": [
+        {
+          "field": "layerCount",
+          "eq": 4
+        },
+        {
+          "field": "hasVideo",
+          "eq": true
+        },
+        {
+          "field": "newestLayer",
+          "eq": 2014
+        }
+      ]
+    },
+    {
+      "id": "c-closed",
+      "claim": "closed",
+      "step": 6,
+      "variant": "whole",
+      "params": {
+        "year": 2014
+      },
+      "basis": "Nothing pressed.",
+      "checks": [
+        {
+          "field": "openPage",
+          "eq": 0
+        },
+        {
+          "field": "oldestLayer",
+          "eq": 1990
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "id": "c-opens",
+      "claim": "opens",
+      "step": 6,
+      "variant": "oldest",
+      "params": {
+        "year": 2014
+      },
+      "basis": "The preset opens it.",
+      "checks": [
+        {
+          "field": "openPage",
+          "eq": 1990
+        },
+        {
+          "field": "variant",
+          "eq": "oldest"
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "id": "c-not-open",
+      "claim": "opens",
+      "step": 6,
+      "variant": "whole",
+      "params": {
+        "year": 2014
+      },
+      "basis": "Nothing pressed: no page is open.",
+      "checks": [
+        {
+          "field": "openPage",
+          "eq": 0
+        }
+      ],
+      "accepted": false
+    }
+  ]
+}
