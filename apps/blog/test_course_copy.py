@@ -242,8 +242,9 @@ class CopiedChapterTests(CourseCopyCase):
     def test_a_copied_older_revision_keeps_to_the_copys_chapters(self) -> None:
         copy = self.copy_in_admin(self.course, "older", **PUBLISH)
         lesson = LessonPage.objects.child_of(copy).get(slug="last")
-        # Its first revision has the original's first chapter, "Basics".
-        lesson.revisions.order_by("pk").first().publish()
+        # Its oldest revision has the original's first chapter, "Basics". By date:
+        # Wagtail copies revisions in no fixed order, so the ids may be mixed up.
+        lesson.revisions.order_by("created_at").first().publish()
         lesson.refresh_from_db()
         self.assertEqual(lesson.chapter, copy.chapters.first())
 
