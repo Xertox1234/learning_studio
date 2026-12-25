@@ -15,12 +15,15 @@ const exercise = {
 
 let fetchMock: ReturnType<typeof vi.fn>
 let exercises: unknown[]
+let refuse: boolean
 
 beforeEach(() => {
   exercises = [exercise]
+  refuse = false
   fetchMock = vi.fn((url: string) => {
+    if (refuse) return Promise.resolve(new Response('{}', { status: 500 }))
     const page = Number(new URL(url, 'http://localhost').searchParams.get('page'))
-    const pagination = { current_page: page, total_pages: 3, has_previous: page > 1, has_next: page < 3 }
+    const pagination = { current_page: page, total_pages: 3, total_count: 25, has_previous: page > 1, has_next: page < 3 }
     return Promise.resolve(new Response(JSON.stringify({ exercises, pagination })))
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -171,5 +174,78 @@ describe('the exercise list', () => {
     await click('Previous')
     expectAsked({ ...chosen, page: '2' }, 4)
     expect(controls()).toEqual(['loop', 'easy', 'coding', 'python'])
+  })
+})
+
+describe('the exercise list for keyboard and screen reader', () => {
+  const press = async (name: string) => {
+    screen.getByRole('button', { name }).focus()
+    await userEvent.keyboard('{Enter}')
+    await settled()
+  }
+  const focused = () => document.activeElement
+
+  it('names its search box and filters', async () => {
+    await open('')
+    expect(screen.getByRole('textbox', { name: 'Search exercises' })).toBe(box())
+    expect(['Difficulty', 'Exercise Type', 'Language'].map((name) => screen.getByRole('combobox', { name }))).toEqual(selects())
+  })
+
+  it('says whether the filters are open', async () => {
+    await open('')
+    const filters = screen.getByRole('button', { name: 'Filters' })
+    expect(filters.getAttribute('aria-expanded')).toBe('true')
+    await userEvent.click(filters)
+    expect(filters.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('announces how many were found, after every request', async () => {
+    await open('')
+    // Not the test's own <output>, which is a status too.
+    const region = () => document.querySelector('p[role="status"]')!
+    const status = region()
+    expect(status.textContent).toBe('25 exercises found. Page 1 of 3.')
+    const heard: string[] = []
+    const observer = new MutationObserver(() => heard.push(status.textContent ?? ''))
+    observer.observe(status, { childList: true, characterData: true, subtree: true })
+    await click('Next')
+    expect(region()).toBe(status)
+    expect(heard).toEqual(['Loading exercises...', '25 exercises found. Page 2 of 3.'])
+    observer.disconnect()
+  })
+
+  it('goes from h1 to h2', async () => {
+    await open('')
+    expect(screen.getByRole('heading', { level: 2, name: 'Loops' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { level: 3 })).toBeNull()
+  })
+
+  it('marks the current page, and keeps focus on the pager, also at either end', async () => {
+    await open('?page=2')
+    const current = () => screen.getAllByRole('button').filter((b) => b.getAttribute('aria-current') === 'page').map((b) => b.textContent)
+    expect(current()).toEqual(['2'])
+    await press('Next')
+    expect(current()).toEqual(['3'])
+    expect(focused()).toBe(screen.getByRole('button', { name: 'Next' }))
+    expect(focused()?.getAttribute('aria-disabled')).toBe('true')
+    const asked = fetchMock.mock.calls.length
+    await press('Next')
+    expect(fetchMock).toHaveBeenCalledTimes(asked)
+    await press('1')
+    expect(focused()).toBe(screen.getByRole('button', { name: '1' }))
+  })
+
+  it('keeps focus in the results after Try Again and Clear all filters', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    refuse = true
+    exercises = []
+    await open('?search=nothing')
+    expect(screen.getByRole('alert').textContent).toContain('Failed to load exercises')
+    refuse = false
+    await press('Try Again')
+    const results = screen.getByRole('region', { name: 'Exercise results' })
+    expect(focused()).toBe(results)
+    await press('Clear all filters')
+    expect(focused()).toBe(results)
   })
 })

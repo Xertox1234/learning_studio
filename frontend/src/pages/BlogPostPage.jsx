@@ -10,9 +10,9 @@ import clsx from 'clsx'
 export default function BlogPostPage() {
   const { slug } = useParams()
   const [post, setPost] = useState(null)
-  usePageTitle(post?.seo_title || post?.title)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  usePageTitle(loading ? null : error ? error.heading : post?.seo_title || post?.title)
   const latestRequest = useRef(0)
   const [copiedUrl, setCopiedUrl] = useState(false)
   const [readingProgress, setReadingProgress] = useState(0)
@@ -207,7 +207,7 @@ export default function BlogPostPage() {
         <div className="max-w-4xl mx-auto text-center">
           <div className="bg-danger-wash border border-edge-strong rounded-lg p-8">
             <h1 className="text-2xl font-semibold text-danger mb-4">{error.heading}</h1>
-            <p className="text-muted mb-6">{error.text}</p>
+            <p role="alert" className="text-muted mb-6">{error.text}</p>
             <Link
               to="/blog"
               className="inline-flex items-center space-x-2 px-4 py-2 bg-go text-on-go rounded-md hover:bg-go-hover transition-colors"

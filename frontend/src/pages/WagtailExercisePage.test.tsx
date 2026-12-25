@@ -1,19 +1,25 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { act, render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import WagtailExercisePage from './WagtailExercisePage'
+
+vi.mock('react-confetti-explosion', () => ({ default: () => null }))
 
 const auth = vi.hoisted(() => ({ isAuthenticated: false, user: null as null | { can_use_ai: boolean } }))
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }))
 vi.mock('../contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'frost', setTheme: () => {} }) }))
 vi.mock('../components/code-editor/FillBlankPuzzle', () => ({
-  default: ({ hintTarget, tutor, onChatOpenChange }: {
+  default: ({ hintTarget, tutor, onChatOpenChange, onValidate, onSubmit }: {
+    onValidate: (results: object, answers: object) => void
+    onSubmit: (code: string, result: object, answers: object) => void
     hintTarget?: unknown
     tutor?: unknown
     onChatOpenChange?: (open: boolean) => void
   }) => (
     <>
       <button onClick={() => onChatOpenChange?.(true)}>mock open chat</button>
+      <button onClick={() => onValidate({ '1': true }, { '1': 'x' })}>mock check</button>
+      <button onClick={() => onSubmit('x', { output: 'boom', success: false }, { '1': 'x' })}>mock failed run</button>
       <div data-testid="fill-blank">{JSON.stringify(hintTarget)}</div>
       <div data-testid="tutor">{JSON.stringify(tutor)}</div>
     </>
@@ -127,6 +133,56 @@ describe('WagtailExercisePage', () => {
     })
   }
 
+  it.each(['standard', 'fullscreen'])('celebrates once, for four seconds, when it is solved (%s)', async (layout_type) => {
+    await show({ exercise_type: 'fill_blank', layout_type })
+    vi.useFakeTimers()
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'mock check' }))
+      expect(screen.getByText('Exercise complete!')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'View Certificate' })).toBeNull()
+      act(() => vi.advanceTimersByTime(2000))
+      fireEvent.click(screen.getByRole('button', { name: 'mock failed run' }))
+      act(() => vi.advanceTimersByTime(2000))
+      expect(screen.queryByText('Exercise complete!')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'mock failed run' }))
+      expect(screen.queryByText('Exercise complete!')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not say that a failed run worked', async () => {
+    await show({ exercise_type: 'fill_blank', show_sidebar: true })
+    fireEvent.click(screen.getByRole('button', { name: 'mock failed run' }))
+    expect(screen.getByText('Code execution failed')).toBeTruthy()
+  })
+
+  it('says that it is loading', async () => {
+    const shown = show({ exercise_type: 'fill_blank' })
+    expect(screen.getByRole('status').textContent).toBe('Loading exercise...')
+    await shown
+  })
+
+  it("drops the last exercise's title and celebration when the next cannot be loaded", async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      String(url).includes('gone') ? new Response('{}', { status: 404 }) : new Response(JSON.stringify(exercise({})))))
+    render(
+      <MemoryRouter initialEntries={['/exercises/an-exercise']}>
+        <Link to="/exercises/gone">another</Link>
+        <Routes>
+          <Route path="/exercises/:exerciseSlug" element={<WagtailExercisePage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'mock check' }))
+    await waitFor(() => expect(document.title).toBe('An exercise | Learning Studio'))
+    fireEvent.click(screen.getByRole('link', { name: 'another' }))
+    await screen.findByRole('heading', { name: 'Exercise Not Found' })
+    await waitFor(() => expect(document.title).toBe('Exercise Not Found | Learning Studio'))
+    expect(screen.queryByText('Exercise complete!')).toBeNull()
+  })
+
   it('does not complete a quiz on a wrong answer', async () => {
     await show({ exercise_type: 'quiz', quiz: { questions } })
     fireEvent.click(screen.getByText('(1,)'))
@@ -155,6 +211,7 @@ describe('WagtailExercisePage', () => {
       </MemoryRouter>,
     )
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(heading)
-    expect(screen.getByText(text)).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe(text)
+    await waitFor(() => expect(document.title).toBe(`${heading} | Learning Studio`))
   })
 })

@@ -7,8 +7,10 @@ import ProtectedRoute from './ProtectedRoute'
 
 // Stands in for AuthProvider: the route is redrawn when who is signed in changes.
 let retryWorks = true
+let retryFindsSignedOut = false
 const checkAuth = async () => {
   await Promise.resolve()
+  if (retryFindsSignedOut) return change({ isAuthenticated: false, authCheckFailed: false })
   if (retryWorks) change({ isAuthenticated: true, authCheckFailed: false })
 }
 const signedOut = { isAuthenticated: false, loading: false, authCheckFailed: false, checkAuth }
@@ -62,6 +64,9 @@ const main = () => screen.getByRole('main')
 
 afterEach(() => {
   retryWorks = true
+  retryFindsSignedOut = false
+  // Ends a watch for the login page, which outlives the guard until the visitor does something.
+  document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
   cleanup()
   auth = signedOut
 })
@@ -154,6 +159,42 @@ describe('focus after "Try again"', () => {
     expect(screen.getByText('the lazy page')).toBeTruthy()
     expect(document.activeElement).toBe(main())
   })
+})
+
+describe('a signed-out visitor', () => {
+  const site = (Login: () => ReactNode) => (
+    <MemoryRouter initialEntries={['/page']}>
+      <Suspense fallback={<p>loading the code</p>}>
+        <Routes>
+          <Route path="/page" element={<ProtectedRoute><main>the page</main></ProtectedRoute>} />
+          <Route path="/login" element={<Login />} />
+        </Routes>
+      </Suspense>
+    </MemoryRouter>
+  )
+
+  it('found by "Try again" lands on the main content of the login page', async () => {
+    retryFindsSignedOut = true
+    const { Page, load } = lazyPage(<main>the login page</main>)
+    change(failed)
+    render(site(() => <Page />))
+    await tryAgain()
+    await load()
+    expect(main().textContent).toBe('the login page')
+    expect(document.activeElement).toBe(main())
+  })
+
+  it('sent to the login page on an ordinary load keeps focus where it was', () => {
+    change({})
+    render(site(() => <main>the login page</main>))
+    expect(main().textContent).toBe('the login page')
+    expect(document.activeElement).toBe(document.body)
+  })
+})
+
+it('says that it is loading', () => {
+  show(<main>the page</main>, { loading: true })
+  expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy()
 })
 
 describe('focus without "Try again"', () => {

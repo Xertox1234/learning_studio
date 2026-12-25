@@ -64,7 +64,9 @@ export default function WagtailCourseDetailPage() {
     }
   }, [isAuthenticated, course])
 
-  usePageTitle(course?.seo_title || course?.title)
+  usePageTitle(
+    loading ? null : error ? error.heading : course ? course.seo_title || course.title : 'Course Not Available'
+  )
 
   // Add structured data for SEO when course is loaded
   useEffect(() => {
@@ -264,7 +266,7 @@ export default function WagtailCourseDetailPage() {
         <div className="max-w-4xl mx-auto text-center">
           <div className="bg-danger-wash border border-edge-strong rounded-lg p-8">
             <h1 className="text-2xl font-semibold text-danger mb-4">{error.heading}</h1>
-            <p className="text-muted mb-6">{error.text}</p>
+            <p role="alert" className="text-muted mb-6">{error.text}</p>
             <Link
               to="/courses"
               className="inline-flex items-center space-x-2 px-4 py-2 bg-go text-on-go rounded-md hover:bg-go-hover active:bg-go-press transition-colors"
@@ -285,7 +287,7 @@ export default function WagtailCourseDetailPage() {
         <div className="max-w-4xl mx-auto text-center">
           <div className="bg-danger-wash border border-edge-strong rounded-lg p-8">
             <h1 className="text-2xl font-semibold text-danger mb-4">Course Not Available</h1>
-            <p className="text-muted mb-6">Unable to load course data.</p>
+            <p role="alert" className="text-muted mb-6">Unable to load course data.</p>
             <Link
               to="/courses"
               className="inline-flex items-center space-x-2 px-4 py-2 bg-go text-on-go rounded-md hover:bg-go-hover active:bg-go-press transition-colors"
