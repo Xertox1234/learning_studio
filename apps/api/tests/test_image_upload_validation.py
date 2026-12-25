@@ -285,11 +285,13 @@ class AvatarUploadTests(ImageUploadTestCase):
         old_name = self.user.avatar.name
         self.assertTrue(default_storage.exists(old_name))
 
-        response = self.client.post(
-            "/api/v1/users/upload_avatar/",
-            {"avatar": self.create_test_image(format="PNG")},
-            format="multipart",
-        )
+        # The old file goes once the change is committed, which a TestCase never does.
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                "/api/v1/users/upload_avatar/",
+                {"avatar": self.create_test_image(format="PNG")},
+                format="multipart",
+            )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
         self.user.refresh_from_db()

@@ -112,7 +112,8 @@ class SoftDeleteBasicTests(TestCase):
         avatar_name = self.user.avatar.name
         self.assertTrue(default_storage.exists(avatar_name))
 
-        self.user.soft_delete()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.user.soft_delete()
         self.user.refresh_from_db()
 
         self.assertFalse(self.user.avatar)
@@ -273,7 +274,8 @@ class HardDeleteTests(TestCase):
         avatar_name = self.user.avatar.name
         self.assertTrue(default_storage.exists(avatar_name))
 
-        self.user.hard_delete()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.user.hard_delete()
 
         self.assertEqual(User.objects.all_with_deleted().count(), 0)
         self.assertFalse(default_storage.exists(avatar_name))

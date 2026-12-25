@@ -5,13 +5,13 @@ User models for Learning Studio.
 import logging
 import secrets
 from collections.abc import Iterable
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as DjangoUserManager
 from django.core.validators import FileExtensionValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models.functions import Lower
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -66,6 +66,55 @@ def deleted_username() -> str:
     and so make the rename, and with it the deletion, fail on the unique index.
     """
     return f"deleted_user_{secrets.token_hex(8)}"
+
+
+def delete_file_on_commit(file: Any) -> None:
+    """Delete an uploaded file once the change that dropped it is committed.
+
+    Before that, a rollback, also of a transaction the caller opened, would
+    leave the row pointing at a file that is gone. robust: the change stands
+    even if the storage refuses, and the failure is logged.
+    """
+    if file:
+        storage, name = file.storage, file.name
+        transaction.on_commit(lambda: storage.delete(name), robust=True)
+
+
+def forget_forum_profile(user: "User") -> None:
+    """Clear what a member told the forum about themself, and delete their photo.
+
+    The photo stays if they did not upload it, or if something else shows it,
+    such as one of their posts (decided 2026-12-24).
+    """
+    from wagtail.images import get_image_model
+    from wagtail.models import ReferenceIndex
+    from wagtail_forum.collections import get_forum_image_collection
+    from wagtail_forum.models import ForumProfile
+
+    profile = ForumProfile.objects.select_for_update().filter(user=user).first()
+    if profile is None:
+        return
+    photo_id = profile.avatar_id
+    # The forum shows display_name before the username, and members often enter
+    # their username there; blank falls back to the placeholder.
+    cleared = ("display_name", "title", "bio", "signature", "fcm_token")
+    for field in cleared:
+        setattr(profile, field, "")
+    profile.avatar = None
+    profile.save(update_fields=[*cleared, "avatar"])
+
+    photo = (
+        get_image_model()
+        .objects.filter(pk=photo_id, uploaded_by_user=user, collection=get_forum_image_collection())
+        .first()
+    )
+    if photo is None:
+        return
+    this_profile = ReferenceIndex.get_references_for_object(profile)
+    if ReferenceIndex.get_references_to(photo).exclude(pk__in=this_profile.values("pk")).exists():
+        return
+    # Wagtail deletes the file and its resized copies on commit.
+    photo.delete()
 
 
 def soft_delete_each(users: Iterable["User"], reason: str) -> int:
@@ -260,6 +309,7 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         - Forum posts remain but show the placeholder username
         - Course enrollment history preserved for statistics
         - Personal data (username, email, name, bio) anonymized
+        - Forum name, title, bio, signature, push token and photo removed
 
         Idempotent - safe to call multiple times.
 
@@ -268,8 +318,6 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
 
         Related: Todo #024 - Implement Soft Delete Infrastructure
         """
-        from django.db import transaction
-
         with transaction.atomic():
             # Use all_with_deleted() to prevent DoesNotExist if already deleted
             user = User.objects.all_with_deleted().select_for_update().get(pk=self.pk)
@@ -309,11 +357,7 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
             EmailAddress.objects.filter(user=user).delete()
             SocialAccount.objects.filter(user=user).delete()
 
-            # The forum shows this name before the username, and members often
-            # enter their username here; blank falls back to the placeholder.
-            from wagtail_forum.models import ForumProfile
-
-            ForumProfile.objects.filter(user=user).update(display_name="")
+            forget_forum_profile(user)
 
     def anonymize_personal_data(self):
         """
@@ -351,10 +395,8 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         self.preferred_programming_languages = ""
         self.learning_goals = ""
 
-        # Delete avatar file
-        if self.avatar:
-            self.avatar.delete(save=False)
-            self.avatar = None
+        # save() deletes the file, because the row still names it
+        self.avatar = None
 
         # Clear profile settings
         self.is_mentor = False
@@ -378,8 +420,6 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
 
         Related: Todo #024 - Implement Soft Delete Infrastructure
         """
-        from django.db import transaction
-
         if not self.is_deleted:
             return False  # Already active
 
@@ -422,12 +462,9 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
 
         Related: Todo #024 - Implement Soft Delete Infrastructure
         """
-        # Delete avatar file first
-        if self.avatar:
-            self.avatar.delete(save=False)
-
         # Bypass soft delete manager to permanently delete
         super(User, self).delete()
+        delete_file_on_commit(self.avatar)
 
     def save(self, *args, **kwargs):
         """
@@ -442,8 +479,6 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         it was read: writing every column would bring back the person's data
         and the account itself. Only restore() undoes a deletion.
         """
-        from django.db import transaction
-
         update_fields = kwargs.get("update_fields")
         if not self.pk or (update_fields is not None and "avatar" not in update_fields):
             super().save(*args, **kwargs)
@@ -461,15 +496,12 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
                 old_avatar = old_instance.avatar
             super().save(*args, **kwargs)
 
-        # Delete old file after successful save
-        if old_avatar:
-            old_avatar.delete(save=False)
+        delete_file_on_commit(old_avatar)
 
     def delete(self, *args, **kwargs):
         """Delete avatar file when user deleted."""
-        if self.avatar:
-            self.avatar.delete(save=False)
         super().delete(*args, **kwargs)
+        delete_file_on_commit(self.avatar)
 
 
 class DeletedUserManager(models.Manager["DeletedUser"]):
@@ -638,8 +670,6 @@ class ProgrammingLanguage(models.Model):
         the second sees the first one's file and deletes it. A save that names
         its columns and leaves the icon out skips all this.
         """
-        from django.db import transaction
-
         update_fields = kwargs.get("update_fields")
         if not self.pk or (update_fields is not None and "icon" not in update_fields):
             super().save(*args, **kwargs)
@@ -654,15 +684,12 @@ class ProgrammingLanguage(models.Model):
                 old_icon = old_instance.icon
             super().save(*args, **kwargs)
 
-        # Delete old file after successful save
-        if old_icon:
-            old_icon.delete(save=False)
+        delete_file_on_commit(old_icon)
 
     def delete(self, *args, **kwargs):
         """Delete icon file when language deleted."""
-        if self.icon:
-            self.icon.delete(save=False)
         super().delete(*args, **kwargs)
+        delete_file_on_commit(self.icon)
 
 
 class Achievement(models.Model):
@@ -720,8 +747,6 @@ class Achievement(models.Model):
         the second sees the first one's file and deletes it. A save that names
         its columns and leaves the icon out skips all this.
         """
-        from django.db import transaction
-
         update_fields = kwargs.get("update_fields")
         if not self.pk or (update_fields is not None and "icon" not in update_fields):
             super().save(*args, **kwargs)
@@ -734,15 +759,12 @@ class Achievement(models.Model):
                 old_icon = old_instance.icon
             super().save(*args, **kwargs)
 
-        # Delete old file after successful save
-        if old_icon:
-            old_icon.delete(save=False)
+        delete_file_on_commit(old_icon)
 
     def delete(self, *args, **kwargs):
         """Delete icon file when achievement deleted."""
-        if self.icon:
-            self.icon.delete(save=False)
         super().delete(*args, **kwargs)
+        delete_file_on_commit(self.icon)
 
 
 class UserAchievement(models.Model):
