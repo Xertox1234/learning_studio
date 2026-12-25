@@ -1,0 +1,1 @@
+The body element represents the contents of the document. In conforming documents, there is only one body element.

@@ -1,0 +1,1 @@
+Void elements can't have any contents (since there's no end tag, no content can be put between the start tag and the end tag).
