@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import runpy
+import subprocess  # nosec B404
+import sys
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
+from django.conf import settings
 from django.test import SimpleTestCase, override_settings
 
 from learning_community.settings import base, development
@@ -45,6 +48,9 @@ class BaseSettingsDefaultsTests(SimpleTestCase):
             base_settings()["EMAIL_BACKEND"], "django.core.mail.backends.console.EmailBackend"
         )
 
+    def test_passwords_keep_djangos_own_hash(self) -> None:
+        self.assertNotIn("PASSWORD_HASHERS", base_settings())
+
 
 class DevelopmentSettingsTests(SimpleTestCase):
     def test_works_over_plain_http(self) -> None:
@@ -52,6 +58,25 @@ class DevelopmentSettingsTests(SimpleTestCase):
         self.assertIs(development.SESSION_COOKIE_SECURE, False)
         self.assertIs(development.CSRF_COOKIE_SECURE, False)
         self.assertIs(development.SIMPLE_JWT["AUTH_COOKIE_SECURE"], False)
+
+    def test_the_fast_password_hash_is_for_tests_only(self) -> None:
+        self.assertEqual(
+            settings.PASSWORD_HASHERS, ["django.contrib.auth.hashers.MD5PasswordHasher"]
+        )
+        # A process of its own, because importing the settings again here would change the lists
+        # this one shares with base.py. Its arguments do not contain "test".
+        code = (
+            "from learning_community.settings import development as d; "
+            "print(d.TESTING, hasattr(d, 'PASSWORD_HASHERS'))"
+        )
+        result = subprocess.run(  # nosec B603
+            [sys.executable, "-c", code, "runserver"],
+            cwd=settings.BASE_DIR,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertEqual(result.stdout.split()[-2:], ["False", "False"])
 
 
 class SentryBeforeSendTests(SimpleTestCase):

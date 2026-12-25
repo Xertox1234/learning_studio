@@ -102,6 +102,9 @@ if TESTING:
             "LOCATION": "test-cache",
         }
     }
+    # The real hash is slow on purpose, and most tests create a user: it took four fifths of
+    # the suite's time. Tests only; learners' passwords keep Django's default.
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 # Email backend for development (console)
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
