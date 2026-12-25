@@ -2,6 +2,7 @@
   "slug": "which-part-belongs-where",
   "title": "Which part belongs where?",
   "intro": "<p>You look after the website of Maple Yard. Joe looks after the garden there. His page tells people about seed day, and about helping out with the watering and the weeding. The names of the parts look like all the other lines, so nothing shows that watering is a job under helping out.</p><p>\u201cNo rush. But folk come to seed day with watering cans, thinking the one goes with the other. When you have a moment, could the page show what belongs where?\u201d</p>",
+  "intro_video": "html-lesson-4-intro",
   "chapter": "text-on-a-page",
   "is_chapter_quiz": false,
   "estimated_duration": "7 minutes",

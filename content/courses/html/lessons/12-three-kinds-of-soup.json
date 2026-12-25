@@ -2,6 +2,7 @@
   "slug": "three-kinds-of-soup",
   "title": "Three kinds of soup",
   "intro": "<p>You look after the website of Maple Yard. Alto runs the kitchen there. Lunch today is a soup, flatbread and plum cake, and there are three soups to choose from. His page has all of it in one list, so nothing shows where the choice ends. A visitor thought that they could have one thing from the whole list, and took the lentil soup.</p><p>\u201cOne of the soups, I meant, and then flatbread and cake for everybody, there's plenty! And they sat there with only a bowl, the poor dear.\u201d</p>",
+  "intro_video": "html-lesson-12-intro",
   "chapter": "lists",
   "is_chapter_quiz": false,
   "estimated_duration": "8 minutes",

@@ -246,6 +246,7 @@ class LessonChapterTests(TestCase):
                     {"slug": "make-a-form", "name": "Make a form"},
                     {"slug": "label", "name": "Label"},
                 ],
+                "end_video": None,
             },
         )
 

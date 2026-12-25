@@ -98,6 +98,7 @@
       "key": "text-on-a-page",
       "title": "Text on a page",
       "description": "Turn plain text into paragraphs and headings, and make the words that matter stand out.",
+      "end_video": "html-chapter-1-film",
       "skills": [
         {
           "slug": "html-paragraphs",
@@ -140,6 +141,7 @@
       "key": "lists",
       "title": "Lists",
       "description": "Turn crowded sentences into lists that people can follow, in order or not.",
+      "end_video": "html-chapter-2-film",
       "skills": [
         {
           "slug": "html-bulleted-list",

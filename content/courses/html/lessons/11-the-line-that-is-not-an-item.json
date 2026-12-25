@@ -2,6 +2,7 @@
   "slug": "the-line-that-is-not-an-item",
   "title": "The line that is not an item",
   "intro": "<p>You look after the website of Maple Yard. Joe looks after the garden there, and his page lists today's jobs for the volunteers. The helper who types up the pages made a slip in one of them, filling the bird bath. It has no bullet, so it looks like a remark about the carrots above it, and nobody picks it.</p><p>\u201cThat bath's as dry as August. No rush, but folk take the other three jobs and walk right past that one.\u201d</p>",
+  "intro_video": "html-lesson-11-intro",
   "chapter": "lists",
   "is_chapter_quiz": false,
   "estimated_duration": "8 minutes",
