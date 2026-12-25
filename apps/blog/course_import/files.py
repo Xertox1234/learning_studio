@@ -357,7 +357,7 @@ def card_fields(card: dict[str, Any]) -> dict[str, Any]:
 
 
 def _has_blank_piece(value: Any) -> bool:
-    return any(not piece.strip() for piece in app_list(value))
+    return any(not piece.strip(JS_WHITESPACE) for piece in app_list(value))
 
 
 def _answer_problem(
@@ -370,7 +370,7 @@ def _answer_problem(
         if _has_blank_piece(answer):
             return " has a piece in solutions that is empty or only spaces"
         return ""
-    if answer is None or not app_text(answer).strip():
+    if answer is None or not app_text(answer).strip(JS_WHITESPACE):
         return " has an empty answer in solutions"
     if choices is not None and number in choices:
         if app_text(answer) not in app_list(choices[number]):

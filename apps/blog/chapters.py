@@ -69,6 +69,7 @@ class LessonSlot(NamedTuple):
     number: int
     chapter_id: int | None
     is_quiz: bool
+    pk: int | None = None
 
 
 def allowed_skills(chapter: CourseChapter) -> set[str]:
@@ -179,7 +180,13 @@ def course_lesson_slots(course: Page, exclude_pk: int | None = None) -> list[Les
     if exclude_pk is not None:
         queryset = queryset.exclude(pk=exclude_pk)
     return [
-        LessonSlot(lesson.title, lesson.lesson_number, lesson.chapter_id, lesson.is_chapter_quiz)
+        LessonSlot(
+            lesson.title,
+            lesson.lesson_number,
+            lesson.chapter_id,
+            lesson.is_chapter_quiz,
+            lesson.pk,
+        )
         for lesson in queryset.order_by("lesson_number", "path")
     ]
 

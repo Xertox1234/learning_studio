@@ -21,7 +21,9 @@ from wagtail.models import Page
 from wagtail.test.utils.form_data import inline_formset, nested_form_data, rich_text, streamfield
 
 from apps.blog.models import (
+    CourseChapter,
     CoursePage,
+    CourseSkill,
     ExercisePage,
     LessonPage,
     SkillLevel,
@@ -501,6 +503,110 @@ class PuzzleRulesOnPagesTests(TestCase):
 
         self.bulk_publish(self.course, include_descendants=True)
         self.assertLive(exercise, True)
+
+    def draft_lesson(self, title: str, number: int, *skills: str, **fields: Any) -> LessonPage:
+        quizzes = [
+            {
+                "type": "quiz",
+                "value": {
+                    "question": "Which?",
+                    "options": ["a", "b"],
+                    "correct_answer": 1,
+                    "explanation": "",
+                    "skill": skill,
+                },
+            }
+            for skill in skills or ("",)
+        ]
+        values = {
+            "title": title,
+            "slug": title.lower(),
+            "lesson_number": number,
+            "estimated_duration": "5 minutes",
+            "intro": "<p>Intro</p>",
+            "content": LessonPage._meta.get_field("content").stream_block.to_python(quizzes),
+            "live": False,
+            **fields,
+        }
+        lesson: LessonPage = self.course.add_child(instance=LessonPage(**values))
+        lesson.save_revision()
+        return lesson
+
+    def chapters(self) -> list[CourseChapter]:
+        rows = []
+        for order, title in enumerate(("One", "Two")):
+            chapter = CourseChapter.objects.create(page=self.course, title=title, sort_order=order)
+            CourseSkill.objects.create(chapter=chapter, slug=title.lower(), name=title)
+            rows.append(chapter)
+        return rows
+
+    def test_bulk_publish_applies_the_lesson_editors_rules(self) -> None:
+        one, two = self.chapters()
+        headless = self.draft_lesson("Headless", 1, content=[("heading", "Hi")])
+        early = self.draft_lesson("Early", 2, "two", chapter=one)
+        response = self.bulk_publish(headless, early)
+        self.assertContains(response, "Headless: A lesson must end with a quiz.")
+        self.assertContains(response, "Early: Card 1 (quiz): &quot;two&quot; isn&#x27;t a skill")
+        self.assertNotContains(response, "puzzle")
+        self.assertLive(headless, False)
+        self.assertLive(early, False)
+
+    def test_bulk_publish_checks_the_order_of_lessons_published_together(self) -> None:
+        one, two = self.chapters()
+        first = self.draft_lesson("First", 1, "one", chapter=one)
+        second = self.draft_lesson("Second", 2, "two", chapter=two)
+        third = self.draft_lesson("Third", 3, "one", chapter=one)
+        problem = "Third: lessons of a chapter must be numbered one after another."
+        # Each one alone would do.
+        self.assertContains(self.bulk_publish(first, second, third), problem)
+        self.assertLive(first, False)
+        self.assertContains(self.bulk_publish(first, second), "2 pages have been published")
+        self.assertContains(self.bulk_publish(third), problem)
+        self.assertContains(self.bulk_publish(self.course, include_descendants=True), problem)
+
+        # Renumbered, the two change places only if both are published.
+        second.lesson_number, third.lesson_number = 3, 2
+        second.save_revision()
+        third.save_revision()
+        self.assertContains(self.bulk_publish(third, second), "2 pages have been published")
+
+    def test_bulk_publish_goes_by_the_chapter_order_it_publishes(self) -> None:
+        one, two = self.chapters()
+        first = self.draft_lesson("First", 1, "two", chapter=two)
+        second = self.draft_lesson("Second", 2, "one", chapter=one)
+        self.assertContains(self.bulk_publish(first, second), "its chapter comes earlier")
+
+        course = CoursePage.objects.get(pk=self.course.pk)
+        swapped = list(course.chapters.all())
+        swapped[0].sort_order, swapped[1].sort_order = 1, 0
+        course.chapters = swapped
+        course.save_revision()
+        response = self.bulk_publish(course, include_descendants=True)
+        self.assertContains(response, "2 child pages have been published")
+        self.assertLive(first, True)
+
+    def test_an_old_order_problem_does_not_block_another_lesson(self) -> None:
+        one, two = self.chapters()
+        for number, chapter in enumerate((one, two, one), start=1):
+            self.draft_lesson(f"L{number}", number, chapter=chapter, live=True)
+        extra = self.draft_lesson("Extra", 4)
+        self.assertContains(self.bulk_publish(extra), "1 page has been published")
+
+    def test_bulk_publish_names_a_field_that_was_left_empty(self) -> None:
+        lesson = self.draft_lesson("Loops", 1)
+        lesson.intro = ""
+        # As the editor does for a draft.
+        lesson.save_revision(clean=False)
+        response = self.bulk_publish(lesson)
+        self.assertContains(response, "Loops: Intro: This field cannot be blank.")
+        self.assertLive(lesson, False)
+
+    def test_bulk_publish_refuses_a_course_without_a_code(self) -> None:
+        course = self.course.get_parent().add_child(
+            instance=CoursePage(title="New", slug="new", live=False)
+        )
+        self.assertContains(self.bulk_publish(course), "New: Course code: This field cannot")
+        self.assertLive(course, False)
 
 
 class SeededExercisesStillSaveTests(TestCase):

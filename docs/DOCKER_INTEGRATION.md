@@ -175,7 +175,7 @@ The base image is pinned by digest. To pick up Python and Debian security fixes,
 
 ## Monitoring
 
-There is no health-check HTTP endpoint. Docker availability is enforced instead by a Django system check: `manage.py check` fails with `security.E002` when the Docker daemon is unreachable.
+There is no health-check HTTP endpoint. Docker availability is enforced instead by a Django system check: `manage.py check` fails with `security.E002` when the Docker daemon is unreachable. Two warnings, from `apps/api/checks.py`, are about the image that runs learners' code and stop nothing: `code_execution.W001` says it is missing, so running code answers 503 until `docker/python-executor/build.sh` has been run, and `code_execution.W002` says the check could not look for it.
 
 ### Metrics
 

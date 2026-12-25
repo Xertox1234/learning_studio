@@ -185,15 +185,30 @@ class CourseCopyTests(CourseCopyCase):
         self.assert_skill_in(self.course, alias)
 
     def test_a_draft_without_a_code_is_not_given_one(self) -> None:
-        self.index.add_child(instance=CoursePage(title="One", slug="one", live=False))
-        with self.assertRaises(IntegrityError), transaction.atomic():
-            self.index.add_child(instance=CoursePage(title="Two", slug="two", live=False))
+        # The second was refused by the database, as if "" were another's code.
+        for slug in ("one", "two"):
+            draft = self.index.add_child(instance=CoursePage(title=slug, slug=slug, live=False))
+            draft.refresh_from_db()
+            self.assertEqual(draft.course_code, "")
 
     def test_a_saved_course_cannot_take_another_courses_code(self) -> None:
         other = self.add_course("JS101")
         other.course_code = "PY101"
         with self.assertRaises(ValidationError):
             other.save()
+        # Nor behind the form's back.
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            CoursePage.objects.filter(pk=other.pk).update(course_code="PY101")
+
+    def test_the_editor_names_the_field_of_a_taken_code(self) -> None:
+        other = self.add_course("JS101")
+        other.course_code = "PY101"
+        with self.assertRaises(ValidationError) as caught:
+            other.full_clean()
+        self.assertEqual(
+            caught.exception.message_dict,
+            {"course_code": ["Another course already uses this code."]},
+        )
 
 
 class CopiedChapterTests(CourseCopyCase):
@@ -227,8 +242,9 @@ class CopiedChapterTests(CourseCopyCase):
     def test_a_copied_older_revision_keeps_to_the_copys_chapters(self) -> None:
         copy = self.copy_in_admin(self.course, "older", **PUBLISH)
         lesson = LessonPage.objects.child_of(copy).get(slug="last")
-        # Its first revision has the original's first chapter, "Basics".
-        lesson.revisions.order_by("pk").first().publish()
+        # Its oldest revision has the original's first chapter, "Basics". By date:
+        # Wagtail copies revisions in no fixed order, so the ids may be mixed up.
+        lesson.revisions.order_by("created_at").first().publish()
         lesson.refresh_from_db()
         self.assertEqual(lesson.chapter, copy.chapters.first())
 

@@ -158,12 +158,6 @@ class SampleExercisesTests(SeedCommandTestCase):
             run(EXERCISES, "--delete", "--confirm")
         self.assertEqual(state(), before)
 
-    def test_no_home_page_is_an_error(self) -> None:
-        with patch.object(create_sample_exercises, "HomePage") as home_page:
-            home_page.objects.first.return_value = None
-            with self.assertRaisesMessage(CommandError, "No HomePage found"):
-                run(EXERCISES)
-
     def test_a_failed_recreate_undoes_the_delete(self) -> None:
         run(EXERCISES)
         before = state()

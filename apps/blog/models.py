@@ -851,7 +851,6 @@ class CoursePage(ServedByReact, Page):
     # Course metadata
     course_code = models.CharField(
         max_length=COURSE_CODE_LENGTH,
-        unique=True,
         help_text="Unique identifier for this course (e.g., PY101)",
     )
     instructor = models.ForeignKey(
@@ -1008,6 +1007,16 @@ class CoursePage(ServedByReact, Page):
             # Featured + difficulty combination (filtered listings)
             models.Index(fields=["featured", "difficulty_level"], name="course_page_feat_diff_idx"),
         ]
+        constraints = [
+            # Drafts may wait for their code, several at a time; a live course can't.
+            models.UniqueConstraint(
+                fields=["course_code"],
+                condition=~models.Q(course_code=""),
+                name="course_page_code_unique",
+                violation_error_code="unique",
+                violation_error_message="Another course already uses this code.",
+            ),
+        ]
 
     @property
     def tutor_is_free(self) -> bool:
@@ -1094,7 +1103,8 @@ class CoursePage(ServedByReact, Page):
         # way to an alias, names a code this page can't have: keep its own.
         page = super().with_content_json(self._without_foreign_skill_ids(content))
         if (
-            page.course_code != self.course_code
+            page.course_code
+            and page.course_code != self.course_code
             and self._others_with_code(page.course_code).exists()
         ):
             page.course_code = self.course_code
@@ -1190,6 +1200,7 @@ def puzzle_problems(
     """
     # Not at the top of the file: course_import.files imports this module.
     from apps.blog.course_import.files import (
+        JS_WHITESPACE,
         PLACEHOLDER_KINDS,
         app_list,
         app_text,
@@ -1224,7 +1235,7 @@ def puzzle_problems(
         name = f"{kind}_{number}"
         answer = solutions.get(number)
         pieces = app_list(answer) if card_type == "tap_build_code" else [app_text(answer)]
-        if answer is None or not any(piece.strip() for piece in pieces):
+        if answer is None or not any(piece.strip(JS_WHITESPACE) for piece in pieces):
             problem = f"{name} has no answer in solutions."
             # {{BLANK_01}} looks up "01", so an answer under "1" is never found.
             near = [key for key in solutions if key != number and _same_number(key, number)]
@@ -1233,18 +1244,18 @@ def puzzle_problems(
                     f' Its key must be "{number}", exactly as in the template, not "{near[0]}".'
                 )
             problems.append(problem)
-        elif not all(piece.strip() for piece in pieces):
+        elif not all(piece.strip(JS_WHITESPACE) for piece in pieces):
             problems.append(f"{name} has an empty piece in solutions.")
         elif choices is not None:
             options = app_list(choices.get(number))
             if pieces[0] not in options:
                 problems.append(f"{name}'s answer is not one of its choices.")
-            elif not all(option.strip() for option in options):
+            elif not all(option.strip(JS_WHITESPACE) for option in options):
                 problems.append(f"{name} has an empty option in choices.")
     distractors = _puzzle_json(fields.get("distractors"))
     if card_type == "tap_build_code":
         if isinstance(distractors, list) and not all(
-            piece.strip() for piece in app_list(distractors)
+            piece.strip(JS_WHITESPACE) for piece in app_list(distractors)
         ):
             problems.append("Distractors has an empty piece.")
     problems.extend(
@@ -2408,23 +2419,6 @@ class StepBasedExercisePage(ServedByReact, ExerciseSlugPage):
             # Sequence number for ordering within parent
             models.Index(fields=["sequence_number"], name="step_exercise_page_seq_idx"),
         ]
-
-    def get_context(self, request):
-        context = super().get_context(request)
-
-        # Add parent context
-        parent = self.get_parent().specific
-        if hasattr(parent, "get_parent"):
-            course = (
-                parent.get_parent().specific
-                if parent.__class__.__name__ == "LessonPage"
-                else parent
-            )
-            context["course"] = course
-            if parent.__class__.__name__ == "LessonPage":
-                context["lesson"] = parent
-
-        return context
 
 
 class CodePlaygroundPage(Page):
