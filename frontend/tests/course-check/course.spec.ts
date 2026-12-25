@@ -32,6 +32,7 @@ interface LessonFile {
   title: string
   chapter?: string
   is_chapter_quiz?: boolean
+  intro_video?: string
   cards: CardFile[]
 }
 interface CourseFile {
@@ -394,7 +395,8 @@ async function playLesson(
 ): Promise<number> {
   const steps = stepsOf(lesson)
   const opens = chapterOpenedBy(lesson)
-  const lead = opens === null ? 1 : 2 // the opening card, and before it a new chapter's own
+  // The opening card, before it a new chapter's own, and after it the lesson's film.
+  const lead = (opens === null ? 1 : 2) + (lesson.intro_video ? 1 : 0)
   const total = steps.length + lead
   const name = `${lesson.number}-${lesson.slug}`
   const loaded = page.waitForResponse(
@@ -416,6 +418,15 @@ async function playLesson(
   await walkTour(page, 'opening', seen, name, `${lesson.file}, the opening card`)
   await shot(page, `${name}-card-0`)
   await primary(page, 'Start', seen)
+  if (lesson.intro_video) {
+    // Only that the card is there and can be left. The button says Skip, or Continue when the
+    // film's file is not on this machine.
+    await expect(page.locator('.sp-film')).toBeVisible()
+    await expect(count).toHaveText(`Card ${lead} of ${total}`)
+    await page.waitForTimeout(LESSON_START_DELAY)
+    await shot(page, `${name}-film`)
+    await primary(page, '(Skip|Continue)', seen)
+  }
 
   for (const [i, step] of steps.entries()) {
     const k = i + 1

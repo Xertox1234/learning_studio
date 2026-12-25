@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CheckCircle } from 'lucide-react'
+import { CheckCircle, Play } from 'lucide-react'
 import clsx from 'clsx'
+import FilmDialog from '../lesson/FilmDialog'
+import type { LessonVideo } from '../lesson/LessonFilm'
 
 export interface CourseLesson {
   slug: string
@@ -22,6 +25,8 @@ export interface CourseChapter {
   lessons: string[]
   quiz_lesson: string | null
   quiz_done: boolean
+  /** The chapter's film; null until its quiz is done, or when it has none. */
+  end_video?: LessonVideo | null
 }
 
 interface CourseLessonsProps {
@@ -84,6 +89,7 @@ function LessonList({ courseSlug, lessons, nextLesson }: LessonListProps) {
 
 /** The course's lessons, grouped by chapter when it has chapters. Every lesson is open. */
 export default function CourseLessons({ courseSlug, lessons, chapters, nextLesson }: CourseLessonsProps) {
+  const [film, setFilm] = useState<LessonVideo | null>(null)
   if (chapters.length === 0) {
     return <LessonList courseSlug={courseSlug} lessons={lessons} nextLesson={nextLesson} />
   }
@@ -121,10 +127,23 @@ export default function CourseLessons({ courseSlug, lessons, chapters, nextLesso
               <p className="text-sm text-muted">No lessons in this chapter yet.</p>
             )}
             {chapter.quiz_done && (
-              <p className="flex items-center gap-1 text-sm text-success">
-                <CheckCircle className="h-4 w-4" aria-hidden="true" />
-                <span>Chapter quiz done</span>
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="flex items-center gap-1 text-sm text-success">
+                  <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                  <span>Chapter quiz done</span>
+                </p>
+                {chapter.end_video && (
+                  <button
+                    type="button"
+                    onClick={() => setFilm(chapter.end_video ?? null)}
+                    aria-label={`Watch the film: ${chapter.end_video.title}`}
+                    className="flex min-h-11 items-center gap-2 rounded-lg border border-chip-edge bg-wash px-4 py-2 font-medium text-strong transition-colors hover:bg-wash-strong focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus"
+                  >
+                    <Play className="h-4 w-4" aria-hidden="true" />
+                    <span>Watch the film</span>
+                  </button>
+                )}
+              </div>
             )}
           </section>
         )
@@ -135,6 +154,7 @@ export default function CourseLessons({ courseSlug, lessons, chapters, nextLesso
           <LessonList courseSlug={courseSlug} lessons={others} nextLesson={nextLesson} />
         </section>
       )}
+      {film && <FilmDialog video={film} onClose={() => setFilm(null)} />}
     </div>
   )
 }

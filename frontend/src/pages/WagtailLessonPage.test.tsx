@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import WagtailLessonPage from './WagtailLessonPage'
@@ -8,6 +8,7 @@ import { CHAPTER_WORD, SKILLS_HEADING } from '../components/lesson/ChapterIntro'
 import { UPGRADE_NOTE } from '../components/step-player/tutorMode'
 import { pointsText } from '../utils/points'
 import { tourCopy } from '../components/tour/tourCopy'
+import { stubDialogs } from '../components/lesson/dialogStub'
 
 const auth = vi.hoisted(() => ({
   isAuthenticated: true,
@@ -23,6 +24,8 @@ vi.mock('axios', async (original) => {
   return { ...actual, default: { ...actual.default, patch: vi.fn(() => Promise.resolve({ data: {} })) } }
 })
 vi.mock('../forum/services/authService', () => ({ refreshAccessToken: vi.fn(() => Promise.resolve(false)) }))
+
+stubDialogs()
 
 const LESSON_URL = '/learning/courses/python/lessons/loops/'
 
@@ -384,6 +387,34 @@ describe('WagtailLessonPage', () => {
       expect(screen.getByText(/completed the Python course/)).toBeTruthy()
       expect(screen.queryByText(/Interactive Python Fundamentals/)).toBeNull()
       expect(screen.queryByRole('dialog', { name: /Chapter 2 complete/ })).toBeNull()
+    })
+
+    describe('with a film', () => {
+      const film = { title: 'One long table', src: '/m/a.mp4', poster: '/m/a.jpg', captions: '/m/a.vtt', transcript: [] }
+      beforeEach(() => void vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue())
+      afterEach(() => void vi.restoreAllMocks())
+
+      it('plays it from the chapter screen, then brings that screen back', async () => {
+        await show({
+          extra: { chapter: chapter({ is_quiz: true, end_video: film }), navigation: { previous: null, next: nextLesson } },
+        })
+        finish()
+        fireEvent.click(await screen.findByRole('button', { name: 'Watch the film' }, { timeout: 3000 }))
+        expect(screen.getAllByRole('dialog')).toHaveLength(1)
+        expect(screen.getByRole('dialog', { name: 'One long table' })).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: 'Close the film' }))
+        expect(screen.getByRole('dialog', { name: 'Chapter 2 complete: Forms' })).toBeTruthy()
+        expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Next chapter' }))
+      })
+
+      it('offers it on the course complete screen too', async () => {
+        await show({ extra: { chapter: chapter({ is_quiz: true, is_last: true, end_video: film }) } })
+        finish()
+        fireEvent.click(await screen.findByRole('button', { name: 'Watch the film' }, { timeout: 3000 }))
+        expect(screen.getByRole('dialog', { name: 'One long table' })).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: 'Close the film' }))
+        expect(screen.getByRole('heading', { name: /Course Complete!/ })).toBeTruthy()
+      })
     })
 
     it('a lesson titled Final Assessment in a course without chapters shows no end screen', async () => {

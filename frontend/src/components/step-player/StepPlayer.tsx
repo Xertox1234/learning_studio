@@ -6,6 +6,7 @@ import PuzzleStep from './PuzzleStep'
 import QuizStep, { type QuizValue } from './QuizStep'
 import StepFooter, { type Primary } from './StepFooter'
 import { StepTutorProvider } from './StepTutor'
+import LessonFilm, { type LessonVideo } from '../lesson/LessonFilm'
 import LessonTour from '../tour/LessonTour'
 import type { TourPart } from '../tour/useLessonTour'
 import type { Character } from '../tutor'
@@ -45,6 +46,8 @@ interface Props {
   chapterIntro?: ReactNode
   /** A card before the lesson's own, e.g. its title and objectives. */
   opening?: ReactNode
+  /** A film after the opening card, which Start sets going. It can be skipped and is never required. */
+  introVideo?: LessonVideo | null
   /** Shown on the completion screen, above its button, e.g. a link to the next lesson. */
   closing?: ReactNode
   /** The card to open at, e.g. where the learner left off. */
@@ -64,7 +67,7 @@ interface Props {
   tour?: { seen: TourPart[]; onSeen: (parts: TourPart[]) => void }
 }
 
-/** How long Start ignores a press: it takes Continue's place, so a double press would skip the opening card. */
+/** How long a leading card's button ignores a press after another brought the card: they share a place, so a double press would skip it. */
 export const START_DELAY_MS = 500
 
 function Progress({ index, total }: { index: number; total: number }) {
@@ -111,6 +114,22 @@ function LeadingStep({ label, children, onNext }: { label: string; children: Rea
   )
 }
 
+/** The lesson's intro film. Its button says Skip until the film has ended or can't be played. */
+function FilmStep({ video, onNext }: { video: LessonVideo; onNext: () => void }) {
+  const [done, setDone] = useState(false)
+  const label = done ? 'Continue' : 'Skip'
+  const primary: Primary = useMemo(() => ({ label, enabled: true, run: onNext }), [label, onNext])
+  return (
+    <>
+      <section className="sp-card sp-film">
+        <h2 className="sr-only">{video.title}</h2>
+        <LessonFilm video={video} start="polite" onDone={() => setDone(true)} />
+      </section>
+      <StepFooter status="reading" explanation={null} primary={primary} />
+    </>
+  )
+}
+
 function BrokenStep({ error, onNext }: { error: string; onNext: () => void }) {
   const primary: Primary = useMemo(() => ({ label: 'Continue', enabled: true, run: onNext }), [onNext])
   return (
@@ -142,6 +161,7 @@ export default function StepPlayer({
   courseIsFree,
   chapterIntro,
   opening,
+  introVideo,
   closing,
   courseTitle,
   lessonTitle,
@@ -152,12 +172,13 @@ export default function StepPlayer({
   onTutorCharacterChange,
   tour,
 }: Props) {
-  // The chapter card and the opening card, those there are, are the first steps and
+  // The chapter card, the opening card and the film, those there are, are the first steps and
   // the lesson's cards follow them. initialIndex and onIndexChange count the lesson's
   // own cards, so a saved place means the same card however many lead.
   const leading = [
     { key: 'chapter' as const, label: 'Continue', content: chapterIntro },
     { key: 'opening' as const, label: 'Start', content: opening },
+    { key: 'film' as const, label: 'Skip', content: introVideo ? introVideo.title : null }, // drawn by FilmStep
   ].filter((step) => Boolean(step.content))
   const lead = leading.length
   const total = cards.length + lead
@@ -166,14 +187,13 @@ export default function StepPlayer({
     initialIndex > 0 && cards.length > 0 ? Math.min(initialIndex, cards.length - 1) + lead : 0,
   )
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, total)), [total])
-  // When the chapter card's Continue brought the opening card; never, when that card is shown first.
-  const openingBroughtAt = useRef(-Infinity)
-  const leaveChapterCard = useCallback(() => {
-    openingBroughtAt.current = performance.now()
+  // When a leading card's button last brought the next card; never, for the first card shown.
+  const broughtAt = useRef(-Infinity)
+  const leaveLeadingCard = useCallback(() => {
+    const now = performance.now()
+    if (now - broughtAt.current < START_DELAY_MS) return
+    broughtAt.current = now
     next()
-  }, [next])
-  const leaveOpeningCard = useCallback(() => {
-    if (performance.now() - openingBroughtAt.current >= START_DELAY_MS) next()
   }, [next])
   const stage = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
@@ -271,13 +291,11 @@ export default function StepPlayer({
 
   let body: ReactNode
   const front = leading[index]
-  if (front) {
+  if (front?.key === 'film' && introVideo) {
+    body = <FilmStep key="film" video={introVideo} onNext={leaveLeadingCard} />
+  } else if (front) {
     body = (
-      <LeadingStep
-        key={front.key}
-        label={front.label}
-        onNext={front.key === 'chapter' ? leaveChapterCard : leaveOpeningCard}
-      >
+      <LeadingStep key={front.key} label={front.label} onNext={leaveLeadingCard}>
         {front.content}
       </LeadingStep>
     )

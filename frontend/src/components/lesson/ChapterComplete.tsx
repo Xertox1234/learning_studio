@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { CheckCircle, ChevronRight } from 'lucide-react'
+import { CheckCircle, ChevronRight, Play } from 'lucide-react'
 import { useModalFocus } from '../../forum/hooks/useModalFocus'
 
 export interface ChapterCompleteProps {
@@ -9,6 +9,8 @@ export interface ChapterCompleteProps {
   chapterTitle: string
   skills: { name: string }[]
   nextHref: string | null
+  /** Given, the chapter has a film, and this opens it. */
+  onWatchFilm?: () => void
   onClose: () => void
 }
 
@@ -21,6 +23,7 @@ function ChapterCompleteDialog({
   chapterTitle,
   skills,
   nextHref,
+  onWatchFilm,
   onClose,
 }: Omit<ChapterCompleteProps, 'open'>) {
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -56,7 +59,7 @@ function ChapterCompleteDialog({
           </section>
         )}
 
-        <div className="flex flex-col-reverse justify-center gap-3 sm:flex-row">
+        <div className="flex flex-col-reverse justify-center gap-3 sm:flex-row sm:flex-wrap">
           <button
             type="button"
             data-autofocus={nextHref ? undefined : true}
@@ -65,6 +68,16 @@ function ChapterCompleteDialog({
           >
             Close
           </button>
+          {onWatchFilm && (
+            <button
+              type="button"
+              onClick={onWatchFilm}
+              className={`flex items-center justify-center gap-2 rounded-lg border border-chip-edge bg-wash px-6 py-3 font-medium text-strong transition-colors hover:bg-wash-strong ${focusRing}`}
+            >
+              <Play className="h-4 w-4" aria-hidden="true" />
+              <span>Watch the film</span>
+            </button>
+          )}
           {nextHref && (
             <Link
               to={nextHref}
