@@ -1,7 +1,11 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import StepBasedExercisePage from './StepBasedExercisePage'
+
+vi.mock('react-confetti-explosion', () => ({ default: () => null }))
+vi.mock('../components/code-editor/RunButtonCodeEditor', () => ({ default: () => null }))
 
 const auth = vi.hoisted(() => ({ user: null as null | { can_use_ai: boolean } }))
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true, user: auth.user }) }))
@@ -112,7 +116,7 @@ describe('StepBasedExercisePage', () => {
       ...step(2), exercise_type: 'quiz',
       solutions: { questions: [{ question: 'Which?', options: ['a', 'b'], correct: 5 }] },
     }
-    const tab = (n: number) => screen.getByRole<HTMLButtonElement>('button', { name: `Step ${n}` })
+    const tab = (n: number) => screen.getByRole<HTMLButtonElement>('button', { name: new RegExp(`^Step ${n}(,|$)`) })
     const next = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Next Step' })
     const notComplete = /couldn't be shown, so the exercise hasn't been marked as complete/
 
@@ -169,6 +173,151 @@ describe('StepBasedExercisePage', () => {
     })
   })
 
+  describe('the points of a step', () => {
+    const quiz = {
+      ...step(1), exercise_type: 'quiz', points: 10,
+      solutions: { questions: [1, 2, 3, 4, 5].map((n) => ({ question: `Q${n}`, options: [`right ${n}`, `wrong ${n}`], correct: 0 })) },
+    }
+    const code = { ...step(2), exercise_type: 'code', template: 'print(1)', solutions: {}, points: 5 }
+    /** Answers the quiz with this many right answers. */
+    const answer = (right: number) => {
+      const retry = screen.queryByRole('button', { name: 'Retry Quiz' })
+      if (retry) fireEvent.click(retry)
+      for (let n = 1; n <= 5; n += 1) fireEvent.click(screen.getByLabelText(`${n <= right ? 'right' : 'wrong'} ${n}`))
+      fireEvent.click(screen.getByRole('button', { name: 'Submit Quiz' }))
+    }
+
+    it('count once for a quiz passed again, and rise to a better score', async () => {
+      await show({ total_points: 15, steps: [quiz, code] })
+      answer(4)
+      expect(screen.getByText('8 / 15 points')).toBeTruthy()
+      expect(screen.getByText('You earned 8 of 10 points!')).toBeTruthy()
+      expect(screen.getByText('8 / 10')).toBeTruthy()
+      answer(3)
+      expect(screen.getByText('8 / 15 points')).toBeTruthy()
+      answer(5)
+      expect(screen.getByText('10 / 15 points')).toBeTruthy()
+      expect(screen.getByText('You earned 10 points!')).toBeTruthy()
+    })
+
+    it('reach the total for a step that is only read', async () => {
+      await show({ total_points: 5, steps: [code] })
+      fireEvent.click(screen.getByRole('button', { name: /I understand/ }))
+      expect(screen.getByText('5 / 5 points')).toBeTruthy()
+      expect(screen.getByText('You earned 5 points!')).toBeTruthy()
+    })
+
+    it('are not mentioned for a step worth none', async () => {
+      await show({ total_points: 0, steps: [{ ...code, points: 0 }] })
+      fireEvent.click(screen.getByRole('button', { name: /I understand/ }))
+      expect(screen.getByText(/completed this step/)).toBeTruthy()
+      expect(screen.queryByText(/You earned/)).toBeNull()
+    })
+  })
+
+  describe('for keyboard and screen reader', () => {
+    const reading = (n: number, template = '') => ({ ...step(n), title: `Reading ${n}`, exercise_type: 'code', template, solutions: {} })
+    const press = async (name: string | RegExp) => {
+      const target = screen.getByRole('button', { name })
+      target.focus()
+      await userEvent.keyboard('{Enter}')
+    }
+    const heading = (n: number) => screen.getByRole('heading', { level: 2, name: new RegExp(`Reading ${n}$`) })
+
+    it('moves focus to the heading of the step that Continue, Next and Previous open', async () => {
+      await show({ require_sequential: false, steps: [reading(1), reading(2, 'print(1)'), reading(3)] })
+      expect(document.activeElement).toBe(document.body)
+      await press('Continue →')
+      expect(document.activeElement).toBe(heading(2))
+      await press('Next Step')
+      expect(document.activeElement).toBe(heading(3))
+      await press('Previous Step')
+      await press('Previous Step')
+      expect(document.activeElement).toBe(heading(1))
+    })
+
+    it('leaves focus on a tab', async () => {
+      await show({ require_sequential: false, steps: [reading(1), reading(2)] })
+      await press(/^Step 2/)
+      expect(heading(2)).toBeTruthy()
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Step 2/ }))
+    })
+
+    it('moves focus on to the way forward when "I understand" goes away', async () => {
+      await show({ steps: [reading(1, 'print(1)'), reading(2, 'print(2)')] })
+      await press(/I understand/)
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next Step' }))
+      await press('Next Step')
+      await press(/I understand/)
+      expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Complete Exercise' }))
+    })
+
+    it('goes to the heading when there is no way forward yet, and to the link past a broken step', async () => {
+      await show({ require_sequential: false, steps: [reading(1, 'print(1)'), reading(2, 'print(2)')] })
+      await press('Next Step')
+      await press(/I understand/)
+      expect(document.activeElement).toBe(heading(2))
+      cleanup()
+      await show({ steps: [{ ...step(1), solutions: {} }, reading(2, 'print(2)')] })
+      await press('Next Step')
+      await press(/I understand/)
+      expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Back to Exercises' }))
+    })
+
+    it('says which tab is current, completed or locked', async () => {
+      await show({ steps: [step(1), step(2), step(3)] })
+      const tabs = () => screen.getAllByRole('button', { name: /^Step \d/ }).map((t) => [t.textContent, t.getAttribute('aria-current')])
+      expect(tabs()).toEqual([['Step 1', 'step'], ['Step 2, locked', null], ['Step 3, locked', null]])
+      fireEvent.click(screen.getByRole('button', { name: 'mock check' }))
+      expect(tabs()).toEqual([['Step 1, completed', 'step'], ['Step 2', null], ['Step 3, locked', null]])
+    })
+
+    it('announces the success message in a region that was there before it', async () => {
+      await show()
+      const regions = [...document.querySelectorAll('[aria-live="polite"]')]
+      fireEvent.click(screen.getByRole('button', { name: 'mock check' }))
+      expect(screen.getByText(/You earned/).closest('[aria-live="polite"]')).toBeTruthy()
+      expect(regions).toContain(screen.getByText(/You earned/).closest('[aria-live="polite"]'))
+    })
+
+    it('says that it is loading', async () => {
+      const shown = show()
+      expect(screen.getByRole('status').textContent).toBe('Loading exercise...')
+      await shown
+    })
+  })
+
+  describe('general hints', () => {
+    const general_hints = [{ hint_text: '<p>Look back.</p>', show_after_step: 1 }]
+    it('have no box until the first of them opens', async () => {
+      await show({ general_hints })
+      expect(screen.queryByText('General Hints')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'mock check' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Next Step' }))
+      expect(screen.getByRole('heading', { name: 'General Hints' })).toBeTruthy()
+      expect(screen.getByText('Look back.')).toBeTruthy()
+    })
+  })
+
+  it('celebrates once when the last step is done, and not again when it is run', async () => {
+    await show({ steps: [step(1)] })
+    expect(screen.queryByText('Exercise complete!')).toBeNull()
+    vi.useFakeTimers()
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'mock check' }))
+      expect(screen.getByText('Exercise complete!')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'View Certificate' })).toBeNull()
+      act(() => vi.advanceTimersByTime(2000))
+      fireEvent.click(screen.getByRole('button', { name: 'mock run' }))
+      act(() => vi.advanceTimersByTime(2000))
+      expect(screen.queryByText('Exercise complete!')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'mock run' }))
+      expect(screen.queryByText('Exercise complete!')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('gives the exercise the full width on a wide screen while the tutor chat is open', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     await show()
@@ -211,6 +360,7 @@ describe('StepBasedExercisePage', () => {
       </MemoryRouter>,
     )
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(heading)
-    expect(screen.getByText(text)).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe(text)
+    await waitFor(() => expect(document.title).toBe(`${heading} | Learning Studio`))
   })
 })

@@ -51,7 +51,7 @@ test.describe('JWT Cookie Authentication - Protected Routes', () => {
     }
   });
 
-  test('should redirect to login when accessing protected routes unauthenticated', async ({ page }) => {
+  test('should redirect to login when accessing protected routes unauthenticated', async ({ context }) => {
     // Try to access protected routes without logging in. (The course
     // catalogue and blog are public by design now; these are not.)
     const protectedRoutes = [
@@ -62,11 +62,16 @@ test.describe('JWT Cookie Authentication - Protected Routes', () => {
     ];
 
     for (const route of protectedRoutes) {
-      await page.goto(route);
+      // A new tab for each route: the app both moves to /login by itself and loads
+      // /login afresh, so the address is right while that load is still to come,
+      // and in one tab it would abort the next goto (net::ERR_ABORTED).
+      const visitor = await context.newPage();
+      await visitor.goto(route);
 
       // Should be redirected to login
-      await page.waitForURL('**/login', { timeout: 5000 });
-      expect(page.url()).toContain('/login');
+      await visitor.waitForURL('**/login', { timeout: 5000 });
+      await expect(visitor.locator('input[type="email"]')).toBeVisible();
+      await visitor.close();
     }
   });
 

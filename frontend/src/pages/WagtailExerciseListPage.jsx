@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useId, useRef } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { api } from '../utils/api'
 import { useAuth } from '../contexts/AuthContext'
@@ -29,6 +29,9 @@ const WagtailExerciseListPage = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const latestRequest = useRef(0)
+  const fieldId = useId()
+  // Takes focus when a button inside it goes away once pressed.
+  const results = useRef(null)
   const [pagination, setPagination] = useState({})
   
   // The address holds the search and the filters. Only the text being typed is
@@ -119,8 +122,21 @@ const WagtailExerciseListPage = () => {
 
   // Handle pagination
   const handlePageChange = (page) => {
+    // The buttons stay while the next page loads, to keep keyboard focus. Until
+    // then they still speak of the page before.
+    if (loading) return
     updateSearchParams({ page })
   }
+
+  // What a screen reader says when the list changes. "Loading" comes between two
+  // results, so the same count is said again.
+  const count = pagination.total_count ?? exercises.length
+  const found = loading
+    ? 'Loading exercises...'
+    : error
+    ? ''
+    : `${count} ${count === 1 ? 'exercise' : 'exercises'} found.` +
+      (pagination.total_pages > 1 ? ` Page ${pagination.current_page} of ${pagination.total_pages}.` : '')
 
   // Render exercise card
   const renderExerciseCard = (exercise) => (
@@ -159,9 +175,9 @@ const WagtailExerciseListPage = () => {
         </div>
 
         {/* Title */}
-        <h3 className="text-xl font-semibold text-strong mb-3 group-hover:text-accent transition-colors">
+        <h2 className="text-xl font-semibold text-strong mb-3 group-hover:text-accent transition-colors">
           {exercise.title}
-        </h3>
+        </h2>
 
         {/* Description */}
         <p className="text-muted mb-4 line-clamp-2">
@@ -258,9 +274,9 @@ const WagtailExerciseListPage = () => {
         </div>
 
         {/* Title */}
-        <h3 className="text-xl font-semibold text-strong mb-3 group-hover:text-accent transition-colors">
+        <h2 className="text-xl font-semibold text-strong mb-3 group-hover:text-accent transition-colors">
           {exercise.title}
-        </h3>
+        </h2>
 
         {/* Stats */}
         <div className="grid grid-cols-2 gap-4 mb-4">
@@ -336,7 +352,11 @@ const WagtailExerciseListPage = () => {
             <form onSubmit={handleSearch} className="flex-1">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted w-5 h-5" />
+                <label htmlFor={`${fieldId}-search`} className="sr-only">
+                  Search exercises
+                </label>
                 <input
+                  id={`${fieldId}-search`}
                   type="text"
                   placeholder="Search exercises..."
                   value={searchQuery}
@@ -349,6 +369,7 @@ const WagtailExerciseListPage = () => {
             {/* Filter Toggle */}
             <button
               onClick={() => setShowFilters(!showFilters)}
+              aria-expanded={showFilters}
               className="inline-flex items-center px-4 py-3 bg-chip border border-chip-edge text-strong rounded-lg hover:bg-wash-strong transition-colors"
             >
               <Filter className="w-5 h-5 mr-2" />
@@ -362,10 +383,11 @@ const WagtailExerciseListPage = () => {
             <div className="mt-6 pt-6 border-t border-edge">
               <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-default mb-2">
+                  <label htmlFor={`${fieldId}-difficulty`} className="block text-sm font-medium text-default mb-2">
                     Difficulty
                   </label>
                   <select
+                    id={`${fieldId}-difficulty`}
                     value={selectedDifficulty}
                     onChange={(e) => handleFilterChange('difficulty', e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-chip-edge bg-chip text-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -378,10 +400,11 @@ const WagtailExerciseListPage = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-default mb-2">
+                  <label htmlFor={`${fieldId}-type`} className="block text-sm font-medium text-default mb-2">
                     Exercise Type
                   </label>
                   <select
+                    id={`${fieldId}-type`}
                     value={selectedType}
                     onChange={(e) => handleFilterChange('type', e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-chip-edge bg-chip text-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -395,10 +418,11 @@ const WagtailExerciseListPage = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-default mb-2">
+                  <label htmlFor={`${fieldId}-language`} className="block text-sm font-medium text-default mb-2">
                     Language
                   </label>
                   <select
+                    id={`${fieldId}-language`}
                     value={selectedLanguage}
                     onChange={(e) => handleFilterChange('language', e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-chip-edge bg-chip text-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -425,112 +449,125 @@ const WagtailExerciseListPage = () => {
           )}
         </div>
 
-        {/* Loading State */}
-        {loading && (
-          <div className="text-center py-12">
-            <div className="inline-flex items-center space-x-2">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
-              <span className="text-muted">Loading exercises...</span>
-            </div>
-          </div>
-        )}
+        {/* Always in the page, so a screen reader announces the text when it arrives */}
+        <p role="status" className="sr-only">{found}</p>
 
-        {/* Error State */}
-        {error && (
-          <div className="text-center py-12">
-            <div className="bg-danger-wash border border-edge-strong rounded-2xl p-8 max-w-md mx-auto">
-              <h3 className="text-lg font-semibold text-danger mb-2">
-                Failed to load exercises
-              </h3>
-              <p className="text-danger mb-4">{error}</p>
-              <button
-                onClick={() => fetchExercises()}
-                className="px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover transition-colors"
-              >
-                Try Again
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Exercises Grid */}
-        {!loading && !error && (
-          <>
-            {exercises.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                {exercises.map((exercise) => (
-                  exercise.type === 'step_based' 
-                    ? renderStepExerciseCard(exercise)
-                    : renderExerciseCard(exercise)
-                ))}
+        <section ref={results} tabIndex={-1} aria-label="Exercise results" aria-busy={loading} className="outline-none">
+          {/* Loading State */}
+          {loading && (
+            <div className="text-center py-12">
+              <div className="inline-flex items-center space-x-2">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
+                <span aria-hidden="true" className="text-muted">Loading exercises...</span>
               </div>
-            ) : (
-              <div className="text-center py-12">
-                <BookOpen className="mx-auto h-16 w-16 text-muted mb-4" />
-                <h2 className="text-xl font-medium text-strong mb-2">
-                  {hasFilters ? 'No exercises match' : 'No exercises yet'}
+            </div>
+          )}
+
+          {/* Error State */}
+          {error && (
+            <div role="alert" className="text-center py-12">
+              <div className="bg-danger-wash border border-edge-strong rounded-2xl p-8 max-w-md mx-auto">
+                <h2 className="text-lg font-semibold text-danger mb-2">
+                  Failed to load exercises
                 </h2>
-                {hasFilters ? (
-                  <>
-                    <p className="text-muted mb-4">
-                      Try a different search, or clear the filters.
-                    </p>
-                    <button
-                      onClick={clearFilters}
-                      className="px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover transition-colors"
-                    >
-                      Clear all filters
-                    </button>
-                  </>
-                ) : (
-                  <p className="text-muted">
-                    Lessons have practice built in.{' '}
-                    <Link to="/courses" className="text-accent underline underline-offset-4">
-                      See the courses
-                    </Link>
-                  </p>
-                )}
+                <p className="text-danger mb-4">{error}</p>
+                <button
+                  onClick={() => {
+                    results.current?.focus({ preventScroll: true })
+                    fetchExercises()
+                  }}
+                  className="px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover transition-colors"
+                >
+                  Try Again
+                </button>
               </div>
-            )}
+            </div>
+          )}
 
-            {/* Pagination */}
-            {pagination.total_pages > 1 && (
-              <div className="mt-12 flex justify-center">
-                <div className="flex items-center space-x-2">
-                  <button
-                    onClick={() => handlePageChange(pagination.current_page - 1)}
-                    disabled={!pagination.has_previous}
-                    className="px-4 py-2 text-muted hover:text-strong disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Previous
-                  </button>
-                  
-                  {[...Array(pagination.total_pages)].map((_, i) => (
-                    <button
-                      key={i + 1}
-                      onClick={() => handlePageChange(i + 1)}
-                      className={`px-4 py-2 rounded-lg ${
-                        pagination.current_page === i + 1
-                          ? 'bg-go text-on-go'
-                          : 'text-muted hover:bg-wash'
-                      }`}
-                    >
-                      {i + 1}
-                    </button>
+          {/* Exercises Grid */}
+          {!loading && !error && (
+            <>
+              {exercises.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                  {exercises.map((exercise) => (
+                    exercise.type === 'step_based' 
+                      ? renderStepExerciseCard(exercise)
+                      : renderExerciseCard(exercise)
                   ))}
-                  
-                  <button
-                    onClick={() => handlePageChange(pagination.current_page + 1)}
-                    disabled={!pagination.has_next}
-                    className="px-4 py-2 text-muted hover:text-strong disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Next
-                  </button>
                 </div>
+              ) : (
+                <div className="text-center py-12">
+                  <BookOpen className="mx-auto h-16 w-16 text-muted mb-4" />
+                  <h2 className="text-xl font-medium text-strong mb-2">
+                    {hasFilters ? 'No exercises match' : 'No exercises yet'}
+                  </h2>
+                  {hasFilters ? (
+                    <>
+                      <p className="text-muted mb-4">
+                        Try a different search, or clear the filters.
+                      </p>
+                      <button
+                        onClick={() => {
+                          results.current?.focus({ preventScroll: true })
+                          clearFilters()
+                        }}
+                        className="px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover transition-colors"
+                      >
+                        Clear all filters
+                      </button>
+                    </>
+                  ) : (
+                    <p className="text-muted">
+                      Lessons have practice built in.{' '}
+                      <Link to="/courses" className="text-accent underline underline-offset-4">
+                        See the courses
+                      </Link>
+                    </p>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Pagination: also while the next page loads, or the button pressed would drop keyboard focus */}
+          {pagination.total_pages > 1 && (
+            <nav aria-label="Exercise pages" className="mt-12 flex justify-center">
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => pagination.has_previous && handlePageChange(pagination.current_page - 1)}
+                  // Not `disabled`, which would drop keyboard focus.
+                  aria-disabled={!pagination.has_previous}
+                  className="px-4 py-2 text-muted hover:text-strong aria-disabled:opacity-50 aria-disabled:cursor-not-allowed"
+                >
+                  Previous
+                </button>
+
+                {[...Array(pagination.total_pages)].map((_, i) => (
+                  <button
+                    key={i + 1}
+                    onClick={() => handlePageChange(i + 1)}
+                    aria-current={pagination.current_page === i + 1 ? 'page' : undefined}
+                    className={`px-4 py-2 rounded-lg ${
+                      pagination.current_page === i + 1
+                        ? 'bg-go text-on-go'
+                        : 'text-muted hover:bg-wash'
+                    }`}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+
+                <button
+                  onClick={() => pagination.has_next && handlePageChange(pagination.current_page + 1)}
+                  aria-disabled={!pagination.has_next}
+                  className="px-4 py-2 text-muted hover:text-strong aria-disabled:opacity-50 aria-disabled:cursor-not-allowed"
+                >
+                  Next
+                </button>
               </div>
-            )}
-          </>
-        )}
+            </nav>
+          )}
+        </section>
       </div>
     </div>
   )

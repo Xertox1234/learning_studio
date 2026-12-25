@@ -79,9 +79,11 @@ function errorIn(output: string): string {
   return error ? error[0] : output.slice(output.lastIndexOf('\n') + 1)
 }
 
+const runFailed = (result: ExecutionResult): boolean => Boolean(result.error) || !result.success
+
 /** What a screen reader says when a run ends. */
 function spokenResult(result: ExecutionResult): string {
-  const failed = Boolean(result.error) || !result.success
+  const failed = runFailed(result)
   const output = (result.output || '').trim()
   const useful = result.error?.trim() || (failed ? errorIn(output) : output)
   const spoken =
@@ -329,15 +331,21 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
       <p aria-live="polite" aria-atomic="true" className="sr-only">
         {output && spokenResult(output)}
       </p>
+      {/* Apart from the result, so that each is said once. */}
+      <p aria-live="polite" className="sr-only">
+        {running && 'Running…'}
+      </p>
 
       {output && (
         <div className="bg-wash p-4 border-t">
-          <h4 className="text-sm font-medium text-strong mb-2">Output:</h4>
+          <h4 className="text-sm font-medium text-strong mb-2">
+            {runFailed(output) ? 'Output (the run failed):' : 'Output:'}
+          </h4>
           <div
-            className={`p-3 rounded font-mono text-sm whitespace-pre-wrap ${
-              output.success
-                ? 'bg-success-wash text-success border border-success'
-                : 'bg-danger-wash text-danger border border-danger'
+            className={`p-3 rounded font-mono text-sm whitespace-pre-wrap wrap-anywhere ${
+              runFailed(output)
+                ? 'bg-danger-wash text-danger border border-danger'
+                : 'bg-success-wash text-success border border-success'
             }`}
           >
             {output.error ? `Error: ${output.error}` : output.output || '(no output)'}
@@ -351,8 +359,9 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
             ref={checkButton}
             type="button"
             onClick={runCheck}
-            disabled={!canCheck}
-            className="flex items-center gap-2 px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors forced-colors:border forced-colors:border-[color:ButtonText] forced-colors:px-[15px] forced-colors:py-[7px]"
+            // Not `disabled`, here and on Run: that would drop keyboard focus. runCheck and run ignore it.
+            aria-disabled={!canCheck}
+            className="flex items-center gap-2 px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover aria-disabled:hover:bg-go aria-disabled:opacity-50 aria-disabled:cursor-not-allowed transition-colors forced-colors:border forced-colors:border-[color:ButtonText] forced-colors:px-[15px] forced-colors:py-[7px]"
           >
             <CheckCircle className="w-4 h-4" aria-hidden />
             Check
@@ -361,8 +370,8 @@ function Exercise({ spec, exerciseData, hintTarget, onRestart, onSubmit, onValid
             <button
               type="button"
               onClick={run}
-              disabled={!solved || running}
-              className="flex items-center gap-2 whitespace-nowrap px-4 py-2 bg-chip border border-chip-edge text-strong rounded-lg hover:bg-wash-strong disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              aria-disabled={!solved || running}
+              className="flex items-center gap-2 whitespace-nowrap px-4 py-2 bg-chip border border-chip-edge text-strong rounded-lg hover:bg-wash-strong aria-disabled:hover:bg-chip aria-disabled:opacity-50 aria-disabled:cursor-not-allowed transition-colors"
             >
               <Play className="w-4 h-4" aria-hidden />
               {running ? 'Running…' : 'Run Code'}

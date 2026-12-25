@@ -58,10 +58,20 @@ const ProtectedRoute = ({ children, insideLayout = false }) => {
     return keepFocusOnMain()
   }, [isAuthenticated, pathname])
 
+  // "Try again" found the visitor signed out: the login page opens, and this guard
+  // goes away with its button. So nothing here stops the watch; the visitor's
+  // first key press or click does.
+  const signedOut = !loading && !isAuthenticated && !authCheckFailed
+  useEffect(() => {
+    if (!signedOut || !openedByRetry.current) return
+    openedByRetry.current = false
+    keepFocusOnMain()
+  }, [signedOut])
+
   if (loading) {
     return (
       <div className="min-h-dvh flex items-center justify-center bg-canvas">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent"></div>
+        <div role="status" aria-label="Loading" className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent"></div>
       </div>
     )
   }

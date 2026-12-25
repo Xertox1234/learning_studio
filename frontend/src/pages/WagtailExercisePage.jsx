@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { api } from '../utils/api'
 import { useAuth } from '../contexts/AuthContext'
@@ -27,15 +27,14 @@ const WagtailExercisePage = () => {
   const { isAuthenticated, user } = useAuth()
   
   const [exercise, setExercise] = useState(null)
-  usePageTitle(exercise?.title)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  usePageTitle(loading ? null : error ? error.heading : exercise?.title)
   // The tutor chat of a fill-in-the-blank exercise is open: the exercise takes the whole row.
   const [chatOpen, setChatOpen] = useState(false)
   const [completed, setCompleted] = useState(false)
   const [showCelebration, setShowCelebration] = useState(false)
   const [submissionResults, setSubmissionResults] = useState(null)
-  const [validationResults, setValidationResults] = useState(null)
 
   // Fetch exercise data
   useEffect(() => {
@@ -48,7 +47,6 @@ const WagtailExercisePage = () => {
         setError(null)
         setCompleted(false)
         setSubmissionResults(null)
-        setValidationResults(null)
         setShowCelebration(false)
         const { data } = await api.get(`/wagtail/exercises/${exerciseSlug}/`)
         if (!current) return
@@ -74,57 +72,36 @@ const WagtailExercisePage = () => {
     }
   }, [exerciseSlug])
 
-  // Handle exercise submission
-  const handleExerciseSubmit = async (code, executionResult, answers = null) => {
-    console.log('Exercise submitted:', { code, executionResult, answers })
-    
+  const closeCelebration = useCallback(() => setShowCelebration(false), [])
+
+  // Solved: celebrated the first time only.
+  const completeExercise = () => {
+    if (completed) return
+    setCompleted(true)
+    setShowCelebration(true)
+  }
+
+  // Handle a run. The code can be run only once every blank has been checked
+  // and is right, so handleValidation has completed the exercise by then.
+  const handleExerciseSubmit = (code, executionResult, answers = null) => {
+    const success = !executionResult.error && executionResult.success !== false
     setSubmissionResults({
       code,
       executionResult,
       answers,
-      success: !executionResult.error,
-      message: executionResult.error ? 'Code execution failed' : 'Code executed successfully!'
+      success,
+      message: success ? 'Code executed successfully!' : 'Code execution failed'
     })
-    
-    // Check if all validation passed for completion
-    if (validationResults && Object.values(validationResults).every(result => result === true)) {
-      setCompleted(true)
-      setShowCelebration(true)
-      
-      // Hide celebration after 4 seconds
-      setTimeout(() => {
-        setShowCelebration(false)
-      }, 4000)
-    }
   }
 
   // Handle a checked quiz
   const handleQuizSubmit = (quizResult) => {
-    if (quizResult.totalQuestions > 0 && quizResult.correctCount === quizResult.totalQuestions && !completed) {
-      setCompleted(true)
-      setShowCelebration(true)
-
-      setTimeout(() => {
-        setShowCelebration(false)
-      }, 4000)
-    }
+    if (quizResult.totalQuestions > 0 && quizResult.correctCount === quizResult.totalQuestions) completeExercise()
   }
 
   // Handle validation results
-  const handleValidation = (results, answers) => {
-    console.log('Validation results:', results, answers)
-    setValidationResults(results)
-    
-    // Check if all answers are correct
-    const allCorrect = Object.values(results).every(result => result === true)
-    if (allCorrect && !completed) {
-      setCompleted(true)
-      setShowCelebration(true)
-      
-      setTimeout(() => {
-        setShowCelebration(false)
-      }, 4000)
-    }
+  const handleValidation = (results) => {
+    if (Object.values(results).every(result => result === true)) completeExercise()
   }
 
   // Only the fill-in-the-blank editor draws its own title and description,
@@ -230,7 +207,7 @@ const WagtailExercisePage = () => {
       <div className="min-h-dvh bg-canvas">
         <div className="container mx-auto px-4 py-8">
           <div className="flex items-center justify-center h-96">
-            <div className="flex flex-col items-center space-y-4">
+            <div role="status" className="flex flex-col items-center space-y-4">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent"></div>
               <p className="text-muted">Loading exercise...</p>
             </div>
@@ -250,7 +227,7 @@ const WagtailExercisePage = () => {
             <h1 className="text-3xl font-bold text-strong mb-4">
               {error?.heading || 'Exercise Could Not Be Loaded'}
             </h1>
-            <p className="text-muted mb-8">
+            <p role="alert" className="text-muted mb-8">
               {error?.text || "The exercise you are looking for does not exist or could not be loaded."}
             </p>
             <Link
@@ -266,11 +243,23 @@ const WagtailExercisePage = () => {
     )
   }
 
+  // Always in the page: see ConfettiCelebration.
+  const celebration = (
+    <ConfettiCelebration
+      isVisible={showCelebration}
+      onComplete={closeCelebration}
+      title="Exercise complete!"
+      message={`You solved "${exercise.title}".`}
+      type="exercise"
+      autoHideDelay={4000}
+    />
+  )
+
   // Fullscreen layout
   if (isFullscreen) {
     return (
       <div className="relative">
-        {showCelebration && <ConfettiCelebration />}
+        {celebration}
         {renderExercise()}
       </div>
     )
@@ -280,8 +269,7 @@ const WagtailExercisePage = () => {
   return (
     <div className="min-h-dvh bg-canvas">
       <div className="container mx-auto px-4 py-8">
-        {/* Confetti Celebration */}
-        {showCelebration && <ConfettiCelebration />}
+        {celebration}
         
         {/* Breadcrumb Navigation */}
         <div className="flex items-center space-x-2 text-sm text-muted mb-6">
@@ -463,7 +451,7 @@ const WagtailExercisePage = () => {
                       <h4 className="text-sm font-medium text-strong mb-2">
                         Output:
                       </h4>
-                      <pre className="text-sm text-strong whitespace-pre-wrap">
+                      <pre className="text-sm text-strong whitespace-pre-wrap wrap-anywhere">
                         {submissionResults.executionResult.output}
                       </pre>
                     </div>

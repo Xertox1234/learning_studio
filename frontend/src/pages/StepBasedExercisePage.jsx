@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { api } from '../utils/api'
 import { useAuth } from '../contexts/AuthContext'
@@ -67,16 +67,15 @@ const StepBasedExercisePage = () => {
   const { isAuthenticated, user } = useAuth()
   
   const [exercise, setExercise] = useState(null)
-  usePageTitle(exercise?.title)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  usePageTitle(loading ? null : error ? error.heading : exercise?.title)
   // The tutor chat of a fill-in-the-blank exercise is open: the exercise takes the whole row.
   const [chatOpen, setChatOpen] = useState(false)
   const [currentStep, setCurrentStep] = useState(0)
-  const [stepCompletion, setStepCompletion] = useState({})
+  // The points each completed step earned, by its index. A step that is not in here is not completed.
+  const [earned, setEarned] = useState({})
   const [showCelebration, setShowCelebration] = useState(false)
-  const [stepResults, setStepResults] = useState({})
-  const [totalPoints, setTotalPoints] = useState(0)
   // Whether each step can't be shown. As in a lesson, the learner may pass such a step,
   // but it never counts as completed, so neither does the exercise.
   const brokenSteps = useMemo(() => (exercise?.steps ?? []).map(isBrokenStep), [exercise])
@@ -91,19 +90,11 @@ const StepBasedExercisePage = () => {
         // The component stays mounted from one exercise to the next.
         setError(null)
         setCurrentStep(0)
-        setStepResults({})
-        setTotalPoints(0)
+        setEarned({})
         setShowCelebration(false)
         const { data } = await api.get(`/wagtail/step-exercises/${exerciseSlug}/`)
         if (!current) return
         setExercise(data)
-        
-        // Initialize step completion status
-        const initialCompletion = {}
-        data.steps.forEach((step, index) => {
-          initialCompletion[index] = false
-        })
-        setStepCompletion(initialCompletion)
       } catch (err) {
         if (!current) return
         console.error('Failed to fetch step-based exercise:', err)
@@ -125,94 +116,48 @@ const StepBasedExercisePage = () => {
     }
   }, [exerciseSlug])
 
-  // Handle step submission
-  const handleStepSubmit = (stepIndex, code, executionResult, answers = null) => {
-    const step = exercise.steps[stepIndex]
-    const success = !executionResult.error
-    
-    // Update step results
-    setStepResults(prev => ({
-      ...prev,
-      [stepIndex]: {
-        code,
-        executionResult,
-        answers,
-        success,
-        points: success ? step.points : 0
-      }
-    }))
-    
-    // Mark step as completed if successful
-    if (success) {
-      setStepCompletion(prev => ({
-        ...prev,
-        [stepIndex]: true
-      }))
-      
-      // A step earns its points once, whether it was checked, run or both.
-      if (!stepCompletion[stepIndex]) setTotalPoints(prev => prev + step.points)
-      
-      // Check if all steps are completed
-      const allCompleted = Object.keys(stepCompletion).every(
-        key => key == stepIndex || stepCompletion[key]
-      )
-      
-      if (allCompleted && stepIndex === exercise.steps.length - 1) {
-        // Show celebration for completing all steps
-        setShowCelebration(true)
-        setTimeout(() => {
-          setShowCelebration(false)
-        }, 4000)
-      }
-    }
+  const isDone = (stepIndex) => earned[stepIndex] !== undefined
+  const closeCelebration = useCallback(() => setShowCelebration(false), [])
+
+  // Where focus goes once the change just asked for is on screen: the control
+  // that had it may be gone.
+  const moveFocusTo = useRef(null)
+  const stepHeading = useRef(null)
+  const wayForward = useRef(null)
+  useEffect(() => {
+    const target = moveFocusTo.current
+    moveFocusTo.current = null
+    if (!target) return
+    const forward = target === 'forward' ? wayForward.current : null
+    ;(forward && !forward.disabled ? forward : stepHeading.current)?.focus()
+  }, [currentStep, earned])
+
+  // A step earns its points once, however often it is checked, run or passed
+  // again; a better quiz score raises them.
+  const completeStep = (stepIndex, points = exercise.steps[stepIndex].points || 0) => {
+    setEarned(prev => ({ ...prev, [stepIndex]: Math.max(prev[stepIndex] ?? 0, points) }))
+    const lastOneLeft = !isDone(stepIndex) &&
+      exercise.steps.every((_, index) => index === stepIndex || isDone(index))
+    if (lastOneLeft) setShowCelebration(true)
   }
 
-  // Handle step validation (for fill-in-blank)
-  const handleStepValidation = (stepIndex, results, answers) => {
-    console.log('handleStepValidation called:', { stepIndex, results, answers })
-    const allCorrect = Object.values(results).every(result => result === true)
-    console.log('All correct in step?', allCorrect)
+  // Handle a run of a fill-in-the-blank step
+  const handleStepSubmit = (stepIndex, executionResult) => {
+    if (!executionResult.error) completeStep(stepIndex)
+  }
 
-    if (allCorrect) {
-      const step = exercise.steps[stepIndex]
-      console.log('Marking step', stepIndex, 'as completed')
-
-      // Mark step as completed
-      setStepCompletion(prev => {
-        const updated = {
-          ...prev,
-          [stepIndex]: true
-        }
-        console.log('Updated stepCompletion:', updated)
-        return updated
-      })
-
-      // A step earns its points once, whether it was checked, run or both.
-      if (!stepCompletion[stepIndex]) setTotalPoints(prev => prev + step.points)
-
-      // No auto-advance: once the blanks are right the learner can still run
-      // the code, and moves on with Next.
-      
-      // Check if all steps are completed
-      const allCompleted = Object.keys(stepCompletion).every(
-        key => key == stepIndex || stepCompletion[key]
-      )
-      
-      if (allCompleted && stepIndex === exercise.steps.length - 1) {
-        setShowCelebration(true)
-        setTimeout(() => {
-          setShowCelebration(false)
-        }, 4000)
-      }
-    }
+  // Handle step validation (for fill-in-blank). No auto-advance: once the blanks
+  // are right the learner can still run the code, and moves on with Next.
+  const handleStepValidation = (stepIndex, results) => {
+    if (Object.values(results).every(result => result === true)) completeStep(stepIndex)
   }
 
   // In a sequential exercise a step opens once the nearest earlier step that can be shown is completed.
   const isStepOpen = (stepIndex) => {
-    if (!exercise.require_sequential || stepCompletion[stepIndex]) return true
+    if (!exercise.require_sequential || isDone(stepIndex)) return true
     let previous = stepIndex - 1
     while (previous >= 0 && brokenSteps[previous]) previous -= 1
-    return previous < 0 || Boolean(stepCompletion[previous])
+    return previous < 0 || isDone(previous)
   }
 
   // Navigate to specific step
@@ -220,41 +165,17 @@ const StepBasedExercisePage = () => {
     if (isStepOpen(stepIndex)) setCurrentStep(stepIndex)
   }
 
-  // Handle quiz submission
-  const handleQuizSubmit = (stepIndex, quizResult) => {
-    const { score, correctCount, totalQuestions, results } = quizResult
+  // Previous, Next and Continue: the button pressed may be gone or off on the
+  // step that opens, so focus goes to that step's heading. A tab keeps its focus.
+  const moveToStep = (stepIndex) => {
+    if (!isStepOpen(stepIndex)) return
+    moveFocusTo.current = 'heading'
+    setCurrentStep(stepIndex)
+  }
 
-    // Mark step as completed if score is >= 60%
-    if (score >= 60) {
-      const step = exercise.steps[stepIndex]
-
-      setStepCompletion(prev => ({
-        ...prev,
-        [stepIndex]: true
-      }))
-
-      // Add points proportional to score
-      const earnedPoints = Math.round((step.points * score) / 100)
-      setTotalPoints(prev => prev + earnedPoints)
-
-      // Store quiz results
-      setStepResults(prev => ({
-        ...prev,
-        [stepIndex]: quizResult
-      }))
-
-      // Check if all steps are completed
-      const allCompleted = Object.keys(stepCompletion).every(
-        key => key == stepIndex || stepCompletion[key]
-      )
-
-      if (allCompleted && stepIndex === exercise.steps.length - 1) {
-        setShowCelebration(true)
-        setTimeout(() => {
-          setShowCelebration(false)
-        }, 4000)
-      }
-    }
+  // Handle quiz submission: 60% completes the step, for points in proportion to the score
+  const handleQuizSubmit = (stepIndex, { score }) => {
+    if (score >= 60) completeStep(stepIndex, Math.round(((exercise.steps[stepIndex].points || 0) * score) / 100))
   }
 
   // Render step content
@@ -306,12 +227,8 @@ const StepBasedExercisePage = () => {
             hintTarget={{ pageId: exercise.id, puzzleKey: `step-${stepIndex}` }}
             // Exercises cost no points. The tutor is the AI or the card's hints; not known yet counts as AI.
             tutor={{ pageId: exercise.id, cardKey: `step-${stepIndex}`, costsPoints: false, ...tutorAccess(exercise.course_is_free, user?.can_use_ai), courseIsFree: exercise.course_is_free }}
-            onSubmit={(code, executionResult, answers) =>
-              handleStepSubmit(stepIndex, code, executionResult, answers)
-            }
-            onValidate={(results, answers) =>
-              handleStepValidation(stepIndex, results, answers)
-            }
+            onSubmit={(_code, executionResult) => handleStepSubmit(stepIndex, executionResult)}
+            onValidate={(results) => handleStepValidation(stepIndex, results)}
             onChatOpenChange={setChatOpen}
             className="min-h-[400px]"
           />
@@ -360,11 +277,13 @@ const StepBasedExercisePage = () => {
                 />
 
                 {/* Mark as complete button for demo/educational code steps */}
-                {!stepCompletion[currentStep] && (
+                {!isDone(stepIndex) && (
                   <div className="mt-4 flex justify-end">
                     <button
                       onClick={() => {
-                        setStepCompletion(prev => ({ ...prev, [currentStep]: true }))
+                        // This button goes away: on to the way forward.
+                        moveFocusTo.current = 'forward'
+                        completeStep(stepIndex)
                       }}
                       className="px-6 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover transition-colors"
                     >
@@ -396,9 +315,10 @@ const StepBasedExercisePage = () => {
                 <button
                   onClick={() => {
                     // Mark step as complete and move to next
-                    setStepCompletion(prev => ({ ...prev, [currentStep]: true }))
-                    if (currentStep < exercise.steps.length - 1) {
-                      setCurrentStep(currentStep + 1)
+                    completeStep(stepIndex)
+                    if (stepIndex < exercise.steps.length - 1) {
+                      moveFocusTo.current = 'heading'
+                      setCurrentStep(stepIndex + 1)
                     }
                   }}
                   className="px-6 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover transition-colors"
@@ -418,7 +338,7 @@ const StepBasedExercisePage = () => {
       <div className="min-h-dvh bg-canvas">
         <div className="container mx-auto px-4 py-8">
           <div className="flex items-center justify-center h-96">
-            <div className="flex flex-col items-center space-y-4">
+            <div role="status" className="flex flex-col items-center space-y-4">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent"></div>
               <p className="text-muted">Loading exercise...</p>
             </div>
@@ -438,7 +358,7 @@ const StepBasedExercisePage = () => {
             <h1 className="text-3xl font-bold text-strong mb-4">
               {error?.heading || 'Exercise Could Not Be Loaded'}
             </h1>
-            <p className="text-muted mb-8">
+            <p role="alert" className="text-muted mb-8">
               {error?.text || "The exercise you are looking for does not exist or could not be loaded."}
             </p>
             <Link
@@ -458,16 +378,25 @@ const StepBasedExercisePage = () => {
   const isLastStep = currentStep === exercise.steps.length - 1
   const isFirstStep = currentStep === 0
   const canNavigateNext = isStepOpen(currentStep + 1)
-  const allStepsCompleted = Object.values(stepCompletion).every(completed => completed)
+  const allStepsCompleted = exercise.steps.every((_, index) => isDone(index))
   // Everything the learner could do is done, but a step that can't be shown withholds completion.
   const onlyBrokenStepsLeft = !allStepsCompleted &&
-    exercise.steps.every((_, index) => stepCompletion[index] || brokenSteps[index])
+    exercise.steps.every((_, index) => isDone(index) || brokenSteps[index])
+  const totalPoints = Object.values(earned).reduce((sum, points) => sum + points, 0)
+  const openGeneralHints = (exercise.general_hints ?? []).filter(hint => hint.show_after_step <= currentStep)
 
   return (
     <div className="min-h-dvh bg-canvas">
       <div className="container mx-auto px-4 py-8">
-        {/* Confetti Celebration */}
-        {showCelebration && <ConfettiCelebration />}
+        {/* Always in the page: see ConfettiCelebration. */}
+        <ConfettiCelebration
+          isVisible={showCelebration}
+          onComplete={closeCelebration}
+          title="Exercise complete!"
+          message={`You finished every step of "${exercise.title}".`}
+          type="exercise"
+          autoHideDelay={4000}
+        />
         
         {/* Breadcrumb Navigation */}
         <div className="flex items-center space-x-2 text-sm text-muted mb-6">
@@ -564,7 +493,7 @@ const StepBasedExercisePage = () => {
         <div className="bg-panel rounded-2xl shadow-lg p-4 mb-8 border border-edge">
           <div className="flex space-x-2 overflow-x-auto">
             {exercise.steps.map((step, index) => {
-              const isCompleted = stepCompletion[index]
+              const isCompleted = isDone(index)
               const isCurrent = index === currentStep
               const isLocked = !isStepOpen(index)
               
@@ -573,6 +502,7 @@ const StepBasedExercisePage = () => {
                   key={index}
                   onClick={() => goToStep(index)}
                   disabled={isLocked}
+                  aria-current={isCurrent ? 'step' : undefined}
                   className={`
                     flex items-center px-4 py-2 rounded-lg font-medium transition-all
                     ${isCurrent 
@@ -593,6 +523,10 @@ const StepBasedExercisePage = () => {
                     <Unlock className="w-4 h-4 mr-2" />
                   )}
                   Step {index + 1}
+                  {/* What the icon says */}
+                  {(isCompleted || isLocked) && (
+                    <span className="sr-only">{isCompleted ? ', completed' : ', locked'}</span>
+                  )}
                 </button>
               )
             })}
@@ -607,13 +541,17 @@ const StepBasedExercisePage = () => {
             {/* Clip, not hidden: the tutor chat's column is sticky, and hidden would stop it following the page. */}
             <div className="bg-panel rounded-2xl shadow-lg overflow-clip border border-edge">
               <div className="p-6 border-b border-edge">
-                <h2 className="text-xl font-semibold text-strong flex items-center">
+                <h2
+                  ref={stepHeading}
+                  tabIndex={-1}
+                  className="text-xl font-semibold text-strong flex items-center scroll-mt-24"
+                >
                   <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-info-wash text-accent mr-3">
                     {currentStep + 1}
                   </span>
                   {currentStepData.title}
                 </h2>
-                {currentStepData.points && (
+                {currentStepData.points > 0 && (
                   <div className="mt-2 flex items-center text-sm text-muted">
                     <Trophy className="w-4 h-4 mr-1 text-accent" />
                     {currentStepData.points} points
@@ -623,22 +561,28 @@ const StepBasedExercisePage = () => {
               
               {renderStepContent(currentStepData, currentStep)}
               
-              {/* Success Message */}
-              {stepCompletion[currentStep] && (
-                <div className="p-6 bg-success-wash border-t border-success">
-                  <div className="flex items-center space-x-3">
-                    <CheckCircle className="w-6 h-6 text-success" />
-                    <div>
-                      <p className="font-medium text-success">
-                        {currentStepData.success_message || "Great job! You've completed this step."}
-                      </p>
-                      <p className="text-sm text-success mt-1">
-                        You earned {currentStepData.points} points!
-                      </p>
+              {/* Success Message, in a region that is always in the page, so it is announced */}
+              <div aria-live="polite">
+                {isDone(currentStep) && (
+                  <div className="p-6 bg-success-wash border-t border-success">
+                    <div className="flex items-center space-x-3">
+                      <CheckCircle className="w-6 h-6 text-success" />
+                      <div>
+                        <p className="font-medium text-success">
+                          {currentStepData.success_message || "Great job! You've completed this step."}
+                        </p>
+                        {currentStepData.points > 0 && (
+                          <p className="text-sm text-success mt-1">
+                            {earned[currentStep] < currentStepData.points
+                              ? `You earned ${earned[currentStep]} of ${currentStepData.points} points!`
+                              : `You earned ${currentStepData.points} ${currentStepData.points === 1 ? 'point' : 'points'}!`}
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
             {/* Always in the page, so a screen reader announces the note when it arrives */}
@@ -653,7 +597,7 @@ const StepBasedExercisePage = () => {
             {/* Navigation Buttons */}
             <div className="mt-6 flex justify-between">
               <button
-                onClick={() => goToStep(currentStep - 1)}
+                onClick={() => moveToStep(currentStep - 1)}
                 disabled={isFirstStep}
                 className={`
                   inline-flex items-center px-6 py-3 font-medium rounded-lg transition-all
@@ -669,7 +613,8 @@ const StepBasedExercisePage = () => {
 
               {!isLastStep ? (
                 <button
-                  onClick={() => goToStep(currentStep + 1)}
+                  ref={wayForward}
+                  onClick={() => moveToStep(currentStep + 1)}
                   disabled={!canNavigateNext}
                   className={`
                     inline-flex items-center px-6 py-3 font-medium rounded-lg transition-all
@@ -684,6 +629,7 @@ const StepBasedExercisePage = () => {
                 </button>
               ) : allStepsCompleted ? (
                 <Link
+                  ref={wayForward}
                   to="/exercises"
                   className="inline-flex items-center px-6 py-3 bg-go text-on-go font-medium rounded-lg shadow-lg hover:shadow-xl hover:bg-go-hover transition-all"
                 >
@@ -692,6 +638,7 @@ const StepBasedExercisePage = () => {
                 </Link>
               ) : onlyBrokenStepsLeft ? (
                 <Link
+                  ref={wayForward}
                   to="/exercises"
                   className="inline-flex items-center px-6 py-3 bg-go text-on-go font-medium rounded-lg shadow-lg hover:shadow-xl hover:bg-go-hover transition-all"
                 >
@@ -712,20 +659,18 @@ const StepBasedExercisePage = () => {
           {/* Sidebar - General Hints */}
           <div className="space-y-6">
             {/* General Hints */}
-            {exercise.general_hints && exercise.general_hints.length > 0 && (
+            {openGeneralHints.length > 0 && (
               <div className="bg-wash rounded-2xl shadow-lg p-6 border border-edge">
                 <h3 className="text-lg font-semibold text-default mb-4 flex items-center">
                   <Lightbulb className="w-5 h-5 mr-2" />
                   General Hints
                 </h3>
                 <div className="space-y-3">
-                  {exercise.general_hints
-                    .filter(hint => hint.show_after_step <= currentStep)
-                    .map((hint, index) => (
-                      <div key={index} className="text-sm text-default">
-                        <div dangerouslySetInnerHTML={{ __html: sanitizeHTML(hint.hint_text, { mode: 'rich' }) }} />
-                      </div>
-                    ))}
+                  {openGeneralHints.map((hint, index) => (
+                    <div key={index} className="text-sm text-default">
+                      <div dangerouslySetInnerHTML={{ __html: sanitizeHTML(hint.hint_text, { mode: 'rich' }) }} />
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
@@ -742,17 +687,18 @@ const StepBasedExercisePage = () => {
                     className="flex items-center justify-between p-2 rounded-lg bg-wash"
                   >
                     <div className="flex items-center space-x-2">
-                      {stepCompletion[index] ? (
+                      {isDone(index) ? (
                         <CheckCircle className="w-4 h-4 text-success" />
                       ) : (
                         <div className="w-4 h-4 rounded-full border-2 border-edge-strong" />
                       )}
                       <span className="text-sm text-default">
                         Step {index + 1}
+                        {isDone(index) && <span className="sr-only">, completed</span>}
                       </span>
                     </div>
                     <span className="text-sm font-medium text-strong">
-                      {stepCompletion[index] ? step.points : 0} / {step.points}
+                      {earned[index] ?? 0} / {step.points}
                     </span>
                   </div>
                 ))}

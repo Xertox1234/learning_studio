@@ -306,6 +306,7 @@ describe('a course that does not load', () => {
     get.mockReset().mockRejectedValue(Object.assign(new Error('refused'), { response: { status, data: {} } }))
     show()
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(heading)
-    expect(screen.getByText(text)).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe(text)
+    await waitFor(() => expect(document.title).toBe(`${heading} | Learning Studio`))
   })
 })

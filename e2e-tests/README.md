@@ -243,9 +243,9 @@ This test suite verifies **CVE-2024-JWT-003** fix:
 
 ### Protected Routes Tested
 - `/dashboard`
-- `/courses`
 - `/exercises`
-- `/profile`
+- `/projects`
+- `/subscribe`
 
 ### API Endpoints Tested
 - `POST /api/v1/auth/login/`

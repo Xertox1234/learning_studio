@@ -1,5 +1,6 @@
 import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import FillBlankPuzzle from './FillBlankPuzzle'
 import { api, executeCode } from '../../utils/api'
 import { fromExercise, fromTapBuildBlock } from '../puzzle'
@@ -47,6 +48,7 @@ const type = (value: string, n = 1, of = 1) => {
   fireEvent.input(field)
 }
 
+const isOff = (target: HTMLElement) => target.getAttribute('aria-disabled') === 'true'
 const button = (name: RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement
 
 describe('FillBlankPuzzle', () => {
@@ -89,15 +91,15 @@ describe('FillBlankPuzzle', () => {
     vi.mocked(executeCode).mockResolvedValue({ output: 'Alice\n', success: true })
     const onSubmit = vi.fn()
     render(<FillBlankPuzzle exerciseData={exercise()} onSubmit={onSubmit} />)
-    expect(button(/^run/i).disabled).toBe(true)
+    expect(isOff(button(/^run/i))).toBe(true)
 
     type('"Bob"')
     fireEvent.click(button(/^check/i))
-    expect(button(/^run/i).disabled).toBe(true)
+    expect(isOff(button(/^run/i))).toBe(true)
 
     type('"Alice"')
     fireEvent.click(button(/^check/i))
-    expect(button(/^run/i).disabled).toBe(false)
+    expect(isOff(button(/^run/i))).toBe(false)
 
     fireEvent.click(button(/^run/i))
     await waitFor(() => expect(executeCode).toHaveBeenCalledWith('name = "Alice"\nprint(name)', 'python'))
@@ -223,6 +225,46 @@ describe('FillBlankPuzzle', () => {
     await waitFor(() => expect(executeCode).toHaveBeenCalledWith('let x = 1', 'javascript'))
   })
 
+  it('keeps focus on Check and Run while they are off, and does nothing then', async () => {
+    let finish: (value: object) => void = () => {}
+    vi.mocked(executeCode).mockReturnValue(new Promise((resolve) => { finish = resolve }))
+    const onValidate = vi.fn()
+    render(<FillBlankPuzzle exerciseData={exercise()} onValidate={onValidate} />)
+    const press = async (target: HTMLElement) => {
+      target.focus()
+      await userEvent.keyboard('{Enter}')
+      expect(document.activeElement).toBe(target)
+      expect(isOff(target)).toBe(true)
+      expect((target as HTMLButtonElement).disabled).toBe(false)
+    }
+    await press(button(/^check/i))
+    expect(onValidate).not.toHaveBeenCalled()
+    await press(button(/^run/i))
+    expect(executeCode).not.toHaveBeenCalled()
+    type('"Alice"')
+    await press(button(/^check/i))
+    expect(onValidate).toHaveBeenCalledTimes(1)
+    await press(button(/^run/i))
+    const running = [...document.querySelectorAll('[aria-live="polite"].sr-only')].filter((r) => r.textContent)
+    expect(running.map((r) => r.textContent)).toEqual(['Running…'])
+    await press(button(/^run/i))
+    expect(executeCode).toHaveBeenCalledTimes(1)
+    await act(async () => finish({ output: 'Alice', success: true }))
+    expect(running[0].textContent).toBe('')
+    expect(document.activeElement).toBe(button(/^run/i))
+    expect(isOff(button(/^run/i))).toBe(false)
+  })
+
+  it('says in text that a run failed, and wraps a long line of output', async () => {
+    vi.mocked(executeCode).mockResolvedValue({ output: 'x'.repeat(500), success: false })
+    render(<FillBlankPuzzle exerciseData={exercise()} />)
+    type('"Alice"')
+    fireEvent.click(button(/^check/i))
+    fireEvent.click(button(/^run/i))
+    expect(await screen.findByRole('heading', { name: 'Output (the run failed):' })).toBeTruthy()
+    expect(screen.getByText('x'.repeat(500)).className).toContain('wrap-anywhere')
+  })
+
   it('drops a run that finishes after the exercise has gone', async () => {
     let finish: (value: object) => void = () => {}
     vi.mocked(executeCode).mockReturnValue(new Promise((resolve) => { finish = resolve }))
@@ -259,7 +301,7 @@ describe('FillBlankPuzzle', () => {
     expect((screen.getByRole('textbox', { name: 'Blank 1 of 1' }) as HTMLInputElement).value).toBe('')
     expect(screen.queryByText('Output:')).toBeNull()
     expect(screen.queryByText(/all answers are correct/i)).toBeNull()
-    expect(button(/^run/i).disabled).toBe(true)
+    expect(isOff(button(/^run/i))).toBe(true)
     expect(button(/hint/i).textContent).toBe(allHints)
   })
 

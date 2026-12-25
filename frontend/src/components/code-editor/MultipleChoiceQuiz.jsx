@@ -82,9 +82,11 @@ const MultipleChoiceQuiz = ({
 
   return (
     <div className={`multiple-choice-quiz ${className}`}>
-      {/* Always in the page, so a screen reader announces the score when it arrives */}
+      {/* Always in the page, so a screen reader announces its text when it arrives */}
       <p role="status" className="sr-only">
-        {isValidated && `You scored ${score}%: ${correctCount} of ${totalQuestions} correct.`}
+        {isValidated
+          ? `You scored ${score}%: ${correctCount} of ${totalQuestions} correct.`
+          : allQuestionsAnswered && 'All questions answered. Ready to submit!'}
       </p>
 
       {/* Quiz Header */}
@@ -255,24 +257,28 @@ const MultipleChoiceQuiz = ({
         </div>
 
         <div className="flex space-x-2">
-          {isValidated ? (
-            <button
-              onClick={resetQuiz}
-              className="flex items-center space-x-2 px-4 py-2 text-muted hover:text-strong transition-colors"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span>Retry Quiz</span>
-            </button>
-          ) : (
-            <button
-              onClick={validateAnswers}
-              disabled={!allQuestionsAnswered}
-              className="flex items-center space-x-2 px-4 py-2 bg-go text-on-go rounded-lg hover:bg-go-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              <Send className="w-4 h-4" />
-              <span>Submit Quiz</span>
-            </button>
-          )}
+          {/* One button, so keyboard focus stays on it from Submit to Retry and back.
+              For the same reason it is never `disabled`. */}
+          <button
+            onClick={(event) => {
+              // The second click of a double click must not throw the result away.
+              if (isValidated && event.detail < 2) resetQuiz()
+              else if (!isValidated && allQuestionsAnswered) validateAnswers()
+            }}
+            // Nor must an Enter held down, which clicks again and again.
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && event.repeat) event.preventDefault()
+            }}
+            aria-disabled={!isValidated && !allQuestionsAnswered}
+            className={`flex items-center space-x-2 px-4 py-2 transition-colors ${
+              isValidated
+                ? 'text-muted hover:text-strong'
+                : 'bg-go text-on-go rounded-lg hover:bg-go-hover aria-disabled:hover:bg-go aria-disabled:opacity-50 aria-disabled:cursor-not-allowed'
+            }`}
+          >
+            {isValidated ? <RotateCcw className="w-4 h-4" /> : <Send className="w-4 h-4" />}
+            <span>{isValidated ? 'Retry Quiz' : 'Submit Quiz'}</span>
+          </button>
         </div>
       </div>
 

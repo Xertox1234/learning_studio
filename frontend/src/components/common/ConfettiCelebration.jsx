@@ -1,17 +1,26 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import ConfettiExplosion from 'react-confetti-explosion'
 import { Trophy, Award, CheckCircle } from 'lucide-react'
+
+const prefersReducedMotion = () =>
+  typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * ConfettiCelebration - Celebratory component with confetti animation
  * Used for course completion, quiz success, and other achievements
+ *
+ * Keep it in the page and switch `isVisible`: its live region must be there
+ * before its text for a screen reader to say it. It never takes focus. With
+ * `autoHide` it owns the closing timer, and calls `onComplete` once, when it
+ * closes; `onComplete` need not be a stable function. When the visitor asks for
+ * less motion there is no burst, only the pop-up.
  */
 const ConfettiCelebration = ({
   isVisible = false,
-  onComplete = () => {},
+  onComplete,
   title = "Congratulations!",
   message = "You've completed the course successfully!",
-  type = "course", // course, quiz, lesson, achievement
+  type = "course", // course, quiz, lesson, exercise, achievement
   autoHide = true,
   autoHideDelay = 5000,
   className = ""
@@ -19,25 +28,46 @@ const ConfettiCelebration = ({
   const [showConfetti, setShowConfetti] = useState(false)
   const [showModal, setShowModal] = useState(false)
 
+  const [reducedMotion, setReducedMotion] = useState(false)
+  const onCompleteRef = useRef(onComplete)
+  useEffect(() => {
+    onCompleteRef.current = onComplete
+  }, [onComplete])
+
+  // "Continue Learning" reports back a moment after it closes the pop-up.
+  const continueTimer = useRef(null)
+  useEffect(() => () => clearTimeout(continueTimer.current), [])
+
   // Start celebration when component becomes visible
   useEffect(() => {
-    if (isVisible) {
-      setShowConfetti(true)
-      setShowModal(true)
-      
-      // Auto-hide after delay
-      if (autoHide) {
-        const hideTimer = setTimeout(() => {
-          setShowModal(false)
-          setTimeout(() => {
-            onComplete()
-          }, 500) // Wait for modal animation to complete
-        }, autoHideDelay)
-        
-        return () => clearTimeout(hideTimer)
-      }
+    if (!isVisible) return
+    const lessMotion = prefersReducedMotion()
+    setReducedMotion(lessMotion)
+    setShowConfetti(!lessMotion)
+    setShowModal(true)
+  }, [isVisible])
+
+  // Closes by itself, or earlier with Escape or a click beside the pop-up.
+  const close = () => {
+    setShowModal(false)
+    onCompleteRef.current?.()
+  }
+  const closesByItself = isVisible && showModal && autoHide
+  useEffect(() => {
+    if (!closesByItself) return
+    const timer = setTimeout(close, autoHideDelay)
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape') return
+      // This Escape is for the pop-up alone, not also for an open tutor chat.
+      event.preventDefault()
+      close()
     }
-  }, [isVisible, autoHide, autoHideDelay, onComplete])
+    document.addEventListener('keydown', onKeyDown, true)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('keydown', onKeyDown, true)
+    }
+  }, [closesByItself, autoHideDelay])
 
   // Handle confetti completion
   const handleConfettiComplete = () => {
@@ -99,12 +129,10 @@ const ConfettiCelebration = ({
     }
   }
 
-  if (!isVisible) return null
-
   return (
-    <div className={`confetti-celebration ${className}`}>
+    <div className={`confetti-celebration ${className}`} aria-live={autoHide ? 'polite' : undefined}>
       {/* Confetti Animation */}
-      {showConfetti && (
+      {isVisible && showConfetti && (
         <div className="fixed inset-0 pointer-events-none z-50 flex items-center justify-center">
           <ConfettiExplosion
             {...getConfettiProps()}
@@ -114,7 +142,7 @@ const ConfettiCelebration = ({
       )}
 
       {/* Celebration Modal */}
-      {showModal && (
+      {isVisible && showModal && (
         <div className="fixed inset-0 z-40 overflow-y-auto">
           <div className="flex min-h-full items-center justify-center p-4 text-center">
             {/* Background overlay */}
@@ -122,7 +150,9 @@ const ConfettiCelebration = ({
               className={`fixed inset-0 transition-opacity duration-300 ${
                 showModal ? 'opacity-75' : 'opacity-0'
               } bg-footer`}
-              onClick={() => !autoHide && setShowModal(false)}
+              // The press would take keyboard focus from the page behind.
+              onMouseDown={(event) => autoHide && event.preventDefault()}
+              onClick={() => (autoHide ? close() : setShowModal(false))}
             />
             
             {/* Modal panel */}
@@ -131,7 +161,7 @@ const ConfettiCelebration = ({
             } bg-panel-raised border border-edge-strong px-8 py-10 text-center max-w-md w-full mx-4`}>
               
               {/* Celebration Icon */}
-              <div className="mx-auto mb-6 animate-bounce">
+              <div className="mb-6 flex justify-center motion-safe:animate-bounce">
                 {getCelebrationIcon()}
               </div>
 
@@ -151,7 +181,7 @@ const ConfettiCelebration = ({
                   <button
                     onClick={() => {
                       setShowModal(false)
-                      setTimeout(() => onComplete(), 300)
+                      continueTimer.current = setTimeout(() => onCompleteRef.current?.(), 300)
                     }}
                     className={`px-6 py-3 rounded-lg font-medium transition-all duration-200 bg-go hover:bg-go-hover active:bg-go-press text-on-go transform hover:scale-105 shadow-lg hover:shadow-xl`}
                   >
@@ -177,10 +207,8 @@ const ConfettiCelebration = ({
                 <div className="mt-6">
                   <div className="w-full h-1 rounded-full overflow-hidden bg-wash-strong">
                     <div 
-                      className="h-full bg-go animate-pulse"
-                      style={{
-                        animation: `shrink ${autoHideDelay}ms linear`,
-                      }}
+                      className="h-full bg-go motion-safe:animate-pulse"
+                      style={reducedMotion ? undefined : { animation: `shrink ${autoHideDelay}ms linear` }}
                     />
                   </div>
                   <p className="text-xs mt-2 text-muted">
@@ -193,13 +221,14 @@ const ConfettiCelebration = ({
         </div>
       )}
 
-      {/* Custom CSS for progress bar animation */}
-      <style jsx>{`
-        @keyframes shrink {
-          from { width: 100%; }
-          to { width: 0%; }
-        }
-      `}</style>
+      {isVisible && (
+        <style>{`
+          @keyframes shrink {
+            from { width: 100%; }
+            to { width: 0%; }
+          }
+        `}</style>
+      )}
     </div>
   )
 }

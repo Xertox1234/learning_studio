@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import BlogPostPage from './BlogPostPage'
@@ -29,6 +29,7 @@ describe('BlogPostPage', () => {
       </MemoryRouter>,
     )
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe(heading)
-    expect(screen.getByText(text)).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe(text)
+    await waitFor(() => expect(document.title).toBe(`${heading} | Learning Studio`))
   })
 })
