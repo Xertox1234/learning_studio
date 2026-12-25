@@ -333,3 +333,47 @@ class GatewayRequestTests(SimpleTestCase):
                 ("get", path, {**listed, "starting_after": "inpay_2"}),
             ],
         )
+
+    def test_invoice_for_charge_looks_through_the_customers_paid_invoices(self) -> None:
+        def payment(n: int, **paid_by: Any) -> dict[str, Any]:
+            return {
+                "id": f"inpay_{n}",
+                "object": "invoice_payment",
+                "amount_paid": 500,
+                "payment": paid_by,
+            }
+
+        def invoice(n: int, *payments: dict[str, Any], more: bool = False) -> dict[str, Any]:
+            lines = page(f"/v1/invoices/in_{n}/lines", {"id": f"il_{n}", "object": "line_item"})
+            return {
+                "id": f"in_{n}",
+                "object": "invoice",
+                "lines": lines,
+                "payments": page("/v1/invoice_payments", *payments, has_more=more),
+            }
+
+        by_intent = payment(1, type="payment_intent", payment_intent="pi_1")
+        own = payment(3, type="charge", charge="ch_3")
+        other = payment(4, type="charge", charge="ch_4")
+        # Only the first payments come with an invoice.
+        found = invoice(2, payment(2, type="charge", charge="ch_2"), more=True)
+        path = "/v1/invoice_payments"
+        rest = page(path, payment(2, type="charge", charge="ch_2"), own, other)
+        fake = self.fake_stripe(
+            ("get", "/v1/invoices", page("/v1/invoices", invoice(1, by_intent), found)),
+            ("get", path, rest),
+            ("get", path, rest),
+        )
+        self.assertEqual(
+            gateway.invoice_for_charge("ch_3", "cus_1"),
+            {**found, "other_charges": ["ch_2", "ch_4"]},
+        )
+        listed = {"customer": "cus_1", "status": "paid", "limit": "100"}
+        self.assertEqual(
+            fake.sent[0], ("get", "/v1/invoices", {**listed, "expand[0]": "data.payments"})
+        )
+        self.assertEqual(fake.sent[1][2]["invoice"], "in_2")
+
+    def test_invoice_for_charge_that_paid_no_invoice(self) -> None:
+        self.fake_stripe(("get", "/v1/invoices", page("/v1/invoices")))
+        self.assertIsNone(gateway.invoice_for_charge("ch_1", "cus_1"))

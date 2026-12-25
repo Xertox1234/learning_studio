@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.billing.models import PaidPeriod, StripeEvent, Subscription
+from apps.billing.models import PaidPeriod, StripeEvent, Subscription, SubscriptionAccess
 from apps.billing.sync import sync_stripe_subscription
 from apps.users.access import can_use_ai
 
@@ -59,6 +59,7 @@ class RevocationTests(TestCase):
         self.sub = stripe_sub(self.user.pk, period_end=ts(self.end))
         self.charge: dict[str, Any] = {
             "id": "ch_1",
+            "customer": "cus_1",
             "payment_intent": "pi_1",
             "refunded": True,
         }
@@ -475,3 +476,58 @@ class RevocationTests(TestCase):
         )
         assert self.has_access()
         assert self.user.subscribed_until == self.end
+
+    # A charge that Stripe made without a payment intent.
+
+    def test_refund_of_a_charge_without_a_payment_intent_ends_access(self) -> None:
+        self.subscribe()
+        self.charge["payment_intent"] = None
+        find = self.patch("invoice_for_charge", invoice(line(self.end)))
+        self.refund()
+        find.assert_called_once_with("ch_1", "cus_1")
+        self.invoice.assert_not_called()
+        assert not self.has_access()
+
+    def test_refund_of_a_charge_with_no_intent_and_no_customer_changes_nothing(self) -> None:
+        self.subscribe()
+        self.charge.update(payment_intent=None, customer=None)
+        find = self.patch("invoice_for_charge", invoice(line(self.end)))
+        self.refund()
+        find.assert_not_called()
+        assert self.has_access()
+
+    # Two webhooks about one subscription at once.
+
+    def renew_while_another_webhook_writes(self, other_paid: bool) -> Any:
+        """This event read a draft renewal invoice; the other one's write came first."""
+        sync_stripe_subscription(self.sub, self.user)
+        renewed = self.end + timedelta(days=30)
+
+        def answer(status: str) -> dict[str, Any]:
+            return {
+                **stripe_sub(self.user.pk, period_end=ts(renewed)),
+                "latest_invoice": renewal_invoice(status, renewed),
+            }
+
+        def overtaken(sub_id: str) -> dict[str, Any]:
+            sync_stripe_subscription(answer("paid" if other_paid else "draft"), self.user)
+            return answer("draft")
+
+        self.retrieve.side_effect = overtaken
+        response = self.post("customer.subscription.updated", "sub_123")
+        self.retrieve.side_effect = None
+        self.retrieve.return_value = answer("paid")
+        return response
+
+    def test_an_older_answer_does_not_mark_a_paid_renewal_unpaid(self) -> None:
+        assert self.renew_while_another_webhook_writes(other_paid=True).status_code == 503
+        assert SubscriptionAccess.objects.get().paid
+        assert not StripeEvent.objects.exists()
+        # Stripe sends it again, and it reads the state afresh.
+        assert self.post("customer.subscription.updated", "sub_123").status_code == 200
+        assert SubscriptionAccess.objects.get().paid
+
+    def test_two_webhooks_with_the_same_answer_both_succeed(self) -> None:
+        # Stripe sends several events for one renewal or checkout.
+        assert self.renew_while_another_webhook_writes(other_paid=False).status_code == 200
+        assert not SubscriptionAccess.objects.get().paid
