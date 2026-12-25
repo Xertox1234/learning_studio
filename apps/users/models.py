@@ -10,6 +10,7 @@ from typing import ClassVar
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as DjangoUserManager
+from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.db.models.functions import Lower
@@ -242,6 +243,18 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
 
     def __str__(self):
         return self.username
+
+    def clean(self) -> None:
+        """Refuse a soft-deleted account's placeholder, in every form that edits a user.
+
+        Django checks uniqueness through the default manager, which hides those
+        accounts, but their rows still hold the unique indexes.
+        """
+        super().clean()
+        deleted = User.objects.deleted_only().exclude(pk=self.pk)
+        for field in ("username", "email"):
+            if deleted.filter(**{f"{field}__iexact": getattr(self, field)}).exists():
+                raise ValidationError({field: f"A user with that {field} already exists."})
 
     def get_full_display_name(self):
         """Return full name if available, otherwise username."""

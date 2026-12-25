@@ -2,13 +2,17 @@
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.models import EmailAddress
+from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from django.contrib.auth import get_user_model
 from django.http import HttpRequest
+from django.shortcuts import redirect
+
+from .models import User
 
 
 class AccountAdapter(DefaultAccountAdapter):
-    """The account adapter, with two guards the default lacks."""
+    """The account adapter, with the guards the default lacks."""
 
     def clean_username(self, username: str, shallow: bool = False) -> str:
         """Normalise the username, as User.objects.create_user does.
@@ -18,6 +22,13 @@ class AccountAdapter(DefaultAccountAdapter):
         """
         normalised = get_user_model().normalize_username(username)
         return str(super().clean_username(normalised, shallow=shallow))
+
+    def set_password(self, user: User, password: str) -> None:
+        """Send the visitor to sign in if their account was deleted meanwhile."""
+        try:
+            super().set_password(user, password)
+        except User.NotUpdated as error:
+            raise ImmediateHttpResponse(redirect("account_login")) from error
 
     def can_delete_email(self, email_address: EmailAddress) -> bool:
         """Never allow deleting the account's only email address.

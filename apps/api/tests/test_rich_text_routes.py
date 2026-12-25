@@ -126,6 +126,8 @@ class RichTextRouteTests(TestCase):
         self.assert_clean(exercise["steps"][0]["description"])
         self.assertEqual(exercise["steps"][0]["template"], "a < b")
         self.assert_clean(exercise["general_hints"][0]["hint_text"])
+        # The page shows a hint only once this step is done.
+        self.assertEqual(exercise["general_hints"][0]["show_after_step"], 1)
 
     def test_blog_list_preview_is_cleaned_after_it_is_cut(self) -> None:
         index = self.home.add_child(instance=BlogIndexPage(title="B", slug="blog-rich"))

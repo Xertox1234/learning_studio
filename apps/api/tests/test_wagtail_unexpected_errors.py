@@ -9,7 +9,12 @@ from wagtail.query import PageQuerySet
 
 from apps.api.tests.test_code_execution_endpoints import frozen_ratelimit_clock
 from apps.api.tests.test_lesson_progress import ENROLL, LESSON, LessonFixtures
-from apps.blog.models import WagtailCourseEnrollment, WagtailLessonProgress
+from apps.blog.models import (
+    BlogCategory,
+    SkillLevel,
+    WagtailCourseEnrollment,
+    WagtailLessonProgress,
+)
 
 SECRET = "relation secret_table does not exist"
 
@@ -86,6 +91,41 @@ class PageNumberTests(LessonFixtures):
                     self.assertEqual(response.status_code, 200)
                     self.assertEqual(response.json()[key], [])
                     self.assertFalse(response.json()["pagination"]["has_next"])
+
+
+class CourseSearchTests(LessonFixtures):
+    """A search may be combined with any filter of the course list."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.course.refresh_from_db()
+        self.course.title = "Zinnia"
+        self.course.skill_level = SkillLevel.objects.create(name="New", slug="new")
+        self.course.difficulty_level = "beginner"
+        self.course.is_free = True
+        category = BlogCategory.objects.create(name="Web", slug="web")
+        self.course.categories.add(category)
+        self.course.save_revision().publish()
+
+    def found(self, **params: str) -> list[str]:
+        response = self.client.get("/api/v1/learning/courses/", params)
+        self.assertEqual(response.status_code, 200)
+        courses = response.json()["courses"]
+        self.assertEqual(response.json()["pagination"]["total_count"], len(courses))
+        return [course["slug"] for course in courses]
+
+    def test_a_search_with_each_filter(self) -> None:
+        self.assertEqual(self.found(search="zinnia"), ["python-basics"])
+        for name, match, other in (
+            ("skill_level", "new", "old"),
+            ("category", "web", "data"),
+            ("difficulty", "beginner", "advanced"),
+            ("is_free", "true", "false"),
+        ):
+            with self.subTest(filter=name):
+                self.assertEqual(self.found(search="zinnia", **{name: match}), ["python-basics"])
+                self.assertEqual(self.found(search="zinnia", **{name: other}), [])
+                self.assertEqual(self.found(search="zebra", **{name: match}), [])
 
 
 @override_settings(RATELIMIT_ENABLE=True)

@@ -272,6 +272,42 @@ class AllauthSignupIdentifierTests(TestCase):
                 self.assertEqual(self.sign_up(username, "new@example.com"), 200)
         self.assertFalse(User.objects.filter(email="new@example.com").exists())
 
+    def test_a_clash_the_check_missed_is_the_same_refusal(self) -> None:
+        # Two sign-ups at once both pass the form's checks; the database refuses one.
+        User.objects.create_user(username="alice", email="Alice@example.com", password=PASSWORD)
+        for username, email in (("Alice", "new@example.com"), ("newbie", "alice@example.com")):
+            with (
+                self.subTest(username=username, email=email),
+                patch("apps.users.forms.username_in_use", return_value=False),
+                patch("apps.users.forms.email_in_use", return_value=False),
+                patch(
+                    "allauth.account.forms.flows.manage_email.email_already_exists",
+                    side_effect=lambda value: (value, False),
+                ),
+                patch(
+                    "allauth.account.internal.userkit.filter_users_by_username",
+                    return_value=User.objects.none(),
+                ),
+            ):
+                response = self.client.post(
+                    "/accounts/signup/",
+                    {
+                        "email": email,
+                        "username": username,
+                        "password1": PASSWORD,
+                        "password2": PASSWORD,
+                        "accepted_terms": "on",
+                    },
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    response.context["form"].non_field_errors(),
+                    ["User with these credentials already exists"],
+                )
+        self.assertEqual(User.objects.count(), 2)
+        self.assertFalse(EmailAddress.objects.exists())
+        self.assertEqual(mail.outbox, [])
+
     def test_a_distinct_account_is_created(self) -> None:
         self.assertEqual(self.sign_up("carol", "carol@example.com"), 302)
         self.assertTrue(User.objects.filter(username="carol").exists())

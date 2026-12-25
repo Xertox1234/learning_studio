@@ -631,7 +631,7 @@ def courses_list(request: Request) -> Response:
             .values("count")
         )
 
-        courses = (
+        listed = (
             CoursePage.objects.live()
             .public()
             .prefetch_related(
@@ -650,6 +650,7 @@ def courses_list(request: Request) -> Response:
         )
 
         # Apply filters
+        courses = listed
         if skill_level_slug:
             courses = courses.filter(skill_level__slug=skill_level_slug)
 
@@ -664,7 +665,10 @@ def courses_list(request: Request) -> Response:
             courses = courses.filter(is_free=is_free_bool)
 
         if search:
-            courses = courses.search(search)
+            # Searched from a queryset of its own: Wagtail refuses to search one
+            # filtered on a field it does not index. Best match first.
+            matching = courses.order_by().values("pk")
+            courses = listed.filter(id__in=matching).search(search)
 
         # Pagination
         total_count = courses.count()
@@ -1655,7 +1659,7 @@ def step_exercise_detail(request: Request, exercise_slug: str) -> Response:
                     general_hints.append(
                         {
                             "hint_text": sanitize_rich_text(str(block.value.get("hint_text", ""))),
-                            "reveal_after_attempts": block.value.get("reveal_after_attempts", 3),
+                            "show_after_step": block.value.get("show_after_step", 1),
                         }
                     )
 
