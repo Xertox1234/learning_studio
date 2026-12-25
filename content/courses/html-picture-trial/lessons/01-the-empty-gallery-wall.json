@@ -1,7 +1,7 @@
 {
   "slug": "the-empty-gallery-wall",
   "title": "The empty gallery wall",
-  "intro": "<p>Shard runs the gallery at Maple Yard. The walls are full of pictures, but her web page has only words.</p><p>“People read it, then ask me what the pictures look like. Should they have to ask?”</p>",
+  "intro": "<p>Shard runs the gallery at Maple Yard. The walls are full of pictures, but her web page has only words.</p><p>\u201cPeople read it, then ask me what the pictures look like. Should they have to ask?\u201d</p>",
   "chapter": "pictures",
   "is_chapter_quiz": false,
   "estimated_duration": "8 minutes",
@@ -14,14 +14,14 @@
     },
     {
       "type": "quiz",
-      "question": "Pictures go on a page with the img tag. The name of the picture file, which often ends in .jpg, goes inside the tag. Which code shows the picture in tree.jpg?",
+      "question": "Pictures go on a page with the img tag. The name of the picture file, which often ends in .jpg, goes inside its brackets. Which code shows the picture in tree.jpg?",
       "options": [
         "<img src=\"tree.jpg\">",
         "<img>tree.jpg</img>",
         "<p>tree.jpg</p>"
       ],
       "correct_answer": 0,
-      "explanation": "<p><code>img</code> is short for image. In <code>&lt;img&gt;tree.jpg&lt;/img&gt;</code> the name is outside the tag, so the browser is not told which file to show. The <code>p</code> tag would only show the words tree.jpg.</p>",
+      "explanation": "<p><code>img</code> is short for image. In <code>&lt;img&gt;tree.jpg&lt;/img&gt;</code> the name is outside the brackets, so the browser is not told which file to show. The <code>p</code> tag would only show the words tree.jpg.</p>",
       "skill": "html-pictures"
     },
     {
@@ -56,7 +56,7 @@
     },
     {
       "type": "fill_blank_code",
-      "title": "Shard has three files: lanterns.jpg, sunset.jpg and tree.jpg. Type the one that shows the sea, and watch the page",
+      "title": "Shard has three files: lanterns.jpg, sunset.jpg and tree.jpg. Type the one that shows the sun going down, and watch the page",
       "language": "html",
       "template": "<h1>Gallery</h1>\n<img src=\"{{BLANK_1}}\">",
       "solutions": {
@@ -164,7 +164,7 @@
         ]
       },
       "ai_hints": {
-        "1": "The page has its picture now. Shard stands back and looks. “What did you see first?”",
+        "1": "The page has its picture now. Shard stands back and looks. \u201cWhat did you see first?\u201d",
         "4": "The words go between two p tags. The picture needs only one tag."
       },
       "skill": "html-pictures"
