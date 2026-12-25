@@ -1,2 +1,0 @@
-This is a list of tags used in the HTML language.
-Several levels (at least six) of heading are supported.

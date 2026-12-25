@@ -1,1 +1,0 @@
-By the end of 1990, Tim Berners-Lee had the first Web server and browser up and running at CERN

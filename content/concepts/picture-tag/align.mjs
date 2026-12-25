@@ -5,11 +5,10 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CUES } from "./cues.mjs";
+import { CUES, VIEWS } from "./cues.mjs";
 
 const here = new URL(".", import.meta.url);
 const voice = JSON.parse(readFileSync(new URL("voice.json", here), "utf8")).variants.whole;
-const VIEWS = ["today", "y1990", "y1993", "y1997", "turn", "y2014", "try"]; // by step, as in build.mjs
 const tmp = mkdtempSync(join(tmpdir(), "align-"));
 const plain = (s) => s.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim();
 const out = {};
@@ -39,7 +38,7 @@ VIEWS.forEach((view, i) => {
   });
   let next = 0;
   const at = CUES[view].map(({ say }) => {
-    const want = say.split(" ");
+    const want = plain(say).split(" ");
     for (let w = next; w <= words.length - want.length; w++) {
       if (want.every((x, k) => words[w + k].text === x)) { next = w + want.length; return words[w]; }
     }

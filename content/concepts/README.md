@@ -14,13 +14,13 @@ not kept in git.
 |---|---|
 | `model.mjs` | The pure `simModel(params, variant)` that drives the picture, the readouts and the try-it check |
 | `model.test.mjs` | Its tests: every value checked against real behaviour (for Python, real CPython output) |
-| `scene.mjs` | How the model is drawn. `python-names` uses Visualize's ready-made 2D parts (Engine C); `html-layers` and `html-history` draw their own 3D scenes with three.js |
+| `scene.mjs` | How the model is drawn. `python-names` uses Visualize's ready-made 2D parts (Engine C); `html-layers` and `picture-tag` draw their own 3D scenes with three.js |
 | `build.mjs` | Steps, narration, callouts, presets, controls and the try-it question |
-| `pages.mjs` | Only in `html-history`: the page drawn on each slab, and the real 1990 page |
+| `pages.mjs` | Only in `picture-tag`: everything drawn flat, that is the pages, the emails, the glowing tags and the pictures |
 | `look.css`, `*.woff2` | In the two HTML lessons: their own styling for the player and the app's two fonts (Instrument Sans and JetBrains Mono, both under the SIL Open Font License). `build.mjs` puts them last in the page's head |
 | `cues.mjs`, `cues.json`, `align.mjs` | In the two HTML lessons: what lights up or lifts on which spoken word, the measured time of each word, and the script that measures them |
 | `evidence.json` | Sources, claims, the coverage map and reference cases |
-| `.sources/*.txt` | Text snapshots of the cited pages. Each is pinned in `evidence.json` by the SHA-256 of its whitespace-normalised text, which the skill's `--hash` prints. A plain `shasum` of the file differs. In `html-history` they are the quoted passages, cut from the original documents, not whole pages. |
+| `.sources/*.txt` | Text snapshots of the cited pages. Each is pinned in `evidence.json` by the SHA-256 of its whitespace-normalised text, which the skill's `--hash` prints. A plain `shasum` of the file differs. In `picture-tag` they are the quoted passages, cut from the original documents, not whole pages. |
 
 `voice.json` (the Kokoro narration, about 1 MB) is generated and not kept.
 
@@ -34,7 +34,7 @@ packages in the Docker volume `sandbox-deps-visualize`). Copy the lesson folder 
 1. **Tests and evidence**, offline:
    `sandbox-run --keep-deps visualize --dir <clone> -- sh -c 'node --test examples/studio/<slug>/model.test.mjs && node examples/studio/<slug>/build.mjs --no-voice --out /out/<slug>.html && node scripts/evidence-sources.mjs /out/<slug>.html --sources examples/studio/<slug>/.sources'`
 2. **Narration** needs the internet once, to download the Kokoro model:
-   `sandbox-net --keep-deps visualize --memory 4g --dir <clone> -- node scripts/studio-voice.mjs --from-html /out/<slug>.html --out /out/voice.json`.
+   `sandbox-net --keep-deps visualize --memory 4g --dir <clone> -- node scripts/studio-voice.mjs --from-html /out/<slug>.html --out /out/voice.json`. `picture-tag` adds `--speed 0.88`: the owner picked the slower voice.
    On Linux it writes WAV, so re-encode the clips to AAC before the final build, or the page is about
    six times larger.
    If the lesson has `cues.mjs`, measure the words again after every new recording: put `voice.json` in the lesson
@@ -76,7 +76,8 @@ Lessons drawn with Visualize's ready-made parts all look alike. `html-layers` sh
   whatever it likes on the canvas it is given.
 - Draw the idea itself. A first draft put code beside a page, and it looked like a lesson screen, not an explainer.
 - Nothing may come from the network, fonts included: the concept frame blocks it.
-- What a learner presses must be what opens. In a draft of `html-history` one page was pressed and a different one came up.
+- Tell a story about people who want something. The first lesson on HTML's history was a row of dates, and it was dull. `picture-tag` tells of one email and the argument it started.
+- Say why each person thinks so, not only what they want, and check a quote against the whole email.
 - When a piece is taken out, only what a browser would move may move. Read the result from a real page first.
 
 ## Filming a lesson as a video

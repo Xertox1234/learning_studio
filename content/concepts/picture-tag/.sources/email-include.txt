@@ -1,0 +1,1 @@
+Let the IMG tag be INCLUDE and let it refer to an arbitrary document type.

@@ -1,2 +1,0 @@
-signed an agreement to collaborate on the development of a single version of the HTML and DOM specifications
-is the single version of HTML being actively developed

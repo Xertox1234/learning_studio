@@ -1,2 +1,0 @@
-May 28, 2019, between the World Wide Web Consortium
-HTML and DOM shall be developed principally in the WHATWG

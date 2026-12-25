@@ -1,0 +1,4 @@
+Category: Standards Track D. Connolly November 1995
+capabilities of HTML in common use prior to June 1994
+5.10. Image: IMG
+T. Berners-Lee Request for Comments: 1866

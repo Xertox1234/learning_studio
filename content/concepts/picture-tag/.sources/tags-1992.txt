@@ -1,0 +1,4 @@
+This is a list of tags used in the HTML language.
+Many tags have corresponding closing tags
+Several levels (at least six) of heading are supported.
+The text between the opening tag and the closing tag is either the start or destination (or both) of a link.

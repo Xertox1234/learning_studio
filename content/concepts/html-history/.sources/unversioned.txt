@@ -1,1 +1,0 @@
-the technology is not versioned and instead we just have a living document that defines the technology as it evolves

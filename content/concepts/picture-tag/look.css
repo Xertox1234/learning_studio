@@ -1,7 +1,8 @@
 /* The lesson's own look, laid over the Visualize player: the scene fills the frame, controls stay small and plain. */
-:root,html[data-theme="light"],body[data-theme="light"]{--canvas:#bcd8ff;--canvas-bg:none;--ink:#0d1d3f;--ink-2:#23365f;--ink-3:#2f426c;--hair:rgba(13,29,63,.25);--hair-strong:rgba(13,29,63,.5);--glass:transparent;--glass-strong:#d9e8ff;--glass-hover:rgba(13,29,63,.1);--pill-active:#0d1d3f;--pill-active-ink:#fff;--accent:#0d1d3f;--shadow-soft:none;--shadow-chip:none;--sans:"Lesson Sans",system-ui,sans-serif;--mono:"Lesson Mono",ui-monospace,monospace}
-html[data-theme="dark"],body[data-theme="dark"]{--canvas:#0f2350;--canvas-bg:none;--ink:#f2f6ff;--ink-2:#c9d6f2;--ink-3:#b3c3e6;--hair:rgba(220,232,255,.25);--hair-strong:rgba(220,232,255,.5);--glass:transparent;--glass-strong:#1a3166;--glass-hover:rgba(220,232,255,.14);--pill-active:#f2f6ff;--pill-active-ink:#0f2350;--accent:#f2f6ff;--shadow-soft:none;--shadow-chip:none;--sans:"Lesson Sans",system-ui,sans-serif;--mono:"Lesson Mono",ui-monospace,monospace}
-.sd-title,.sd-steps,.sd-utils,.sd-dock{background:var(--canvas)!important;border-radius:14px!important}
+:root,html[data-theme],body[data-theme]{--canvas:#0a1330;--canvas-bg:none;--ink:#fff;--ink-2:#d3dcf5;--ink-3:#b3c3e6;--hair:rgba(220,232,255,.25);--hair-strong:rgba(220,232,255,.5);--glass:transparent;--glass-strong:#1a2656;--glass-hover:rgba(220,232,255,.14);--pill-active:#ffe08a;--pill-active-ink:#14213d;--accent:#ffe08a;--shadow-soft:none;--shadow-chip:none;--sans:"Lesson Sans",system-ui,sans-serif;--mono:"Lesson Mono",ui-monospace,monospace}
+/* The story happens at night, so there is no light version and no switch for one. */
+#sd-theme-btn{display:none!important}
+.sd-title,.sd-steps,.sd-utils,.sd-dock{background:none!important}
 body:not(:has(.sd-challenge:not([hidden]))) .sd-variants{display:none}
 .sd-title{font-weight:650;font-size:16px;letter-spacing:-.01em}
 .sd-about,.sd-modes,.sd-telemetry,.sd-divider,.sd-tune-btn,#sd-tune-btn,#sd-challenge-btn{display:none!important}
@@ -12,7 +13,7 @@ body:not(:has(.sd-challenge:not([hidden]))) .sd-variants{display:none}
 .sd-step{position:relative}.sd-step::before{content:"";width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink)}
 .sd-step[aria-current="step"]::before{background:var(--ink)}
 .sd-util-btn{font-size:13px;color:var(--ink)}
-.sd-subtitle{padding:4px 16px;border-radius:14px;background:var(--canvas);font:550 19px/1.42 var(--sans);letter-spacing:-.01em;cursor:default}
+.sd-subtitle{padding:4px 16px;border-radius:14px;background:none;text-shadow:0 0 10px var(--canvas),0 0 5px var(--canvas),0 1px 3px var(--canvas);text-wrap:balance;font:600 22px/1.4 var(--sans);letter-spacing:-.01em;cursor:default}
 .sd-sub-progress{display:none}
 .sd-dock{height:44px;padding:0}.sd-btn{font-size:14px;font-weight:550}
 .sd-btn-play,.sd-btn-play:hover{background:none;color:var(--ink);font-weight:650}.sd-btn-play:hover{background:var(--glass-hover)}
@@ -23,9 +24,13 @@ body .sd-challenge[hidden]{display:none}.sd-challenge-head,.sd-challenge-actions
 .sd-challenge-prompt,.sd-challenge[data-verified="true"] .sd-challenge-status{margin:0;font:500 15px/1.35 var(--sans);color:#14213d}.sd-challenge-status{display:none}
 .sd-challenge[data-verified="true"] .sd-challenge-prompt,.sd-challenge[data-verified="true"] .sd-challenge-head{display:none}.sd-challenge[data-verified="true"] .sd-challenge-status{display:block}
 .sd-continue-btn{background:#14213d;color:#fff;font-size:14px;padding:9px 14px}
-@media (max-width:700px),(max-height:500px) and (orientation:landscape){.sd-title,.sd-steps,.sd-utils,.sd-dock{background:var(--canvas)!important;border-radius:14px!important}
+@media (max-width:700px),(max-height:500px) and (orientation:landscape){.sd-title,.sd-steps,.sd-utils,.sd-dock{background:none!important}
 body:not(:has(.sd-challenge:not([hidden]))) .sd-variants{display:none}
-.sd-title{font-size:15px}.sd-subtitle{font-size:16px}.sd-utils{grid-column:1/-1!important;justify-self:center}.sd-step,.sd-step[aria-current="step"]{padding:0;width:32px;height:32px}.sd-dock{height:auto;gap:6px}.sd-variants{margin:0;padding:3px}body .sd-challenge,body[data-mode] .sd-challenge{border-radius:18px;text-align:center}}
+.sd-title{font-size:15px}.sd-subtitle{font-size:18px}.sd-utils{grid-column:1/-1!important;justify-self:center}.sd-step,.sd-step[aria-current="step"]{padding:0;width:32px;height:32px}.sd-dock{height:auto;gap:6px}.sd-variants{margin:0;padding:3px}body .sd-challenge,body[data-mode] .sd-challenge{border-radius:18px;text-align:center}}
 
 /* While the voice explains the result, it moves on by itself. */
 body:has(#sd-play[data-playing="true"]) .sd-continue-btn{display:none}
+
+/* The button to press is the one that stands out, not the state the page is already in. */
+.sd-variants:has([data-variant="with"][aria-pressed="false"]) .sd-variant-btn[data-variant="whole"]{background:none!important;color:var(--ink-2)!important}
+.sd-variant-btn[data-variant="with"][aria-pressed="false"]{background:var(--pill-active)!important;color:var(--pill-active-ink)!important}

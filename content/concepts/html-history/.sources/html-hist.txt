@@ -1,5 +1,0 @@
-known as HTML 3.2, which was completed in 1997. HTML4 quickly followed later that same year. The following year, the W3C membership decided to stop evolving HTML and instead begin work on an XML-based equivalent, called XHTML.
-a new language that was not compatible with the earlier HTML and XHTML languages, calling it XHTML2
-Apple, Mozilla, and Opera jointly announced their intent to continue working on the effort
-technologies need to be backwards compatible
-HTML 3.2, which was completed in 1997.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Standalone HTML Studio builder for "html-history" (3D Tactile Conceptual Studio).
+// Standalone HTML Studio builder for "picture-tag" (3D Tactile Conceptual Studio).
 //
 //   node build.mjs [--out <page.html>] [--mode interactive|studio] [--no-voice]
 //
@@ -17,7 +17,7 @@ const REPO_ROOT = dirname(fileURLToPath(manifest));
 const { buildSync } = createRequire(manifest)("esbuild");
 
 const outArg = process.argv.indexOf("--out");
-const out = outArg > 0 ? resolve(process.argv[outArg + 1]) : join(REPO_ROOT, "dist", "html-history.html");
+const out = outArg > 0 ? resolve(process.argv[outArg + 1]) : join(REPO_ROOT, "dist", "picture-tag.html");
 
 // Automatically embed offline Kokoro narration when voice.json exists beside build.mjs
 const voicePath = join(HERE, "voice.json");
@@ -59,27 +59,27 @@ const step = (n, title, year, preset, narration, more = {}) => ({
 });
 
 const STEPS = [
-  step(0, "Today's HTML stands on older HTML", 2014, "today",
-    "Here is a web page of today. It can even play a video. Now look underneath. It stands on more than thirty years of HTML."),
-  step(1, "1990: headings, words and links", 1990, "y1990",
-    "In 1990, at a physics lab called CERN, Tim Berners-Lee had the first web browser running. Pages had headings, words, and links to other pages. There was no tag for a picture."),
-  step(2, "1993: a tag for pictures", 1993, "y1993",
-    "In 1993, Marc Andreessen asked for a new tag, for pictures. Mosaic, the browser Andreessen was working on, could already show them."),
-  step(3, "1997: the rules catch up with browsers", 1997, "y1997",
-    "Browsers sometimes added new pieces before the official rules did. In 1997, the rules added tables, which many browsers could already show."),
-  step(4, "The replacement that was given up", 2009, "turn",
-    "In 1998, the group in charge of the rules stopped adding to HTML. The group worked on a replacement instead, one that did not match the HTML of older pages. In 2004, the makers of three browsers carried on with HTML. In 2009, the group gave its replacement up."),
-  step(5, "2014 to now: one HTML that keeps changing", 2014, "y2014",
-    "In 2014, the official rules added video. Since 2019, the group and the browser makers have shared one HTML. It has no version number, and it still changes."),
-  step(6, "Does a page from 1990 still open?", 2014, "try",
-    "The bottom step now holds the words of a real page from 1990. Will a browser of today still open it? Press it, and see.", {
+  step(0, "A tag that started an argument", 2026, "hook",
+    "This little tag puts pictures on web pages. The inventor of the web didn't want it."),
+  step(1, "1993: a web made of words", 1993, "words",
+    "Go back to 1993. Web pages are made of words, and links to other pages. HTML, the code behind every page, has no tag for a picture."),
+  step(2, "One night, an email", 1993, "email",
+    "One night in February, Marc Andreessen emails the people building the web. The email asks for a new tag, just for pictures. And it already works in Mosaic, the browser Andreessen is working on."),
+  step(3, "The argument", 1993, "replies",
+    "The replies come in. Tony Johnson has already built nearly the same thing, and called it icon. Then Tim Berners-Lee, the inventor of the web, replies. HTML already has a tag for links. A picture could be a kind of link. So why add a special tag?"),
+  step(4, "The warning", 1993, "warning",
+    "Then Jay Weber gives a warning. If pictures get their own tag, next week someone will want one for sound. Why not make one way to add anything?"),
+  step(5, "The lights come on", 2014, "lights",
+    "But the tag works, and page after page starts to use it. In 1995, it goes into the official rules. And who helped write those rules? Tim Berners-Lee. The sound tag came too. It just took years, not a week."),
+  step(6, "Your turn: light the page", 2026, "try",
+    "Now it's your turn. This page has a gap where its picture should be. Press the tag, and light it up.", {
       narrationByVariant: {
-        oldest: "It opens. The page was last changed in November 1990. HTML grew mostly by adding to what was there, so even a page this old can still open.",
+        with: "There it is. Inside the tag is the name of the picture file. And there is no closing tag: this one stands alone. The inventor of the web didn't want a special tag for pictures. You just used it.",
       },
       tryOut: {
-        prompt: "Press the bottom step, or choose “Open the 1990 page” below.",
-        checkSrc: "(sim, params, variant) => variant === 'oldest' && sim.openPage === 1990",
-        successText: "A page from 1990 opens in a browser of today.",
+        prompt: "Press the glowing tag, or choose “Add the picture tag” below.",
+        checkSrc: "(sim, params, variant) => variant === 'with' && sim.showsPicture",
+        successText: "One tag, and the page has its picture.",
       },
     }),
 ];
@@ -95,19 +95,19 @@ for (const s of STEPS) {
 }
 
 const page = studioPage({
-  title: "How HTML Grew",
-  about: "HTML from 1990 to today",
+  title: "The Picture Tag",
+  about: "How pictures came to web pages",
   hint: "",
-  sceneId: "html-history",
+  sceneId: "picture-tag",
   engine: "A",
   mode: buildMode(process.argv, "studio"),
-  themeDefault: "light",
+  themeDefault: "dark",
   variants: [
-    { name: "whole", label: "Staircase", defaults: { year: 2014 } },
-    { name: "oldest", label: "Open the 1990 page", defaults: { year: 2014 } },
+    { name: "whole", label: "Dark page", defaults: { year: 2026 } },
+    { name: "with", label: "Add the picture tag", defaults: { year: 2026 } },
   ],
-  controls: [{ id: "year", label: "Year", min: 1990, max: 2014, step: 1, unit: "" }],
-  telemetry: [{ id: "layerCount", label: "Layers", formatSrc: "(s) => String(s.layerCount)" }],
+  controls: [{ id: "year", label: "Year", min: 1992, max: 2026, step: 1, unit: "" }],
+  telemetry: [{ id: "openingTags", label: "Tags", formatSrc: "(s) => String(s.openingTags)" }],
   evidence,
   steps: STEPS,
   voice: VOICE,
