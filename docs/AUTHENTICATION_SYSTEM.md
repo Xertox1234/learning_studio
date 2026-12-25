@@ -117,7 +117,7 @@ above refuses locked accounts for the other sign-in routes.
 Because the browser attaches the JWT cookie by itself, an unsafe request
 (POST, PUT, PATCH, DELETE) that is logged in by cookie — or by session —
 must send the CSRF token in the `X-CSRFToken` header, using the value of the
-readable `csrftoken` cookie. `JWTCookieAuthentication.enforce_csrf`
+readable `learning_studio_csrftoken` cookie. `JWTCookieAuthentication.enforce_csrf`
 (`apps/api/authentication.py`) makes that check, and the refresh view calls
 it directly because that view runs no authentication class. A request that
 carries only an `Authorization` header is not checked, and neither is

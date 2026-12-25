@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
@@ -84,12 +85,12 @@ class ThemePreferenceTests(TestCase):
         self.assertEqual(refused.status_code, 403)
         self.assertFalse(UserProfile.objects.filter(user=self.user, theme="frost").exists())
 
-        token = client.get(USER_URL).cookies.get("csrftoken")
+        token = client.get(USER_URL).cookies.get(settings.CSRF_COOKIE_NAME)
         if token is None:
             from django.middleware.csrf import _get_new_csrf_string
 
             csrf_value = _get_new_csrf_string()
-            client.cookies["csrftoken"] = csrf_value
+            client.cookies[settings.CSRF_COOKIE_NAME] = csrf_value
         else:
             csrf_value = token.value
         allowed = client.patch(

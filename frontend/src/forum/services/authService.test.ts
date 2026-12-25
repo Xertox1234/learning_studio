@@ -127,7 +127,7 @@ describe('forum session upkeep', () => {
   });
 
   it('sends the CSRF cookie as a header', async () => {
-    document.cookie = 'csrftoken=abc123';
+    document.cookie = 'learning_studio_csrftoken=abc123';
     fetchMock.mockImplementation(async () => reply(201));
     await csrfFetch('/api/v1/forum/topics/1/posts/', { method: 'POST' });
     const init = fetchMock.mock.calls[0][1] as RequestInit;

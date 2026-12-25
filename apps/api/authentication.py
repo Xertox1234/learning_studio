@@ -54,7 +54,7 @@ class JWTCookieAuthentication(JWTAuthentication):
     Security Properties:
     - Tokens stored in httpOnly cookies (not accessible to JavaScript)
     - CSRF token required on unsafe requests that log in by cookie
-      (X-CSRFToken header, value from the readable csrftoken cookie)
+      (X-CSRFToken header, value from the readable settings.CSRF_COOKIE_NAME cookie)
     - Falls back to header auth for API clients and testing
 
     Example Request:

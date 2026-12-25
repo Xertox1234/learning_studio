@@ -455,7 +455,7 @@ class SimpleCodeEditor {
         // that every API response sets.
         const token = document.querySelector('[name=csrfmiddlewaretoken]');
         if (token) return token.value;
-        const match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+        const match = document.cookie.match(/(?:^|; )learning_studio_csrftoken=([^;]+)/);
         return match ? decodeURIComponent(match[1]) : '';
     }
 

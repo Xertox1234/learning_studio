@@ -139,7 +139,7 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
-    # Gives React-only visitors the csrftoken cookie that cookie logins need.
+    # Gives React-only visitors the CSRF cookie that cookie logins need.
     "apps.api.middleware.csrf_cookie.ApiCsrfCookieMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "allauth.account.middleware.AccountMiddleware",
@@ -479,6 +479,10 @@ SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SECURE = not DEBUG  # HTTPS only unless DEBUG is asked for
 
 # CSRF Protection for Cookie-Based Authentication
+# Its own name, because browsers share cookies between every port of a host. Another Django
+# project on localhost, using the default "csrftoken", could leave one that JavaScript cannot
+# read, and every write here was then refused. frontend/src/utils/csrfCookie.ts has it too.
+CSRF_COOKIE_NAME = "learning_studio_csrftoken"
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SECURE = not DEBUG  # HTTPS only unless DEBUG is asked for
 CSRF_COOKIE_HTTPONLY = False  # CSRF token needs to be read by JavaScript for API calls

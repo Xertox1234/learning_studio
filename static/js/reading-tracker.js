@@ -413,7 +413,7 @@ class ReadingTracker {
             return tokenElement.value;
         }
         
-        const cookieMatch = document.cookie.match(/csrftoken=([^;]+)/);
+        const cookieMatch = document.cookie.match(/learning_studio_csrftoken=([^;]+)/);
         return cookieMatch ? cookieMatch[1] : '';
     }
     

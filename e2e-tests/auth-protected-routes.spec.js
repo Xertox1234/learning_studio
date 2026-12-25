@@ -217,7 +217,7 @@ test.describe('JWT Cookie Authentication - API Requests', () => {
       // Extract CSRF token from cookie
       const csrfToken = document.cookie
         .split('; ')
-        .find(row => row.startsWith('csrftoken='))
+        .find(row => row.startsWith('learning_studio_csrftoken='))
         ?.split('=')[1];
 
       await fetch('http://localhost:8000/api/v1/some-endpoint/', {

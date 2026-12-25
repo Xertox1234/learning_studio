@@ -10,7 +10,7 @@ from django.middleware.csrf import get_token
 
 
 class ApiCsrfCookieMiddleware:
-    """Issue the `csrftoken` cookie to an API client that has none.
+    """Issue the CSRF cookie to an API client that has none.
 
     Django sets that cookie only when a template renders a form, which a
     React-only visitor never triggers. Requests that log in by the JWT cookie
