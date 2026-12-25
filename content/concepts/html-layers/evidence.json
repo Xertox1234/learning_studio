@@ -109,7 +109,7 @@
         "html-lang",
         "html-intro-tree"
       ],
-      "text": "Web pages are written in HTML. An opening tag marks where an element starts, and a closing tag, with a slash, marks where it ends.",
+      "text": "Web pages are written in HTML. An opening tag marks where an element starts, and a closing tag, written with a slash, marks where it ends.",
       "basis": "The first source says what HTML is. The second describes the two tags, which the standard calls the start tag and the end tag.",
       "passages": {
         "html-lang": "HTML is the World Wide Web's core markup language.",

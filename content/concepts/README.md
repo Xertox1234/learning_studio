@@ -17,6 +17,7 @@ not kept in git.
 | `scene.mjs` | How the model is drawn. `python-names` uses Visualize's ready-made 2D parts (Engine C); `html-layers` draws its own 3D scene with three.js |
 | `build.mjs` | Steps, narration, callouts, presets, controls and the try-it question |
 | `look.css`, `*.woff2` | Only in `html-layers`: its own styling for the player and the app's two fonts (Instrument Sans and JetBrains Mono, both under the SIL Open Font License). `build.mjs` puts them last in the page's head |
+| `cues.mjs`, `cues.json`, `align.mjs` | Only in `html-layers`: what lights up or lifts on which spoken word, the measured time of each word, and the script that measures them |
 | `evidence.json` | Sources, claims, the coverage map and reference cases |
 | `.sources/*.txt` | Text snapshots of the cited pages. Each is pinned in `evidence.json` by the SHA-256 of its whitespace-normalised text, which the skill's `--hash` prints. A plain `shasum` of the file differs. |
 
@@ -35,6 +36,10 @@ packages in the Docker volume `sandbox-deps-visualize`). Copy the lesson folder 
    `sandbox-net --keep-deps visualize --memory 4g --dir <clone> -- node scripts/studio-voice.mjs --from-html /out/<slug>.html --out /out/voice.json`.
    On Linux it writes WAV, so re-encode the clips to AAC before the final build, or the page is about
    six times larger.
+   If the lesson has `cues.mjs`, measure the words again after every new recording: put `voice.json` in the lesson
+   folder and run `node align.mjs <whisper model>` on the Mac (it needs ffmpeg and whisper-cli; a model is in
+   `/Volumes/U34Bolt/_shared/caches/whisper/`). The build stops if a cue's word is no longer in the script, but it
+   cannot tell that the times are old.
 3. **Final build** with the voice in place: `node examples/studio/<slug>/build.mjs --out /out/<slug>.html`.
 4. **Browser check.** The skill's `check-studio.mjs` needs Chrome, which the box does not have. Open the
    built page in Chrome with Playwright and check:
@@ -57,6 +62,8 @@ packages in the Docker volume `sandbox-deps-visualize`). Copy the lesson folder 
   replays the wrong narration.
 - Keep one picture in the words. If a step says a name is a label, not a box, no later line may say a name
   "holds" a value: say it "refers to" the value, or "reading nums gives …".
+- Say the common term and show the symbol. The voice says "the closing tag", and `</h1>` lights up on that word. Never
+  read symbols out ("with a slash"): point at them in the picture (the slash turns red). `html-layers/cues.mjs` does this.
 - Narration is spoken by Kokoro: spell names so they are said right (`nums`, not `x`), and avoid
   sentences a listener can parse two ways ("through other changes").
 

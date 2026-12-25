@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { CUES, REST } from "./cues.mjs";
+import TIMES from "./cues.json";
 import { simModel } from "./model.mjs";
 
 /**
@@ -20,6 +22,7 @@ const SKY = { dark: "#0f2350", light: "#bcd8ff" };
 const VIEWS = {
   front: { el: Math.PI / 2, az: 0, fit: ["body"] },
   apart: { el: 0.74, az: -0.42, fit: ["body", "h1", "img", "p"] },
+  try: { el: 0.74, az: -0.42, fit: ["body", "h1", "img", "p"] },
   heading: { el: 0.5, az: -0.2, fit: ["h1"], only: ["h1"] },
   picture: { el: 0.56, az: 0.2, fit: ["img"], only: ["img"] },
   inside: { el: 0.6, az: -0.34, fit: ["body", "p", "strong"], only: ["body", "p", "strong"] },
@@ -106,6 +109,25 @@ export function mount(canvas, ctx = {}) {
     const label = new THREE.Mesh(new THREE.PlaneGeometry(w, T), new THREE.MeshBasicMaterial({ map: edge, transparent: true }));
     label.position.set(0, -T / 2, h / 2 + 0.008);
     group.add(box, label);
+    const tags = {};
+    const small = w < 2.6, size = small ? (w - 0.24) / (9 * 0.6) : 0.5;
+    for (const end of name === "img" ? ["open"] : ["open", "close"]) {
+      const text = `<${end === "close" ? "/" : ""}${name}>`;
+      const pad = small ? 0.06 : 0.12, tw = text.length * 0.6 * size, pw = tw + 2 * pad, ph = size * 1.24;
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, map: texture(pw, ph, (g) => {
+        g.fillStyle = "#fff"; g.beginPath(); g.roundRect(0, 0, pw, ph, ph * 0.28); g.fill();
+        g.font = `700 ${size}px ${MONO}`; g.textBaseline = "middle"; g.fillStyle = INK; g.fillText(text, pad, ph / 2 + 0.01);
+        // The slash is never read out, so it is shown: red, over the dark one.
+        if (end === "close") { g.fillStyle = "#fff"; g.fillRect(pad + 0.6 * size, 0.02, 0.6 * size, ph - 0.04); g.fillStyle = "#d5301a"; g.fillText("/", pad + 0.6 * size, ph / 2 + 0.01); }
+      }) }));
+      const x = small ? 0 : end === "open" ? -w / 2 + 0.2 + tw / 2 : w / 2 - 0.2 - tw / 2;
+      const y = -T / 2 + (small ? (end === "open" ? 0.15 : -0.15) : 0);
+      plate.position.set(x, y, h / 2 + 0.03);
+      plate.renderOrder = 5; // over the printed tag, which must show through while the light fades
+      plate.visible = false;
+      group.add(plate);
+      tags[end] = plate;
+    }
     let mark = null;
     if (parent) {
       // The place this element came from, tinted in its colour.
@@ -113,7 +135,7 @@ export function mount(canvas, ctx = {}) {
       mark.rotation.x = -Math.PI / 2; mark.receiveShadow = true;
       slabs[parent].group.add(group, mark);
     } else scene.add(group);
-    slabs[name] = { group, w, h, box, label, mark, home: { x: 0, z: 0 }, at: {}, wait: 0 };
+    slabs[name] = { group, w, h, box, label, tags, mark, home: { x: 0, z: 0 }, at: {}, wait: 0 };
     return slabs[name];
   }
 
@@ -145,10 +167,10 @@ export function mount(canvas, ctx = {}) {
   };
 
   const tone = new THREE.Color();
-  let goals = {};
-  function setGoals(sim) {
-    goals = { body: { o: 1 } };
-    const up = sim.lift > 0;
+  let goals = {}, settled = {}, flat = true;
+  /** Where every slab belongs. `held` pieces still wait for the voice to name them. */
+  function goalsFor(sim, held) {
+    const goals = { body: { o: 1 } };
     const inBody = sim.elements.filter((e) => e.parent === "body");
     for (const name of ["h1", "img", "p", "strong"]) {
       const e = sim.elements.find((x) => x.name === name);
@@ -157,7 +179,8 @@ export function mount(canvas, ctx = {}) {
         goals[name] = { x: 7, y: RISE + 2.6, z: s.at.z?.v ?? 0, o: 0, m: 0, slot: s.slot ?? 0 };
         continue;
       }
-      if (name === "strong") { goals[name] = { x: s.home.x, y: e.lifted ? STRONG_RISE : 0.003, z: s.home.z, o: 1, m: e.lifted ? 0.45 : 0 }; continue; }
+      const up = e.lifted && !held.has(name);
+      if (name === "strong") { goals[name] = { x: s.home.x, y: up ? STRONG_RISE : 0.003, z: s.home.z, o: 1, m: up ? 0.45 : 0 }; continue; }
       const slot = -H / 2 + e.top + e.height / 2;
       s.slot = slot;
       // Neighbours also stand a little apart, so that each front edge can be read. The heading keeps
@@ -165,6 +188,7 @@ export function mount(canvas, ctx = {}) {
       const place = [-1, 0, 1][inBody.indexOf(e)] + (name === "p" && inBody.length < 3 ? 0.8 : 0);
       goals[name] = { x: 0, y: up ? RISE : 0.003, z: slot + (up ? place * SPREAD : 0), o: 1, m: up ? 0.3 : 0, slot };
     }
+    return goals;
   }
 
   // --- camera ---------------------------------------------------------------------------------
@@ -178,9 +202,9 @@ export function mount(canvas, ctx = {}) {
     return { back, up, right: new THREE.Vector3().crossVectors(up, back) };
   };
   function corners(name) {
-    const s = slabs[name], g = { x: 0, y: 0, z: 0, ...goals[name] };
+    const s = slabs[name], g = { x: 0, y: 0, z: 0, ...settled[name] };
     const o = new THREE.Vector3(g.x, g.y, g.z);
-    if (name === "strong") o.add(new THREE.Vector3(goals.p.x, goals.p.y, goals.p.z));
+    if (name === "strong") o.add(new THREE.Vector3(settled.p.x, settled.p.y, settled.p.z));
     const list = [];
     for (const x of [-1, 1]) for (const y of [-T, 0]) for (const z of [-1, 1]) list.push(new THREE.Vector3(o.x + (x * s.w) / 2, o.y + y, o.z + (z * s.h) / 2));
     return list;
@@ -195,9 +219,9 @@ export function mount(canvas, ctx = {}) {
   }
   let frameKey = "";
   function aimCamera(f) {
-    const v = VIEWS[goals.h1.y < 1 ? "front" : view] ?? VIEWS.apart;
+    const v = VIEWS[flat ? "front" : view] ?? VIEWS.apart;
     const { back, up, right } = dirs(v.el, v.az);
-    const pts = v.fit.filter((n) => goals[n].o).flatMap(corners);
+    const pts = v.fit.filter((n) => settled[n].o).flatMap(corners);
     const tan = Math.tan((camera.fov * Math.PI) / 360);
     // One frame height is 2·tan at distance 1; the free part is a fraction of that.
     const halfH = tan * ((f.bottom - f.top) / f.h), halfW = tan * ((f.w - 36) / f.h);
@@ -247,7 +271,24 @@ export function mount(canvas, ctx = {}) {
     if (b && b === presetButton() && listening && !playing()) document.getElementById("sd-play").click();
   });
 
-  let dirty = true, simKey = "", shade = 0.2;
+  /** Where the voice is in this step: which pieces still wait, and which tags are lit. */
+  const bar = document.getElementById("sd-sub-progress-fill");
+  function spoken(variant) {
+    const cues = CUES[view], times = TIMES[view];
+    const said = (parseFloat(bar?.style.width) || 0) / 100;
+    const held = new Set();
+    if (!cues || variant !== "whole") return { held, lit: [] };
+    if (said >= 1 || (said === 0 && !playing())) return { held, lit: REST[view] ?? [] }; // not playing
+    let lit = [];
+    cues.forEach((c, i) => {
+      const early = c.lift ? 0.15 : 0.06; // the movement should land on the word, not after it
+      if (said * times.duration >= times.at[i] - early) lit = c.light;
+      else c.lift?.forEach((n) => held.add(n));
+    });
+    return { held, lit };
+  }
+
+  let dirty = true, stepKey = "", simKey = "", shade = 0.2;
   Promise.all([`700 40px ${SANS}`, `450 40px ${SANS}`, `700 40px ${MONO}`].map((f) => document.fonts.load(f))).catch(() => {}).then(() => { buildSlabs(); ready = true; });
 
   return {
@@ -266,13 +307,17 @@ export function mount(canvas, ctx = {}) {
       listening ||= playing();
       const t = Number.isFinite(dt) ? Math.max(0, Math.min(0.05, dt)) : 0.016;
       const s = sim?.elements ? sim : simModel({ lift: 0 }, "whole");
-      const key = `${s.lift}|${s.variant}`;
+      const { held, lit } = spoken(s.variant);
+      const step = `${s.lift}|${s.variant}`;
+      const key = `${step}|${[...held]}`;
       if (key !== simKey) {
         const first = simKey === "";
         const wasOut = goals.img?.o === 0;
-        simKey = key;
-        setGoals(s);
-        if (!first && !quiet.matches) {
+        const newStep = step !== stepKey;
+        simKey = key; stepKey = step; flat = s.lift === 0;
+        goals = goalsFor(s, held); settled = goalsFor(s, new Set());
+        if (!newStep) for (const n of ["h1", "img", "p", "strong"]) slabs[n].wait = 0;
+        if (newStep && !first && !quiet.matches) {
           const out = goals.img.o === 0 && !wasOut;
           // One after another, never all at once; the paragraph waits until the picture has gone.
           const opening = camGoal?.el === VIEWS.front.el && s.lift > 0 ? 0.3 : 0; // the page tilts first, then the pieces lift
@@ -283,10 +328,10 @@ export function mount(canvas, ctx = {}) {
       }
       let moving = resize() || dirty;
       const f = free();
-      const fk = `${f.w}|${f.h}|${Math.round(f.top)}|${Math.round(f.bottom)}|${view}|${key}`;
+      const fk = `${f.w}|${f.h}|${Math.round(f.top)}|${Math.round(f.bottom)}|${view}|${step}`;
       if (fk !== frameKey) { frameKey = fk; aimCamera(f); moving = true; }
       for (const k in camGoal) moving = spring(cam, k, camGoal[k], t, 34, 1) || moving;
-      const only = VIEWS[goals.h1.y < 1 ? "front" : view]?.only;
+      const only = VIEWS[flat ? "front" : view]?.only;
       const solid = (name) => Math.max(0, Math.min(1, slabs[name].at.o?.v ?? 1));
       for (const name in goals) {
         const o = slabs[name], g = { ...goals[name] };
@@ -308,6 +353,17 @@ export function mount(canvas, ctx = {}) {
         if (o.at.slot) o.mark.position.set(0, MARK_Y[name], o.at.slot.v);
         const tint = o.at.m.v * solid(name === "strong" ? "p" : "body") * (name === "strong" || !only || name === "p" ? 1 : 0.5);
         o.mark.material.opacity = Math.max(0, tint); o.mark.visible = tint > 0.004;
+      }
+      for (const name in slabs) {
+        const o = slabs[name];
+        for (const end in o.tags) {
+          const on = lit.includes(name) || lit.includes(`${name}:${end}`) ? 1 : 0;
+          moving = spring(o.at, end, on, t, 190, on ? 0.7 : 1) || moving;
+          const v = o.at[end].v, plate = o.tags[end];
+          plate.material.opacity = Math.max(0, Math.min(1, v * 1.4)) * solid(name);
+          plate.visible = plate.material.opacity > 0.01;
+          plate.scale.setScalar(0.94 + 0.2 * v);
+        }
       }
       if (!moving) return;
       dirty = false;

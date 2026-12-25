@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { studioPage } from "../../../src/studio/director.mjs";
+import { CUES } from "./cues.mjs";
 import { buildMode } from "../../../scripts/lib/presentation.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -63,12 +64,12 @@ const STEPS = [
   step(1, "Pieces", "The pieces are called elements", 1, "apart",
     "Watch the page tilt and its pieces lift off: a heading, a picture and a paragraph. Each piece is called an element."),
   step(2, "Tags", "Tags mark the start and the end", 1, "heading",
-    "Pages are written in a language called HTML, and a tag is a short label in it. The opening tag marks where the heading starts. The closing tag, with a slash, marks where it ends."),
+    "Pages are written in a language called HTML, and a tag is a short label in it. The opening tag marks where the heading starts. The closing tag marks where it ends."),
   step(3, "One tag", "A picture has one tag", 1, "picture",
     "The picture has only one tag. Nothing can go inside a picture, and it has no closing tag."),
   step(4, "Inside", "Elements can sit inside elements", 2, "inside",
     "The word lamp is important, so it has an element of its own, called strong. It sits inside the paragraph. The paragraph sits inside another element, called body, which holds everything you see on the page."),
-  step(5, "Try it", "The browser places the pieces from the top", 1, "apart",
+  step(5, "Try it", "The browser places the pieces from the top", 1, "try",
     "The browser places these pieces from the top down, one after another. Now you try: take out the picture, and watch the paragraph.", {
       narrationByVariant: {
         nopicture: "The picture is gone, so the paragraph moves up into the space. The browser places the pieces that are left.",
@@ -82,6 +83,16 @@ const STEPS = [
   step(6, "Page again", "Put together, it is one page again", 0, "front",
     "Put the pieces back, and it is one flat page again. Writing HTML means choosing the pieces, and what goes inside what."),
 ];
+
+// The words the screen waits for must still be in the script. After a change: record, then run align.mjs.
+for (const s of STEPS) {
+  let rest = s.narration.toLowerCase();
+  for (const { say } of CUES[s.camera.preset] ?? []) {
+    const i = rest.indexOf(say);
+    if (i < 0) throw new Error(`step ${s.step}: the narration no longer says "${say}" (cues.mjs)`);
+    rest = rest.slice(i + say.length);
+  }
+}
 
 const page = studioPage({
   title: "What a Web Page Is Made Of",
