@@ -145,8 +145,9 @@ export function mount(canvas, ctx = {}) {
     geo.rotateX(-Math.PI / 2);
     const box = new THREE.Mesh(geo, [new THREE.MeshStandardMaterial({ color: "#eef1f8", roughness: 0.85 }), new THREE.MeshStandardMaterial({ color: "#8d9bbb", roughness: 0.55 })]);
     box.castShadow = box.receiveShadow = true;
-    // A page that was never finished: only the places where things would go.
-    const top = decal(W, D, (g) => { g.strokeStyle = "#8d9bbb"; g.lineWidth = 0.05; g.setLineDash([0.2, 0.16]); for (const [y, w, h] of [[0.55, 4.4, 0.8], [1.8, W - 0.8, 3.1], [5.3, W - 0.8, 0.5], [6.1, 3.8, 0.5]]) g.strokeRect(0.4, y, w, h); }, true);
+    // A page that was never finished: only the places where things would go, and its name, large enough for a phone.
+    const top = decal(W, D, (g) => { g.strokeStyle = "#8d9bbb"; g.lineWidth = 0.05; g.setLineDash([0.2, 0.16]); for (const [y, w, h] of [[0.55, 4.4, 0.8], [1.8, W - 0.8, 3.1]]) g.strokeRect(0.4, y, w, h);
+      g.font = `700 1.14px ${SANS}`; g.textBaseline = "middle"; g.fillStyle = INK; g.fillText("XHTML 2", 0.4, 6.15, W - 0.8); }, true);
     top.rotation.x = -Math.PI / 2; top.position.y = T - 0.015;
     const edge = decal(W, T, (g) => { g.font = `700 0.82px ${SANS}`; g.textBaseline = "middle"; g.fillStyle = INK; g.fillText("XHTML 2", 0.28, T / 2 + 0.03); });
     edge.position.set(0, T / 2 - GAP / 2, D / 2 + 0.01);
@@ -202,7 +203,7 @@ export function mount(canvas, ctx = {}) {
         y: there[i] ? i * T : i * T + 5,
         o: there[i] ? 1 : 0,
       })),
-      other: view !== "turn" || held.has("replace") ? { y: 5, o: 0, tilt: 0 } : held.has("giveup") ? { y: 0, o: 1, tilt: 0 } : { y: -0.3, o: 0.85, tilt: -0.1 },
+      other: view !== "turn" || held.has("replace") ? { y: 5, o: 0, tilt: 0 } : held.has("giveup") ? { y: 0, o: 1, tilt: 0 } : { y: -0.12, o: 0.9, tilt: -0.1 },
       sheet: sim.openPage === 1990 ? 1 : 0,
     };
   }

@@ -20,7 +20,7 @@ not kept in git.
 | `look.css`, `*.woff2` | In the two HTML lessons: their own styling for the player and the app's two fonts (Instrument Sans and JetBrains Mono, both under the SIL Open Font License). `build.mjs` puts them last in the page's head |
 | `cues.mjs`, `cues.json`, `align.mjs` | In the two HTML lessons: what lights up or lifts on which spoken word, the measured time of each word, and the script that measures them |
 | `evidence.json` | Sources, claims, the coverage map and reference cases |
-| `.sources/*.txt` | Text snapshots of the cited pages. Each is pinned in `evidence.json` by the SHA-256 of its whitespace-normalised text, which the skill's `--hash` prints. A plain `shasum` of the file differs. |
+| `.sources/*.txt` | Text snapshots of the cited pages. Each is pinned in `evidence.json` by the SHA-256 of its whitespace-normalised text, which the skill's `--hash` prints. A plain `shasum` of the file differs. In `html-history` they are the quoted passages, cut from the original documents, not whole pages. |
 
 `voice.json` (the Kokoro narration, about 1 MB) is generated and not kept.
 
