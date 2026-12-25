@@ -595,6 +595,10 @@
   color-scheme: light;
   background: Canvas;
 }
+/* A finished page with a picture shows whole. Only then: growing sooner would move the pieces below. */
+.pz-preview-tall iframe {
+  flex-basis: 260px;
+}
 
 /* Hint: a quiet pill beside Check. Free, so it never looks like a warning. */
 .pz-hint {

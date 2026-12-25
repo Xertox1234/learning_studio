@@ -325,6 +325,29 @@ describe('ResultPreview', () => {
     expect(doc('body { background: {{BLANK_1}}; }')).not.toContain('html::after')
   })
 
+  it('looks for pictures among the lesson pictures, only on a page that has one', () => {
+    const doc = (template: string) => {
+      const s = spec(fromFillBlankBlock({ language: 'html', template, solutions: { '1': 'tree' } }))
+      const { container } = render(<ResultPreview spec={s} store={new PuzzleStore(s)} solved={false} />)
+      const frame = container.querySelector('iframe')!
+      expect(frame.getAttribute('sandbox')).toBe('')
+      return frame.getAttribute('srcdoc') ?? ''
+    }
+    expect(doc('<img src="{{BLANK_1}}.jpg">')).toContain('<base href="/lesson-pictures/"><img src=".jpg">')
+    expect(doc('<a href="#soup">{{BLANK_1}}</a>')).not.toContain('<base')
+  })
+
+  it('makes room for a picture once the page is finished, not before', () => {
+    const tall = (template: string, solved: boolean) => {
+      const s = spec(fromFillBlankBlock({ language: 'html', template, solutions: { '1': 'tree' } }))
+      const { container } = render(<ResultPreview spec={s} store={new PuzzleStore(s)} solved={solved} />)
+      return container.querySelector('.pz-preview')!.classList.contains('pz-preview-tall')
+    }
+    expect(tall('<img src="{{BLANK_1}}.jpg">', true)).toBe(true)
+    expect(tall('<img src="{{BLANK_1}}.jpg">', false)).toBe(false)
+    expect(tall('<p>{{BLANK_1}}</p>', true)).toBe(false)
+  })
+
   it('renders nothing for Python', () => {
     const s = spec(fromFillBlankBlock({ template: 'x = {{BLANK_1}}', solutions: { '1': '1' } }))
     const { container } = render(<ResultPreview spec={s} store={new PuzzleStore(s)} solved={false} />)

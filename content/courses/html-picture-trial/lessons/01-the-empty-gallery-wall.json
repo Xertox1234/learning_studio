@@ -1,0 +1,185 @@
+{
+  "slug": "the-empty-gallery-wall",
+  "title": "The empty gallery wall",
+  "intro": "<p>Shard runs the gallery at Maple Yard. The walls are full of pictures, but her web page has only words.</p><p>\u201cPeople read it, then ask me what the pictures look like. Should they have to ask?\u201d</p>",
+  "chapter": "pictures",
+  "is_chapter_quiz": false,
+  "estimated_duration": "8 minutes",
+  "cards": [
+    {
+      "type": "concept_card",
+      "lesson": "picture-tag",
+      "title": "The Picture Tag",
+      "intro": "First, watch how pages got their pictures. It takes about two minutes."
+    },
+    {
+      "type": "quiz",
+      "question": "Pictures go on a page with the img tag. The name of the picture file, which often ends in .jpg, goes inside its brackets. Which code shows the picture in tree.jpg?",
+      "options": [
+        "<img src=\"tree.jpg\">",
+        "<img>tree.jpg</img>",
+        "<p>tree.jpg</p>"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p><code>img</code> is short for image. In <code>&lt;img&gt;tree.jpg&lt;/img&gt;</code> the name is outside the brackets, so the browser is not told which file to show. The <code>p</code> tag would only show the words tree.jpg.</p>",
+      "skill": "html-pictures"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Put the lanterns on Shard's page with one tag that stands alone: start it, name the picture file, then add the last bracket",
+      "language": "html",
+      "template": "<h1>Gallery</h1>\n{{SLOT_1}}",
+      "solutions": {
+        "1": [
+          "<img ",
+          "src=\"lanterns.jpg\"",
+          ">"
+        ]
+      },
+      "distractors": [
+        "</img>"
+      ],
+      "explanation": "The first picture is up. An img has no words to go round, so it has no closing tag.",
+      "skill": "html-pictures"
+    },
+    {
+      "type": "quiz",
+      "question": "In <img src=\"lanterns.jpg\">, what is the src part for?",
+      "options": [
+        "It puts words under the picture",
+        "It says which picture file to show",
+        "It makes the picture a link"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p><code>src</code> is short for source: where the picture comes from. The page does not show the file's name.</p>",
+      "skill": "html-pictures"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Shard has three files: lanterns.jpg, sunset.jpg and tree.jpg. Type the one that shows the sun going down, and watch the page",
+      "language": "html",
+      "template": "<h1>Gallery</h1>\n<img src=\"{{BLANK_1}}\">",
+      "solutions": {
+        "1": "sunset.jpg"
+      },
+      "ai_hints": {
+        "1": "The sun goes down over the sea. There was no picture until the whole name was right, with .jpg at the end."
+      },
+      "skill": "html-pictures"
+    },
+    {
+      "type": "quiz",
+      "question": "The picture file is called flowers.jpg. What does the page show for <img src=\"flower.jpg\">?",
+      "options": [
+        "The flowers",
+        "The words flower.jpg",
+        "No picture"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>One letter is missing, so the browser finds no file with that name. Many browsers put a small broken-picture sign there instead.</p>",
+      "skill": "html-pictures"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Joe looks after the garden. Type the three-letter tag name that puts the flowers on his page",
+      "language": "html",
+      "template": "<h1>Garden</h1>\n<{{BLANK_1}} src=\"flowers.jpg\">",
+      "solutions": {
+        "1": "img"
+      },
+      "alternative_solutions": {
+        "1": [
+          "IMG",
+          "Img"
+        ]
+      },
+      "ai_hints": {
+        "1": "The tag name comes first, right after the bracket. It is the short form, img, and not the whole word image."
+      },
+      "skill": "html-pictures"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Joe has a tree to show too. Type the three-letter tag name, and the part that says which file",
+      "language": "html",
+      "template": "<h1>Garden</h1>\n<{{BLANK_1}} {{BLANK_2}}=\"tree.jpg\">",
+      "solutions": {
+        "1": "img",
+        "2": "src"
+      },
+      "alternative_solutions": {
+        "1": [
+          "IMG",
+          "Img"
+        ],
+        "2": [
+          "SRC",
+          "Src"
+        ]
+      },
+      "ai_hints": {
+        "1": "img says that a picture goes here.",
+        "2": "src says which file it is in."
+      },
+      "skill": "html-pictures"
+    },
+    {
+      "type": "quiz",
+      "question": "Which is the correct HTML for showing the picture in tree.jpg?",
+      "options": [
+        "<img src=\"tree.jpg\"></img>",
+        "<img>tree.jpg</img>",
+        "<img src=\"tree.jpg\">"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>An <code>img</code> is one tag on its own, with its file named in <code>src</code>. A browser may still show the tree if you add <code>&lt;/img&gt;</code>, but that tag is a mistake.</p>",
+      "skill": "html-pictures"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Finish Shard's page. Show the picture in lanterns.jpg, and make the opening time a paragraph",
+      "language": "html",
+      "template": "<h1>Gallery</h1>\n<{{BLANK_1}} {{BLANK_2}}=\"{{BLANK_3}}\">\n{{BLANK_4}}We open at 10.{{BLANK_5}}",
+      "solutions": {
+        "1": "img",
+        "2": "src",
+        "3": "lanterns.jpg",
+        "4": "<p>",
+        "5": "</p>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "IMG",
+          "Img"
+        ],
+        "2": [
+          "SRC",
+          "Src"
+        ],
+        "4": [
+          "<P>"
+        ],
+        "5": [
+          "</P>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The page has its picture now. Shard stands back and looks. \u201cWhat did you see first?\u201d",
+        "4": "The words go between two p tags. The picture needs only one tag."
+      },
+      "skill": "html-pictures"
+    },
+    {
+      "type": "quiz",
+      "question": "Shard's files are sunset.jpg and tree.jpg. Which code shows the tree?",
+      "options": [
+        "<img=\"tree.jpg\">",
+        "<img src=\"tree.jpg\">",
+        "<img src=\"sunset.jpg\">"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The tag name, then <code>src</code>, then the right file. Without <code>src</code>, the browser does not know that <code>tree.jpg</code> is the picture.</p><p>This picture still needs words for people who cannot see it. You add them in the next lesson.</p>",
+      "skill": "html-pictures"
+    }
+  ]
+}

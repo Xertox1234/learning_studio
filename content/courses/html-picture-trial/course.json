@@ -1,0 +1,24 @@
+{
+  "slug": "html-picture-trial",
+  "course_code": "HTML-TRIAL",
+  "title": "Trial: watch, then do",
+  "short_description": "One lesson that starts with an explainer and goes on with short tasks. A trial, not for learners.",
+  "detailed_description": "<p>One lesson of the HTML course, kept apart until the chapters before it are written.</p>",
+  "difficulty_level": "beginner",
+  "estimated_duration": "8 minutes",
+  "is_free": true,
+  "chapters": [
+    {
+      "key": "pictures",
+      "title": "Pictures and line breaks",
+      "description": "Add pictures that load without a jump, and describe them for people who cannot see them.",
+      "skills": [
+        {
+          "slug": "html-pictures",
+          "name": "Pictures",
+          "description": "Show a picture from a file with img and src."
+        }
+      ]
+    }
+  ]
+}
