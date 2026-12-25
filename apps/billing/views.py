@@ -31,7 +31,9 @@ from .deletion import DEAD_STATUSES
 from .models import StripeEvent, Subscription
 from .sync import (
     CHECKOUT_BLOCKED,
+    AccessState,
     StaleReadError,
+    access_state,
     account_named_in,
     cut_revoked_access,
     paid_period_end,
@@ -83,6 +85,8 @@ class StripeFacts:
     """What Stripe says now about the subscription an event concerns."""
 
     subscription: dict[str, Any]
+    # The subscription's access row before Stripe was asked.
+    seen_access: AccessState
     # Set for refunds and disputes only.
     payment: PaymentState | None = None
 
@@ -118,8 +122,12 @@ def _is_taken_back(charge_id: str, event_type: str | None = None) -> bool:
 
 def _payment_facts(charge_id: str, event_type: str) -> StripeFacts | None:
     """What a refund or dispute of this charge means, or None to leave access alone."""
-    payment_intent = gateway.retrieve_charge(charge_id).get("payment_intent")
-    invoice = gateway.invoice_for_payment(payment_intent) if payment_intent else None
+    charge = gateway.retrieve_charge(charge_id)
+    invoice = None
+    if charge.get("payment_intent"):
+        invoice = gateway.invoice_for_payment(charge["payment_intent"])
+    elif charge.get("customer"):
+        invoice = gateway.invoice_for_charge(charge_id, charge["customer"])
     if invoice is None:
         return None
     sub_id = subscription_id_from(invoice, "invoice.paid")
@@ -136,7 +144,12 @@ def _payment_facts(charge_id: str, event_type: str) -> StripeFacts | None:
         # Only a won dispute gives a period back, not a partial refund.
         return None
     payment = PaymentState(period_end, revoked, seen_version)
-    return StripeFacts(gateway.retrieve_subscription(sub_id), payment)
+    return _subscription_facts(sub_id, payment)
+
+
+def _subscription_facts(sub_id: str, payment: PaymentState | None = None) -> StripeFacts:
+    seen = access_state(sub_id)
+    return StripeFacts(gateway.retrieve_subscription(sub_id), seen, payment)
 
 
 def _facts_for(event_obj: Mapping[str, Any], event_type: str) -> StripeFacts | None:
@@ -146,7 +159,7 @@ def _facts_for(event_obj: Mapping[str, Any], event_type: str) -> StripeFacts | N
     if event_type in DISPUTE_EVENTS:
         return _payment_facts(event_obj["charge"], event_type)
     sub_id = subscription_id_from(event_obj, event_type)
-    return StripeFacts(gateway.retrieve_subscription(sub_id)) if sub_id else None
+    return _subscription_facts(sub_id) if sub_id else None
 
 
 @csrf_exempt
@@ -238,7 +251,7 @@ def _apply_facts(facts: StripeFacts, event_id: str, event_type: str) -> bool:
             user.pk,
         )
     else:
-        sync_stripe_subscription(stripe_sub, user)
+        sync_stripe_subscription(stripe_sub, user, facts.seen_access)
         user.refresh_from_db(fields=["subscribed_until"])
     # Closed accounts too: one may be opened again later.
     if payment is not None and payment.revoked:

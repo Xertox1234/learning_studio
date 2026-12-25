@@ -10,7 +10,8 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
 
-from apps.billing.models import Subscription
+from apps.billing.models import Subscription, SubscriptionAccess
+from apps.billing.sync import sync_stripe_subscription
 
 User = get_user_model()
 
@@ -111,3 +112,92 @@ class SyncCommandTests(TestCase):
         out = self.run_command()
         retrieve.assert_not_called()
         assert "Stripe is not configured." in out
+
+    def replaced(self, paid: bool, days: int = 30, name: str = "sub_old") -> SubscriptionAccess:
+        """An earlier subscription of the user whose current one is sub_1."""
+        row = Subscription.objects.filter(stripe_subscription_id="sub_1").first()
+        return SubscriptionAccess.objects.create(
+            user=(row or self.make_row(1, status="active")).user,
+            stripe_subscription_id=name,
+            access_until=datetime.now(UTC).replace(microsecond=0) + timedelta(days=days),
+            paid=paid,
+        )
+
+    def answers(self, access: SubscriptionAccess, status: str, invoice: str) -> Any:
+        """Stripe's answers: the replaced subscription with its last invoice, and sub_1."""
+        end = access.access_until
+        lines = [
+            {
+                "period": {"end": int(end.timestamp())},
+                "parent": {"subscription_item_details": {"proration": False}},
+            }
+        ]
+        old = stripe_sub("sub_old", "cus_1", status, end)
+        old["latest_invoice"] = {"status": invoice, "lines": {"data": lines}}
+        current = stripe_sub("sub_1", "cus_1", "active", end - timedelta(days=5))
+        return {"sub_old": old, "sub_1": current}.__getitem__
+
+    @mock.patch("apps.billing.gateway.is_configured", return_value=True)
+    @mock.patch("apps.billing.gateway.retrieve_subscription")
+    def test_a_replaced_subscription_wrongly_stored_as_paid_is_corrected(
+        self, retrieve: mock.Mock, _cfg: mock.Mock
+    ) -> None:
+        # As migration 0003 stored one that was cancelled with its renewal unpaid.
+        access = self.replaced(paid=True)
+        retrieve.side_effect = self.answers(access, "canceled", "void")
+        out = self.run_command()
+        access.refresh_from_db()
+        assert not access.paid
+        assert "Synced 2 subscriptions." in out
+
+    @mock.patch("apps.billing.gateway.is_configured", return_value=True)
+    @mock.patch("apps.billing.gateway.retrieve_subscription")
+    def test_a_replaced_subscription_wrongly_stored_as_unpaid_is_corrected(
+        self, retrieve: mock.Mock, _cfg: mock.Mock
+    ) -> None:
+        access = self.replaced(paid=False)
+        retrieve.side_effect = self.answers(access, "canceled", "paid")
+        self.run_command()
+        access.refresh_from_db()
+        assert access.paid
+
+    @mock.patch("apps.billing.gateway.is_configured", return_value=True)
+    @mock.patch("apps.billing.gateway.retrieve_subscription")
+    def test_a_replaced_subscription_never_takes_the_users_row(
+        self, retrieve: mock.Mock, _cfg: mock.Mock
+    ) -> None:
+        access = self.replaced(paid=True)
+        retrieve.side_effect = self.answers(access, "active", "paid")
+        self.run_command()
+        row = Subscription.objects.get()
+        row.user.refresh_from_db()
+        assert row.stripe_subscription_id == "sub_1"
+        assert row.user.subscribed_until == access.access_until - timedelta(days=5)
+
+    @mock.patch("apps.billing.gateway.is_configured", return_value=True)
+    @mock.patch("apps.billing.gateway.retrieve_subscription")
+    def test_a_replaced_subscription_whose_time_is_over_is_not_asked_about(
+        self, retrieve: mock.Mock, _cfg: mock.Mock
+    ) -> None:
+        self.replaced(paid=True, days=-1)
+        end = datetime.now(UTC) + timedelta(days=30)
+        retrieve.return_value = stripe_sub("sub_1", "cus_1", "active", end)
+        self.run_command()
+        retrieve.assert_called_once_with("sub_1")
+
+    @mock.patch("apps.billing.gateway.is_configured", return_value=True)
+    @mock.patch("apps.billing.gateway.retrieve_subscription")
+    def test_a_webhook_that_wrote_meanwhile_is_not_undone(
+        self, retrieve: mock.Mock, _cfg: mock.Mock
+    ) -> None:
+        row = self.make_row(1, status="active")
+        end = datetime.now(UTC).replace(microsecond=0) + timedelta(days=30)
+
+        def overtaken(sub_id: str) -> dict[str, Any]:
+            sync_stripe_subscription(stripe_sub("sub_1", "cus_1", "active", end), row.user)
+            return stripe_sub("sub_1", "cus_1", "past_due", end)
+
+        retrieve.side_effect = overtaken
+        self.run_command()
+        assert SubscriptionAccess.objects.get().paid
+        assert Subscription.objects.get().status == "active"

@@ -77,15 +77,44 @@ def invoice_for_payment(payment_intent_id: str) -> dict[str, Any] | None:
     )
     if not payments.data:
         return None
-    invoice: dict[str, Any] = payments.data[0].to_dict()["invoice"]
-    others = _other_charges(invoice["id"], payment_intent_id)
+    return _with_other_charges(payments.data[0].to_dict()["invoice"], payment_intent_id)
+
+
+def invoice_for_charge(charge_id: str, customer_id: str) -> dict[str, Any] | None:
+    """As `invoice_for_payment`, for a charge that has no payment intent.
+
+    Stripe can't look an invoice up by its charge, so this reads the customer's
+    paid invoices, newest first.
+    """
+    invoices = client().v1.invoices.list(
+        params={
+            "customer": customer_id,
+            "status": "paid",
+            "limit": 100,
+            "expand": ["data.payments"],
+        }
+    )
+    for item in invoices.auto_paging_iter():
+        invoice = item.to_dict()
+        payments = invoice.get("payments") or {}
+        paid = payments.get("data") or []
+        if payments.get("has_more"):
+            paid = _paid_payments(invoice["id"])
+        if any(payment["payment"].get("charge") == charge_id for payment in paid):
+            return _with_other_charges(invoice, charge_id)
+    return None
+
+
+def _with_other_charges(invoice: dict[str, Any], own_id: str) -> dict[str, Any]:
+    """The invoice with all its lines, and `other_charges` when there are any."""
+    others = _other_charges(invoice["id"], own_id)
     if others:
         invoice["other_charges"] = others
     return _with_all_lines(invoice)
 
 
-def _other_charges(invoice_id: str, payment_intent_id: str) -> list[str | None]:
-    """The charges of an invoice's paid payments, without those of one payment intent."""
+def _paid_payments(invoice_id: str) -> list[dict[str, Any]]:
+    """An invoice's paid payments, with their payment intents, as plain dicts."""
     payments = client().v1.invoice_payments.list(
         params={
             "invoice": invoice_id,
@@ -93,14 +122,22 @@ def _other_charges(invoice_id: str, payment_intent_id: str) -> list[str | None]:
             "expand": ["data.payment.payment_intent"],
         }
     )
+    return [payment.to_dict() for payment in payments.auto_paging_iter()]
+
+
+def _other_charges(invoice_id: str, own_id: str) -> list[str | None]:
+    """The charges of an invoice's paid payments, without the payment `own_id`.
+
+    `own_id` is a payment intent's id, or a charge's when it has no intent.
+    """
     charges: list[str | None] = []
-    for item in payments.auto_paging_iter():
-        paid = item.to_dict()
+    for paid in _paid_payments(invoice_id):
         intent = paid["payment"].get("payment_intent")
-        if not paid["amount_paid"] or (intent and intent["id"] == payment_intent_id):
-            continue
         # A payment made outside Stripe has neither an intent nor a charge.
-        charges.append(intent["latest_charge"] if intent else paid["payment"].get("charge"))
+        charge = paid["payment"].get("charge")
+        if not paid["amount_paid"] or own_id == (intent["id"] if intent else charge):
+            continue
+        charges.append(intent["latest_charge"] if intent else charge)
     return charges
 
 

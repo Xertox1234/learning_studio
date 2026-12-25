@@ -24,7 +24,7 @@ Only this module writes `subscribed_until` in the billing code. The policy:
 
 from collections.abc import Mapping
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
@@ -38,7 +38,14 @@ User = get_user_model()
 
 
 class StaleReadError(Exception):
-    """Another webhook wrote this period while this one was asking Stripe."""
+    """Another request wrote this period while this one was asking Stripe."""
+
+
+class AccessState(NamedTuple):
+    """What a subscription's `SubscriptionAccess` row holds; both None without a row."""
+
+    access_until: datetime | None = None
+    paid: bool | None = None
 
 
 # Statuses that give AI access. Everything else leaves the user's date alone.
@@ -171,13 +178,28 @@ def _is_period_paid(stripe_sub: Mapping[str, Any], period_end: datetime) -> bool
     return True if stripe_sub["status"] in ACCESS_STATUSES else None
 
 
-def _record_access(stripe_sub: Mapping[str, Any], user: "UserModel") -> None:
-    """Keep the subscription's `SubscriptionAccess` row in step with Stripe."""
+def access_state(subscription_id: str) -> AccessState:
+    """The state of a subscription's access row. Read before asking Stripe."""
+    row = SubscriptionAccess.objects.filter(stripe_subscription_id=subscription_id).first()
+    return AccessState(row.access_until, row.paid) if row else AccessState()
+
+
+def _record_access(
+    stripe_sub: Mapping[str, Any], user: "UserModel", seen: AccessState | None
+) -> None:
+    """Keep the subscription's `SubscriptionAccess` row in step with Stripe.
+
+    Raises `StaleReadError` when another request has changed the row since `seen`
+    and this answer says something else: it may be the older one.
+    """
     period_end = period_end_of(stripe_sub)
     if period_end is None:
         return
     paid = _is_period_paid(stripe_sub, period_end)
     rows = SubscriptionAccess.objects.filter(stripe_subscription_id=stripe_sub["id"])
+    current = access_state(stripe_sub["id"])
+    if seen is not None and current != seen and paid is not None and current != (period_end, paid):
+        raise StaleReadError
     if stripe_sub["status"] in ACCESS_STATUSES:
         if paid is None:
             # Keep what is known of this period; Stripe calls the subscription good.
@@ -191,8 +213,28 @@ def _record_access(stripe_sub: Mapping[str, Any], user: "UserModel") -> None:
         rows.update(access_until=period_end, paid=paid)
 
 
-def sync_stripe_subscription(stripe_sub: Mapping[str, Any], user: "UserModel") -> Subscription:
-    """Copy a Stripe subscription onto the user's row and apply it."""
+def sync_replaced_subscription(
+    stripe_sub: Mapping[str, Any], user: "UserModel", seen: AccessState
+) -> None:
+    """Correct the access row of a subscription that is no longer the user's current one.
+
+    Nothing else is written: the user's `Subscription` row and date belong to the
+    current one.
+    """
+    with transaction.atomic():
+        # The base manager also finds soft-deleted accounts, which keep these rows.
+        User._base_manager.select_for_update().get(pk=user.pk)
+        _record_access(stripe_sub, user, seen)
+
+
+def sync_stripe_subscription(
+    stripe_sub: Mapping[str, Any], user: "UserModel", seen: AccessState | None = None
+) -> Subscription:
+    """Copy a Stripe subscription onto the user's row and apply it.
+
+    With `seen`, the access row's state from before Stripe was asked, it raises
+    `StaleReadError` rather than write an answer that another request overtook.
+    """
     with transaction.atomic():
         # Read again under the lock: the caller's copy is from before its Stripe
         # call, and its date may have been changed since.
@@ -202,7 +244,7 @@ def sync_stripe_subscription(stripe_sub: Mapping[str, Any], user: "UserModel") -
         )
         # Before the return below: a late event may be the one that says whether an
         # older subscription's last period was paid.
-        _record_access(stripe_sub, user)
+        _record_access(stripe_sub, user, seen)
         other = sub.stripe_subscription_id not in (None, stripe_sub["id"])
         live = stripe_sub["status"] in CHECKOUT_BLOCKED
         gives_access = stripe_sub["status"] in ACCESS_STATUSES
