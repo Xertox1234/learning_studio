@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import CourseLessons, { type CourseChapter, type CourseLesson } from './CourseLessons'
 
 const lessons: CourseLesson[] = [
@@ -73,6 +73,19 @@ describe('CourseLessons', () => {
     expect(next.getAttribute('aria-current')).toBe('step')
     expect(screen.getAllByText('Next up')).toHaveLength(1)
     expect(screen.getAllByText('Done')).toHaveLength(1)
+  })
+
+  it('plays the film of a chapter whose quiz is done, and gives focus back', () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    const end_video = { title: 'The long film', src: '/m/a.mp4', poster: '/m/a.jpg', captions: '/m/a.vtt', transcript: [] }
+    show({ chapters: [{ ...chapters[0], quiz_done: true, end_video }, chapters[1]] })
+    const watch = screen.getByRole('button', { name: 'Watch the film: The long film' })
+    watch.focus()
+    fireEvent.click(watch)
+    expect(screen.getByRole('dialog', { name: 'The long film' })).toBeTruthy()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(watch)
   })
 
   it('shows a done chapter quiz', () => {

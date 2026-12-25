@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import clip from '@/assets/landing/hero/tutors-lanes.mp4'
 import still from '@/assets/landing/hero/tutors-lanes-end.webp'
+import { prefersReducedMotion, savesData } from '@/utils/playback'
 
 /** Where the clip is: not started (or not shown), running, or finished. */
 type Phase = 'still' | 'playing' | 'done'
@@ -9,13 +10,6 @@ type Phase = 'still' | 'playing' | 'done'
 const START_WITHIN_MS = 2500
 /** Once started, the clip (4.9 seconds long) has this long to finish before it is dropped: nothing here moves for more than five seconds. */
 const FINISH_WITHIN_MS = 5000
-
-const prefersReducedMotion = (): boolean =>
-  typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-/** True when the browser says the visitor asked to save data (not every browser tells). */
-const savesData = (): boolean =>
-  (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true
 
 /**
  * The picture at the top of the landing page: the four tutors race in and stop

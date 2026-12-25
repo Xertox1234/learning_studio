@@ -1414,6 +1414,12 @@
   padding-top: 12px;
   gap: 10px;
 }
+/* The lesson's intro film: as wide as the concept card, and its height is set by the film. */
+.sp-card.sp-film {
+  max-width: 1180px;
+  margin: 0 max(0px, calc((100% - 1228px) / 2));
+  padding-top: 12px;
+}
 .sp-concept-intro {
   margin: 0;
   color: var(--t-muted);

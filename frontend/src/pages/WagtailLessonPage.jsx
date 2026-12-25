@@ -18,6 +18,7 @@ import { useTheme } from '../contexts/ThemeContext'
 import ConfettiCelebration from '../components/common/ConfettiCelebration'
 import ChapterComplete from '../components/lesson/ChapterComplete'
 import ChapterIntro from '../components/lesson/ChapterIntro'
+import FilmDialog from '../components/lesson/FilmDialog'
 import { pointsText } from '../utils/points'
 import { sanitizeHTML, sanitizeURL } from '../utils/sanitize'
 import clsx from 'clsx'
@@ -292,6 +293,11 @@ export default function WagtailLessonPage() {
   // goes when the learner moves to another lesson: { slug, kind: 'chapter' | 'course' }.
   const [endScreen, setEndScreen] = useState(null)
   const shownEnd = lesson !== null && endScreen?.slug === lesson.slug ? endScreen.kind : null
+  // The chapter's film, opened from an end screen: the slug of the lesson it is open over.
+  const [filmSlug, setFilmSlug] = useState(null)
+  const chapterFilm = lesson?.chapter?.end_video ?? null
+  const filmOpen = chapterFilm !== null && filmSlug === lesson.slug
+  const watchFilm = chapterFilm ? () => setFilmSlug(lesson.slug) : undefined
   const { theme } = useTheme()
   const [tutorCharacter, setTutorCharacter] = useTutorCharacter()
   const lessonTour = useLessonTour()
@@ -611,6 +617,7 @@ export default function WagtailLessonPage() {
           fullScreen
           chapterIntro={chapterIntro}
           opening={opening}
+          introVideo={lesson.intro_video}
           closing={closing}
           cards={cards}
           initialIndex={position.initialIndex}
@@ -647,7 +654,9 @@ export default function WagtailLessonPage() {
 
       {lesson.chapter && (
         <ChapterComplete
-          open={shownEnd === 'chapter'}
+          // Makes way for the film and comes back after it, with the way on.
+          open={shownEnd === 'chapter' && !filmOpen}
+          onWatchFilm={watchFilm}
           chapterNumber={lesson.chapter.number}
           chapterTitle={lesson.chapter.title}
           skills={lesson.chapter.skills ?? []}
@@ -664,7 +673,10 @@ export default function WagtailLessonPage() {
         message={`Congratulations! You've completed the ${lesson.course.title} course!`}
         type="course"
         autoHide={false}
+        onWatchFilm={watchFilm}
       />
+
+      {filmOpen && <FilmDialog video={chapterFilm} onClose={() => setFilmSlug(null)} />}
     </main>
   )
 }

@@ -713,6 +713,61 @@ describe('StepPlayer resuming', () => {
     })
   })
 
+  describe('with an intro film', () => {
+    const introVideo = { title: 'Hello', src: '/media/a.mp4', poster: '/media/a.jpg', captions: '/media/a.vtt', transcript: ['Said.'] }
+    const play = vi.fn(() => Promise.resolve())
+    const pause = () => act(() => void vi.advanceTimersByTime(START_DELAY_MS))
+    beforeEach(() => {
+      play.mockClear()
+      vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
+      vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(play)
+      vi.useFakeTimers({ toFake: ['performance'] })
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    })
+
+    it('plays it after Start, can be skipped, and saves no place for it', () => {
+      const onIndexChange = vi.fn()
+      open({ opening: <p>About this lesson</p>, introVideo, onIndexChange })
+      expect(screen.queryByLabelText('Hello')).toBeNull()
+      fireEvent.click(button(/^Start/))
+      expect(screen.getByLabelText('Hello')).toBeTruthy()
+      expect(play).toHaveBeenCalled()
+      expect(progress().getAttribute('aria-valuetext')).toMatch(/^Card 2 of/)
+      expect(onIndexChange).not.toHaveBeenCalled()
+
+      // A double press on Start does not skip the film.
+      fireEvent.click(button(/^Skip/))
+      expect(screen.getByLabelText('Hello')).toBeTruthy()
+      pause()
+      fireEvent.click(button(/^Skip/))
+      expect(screen.queryByLabelText('Hello')).toBeNull()
+      expect(onIndexChange).toHaveBeenLastCalledWith(0)
+    })
+
+    it('says Continue once the film has ended, or when it fails', () => {
+      const { unmount } = open({ opening: <p>About this lesson</p>, introVideo })
+      fireEvent.click(button(/^Start/))
+      fireEvent.ended(screen.getByLabelText('Hello'))
+      expect(button(/^Continue/)).toBeTruthy()
+      unmount()
+      open({ opening: <p>About this lesson</p>, introVideo })
+      fireEvent.click(button(/^Start/))
+      fireEvent.error(screen.getByLabelText('Hello'))
+      expect(screen.getByText(/can't be played right now/)).toBeTruthy()
+      expect(button(/^Continue/)).toBeTruthy()
+    })
+
+    it('leaves it out for a learner who resumes', () => {
+      open({ opening: <p>About this lesson</p>, introVideo, initialIndex: 1 })
+      expect(screen.queryByLabelText('Hello')).toBeNull()
+      expect(play).not.toHaveBeenCalled()
+    })
+  })
+
   it('says progress is saved on the close button only when it is', () => {
     const { unmount } = open()
     expect(button('Leave the lesson')).toBeTruthy()
