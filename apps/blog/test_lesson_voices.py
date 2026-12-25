@@ -25,6 +25,7 @@ from apps.blog.lesson_voices import (
     MAX_RECORDING_BYTES,
     MOUTH_FPS,
     lesson_cards,
+    lines_by_card,
     read_words,
     timing_problem,
     validate_recording,
@@ -139,11 +140,11 @@ class VoiceCase(TestCase):
                 "type": "fill_blank_code",
                 "title": "Type p",
                 "language": "html",
-                "template": "<{{BLANK_1}}>Hi</{{BLANK_1}}>",
+                "template": "<{{BLANK_1}}>Hi</{{BLANK_1}}>\n<p>Bye</p>",
                 "solutions": {"1": "p"},
                 "skill": "tags-basic",
             },
-            quiz(question="Which one is a paragraph?"),
+            quiz(question="Which one?", explanation="<p>It is <b>p</b>.</p><p>Not a.</p>"),
             quiz(),
         ]
         self.write("course/course.json", course_data())
@@ -173,7 +174,8 @@ class VoiceCase(TestCase):
 
     def write_lesson(self, **changes: Any) -> None:
         self.write(
-            "course/lessons/01-first.json", lesson_data("first", cards=self.cards, **changes)
+            "course/lessons/01-first.json",
+            lesson_data("first", cards=self.cards, **{"voice": "v-1", **changes}),
         )
 
     def record(self, text: str, **changes: Any) -> None:
@@ -233,7 +235,7 @@ class LoaderTests(VoiceCase):
         self.assertEqual(len(list((self.root / "media" / "lesson_voices").iterdir())), 5)
 
     def test_a_dry_run_writes_nothing(self) -> None:
-        self.write("course/voice/01-first.json", {"slug": "v", "title": "V", "lines": self.lines})
+        self.write("course/voice/01-first.json", {"slug": "v-1", "title": "V", "lines": self.lines})
         out = io.StringIO()
         call_command("load_voice", self.words, self.recordings, "--dry-run", stdout=out)
         self.assertIn("5 lines are fine", out.getvalue())
@@ -275,9 +277,14 @@ class LoaderTests(VoiceCase):
         )
         self.assertIn("no such lesson file", self.problems())
 
+    def test_a_slug_left_from_a_copied_file_does_not_replace_another_voice(self) -> None:
+        self.write_lesson(voice="v-2")
+        self.assertIn("must be 'v-1'", self.problems())
+
 
 class CardTests(VoiceCase):
     def test_a_files_cards_match_those_of_the_lesson_made_from_it(self) -> None:
+        self.load()
         import_course(self.course)
         _course, lessons, _problems = read_course(self.course)
         page = LessonPage.objects.get(slug="first")
@@ -292,6 +299,37 @@ class CardTests(VoiceCase):
         self.write_lesson()
         _course, lessons, _problems = read_course(self.course)
         self.assertEqual([card.printed for card in printed_cards(lessons[0])], printed)
+
+    def test_a_card_saved_in_the_editor_is_still_the_same_card(self) -> None:
+        self.load()
+        import_course(self.course)
+        page = self.lesson()
+        before = [card.printed for card in lesson_cards(page.content)]
+        # What Wagtail's editor does to a lesson that is opened and saved as it was.
+        page.content[1].value.source = '<p data-block-key="a1b2c">Hello</p>'
+        page.content[2].value["template"] = "<{{BLANK_1}}>Hi</{{BLANK_1}}>\r\n<p>Bye</p>"
+        page.content[3].value[
+            "explanation"
+        ].source = (
+            '<p data-block-key="d3e4f">It is <b>p</b>.</p><p data-block-key="g5h6i">Not a.</p>'
+        )
+        page.save_revision().publish()
+        self.assertEqual([card.printed for card in lesson_cards(self.lesson().content)], before)
+
+    def test_identical_cards_that_moved_keep_their_own_lines(self) -> None:
+        self.cards[3] = quiz()
+        self.write_lesson()
+        voice = self.load()
+        import_course(self.course)
+        page = self.lesson()
+        page.content.insert(0, ("heading", "New first card"))
+        cards = lesson_cards(page.content)
+        found = lines_by_card(voice, page.content)
+        self.assertEqual([found[3].key, found[4].key], [cards[3].key, cards[4].key])
+        # One of the two is gone: the lines of the one in its place stay, the others go.
+        del page.content[5]
+        found = lines_by_card(voice, page.content)
+        self.assertEqual((found[4].key, 3 in found), (cards[3].key, False))
 
 
 class VoiceApiTests(VoiceCase):
@@ -383,7 +421,7 @@ class VoiceImportTests(VoiceCase):
         self.write_lesson(voice="v-1")
         import_course(self.course)
         self.assertEqual(self.lesson().voice, voice)
-        self.write_lesson()
+        self.write_lesson(voice="")
         import_course(self.course)
         self.assertIsNone(self.lesson().voice)
 

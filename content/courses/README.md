@@ -223,7 +223,8 @@ are `answers` (all of them), `gap`, `code` and `page`. Cards count from 1 as the
 text blocks up to the next heading, quiz or puzzle are one card. The lines every lesson uses, for a
 `wrong` answer or a `hint`, have no card and are in `content/voices/every-lesson.json`.
 
-Load the words with their recordings before importing the lesson, which names the voice by its slug.
+The lesson file must name the voice by its slug. Load the words with their recordings, then import
+the lesson.
 For a lesson that is already live, choose the voice in Wagtail instead:
 
 ```bash

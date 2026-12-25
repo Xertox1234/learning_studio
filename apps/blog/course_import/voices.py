@@ -44,7 +44,7 @@ class _Line:
     said: Said
 
 
-def _cards(path: Path, problems: list[Problem]) -> list[Card]:
+def _cards(path: Path, slug: str, problems: list[Problem]) -> list[Card]:
     """The cards of the lesson these words are for: the lesson file of the same name."""
     source = f"lessons/{path.name}"
     _course, lessons, found = read_course(path.parent.parent)
@@ -53,6 +53,10 @@ def _cards(path: Path, problems: list[Problem]) -> list[Card]:
         problems.extend(problem for problem in found if problem.path == source)
         if not problems:
             problems.append(Problem(source, "", "there is no such lesson file for these words"))
+        return []
+    if spec.voice != slug:
+        # Or a slug left over from a copied file would replace another lesson's voice.
+        problems.append(Problem(source, "voice", f"must be {slug!r}, the slug of these words"))
         return []
     try:
         return printed_cards(spec)
@@ -158,7 +162,7 @@ def load_voice(path: Path, recordings: Path, *, dry_run: bool = False) -> tuple[
     lines = [line for line in read if line is not None]
     cards: list[Card] = []
     if not shared and not problems:
-        cards = _cards(path, problems)
+        cards = _cards(path, slug, problems)
         if cards:
             _check_against_cards(lines, cards, errors)
     by_text = _recordings(recordings, problems)

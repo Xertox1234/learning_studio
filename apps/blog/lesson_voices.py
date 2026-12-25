@@ -14,12 +14,16 @@ import hashlib
 import json
 import math
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping, Sequence
+from html import unescape
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from django.core.exceptions import ValidationError
 from django.core.files.base import File
 from django.core.validators import FileExtensionValidator
+from django.db.models import Model
+from django.utils.html import strip_tags
+from wagtail.rich_text import RichText
 
 from apps.blog.chapters import SCORED_CARD
 from apps.blog.lesson_videos import check_size, content_type
@@ -102,22 +106,25 @@ class Card(NamedTuple):
     language: str
 
 
-def _without_ids(value: Any) -> Any:
-    """The value without the random id Wagtail gives each item of a list, new at every import."""
-    if isinstance(value, list):
-        return [_without_ids(item) for item in value]
-    if isinstance(value, dict):
-        item = {name: _without_ids(inner) for name, inner in value.items()}
-        return item["value"] if set(item) == {"type", "value", "id"} else item
-    return value
+def _printed(value: Any) -> Any:
+    """What the learner reads of a block's value, however it happens to be stored.
 
-
-def _block_text(block: Any) -> list[Any]:
-    value = block.block.get_prep_value(block.value)
-    if isinstance(value, dict):
+    Wagtail's editor stores the same card differently from the importer: it marks each
+    paragraph with a key, sends line breaks as CRLF, gives list items an id and fills in
+    empty fields.
+    """
+    if isinstance(value, RichText):
+        # A tag's place is a space, so that two paragraphs don't become one word.
+        return " ".join(unescape(strip_tags(value.source.replace("<", " <"))).split())
+    if isinstance(value, str):
+        return value.replace("\r\n", "\n").strip()
+    if isinstance(value, Mapping):
         # Which skill a card practises is not shown on it.
-        value = {name: item for name, item in value.items() if name != "skill"}
-    return [block.block_type, _without_ids(value)]
+        fields = {name: _printed(item) for name, item in value.items() if name != "skill"}
+        return {name: item for name, item in fields.items() if item not in (None, "", [], {})}
+    if isinstance(value, Sequence):
+        return [_printed(item) for item in value]
+    return value.pk if isinstance(value, Model) else value
 
 
 def lesson_cards(content: Iterable[Any]) -> list[Card]:
@@ -132,7 +139,11 @@ def lesson_cards(content: Iterable[Any]) -> list[Card]:
         reading = not alone
     cards = []
     for blocks in groups:
-        printed = json.dumps([_block_text(block) for block in blocks], sort_keys=True, default=str)
+        printed = json.dumps(
+            [[block.block_type, _printed(block.value)] for block in blocks],
+            sort_keys=True,
+            default=str,
+        )
         value = blocks[0].value
         cards.append(
             Card(
@@ -199,17 +210,21 @@ def lines_by_card(voice: LessonVoice, content: Iterable[Any]) -> dict[int, Card]
     """Each card number the voice has lines for, with that card as it is in `content`.
 
     Matched by what is printed on it, so a card may move. One that has changed is
-    left out. Of two cards that are the same, the one still in its place is meant.
+    left out. Cards that are the same are handed out one each, in order; when one was
+    added or taken away, those still in their place first.
     """
     cards = lesson_cards(content)
-    found: dict[int, Card] = {}
+    written: dict[str, set[int]] = {}
     for line in voice.lines.all():
-        if line.card is None:
-            continue
-        same = [card for card in cards if card.printed == line.printed]
-        if same:
-            in_place = cards[line.card - 1] if line.card <= len(cards) else None
-            found[line.card] = in_place if in_place in same else same[0]
+        if line.card is not None:
+            written.setdefault(line.printed, set()).add(line.card)
+    found: dict[int, Card] = {}
+    for printed, numbers in written.items():
+        same = {i: card for i, card in enumerate(cards, start=1) if card.printed == printed}
+        if len(same) != len(numbers):
+            for number in sorted(numbers & set(same)):
+                found[number] = same.pop(number)
+        found.update(zip(sorted(numbers - set(found)), same.values()))
     return found
 
 
