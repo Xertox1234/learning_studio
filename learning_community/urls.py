@@ -32,6 +32,7 @@ from apps.frontend.views import (
     react_register_view,
 )
 from apps.projects.views import preview_frame
+from apps.users.views import AccountEmailView, AccountSignupView
 
 urlpatterns = [
     # Django Admin (moved to different URL)
@@ -42,6 +43,9 @@ urlpatterns = [
     path("api/v1/forum/", include("apps.forum_host.api_urls")),
     path("api/", include("apps.api.urls")),
     # Authentication
+    # Before allauth's own, which these two replace; the names stay allauth's.
+    path("accounts/signup/", AccountSignupView.as_view()),
+    path("accounts/email/", AccountEmailView.as_view()),
     path("accounts/", include("allauth.urls")),
     # React authentication pages
     path("login/", react_login_view, name="react_login"),

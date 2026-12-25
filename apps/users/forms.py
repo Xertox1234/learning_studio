@@ -20,6 +20,11 @@ if TYPE_CHECKING:
     from .models import User
 
 
+# The same words as the API's register view: say nothing about which identifier
+# belongs to an existing account.
+CREDENTIALS_TAKEN_MESSAGE = "User with these credentials already exists"
+
+
 class ConsentSignupForm(forms.Form):
     """Extra sign-up field (settings.ACCOUNT_SIGNUP_FORM_CLASS).
 
@@ -50,9 +55,7 @@ class ConsentSignupForm(forms.Form):
             or (not getattr(self, "account_already_exists", False) and email_in_use(email))
         )
         if email_clash or (username and username_in_use(username)):
-            # The same words as the API's register view: say nothing about
-            # which identifier belongs to an existing account.
-            self.add_error(None, "User with these credentials already exists")
+            self.add_error(None, CREDENTIALS_TAKEN_MESSAGE)
         return cleaned_data
 
     def signup(self, request: HttpRequest, user: User) -> None:
