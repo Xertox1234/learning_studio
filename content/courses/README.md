@@ -99,9 +99,10 @@ beginner meets it. With `--mark <answers.json>` instead, it marks answers keyed 
 | `chapters` | yes | A list, in course order |
 | `welcome` | no | A list of welcome screens, in order, at most 8 (see below) |
 
-A chapter is `{"key", "title", "description", "skills"}`. `key` (required, at most 60 characters)
-is the chapter's permanent id and `title` (required, at most 120) may change. `description` and
-`skills` are optional; a chapter without `skills` has none. A skill is
+A chapter is `{"key", "title", "description", "end_video", "skills"}`. `key` (required, at most 60 characters)
+is the chapter's permanent id and `title` (required, at most 120) may change. `description`,
+`end_video` and `skills` are optional; a chapter without `skills` has none. `end_video` is the slug
+of the film offered after the chapter's quiz (see Lesson videos). A skill is
 `{"slug", "name", "description"}`: `slug` (required, at most 60) is used once in the whole course,
 `name` is required (at most 80) and `description` is optional (at most 200).
 
@@ -136,6 +137,7 @@ lists them when one is wrong. Apart from `example.after`, every value is plain t
 | `slug` | yes | Unique in the course; letters, numbers, `-`, `_`; at most 255 characters |
 | `title` | yes | At most 255 characters |
 | `intro` | yes | Rich text |
+| `intro_video` | no | The slug of a lesson video, played before the first card (see Lesson videos) |
 | `chapter` | yes | A chapter `key` from `course.json` |
 | `is_chapter_quiz` | no | `true` for the chapter's quiz lesson |
 | `estimated_duration` | no | At most 50 characters |
@@ -188,6 +190,16 @@ fields is called `type`:
 `python`, `javascript`, `html`, `css`, `java` or `cpp` for the other cards that have one.
 
 A concept lesson is not imported. Upload it in Wagtail first (`content/concepts/README.md`).
+
+### Lesson videos
+
+A video is not imported either. Upload it in Wagtail first, under Snippets, Lesson videos: an MP4
+made for the web (H.264 and AAC, 1280x720, "fast start"), a poster picture, English captions
+(`.vtt`) and the transcript. Its slug is what `intro_video` and `end_video` name; one that is not
+there is a problem. The files are the last word: a lesson or chapter whose file names no video has
+none after the import. Check a new film for flashing (more than three flashes in a second) before
+uploading it. The web copies of the HTML course's thirteen films, with their posters, captions and
+transcripts, are in `/Volumes/U34Bolt/learning_studio/keep/lesson-intros/web/`.
 
 ### Puzzles
 

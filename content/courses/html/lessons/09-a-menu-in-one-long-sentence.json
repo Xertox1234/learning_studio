@@ -2,6 +2,7 @@
   "slug": "a-menu-in-one-long-sentence",
   "title": "A menu in one long sentence",
   "intro": "<p>You look after the website of Maple Yard. Alto runs the kitchen there, and his page says what there is to eat today. It is all in one sentence, and the cake comes first. A family read the start, thought that the kitchen only did cake, and walked past hungry.</p><p>\u201cWelcome, come in! There's soup, there's flatbread, I wrote it all down for them, every bit of it, and they still went by without so much as a spoonful.\u201d</p>",
+  "intro_video": "html-lesson-9-intro",
   "chapter": "lists",
   "is_chapter_quiz": false,
   "estimated_duration": "7 minutes",

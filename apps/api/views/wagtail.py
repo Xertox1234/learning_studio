@@ -954,6 +954,7 @@ def _course_chapters(
     belongs to another course sits in no chapter. `done_ids` is None for a visitor, who has no next lesson.
     """
     from apps.blog.chapters import skills_of
+    from apps.blog.lesson_videos import video_as_json
 
     finished = done_ids or set()
     lesson_items = [
@@ -966,9 +967,10 @@ def _course_chapters(
         for lesson in lessons
     ]
     chapter_items: list[dict[str, Any]] = []
-    for chapter in course.chapters.all().prefetch_related("skills"):
+    for chapter in course.chapters.select_related("end_video").prefetch_related("skills"):
         members = [lesson for lesson in lessons if lesson.chapter_id == chapter.pk]
         quiz = next((lesson for lesson in members if lesson.is_chapter_quiz), None)
+        quiz_done = quiz is not None and quiz.pk in finished
         chapter_items.append(
             {
                 "id": chapter.pk,
@@ -977,7 +979,9 @@ def _course_chapters(
                 "skills": [{"slug": s.slug, "name": s.name} for s in skills_of(chapter)],
                 "lessons": [lesson.slug for lesson in members],
                 "quiz_lesson": quiz.slug if quiz else None,
-                "quiz_done": quiz is not None and quiz.pk in finished,
+                "quiz_done": quiz_done,
+                # The film gives the chapter's story away, so it waits for the quiz.
+                "end_video": video_as_json(chapter.end_video) if quiz_done else None,
             }
         )
     next_lesson = None
@@ -1085,10 +1089,11 @@ def _lesson_chapter(course: Any, lessons: list[Any], lesson: Any) -> dict[str, A
     `is_chapter_quiz` loaded; the chapters and their skills are one more query.
     """
     from apps.blog.chapters import all_quizzes_live, skills_of
+    from apps.blog.lesson_videos import video_as_json
 
     if lesson.chapter_id is None:
         return None
-    chapters = list(course.chapters.all().prefetch_related("skills"))
+    chapters = list(course.chapters.select_related("end_video").prefetch_related("skills"))
     position = next((i for i, c in enumerate(chapters) if c.pk == lesson.chapter_id), None)
     if position is None:  # the chapter belongs to another course
         return None
@@ -1105,6 +1110,8 @@ def _lesson_chapter(course: Any, lessons: list[Any], lesson: Any) -> dict[str, A
             and all_quizzes_live(chapters, lessons)
         ),
         "skills": [{"slug": s.slug, "name": s.name} for s in skills_of(chapter)],
+        # Offered when the quiz is finished, so only the quiz carries it.
+        "end_video": video_as_json(chapter.end_video) if lesson.is_chapter_quiz else None,
     }
 
 
@@ -1116,6 +1123,7 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
     Readable by visitors, like the course and exercise pages: quiz and puzzle
     answers are checked in the browser, so they are public anyway.
     """
+    from apps.blog.lesson_videos import video_as_json
     from apps.blog.models import CoursePage, LessonPage
 
     course = get_object_or_404(CoursePage.objects.live().public(), slug=course_slug)
@@ -1131,7 +1139,7 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
     index = next((i for i, item in enumerate(lessons) if item.slug == lesson_slug), None)
     if index is None:
         raise Http404("No such lesson in this course.")
-    lesson = LessonPage.objects.get(pk=lessons[index].pk)
+    lesson = LessonPage.objects.select_related("intro_video").get(pk=lessons[index].pk)
     chapter_info = _lesson_chapter(course, lessons, lessons[index])
 
     return Response(
@@ -1142,6 +1150,7 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
             "lesson_number": lesson.lesson_number,
             "estimated_duration": lesson.estimated_duration,
             "intro": rich_text_field(lesson.intro),
+            "intro_video": video_as_json(lesson.intro_video),
             "objectives": [str(block.value) for block in lesson.lesson_objectives],
             "content": serialize_streamfield(lesson.content, request),
             "resources": [

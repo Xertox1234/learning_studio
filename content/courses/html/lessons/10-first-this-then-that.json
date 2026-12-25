@@ -2,6 +2,7 @@
   "slug": "first-this-then-that",
   "title": "First this, then that",
   "intro": "<p>You look after the website of Maple Yard. Orb runs the workshop there. His page has the four steps for mending a puncture. The helper who types up the pages put them in a bulleted list, copied from another page. Bullets look like things to pick from, so people start wherever they like.</p><p>\u201cFour steps. Glue is step three. Two people started with it! Where was the hole? They had not looked.\u201d</p>",
+  "intro_video": "html-lesson-10-intro",
   "chapter": "lists",
   "is_chapter_quiz": false,
   "estimated_duration": "7 minutes",

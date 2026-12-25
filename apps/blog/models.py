@@ -43,6 +43,14 @@ from apps.blog.chapters import (
     order_problems,
 )
 from apps.blog.concept_lessons import ConceptLessonForm, transcript_lines
+from apps.blog.lesson_videos import (
+    captions_extension,
+    poster_extension,
+    validate_captions,
+    validate_poster,
+    validate_video,
+    video_extension,
+)
 
 User = get_user_model()
 
@@ -796,6 +804,56 @@ class ConceptLessonChooserBlock(SnippetChooserBlock):
         return [found.get(i) if i is not None else None for i in ids]
 
 
+@register_snippet
+class LessonVideo(models.Model):
+    """A short film: the intro of a lesson, or the one after a chapter's quiz.
+
+    The files are under MEDIA_ROOT, open to anyone who has the address. That suits
+    a free course; a paid course's videos need protected addresses first.
+    """
+
+    title = models.CharField(max_length=120)
+    slug = models.SlugField(unique=True, help_text="How a course's files name this video.")
+    video = models.FileField(
+        upload_to="lesson_videos/",
+        validators=[video_extension, validate_video],
+        help_text="An MP4 file (H.264 and AAC, 720p, made for the web), at most 60 MB.",
+    )
+    poster = models.FileField(
+        upload_to="lesson_videos/",
+        validators=[poster_extension, validate_poster],
+        help_text="The picture shown before the video plays: JPEG, PNG or WebP, at most 2 MB.",
+    )
+    captions = models.FileField(
+        upload_to="lesson_videos/",
+        validators=[captions_extension, validate_captions],
+        help_text="English captions, a WebVTT (.vtt) file.",
+    )
+    transcript = models.TextField(
+        help_text="Everything said in the video, with an empty line between paragraphs."
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    panels = [
+        FieldPanel("title"),
+        FieldPanel("slug"),
+        FieldPanel("video"),
+        FieldPanel("poster"),
+        FieldPanel("captions"),
+        FieldPanel("transcript"),
+    ]
+
+    class Meta:
+        ordering = ["title"]
+
+    def __str__(self) -> str:
+        return self.title
+
+    def transcript_lines(self) -> list[str]:
+        # A form sends its line ends as \r\n.
+        return transcript_lines(self.transcript.replace("\r\n", "\n"))
+
+
 class LearningIndexPage(ServedByReact, Page):
     """
     Index page for learning content - courses, paths, tutorials.
@@ -1147,10 +1205,19 @@ class CourseChapter(Orderable, ClusterableModel):
     page = ParentalKey("blog.CoursePage", on_delete=models.CASCADE, related_name="chapters")
     title = models.CharField(max_length=120)
     description = models.TextField(blank=True)
+    end_video = models.ForeignKey(
+        LessonVideo,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="A film offered once the learner has finished the chapter's quiz.",
+    )
 
     panels = [
         FieldPanel("title"),
         FieldPanel("description"),
+        FieldPanel("end_video"),
         InlinePanel("skills", label="Skill"),
     ]
 
@@ -1408,6 +1475,14 @@ class LessonPage(ServedByReact, Page):
 
     # Lesson content
     intro = RichTextField(help_text="Brief introduction to the lesson")
+    intro_video = models.ForeignKey(
+        LessonVideo,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="A short film played before the lesson's first card. Learners can skip it.",
+    )
 
     content = StreamField(
         [
@@ -1840,6 +1915,7 @@ class LessonPage(ServedByReact, Page):
             heading="Lesson Information",
         ),
         FieldPanel("intro"),
+        FieldPanel("intro_video"),
         FieldPanel("lesson_objectives"),
         FieldPanel("lesson_prerequisites"),
         FieldPanel("content"),

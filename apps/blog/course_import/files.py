@@ -89,6 +89,7 @@ class ChapterSpec:
     title: str
     description: str
     skills: list[SkillSpec]
+    end_video: str = ""
 
 
 @dataclass
@@ -118,6 +119,7 @@ class LessonSpec:
     estimated_duration: str
     cards: list[dict[str, Any]]
     source_hash: str
+    intro_video: str = ""
 
 
 class _RichTextChecker(HTMLParser):
@@ -623,10 +625,11 @@ def _read_chapters(fields: Fields, errors: FileProblems) -> tuple[list[ChapterSp
         if not isinstance(raw, dict):
             errors.add("a chapter must be an object", where)
             continue
-        item = Fields(raw, {"key", "title", "description", "skills"}, errors, where)
+        item = Fields(raw, {"key", "title", "description", "skills", "end_video"}, errors, where)
         key = item.text("key", slug=True, max_length=60)
         title = item.text("title", max_length=120)
         description = item.text("description", required=False)
+        end_video = item.text("end_video", required=False, slug=True, max_length=50)
         if key:
             if key in seen_keys:
                 errors.add(f"chapter key {key!r} is also used by chapter {seen_keys[key]}", where)
@@ -651,7 +654,7 @@ def _read_chapters(fields: Fields, errors: FileProblems) -> tuple[list[ChapterSp
                 else:
                     seen_skills[slug] = skill_where
             skills.append(SkillSpec(slug, name, skill_description))
-        chapters.append(ChapterSpec(key, title, description, skills))
+        chapters.append(ChapterSpec(key, title, description, skills, end_video))
     return chapters, set(seen_keys)
 
 
@@ -824,12 +827,22 @@ def _read_lesson_file(
         return None
     fields = Fields(
         data,
-        {"slug", "title", "intro", "chapter", "is_chapter_quiz", "estimated_duration", "cards"},
+        {
+            "slug",
+            "title",
+            "intro",
+            "intro_video",
+            "chapter",
+            "is_chapter_quiz",
+            "estimated_duration",
+            "cards",
+        },
         errors,
     )
     slug = fields.text("slug", slug=True, max_length=255)
     title = fields.text("title", max_length=255)
     intro = fields.text("intro", rich=True)
+    intro_video = fields.text("intro_video", required=False, slug=True, max_length=50)
     chapter = fields.text("chapter")
     is_chapter_quiz = fields.flag("is_chapter_quiz")
     duration = fields.text("estimated_duration", required=False, max_length=50)
@@ -844,7 +857,17 @@ def _read_lesson_file(
     if errors.count:
         return None
     return LessonSpec(
-        rel, number, slug, title, intro, chapter, is_chapter_quiz, duration, cards, digest
+        rel,
+        number,
+        slug,
+        title,
+        intro,
+        chapter,
+        is_chapter_quiz,
+        duration,
+        cards,
+        digest,
+        intro_video,
     )
 
 

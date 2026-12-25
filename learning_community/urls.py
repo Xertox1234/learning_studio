@@ -33,6 +33,7 @@ from apps.frontend.views import (
 )
 from apps.projects.views import preview_frame
 from apps.users.views import AccountEmailView, AccountSignupView
+from learning_community.dev_media import serve_media
 
 urlpatterns = [
     # Django Admin (moved to different URL)
@@ -83,7 +84,7 @@ urlpatterns = [
 
 # Serve media files in development
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    urlpatterns += static(settings.MEDIA_URL, view=serve_media, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
     # Django Debug Toolbar

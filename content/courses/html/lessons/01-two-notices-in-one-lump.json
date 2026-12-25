@@ -2,6 +2,7 @@
   "slug": "two-notices-in-one-lump",
   "title": "Two notices in one lump",
   "intro": "<p>Alto runs the kitchen at Maple Yard. His web page has two notices, but they run together, and people get them mixed up.</p><p>You are going to fix it with <b>HTML</b>, the code that web pages are made from.</p>",
+  "intro_video": "html-lesson-1-intro",
   "chapter": "text-on-a-page",
   "is_chapter_quiz": false,
   "estimated_duration": "4 minutes",

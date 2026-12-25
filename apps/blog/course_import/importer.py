@@ -40,6 +40,7 @@ from apps.blog.models import (
     CourseSkill,
     LearningIndexPage,
     LessonPage,
+    LessonVideo,
 )
 
 COURSE_SOURCE = "course.json"
@@ -135,6 +136,29 @@ def _set_fields(course: CoursePage, spec: CourseSpec) -> None:
     course.welcome = spec.welcome
 
 
+def _video(slug: str) -> LessonVideo | None:
+    """The video a file names, or None when it names none; ``_video_problems`` ran first."""
+    return LessonVideo.objects.get(slug=slug) if slug else None
+
+
+def _video_problems(
+    spec: CourseSpec | None, lessons: list[LessonSpec], problems: list[Problem]
+) -> None:
+    """A video is uploaded in Wagtail, not imported, so the files may only name one that is there."""
+    named = [
+        (COURSE_SOURCE, f"chapter {position}", chapter.end_video)
+        for position, chapter in enumerate(spec.chapters if spec is not None else [], start=1)
+    ]
+    named += [(lesson.source, "intro_video", lesson.intro_video) for lesson in lessons]
+    wanted = {slug for _source, _where, slug in named if slug}
+    known = set(LessonVideo.objects.filter(slug__in=wanted).values_list("slug", flat=True))
+    for source, where, slug in named:
+        if slug and slug not in known:
+            problems.append(
+                Problem(source, where, f"there is no lesson video with the slug {slug!r}")
+            )
+
+
 def _build_chapter(
     chapter_spec: ChapterSpec, chapter: CourseChapter, report: ImportReport
 ) -> CourseChapter:
@@ -144,6 +168,7 @@ def _build_chapter(
         existing_skills = list(CourseSkill.objects.filter(chapter=chapter).order_by("sort_order"))
     chapter.title = chapter_spec.title
     chapter.description = chapter_spec.description
+    chapter.end_video = _video(chapter_spec.end_video)
 
     by_slug = {skill.slug: skill for skill in existing_skills}
     skills: list[CourseSkill] = []
@@ -660,6 +685,7 @@ def _set_lesson_fields(page: LessonPage, spec: LessonSpec, content: StreamValue)
     page.is_chapter_quiz = spec.is_chapter_quiz
     page.estimated_duration = spec.estimated_duration
     page.intro = spec.intro
+    page.intro_video = _video(spec.intro_video)
     page.content = content
 
 
@@ -767,6 +793,7 @@ def import_course(course_dir: Path, *, dry_run: bool = False) -> ImportReport:
         else:
             allowed = _allowed_skills(spec)
     concept_ids = _concept_ids(lessons)
+    _video_problems(spec, lessons, problems)
     contents = {
         lesson.source: _check_content(
             lesson, allowed.get(lesson.chapter) if spec is not None else None, concept_ids, problems
