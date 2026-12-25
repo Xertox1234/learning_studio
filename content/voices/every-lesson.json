@@ -1,0 +1,30 @@
+{
+  "slug": "every-lesson",
+  "title": "Every lesson: Alto",
+  "lines": [
+    {
+      "when": "wrong",
+      "say": "Not quite. Have another look."
+    },
+    {
+      "when": "wrong",
+      "say": "Not yet. Take your time, and try again."
+    },
+    {
+      "when": "wrong",
+      "say": "Hmm, not that. Have another try."
+    },
+    {
+      "when": "hint",
+      "say": "Look at {gap|this gap}. There's a clue for you below."
+    },
+    {
+      "when": "hint",
+      "say": "Here's how it starts. Can you finish it?"
+    },
+    {
+      "when": "hint",
+      "say": "I've filled it in for you. Press Check, and see how it looks."
+    }
+  ]
+}

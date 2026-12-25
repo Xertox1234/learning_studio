@@ -11,7 +11,7 @@
 # first, written into the output folder, which is then named <course>-pool.
 #
 # The development database (learning_studio) is only read, once, to copy its concept lessons and
-# the records of its lesson videos (their files are read from media/, if they are there).
+# the records of its lesson videos and voices (their files are read from media/, if there).
 #
 # Needs: U34Bolt mounted, the React build (cd frontend && npm run build), PostgreSQL on the
 # local socket, the Docker daemon (Django's system checks), Google Chrome and port 8010 free.
@@ -137,11 +137,12 @@ if [ -n "$POOL" ]; then
     COURSE_DIR="$OUT/course"
 fi
 
-echo "== Concept lessons and lesson videos from $SOURCE_DB (read only)"
+echo "== Concept lessons, lesson videos and voices from $SOURCE_DB (read only)"
 DB_NAME="$SOURCE_DB" "$PYTHON" "$REPO/manage.py" dumpdata blog.conceptlesson blog.lessonvideo \
+    blog.lessonvoice blog.voiceline \
     --output "$OUT/concepts.json" \
     2>>"$LOG" || {
-    echo "Reading the concept lessons and videos from $SOURCE_DB failed (is it migrated?). The end of $LOG:" >&2
+    echo "Reading the concept lessons, videos and voices from $SOURCE_DB failed (is it migrated?). The end of $LOG:" >&2
     tail -n 25 "$LOG" >&2
     exit 1
 }

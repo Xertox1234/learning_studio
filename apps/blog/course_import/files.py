@@ -120,6 +120,7 @@ class LessonSpec:
     cards: list[dict[str, Any]]
     source_hash: str
     intro_video: str = ""
+    voice: str = ""
 
 
 class _RichTextChecker(HTMLParser):
@@ -832,6 +833,7 @@ def _read_lesson_file(
             "title",
             "intro",
             "intro_video",
+            "voice",
             "chapter",
             "is_chapter_quiz",
             "estimated_duration",
@@ -843,6 +845,7 @@ def _read_lesson_file(
     title = fields.text("title", max_length=255)
     intro = fields.text("intro", rich=True)
     intro_video = fields.text("intro_video", required=False, slug=True, max_length=50)
+    voice = fields.text("voice", required=False, slug=True, max_length=50)
     chapter = fields.text("chapter")
     is_chapter_quiz = fields.flag("is_chapter_quiz")
     duration = fields.text("estimated_duration", required=False, max_length=50)
@@ -868,6 +871,7 @@ def _read_lesson_file(
         cards,
         digest,
         intro_video,
+        voice,
     )
 
 

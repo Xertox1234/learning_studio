@@ -24,10 +24,6 @@ CARD_POINTS = 10
 TUTOR_COST = 2
 CARD_FLOOR = 4
 
-# Blocks that are a card of their own in the step player. A concept card is
-# one but gives no points: its try-it check runs in an untrusted frame.
-OWN_CARD = SCORED_CARD | {"concept_card"}
-
 
 def _answerable(block: Any) -> bool:
     """The step player shows a quiz with no valid answer as a notice, not a card to solve."""

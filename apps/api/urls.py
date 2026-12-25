@@ -78,6 +78,11 @@ urlpatterns = [
         name="lesson-detail",
     ),
     path(
+        "v1/learning/courses/<slug:course_slug>/lessons/<slug:lesson_slug>/voice/",
+        wagtail.lesson_voice,
+        name="lesson-voice",
+    ),
+    path(
         "v1/learning/courses/<slug:course_slug>/lessons/<slug:lesson_slug>/progress/",
         wagtail.lesson_progress,
         name="lesson-progress",
