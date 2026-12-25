@@ -18,6 +18,11 @@ The number at the start of a lesson's file name is its lesson number. No two fil
 fixture. Its concept card names a stub lesson (`check-fixtures/concepts.json`) that your database
 does not have, so importing it there reports a problem.
 
+`html-picture-trial/` holds one lesson, a trial of "watch, then do": the explainer in
+`content/concepts/picture-tag/` first, then short tasks. It is meant as lesson 23 of the HTML course
+and is kept apart until the chapters before it are written. Its dry run reports a problem until the
+explainer is uploaded in Wagtail.
+
 ## From files to learners
 
 1. **Check it.** `scripts/check-course.sh content/courses/<course>` imports the course into a
@@ -202,6 +207,9 @@ are keyed by blank number.
   must be one of the choices.
 - `tap_build_code` uses `{{SLOT_1}}`. A solution is a list of tokens, spaces included:
   `{"1": ["<a ", "href="]}`. `distractors` is a list of extra tokens. No token may be empty or only spaces.
+
+A picture shows in the page beside an HTML puzzle when its file is in
+`frontend/public/lesson-pictures/`, and the code names it without a folder: `<img src="tree.jpg">`.
 
 In every kind, the template may hold no other `{{`: not another kind's placeholder, not a
 misspelt or unclosed one, and not code that really uses `{{`. In the two tapped kinds, no two
