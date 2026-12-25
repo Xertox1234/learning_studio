@@ -41,6 +41,13 @@ const MORE_BELOW = `html::before{content:"\\2193";content:"\\2193"/"";position:f
 const MORE_BELOW_FALLBACK = `@supports not (animation-timeline:scroll()){html{position:relative;min-height:100%}html::before{z-index:-2;opacity:1}html::after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:36px;background:Canvas}}`
 
 const BASE = `<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light"><style>${TYPE}${MORE_BELOW}</style>`
+/**
+ * Where a page's pictures come from: the files in public/lesson-pictures, so that
+ * `<img src="tree.jpg">` finds one. Without it the browser would look beside the
+ * lesson's own address. Only on a page with an img, because it moves links too.
+ */
+const PICTURES = `<base href="${import.meta.env.BASE_URL}lesson-pictures/">`
+const HAS_PICTURE = /<img\b/i
 const SETS_BACKGROUND = /background|bgcolor/i
 
 /**
@@ -53,11 +60,13 @@ export default function ResultPreview({ spec, store, solved }: Props) {
   if (!hasPreview(spec.language)) return null
 
   const filled = fillTemplate(spec, store)
-  const base = SETS_BACKGROUND.test(filled) ? BASE : `${BASE}<style>${MORE_BELOW_FALLBACK}</style>`
+  const styled = SETS_BACKGROUND.test(filled) ? BASE : `${BASE}<style>${MORE_BELOW_FALLBACK}</style>`
+  const hasPicture = HAS_PICTURE.test(filled)
+  const base = hasPicture ? styled + PICTURES : styled
   const doc = spec.language === 'html' ? base + filled : `${base}<style>${filled}</style>${CSS_SAMPLE}`
 
   return (
-    <div className="pz-panel pz-preview">
+    <div className={`pz-panel pz-preview${solved && hasPicture ? ' pz-preview-tall' : ''}`}>
       <div className="pz-panel-bar">
         <span className="pz-file">{solved ? 'Result' : 'Your page'}</span>
       </div>
