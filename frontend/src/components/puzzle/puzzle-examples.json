@@ -35,5 +35,10 @@
   {"name": "a distractor that looks like a token", "card_type": "tap_build_code", "shown": false, "fields": {"template": "for {{SLOT_1}}:", "solutions": {"1": ["i", " in ", "x"]}, "distractors": ["in"]}},
   {"name": "tokens of two slots that look alike", "card_type": "tap_build_code", "shown": false, "fields": {"template": "{{SLOT_1}} {{SLOT_2}}", "solutions": {"1": ["a"], "2": ["a "]}}},
   {"name": "choices of two gaps that look alike", "card_type": "multiple_choice_code", "shown": false, "fields": {"template": "{{CHOICE_1}} {{CHOICE_2}}", "choices": {"1": ["a", "b"], "2": ["b ", "c"]}, "solutions": {"1": "a", "2": "c"}}},
-  {"name": "tokens that differ only in a no-break space", "card_type": "tap_build_code", "shown": false, "fields": {"template": "{{SLOT_1}}", "solutions": {"1": ["a"]}, "distractors": ["a\u00a0"]}}
+  {"name": "tokens that differ only in a no-break space", "card_type": "tap_build_code", "shown": false, "fields": {"template": "{{SLOT_1}}", "solutions": {"1": ["a"]}, "distractors": ["a\u00a0"]}},
+  {"name": "a token that JavaScript trims to nothing", "card_type": "tap_build_code", "shown": false, "fields": {"template": "{{SLOT_1}}", "solutions": {"1": ["a", "\ufeff"]}}},
+  {"name": "a choice that JavaScript trims to nothing", "card_type": "multiple_choice_code", "shown": false, "fields": {"template": "{{CHOICE_1}}", "choices": {"1": ["a", "\ufeff"]}, "solutions": {"1": "a"}}},
+  {"name": "an answer that JavaScript trims to nothing", "card_type": "fill_blank_code", "shown": false, "fields": {"template": "{{BLANK_1}}", "solutions": {"1": "\ufeff"}}},
+  {"name": "an answer only Python would trim to nothing", "card_type": "fill_blank_code", "shown": true, "fields": {"template": "{{BLANK_1}}", "solutions": {"1": "\u001c"}}},
+  {"name": "a distractor only Python would trim to nothing", "card_type": "tap_build_code", "shown": true, "fields": {"template": "{{SLOT_1}}", "solutions": {"1": ["a"]}, "distractors": ["\u001c"]}}
 ]

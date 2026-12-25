@@ -16,7 +16,7 @@ from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.db import transaction
 from wagtail.models import Page
 
-from apps.blog.models import CoursePage, ExercisePage, HomePage, LessonPage, StepBasedExercisePage
+from apps.blog.models import CoursePage, ExercisePage, LessonPage, StepBasedExercisePage
 
 User = get_user_model()
 
@@ -123,9 +123,6 @@ class Command(BaseCommand):
             return
 
         self.stdout.write("Creating sample exercises...")
-
-        if not HomePage.objects.first():
-            raise CommandError("No HomePage found. Please run create_wagtail_site first.")
 
         for slug, create_exercise in (
             ("sample-python-variables", self.create_fill_blank_exercise),
