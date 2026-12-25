@@ -1,0 +1,1 @@
+HTML is the World Wide Web's core markup language.

@@ -1,0 +1,1 @@
+The strong element represents strong importance, seriousness, or urgency for its contents. Importance: the strong element can be used in a heading, caption, or paragraph to distinguish the part that really matters from other parts that might be more detailed, more jovial, or merely boilerplate.

@@ -1,0 +1,626 @@
+{
+  "version": 2,
+  "sources": [
+    {
+      "id": "html-lang",
+      "title": "HTML Standard · 1 Introduction, Background",
+      "url": "https://html.spec.whatwg.org/multipage/introduction.html#background",
+      "location": "First sentence of Background",
+      "accessed": "2026-12-24",
+      "sha256": "61586a75ece621d8756e7cd1461a16f9c534d55e62b76774e2c8e6cef4a23c15",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "html-intro-tree",
+      "title": "HTML Standard · 1.9 A quick introduction to HTML",
+      "url": "https://html.spec.whatwg.org/multipage/introduction.html#a-quick-introduction-to-html",
+      "location": "Paragraphs on elements and nesting",
+      "accessed": "2026-12-24",
+      "sha256": "ffa31ebde2dd8f030d704b701f4e2c8c69bf2acfdd3b22ccd19813c64de00479",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "html-void-list",
+      "title": "HTML Standard · 13.1.2 Elements",
+      "url": "https://html.spec.whatwg.org/multipage/syntax.html#void-elements",
+      "location": "List of void elements",
+      "accessed": "2026-12-24",
+      "sha256": "47b6939d109c9142bcc9036bfd524a2b9ea121710399c71dc30b36b4cbb1840b",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "html-void-tags",
+      "title": "HTML Standard · 13.1.2 Elements",
+      "url": "https://html.spec.whatwg.org/multipage/syntax.html#elements-2",
+      "location": "Paragraph on start and end tags",
+      "accessed": "2026-12-24",
+      "sha256": "d788fd3554cc75fbf1dd742d9be5e7d015903dacb52c32cfaa5576f834da2be9",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "html-void-empty",
+      "title": "HTML Standard · 13.1.2 Elements",
+      "url": "https://html.spec.whatwg.org/multipage/syntax.html#elements-2",
+      "location": "Paragraph on what each kind of element can contain",
+      "accessed": "2026-12-24",
+      "sha256": "c88c5890551c8d5ee352cdf626b3bc1b5cf2348011e3d60466773bf429f49c91",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "html-body",
+      "title": "HTML Standard · 4.3.1 The body element",
+      "url": "https://html.spec.whatwg.org/multipage/sections.html#the-body-element",
+      "location": "Definition of the body element",
+      "accessed": "2026-12-24",
+      "sha256": "8e0465f3f52dc6657f096189e3993a9a94f68369f67d4e6dfeefd3e56f08e76b",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "html-strong",
+      "title": "HTML Standard · 4.5.3 The strong element",
+      "url": "https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-strong-element",
+      "location": "Definition of the strong element",
+      "accessed": "2026-12-24",
+      "sha256": "4347a5bfda1c10556a81f0a69b80f2dc7e155acb47783cd160986da429e58e61",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "css-block",
+      "title": "CSS 2.2 · 9.4.1 Block formatting contexts",
+      "url": "https://www.w3.org/TR/CSS22/visuren.html#block-formatting",
+      "location": "First paragraph on how boxes are laid out",
+      "accessed": "2026-12-24",
+      "sha256": "f20d9512361d6de7155f6f4e1a97badc890fec38ef25589553306d1e8f51e69e",
+      "recheckBy": "2027-12-24"
+    }
+  ],
+  "limits": [
+    "The tags are shortened. A real img tag also needs to say which picture to show, for example with src, and should describe it with alt.",
+    "The html and head elements round and before the body are left out.",
+    "Some closing tags may be left out safely, because the browser can work out where the element ends. The lesson does not show that.",
+    "The sheet for body keeps its size when the picture goes. In a real page body usually gets shorter.",
+    "A page's styles can place elements side by side or on top of each other. This page uses the ordinary order, from top to bottom."
+  ],
+  "claims": [
+    {
+      "id": "made-of",
+      "kind": "sourced",
+      "steps": [
+        0,
+        1,
+        6
+      ],
+      "sources": [
+        "html-intro-tree"
+      ],
+      "text": "A web page is made of elements.",
+      "basis": "Stated directly in the standard's introduction.",
+      "passages": {
+        "html-intro-tree": "HTML documents consist of a tree of elements and text."
+      }
+    },
+    {
+      "id": "two-tags",
+      "kind": "sourced",
+      "steps": [
+        2
+      ],
+      "sources": [
+        "html-lang",
+        "html-intro-tree"
+      ],
+      "text": "Web pages are written in HTML. An opening tag marks where an element starts, and a closing tag, with a slash, marks where it ends.",
+      "basis": "The first source says what HTML is. The second describes the two tags, which the standard calls the start tag and the end tag.",
+      "passages": {
+        "html-lang": "HTML is the World Wide Web's core markup language.",
+        "html-intro-tree": "Each element is denoted in the source by a start tag, such as \"<body>\", and an end tag, such as \"</body>\"."
+      }
+    },
+    {
+      "id": "img-one-tag",
+      "kind": "sourced",
+      "steps": [
+        3
+      ],
+      "sources": [
+        "html-void-list",
+        "html-void-tags",
+        "html-void-empty"
+      ],
+      "text": "A picture has one tag and no closing tag, and nothing can go inside it.",
+      "basis": "img is on the standard's list of void elements, which have a start tag only and no contents.",
+      "passages": {
+        "html-void-list": "area, base, br, col, embed, hr, img, input",
+        "html-void-tags": "Void elements only have a start tag; end tags must not be specified for void elements.",
+        "html-void-empty": "Void elements can't have any contents (since there's no end tag, no content can be put between the start tag and the end tag)."
+      }
+    },
+    {
+      "id": "nest",
+      "kind": "sourced",
+      "steps": [
+        4,
+        6
+      ],
+      "sources": [
+        "html-intro-tree",
+        "html-body"
+      ],
+      "text": "Elements can sit inside other elements, and all of this page's content is inside body.",
+      "basis": "The first source allows nesting, the second says what body holds.",
+      "passages": {
+        "html-intro-tree": "Tags have to be nested such that elements are all completely within each other, without overlapping",
+        "html-body": "The body element represents the contents of the document."
+      }
+    },
+    {
+      "id": "strong-means",
+      "kind": "sourced",
+      "steps": [
+        4
+      ],
+      "sources": [
+        "html-strong"
+      ],
+      "text": "strong marks a word that matters.",
+      "basis": "The standard's definition of strong.",
+      "passages": {
+        "html-strong": "The strong element represents strong importance, seriousness, or urgency for its contents."
+      }
+    },
+    {
+      "id": "stack",
+      "kind": "sourced",
+      "steps": [
+        5
+      ],
+      "sources": [
+        "css-block"
+      ],
+      "text": "The browser places these pieces one after the other, from the top of the page down.",
+      "basis": "This is the ordinary layout. A heading and a paragraph are blocks by default. An img is not a block, but between two blocks it gets a row of its own: in Chrome the paragraph moved up by 180 pixels when the img was removed.",
+      "passages": {
+        "css-block": "boxes are laid out one after the other, vertically, beginning at the top of a containing block"
+      }
+    },
+    {
+      "id": "slabs",
+      "kind": "analogy",
+      "steps": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "text": "Slabs stand for elements, and a slab floats above the element it is inside.",
+      "basis": "Relationship: one slab per element, stacked by nesting, with the tags on its edge. Where it breaks down: elements have no thickness, colour or height, a browser never lifts them, and tags are written round an element's content, not on an edge."
+    },
+    {
+      "id": "flat",
+      "kind": "simulated",
+      "steps": [
+        0
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "The page is flat, and its five elements are already there.",
+      "basis": "The page is body, h1, img, p and strong.",
+      "checks": [
+        {
+          "field": "liftedCount",
+          "eq": 0
+        },
+        {
+          "field": "elementCount",
+          "eq": 5
+        }
+      ]
+    },
+    {
+      "id": "three-lift",
+      "kind": "simulated",
+      "steps": [
+        1
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "Three elements lift off: a heading, a picture and a paragraph.",
+      "basis": "Chrome: the children of body are h1, img and p.",
+      "checks": [
+        {
+          "field": "liftedCount",
+          "eq": 3
+        },
+        {
+          "field": "insideBody",
+          "eq": "h1, img, p"
+        }
+      ]
+    },
+    {
+      "id": "heading-tags",
+      "kind": "simulated",
+      "steps": [
+        2
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "The heading has a closing tag.",
+      "basis": "The page's HTML has </h1> after Lantern night.",
+      "checks": [
+        {
+          "field": "h1ClosingTag",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "picture-tag",
+      "kind": "simulated",
+      "steps": [
+        3
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "The picture has no closing tag.",
+      "basis": "img is a void element. Chrome writes the element back as <img> alone.",
+      "checks": [
+        {
+          "field": "pictureClosingTag",
+          "eq": false
+        }
+      ]
+    },
+    {
+      "id": "lamp-inside",
+      "kind": "simulated",
+      "steps": [
+        4
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "The word lamp is a strong element inside the paragraph.",
+      "basis": "Chrome: the parent of strong is p.",
+      "checks": [
+        {
+          "field": "strongParent",
+          "eq": "p"
+        },
+        {
+          "field": "strongLifted",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "with-picture",
+      "kind": "simulated",
+      "steps": [
+        5
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "To begin with, the picture is on the page, above the paragraph.",
+      "basis": "0.45 + 1.5 + 0.3 + 4.2 + 0.3 = 6.75",
+      "checks": [
+        {
+          "field": "pictureOnPage",
+          "eq": true
+        },
+        {
+          "field": "paragraphTop",
+          "eq": 6.75
+        }
+      ]
+    },
+    {
+      "id": "moves-up",
+      "kind": "simulated",
+      "steps": [
+        5
+      ],
+      "when": "success",
+      "text": "Without the picture, the paragraph moves up into the space.",
+      "basis": "0.45 + 1.5 + 0.3 = 2.25. Chrome also places the paragraph higher when img is removed, by the picture's row.",
+      "checks": [
+        {
+          "field": "variant",
+          "eq": "nopicture"
+        },
+        {
+          "field": "pictureOnPage",
+          "eq": false
+        },
+        {
+          "field": "paragraphTop",
+          "eq": 2.25
+        }
+      ]
+    },
+    {
+      "id": "flat-again",
+      "kind": "simulated",
+      "steps": [
+        6
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "The page is flat again, with all five elements in it.",
+      "basis": "Same page as at the start.",
+      "checks": [
+        {
+          "field": "liftedCount",
+          "eq": 0
+        },
+        {
+          "field": "elementCount",
+          "eq": 5
+        }
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "title": [
+        "made-of"
+      ],
+      "narration": [
+        "made-of",
+        "flat",
+        "slabs"
+      ]
+    },
+    {
+      "title": [
+        "made-of",
+        "three-lift"
+      ],
+      "narration": [
+        "made-of",
+        "three-lift",
+        "slabs"
+      ]
+    },
+    {
+      "title": [
+        "two-tags"
+      ],
+      "narration": [
+        "two-tags",
+        "heading-tags",
+        "slabs"
+      ]
+    },
+    {
+      "title": [
+        "img-one-tag"
+      ],
+      "narration": [
+        "img-one-tag",
+        "picture-tag",
+        "slabs"
+      ]
+    },
+    {
+      "title": [
+        "nest"
+      ],
+      "narration": [
+        "nest",
+        "strong-means",
+        "lamp-inside",
+        "slabs"
+      ]
+    },
+    {
+      "title": [
+        "stack"
+      ],
+      "narration": [
+        "stack",
+        "with-picture",
+        "slabs"
+      ],
+      "prompt": [
+        "with-picture",
+        "moves-up"
+      ],
+      "success": [
+        "moves-up",
+        "stack"
+      ],
+      "variant.nopicture": [
+        "moves-up",
+        "stack"
+      ]
+    },
+    {
+      "title": [
+        "flat-again",
+        "made-of"
+      ],
+      "narration": [
+        "flat-again",
+        "made-of",
+        "nest",
+        "slabs"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "c-flat",
+      "claim": "flat",
+      "step": 0,
+      "variant": "whole",
+      "params": {
+        "lift": 0
+      },
+      "basis": "Nothing is lifted from a flat page. body, h1, img, p, strong: five.",
+      "checks": [
+        {
+          "field": "liftedCount",
+          "eq": 0
+        },
+        {
+          "field": "elementCount",
+          "eq": 5
+        }
+      ]
+    },
+    {
+      "id": "c-three",
+      "claim": "three-lift",
+      "step": 1,
+      "variant": "whole",
+      "params": {
+        "lift": 1
+      },
+      "basis": "Chrome: body.children is h1, img, p.",
+      "checks": [
+        {
+          "field": "liftedCount",
+          "eq": 3
+        },
+        {
+          "field": "insideBody",
+          "eq": "h1, img, p"
+        }
+      ]
+    },
+    {
+      "id": "c-heading",
+      "claim": "heading-tags",
+      "step": 2,
+      "variant": "whole",
+      "params": {
+        "lift": 1
+      },
+      "basis": "</h1> is written in the page.",
+      "checks": [
+        {
+          "field": "h1ClosingTag",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "c-picture",
+      "claim": "picture-tag",
+      "step": 3,
+      "variant": "whole",
+      "params": {
+        "lift": 1
+      },
+      "basis": "Chrome's outerHTML of img has no </img>.",
+      "checks": [
+        {
+          "field": "pictureClosingTag",
+          "eq": false
+        }
+      ]
+    },
+    {
+      "id": "c-lamp",
+      "claim": "lamp-inside",
+      "step": 4,
+      "variant": "whole",
+      "params": {
+        "lift": 2
+      },
+      "basis": "Chrome: strong.parentElement is p.",
+      "checks": [
+        {
+          "field": "strongParent",
+          "eq": "p"
+        },
+        {
+          "field": "strongLifted",
+          "eq": true
+        }
+      ]
+    },
+    {
+      "id": "c-before",
+      "claim": "with-picture",
+      "step": 5,
+      "variant": "whole",
+      "params": {
+        "lift": 1
+      },
+      "basis": "0.45 + 1.5 + 0.3 + 4.2 + 0.3 = 6.75",
+      "checks": [
+        {
+          "field": "pictureOnPage",
+          "eq": true
+        },
+        {
+          "field": "paragraphTop",
+          "eq": 6.75
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "id": "c-out",
+      "claim": "moves-up",
+      "step": 5,
+      "variant": "nopicture",
+      "params": {
+        "lift": 1
+      },
+      "basis": "0.45 + 1.5 + 0.3 = 2.25",
+      "checks": [
+        {
+          "field": "pictureOnPage",
+          "eq": false
+        },
+        {
+          "field": "paragraphTop",
+          "eq": 2.25
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "id": "c-still-there",
+      "claim": "moves-up",
+      "step": 5,
+      "variant": "whole",
+      "params": {
+        "lift": 2
+      },
+      "basis": "Lifting pieces does not take one out: the picture is still there.",
+      "checks": [
+        {
+          "field": "pictureOnPage",
+          "eq": true
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "id": "c-again",
+      "claim": "flat-again",
+      "step": 6,
+      "variant": "whole",
+      "params": {
+        "lift": 0
+      },
+      "basis": "The same five elements, none lifted.",
+      "checks": [
+        {
+          "field": "liftedCount",
+          "eq": 0
+        },
+        {
+          "field": "elementCount",
+          "eq": 5
+        }
+      ]
+    }
+  ]
+}

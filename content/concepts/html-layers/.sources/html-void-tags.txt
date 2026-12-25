@@ -1,0 +1,1 @@
+Void elements only have a start tag; end tags must not be specified for void elements.
