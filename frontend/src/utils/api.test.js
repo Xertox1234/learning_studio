@@ -73,12 +73,12 @@ describe('api client', () => {
   })
 
   test('renews once on a 401 and returns the retried response', async () => {
-    document.cookie = 'csrftoken=old-token'
+    document.cookie = 'learning_studio_csrftoken=old-token'
     vi.mocked(refreshAccessToken).mockResolvedValue(true)
     const statuses = [401, 200]
     fetchMock.mockImplementation(async () => {
       const status = statuses.shift() ?? 500
-      if (status === 401) document.cookie = 'csrftoken=new-token'
+      if (status === 401) document.cookie = 'learning_studio_csrftoken=new-token'
       return reply(status, { attempt: status })
     })
 

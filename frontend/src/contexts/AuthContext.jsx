@@ -4,6 +4,7 @@ import { toast } from 'react-hot-toast'
 import { useQueryClient } from '@tanstack/react-query'
 import { clearDraftsOnSignOut, refreshAccessToken, skipRenewalPause, wasRenewalRefused } from '../forum/services/authService'
 import { moveGuestPositionsToAccount } from '../components/step-player/lessonPosition'
+import { readCsrfToken } from '../utils/csrfCookie'
 
 const AuthContext = createContext()
 
@@ -23,20 +24,6 @@ axios.defaults.headers.common['Content-Type'] = 'application/json'
 // 🔒 SECURITY: Enable credentials for cookie-based authentication (CVE-2024-JWT-003)
 // This ensures httpOnly cookies are sent with all requests
 axios.defaults.withCredentials = true
-
-// Get CSRF token from cookie for mutation requests
-function getCsrfToken() {
-  const name = 'csrftoken'
-  const cookies = document.cookie.split(';')
-
-  for (let cookie of cookies) {
-    cookie = cookie.trim()
-    if (cookie.startsWith(name + '=')) {
-      return decodeURIComponent(cookie.substring(name.length + 1))
-    }
-  }
-  return null
-}
 
 // Pages a signed-out visitor may stay on: the auth pages, the forum, and the
 // pages App.jsx routes without ProtectedRoute (home, course catalogue, blog).
@@ -69,7 +56,7 @@ axios.interceptors.request.use(
   (config) => {
     // Add CSRF token for mutation requests
     if (['post', 'put', 'patch', 'delete'].includes(config.method?.toLowerCase())) {
-      const csrfToken = getCsrfToken()
+      const csrfToken = readCsrfToken()
       if (csrfToken) {
         config.headers['X-CSRFToken'] = csrfToken
       }

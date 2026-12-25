@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase, override_settings
@@ -142,7 +143,7 @@ class PuzzleHintTests(TestCase):
         refused = client.post(URL, body, format="json")
         self.assertEqual(refused.status_code, status.HTTP_403_FORBIDDEN)
         self.assertFalse(PuzzleHintUse.objects.exists())
-        token = client.cookies["csrftoken"].value
+        token = client.cookies[settings.CSRF_COOKIE_NAME].value
         accepted = client.post(URL, body, format="json", headers={"x-csrftoken": token})
         self.assertEqual(accepted.status_code, status.HTTP_201_CREATED)
 

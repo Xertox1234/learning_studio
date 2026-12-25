@@ -10,6 +10,7 @@ with a Docker daemon running, an unpatched call starts a real container.
 from typing import Any
 from unittest.mock import MagicMock, patch
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase, override_settings
@@ -286,7 +287,7 @@ class CodeExecutionCsrfTests(TestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.content)
         self.assertIn("access_token", self.client.cookies)
-        return self.client.cookies["csrftoken"].value
+        return self.client.cookies[settings.CSRF_COOKIE_NAME].value
 
     def test_jwt_cookie_login_without_csrf_token_is_refused(self) -> None:
         self.log_in_by_jwt_cookie()
@@ -350,6 +351,19 @@ class CodeExecutionCsrfTests(TestCase):
 
     def test_api_response_issues_the_csrf_cookie_to_a_signed_out_visitor(self) -> None:
         client = APIClient()
-        self.assertIn("csrftoken", client.get(reverse("api:current-user")).cookies)
+        self.assertIn(settings.CSRF_COOKIE_NAME, client.get(reverse("api:current-user")).cookies)
         # Not re-sent once the client holds it.
-        self.assertNotIn("csrftoken", client.get(reverse("api:current-user")).cookies)
+        self.assertNotIn(settings.CSRF_COOKIE_NAME, client.get(reverse("api:current-user")).cookies)
+
+    def test_another_projects_csrf_cookie_does_not_stop_ours(self) -> None:
+        # Every project on localhost shares one set of cookies, whatever its port.
+        self.client.cookies["csrftoken"] = "a" * 32
+        token = self.log_in_by_jwt_cookie()
+        response = self.client.post(
+            reverse("api:auth-refresh"), {}, format="json", headers={"x-csrftoken": token}
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_the_react_app_reads_the_cookie_django_sets(self) -> None:
+        source = (settings.BASE_DIR / "frontend/src/utils/csrfCookie.ts").read_text()
+        self.assertIn(f"CSRF_COOKIE_NAME = '{settings.CSRF_COOKIE_NAME}'", source)
