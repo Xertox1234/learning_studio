@@ -53,14 +53,14 @@ export default function LessonFilm({ video, start, onDone }: LessonFilmProps) {
   const transcript = video.transcript.filter((paragraph) => paragraph.trim() !== '')
 
   return (
-    <div className="flex flex-col gap-3">
+    // As wide as the page allows while the film's whole height stays on the screen.
+    <div className="mx-auto flex w-full max-w-[max(18rem,calc((100dvh-17rem)*16/9))] flex-col gap-3">
       {failed ? (
         <p className="rounded-xl bg-wash p-4 text-default" role="status">
           This video can&apos;t be played right now. You can read what it says instead.
         </p>
       ) : (
-        // As wide as the page allows while the film's whole height stays on the screen.
-        <div className="relative mx-auto aspect-video w-full max-w-[max(18rem,calc((100dvh-17rem)*16/9))] overflow-hidden rounded-2xl bg-footer">
+        <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-footer">
           <video
             ref={film}
             className="h-full w-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
@@ -70,7 +70,7 @@ export default function LessonFilm({ video, start, onDone }: LessonFilmProps) {
             controls
             playsInline
             preload={startsItself ? 'auto' : 'none'}
-            // Named as a stop of its own: a dialog's focus trap doesn't know media controls.
+            // Said outright, as not every browser lets a script focus a film for its controls alone.
             tabIndex={0}
             onPlay={() => setNeedsPress(false)}
             onEnded={onDone}
@@ -96,7 +96,6 @@ export default function LessonFilm({ video, start, onDone }: LessonFilmProps) {
       {transcript.length > 0 && (
         <details open={failed || undefined}>
           <summary
-            tabIndex={0}
             className="w-fit cursor-pointer font-semibold text-muted focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus"
           >
             Read the transcript

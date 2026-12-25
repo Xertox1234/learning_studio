@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import FilmDialog from './FilmDialog'
 import LessonFilm, { type LessonFilmProps } from './LessonFilm'
+import { stubDialogs } from './dialogStub'
 
 const video = {
   title: 'Two notices',
@@ -16,6 +17,8 @@ const film = () => screen.getByLabelText('Two notices') as HTMLVideoElement
 const playButton = () => screen.queryByRole('button', { name: 'Play the video' })
 const lessMotion = () =>
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('prefers-reduced-motion') }))
+
+stubDialogs()
 
 beforeEach(() => {
   play.mockReset().mockResolvedValue()
@@ -79,21 +82,20 @@ describe('LessonFilm', () => {
 })
 
 describe('FilmDialog', () => {
-  it('starts even with less motion, since it was asked for, and keeps Tab inside', () => {
+  it('starts even with less motion, since it was asked for, and closes with Escape or its button', () => {
     lessMotion()
     const onClose = vi.fn()
     render(<FilmDialog video={video} onClose={onClose} />)
     expect(play).toHaveBeenCalledTimes(1)
-    const close = screen.getByRole('button', { name: 'Close the film' })
-    expect(document.activeElement).toBe(close)
-    // Tab from Close is left to the browser, which goes on to the film.
-    expect(fireEvent.keyDown(document, { key: 'Tab' })).toBe(true)
-    screen.getByText('Read the transcript').focus()
-    fireEvent.keyDown(document, { key: 'Tab' })
-    expect(document.activeElement).toBe(close)
-    fireEvent.click(screen.getByRole('dialog'))
+    const dialog = screen.getByRole('dialog', { name: 'Two notices' })
+    fireEvent.click(screen.getByText('Read the transcript'))
     expect(onClose).not.toHaveBeenCalled()
-    fireEvent.click(close)
+    // The browser turns Escape into this event, and must not close the dialog by itself.
+    expect(fireEvent(dialog, new Event('cancel', { cancelable: true }))).toBe(false)
     expect(onClose).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Close the film' }))
+    expect(onClose).toHaveBeenCalledTimes(2)
+    fireEvent.click(dialog)
+    expect(onClose).toHaveBeenCalledTimes(3)
   })
 })

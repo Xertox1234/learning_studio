@@ -2,6 +2,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import CourseLessons, { type CourseChapter, type CourseLesson } from './CourseLessons'
+import { stubDialogs } from '../lesson/dialogStub'
+
+stubDialogs()
 
 const lessons: CourseLesson[] = [
   { slug: 'tags', title: 'Tags', lesson_number: 1, completed: true },
@@ -75,17 +78,15 @@ describe('CourseLessons', () => {
     expect(screen.getAllByText('Done')).toHaveLength(1)
   })
 
-  it('plays the film of a chapter whose quiz is done, and gives focus back', () => {
+  it('plays the film of a chapter whose quiz is done', () => {
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
     const end_video = { title: 'The long film', src: '/m/a.mp4', poster: '/m/a.jpg', captions: '/m/a.vtt', transcript: [] }
     show({ chapters: [{ ...chapters[0], quiz_done: true, end_video }, chapters[1]] })
     const watch = screen.getByRole('button', { name: 'Watch the film: The long film' })
-    watch.focus()
     fireEvent.click(watch)
     expect(screen.getByRole('dialog', { name: 'The long film' })).toBeTruthy()
-    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: 'Close the film' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(watch)
   })
 
   it('shows a done chapter quiz', () => {

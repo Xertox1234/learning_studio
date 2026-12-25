@@ -8,6 +8,7 @@ import { CHAPTER_WORD, SKILLS_HEADING } from '../components/lesson/ChapterIntro'
 import { UPGRADE_NOTE } from '../components/step-player/tutorMode'
 import { pointsText } from '../utils/points'
 import { tourCopy } from '../components/tour/tourCopy'
+import { stubDialogs } from '../components/lesson/dialogStub'
 
 const auth = vi.hoisted(() => ({
   isAuthenticated: true,
@@ -23,6 +24,8 @@ vi.mock('axios', async (original) => {
   return { ...actual, default: { ...actual.default, patch: vi.fn(() => Promise.resolve({ data: {} })) } }
 })
 vi.mock('../forum/services/authService', () => ({ refreshAccessToken: vi.fn(() => Promise.resolve(false)) }))
+
+stubDialogs()
 
 const LESSON_URL = '/learning/courses/python/lessons/loops/'
 
@@ -399,7 +402,7 @@ describe('WagtailLessonPage', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Watch the film' }, { timeout: 3000 }))
         expect(screen.getAllByRole('dialog')).toHaveLength(1)
         expect(screen.getByRole('dialog', { name: 'One long table' })).toBeTruthy()
-        fireEvent.keyDown(document, { key: 'Escape' })
+        fireEvent.click(screen.getByRole('button', { name: 'Close the film' }))
         expect(screen.getByRole('dialog', { name: 'Chapter 2 complete: Forms' })).toBeTruthy()
         expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Next chapter' }))
       })
