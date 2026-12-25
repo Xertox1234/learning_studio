@@ -19,6 +19,9 @@ Five characters exist (`robot`, `floater`, `orb`, `shard`, `joe`). A new one is 
 - **A material named `FaceScreen`.** `avatarScene.ts` paints the face canvas onto every `MeshStandardMaterial` with that exact name, as its emissive map. No test checks it: a model without one loads with no face.
 - **A `<name>.layout.json` beside the model**, imported in `avatarScene.ts` and passed to `createFaceScreen`. `tsc` checks its fields against `ScreenLayout` in `faceScreen.ts`: `uvAspect`, `eyeU`, `eyeV`, `eyeRadiusV`, all fractions of the face's UV rectangle. A pixel-art face like Floater's goes to `createFloaterFace` instead, whose `FloaterLayout` (`floaterFace.ts`) also needs `screenColor` and `faceColor`. Its numbers come from the model's face UVs; no test checks they match.
 
+- **Alto's face is different: `createLivingFace` (`livingFace.ts`).** Round eyes that stay on the learner while the head turns part of the way, for a model with a bone named `head`. It paints only the expressions in `MOODS`, which must cover `EMOTIONS` in `apps/api/services/tutor.py`; any other goes to `createFaceScreen`. The eye limits (`EDGE`, `CURVE`, `HEAD_MOST`) were measured on his visor and keep an eye from sliding off it: another model needs its own. When a lesson pauses him he first finishes a blink and looks back, within `faceSettleSeconds`.
+- **A mouth is optional: bones named `jaw`, `mouth.L` and `mouth.R` (`mouth.ts`).** Only Alto has them, checked by "has the bones that move his head and his mouth". A model without them has no mouth and no error. No clip may move these bones: the mouth sets them on every frame.
+
 ## Model file
 
 - **No meshopt compression.** The loader has no `MeshoptDecoder`, because it compiles WebAssembly and the site's `script-src` blocks that. "needs no meshopt decoder" in `characters.test.ts` fails a model whose `extensionsRequired` lists `EXT_meshopt_compression`.

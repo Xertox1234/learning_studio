@@ -38,6 +38,8 @@ export type FaceColor = keyof typeof FACE_COLORS
 /** The unlit screen, and the dark lines that make it read as a display. */
 export const SCREEN_OFF = '#000'
 export const SCREEN_SCANLINE = 'rgba(0, 0, 0, 0.28)'
+/** The small light on a round eye (livingFace.ts). */
+export const EYE_LIGHT = '#ffffff'
 
 interface EyesFace {
   kind: 'eyes'
