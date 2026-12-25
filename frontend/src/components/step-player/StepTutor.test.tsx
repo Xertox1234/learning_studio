@@ -111,6 +111,16 @@ describe('the tutor robot in the lesson footer', () => {
       act(() => vi.advanceTimersByTime(1))
       expect(shown().paused).toBe(true)
     })
+
+    it('leaves Alto time to finish a blink within the five seconds', () => {
+      const face = CHARACTER_SPECS.robot.faceSettleSeconds ?? 0
+      expect(face).toBeGreaterThan(0)
+      render(<StepTutorProvider character="robot">{footer('answering')}</StepTutorProvider>)
+      act(() => vi.advanceTimersByTime((MOVE_SECONDS - face) * 1000 - 1))
+      expect(shown().paused).toBe(false)
+      act(() => vi.advanceTimersByTime(1))
+      expect(shown().paused).toBe(true)
+    })
   })
 
   describe('tutor mode', () => {

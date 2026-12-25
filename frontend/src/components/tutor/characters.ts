@@ -51,6 +51,8 @@ export interface CharacterSpec {
    * holds still. 0 for one that stops as it stands.
    */
   settleSeconds: number
+  /** Seconds the face goes on after that, to finish a blink and look at the learner. */
+  faceSettleSeconds?: number
 }
 
 export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
@@ -80,6 +82,7 @@ export const CHARACTER_SPECS: Record<Character, CharacterSpec> = {
       bust: { from: [0.15, 0.84, 1.5], at: [0, 0.8, 0] },
     },
     settleSeconds: 0,
+    faceSettleSeconds: 0.3,
   },
   floater: {
     name: 'Floater',

@@ -2,10 +2,12 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { type Character, CHARACTERS, CHARACTER_SPECS, clipLoops, DEFAULT_CHARACTER, isCharacter } from './characters'
+import { MOUTH_BONES } from './mouth'
 
 interface GltfJson {
   animations: { name: string }[]
   extensionsRequired?: string[]
+  nodes: { name?: string }[]
   images?: { uri?: string; bufferView?: number }[]
 }
 
@@ -69,6 +71,14 @@ describe.each(CHARACTERS)('%s', (character) => {
   it('repeats only its resting clip', () => {
     expect(clipLoops(spec, spec.clips.idle)).toBe(true)
     for (const gesture of spec.gestures) expect(clipLoops(spec, spec.clips[gesture])).toBe(false)
+  })
+})
+
+describe('Alto', () => {
+  // Without them his mouth stays shut and his head does not turn, with no error.
+  it('has the bones that move his head and his mouth', () => {
+    const bones = gltfJson(MODEL_FILES.robot).nodes.map((node) => node.name?.replace('.', ''))
+    for (const bone of ['head', ...MOUTH_BONES]) expect(bones).toContain(bone)
   })
 })
 

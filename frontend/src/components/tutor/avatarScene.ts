@@ -13,6 +13,7 @@ import {
   MeshStandardMaterial,
   NearestFilter,
   NoToneMapping,
+  type Object3D,
   PerspectiveCamera,
   PMREMGenerator,
   Scene,
@@ -49,6 +50,8 @@ import { CROSSFADE_SECONDS, type Framing, pullBack } from './avatarMachine'
 import { type AnyGesture, type Character, CHARACTER_SPECS, clipLoops } from './characters'
 import type { Expression } from './faces'
 import { createFaceScreen, type FaceScreen } from './faceScreen'
+import { createLivingFace, type LivingFace } from './livingFace'
+import { babble, createMouth } from './mouth'
 import { createFloaterFace, FLOATER_CELLS_WIDE } from './floaterFace'
 import type { BloomSettings, TutorBloom } from './tutorBloom'
 
@@ -100,7 +103,8 @@ interface Kit {
    * and the character is drawn exactly as before there was any.
    */
   bloom?: BloomSettings
-  createFace(context: CanvasRenderingContext2D, width: number, height: number): FaceScreen
+  /** `model` is the character as built. A face that also turns the head is a `LivingFace`. */
+  createFace(context: CanvasRenderingContext2D, width: number, height: number, model: Object3D): FaceScreen | LivingFace
 }
 
 const ROBOT_FACE_PIXELS_WIDE = 512
@@ -125,7 +129,7 @@ const KITS: Record<Character, Kit> = {
     // Strength picked from the review sheet (tripo-models run.py NAME review).
     // Alto's amber seams turn to an orange haze on a light page above this.
     bloom: { strength: 0.3, radius: 0.4, face: 0.5 },
-    createFace: (context, width, height) => createFaceScreen(context, width, height, robotLayout),
+    createFace: (context, width, height, model) => createLivingFace(context, width, height, robotLayout, model),
     modelTextures: {
       'robot-basecolor.webp': robotBaseColorUrl,
       'robot-emissive.webp': robotEmissiveUrl,
@@ -353,7 +357,9 @@ export async function createAvatarScene(
     keepPixelsSharp(colours)
     colours.needsUpdate = true
   }
-  const face = kit.createFace(faceContext, faceCanvas.width, faceCanvas.height)
+  const face = kit.createFace(faceContext, faceCanvas.width, faceCanvas.height, gltf.scene)
+  const living = 'aim' in face ? face : undefined
+  const mouth = createMouth(gltf.scene)
   const faceTexture = new CanvasTexture(faceCanvas)
   const faceMaterials: MeshStandardMaterial[] = []
   faceTexture.flipY = false // glTF counts v from the top, as the canvas does
@@ -467,7 +473,9 @@ export async function createAvatarScene(
     timer.update()
     const delta = Math.min(timer.getDelta(), 0.1)
     time += delta
+    living?.release() // the head as the clip left it, for the clip to move on
     mixer.update(delta)
+    mouth?.update(delta, paused ? 0 : babble(speaking, time), 0)
     let settled = false
     if (settleLeft > 0) {
       settleLeft = Math.max(0, settleLeft - delta)
@@ -488,6 +496,7 @@ export async function createAvatarScene(
     }
 
     const pulse = 0.5 + 0.5 * Math.sin(time * 14)
+    living?.aim(delta, camera)
     if (face.update(delta, speaking)) faceTexture.needsUpdate = true
     for (const material of faceMaterials) material.emissiveIntensity = kit.faceGlow * (1 + 0.25 * speaking * pulse)
 
@@ -496,20 +505,28 @@ export async function createAvatarScene(
   }
 
   // A paused robot has no frames, so its eyes get their own: the face only,
-  // with the body held as it stands, until the eyes have arrived.
+  // with the body held as it stands, until the eyes have arrived. A living
+  // face also finishes its blink, and a mouth shuts.
+  const faceBusy = (): boolean => face.gazing || mouth?.open === true
   const gazeStep = (): void => {
     gazeFrame = 0
-    if (!paused || settleLeft > 0 || !face.gazing) return
+    if (!paused || settleLeft > 0 || !faceBusy()) return
     timer.update()
-    if (face.update(Math.min(timer.getDelta(), 0.1), speaking)) {
-      faceTexture.needsUpdate = true
-      draw()
-    }
-    if (face.gazing) gazeFrame = requestAnimationFrame(gazeStep)
+    const delta = Math.min(timer.getDelta(), 0.1)
+    const mouthMoved = mouth?.open === true
+    mouth?.update(delta, 0, 0)
+    living?.aim(delta, camera)
+    if (face.update(delta, speaking)) faceTexture.needsUpdate = true
+    else if (!mouthMoved) return again()
+    draw()
+    again()
+  }
+  const again = (): void => {
+    if (faceBusy()) gazeFrame = requestAnimationFrame(gazeStep)
   }
   const holdStill = (): void => {
     renderer.setAnimationLoop(null)
-    if (face.gazing && gazeFrame === 0) gazeFrame = requestAnimationFrame(gazeStep)
+    if (faceBusy() && gazeFrame === 0) gazeFrame = requestAnimationFrame(gazeStep)
   }
 
   // Draw once now: a robot that starts paused or in a background tab must not be blank.
@@ -543,6 +560,7 @@ export async function createAvatarScene(
     setPaused(value) {
       if (value === paused) return
       paused = value
+      living?.setStill(paused)
       if (paused) {
         if (spec.settleSeconds > 0 && current) {
           // Keep drawing while the clip fades out; frame() stops the loop at rest.

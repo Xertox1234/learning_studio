@@ -321,7 +321,8 @@ export function StepTutorProvider({
   const [stillAfter, setStillAfter] = useState('')
   useEffect(() => {
     // A character that eases to rest first is asked early, so it is still on time.
-    const moving = MOVE_SECONDS - CHARACTER_SPECS[character].settleSeconds
+    const { settleSeconds, faceSettleSeconds = 0 } = CHARACTER_SPECS[character]
+    const moving = MOVE_SECONDS - settleSeconds - faceSettleSeconds
     const timer = window.setTimeout(() => setStillAfter(moment), moving * 1000)
     return () => window.clearTimeout(timer)
   }, [moment, character])
