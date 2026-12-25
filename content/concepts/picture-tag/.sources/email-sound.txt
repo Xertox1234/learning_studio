@@ -1,0 +1,2 @@
+Otherwise, next week someone is going to suggest 'lets put in a new tag <AUD SRC="file://foobar.com/foo/bar/blargh.snd">' for audio.
+There shouldn't be much cost in going with something that generalizes.

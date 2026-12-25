@@ -1,0 +1,6 @@
+I'd like to propose a new, optional HTML tag: IMG
+Date: Thu, 25 Feb 93 21:09:02 -0800
+This is required functionality for X Mosaic; we have this working
+There is no closing tag; this is just a standalone tag.
+This names a bitmap or pixmap file for the browser to attempt to pull over the network and interpret as an image
+WWW Talk Jan-Mar 1993

@@ -1,0 +1,733 @@
+{
+  "version": 2,
+  "sources": [
+    {
+      "id": "email-img",
+      "title": "www-talk · proposed new tag: IMG, 25 February 1993",
+      "url": "https://ksi.cpsc.ucalgary.ca/archives/WWW-TALK/www-talk-1993q1.messages/174.html",
+      "location": "The whole message",
+      "accessed": "2026-12-24",
+      "sha256": "e1e814a9951a4c01c50f96331ea3a9cbf5e590e1578f64bfa6fd8afd186d8fee",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "email-icon",
+      "title": "www-talk · reply from Tony Johnson, 25 February 1993",
+      "url": "https://ksi.cpsc.ucalgary.ca/archives/WWW-TALK/www-talk-1993q1.messages/175.html",
+      "location": "First and third paragraphs",
+      "accessed": "2026-12-24",
+      "sha256": "02ba66031f7008641773046b6c088dfe21417605d6f51b5885cc8f67db1880fc",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "email-inventor",
+      "title": "www-talk · reply from Tim Berners-Lee, 26 February 1993",
+      "url": "https://ksi.cpsc.ucalgary.ca/archives/WWW-TALK/www-talk-1993q1.messages/178.html",
+      "location": "The example and the sentence after it",
+      "accessed": "2026-12-24",
+      "sha256": "63f0858e387b4ef77de7254fb1535ec2ae70592c13e0031268c2ef601a1a5d75",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "email-links",
+      "title": "www-talk · second reply from Tim Berners-Lee, 26 February 1993",
+      "url": "https://ksi.cpsc.ucalgary.ca/archives/WWW-TALK/www-talk-1993q1.messages/183.html",
+      "location": "First answer",
+      "accessed": "2026-12-24",
+      "sha256": "c14e0e08b0874a68d2245eb0d88dc971f449706f874443742debd496641d13ee",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "email-sound",
+      "title": "www-talk · reply from Jay C. Weber, 26 February 1993",
+      "url": "https://ksi.cpsc.ucalgary.ca/archives/WWW-TALK/www-talk-1993q1.messages/190.html",
+      "location": "Second paragraph",
+      "accessed": "2026-12-24",
+      "sha256": "d15988dd91a4c453d84605a355fdbab515064f686b441792778fc5215713081c",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "email-include",
+      "title": "www-talk · Tim Berners-Lee, March 1993",
+      "url": "https://ksi.cpsc.ucalgary.ca/archives/WWW-TALK/www-talk-1993q1.messages/213.html",
+      "location": "Last lines",
+      "accessed": "2026-12-24",
+      "sha256": "d020c0e87abcba77baf9f283699332081d57bbc3fca44ce17a6fe25820f0f0bf",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "email-later",
+      "title": "www-talk · third reply from Tim Berners-Lee, 27 February 1993",
+      "url": "https://ksi.cpsc.ucalgary.ca/archives/WWW-TALK/www-talk-1993q1.messages/194.html",
+      "location": "First sentence",
+      "accessed": "2026-12-24",
+      "sha256": "aea10be051820be58c951f24fb0941334481a0247341b9eae5206c9d489bee3d",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "tags-1992",
+      "title": "W3C archive · HTML Tags, copy of 3 November 1992",
+      "url": "https://www.w3.org/History/19921103-hypertext/hypertext/WWW/MarkUp/Tags.html",
+      "location": "First paragraph; the list has headings and anchors, and no picture tag",
+      "accessed": "2026-12-24",
+      "sha256": "8fcd0f14d2b90dd7bc042cd2db103e5fa1cd9de1d3767f353782a6bd35233638",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "cern",
+      "title": "CERN · A short history of the Web",
+      "url": "https://home.cern/science/computing/the-birth-of-the-web/short-history-web/",
+      "location": "First paragraph",
+      "accessed": "2026-12-24",
+      "sha256": "e568babeefd14dde97615ad159fc6e483dc961e55db3edd73e59eb6f1ffa26ec",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "html2",
+      "title": "IETF · RFC 1866, HTML 2.0, November 1995",
+      "url": "https://www.rfc-editor.org/rfc/rfc1866.txt",
+      "location": "Heading, abstract and section 5.10",
+      "accessed": "2026-12-24",
+      "sha256": "ed870f8e326e559259554067888142c40626f0b313192b4b44c8ee9320c7fa70",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "html5",
+      "title": "W3C · press release on HTML5, 28 October 2014",
+      "url": "https://www.w3.org/2014/10/html5-rec.html.en",
+      "location": "Paragraph on what is new",
+      "accessed": "2026-12-24",
+      "sha256": "be08b4b9eca0891284cb7eed4ca7eb6043536d1df76ec0e6a47573b42bd9cc66",
+      "recheckBy": "2027-12-24"
+    },
+    {
+      "id": "html5-audio",
+      "title": "W3C · HTML5, the standard itself",
+      "url": "https://www.w3.org/TR/2014/REC-html5-20141028/",
+      "location": "Table of contents, chapter 4.7",
+      "accessed": "2026-12-24",
+      "sha256": "bd016e054efd1fd321457b04405452e9074e5a4ca6374a692b7bbc3579adec6c",
+      "recheckBy": "2027-12-24"
+    }
+  ],
+  "limits": [
+    "Only four of the writers are shown. Others liked the idea. Berners-Lee wanted pictures too, soon agreed that HTML needed some way to include things, and saw no reason to stop at pictures.",
+    "The emails are shortened; … marks what is left out. The spelling is the writers' own.",
+    "Two other browsers had picture tags of their own: Midas, in a version about to come out, and Viola, outside HTML.",
+    "The tag was in use before 1995. That is when it entered an official standard.",
+    "Sound did not get its tag the next week: it became official in 2014.",
+    "On a real page, the picture tag should also describe the picture in words, for people who cannot see it. The lesson leaves that out.",
+    "The pages of the town are made up. Many pages never used a picture."
+  ],
+  "claims": [
+    {
+      "id": "puts-pictures",
+      "kind": "sourced",
+      "steps": [
+        0,
+        6
+      ],
+      "sources": [
+        "email-img"
+      ],
+      "text": "The img tag puts a picture on a web page.",
+      "basis": "The email that asked for it says what it is for: the browser fetches the named file and shows it as an image.",
+      "passages": {
+        "email-img": "This names a bitmap or pixmap file for the browser to attempt to pull over the network and interpret as an image"
+      }
+    },
+    {
+      "id": "inventor",
+      "kind": "sourced",
+      "steps": [
+        0,
+        3,
+        6
+      ],
+      "sources": [
+        "cern"
+      ],
+      "text": "Tim Berners-Lee invented the web.",
+      "basis": "Stated by CERN.",
+      "passages": {
+        "cern": "Tim Berners-Lee, a British scientist, invented the World Wide Web (WWW) in 1989, while working at CERN."
+      }
+    },
+    {
+      "id": "not-wanted",
+      "kind": "sourced",
+      "steps": [
+        0,
+        3,
+        6
+      ],
+      "sources": [
+        "email-inventor",
+        "email-later",
+        "email-include"
+      ],
+      "text": "The inventor of the web did not want a special tag for pictures.",
+      "basis": "Tim Berners-Lee wrote it the day after the tag was proposed. A day later the same writer agreed that the next HTML needed some way to include things.",
+      "passages": {
+        "email-inventor": "But I hadn't wanted a special tag.",
+        "email-later": "Ok, so for HTML2 let's have something for inclusion.",
+        "email-include": "Let the IMG tag be INCLUDE and let it refer to an arbitrary document type."
+      }
+    },
+    {
+      "id": "in-1993",
+      "kind": "sourced",
+      "steps": [
+        1
+      ],
+      "sources": [
+        "email-img"
+      ],
+      "text": "The tag was proposed in 1993.",
+      "basis": "The archive of the mailing list.",
+      "passages": {
+        "email-img": "WWW Talk Jan-Mar 1993"
+      }
+    },
+    {
+      "id": "words-links",
+      "kind": "sourced",
+      "steps": [
+        1,
+        3
+      ],
+      "sources": [
+        "tags-1992"
+      ],
+      "text": "Web pages were made of words, and links to other pages.",
+      "basis": "The list of tags of 1992 has headings and paragraphs, and anchors, which make links.",
+      "passages": {
+        "tags-1992": "The text between the opening tag and the closing tag is either the start or destination (or both) of a link."
+      }
+    },
+    {
+      "id": "no-tag",
+      "kind": "sourced",
+      "steps": [
+        1
+      ],
+      "sources": [
+        "tags-1992",
+        "email-img"
+      ],
+      "text": "HTML had no tag for a picture.",
+      "basis": "The list of tags of November 1992 has none, and the email calls its tag new.",
+      "passages": {
+        "tags-1992": "This is a list of tags used in the HTML language.",
+        "email-img": "I'd like to propose a new, optional HTML tag: IMG"
+      }
+    },
+    {
+      "id": "asked",
+      "kind": "sourced",
+      "steps": [
+        2
+      ],
+      "sources": [
+        "email-img",
+        "email-icon"
+      ],
+      "text": "One night in February 1993, Marc Andreessen emailed the list of people building the web to ask for a new tag for pictures.",
+      "basis": "The header gives 21:09 Pacific time.",
+      "passages": {
+        "email-img": "Date: Thu, 25 Feb 93 21:09:02 -0800",
+        "email-icon": "Date: Thu, 25 Feb 1993 23:13 PDT"
+      }
+    },
+    {
+      "id": "works",
+      "kind": "sourced",
+      "steps": [
+        2,
+        5
+      ],
+      "sources": [
+        "email-img"
+      ],
+      "text": "The tag already worked in Mosaic, the browser Andreessen was working on.",
+      "basis": "The same email says so.",
+      "passages": {
+        "email-img": "This is required functionality for X Mosaic; we have this working"
+      }
+    },
+    {
+      "id": "icon",
+      "kind": "sourced",
+      "steps": [
+        3
+      ],
+      "sources": [
+        "email-icon"
+      ],
+      "text": "Tony Johnson had already built nearly the same thing, and called it icon.",
+      "basis": "The reply sent the same night.",
+      "passages": {
+        "email-icon": "I have something very similar in Midas 2.0"
+      }
+    },
+    {
+      "id": "icon-name",
+      "kind": "sourced",
+      "steps": [
+        3
+      ],
+      "sources": [
+        "email-icon"
+      ],
+      "text": "Johnson wrote: I somewhat prefer ICON.",
+      "basis": "The same reply, which also says that the name does not matter much.",
+      "passages": {
+        "email-icon": "I somewhat prefer ICON"
+      }
+    },
+    {
+      "id": "links-instead",
+      "kind": "sourced",
+      "steps": [
+        3
+      ],
+      "sources": [
+        "email-inventor",
+        "email-links"
+      ],
+      "text": "Berners-Lee saw a picture as a kind of link, and would have used the tag for links, with something added.",
+      "basis": "The first reply shows a link that is marked to be shown in place; the second explains it.",
+      "passages": {
+        "email-inventor": "I had imagined that figues would be reprented as",
+        "email-links": "it is just that the thing is seen as a type of link rather than something totally new"
+      }
+    },
+    {
+      "id": "warned",
+      "kind": "sourced",
+      "steps": [
+        4,
+        5
+      ],
+      "sources": [
+        "email-sound"
+      ],
+      "text": "Jay Weber warned that if pictures got their own tag, someone would want one for sound next week.",
+      "basis": "The email ends the sentence with an example tag for audio, called AUD.",
+      "passages": {
+        "email-sound": "Otherwise, next week someone is going to suggest 'lets put in a new tag <AUD SRC=\"file://foobar.com/foo/bar/blargh.snd\">' for audio."
+      }
+    },
+    {
+      "id": "one-way",
+      "kind": "sourced",
+      "steps": [
+        4
+      ],
+      "sources": [
+        "email-sound"
+      ],
+      "text": "Weber wanted one way to add any kind of thing.",
+      "basis": "The next sentence of the same email.",
+      "passages": {
+        "email-sound": "There shouldn't be much cost in going with something that generalizes."
+      }
+    },
+    {
+      "id": "berners-lee-wrote",
+      "kind": "sourced",
+      "steps": [
+        5
+      ],
+      "sources": [
+        "html2"
+      ],
+      "text": "Tim Berners-Lee helped write the official rules that have the picture tag.",
+      "basis": "The first of the two names at the top of HTML 2.0. The other is D. Connolly.",
+      "passages": {
+        "html2": "T. Berners-Lee Request for Comments: 1866"
+      }
+    },
+    {
+      "id": "common-use",
+      "kind": "sourced",
+      "steps": [
+        5
+      ],
+      "sources": [
+        "html2"
+      ],
+      "text": "Page after page used the tag.",
+      "basis": "HTML 2.0 set out to describe what was already in common use, and the picture tag is in it.",
+      "passages": {
+        "html2": "capabilities of HTML in common use prior to June 1994"
+      }
+    },
+    {
+      "id": "rules-1995",
+      "kind": "sourced",
+      "steps": [
+        5
+      ],
+      "sources": [
+        "html2"
+      ],
+      "text": "In 1995 the tag was in the official rules.",
+      "basis": "HTML 2.0, RFC 1866, on the standards track. It came out in November 1995.",
+      "passages": {
+        "html2": "Category: Standards Track D. Connolly November 1995"
+      }
+    },
+    {
+      "id": "in-rules",
+      "kind": "sourced",
+      "steps": [
+        5
+      ],
+      "sources": [
+        "html2"
+      ],
+      "text": "The picture tag has its own section in the official rules.",
+      "basis": "HTML 2.0, section 5.10.",
+      "passages": {
+        "html2": "5.10. Image: IMG"
+      }
+    },
+    {
+      "id": "sound-today",
+      "kind": "sourced",
+      "steps": [
+        5
+      ],
+      "sources": [
+        "html5-audio",
+        "html5"
+      ],
+      "text": "Sound has its own tag today.",
+      "basis": "The audio tag. It became official with HTML5, on 28 October 2014, more than 21 years after the warning.",
+      "passages": {
+        "html5-audio": "4.7.7 The audio element",
+        "html5": "28 October 2014 — The World Wide Web Consortium (W3C) published a Recommendation of HTML5"
+      }
+    },
+    {
+      "id": "stands-alone",
+      "kind": "sourced",
+      "steps": [
+        6
+      ],
+      "sources": [
+        "email-img",
+        "tags-1992"
+      ],
+      "text": "The picture tag has no closing tag. Many other tags have one.",
+      "basis": "The email says it of the picture tag, the list of 1992 of the others.",
+      "passages": {
+        "email-img": "There is no closing tag; this is just a standalone tag.",
+        "tags-1992": "Many tags have corresponding closing tags"
+      }
+    },
+    {
+      "id": "town",
+      "kind": "analogy",
+      "steps": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "text": "A dark town of pages stands for the web before pictures, and lanterns for the pictures.",
+      "basis": "Relationship: a page is lit once it can show a picture. Where it breaks down: pages without pictures were not worse or hidden, pictures could already be opened through a link, and the pages did not change in one sweep. All the pages of the town are made up."
+    },
+    {
+      "id": "asked-for",
+      "kind": "simulated",
+      "steps": [
+        1
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "In 1993 the picture tag was proposed, but not yet official.",
+      "basis": "It ran in Mosaic, but no standard had it.",
+      "checks": [
+        {
+          "field": "pictureTag",
+          "eq": "asked for"
+        }
+      ]
+    },
+    {
+      "id": "official",
+      "kind": "simulated",
+      "steps": [
+        5
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "The picture tag is official, and so is the sound tag.",
+      "basis": "By 2014.",
+      "checks": [
+        {
+          "field": "pictureTag",
+          "eq": "official"
+        },
+        {
+          "field": "soundTag",
+          "eq": "official"
+        }
+      ]
+    },
+    {
+      "id": "gap",
+      "kind": "simulated",
+      "steps": [
+        6
+      ],
+      "when": "preset",
+      "variant": "whole",
+      "text": "The page has a gap where its picture should be.",
+      "basis": "No picture tag on the page.",
+      "checks": [
+        {
+          "field": "showsPicture",
+          "eq": false
+        }
+      ]
+    },
+    {
+      "id": "filled",
+      "kind": "simulated",
+      "steps": [
+        6
+      ],
+      "when": "success",
+      "text": "The page has its picture.",
+      "basis": "One tag was added and no closing tag.",
+      "checks": [
+        {
+          "field": "showsPicture",
+          "eq": true
+        },
+        {
+          "field": "openingTags",
+          "eq": 3
+        },
+        {
+          "field": "closingTags",
+          "eq": 2
+        },
+        {
+          "field": "variant",
+          "eq": "with"
+        }
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "title": [
+        "not-wanted",
+        "town"
+      ],
+      "narration": [
+        "puts-pictures",
+        "inventor",
+        "not-wanted",
+        "town"
+      ]
+    },
+    {
+      "title": [
+        "in-1993",
+        "words-links"
+      ],
+      "narration": [
+        "in-1993",
+        "words-links",
+        "no-tag",
+        "asked-for",
+        "town"
+      ]
+    },
+    {
+      "title": [
+        "asked"
+      ],
+      "narration": [
+        "asked",
+        "works",
+        "town"
+      ]
+    },
+    {
+      "title": [
+        "icon",
+        "not-wanted"
+      ],
+      "narration": [
+        "words-links",
+        "icon",
+        "icon-name",
+        "inventor",
+        "not-wanted",
+        "links-instead",
+        "town"
+      ]
+    },
+    {
+      "title": [
+        "warned"
+      ],
+      "narration": [
+        "warned",
+        "one-way",
+        "town"
+      ]
+    },
+    {
+      "title": [
+        "common-use",
+        "town"
+      ],
+      "narration": [
+        "works",
+        "common-use",
+        "rules-1995",
+        "in-rules",
+        "berners-lee-wrote",
+        "warned",
+        "sound-today",
+        "official",
+        "town"
+      ]
+    },
+    {
+      "title": [
+        "gap",
+        "town"
+      ],
+      "narration": [
+        "gap",
+        "town"
+      ],
+      "prompt": [
+        "gap",
+        "filled"
+      ],
+      "success": [
+        "filled"
+      ],
+      "variant.with": [
+        "filled",
+        "puts-pictures",
+        "stands-alone",
+        "inventor",
+        "not-wanted"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "c-asked-for",
+      "claim": "asked-for",
+      "step": 1,
+      "variant": "whole",
+      "params": {
+        "year": 1993
+      },
+      "basis": "It ran in Mosaic, but no standard had it.",
+      "checks": [
+        {
+          "field": "pictureTag",
+          "eq": "asked for"
+        }
+      ]
+    },
+    {
+      "id": "c-official",
+      "claim": "official",
+      "step": 5,
+      "variant": "whole",
+      "params": {
+        "year": 2014
+      },
+      "basis": "By 2014.",
+      "checks": [
+        {
+          "field": "pictureTag",
+          "eq": "official"
+        },
+        {
+          "field": "soundTag",
+          "eq": "official"
+        }
+      ]
+    },
+    {
+      "id": "c-gap",
+      "claim": "gap",
+      "step": 6,
+      "variant": "whole",
+      "params": {
+        "year": 2026
+      },
+      "basis": "No picture tag on the page.",
+      "checks": [
+        {
+          "field": "showsPicture",
+          "eq": false
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "id": "c-filled",
+      "claim": "filled",
+      "step": 6,
+      "variant": "with",
+      "params": {
+        "year": 2026
+      },
+      "basis": "One tag was added and no closing tag.",
+      "checks": [
+        {
+          "field": "showsPicture",
+          "eq": true
+        },
+        {
+          "field": "openingTags",
+          "eq": 3
+        },
+        {
+          "field": "closingTags",
+          "eq": 2
+        },
+        {
+          "field": "variant",
+          "eq": "with"
+        }
+      ],
+      "accepted": true
+    },
+    {
+      "id": "c-still-dark",
+      "claim": "filled",
+      "step": 6,
+      "variant": "whole",
+      "params": {
+        "year": 2026
+      },
+      "basis": "The tag was not added: no picture.",
+      "checks": [
+        {
+          "field": "showsPicture",
+          "eq": false
+        }
+      ],
+      "accepted": false
+    }
+  ]
+}
