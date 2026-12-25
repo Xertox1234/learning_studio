@@ -41,7 +41,8 @@ class IconReplacementTests(TestCase):
                 item = model.objects.create(name="One", slug="one", icon=make_avatar())
                 old_name = str(item.icon.name)
                 item.icon = make_avatar()
-                item.save()
+                with self.captureOnCommitCallbacks(execute=True):
+                    item.save()
                 self.assertNotEqual(item.icon.name, old_name)
                 self.assertFalse(default_storage.exists(old_name))
                 self.assertTrue(default_storage.exists(str(item.icon.name)))
@@ -72,6 +73,21 @@ class IconReplacementTests(TestCase):
                 self.assertTrue(default_storage.exists(old_name))
                 self.assertEqual(model.objects.get(pk=item.pk).icon.name, old_name)
 
+    def test_a_change_that_is_rolled_back_keeps_the_old_file(self) -> None:
+        for model in MODELS:
+            for method in ("save", "delete"):
+                with self.subTest(model=model.__name__, method=method):
+                    model.objects.filter(slug="one").delete()
+                    item = model.objects.create(name="One", slug="one", icon=make_avatar())
+                    old_name = str(item.icon.name)
+                    if method == "save":
+                        item.icon = make_avatar()
+                    with self.captureOnCommitCallbacks(execute=True):
+                        with self.assertRaises(RuntimeError), transaction.atomic():
+                            getattr(item, method)()
+                            raise RuntimeError
+                    self.assertTrue(default_storage.exists(old_name))
+
     def test_a_save_that_leaves_the_icon_out_takes_no_lock_and_keeps_the_file(self) -> None:
         for model in MODELS:
             with self.subTest(model=model.__name__):
@@ -81,7 +97,8 @@ class IconReplacementTests(TestCase):
                 queries = self._saved_queries(item, update_fields=["name"])
                 self.assertFalse([sql for sql in queries if "FOR UPDATE" in sql])
                 self.assertTrue(default_storage.exists(old_name))
-                queries = self._saved_queries(item, update_fields=["icon"])
+                with self.captureOnCommitCallbacks(execute=True):
+                    queries = self._saved_queries(item, update_fields=["icon"])
                 self.assertTrue([sql for sql in queries if "FOR UPDATE" in sql])
                 self.assertFalse(default_storage.exists(old_name))
 
