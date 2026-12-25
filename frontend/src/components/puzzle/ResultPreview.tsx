@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { fillTemplate } from './fillTemplate'
 import { hasPreview } from './hasPreview'
+import { PAGE_TYPE, PICTURES_PATH } from './pageStyle'
 import type { PuzzleStore } from './puzzleStore'
 import type { PuzzleSpec } from './types'
 
@@ -14,14 +15,6 @@ interface Props {
 /** A fixed page for CSS puzzles to style. */
 const CSS_SAMPLE =
   '<h1>Heading</h1><p>A paragraph with <a href="#">a link</a>.</p><button>Button</button>'
-
-/**
- * Smaller headings than a browser's own, each level still larger than the next,
- * so a result fits its short frame. In :where(), so any rule of the learner's wins,
- * `*` included, as it would over a browser's own styles.
- */
-const TYPE = `:where(body){font:16px/1.5 system-ui,sans-serif;margin:16px;color:CanvasText}
-:where(h1,h2,h3){margin:.5em 0}:where(h1){font-size:1.625em}:where(h2){font-size:1.3em}:where(h3){font-size:1.1em}`
 
 /**
  * A shaded edge and an arrow along the bottom while there is more below. Nothing
@@ -40,13 +33,13 @@ const MORE_BELOW = `html::before{content:"\\2193";content:"\\2193"/"";position:f
  */
 const MORE_BELOW_FALLBACK = `@supports not (animation-timeline:scroll()){html{position:relative;min-height:100%}html::before{z-index:-2;opacity:1}html::after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:36px;background:Canvas}}`
 
-const BASE = `<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light"><style>${TYPE}${MORE_BELOW}</style>`
+const BASE = `<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light"><style>${PAGE_TYPE}${MORE_BELOW}</style>`
 /**
  * Where a page's pictures come from: the files in public/lesson-pictures, so that
  * `<img src="tree.jpg">` finds one. Without it the browser would look beside the
  * lesson's own address. Only on a page with an img, because it moves links too.
  */
-const PICTURES = `<base href="${import.meta.env.BASE_URL}lesson-pictures/">`
+const PICTURES = `<base href="${PICTURES_PATH}">`
 const HAS_PICTURE = /<img\b/i
 const SETS_BACKGROUND = /background|bgcolor/i
 

@@ -558,3 +558,34 @@ describe('PuzzleStep with Enter held down', () => {
     expect(fireEvent.keyDown(primary, { key: 'Tab', repeat: true })).toBe(true)
   })
 })
+
+describe('PuzzleStep with HTML', () => {
+  const html = spec(
+    fromTapBuildBlock({
+      language: 'html',
+      template: '<h1>Shop{{SLOT_1}}\n<p>Open today.</p>',
+      solutions: { '1': ['</h1>'] },
+      distractors: ['</p>'],
+    }),
+  )
+  const sentence = () => document.querySelector('.pz-say p')?.textContent
+
+  it('links the code to the page, before and after the check', () => {
+    renderStep(html)
+    expect(document.querySelector('.pz-linked')).toBeTruthy()
+    expect(sentence()).toContain('nothing ends it')
+    place('</h1>')
+    check()
+    act(() => vi.advanceTimersByTime(CHECK_DELAY_MS))
+    expect(head()).toContain('Correct')
+    expect(sentence()).toBe('The heading ends at </h1>. The line below is an ordinary paragraph.')
+    // Still there to look at once it is solved.
+    fireEvent.click(button('Show the next part'))
+    expect(sentence()).toContain('paragraph of its own')
+  })
+
+  it('leaves Python cards as they were', () => {
+    renderStep(slots)
+    expect(document.querySelector('.pz-linked, .pz-say, iframe')).toBeNull()
+  })
+})

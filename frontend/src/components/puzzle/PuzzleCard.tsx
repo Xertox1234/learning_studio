@@ -1,5 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { RotateCcw } from 'lucide-react'
+import LinkedPage from './LinkedPage'
+import LinkedSentence from './LinkedSentence'
 import OutputStrip from './OutputStrip'
 import PuzzleCode from './PuzzleCode'
 import ResultPreview from './ResultPreview'
@@ -8,6 +10,7 @@ import type { PuzzleState } from './puzzleStore'
 import type { Puzzle } from './usePuzzle'
 import type { PuzzleLanguage, PuzzleSpec } from './types'
 import { isTyping } from './isTyping'
+import { usePageLink } from './usePageLink'
 
 interface Props {
   puzzle: Puzzle
@@ -21,6 +24,12 @@ interface Props {
   shortcuts?: boolean
   /** Just started over: the empty gaps take the quieter outline (class `pz-fresh`). */
   fresh?: boolean
+  /**
+   * Show an HTML puzzle's code and page as one: the element picked in either is marked in
+   * both, with a sentence on what it does. Off unless the wrapper turns it on; other
+   * languages ignore it.
+   */
+  linked?: boolean
 }
 
 const FILE_NAME: Record<PuzzleLanguage, string> = {
@@ -46,6 +55,7 @@ export default function PuzzleCard({
   onStartOver,
   shortcuts = false,
   fresh = false,
+  linked = false,
 }: Props) {
   const { store, status } = puzzle
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot)
@@ -55,6 +65,8 @@ export default function PuzzleCard({
   const empty =
     store.usedTokenIds().size === 0 && Object.values(snap.text).every((t) => t === '')
   const showPreview = spec.language === 'html' || spec.language === 'css'
+
+  const page = usePageLink(spec, store, linked && spec.language === 'html')
 
   const root = useRef<HTMLDivElement>(null)
   const startOverButton = useRef<HTMLButtonElement>(null)
@@ -97,35 +109,60 @@ export default function PuzzleCard({
     store.removeLast()
   }
 
+  const code = (
+    <div className={`pz-panel ${locked ? 'pz-locked' : ''}`}>
+      <div className="pz-panel-bar">
+        <span className="pz-file">{FILE_NAME[spec.language]}</span>
+        <button
+          ref={startOverButton}
+          type="button"
+          className="pz-startover"
+          onClick={startOver}
+          disabled={empty || locked}
+        >
+          <RotateCcw aria-hidden /> Start over
+        </button>
+      </div>
+      <PuzzleCode
+        spec={spec}
+        store={store}
+        isDark={isDark}
+        onEnter={onEnter}
+        selection={page?.selection}
+        onPick={page?.pickInCode}
+      />
+      <OutputStrip text={spec.expectedOutput} />
+    </div>
+  )
+  const bank = hasSlots && <TokenBank store={store} locked={locked} shortcuts={shortcuts} />
+
   return (
     // The handler only catches Backspace bubbling up from the card's own buttons.
     <div
-      className={`pz-vars pz-puzzle ${showPreview ? 'pz-with-preview' : ''} ${fresh ? 'pz-fresh' : ''}`}
+      className={`pz-vars pz-puzzle ${page ? 'pz-linked' : showPreview ? 'pz-with-preview' : ''} ${fresh ? 'pz-fresh' : ''}`}
       onKeyDown={onKeyDown}
       ref={root}
       // Focusable from script only: where focus lands when a control it was on goes away.
       tabIndex={-1}
     >
-      <div className="pz-workspace">
-        <div className={`pz-panel ${locked ? 'pz-locked' : ''}`}>
-          <div className="pz-panel-bar">
-            <span className="pz-file">{FILE_NAME[spec.language]}</span>
-            <button
-              ref={startOverButton}
-              type="button"
-              className="pz-startover"
-              onClick={startOver}
-              disabled={empty || locked}
-            >
-              <RotateCcw aria-hidden /> Start over
-            </button>
-          </div>
-          <PuzzleCode spec={spec} store={store} isDark={isDark} onEnter={onEnter} />
-          <OutputStrip text={spec.expectedOutput} />
+      {page ? (
+        // In the order a narrow card stacks them, which is also the order of the work:
+        // the code, its pieces, then what they made.
+        <div className="pz-linked-workspace">
+          {code}
+          {bank}
+          <LinkedPage link={page.link} selected={page.element} onPick={page.pick} solved={locked} />
+          <LinkedSentence sentence={page.sentence} spoken={page.spoken} />
         </div>
-        {showPreview && <ResultPreview spec={spec} store={store} solved={locked} />}
-      </div>
-      {hasSlots && <TokenBank store={store} locked={locked} shortcuts={shortcuts} />}
+      ) : (
+        <>
+          <div className="pz-workspace">
+            {code}
+            {showPreview && <ResultPreview spec={spec} store={store} solved={locked} />}
+          </div>
+          {bank}
+        </>
+      )}
     </div>
   )
 }

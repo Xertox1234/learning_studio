@@ -112,6 +112,7 @@ export default function HeroLesson() {
             title={current.title}
             isDark
             shortcuts={false}
+            linked={false}
             onNext={() => {
               focusTab.current = true
               setActive((active + 1) % SAMPLES.length)

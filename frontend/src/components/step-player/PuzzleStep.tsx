@@ -90,10 +90,20 @@ interface Props {
    * On in a lesson, where the card is the page; off where the card is one part of a longer page.
    */
   shortcuts?: boolean
+  /** An HTML puzzle's code and page marked together (PuzzleCard's `linked`). */
+  linked?: boolean
 }
 
 /** A puzzle block as a card: the puzzle plus a Hint / Check / Continue footer. */
-export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget, shortcuts = true }: Props) {
+export default function PuzzleStep({
+  spec,
+  title,
+  isDark,
+  onNext,
+  hintTarget,
+  shortcuts = true,
+  linked = true,
+}: Props) {
   const puzzle = usePuzzle(spec, hintTarget)
   const { store, status, complete, check, hintsLeft, hintMessage } = puzzle
   const snap = useSyncExternalStore(store.subscribe, store.getSnapshot)
@@ -319,6 +329,7 @@ export default function PuzzleStep({ spec, title, isDark, onNext, hintTarget, sh
             onStartOver={onStartOver}
             shortcuts={shortcuts}
             fresh={fresh}
+            linked={linked}
           />
         </div>
       </section>

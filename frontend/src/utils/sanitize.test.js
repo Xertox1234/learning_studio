@@ -8,6 +8,7 @@ import {
   sanitizeHTML,
   sanitizeStrict,
   sanitizeRich,
+  cleanPage,
   stripHTML,
   isSafeURL,
   sanitizeURL
@@ -643,5 +644,30 @@ describe('Bold and italic written by the Wagtail editor', () => {
 
   test('strict mode still drops them and keeps the words', () => {
     expect(sanitizeStrict('<b>x</b><i>y</i>')).toBe('xy')
+  })
+})
+
+describe('cleanPage', () => {
+  const clean = (html) => {
+    const { body } = new DOMParser().parseFromString(`<!doctype html>${html}`, 'text/html')
+    cleanPage(body)
+    return body
+  }
+
+  test('takes out what could run, load a page or leave the frame', () => {
+    const body = clean(
+      '<p onclick="a()">Hi</p><script>b()</script><iframe src="/"></iframe><object data="x"></object>' +
+        '<a href="javascript:c()" target="_top">x</a><input autofocus><svg><script>d()</script></svg>',
+    )
+    expect(body.innerHTML).not.toMatch(/onclick|script|iframe|object|target|autofocus|svg/i)
+    expect(body.textContent).toContain('Hi')
+  })
+
+  test('leaves crossed and unclosed tags as the browser read them', () => {
+    const html = '<h1>A<p>b <strong>c</p><p>d</p>'
+    const { body } = new DOMParser().parseFromString(`<!doctype html>${html}`, 'text/html')
+    const before = body.innerHTML
+    cleanPage(body)
+    expect(body.innerHTML).toBe(before)
   })
 })

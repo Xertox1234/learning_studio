@@ -55,4 +55,11 @@ describe('HeroLesson', () => {
     expect(tab('HTML').getAttribute('aria-selected')).toBe('true')
     expect(document.activeElement).not.toBe(tab('JavaScript'))
   })
+
+  it('keeps the plain, sealed preview for its HTML sample', () => {
+    render(<HeroLesson />)
+    fireEvent.click(tab('HTML'))
+    expect(document.querySelector('iframe')!.getAttribute('sandbox')).toBe('')
+    expect(document.querySelector('.pz-linked')).toBeNull()
+  })
 })
