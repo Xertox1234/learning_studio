@@ -9,6 +9,7 @@ import { java } from '@codemirror/lang-java'
 import { cpp } from '@codemirror/lang-cpp'
 import { tokenHighlighting } from '../code-editor/tokenTheme'
 import { blankFields } from './blankFields'
+import { linkMarks, setSelection, type CodeSelection } from './linkMarks'
 import { hangingIndent } from './hangingIndent'
 import { wrongLines } from './wrongLines'
 import type { PuzzleStore } from './puzzleStore'
@@ -21,6 +22,10 @@ interface Props {
   /** Kept for callers; colours come from role tokens and need no flag. */
   isDark?: boolean
   onEnter: () => void
+  /** The element to show in the code (HTML beside its page). Left out, the code links to nothing. */
+  selection?: CodeSelection | null
+  /** With `selection`: a tap on the code outside a gap, in template positions. */
+  onPick?: (at: number, line: { from: number; to: number }) => void
 }
 
 const LANGUAGE: Record<PuzzleLanguage, () => Extension> = {
@@ -50,7 +55,7 @@ const layout = EditorView.theme({
  * once per puzzle; language changes go through a Compartment instead of
  * a rebuild, so the fields (and focus inside them) survive.
  */
-export default function PuzzleCode({ spec, store, onEnter }: Props) {
+export default function PuzzleCode({ spec, store, onEnter, selection, onPick }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const languageSlot = useRef(new Compartment())
@@ -59,10 +64,13 @@ export default function PuzzleCode({ spec, store, onEnter }: Props) {
   // or store in the same language doesn't run the language effect.
   const languageRef = useRef(spec.language)
   const { template, language } = spec
+  const linked = selection !== undefined
+  const onPickRef = useRef(onPick)
 
   useEffect(() => {
     onEnterRef.current = onEnter
-  }, [onEnter])
+    onPickRef.current = onPick
+  }, [onEnter, onPick])
 
   useEffect(() => {
     if (!host.current) return
@@ -82,6 +90,7 @@ export default function PuzzleCode({ spec, store, onEnter }: Props) {
           layout,
           blankFields(store, { onEnter: () => onEnterRef.current() }),
           wrongLines(store),
+          linked ? linkMarks((at, line) => onPickRef.current?.(at, line)) : [],
         ],
       }),
     })
@@ -96,7 +105,12 @@ export default function PuzzleCode({ spec, store, onEnter }: Props) {
       v.destroy()
       view.current = null
     }
-  }, [template, store])
+  }, [template, store, linked])
+
+  // On every render, not only for a new selection: a gap redraws its pieces when one is armed.
+  useEffect(() => {
+    if (selection !== undefined) view.current?.dispatch({ effects: setSelection.of(selection) })
+  })
 
   useEffect(() => {
     languageRef.current = language

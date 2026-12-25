@@ -600,6 +600,296 @@
   flex-basis: 260px;
 }
 
+/* Linked code and page (an HTML puzzle in a lesson) --------------------------- */
+
+/* The approved mockup, "Linked code and page": the code beside the page it makes, one
+   element marked in both, and a sentence on it underneath. The card is measured, not the
+   screen: beside an open side column it is narrower than the screen suggests. */
+.pz-puzzle.pz-linked,
+.sp-player .pz-puzzle.pz-linked {
+  container: linked / inline-size;
+}
+/* Wider than a reading card, so that both panels have room. */
+.sp-player-full .sp-card:has(.pz-linked) {
+  max-width: 1012px;
+}
+.pz-linked-workspace {
+  display: grid;
+  grid-template:
+    'code page' 1fr
+    'say say' auto
+    'bank bank' auto / minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 0 12px;
+}
+.pz-linked-workspace > .pz-panel {
+  grid-area: code;
+  display: flex;
+  flex-direction: column;
+}
+.pz-linked-workspace > .pz-linked-page {
+  grid-area: page;
+}
+.pz-linked-workspace > .pz-bank-wrap {
+  grid-area: bank;
+  margin-top: 8px;
+}
+.pz-linked .pz-panel-bar {
+  box-sizing: border-box;
+  min-height: 45px;
+  padding-block: 0;
+}
+
+/* The code: tags of the element filled, its contents tinted. */
+.pz-linked .pz-code {
+  flex: 1;
+  cursor: pointer;
+}
+.pz-linked .pz-code .cm-editor .cm-content {
+  cursor: pointer;
+}
+/* The style sheet linkMarks.ts writes says which stretches of the code are which. */
+.pz-linked {
+  --pz-in-bg: var(--t-wash-strong);
+  --pz-in-line: none;
+  --pz-edge-bg: var(--t-accent);
+  --pz-edge-ink: var(--t-on-accent);
+  --pz-edge-adjust: auto;
+}
+.pz-link-code {
+  padding: 4px 0;
+}
+.pz-link-edge,
+.pz-link-edge * {
+  color: var(--t-on-accent);
+}
+.pz-field.pz-link-in,
+.pz-chip.pz-link-in {
+  padding-block: 0;
+  background: var(--t-wash-strong);
+}
+.pz-field.pz-link-edge {
+  padding-block: 0;
+  background: var(--t-accent);
+  caret-color: var(--t-on-accent);
+}
+.pz-chip.pz-link-edge {
+  padding-block: 0;
+  background: var(--t-accent);
+}
+.pz-panel .pz-chip.pz-link-edge svg {
+  color: var(--t-on-accent);
+}
+/* The rings for right, wrong and armed do not show on the solid fill: the light tint then.
+   Not in forced colours, which have rules of their own below. */
+@media (forced-colors: none) {
+  .pz-field.pz-link-edge.pz-correct,
+  .pz-field.pz-link-edge.pz-incorrect,
+  .pz-chip.pz-link-edge.pz-armed {
+    background: var(--t-wash-strong);
+    color: var(--t-code-plain);
+    caret-color: var(--t-accent);
+  }
+  .pz-panel .pz-chip.pz-link-edge.pz-armed svg {
+    color: var(--t-text-strong);
+  }
+}
+/* A wrong line has a tint of its own, and code on both would be too faint. */
+.pz-linked .pz-line-wrong {
+  --pz-in-bg: transparent;
+  --pz-in-line: underline 1px;
+}
+
+/* From the line where the element starts to the line where it ends. Room for it comes from
+   the gutter. */
+.pz-linked .pz-panel .pz-code .cm-lineNumbers .cm-gutterElement {
+  min-width: 64px;
+  padding-right: 28px;
+}
+.pz-link-rail {
+  position: absolute;
+  z-index: 201; /* over CodeMirror's gutter (200) */
+  left: 46px;
+  box-sizing: border-box;
+  width: 8px;
+  border: 2px solid var(--t-accent);
+  border-right: 0;
+  border-radius: 4px 0 0 4px;
+  pointer-events: none;
+  transition:
+    top 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    height 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pz-link-rail[hidden] {
+  display: none;
+}
+/* Nothing closes it: an arrow, not a foot. */
+.pz-link-rail.pz-link-open {
+  border-bottom-color: transparent;
+  border-bottom-left-radius: 0;
+}
+.pz-link-rail.pz-link-open::after {
+  content: '';
+  position: absolute;
+  left: -6px;
+  bottom: -4px;
+  border: 5px solid transparent;
+  border-top: 7px solid var(--t-accent);
+  border-bottom: 0;
+}
+
+/* The page. */
+.pz-page {
+  position: relative;
+  flex: 1;
+  min-height: 120px;
+  color-scheme: light;
+  background: Canvas;
+}
+.pz-page iframe {
+  display: block;
+  width: 100%;
+  min-height: 60px;
+  border: 0;
+  background: Canvas;
+}
+.pz-page-taps {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: pointer;
+}
+.pz-page-mark {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--t-accent);
+  border-radius: 8px;
+  background: var(--t-wash);
+  pointer-events: none;
+  transition:
+    top 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    left 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    width 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    height 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pz-page-mark b {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border-radius: 9px;
+  text-align: center;
+  background: var(--t-accent);
+  color: var(--t-on-accent);
+  font: 500 13px/20px var(--font-sans);
+  white-space: nowrap;
+}
+
+/* The part before, the part after. */
+.pz-parts {
+  display: flex;
+  margin-right: -16px;
+}
+.pz-parts button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--t-muted);
+  cursor: pointer;
+}
+.pz-parts svg {
+  width: 20px;
+  height: 20px;
+}
+@media (hover: hover) {
+  .pz-parts button:hover:not([aria-disabled='true']) {
+    color: var(--t-text-strong);
+  }
+}
+.pz-parts button[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+.pz-parts button:focus {
+  outline: none;
+}
+.pz-parts button:focus-visible {
+  outline: 2px solid var(--t-focus);
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+
+/* The sentence: two lines of room, so the pieces below stay put as it changes. */
+.pz-say {
+  grid-area: say;
+  position: relative;
+  margin-top: 14px;
+}
+.pz-say p {
+  min-height: 48px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--t-text-strong);
+}
+.pz-say code {
+  font: 500 15px var(--pz-mono);
+  color: var(--t-syntax-keyword);
+  overflow-wrap: anywhere;
+}
+.pz-say-aloud {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Too narrow for two panels: the pieces come between the code and the page, so the change
+   shows right under the tap. */
+@container linked (max-width: 640px) {
+  .pz-linked-workspace {
+    grid-template: 'code' auto 'bank' auto 'page' auto 'say' auto / minmax(0, 1fr);
+  }
+  .pz-linked-workspace > .pz-bank-wrap {
+    margin-block: 10px;
+  }
+  .pz-linked-workspace > .pz-linked-page:nth-child(2) {
+    margin-top: 10px;
+  }
+  .pz-page {
+    min-height: 0;
+  }
+  .pz-say {
+    margin-top: 10px;
+  }
+}
+@container linked (max-width: 600px) {
+  .pz-linked .pz-panel .pz-code .cm-lineNumbers .cm-gutterElement {
+    min-width: 48px;
+    padding-right: 24px;
+  }
+  .pz-link-rail {
+    left: 32px;
+  }
+  .pz-parts {
+    margin-right: -10px;
+  }
+  .pz-link-code {
+    padding-block: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pz-link-rail,
+  .pz-page-mark {
+    transition: none;
+  }
+}
+
 /* Hint: a quiet pill beside Check. Free, so it never looks like a warning. */
 .pz-hint {
   display: inline-flex;
@@ -848,6 +1138,60 @@
   .pz-hinted .pz-hole::before,
   .pz-hinted .pz-chip::before {
     background: Highlight;
+  }
+
+  /* Linked code and page: the element's tags are reversed and its contents underlined. */
+  .pz-linked {
+    --pz-in-line: underline 1px;
+    --pz-edge-bg: Highlight;
+    --pz-edge-ink: HighlightText;
+    --pz-edge-adjust: none;
+  }
+  .pz-link-code {
+    text-underline-offset: 4px;
+  }
+  .pz-link-edge,
+  .pz-field.pz-link-edge,
+  .pz-chip.pz-link-edge {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .pz-link-edge,
+  .pz-link-edge * {
+    color: HighlightText;
+  }
+  .pz-panel .pz-chip.pz-link-edge svg {
+    color: HighlightText;
+  }
+  .pz-field.pz-link-edge:focus-visible,
+  .pz-chip.pz-link-edge:focus-visible {
+    outline-color: CanvasText;
+  }
+  .pz-link-in {
+    text-decoration: underline 1px;
+    text-underline-offset: 4px;
+  }
+  .pz-link-rail,
+  .pz-page-mark {
+    border-color: Highlight;
+  }
+  .pz-link-rail.pz-link-open {
+    forced-color-adjust: none;
+    border-color: Highlight Highlight transparent;
+  }
+  .pz-link-rail.pz-link-open::after {
+    border-top-color: Highlight;
+  }
+  .pz-page-mark {
+    background: none;
+  }
+  .pz-page-mark b {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .pz-parts button {
+    color: ButtonText;
   }
 
   @container lesson (max-width: 600px) {

@@ -156,6 +156,26 @@ export const sanitizeRich = (dirty) => {
 }
 
 /**
+ * Cleans a page a learner is writing, before it is shown in a sandboxed frame that runs
+ * no script (components/puzzle/LinkedPage.tsx). It keeps every ordinary HTML tag, since the
+ * learner has to see what their code really makes, and takes out scripts, event handlers,
+ * frames and unsafe addresses. The element is cleaned where it stands: written out and parsed
+ * again, unclosed and crossed tags would come back as a different page.
+ *
+ * Not for content shown outside such a frame: it keeps style elements and form controls.
+ *
+ * @param {HTMLElement} page - The parsed page's body; changed in place
+ * @returns {void}
+ */
+export const cleanPage = (page) => {
+  DOMPurify.sanitize(page, {
+    IN_PLACE: true,
+    USE_PROFILES: { html: true },
+    FORBID_ATTR: ['target', 'autofocus'],
+  })
+}
+
+/**
  * Strips all HTML tags and returns plain text
  * Use when you need only text content without any formatting
  *
@@ -237,6 +257,7 @@ export default {
   sanitizeHTML,
   sanitizeStrict,
   sanitizeRich,
+  cleanPage,
   stripHTML,
   useSanitizedHTML,
   isSafeURL,
