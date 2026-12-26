@@ -13,7 +13,7 @@ const PARTS = {
 export type Lit = keyof typeof PARTS
 
 /** How long he goes on watching a pointer that has stopped. */
-const GLANCE_MS = 1200
+const WATCH_MS = 2000
 
 /**
  * What the tutor looks at: the part that is lit; while he talks of nothing in
@@ -42,7 +42,7 @@ export function tutorLook(inPlayer: Element): {
       if (talking) return null
       const field = document.activeElement
       if (field?.matches('.pz-field') && player?.contains(field)) return middle(field)
-      if (pointer && performance.now() - pointer.at < GLANCE_MS) return { x: pointer.x, y: pointer.y, glance: true }
+      if (pointer && performance.now() - pointer.at < WATCH_MS) return { x: pointer.x, y: pointer.y }
       return null
     },
     notice(part, isTalking) {

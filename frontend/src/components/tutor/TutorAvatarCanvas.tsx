@@ -5,8 +5,8 @@ import type { AnyGesture, Character } from './characters'
 import type { Expression } from './faces'
 import type { MouthShape } from './mouth'
 
-/** Where the tutor looks: a point in the window, or null for the learner. `glance`: with the eyes only. */
-export type Look = () => { x: number; y: number; glance?: boolean } | null
+/** Where the tutor looks, his head too: a point in the window, or null for the learner. */
+export type Look = () => { x: number; y: number } | null
 
 /** How often `look` is asked. */
 const LOOK_MS = 80
@@ -23,7 +23,7 @@ interface Props {
   gesture?: GestureRequest
   speaking: number
   paused: boolean
-  /** The eyes turn toward the mouse or finger, wherever it is on the page. */
+  /** The eyes, and Alto's head, turn toward the mouse or finger, wherever it is on the page. */
   followPointer?: boolean
   /** Asked again and again while he is not paused, in place of `followPointer`. Keep it the same function. */
   look?: Look
@@ -135,7 +135,7 @@ export default function TutorAvatarCanvas({
       const host = hostRef.current
       if (!host) return
       const [x, y] = gazeToward(host.getBoundingClientRect(), event.clientX, event.clientY)
-      sceneRef.current?.setGaze(x, y)
+      sceneRef.current?.setGaze(x, y, true)
     }
     const lookAhead = (): void => sceneRef.current?.setGaze(0, 0)
     window.addEventListener('pointermove', look, { passive: true })
@@ -155,7 +155,7 @@ export default function TutorAvatarCanvas({
       const at = look()
       if (!host || !at) return sceneRef.current?.setGaze(0, 0)
       const [x, y] = gazeToward(host.getBoundingClientRect(), at.x, at.y)
-      sceneRef.current?.setGaze(x, y, !at.glance)
+      sceneRef.current?.setGaze(x, y, true)
     }, LOOK_MS)
     return () => {
       window.clearInterval(timer)

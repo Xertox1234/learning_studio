@@ -116,6 +116,20 @@ describe('the talking tutor', () => {
     expect(framing()).toBe('bust')
   })
 
+  it('waves hello, points when a part lights up, and leaves a verdict its own gesture', () => {
+    vi.useFakeTimers()
+    const gesture = () => (avatar.mock.lastCall?.[0] as { gesture?: { name: string } }).gesture?.name
+    render()
+    expect(gesture()).toBe('wave')
+    last().time = 1.3
+    act(() => vi.advanceTimersByTime(100))
+    expect(gesture()).toBe('point')
+    answer('b')
+    expect(gesture()).toBe('happy_hop')
+    fireEvent.click(button(/^Continue/))
+    expect(gesture()).toBe('nod')
+  })
+
   it('says it once under StrictMode', () => {
     rtlRender(<StrictMode>{ui()}</StrictMode>, { wrapper: MemoryRouter })
     expect(spoken.lines.filter((said) => !said.stopped)).toHaveLength(1)

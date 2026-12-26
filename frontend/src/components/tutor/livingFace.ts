@@ -3,7 +3,7 @@ import { type Expression, EYE_LIGHT, FACE_COLORS, SCREEN_OFF, SCREEN_SCANLINE } 
 import { blinkDelay, createFaceScreen, type FaceScreen, type ScreenLayout, SWAP_SECONDS } from './faceScreen'
 
 // Alto's face: two round, glowing eyes that look at the learner. The head turns
-// part of the way and the eyes cover the rest, so they stay on the learner
+// part of the way (and to something else he is told to look at, the upper body a little) and the eyes cover the rest, so they stay on the learner
 // while a gesture moves the head. An expression without eyes of this kind
 // (the icons, and faces only the test bench shows) is drawn by faceScreen.ts.
 
@@ -60,11 +60,15 @@ const CURVE = { flat: 0.525, perRadian: 1 / 110 / DEGREE }
 export const HEAD_MOST = { yaw: 21 * DEGREE, pitch: 12 * DEGREE }
 /** The share of the way to the learner that the head turns; the eyes cover the rest. */
 const HEAD_SHARE = 0.6
+/** How far the upper body turns along when he looks at something beside the learner. */
+export const BODY_MOST = 10 * DEGREE
 /** From the head bone to the middle of the face, in metres. */
 const FACE_AT = { up: 0.09, forward: 0.1 }
 
 /** Seconds to cover two thirds of the way. */
 const HEAD_SECONDS = 0.38
+/** The body comes after the head. */
+const BODY_SECONDS = 0.6
 const MOOD_SECONDS = 0.12
 const EYE_SECONDS = 0.035
 /** Lids fall fast, stay shut a moment, and lift more slowly. */
@@ -108,9 +112,9 @@ export function limitHead(angle: number): number {
 export interface LivingFace extends FaceScreen {
   /** As every face's, and with `head` the head turns part of the way too. */
   setGaze(x: number, y: number, head?: boolean): void
-  /** Turns the head and aims the eyes. Call after the clips have posed the model, and before `update`. */
+  /** Turns the head and the upper body and aims the eyes. Call after the clips have posed the model, and before `update`. */
   aim(deltaSeconds: number, camera: PerspectiveCamera): void
-  /** Puts the head back as the clip left it. Call before the clips pose the model again. */
+  /** Puts the head and the body back as the clip left them. Call before the clips pose the model again. */
   release(): void
   /**
    * Still: the lids open, the eyes come back to the learner and the head stops,
@@ -119,7 +123,7 @@ export interface LivingFace extends FaceScreen {
   setStill(still: boolean): void
 }
 
-/** `model` is the character as it was built, before a clip moves it. Its head bone is named `head`. */
+/** `model` is the character as it was built, before a clip moves it. Its head bone is named `head`; one named `spine`, if it has it, turns the body. */
 export function createLivingFace(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -163,13 +167,15 @@ export function createLivingFace(
   }
 
   const head = model.getObjectByName('head')
+  const spine = model.getObjectByName('spine')
   model.updateMatrixWorld(true)
   const intoHead = head ? head.getWorldQuaternion(new Quaternion()).invert() : new Quaternion()
   const up = new Vector3(0, 1, 0).applyQuaternion(intoHead)
   const across = new Vector3(1, 0, 0).applyQuaternion(intoHead)
   const forward = new Vector3(0, 0, 1).applyQuaternion(intoHead)
-  const turned = { yaw: 0, pitch: 0, roll: 0 }
+  const turned = { yaw: 0, pitch: 0, roll: 0, body: 0 }
   const posed = new Quaternion()
+  const spinePosed = new Quaternion()
   let holding = false
   const world = new Quaternion()
   const parent = new Quaternion()
@@ -179,8 +185,20 @@ export function createLivingFace(
   const axis = new Vector3()
 
   const release = (): void => {
-    if (holding) head?.quaternion.copy(posed)
+    if (holding) {
+      head?.quaternion.copy(posed)
+      spine?.quaternion.copy(spinePosed)
+    }
     holding = false
+  }
+  /** Turns the body from how the clip left it, about the upright. */
+  const turnBody = (bone: Object3D): void => {
+    spinePosed.copy(bone.quaternion)
+    bone.updateWorldMatrix(true, false)
+    bone.getWorldQuaternion(world).premultiply(turn.setFromAxisAngle(axis.set(0, 1, 0), turned.body))
+    if (bone.parent) bone.parent.getWorldQuaternion(parent)
+    else parent.identity()
+    bone.quaternion.copy(parent.invert()).multiply(world)
   }
   /** Reads where the face is and which way the head is turned. */
   const readFace = (bone: Object3D): void => {
@@ -291,6 +309,9 @@ export function createLivingFace(
       gazeAsked = false
       if (!head) return aimEyes({ yaw: 0, pitch: 0 })
       release()
+      const aside = headFollows ? gaze : { x: 0, y: 0 }
+      if (!still) turned.body += (aside.x * BODY_MOST - turned.body) * easing(deltaSeconds, BODY_SECONDS)
+      if (spine) turnBody(spine)
       readFace(head)
       // Which way this pose faces, and which way the learner is.
       axis.copy(forward).applyQuaternion(world)
@@ -299,7 +320,6 @@ export function createLivingFace(
       const learner = { yaw: Math.atan2(ray.x, ray.z), pitch: -Math.asin(limit(ray.y, 1)) }
       const share = (angle: number, reach: number): number =>
         Math.sign(angle) * Math.max(Math.abs(angle) * HEAD_SHARE, Math.abs(angle) - reach * 0.85)
-      const aside = headFollows ? gaze : { x: 0, y: 0 }
       if (!still) {
         const slow = easing(deltaSeconds, HEAD_SECONDS)
         turned.yaw += (share(learner.yaw + aside.x * FULL.yaw - pose.yaw, FULL.yaw) - turned.yaw) * slow
