@@ -5,7 +5,7 @@ Outline: approved 2026-12-22
 |---|---|---|
 | text-on-a-page | owner reviewed | plan 2, chapter 2 |
 | lists | owner reviewed | plan 2, chapter 3 |
-| links | not started | none |
+| links | planned | plan 2 |
 | pictures | not started | none |
 | whole-page | not started | none |
 | page-areas | not started | none |
