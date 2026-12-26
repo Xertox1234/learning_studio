@@ -92,7 +92,7 @@
         "Change </br> to <br>"
       ],
       "correct_answer": 0,
-      "explanation": "<p>A <code>br</code> has no closing tag. The browser takes <code>&lt;/br&gt;</code> for one more new line, and that is the empty line. Two <code>&lt;br&gt;</code> tags would still leave the empty line, and words cannot go between them, because a <code>br</code> holds nothing.</p>",
+      "explanation": "<p>A <code>br</code> has no closing tag. The browser takes <code>&lt;/br&gt;</code> for one more new line, and that is the empty line. Two <code>&lt;br&gt;</code> tags would still leave the empty line. Words do not belong between <code>&lt;br&gt;</code> and <code>&lt;/br&gt;</code>, because a <code>br</code> holds nothing.</p>",
       "skill": "html-no-closing-tag"
     },
     {
