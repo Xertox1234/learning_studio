@@ -1,0 +1,373 @@
+{
+  "cards": [
+    {
+      "type": "quiz",
+      "question": "A swimming club's page should link to the ferry company's own website. Which code does that?",
+      "options": [
+        "<a href=\"https://ferry.example\">Ferry times</a>",
+        "<p href=\"https://ferry.example\">Ferry times</p>",
+        "<a>https://ferry.example</a>"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>A link needs the <code>a</code> tag and an address in <code>href</code>. On a <code>p</code>, <code>href</code> does nothing. An <code>a</code> with no <code>href</code> shows its words, but they lead nowhere.</p>",
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "A walking club tells people to check the weather. Make only the words the forecast a link to the weather website",
+      "language": "html",
+      "template": "<p>Before a walk, read\n{{SLOT_1}}.</p>",
+      "solutions": {
+        "1": [
+          "<a href=\"https://weather.example\">",
+          "the forecast",
+          "</a>"
+        ]
+      },
+      "distractors": [
+        "<a=\"https://weather.example\">"
+      ],
+      "explanation": "The opening tag holds the address, and the words come between the two tags. The piece without href gives the address no name, so the browser would not use it.",
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "A school trip page links to the zoo's website. Type the tag name and the name of the attribute",
+      "language": "html",
+      "template": "<h2>Our trip</h2>\n<p>See the animals at the\n<{{BLANK_1}} {{BLANK_2}}=\"https://cityzoo.example\">city zoo</{{BLANK_1}}>.</p>",
+      "solutions": {
+        "1": "a",
+        "2": "href"
+      },
+      "alternative_solutions": {
+        "1": [
+          "A"
+        ],
+        "2": [
+          "HREF",
+          "Href"
+        ]
+      },
+      "ai_hints": {
+        "1": "a is the tag that makes a link. The same name goes in the closing tag.",
+        "2": "href holds the address. Without it, the words would lead nowhere."
+      },
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "quiz",
+      "question": "A page has the code <p>Visit <a href=\"https://museum.example\">the museum</a> today.</p>. Which words can people press?",
+      "options": [
+        "Visit the museum today",
+        "The address of the museum",
+        "the museum"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>Only the words between <code>&lt;a&gt;</code> and <code>&lt;/a&gt;</code> are the link. The rest of the sentence is ordinary text, and the address does not show on the page.</p>",
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "quiz",
+      "question": "What does a page show for <p>Read <a href=\"https://weather.example>the forecast</a> first.</p><p>Take a coat.</p>?",
+      "options": [
+        "\"Read the forecast first.\" and \"Take a coat.\"",
+        "Only \"Read\"",
+        "\"Read\" and \"Take a coat.\""
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The address has no quote mark at its end, so the browser goes on reading it as an address, through the link and the next paragraph. Nothing after \u201cRead\u201d is left to show.</p>",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "A cinema's page has lost everything after Tonight. One quote mark is missing, so put it in",
+      "language": "html",
+      "template": "<h2>Tonight</h2>\n<p><a href=\"films.html{{SLOT_1}}>See the films</a></p>\n<p>Doors open at 7.</p>",
+      "solutions": {
+        "1": [
+          "\""
+        ]
+      },
+      "distractors": [
+        "'"
+      ],
+      "explanation": "The file name started with \", so the same mark has to end it. With ' the browser would go on looking for the \".",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "multiple_choice_code",
+      "title": "A bakery's page links to its cakes. Choose the sign that ends the file name",
+      "language": "html",
+      "template": "<p><a href=\"cakes.html{{CHOICE_1}}>Our cakes</a></p>\n<p>Baked at six every morning.</p>",
+      "choices": {
+        "1": [
+          "'",
+          "\"",
+          ">"
+        ]
+      },
+      "solutions": {
+        "1": "\""
+      },
+      "ai_explanations": {
+        "1": "The file name started with \", so the same mark ends it. With ' the browser would go on looking for the \", and the > that is already there ends the tag."
+      },
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "quiz",
+      "question": "A page links to the ferry company's website. Which opening tag has its quote marks right?",
+      "options": [
+        "<a href=\"https://ferry.example'>",
+        "<a href=https://ferry.example\">",
+        "<a href=\"https://ferry.example\">"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>It starts and ends with a double mark. A single mark cannot end an address that a double mark started. With no mark at the start, the one at the end becomes part of the address.</p>",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "quiz",
+      "question": "A bakery's site has the files index.html, cakes.html and bread.html. Which link on the home page leads to the cakes?",
+      "options": [
+        "<a href=\"https://cakes.html\">Cakes</a>",
+        "<a href=\"cakes.html\">Cakes</a>",
+        "<a href=\"cakes\">Cakes</a>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>For a page of the same site, the whole file name is enough. <code>https://</code> would make the browser look for another website, and <code>cakes</code> is not the full name of the file.</p>",
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "A choir's site has a page kept in the file concerts.html. Build the opening tag of a link to it",
+      "language": "html",
+      "template": "<p>{{SLOT_1}}Hear us sing</a></p>",
+      "solutions": {
+        "1": [
+          "<a href=\"",
+          "concerts.html",
+          "\">"
+        ]
+      },
+      "distractors": [
+        "https://"
+      ],
+      "explanation": "The page is on the choir's own site, so the file name is all that href needs. https:// is for the address of another website.",
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "A bike shop's site has the files index.html, repairs.html and shop.html. On the repairs page, finish the link to the home page",
+      "language": "html",
+      "template": "<p><a {{BLANK_1}}=\"{{BLANK_2}}\">Back to the start</a></p>",
+      "solutions": {
+        "1": "href",
+        "2": "index.html"
+      },
+      "alternative_solutions": {
+        "1": [
+          "HREF",
+          "Href"
+        ]
+      },
+      "ai_hints": {
+        "1": "href says where the link goes.",
+        "2": "A home page is usually kept in index.html. The words of the link can be anything that suits people."
+      },
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "quiz",
+      "question": "A library's page has the link <a href=\"films.html\">Borrow a film</a>. Where does the browser look for the page?",
+      "options": [
+        "On the same site, for films.html",
+        "On another website, called films.html",
+        "On the same page, for the word films"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>There is no <code>https://</code> in front, so the browser takes <code>films.html</code> for a file of the site you are on.</p>",
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "quiz",
+      "question": "A zoo's page has a link to the page that says when you can visit. Which link words still make sense when you read only the link?",
+      "options": [
+        "Find out here",
+        "Opening times",
+        "Read more"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>\u201cOpening times\u201d names what is behind the link. \u201cFind out here\u201d and \u201cRead more\u201d need the sentence around them.</p>",
+      "skill": "html-link-text"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "A choir's page has two links. Read each href, then give each link words that say where it goes",
+      "language": "html",
+      "template": "<p><a href=\"concerts.html\">{{SLOT_1}}</a></p>\n<p><a href=\"join.html\">{{SLOT_2}}</a></p>",
+      "solutions": {
+        "1": [
+          "Our next concerts"
+        ],
+        "2": [
+          "Join the choir"
+        ]
+      },
+      "distractors": [
+        "Read more"
+      ],
+      "explanation": "Each link now says what you get if you press it. \u201cRead more\u201d could stand on either link, so it does not say where it goes.",
+      "skill": "html-link-text"
+    },
+    {
+      "type": "multiple_choice_code",
+      "title": "A museum's page has a link to its map. Choose the words that tell people where it goes",
+      "language": "html",
+      "template": "<p><a href=\"map.html\">{{CHOICE_1}}</a></p>",
+      "choices": {
+        "1": [
+          "Click here",
+          "Map of the museum",
+          "map.html"
+        ]
+      },
+      "solutions": {
+        "1": "Map of the museum"
+      },
+      "ai_explanations": {
+        "1": "These words say what is behind the link. \u201cClick here\u201d says only what to do, and map.html is a name for the browser."
+      },
+      "skill": "html-link-text"
+    },
+    {
+      "type": "quiz",
+      "question": "A link on a farm's page leads to another page of the same site. It has href=\"eggs.html\" and the words \"Buy apples\". What should change?",
+      "options": [
+        "The words should say Click here",
+        "The file name needs https://",
+        "The words and the page should match"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>Link words are a promise. Someone who presses \u201cBuy apples\u201d expects apples, so either the words or the file has to change. \u201cClick here\u201d would promise nothing at all. The file name needs no <code>https://</code>, because the page is on the same site.</p>",
+      "skill": "html-link-text"
+    },
+    {
+      "type": "quiz",
+      "question": "Links should be able to find the part of a zoo's page about owls. Which heading has a name that they can use?",
+      "options": [
+        "<h2>owls</h2>",
+        "<h2 id=\"owls\">Night birds</h2>",
+        "<h2 href=\"owls\">Night birds</h2>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The attribute <code>id</code> gives a part its name. <code>href</code> says where a link goes, so on a heading it does nothing. Words between the tags are not a name for links.</p>",
+      "skill": "html-name-a-part"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Links should find this part of a museum's page by the name late-opening. Build the opening tag of its heading",
+      "language": "html",
+      "template": "{{SLOT_1}}Open until nine</h2>\n<p>On Thursdays only.</p>",
+      "solutions": {
+        "1": [
+          "<h2 ",
+          "id=\"late-opening\"",
+          ">"
+        ]
+      },
+      "distractors": [
+        "href=\"late-opening\""
+      ],
+      "explanation": "id gives the heading a name that links can find. href says where a link goes, so on a heading it names nothing. The page still shows only the heading.",
+      "skill": "html-name-a-part"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "A link asks for the part of a bakery's page named rye. Give this heading that name",
+      "language": "html",
+      "template": "<h2 {{BLANK_1}}=\"{{BLANK_2}}\">Dark bread</h2>\n<p>Keeps for a week.</p>",
+      "solutions": {
+        "1": "id",
+        "2": "rye"
+      },
+      "alternative_solutions": {
+        "1": [
+          "ID",
+          "Id"
+        ]
+      },
+      "ai_hints": {
+        "1": "id gives a part of the page its name. The page does not show it.",
+        "2": "The name must be the same as the one that the link asks for, with no # in front."
+      },
+      "skill": "html-name-a-part"
+    },
+    {
+      "type": "quiz",
+      "question": "A school's page has three headings. The first two are both named trips, and the third is named clubs. What needs to change?",
+      "options": [
+        "The third needs the name trips as well",
+        "The first two need the same words",
+        "One of the first two needs another name"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>Each name may be used only once on a page. With two parts named <code>trips</code>, a link always goes to the first, and nobody can link to the second.</p>",
+      "skill": "html-name-a-part"
+    },
+    {
+      "type": "quiz",
+      "question": "A long page of recipes has <h2 id=\"pancakes\">Breakfast</h2>. Which link at the top of that page leads to it?",
+      "options": [
+        "<a href=\"#pancakes\">",
+        "<a href=\"pancakes\">",
+        "<a href=\"#Breakfast\">"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p><code>#</code> means a part of this page, and <code>pancakes</code> is the name in its <code>id</code>. Without <code>#</code>, the browser looks for another page. \u201cBreakfast\u201d is what people read, not the name.</p>",
+      "skill": "html-link-to-part"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "A museum's page has a link at the top for people who want tickets. Join it to the heading below, whose name is already there",
+      "language": "html",
+      "template": "<p><a href={{SLOT_1}}>Prices</a></p>\n<h2 id=\"tickets\">What it costs</h2>\n<p>Children go in free.</p>",
+      "solutions": {
+        "1": [
+          "\"#tickets\""
+        ]
+      },
+      "distractors": [
+        "\"tickets\"",
+        "\"#Prices\""
+      ],
+      "explanation": "The link needs # and then the id, letter for letter. Without the #, it would lead to another page. #Prices asks for a name that no part of the page has.",
+      "skill": "html-link-to-part"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "A swimming club's page has a part about lessons for children. Type what goes in href, so that the link leads to it",
+      "language": "html",
+      "template": "<p><a href=\"{{BLANK_1}}\">Lessons for children</a></p>\n<h2 id=\"young-swimmers\">From age four</h2>\n<p>Saturdays at 10.</p>",
+      "solutions": {
+        "1": "#young-swimmers"
+      },
+      "ai_hints": {
+        "1": "# says that it is a part of this page, and the rest is the name in the id, hyphen included."
+      },
+      "skill": "html-link-to-part"
+    },
+    {
+      "type": "quiz",
+      "question": "A link has href=\"#parking\", and the heading it should lead to has id=\"#parking\". Why does the link not find it?",
+      "options": [
+        "The link needs parking.html",
+        "The id should have no #",
+        "The heading should say parking"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The browser takes the name after <code>#</code>, which is <code>parking</code>, and looks for an <code>id</code> that is exactly that. The <code>#</code> belongs only in the link.</p>",
+      "skill": "html-link-to-part"
+    }
+  ]
+}

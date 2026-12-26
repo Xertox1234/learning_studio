@@ -1,0 +1,171 @@
+{
+  "slug": "click-here-for-what",
+  "title": "Click here for what?",
+  "intro": "<p>You look after the website of Maple Yard. Shard runs the gallery there. Her page ends with two links, one to the kitchen for soup and one to the bus times. Both say \u201cclick here\u201d. Links stand out from the text, so people look at them and skip the rest. A visitor in a hurry for the bus pressed the first one, and got the soup.</p><p>\u201cRead only the blue words. Where would they take you?\u201d</p>",
+  "intro_video": "html-lesson-17-intro",
+  "chapter": "links",
+  "is_chapter_quiz": false,
+  "estimated_duration": "6 minutes",
+  "cards": [
+    {
+      "type": "quiz",
+      "question": "Links stand out, so many people read only them. Good link words say where the link goes. Which words do that?",
+      "options": [
+        "Click here",
+        "Bus times"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>\u201cBus times\u201d tells you what you get, even if you read nothing else. \u201cClick here\u201d could lead anywhere.</p>",
+      "skill": "html-link-text"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Read the href of each of Shard's links. Then give each one words that say where it goes",
+      "language": "html",
+      "template": "<p><a href=\"kitchen.html\">{{SLOT_1}}</a></p>\n<p><a href=\"https://townbus.example\">{{SLOT_2}}</a></p>",
+      "solutions": {
+        "1": [
+          "Soup in the kitchen"
+        ],
+        "2": [
+          "Bus times"
+        ]
+      },
+      "distractors": [
+        "Click here"
+      ],
+      "explanation": "\u201cTwo links, two places. Nobody has to guess.\u201d Both links went to the right place all along. \u201cClick here\u201d did not say which was which.",
+      "skill": "html-link-text"
+    },
+    {
+      "type": "quiz",
+      "question": "Someone reads only the three links on a page. Which three tell them what they can get?",
+      "options": [
+        "Here, Here, Here",
+        "More, Next, This page",
+        "Seed day, Lamp class, Soup"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>Each of these names what is behind the link. \u201cMore\u201d and \u201cNext\u201d make sense only to someone who has read the text around them.</p>",
+      "skill": "html-link-text"
+    },
+    {
+      "type": "quiz",
+      "question": "A page has a link to https://townbus.example. Which words tell people, in plain words, what they will find there?",
+      "options": [
+        "https://townbus.example",
+        "Bus times",
+        "This website"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>\u201cBus times\u201d says what is there. The address is long to read and does not say it in plain words, and \u201cThis website\u201d could be any.</p>",
+      "skill": "html-link-text"
+    },
+    {
+      "type": "quiz",
+      "question": "The garden page tells people about seed day. Which link words say where the link goes?",
+      "options": [
+        "Read about seed day <a href=\"garden.html\">here</a>.",
+        "Read about seed day on <a href=\"garden.html\">this page</a>.",
+        "Read about <a href=\"garden.html\">seed day</a>."
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>All three lead to the garden page, but only \u201cseed day\u201d still makes sense when you read the link alone. \u201cHere\u201d and \u201cthis page\u201d need the rest of the sentence.</p>",
+      "skill": "html-link-text"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "On the home page, build a link to the garden page, with words that say what is there",
+      "language": "html",
+      "template": "{{SLOT_1}}",
+      "solutions": {
+        "1": [
+          "<a href=\"",
+          "garden.html",
+          "\">",
+          "Jobs in the garden",
+          "</a>"
+        ]
+      },
+      "distractors": [
+        "Click here",
+        "'>"
+      ],
+      "explanation": "The link says what you find there. The file name started with \", so it has to end with \" as well, and not with '.",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "quiz",
+      "question": "The home page has two links that both say Opening times. One is for the kitchen and one for the gallery. What helps people choose?",
+      "options": [
+        "Name the place in each link",
+        "Make both links say Click here",
+        "Put the links on two lines"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>\u201cKitchen opening times\u201d and \u201cGallery opening times\u201d each say where they go. On two lines, the links would still say the same thing.</p>",
+      "skill": "html-link-text"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The site's files are index.html, kitchen.html, workshop.html, gallery.html and garden.html. Type the one that these words promise",
+      "language": "html",
+      "template": "<p><a href=\"{{BLANK_1}}\">See our photographs</a></p>",
+      "solutions": {
+        "1": "gallery.html"
+      },
+      "ai_hints": {
+        "1": "The photographs hang in the gallery. The words of a link are a promise, and the file in href keeps it."
+      },
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Joe looks after the garden. His link already has good words, so type the tag name and the name of the attribute",
+      "language": "html",
+      "template": "<p><{{BLANK_1}} {{BLANK_2}}=\"https://seedswap.example\">Order seeds from the seed swap</{{BLANK_1}}></p>",
+      "solutions": {
+        "1": "a",
+        "2": "href"
+      },
+      "alternative_solutions": {
+        "1": [
+          "A"
+        ],
+        "2": [
+          "HREF",
+          "Href"
+        ]
+      },
+      "ai_hints": {
+        "1": "a makes the words a link.",
+        "2": "href takes people where the words say."
+      },
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "quiz",
+      "question": "What is wrong with the link <a href=\"workshop.html\">Today's soup</a>?",
+      "options": [
+        "The words are too short",
+        "The words promise another page",
+        "The file name needs https://"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>Someone who presses \u201cToday's soup\u201d expects the kitchen, and lands in the workshop. Short words are fine when they are true.</p>",
+      "skill": "html-link-text"
+    },
+    {
+      "type": "quiz",
+      "question": "The home page has a link to the gallery page. Which words suit it best?",
+      "options": [
+        "Our gallery",
+        "Press this link",
+        "gallery.html"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>\u201cOur gallery\u201d says where you are going. \u201cPress this link\u201d says only what to do, and <code>gallery.html</code> is a name for the browser, not for people.</p>",
+      "skill": "html-link-text"
+    }
+  ]
+}

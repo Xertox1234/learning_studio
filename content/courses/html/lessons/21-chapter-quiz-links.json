@@ -1,0 +1,233 @@
+{
+  "slug": "chapter-quiz-links",
+  "title": "Chapter quiz: Links",
+  "intro": "<p>You look after the website of Maple Yard. Joe looks after the garden there. His page was typed up afresh for spring, and its links came out half done. Some have a slip by the helper in them, and the menu is not finished. New volunteers cannot get from the page to anything that it mentions.</p><p>\u201cNo hurry, the beans are only just up. But when you have a moment, could the page lead folk where it says it does?\u201d</p>",
+  "chapter": "links",
+  "is_chapter_quiz": true,
+  "estimated_duration": "8 minutes",
+  "cards": [
+    {
+      "type": "fill_blank_code",
+      "title": "Start with the menu, whose pages can be visited in any order. Type the tags that hold the whole list, and the tags that make the last link an item",
+      "language": "html",
+      "template": "{{BLANK_1}}\n  <li><a href=\"index.html\">Home</a></li>\n  {{BLANK_2}}<a href=\"gallery.html\">Gallery</a>{{BLANK_3}}\n{{BLANK_4}}",
+      "solutions": {
+        "1": "<ul>",
+        "2": "<li>",
+        "3": "</li>",
+        "4": "</ul>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<UL>",
+          "<Ul>"
+        ],
+        "2": [
+          "<LI>",
+          "<Li>"
+        ],
+        "3": [
+          "</LI>",
+          "</Li>"
+        ],
+        "4": [
+          "</UL>",
+          "</Ul>"
+        ]
+      },
+      "ai_hints": {
+        "1": "ul goes round the whole menu. An ol would number the pages, as if there were an order to follow.",
+        "2": "li goes round one link."
+      },
+      "skill": "html-bulleted-list"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Add the kitchen to the menu, as an item with a link in it",
+      "language": "html",
+      "template": "<ul>\n  <li><a href=\"index.html\">Home</a></li>\n  {{SLOT_1}}\n</ul>",
+      "solutions": {
+        "1": [
+          "<li>",
+          "<a href=\"kitchen.html\">",
+          "Kitchen",
+          "</a>",
+          "</li>"
+        ]
+      },
+      "distractors": [
+        "</ul>"
+      ],
+      "explanation": "The link starts inside the item, so it ends inside it too. The piece </ul> would end the whole list, and the last line already does that.",
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "quiz",
+      "question": "The menu needs a link to the workshop page. In which list is the link inside an item?",
+      "options": [
+        "<ul><a href=\"workshop.html\">Workshop</a></ul>",
+        "<ul><li><a href=\"workshop.html\">Workshop</a></li></ul>",
+        "<ul><p><a href=\"workshop.html\">Workshop</a></p></ul>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>Only <code>li</code> may stand directly in a list, and the link goes inside it. A link or a paragraph directly in the <code>ul</code> gets no bullet and does not count as an item.</p>",
+      "skill": "html-list-items"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Volunteers order their seeds from the seed swap, which has its own website. Finish the link",
+      "language": "html",
+      "template": "<p>Order seeds from the\n<{{BLANK_1}} {{BLANK_2}}=\"https://seedswap.example\">seed swap</{{BLANK_1}}>.</p>",
+      "solutions": {
+        "1": "a",
+        "2": "href"
+      },
+      "alternative_solutions": {
+        "1": [
+          "A"
+        ],
+        "2": [
+          "HREF",
+          "Href"
+        ]
+      },
+      "ai_hints": {
+        "1": "a makes the words a link.",
+        "2": "href holds the whole address, because the seed swap is another website."
+      },
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "quiz",
+      "question": "What does the page show for <p>Order from the <a href=\"https://seedswap.example>seed swap</a>.</p><p>Bring gloves.</p>?",
+      "options": [
+        "\"Order from the\" and \"Bring gloves.\"",
+        "\"Order from the seed swap.\" and \"Bring gloves.\"",
+        "Only \"Order from the\""
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The address has no second quote mark, so the browser takes everything after it as part of the address. The next paragraph goes too.</p>",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "The link to the bus times has no quote marks yet. Put one at each end of the address",
+      "language": "html",
+      "template": "<p>Come by bus: see the\n<a href={{SLOT_1}}https://townbus.example{{SLOT_2}}>bus times</a>.</p>",
+      "solutions": {
+        "1": [
+          "\""
+        ],
+        "2": [
+          "\""
+        ]
+      },
+      "distractors": [
+        "'"
+      ],
+      "explanation": "Both marks are the same kind, so the address starts and ends where it should. With ' at one end, the browser would go on looking for the other \".",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Tools are mended in the workshop. The site's files are index.html, kitchen.html, workshop.html, gallery.html and garden.html. Finish the link",
+      "language": "html",
+      "template": "<p>Broken spade?\n<a {{BLANK_1}}=\"{{BLANK_2}}\">Take it to the workshop</a></p>",
+      "solutions": {
+        "1": "href",
+        "2": "workshop.html"
+      },
+      "alternative_solutions": {
+        "1": [
+          "HREF",
+          "Href"
+        ]
+      },
+      "ai_hints": {
+        "1": "href says where the link goes.",
+        "2": "The page is on the same site, so its file name is enough, with no https://."
+      },
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "quiz",
+      "question": "Joe's link to the kitchen page of the same site brings up an error. On this site, a link must give a page's whole file name. Which opening tag puts it right?",
+      "options": [
+        "<a href=\"kitchen.html\">",
+        "<a href=\"https://kitchen.html\">",
+        "<a href=\"kitchen\">"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>A page of your own site needs only its file name, but all of it. <code>https://</code> would send people to another website, and <code>kitchen</code> is not the whole name.</p>",
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "quiz",
+      "question": "The page has a link to the seed swap. Which words suit it best?",
+      "options": [
+        "Click here for more",
+        "Order seeds",
+        "https://seedswap.example"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>\u201cOrder seeds\u201d says what the link is for, even when you read it alone. \u201cClick here for more\u201d leaves people to guess: more of what? The address is long to read and does not say what is there.</p>",
+      "skill": "html-link-text"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Links should be able to find the part about seed day. Type the attribute that names its heading",
+      "language": "html",
+      "template": "<h2 {{BLANK_1}}=\"seed-day\">Come and sow</h2>\n<p>The first Saturday of the month.</p>",
+      "solutions": {
+        "1": "id"
+      },
+      "alternative_solutions": {
+        "1": [
+          "ID",
+          "Id"
+        ]
+      },
+      "ai_hints": {
+        "1": "id gives the heading the name seed-day. The page does not show it."
+      },
+      "skill": "html-name-a-part"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Now link to that part from the top of the page. Type what goes in href",
+      "language": "html",
+      "template": "<p><a href=\"{{BLANK_1}}\">When is seed day?</a></p>\n<h2 id=\"seed-day\">Come and sow</h2>\n<p>The first Saturday of the month.</p>",
+      "solutions": {
+        "1": "#seed-day"
+      },
+      "ai_hints": {
+        "1": "\u201cStraight there, like a bean up a pole.\u201d # means a part of this page, and seed-day is the name in its id."
+      },
+      "skill": "html-link-to-part"
+    },
+    {
+      "type": "quiz",
+      "question": "Two headings on the page both have id=\"jobs\", so links always go to the first. What lets a link find the second one?",
+      "options": [
+        "Writing its words in capitals",
+        "Adding another link to #jobs",
+        "Giving it an id of its own"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>A name can lead to one part only, so the second heading needs a different one. Another link to <code>#jobs</code> would go to the first heading too.</p>",
+      "skill": "html-name-a-part"
+    },
+    {
+      "type": "quiz",
+      "question": "Joe's page has three links. Which one leads to a part of the same page?",
+      "options": [
+        "<a href=\"#jobs\">",
+        "<a href=\"gallery.html\">",
+        "<a href=\"https://seedswap.example\">"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p><code>#</code> asks for a part of the page you are on. <code>gallery.html</code> is another page of the site, and the address from <code>https://</code> is another website.</p>",
+      "skill": "html-link-to-part"
+    }
+  ]
+}

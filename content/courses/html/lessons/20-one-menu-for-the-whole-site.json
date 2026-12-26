@@ -1,0 +1,235 @@
+{
+  "slug": "one-menu-for-the-whole-site",
+  "title": "One menu for the whole site",
+  "intro": "<p>You look after the website of Maple Yard. Shard runs the gallery there. People arrive on her page from a link that a friend sent, look at the photographs and leave. The page mentions the kitchen once, near the end, and nothing on it says that there is a workshop and a garden too. A visitor with a broken lamp at home never learns that they could mend it two doors away.</p><p>\u201cThey came through one door. How would they know there are others?\u201d</p>",
+  "chapter": "links",
+  "is_chapter_quiz": false,
+  "estimated_duration": "7 minutes",
+  "cards": [
+    {
+      "type": "quiz",
+      "question": "A site's menu is a list with a link for each page. Each link goes inside an item of its own. Which code is one item of a menu?",
+      "options": [
+        "<a href=\"kitchen.html\"><li>Kitchen</li></a>",
+        "<li href=\"kitchen.html\">Kitchen</li>",
+        "<li><a href=\"kitchen.html\">Kitchen</a></li>"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The item goes round the link. Only <code>li</code> may stand directly in a list, so the <code>a</code> cannot be outside it. And <code>href</code> works on <code>a</code>, not on <code>li</code>.</p>",
+      "skill": "html-list-items"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Build the kitchen's item for the menu: an item with a link in it",
+      "language": "html",
+      "template": "<ul>\n  {{SLOT_1}}\n</ul>",
+      "solutions": {
+        "1": [
+          "<li>",
+          "<a href=\"kitchen.html\">",
+          "Kitchen",
+          "</a>",
+          "</li>"
+        ]
+      },
+      "distractors": [],
+      "explanation": "The link was opened last, so it is closed first. The page shows one item with a link in it.",
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Shard's menu has two items, but nothing makes them one list. Add the tags that hold the whole list",
+      "language": "html",
+      "template": "{{SLOT_1}}\n  <li><a href=\"kitchen.html\">Kitchen</a></li>\n  <li><a href=\"workshop.html\">Workshop</a></li>\n{{SLOT_2}}",
+      "solutions": {
+        "1": [
+          "<ul>"
+        ],
+        "2": [
+          "</ul>"
+        ]
+      },
+      "distractors": [
+        "<li>"
+      ],
+      "explanation": "\u201cTwo more doors. Now they can see them.\u201d ul holds the whole list. The piece <li> is for one item, and each link already has its own.",
+      "skill": "html-bulleted-list"
+    },
+    {
+      "type": "quiz",
+      "question": "Which menu item closes its tags in the right order?",
+      "options": [
+        "<li><a href=\"garden.html\">Garden</li></a>",
+        "<li><a href=\"garden.html\">Garden</a></li>",
+        "<li><a href=\"garden.html\">Garden</li>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The <code>a</code> starts inside the <code>li</code>, so it must also end inside it: <code>&lt;/a&gt;</code>, then <code>&lt;/li&gt;</code>. In the last code nothing closes the link.</p>",
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "The kitchen is missing from this menu, because a quote mark was left out. Put it back, and watch the list",
+      "language": "html",
+      "template": "<ul>\n  <li><a href=\"index.html\">Home</a></li>\n  <li><a href=\"kitchen.html{{SLOT_1}}>Kitchen</a></li>\n  <li><a href=\"garden.html\">Garden</a></li>\n</ul>",
+      "solutions": {
+        "1": [
+          "\""
+        ]
+      },
+      "distractors": [
+        "'"
+      ],
+      "explanation": "The browser had read on to the next \" in the code, which was in the garden's link. So the kitchen was gone, and the garden's link led to the wrong place.",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "quiz",
+      "question": "The menu needs a link to the workshop page. Which words suit it best?",
+      "options": [
+        "Workshop",
+        "Click here",
+        "workshop.html"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>In a menu, the name of the page is enough: \u201cWorkshop\u201d says where you go. <code>workshop.html</code> is for <code>href</code>, where the browser reads it.</p>",
+      "skill": "html-link-text"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "One link stands in the list without an item, so it has no bullet. Give it what it needs",
+      "language": "html",
+      "template": "<ul>\n  <li><a href=\"index.html\">Home</a></li>\n  {{SLOT_1}}<a href=\"garden.html\">Garden</a>{{SLOT_2}}\n</ul>",
+      "solutions": {
+        "1": [
+          "<li>"
+        ],
+        "2": [
+          "</li>"
+        ]
+      },
+      "distractors": [
+        "<p>"
+      ],
+      "explanation": "Only li may stand directly in a list, and everything else goes inside one. A p would give the link a line of its own, but no bullet.",
+      "skill": "html-list-items"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The home page gets the same menu. The site's files are index.html, kitchen.html, workshop.html, gallery.html and garden.html. Type the one that each link needs",
+      "language": "html",
+      "template": "<ul>\n  <li><a href=\"{{BLANK_1}}\">Workshop</a></li>\n  <li><a href=\"{{BLANK_2}}\">Gallery</a></li>\n</ul>",
+      "solutions": {
+        "1": "workshop.html",
+        "2": "gallery.html"
+      },
+      "ai_hints": {
+        "1": "Both pages are on the same site, so the file name is enough, with .html at the end."
+      },
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "From every page, people should get back to the home page. Finish its link",
+      "language": "html",
+      "template": "<ul>\n  <li><a {{BLANK_1}}=\"{{BLANK_2}}\">Home</a></li>\n  <li><a href=\"garden.html\">Garden</a></li>\n</ul>",
+      "solutions": {
+        "1": "href",
+        "2": "index.html"
+      },
+      "alternative_solutions": {
+        "1": [
+          "HREF",
+          "Href"
+        ]
+      },
+      "ai_hints": {
+        "1": "href says where the link goes.",
+        "2": "A home page is usually kept in index.html, even though the menu says Home."
+      },
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The end of this menu is missing. Type the closing tag for everything that is still open",
+      "language": "html",
+      "template": "<ul>\n  <li><a href=\"workshop.html\">Workshop{{BLANK_1}}{{BLANK_2}}\n{{BLANK_3}}",
+      "solutions": {
+        "1": "</a>",
+        "2": "</li>",
+        "3": "</ul>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "</A>"
+        ],
+        "2": [
+          "</LI>",
+          "</Li>"
+        ],
+        "3": [
+          "</UL>",
+          "</Ul>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The link was opened last, so it closes first.",
+        "3": "The list was opened first, so it closes last."
+      },
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Start a new menu with an item for the gallery page. The quote marks are there for you",
+      "language": "html",
+      "template": "<ul>\n  {{BLANK_1}}<{{BLANK_2}} {{BLANK_3}}=\"{{BLANK_4}}\">Gallery{{BLANK_5}}{{BLANK_6}}\n</ul>",
+      "solutions": {
+        "1": "<li>",
+        "2": "a",
+        "3": "href",
+        "4": "gallery.html",
+        "5": "</a>",
+        "6": "</li>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<LI>",
+          "<Li>"
+        ],
+        "2": [
+          "A"
+        ],
+        "3": [
+          "HREF",
+          "Href"
+        ],
+        "5": [
+          "</A>"
+        ],
+        "6": [
+          "</LI>",
+          "</Li>"
+        ]
+      },
+      "ai_hints": {
+        "1": "Each link gets an item of its own.",
+        "4": "The gallery page is on this site, so its file name is enough.",
+        "5": "The link closes before the item.",
+        "6": "The same menu goes on every page, so people can get from any page to any other."
+      },
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "quiz",
+      "question": "The menu needs an item that leads to the garden page. Which one works?",
+      "options": [
+        "<li><a href=\"garden.html\">Garden</a></li>",
+        "<li><a>Garden</a></li>",
+        "<li><a href=\"kitchen.html\">Garden</a></li>"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>It has the right file in <code>href</code>, and words that match. An <code>a</code> with no <code>href</code> leads nowhere, and <code>kitchen.html</code> would take people who want the garden to the kitchen.</p>",
+      "skill": "html-link-own-page"
+    }
+  ]
+}

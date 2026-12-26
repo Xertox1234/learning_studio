@@ -78,6 +78,13 @@ function CheckCard({ s, onStartOver }: { s: PuzzleSpec; onStartOver?: (before: P
 }
 
 describe('PuzzleCard file bar', () => {
+  it('names no file for HTML, as the puzzle can be on any page of a site', () => {
+    const page = fromFillBlankBlock({ language: 'html', template: '<p>{{BLANK_1}}</p>', solutions: { '1': 'Hi' } })
+    render(<Card s={spec(page)} />)
+    expect(screen.getByText('HTML').className).toBe('pz-file')
+    expect(screen.queryByText('index.html')).toBeNull()
+  })
+
   it('Start over sits in the file bar', () => {
     render(<Card s={loop} />)
     const bar = screen.getByText('main.py').parentElement!

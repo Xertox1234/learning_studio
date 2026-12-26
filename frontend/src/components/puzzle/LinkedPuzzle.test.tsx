@@ -47,8 +47,8 @@ const sentence = (): string | null | undefined => document.querySelector('.pz-sa
 const gapField = (): HTMLInputElement => document.querySelector<HTMLInputElement>('input.pz-field')!
 /** What is tinted, in code order: the fixed code the style sheet names, and gaps by their class. */
 const marked = (part: 'edge' | 'in'): string => {
-  const sheet = document.querySelector<HTMLStyleElement>('.pz-code style')!
-  const rule = [...sheet.sheet!.cssRules].find((r) => r.cssText.includes(`background: var(--pz-${part}-bg)`))
+  const sheets = [...document.querySelectorAll<HTMLStyleElement>('.pz-code style')]
+  const rule = sheets.flatMap((s) => [...s.sheet!.cssRules]).find((r) => r.cssText.includes(`background: var(--pz-${part}-bg)`))
   const named = rule ? `${(rule as CSSStyleRule).selectorText}, ` : ''
   return [...document.querySelectorAll(`${named}.pz-code .pz-link-${part}`)].map((e) => e.textContent).join('|')
 }
@@ -103,6 +103,34 @@ describe('linked code and page', () => {
     expect(marked('in')).toBe('Unplug your lamp.')
   })
 
+  // jsdom has no layout, so each element is given a place.
+  const outlineOf = (template: string, tag: string): HTMLElement => {
+    render(<Card s={typed(template)} />)
+    const page = loaded()
+    const rects = vi.spyOn(Element.prototype, 'getBoundingClientRect')
+    rects.mockImplementation(function (this: Element) {
+      return this.localName === tag ? new DOMRect(100, 20, 60, 18) : new DOMRect(20, 20, 300, 24)
+    })
+    page.ownerDocument.elementFromPoint = () => page.querySelector(tag)
+    fireEvent.click(document.querySelector('.pz-page-taps')!, { clientX: 5, clientY: 5 })
+    rects.mockRestore()
+    return document.querySelector<HTMLElement>('.pz-page-mark')!
+  }
+
+  it.each(['a', 'strong', 'em'])('leaves the spaces beside marked words clear: %s', (tag) => {
+    const mark = outlineOf(`<p>from the <${tag}>seed swap</${tag}> and {{BLANK_1}}</p>`, tag)
+    // A space is about 4 pixels wide.
+    expect(100 - parseFloat(mark.style.left)).toBeLessThanOrEqual(1)
+    expect(parseFloat(mark.style.width)).toBeLessThanOrEqual(62)
+    expect(mark.classList.contains('pz-page-words')).toBe(true)
+  })
+
+  it.each(['h2', 'img'])('keeps the whole outline round a block or a picture: %s', (tag) => {
+    const mark = outlineOf('<p>Hi {{BLANK_1}}</p>\n<h2>Soup</h2>\n<img src="a.jpg" alt="A tree">', tag)
+    expect(mark.classList.contains('pz-page-words')).toBe(false)
+    expect(100 - parseFloat(mark.style.left)).toBeGreaterThanOrEqual(4)
+  })
+
   it('keeps focus and the caret in a typed gap while the marks change', () => {
     render(<Card s={typed('<h1>Hi{{BLANK_1}}\n<p>There</p>')} />)
     const gap = gapField()
@@ -125,6 +153,9 @@ describe('linked code and page', () => {
     ['<p>Mind {{BLANK_1}}the step</p>', '<strong>'],
     ['<{{BLANK_1}}>Shop</h1>\n<p>Open</p>', 'h1'],
     ['{{BLANK_1}}Shop</p>', '<p>'],
+    // The quote mark changes the colour of the code beside the gap.
+    ['<p>At the <a href="shop.html{{BLANK_1}}>shop</a>.</p>', '">'],
+    ['<p>At the <a href={{BLANK_1}}shop.html">shop</a>.</p>', '"'],
   ])('never redraws the gap being typed in: %s', (template, answer) => {
     render(<Card s={typed(template)} />)
     const gap = gapField()
