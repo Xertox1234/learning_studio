@@ -17,7 +17,7 @@ In Wagtail at `/admin/pages/31/`, with the development server running:
 
 Wagtail has no preview for a lesson. To play the drafts, tick them in the page list and choose Publish. The course page is already public, so they then show in the app. A finished lesson may stay live. Before a change to a lesson's words is imported, unpublish that lesson, or the importer refuses it. Do not use Publish or Save inside a lesson: that counts as an edit in Wagtail.
 
-These lessons have no video and no recorded voice yet, so Alto stands small in the bottom bar, as in every lesson without recorded lines.
+These lessons have no video and no recorded voice yet. The videos come last, once the lessons are approved: see "Videos: the last step" in `plan.md`. Until there is a voice, Alto stands small in the bottom bar, as in every lesson without recorded lines.
 
 ## Your notes
 

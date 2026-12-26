@@ -252,3 +252,19 @@
 | `html-nest-elements` | card 2 |
 
 Practised together: card 1 puts links in items and items in a list, card 2 builds a link inside an item, and card 11 joins a link to the part that card 10 named.
+
+## Videos: the last step
+
+Added at the owner's word on 2026-12-26. The videos are made at the end, when the owner has said yes to the lessons, so that they have the finished content to work with. Chapters 1 and 2 are the model.
+
+| Order | Video | For | Where it plays |
+|---|---|---|---|
+| 1 | Intro, about a minute | Lessons 14 to 20, one each | After the opening card |
+| 2 | Chapter video | The chapter | After the chapter quiz, as in chapters 1 and 2 |
+| 3 | Recap that stops at the lesson's last question | Lessons 14 to 20, one each | At the end of the lesson. The app cannot play these yet; that has to be built first, for chapters 1 and 2 too |
+
+- Lesson 21, the chapter quiz, gets no intro and no recap.
+- Each video is shown to the owner for approval before the next one is made.
+- An intro does not give away its lesson's answers. A recap uses the last question word for word and does not say the answer before it asks.
+- The chapter video plays after the quiz because the quiz starts by building the menu, and the film would show it.
+- Once a lesson has a video, a change to its words can mean making the video again.
