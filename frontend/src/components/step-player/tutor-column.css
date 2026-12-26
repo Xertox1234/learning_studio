@@ -222,10 +222,8 @@
     box-shadow: inset -1px -1px 0 var(--t-edge);
     transform: rotate(45deg);
   }
-  /* Over his head: as wide as his place below. */
+  /* Over his head: the middle of the column is his too. */
   .sp-bubble-empty {
-    width: 290px;
-    margin-left: 34px;
     min-height: 0;
     padding: 0;
   }
@@ -302,8 +300,6 @@
     /* Beside his head, which a tall verdict in the bar does not reach. */
     bottom: calc(var(--sp-stand-h) - 56px);
     min-height: 0;
-    width: auto;
-    margin: 0;
     padding: 0;
     background: none;
     box-shadow: none;
