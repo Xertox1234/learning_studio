@@ -1,0 +1,81 @@
+{
+  "slug": "html-lesson-2-voice",
+  "title": "HTML lesson 2: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! This is the page of my friend Shard, who runs the gallery. Its name looks like any other line, so people walk right past it."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Here's what her page needs: a main heading. The h is for heading, and the one means it's the most important one. The page shows it big and bold."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Three lines, and one of them will be the biggest. Which one? Look at the tags, not at which line comes first."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Yes! It's in the middle, but its tags make it the main heading."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Back to Shard's page. Pick {answers|the tags} that make the gallery's name stand out."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Oh, look at {page|that}! Now you can see whose page it is from across the yard."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "A main heading is like the sign over my kitchen door. One sign is enough, and it tells you where you are."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Now for my own page! Soup, bread, the day I'm shut, it's all on there. Which of {answers|these} belongs at the top, in big letters?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "That's my kitchen! First people see where they are, and then they can read about the soup."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Orb mends broken things in the workshop, and his page needs its sign too. What goes in {gap|both tags}?"
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "There it is, {page|big and bold}! One problem, one fix. Orb will like that."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "This is the home page, for all four of us. Type {gap|both tags} yourself this time, and watch {page|the page}."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Look at {page|that}! A kitchen, a workshop, a gallery and a garden, all under one name."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Last question! Joe's garden needs a main heading. Read {answers|all three} slowly, because two of them look very alike."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "That's it, the h and the number together! Now nobody has to guess whose page they're on. See you next time!"
+    }
+  ]
+}
