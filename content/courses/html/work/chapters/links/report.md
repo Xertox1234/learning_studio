@@ -25,7 +25,7 @@ None yet.
 
 ## Browser checks
 
-Both checks pass on the final files, and every screenshot was looked at.
+Both checks passed, and every screenshot was looked at. They ran before the files were laid out again (see "Changed after the review"), and were not run again.
 
 - Lessons: `/Volumes/U34Bolt/learning_studio/tmp/course-check/html-first-website/20261226-072006`
 - Question pool: `/Volumes/U34Bolt/learning_studio/tmp/course-check/html-first-website-pool/20261226-071041`
@@ -57,7 +57,7 @@ None. The pool has 24 items, four for each skill.
 
 ## Changed after the review
 
-None.
+Only the layout of the nine JSON files, line breaks and the like, which the repository's JSON hook asks for. The content was compared before and after, and it is the same, in the same order. Nobody reviewed this change.
 
 ## What I need from you
 
