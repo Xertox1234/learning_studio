@@ -20,21 +20,25 @@
     },
     {
       "type": "tap_build_code",
-      "title": "Make the soup on the home page a link to the kitchen page",
+      "title": "Make the soup on the home page a link to the kitchen page, and give it words that say where the link goes",
       "language": "html",
-      "template": "<h1>Maple Yard</h1>\n{{SLOT_1}}<img src=\"soup.jpg\" alt=\"The kitchen\">{{SLOT_2}}",
+      "template": "<h1>Maple Yard</h1>\n{{SLOT_1}}<img src=\"soup.jpg\" {{SLOT_2}}>{{SLOT_3}}",
       "solutions": {
         "1": [
           "<a href=\"kitchen.html\">"
         ],
         "2": [
+          "alt=\"The kitchen\""
+        ],
+        "3": [
           "</a>"
         ]
       },
       "distractors": [
-        "</img>"
+        "</img>",
+        "alt=\"Tomato soup in a blue bowl\""
       ],
-      "explanation": "The link's two tags are now round the picture, so a press on the soup opens the kitchen page. An img has no closing tag, so </img> has no place here.",
+      "explanation": "A press on the soup now opens the kitchen page, and someone who listens hears where the link goes. \u201cTomato soup in a blue bowl\u201d would tell them only what is in the picture. An img has no closing tag, so </img> has no place here.",
       "skill": "html-nest-elements"
     },
     {

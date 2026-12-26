@@ -65,7 +65,7 @@
     },
     {
       "type": "quiz",
-      "question": "Someone says that every tag needs a closing tag. Why is that not true of br?",
+      "question": "A p needs two tags, but br is complete as one tag. Why?",
       "options": [
         "The next tag in the code closes it",
         "It goes round no words",
@@ -134,14 +134,14 @@
     },
     {
       "type": "quiz",
-      "question": "A hat shop's page has <img src=\"hat.jpg\" alt=\"A straw hat\"> in two places. The file is there. What does the page show?",
+      "question": "A hat shop's page has <img src=\"hat.jpg\" alt=\"A straw hat\">. The owner changes only the src, to cap.jpg, and that file is there. Which picture does the page show now?",
       "options": [
-        "The hat in the first place only",
-        "The hat in both places",
-        "No hat, because the name is used twice"
+        "The hat",
+        "The cap",
+        "The hat and the cap"
       ],
       "correct_answer": 1,
-      "explanation": "<p>Each <code>img</code> tag shows the picture named in its <code>src</code>. Two tags may name the same file.</p>",
+      "explanation": "<p><code>src</code> chooses the picture, and it names one file. The words in <code>alt</code> never choose it, so they still say hat until someone changes them too.</p>",
       "skill": "html-pictures"
     },
     {
@@ -297,7 +297,7 @@
         "Stretched from top to bottom"
       ],
       "correct_answer": 2,
-      "explanation": "<p>The browser fits the picture to the numbers it is given. The height is four times too large, so everything in the picture looks too tall.</p>",
+      "explanation": "<p>The browser stretches the picture to fill the whole space that the two numbers give, so no space is left below it. The height is four times too large, so everything in the picture looks too tall.</p>",
       "skill": "html-picture-size"
     },
     {
@@ -356,7 +356,7 @@
     },
     {
       "type": "quiz",
-      "question": "A museum's page has <figure><img src=\"vase.jpg\" alt=\"A tall green vase\"></figure><p>Found in the river</p>. How do the words become the picture's caption?",
+      "question": "A museum's page has <figure><img src=\"vase.jpg\" alt=\"A tall green vase\"></figure><p>Found in the river</p>. Everyone should still read the words, and they should belong to the picture. What should change?",
       "options": [
         "Put them in alt, in place of the others",
         "Put them in figcaption, in the figure",

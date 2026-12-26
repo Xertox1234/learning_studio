@@ -32,11 +32,11 @@
 - `</img>` changes nothing on the page. Only quizzes and a title that asks for one tag deal with it.
 - With no second quote mark after a file name or after the last value in the tag, the picture and everything below it are gone.
 - A picture whose file cannot be found shows its `alt` words. With `alt=""` it shows nothing. Inside a link, the `alt` words are blue and underlined.
-- A missing picture with `alt=""` and a size leaves an empty space of that size. This is the only way to see the kept space.
+- A missing picture with `alt=""` and a size leaves an empty space of that size. This is the only way to see the kept space, and other browsers may not show it.
 - A wrong height squashes or stretches the picture.
 - `figure` sets the picture and its caption in from the edge, together. With no `</figure>`, the text after it is set in too.
 
-**What the lesson screen cannot show.** The page beside a puzzle shows a picture at once, so the jump of lesson 26 is told and not seen. The right `width` and `height` make no visible difference to a picture that is there. A picture inside a link looks the same as one outside it. What a screen reader says cannot be heard. No card tells the learner to watch for any of these.
+**What the lesson screen cannot show.** The page beside a puzzle shows a picture at once. So the jump of lesson 26 is shown by giving a picture its `src`, which makes it arrive. The right `width` and `height` make no visible difference to a picture that is there. A picture inside a link looks the same as one outside it. What a screen reader says cannot be heard. No card tells the learner to watch for any of these.
 
 **What is tapped and what is typed.** Quote marks are tapped, never typed, because some phones turn a typed one into a curly one. So `alt=""` is always one piece. The words in `alt` and in captions are chosen, never typed, because many wordings are right.
 
@@ -65,7 +65,7 @@
   3. Tap: Alto's address, one paragraph on three lines of code, with a gap after each of the first two. One wrong piece: `</p>`, which would end the paragraph. The title says that the lines stay close together, in one paragraph, as on an envelope.
   4. Quiz: how many lines the page shows for `<p>Soup<br>Bread<br>Plum cake</p>`. Seen in card 3.
   5. Tap: the home page's bus notice. One paragraph lacks its end, and one new line is missing. Pieces `<br>` and `</p>`, with `<p>` as the wrong piece. The learner decides which gap needs which.
-  6. Quiz: the helper wrote `<br></br>`. What puts it right: take out `</br>`, put words between the two, or add a slash to the first? The explanation says that the browser makes a second new line of `</br>`.
+  6. Quiz: the helper wrote `<br></br>`. What puts it right: take out `</br>`, put words between the two, or change `</br>` to `<br>`? The explanation says that the browser makes a second new line of `</br>`.
   7. Typed: the tag name `br` (gallery page).
   8. Typed: the whole tag, twice (workshop page).
   9. Typed: `</h1>`, `<br>` and `</p>` in one notice (garden page). Carries `html-close-elements`.
@@ -114,7 +114,7 @@
   4. Quiz: what the page shows when the picture cannot be loaded: the words, the file name or nothing. Seen in card 3.
   5. Choice, with the picture in view: the words for the flowers. Wrong ones: the file name, and "A nice picture".
   6. Quiz: what `alt` is for: words in place of the picture, a line under it, or the name of its file.
-  7. Quiz: the front door is shut this week, and the page says "Use this door" over a picture. Which words help most: "The blue side door", "A door on a sunny day" or "door.jpg"? Explanation: ask what the picture is there to tell.
+  7. Quiz: an alt should tell people what they need from the picture. The page says "Use this door" over a picture. Which words help most: "The blue side door", "A door on a sunny day" or "door.jpg"? Explanation: people need to know which door to use.
   8. Tap: the missing quote mark at the end of `alt` (garden page). The picture and the line below are gone. One wrong piece: `'`. Carries `html-quote-attributes`.
   9. Typed: the attribute's name `alt` (garden page).
   10. Typed: `src` and `alt`, each before its own value (gallery page).
@@ -154,18 +154,19 @@
 - **Scenario:** Orb runs the workshop at Maple Yard. His page has a picture of a lamp at the top and the links to his two classes under it. On a slow phone the words come first and the picture later. When it arrives, everything below moves down, just as people press. Three people pressed "Bike class" and got the lamp class. The learner gives the picture its size.
 - **The change that saves the day:** `width="240" height="120"` in the picture's tag.
 - **Rule without the story:** give every picture its own width and height in pixels, as plain numbers. The browser then keeps the space free until the picture is there.
-- **Cards:** 11, about 6 minutes.
+- **Cards:** 12, about 6 minutes.
   1. Quiz, two options: `width` says how wide a picture is, in pixels, the tiny dots a screen is made of. Which tag says that the lamp is 240 pixels wide?
   2. Tap, no wrong pieces: `width="240"`, then `height="120"`, which says how high it is, in Orb's picture. Explanation: the picture looks the same. What changes is that the browser knows its size before it arrives, and keeps the space.
-  3. Tap: a decoration that has not arrived gets its size, and an empty space opens for it. One wrong piece: `size="240"`. The title gives the order. Explanation says what was seen: the line below has moved to its place already.
-  4. Quiz: a picture has no size and arrives late. What happens to the text below it?
-  5. Choice, with the picture in view: the lanterns are twice as wide as they are high, and `width` is 240. Which `height` keeps their shape: 240, 120 or 60? The page shows each one.
-  6. Quiz: when the numbers help: before the picture arrives, after it, or when someone presses it.
-  7. Tap: the missing quote mark after the height. The picture and the links below are gone. One wrong piece: `'`. Carries `html-quote-attributes`.
-  8. Typed: the name `height` (gallery page).
-  9. Typed: `width` and `height`, before the values that the title describes (workshop page, the bike, 240 wide and 160 high).
-  10. Typed: `src`, `alt`, `width` and `height` (kitchen page). Carries `html-picture-words`.
-  11. Quiz: a file is 300 pixels wide and 200 high. Which tag keeps its space? Wrong ones have the numbers swapped, and `size="300 200"`.
+  3. Tap: a decoration that has not arrived gets its size, and an empty space opens for it. One wrong piece: `size="240"`. The title gives the order. Explanation: many browsers already show the space.
+  4. Tap: a lamp with no size gets its `src`, so it arrives, and the line below it moves down. One wrong piece: `href="lamp.jpg"`. Shows the jump. Carries `html-pictures`.
+  5. Quiz: a picture has no size and arrives late. What happens to the text below it?
+  6. Choice, with the picture in view: the lanterns are twice as wide as they are high, and `width` is 240. Which `height` keeps their shape: 240, 120 or 60? The page shows each one.
+  7. Quiz: when the space is kept empty: while the picture is on its way, after it has arrived, or when someone presses it.
+  8. Tap: the missing quote mark after the height. The picture and the links below are gone. One wrong piece: `'`. Carries `html-quote-attributes`.
+  9. Typed: the name `height` (gallery page).
+  10. Typed: `width` and `height`, before the values that the title describes (workshop page, the bike, 240 wide and 160 high).
+  11. Typed: `src`, `alt`, `width` and `height` (kitchen page). Carries `html-picture-words`.
+  12. Quiz: a file is 300 pixels wide and 200 high. Which tag keeps its space? Wrong ones have the numbers swapped, and `size="300 200"`.
 - **Used on:** workshop, gallery, kitchen.
 
 ## Lesson 27: Whose picture is this?
@@ -203,7 +204,7 @@
 - **Rule without the story:** to make a picture a link, put it between the link's two tags. Its `alt` is then the link's words, so it says where the link goes.
 - **Cards:** 12, about 6 minutes.
   1. Quiz: a link goes round what people press, and that can be a picture. Which code makes the soup a link? Wrong ones have `href` in the `img`, and the picture after the link. Carries `html-link-own-page`.
-  2. Tap: `<a href="kitchen.html">` and `</a>` round the picture. One wrong piece: `</img>`. Carries `html-nest-elements`.
+  2. Tap: `<a href="kitchen.html">` and `</a>` round the picture, and `alt="The kitchen"` in it. Two wrong pieces: `</img>`, and the words for what is in the bowl. Carries `html-nest-elements`.
   3. Tap: a picture in a link does not arrive on a slow phone. It gets its words, and they show as the link. One wrong piece: `""`. Explanation: the `alt` is the link's words; an empty one would leave nothing to press.
   4. Quiz: a picture of flowers leads to the garden page. Which `alt` suits it: "The garden", "Three flowers" or "Click here"? Carries `html-link-text`.
   5. Quiz: a picture in a link has `alt=""`. What does someone with a screen reader miss: where the link goes, how big the picture is, or who made it? Put in words in card 3. Carries `html-picture-words`.

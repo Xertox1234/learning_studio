@@ -95,14 +95,14 @@
     },
     {
       "type": "quiz",
-      "question": "The front door is shut this week. The page says \u201cUse this door\u201d, above a picture. Which alt helps most?",
+      "question": "An alt should tell people what they need from the picture. This page says \u201cUse this door\u201d, above a picture. Which alt helps most?",
       "options": [
         "The blue side door",
         "A door on a sunny day",
         "door.jpg"
       ],
       "correct_answer": 0,
-      "explanation": "<p>Ask what the picture is there to tell. People need to know which door to use, and the weather does not help them find it.</p>",
+      "explanation": "<p>People need to know which door to use. The weather may be in the picture too, but it does not help them find the door.</p>",
       "skill": "html-picture-words"
     },
     {
@@ -198,14 +198,14 @@
     },
     {
       "type": "quiz",
-      "question": "Which tag shows tree.jpg, and has words for someone who cannot see it?",
+      "question": "Which is the correct HTML for showing tree.jpg, with words that take its place for someone who cannot see it?",
       "options": [
         "<img src=\"A round tree\" alt=\"tree.jpg\">",
         "<img src=\"tree.jpg\">A round tree</img>",
         "<img src=\"tree.jpg\" alt=\"A round tree\">"
       ],
       "correct_answer": 2,
-      "explanation": "<p>The file goes in <code>src</code> and the words go in <code>alt</code>. The other way round, the browser looks for a file called A round tree. And an <code>img</code> has no closing tag, so words cannot go inside it.</p>",
+      "explanation": "<p>The file goes in <code>src</code> and the words go in <code>alt</code>. The other way round, the browser looks for a file called A round tree. And an <code>img</code> has no closing tag, so words after it are only text on the page, not the picture's own words.</p>",
       "skill": "html-picture-words"
     }
   ]

@@ -34,7 +34,7 @@
     },
     {
       "type": "tap_build_code",
-      "title": "This row of stars is only decoration, and it has not arrived yet. Give it its size, width first, and watch the line below it",
+      "title": "This picture of stars is only decoration, and it has not arrived yet. Give it its size, width first",
       "language": "html",
       "template": "<p>Lamp class: Tuesdays at 6.</p>\n<img src=\"stars.jpg\" alt=\"\" {{SLOT_1}}>\n<p>Bike class: Saturdays at 10.</p>",
       "solutions": {
@@ -46,8 +46,24 @@
       "distractors": [
         "size=\"240\""
       ],
-      "explanation": "An empty space opened, and the bike class moved down to its place. When the stars arrive they fill that space, and nothing moves again. The browser knows no attribute called size on a picture.",
+      "explanation": "The browser now knows how much space the stars need. Many browsers already show that empty space, with the bike class below it. When the stars arrive they fill the space, and nothing moves again. The browser knows no attribute called size on a picture.",
       "skill": "html-picture-size"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "This lamp has no size in its tag. Name its file, so that the picture arrives, and watch the line below it",
+      "language": "html",
+      "template": "<h1>Workshop</h1>\n<img {{SLOT_1}} alt=\"A red desk lamp\">\n<p>Lamp class: Tuesdays at 6.</p>",
+      "solutions": {
+        "1": [
+          "src=\"lamp.jpg\""
+        ]
+      },
+      "distractors": [
+        "href=\"lamp.jpg\""
+      ],
+      "explanation": "The lamp arrived, and the line below it moved down to make room. With no width and height, the browser had kept no space free. The piece with href would not bring the picture: that attribute is for links.",
+      "skill": "html-pictures"
     },
     {
       "type": "quiz",
@@ -83,7 +99,7 @@
     },
     {
       "type": "quiz",
-      "question": "The width and height in a tag keep a space free for the picture. When does that help the reader?",
+      "question": "The width and height in a tag let the browser keep an empty space for the picture. When is that space kept empty?",
       "options": [
         "When someone presses the picture",
         "After the picture has arrived",
