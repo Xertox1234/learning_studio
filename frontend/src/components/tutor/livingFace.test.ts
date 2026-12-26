@@ -1,7 +1,7 @@
 import { Group, Object3D, PerspectiveCamera, Quaternion, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { EXPRESSIONS } from './faces'
-import { createLivingFace, eyeEdge, HEAD_MOST, lidsAt, limitHead, MOODS, placeEye } from './livingFace'
+import { BODY_MOST, createLivingFace, eyeEdge, HEAD_MOST, lidsAt, limitHead, MOODS, placeEye } from './livingFace'
 
 const LAYOUT = { uvAspect: 1.6, eyeU: 0.27, eyeV: 0.6, eyeRadiusV: 0.2 }
 const WIDE = 512
@@ -32,8 +32,11 @@ function setUp(random: () => number = () => 0.5) {
   head.position.y = 0.75
   // Bones rarely line up with the world; neither does this one.
   head.rotation.set(0.4, 0.3, -0.2)
+  const spine = new Object3D()
+  spine.name = 'spine'
   neck.add(head)
-  model.add(neck)
+  spine.add(neck)
+  model.add(spine)
   const rest = head.getWorldQuaternion(new Quaternion())
   const camera = new PerspectiveCamera(26, 1, 0.05, 20)
   camera.position.set(0.15, 0.84, 1.5)
@@ -56,7 +59,7 @@ function setUp(random: () => number = () => 0.5) {
     const toLearner = camera.position.clone().sub(head.getWorldPosition(new Vector3()))
     return Math.atan2(facing.x, facing.z) - Math.atan2(toLearner.x, toLearner.z)
   }
-  return { face, head, eyes, run, headFrom }
+  return { face, head, spine, eyes, run, headFrom }
 }
 
 describe('where the eyes go', () => {
@@ -102,6 +105,19 @@ describe('the head', () => {
     face.setGaze(0, 0)
     run(3)
     expect(Math.abs(headFrom())).toBeLessThan(0.06)
+  })
+
+  it('takes the upper body along, a little, and puts it back for the clip', () => {
+    const { face, spine, run } = setUp()
+    const before = spine.quaternion.clone()
+    run(1)
+    expect(spine.quaternion.angleTo(before)).toBeLessThan(1e-6)
+    face.setGaze(1, 0, true)
+    run(5)
+    expect(spine.quaternion.angleTo(before)).toBeGreaterThan(BODY_MOST * 0.9)
+    expect(spine.quaternion.angleTo(before)).toBeLessThanOrEqual(BODY_MOST + 1e-6)
+    face.release()
+    expect(spine.quaternion.angleTo(before)).toBeLessThan(1e-6)
   })
 
   it('goes back to how the clip left it before the clip moves it again', () => {

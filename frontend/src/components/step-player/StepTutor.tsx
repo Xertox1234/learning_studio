@@ -33,6 +33,7 @@ import { TutorStageContext } from './tutorStage'
 import type { LessonVoice } from './lessonVoice'
 import TutorColumn from './TutorColumn'
 import { tutorLook, type Lit } from './tutorLook'
+import { useTalkGesture } from './useTalkGesture'
 import { useTutorVoice } from './useTutorVoice'
 
 // The tutor robot in the footer's left corner. Every card draws its own
@@ -371,10 +372,13 @@ export function StepTutorProvider({
   const speakingFace: Expression = introducing ? (voice.line?.text.endsWith('?') ? 'question' : 'neutral') : 'happy'
   const resting = state.cue === 'rest' || state.cue === 'greet'
   const expression = fromChat ? fromChat.expression : beside && resting ? speakingFace : mood.expression
-  const gestureName = fromChat ? fromChat.gesture : mood.gesture
   const hello = state.cue === 'greet' && voice.begun
-  const gestureId = fromChat ? CHAT_GESTURE_IDS + fromChat.beat : hello ? HELLO_GESTURE_ID : state.turn
   const moment = `${state.turn}:${fromChat ? fromChat.beat : 0}`
+  // A verdict has a gesture of its own; explaining a card or a hint, he nods and points.
+  const explaining = beside && voice.talking && (voice.line?.when === 'opens' || voice.line?.when === 'hint') ? voice.line : null
+  const whileTalking = useTalkGesture(explaining, lit !== null, { moment, greeting: hello })
+  const gestureName = whileTalking?.name ?? (fromChat ? fromChat.gesture : mood.gesture)
+  const gestureId = whileTalking?.id ?? (fromChat ? CHAT_GESTURE_IDS + fromChat.beat : hello ? HELLO_GESTURE_ID : state.turn)
 
   // The robot moves for a few seconds after each cue, then holds still:
   // motion that starts by itself must not run on beside the exercise.

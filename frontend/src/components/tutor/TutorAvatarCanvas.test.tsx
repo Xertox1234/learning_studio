@@ -114,16 +114,13 @@ describe('TutorAvatarCanvas', () => {
     expect(scene.setGaze).toHaveBeenCalledTimes(2)
   })
 
-  it('looks where it is told, the head too, except for a glance or while held still', async () => {
+  it('looks where it is told, the head too, except while held still', async () => {
     vi.useFakeTimers()
-    const look = vi.fn((): { x: number; y: number; glance?: boolean } | null => ({ x: 40, y: 0 }))
+    const look = vi.fn((): { x: number; y: number } | null => ({ x: 40, y: 0 }))
     const { rerender } = render(<TutorAvatarCanvas {...base} look={look} />)
     await act(async () => finishLoading(scene))
     vi.advanceTimersByTime(100)
     expect(scene.setGaze).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), true)
-    look.mockReturnValue({ x: 40, y: 0, glance: true })
-    vi.advanceTimersByTime(100)
-    expect(scene.setGaze).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), false)
     look.mockReturnValue(null)
     vi.advanceTimersByTime(100)
     expect(scene.setGaze).toHaveBeenLastCalledWith(0, 0)
