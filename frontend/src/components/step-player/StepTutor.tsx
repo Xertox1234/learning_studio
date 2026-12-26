@@ -126,10 +126,11 @@ export function StepTutorProvider({
     setUnheard('')
   }, [])
   const onOpenChangeRef = useRef(onOpenChange)
-  useEffect(() => {
+  // Before the panel is seen: the player's class puts it in its place.
+  useLayoutEffect(() => {
     onOpenChangeRef.current = onOpenChange
   }, [onOpenChange])
-  useEffect(() => {
+  useLayoutEffect(() => {
     onOpenChangeRef.current?.(open)
   }, [open])
   const counter = useRef(0)
@@ -328,16 +329,17 @@ export function StepTutorProvider({
     ],
   )
 
-  // The talking tutor. The open chat takes his column, and he goes back to the footer.
-  const wanted = Boolean(recorded) && voiceCard !== undefined
-  const beside = wanted && !open
+  // The talking tutor. He keeps his place while the chat is open: in the wide column it opens above him.
+  const beside = Boolean(recorded) && voiceCard !== undefined
   const [strip, setStrip] = useState(false)
-  const voice = useTutorVoice(recorded === 'loading' ? null : recorded, wanted ? voiceCard : undefined, {
+  const [askPlace, setAskPlace] = useState<HTMLElement | null>(null)
+  const ask = strip ? null : askPlace
+  const voice = useTutorVoice(recorded === 'loading' ? null : recorded, beside ? voiceCard : undefined, {
     ready: voiceReady,
     quiet: open,
   })
   const part = voice.mark === null ? undefined : voice.line?.marks[voice.mark]?.target
-  const lit: Lit | null = !beside || !part ? null : part === 'gap' && voice.line?.when === 'hint' ? 'hinted' : part
+  const lit: Lit | null = !beside || open || !part ? null : part === 'gap' && voice.line?.when === 'hint' ? 'hinted' : part
   const onBesideChangeRef = useRef(onBesideChange)
   useLayoutEffect(() => {
     onBesideChangeRef.current = onBesideChange
@@ -359,7 +361,7 @@ export function StepTutorProvider({
   useEffect(() => eyes.notice(lit, voice.talking), [eyes, lit, voice.talking])
   useEffect(() => (beside ? eyes.watch() : undefined), [beside, eyes])
 
-  const stage = useMemo(() => ({ node, report, chat, beside, tell }), [node, chat, beside, tell])
+  const stage = useMemo(() => ({ node, report, chat, beside, ask, tell }), [node, chat, beside, ask, tell])
 
   // The chat's face holds until the footer has something new to say.
   const fromChat = chatMood && chatMood.turn === state.turn ? chatMood : null
@@ -387,7 +389,16 @@ export function StepTutorProvider({
 
   return (
     <TutorStageContext.Provider value={stage}>
-      {beside && <TutorColumn voice={voice} name={CHARACTER_SPECS[character].name} node={node} onStrip={setStrip} />}
+      {beside && (
+        <TutorColumn
+          voice={voice}
+          name={CHARACTER_SPECS[character].name}
+          node={node}
+          asking={open}
+          onStrip={setStrip}
+          onAskPlace={pageId === undefined ? undefined : setAskPlace}
+        />
+      )}
       {children}
       {pageId !== undefined ? (
         <p className="sr-only sp-tutor-heard" aria-live="polite">
@@ -470,9 +481,9 @@ export function StepTutorSlot({ status, puzzle }: { status: StepStatus; puzzle?:
   if (!stage) return null
   return (
     // The tour points here only where the tutor can be pressed.
-    <div className="sp-tutor-slot" data-tour={stage.chat ? 'tutor' : undefined}>
+    <div className="sp-tutor-slot" data-tour={stage.chat && !stage.ask ? 'tutor' : undefined}>
       <div ref={slot} className="sp-tutor-stand" />
-      {stage.chat ? <TutorChat chat={stage.chat} puzzle={puzzle} /> : null}
+      {stage.chat ? <TutorChat chat={stage.chat} puzzle={puzzle} buttonPlace={stage.ask} /> : null}
     </div>
   )
 }

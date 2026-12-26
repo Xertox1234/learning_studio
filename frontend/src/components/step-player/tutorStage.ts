@@ -9,6 +9,8 @@ export interface TutorStage {
   report: (cue: TutorCue) => void
   /** The robot stands in the column beside the card, not in the footer. */
   beside: boolean
+  /** Where the chat's button goes while the robot has the wide column; null: it stays in the footer. */
+  ask: HTMLElement | null
   /** What the talking tutor is told; each does nothing without a voice. Always the same functions. */
   tell: {
     verdict: (status: StepStatus) => void

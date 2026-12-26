@@ -1276,7 +1276,8 @@
 /* On a wide lesson (1024px or more) the open chat must not cover the card or
    its editor: it becomes a 360px column on the left of the stage, 32px from
    the card, from under the header to above the bar, and the card moves into
-   the space beside it. The robot stays in the bar, under the column. Narrower,
+   the space beside it. The robot stays in the bar, under the column (the talking
+   tutor in the column, under the panel: tutor-column.css). Narrower,
    the chat stays a sheet above the bar (the rules above). StepPlayer sets
    .sp-chat-open while the panel is open (and .sp-voice-open while the talking tutor
    stands there instead: tutor-column.css); container queries style only the

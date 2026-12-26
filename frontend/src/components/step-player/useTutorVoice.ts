@@ -58,7 +58,7 @@ export interface TutorVoice {
 /**
  * Lets the tutor talk through a lesson. A card that opens is introduced once `ready`;
  * a verdict and a hint each get a line. `quiet`: nothing is said by itself, e.g. while
- * the hints panel has his place.
+ * the hints panel has the place of his words.
  */
 export function useTutorVoice(
   voice: LessonVoice | null,
