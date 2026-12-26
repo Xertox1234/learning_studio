@@ -234,8 +234,9 @@ manage.py load_voice content/courses/html/voice/01-<name>.json <recordings> --dr
 The recordings folder holds an MP3 file per line and beside each a `.json` with its `text`, `starts`
 (when each character is said, in seconds), `duration` and `mouth` (how open and how round the mouth
 is, 0 to 100, in turn, 30 times a second). The timings must be those of the finished file: a
-recording that was slowed down needs its timings stretched too. Lesson 1's are in
-`/Volumes/U34Bolt/learning_studio/keep/alto-voice/lesson-1/ready/`, made by `prepare.py` two folders up.
+recording that was slowed down needs its timings stretched too. Those of
+lessons 1 and 2 are in `/Volumes/U34Bolt/learning_studio/keep/alto-voice/lesson-<number>/ready/`,
+made by `prepare.py` two folders up.
 
 When a card changes, the tutor stays quiet on it. `manage.py check_voices` lists those cards; write
 and record the line again, then load the voice again.
