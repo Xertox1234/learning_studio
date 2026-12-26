@@ -1151,6 +1151,8 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
             "estimated_duration": lesson.estimated_duration,
             "intro": rich_text_field(lesson.intro),
             "intro_video": video_as_json(lesson.intro_video),
+            # The words and recordings are fetched from `lesson_voice`, by a tutor that talks.
+            "has_voice": lesson.voice_id is not None,
             "objectives": [str(block.value) for block in lesson.lesson_objectives],
             "content": serialize_streamfield(lesson.content, request),
             "resources": [
@@ -1175,6 +1177,18 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
             },
         }
     )
+
+
+@api_view(["GET"])
+@permission_classes([permissions.AllowAny])
+def lesson_voice(request: Request, course_slug: str, lesson_slug: str) -> Response:
+    """What the talking tutor says in a lesson, with recordings, timings and mouth shapes.
+
+    As open as the lesson itself. A line whose card has changed is left out.
+    """
+    from apps.blog.lesson_voices import voice_as_json
+
+    return Response(voice_as_json(_live_lesson(course_slug, lesson_slug)))
 
 
 def _matching(model: Any, search: Optional[str]) -> Any:

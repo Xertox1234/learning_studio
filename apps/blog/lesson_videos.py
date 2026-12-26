@@ -28,7 +28,7 @@ poster_extension = FileExtensionValidator(["jpg", "jpeg", "png", "webp"])
 captions_extension = FileExtensionValidator(["vtt"])
 
 
-def _check_size(upload: File, limit: int) -> None:
+def check_size(upload: File, limit: int) -> None:
     try:
         size_now = upload.size
     except FileNotFoundError:
@@ -39,7 +39,7 @@ def _check_size(upload: File, limit: int) -> None:
         raise ValidationError(f"The file is over {size}.")
 
 
-def _content_type(upload: File) -> str:
+def content_type(upload: File) -> str:
     """The type the file's first bytes show, whatever its name says."""
     try:
         import magic
@@ -56,19 +56,19 @@ def _content_type(upload: File) -> str:
 
 
 def validate_video(upload: File) -> None:
-    _check_size(upload, MAX_VIDEO_BYTES)
-    if _content_type(upload) not in _VIDEO_TYPES:
+    check_size(upload, MAX_VIDEO_BYTES)
+    if content_type(upload) not in _VIDEO_TYPES:
         raise ValidationError("This is not an MP4 video.")
 
 
 def validate_poster(upload: File) -> None:
-    _check_size(upload, MAX_POSTER_BYTES)
-    if _content_type(upload) not in _POSTER_TYPES:
+    check_size(upload, MAX_POSTER_BYTES)
+    if content_type(upload) not in _POSTER_TYPES:
         raise ValidationError("This is not a JPEG, PNG or WebP picture.")
 
 
 def validate_captions(upload: File) -> None:
-    _check_size(upload, MAX_CAPTIONS_BYTES)
+    check_size(upload, MAX_CAPTIONS_BYTES)
     upload.seek(0)
     raw = upload.read()
     upload.seek(0)

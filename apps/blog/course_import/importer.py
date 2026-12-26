@@ -32,6 +32,7 @@ from wagtail.models import Page, PageViewRestriction
 from apps.blog.chapters import SCORED_CARD, LessonSlot, content_problems, order_problems
 from apps.blog.course_import.files import ChapterSpec, CourseSpec, LessonSpec, Problem, read_course
 from apps.blog.course_import.pool import read_pool
+from apps.blog.lesson_voices import Card, lesson_cards
 from apps.blog.models import (
     ConceptLesson,
     CourseChapter,
@@ -41,6 +42,7 @@ from apps.blog.models import (
     LearningIndexPage,
     LessonPage,
     LessonVideo,
+    LessonVoice,
 )
 
 COURSE_SOURCE = "course.json"
@@ -328,6 +330,27 @@ def import_outline(spec: CourseSpec, report: ImportReport) -> CoursePage:
 CREATE, UPDATE, UNCHANGED, REFUSED = "create", "update", "unchanged", "refused"
 
 
+def _voice(slug: str) -> LessonVoice | None:
+    """The voice a file names, or None when it names none; ``_voice_problems`` ran first."""
+    return LessonVoice.objects.get(slug=slug) if slug else None
+
+
+def _voice_problems(lessons: list[LessonSpec], problems: list[Problem]) -> None:
+    """A voice is loaded by its own command, so a file may only name one that is there."""
+    wanted = {lesson.voice for lesson in lessons if lesson.voice}
+    known = set(LessonVoice.objects.filter(slug__in=wanted).values_list("slug", flat=True))
+    for lesson in lessons:
+        if lesson.voice and lesson.voice not in known:
+            problems.append(
+                Problem(
+                    lesson.source,
+                    "voice",
+                    f"there is no lesson voice with the slug {lesson.voice!r} "
+                    "(manage.py load_voice)",
+                )
+            )
+
+
 @dataclass
 class _LessonPlan:
     """What the import will do with one lesson file, decided before any write."""
@@ -407,6 +430,18 @@ def _prepare_cards(
         card["value"]["lesson"] = None
         failed.add(index)
     return cards, failed
+
+
+def printed_cards(spec: LessonSpec) -> list[Card]:
+    """The file's cards as a lesson made from it shows them, for a voice to be matched with.
+
+    Raises ``ImportProblems`` when the cards could not be imported.
+    """
+    problems: list[Problem] = []
+    content = _check_content(spec, None, _concept_ids([spec]), problems)
+    if content is None:
+        raise ImportProblems(problems)
+    return lesson_cards(content)
 
 
 def _error_messages(error: ValidationError, label: str = "") -> list[str]:
@@ -686,6 +721,7 @@ def _set_lesson_fields(page: LessonPage, spec: LessonSpec, content: StreamValue)
     page.estimated_duration = spec.estimated_duration
     page.intro = spec.intro
     page.intro_video = _video(spec.intro_video)
+    page.voice = _voice(spec.voice)
     page.content = content
 
 
@@ -794,6 +830,7 @@ def import_course(course_dir: Path, *, dry_run: bool = False) -> ImportReport:
             allowed = _allowed_skills(spec)
     concept_ids = _concept_ids(lessons)
     _video_problems(spec, lessons, problems)
+    _voice_problems(lessons, problems)
     contents = {
         lesson.source: _check_content(
             lesson, allowed.get(lesson.chapter) if spec is not None else None, concept_ids, problems

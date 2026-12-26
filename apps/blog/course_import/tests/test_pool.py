@@ -106,6 +106,7 @@ class ReadPoolTests(CourseFolder):
                 "is_chapter_quiz": False,
                 "estimated_duration": "",
                 "intro_video": "",
+                "voice": "",
             },
         )
         self.assertEqual((specs[1].number, specs[1].slug), (2, "pool-links"))

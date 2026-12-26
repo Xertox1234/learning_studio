@@ -20,7 +20,7 @@ from django.utils.html import strip_tags
 from openai import OpenAI, OpenAIError
 from wagtail.rich_text import RichText
 
-from apps.api.services.lesson_points import OWN_CARD
+from apps.blog.lesson_voices import OWN_CARD
 from apps.blog.models import ExercisePage, LessonPage, StepBasedExercisePage
 from apps.learning.models import TutorExchange
 

@@ -51,6 +51,13 @@ from apps.blog.lesson_videos import (
     validate_video,
     video_extension,
 )
+from apps.blog.lesson_voices import (
+    CARD_MOMENTS,
+    SHARED_MOMENTS,
+    recording_extension,
+    timing_problem,
+    validate_recording,
+)
 
 User = get_user_model()
 
@@ -854,6 +861,59 @@ class LessonVideo(models.Model):
         return transcript_lines(self.transcript.replace("\r\n", "\n"))
 
 
+@register_snippet
+class LessonVoice(models.Model):
+    """What the talking tutor says in one lesson, recorded.
+
+    `manage.py load_voice` makes and refills it; in Wagtail it can only be chosen for
+    a lesson, renamed or deleted. The recordings are under MEDIA_ROOT, open to anyone
+    who has the address, so a paid course's need protected addresses first.
+    """
+
+    title = models.CharField(max_length=120)
+    slug = models.SlugField(unique=True, help_text="How a course's files name this voice.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    panels = [FieldPanel("title"), FieldPanel("slug")]
+
+    class Meta:
+        ordering = ["title"]
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class VoiceLine(models.Model):
+    """One recorded line of a LessonVoice."""
+
+    voice = models.ForeignKey(LessonVoice, on_delete=models.CASCADE, related_name="lines")
+    position = models.PositiveSmallIntegerField()
+    when = models.CharField(max_length=10, choices=[(m, m) for m in CARD_MOMENTS + SHARED_MOMENTS])
+    # The card's number when the line was written, and a hash of what was printed on it.
+    card = models.PositiveSmallIntegerField(null=True, blank=True)
+    printed = models.CharField(max_length=64, blank=True)
+    text = models.TextField()
+    marks = models.JSONField(default=list, blank=True)
+    audio = models.FileField(
+        upload_to="lesson_voices/", validators=[recording_extension, validate_recording]
+    )
+    duration = models.FloatField()
+    starts = models.JSONField()
+    mouth = models.JSONField()
+
+    class Meta:
+        ordering = ["position"]
+
+    def __str__(self) -> str:
+        return self.text[:60]
+
+    def clean(self) -> None:
+        super().clean()
+        problem = timing_problem(self.text, self.starts, self.duration, self.mouth)
+        if problem:
+            raise ValidationError(f"The recording can't be used: {problem}.")
+
+
 class LearningIndexPage(ServedByReact, Page):
     """
     Index page for learning content - courses, paths, tutorials.
@@ -1483,6 +1543,14 @@ class LessonPage(ServedByReact, Page):
         related_name="+",
         help_text="A short film played before the lesson's first card. Learners can skip it.",
     )
+    voice = models.ForeignKey(
+        LessonVoice,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="What the talking tutor says in this lesson, recorded.",
+    )
 
     content = StreamField(
         [
@@ -1916,6 +1984,7 @@ class LessonPage(ServedByReact, Page):
         ),
         FieldPanel("intro"),
         FieldPanel("intro_video"),
+        FieldPanel("voice"),
         FieldPanel("lesson_objectives"),
         FieldPanel("lesson_prerequisites"),
         FieldPanel("content"),

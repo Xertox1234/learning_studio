@@ -1,0 +1,116 @@
+{
+  "slug": "html-lesson-1-voice",
+  "title": "HTML lesson 1: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, I'm Alto! Welcome to my kitchen page. Web pages are made with tags, like {answers|these two}. Which one starts a paragraph?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "That's the one! P is for paragraph."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Now make a whole paragraph in {gap|this gap}. The tags go around the words, like bread around a filling."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "There it is! {page|The page} shows your words, and keeps the tags to itself."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "This notice has lost its first word. Type Bread in {gap|the gap}, and watch {page|the page}."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Bread is back! Whatever you put between the tags, people can read."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "A paragraph needs an ending too. Which of {answers|these} closes it? Look closely at the slash."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Yes! First the slash, then the p."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Uh-oh, this one never ends. Build {gap|its closing tag}, one small piece at a time."
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "Perfect. Now the paragraph has an end."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Here are {code|my two notices}. On {page|the page} they run together, and people mix them up. Can you give each one its own tags?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Oh, look at {page|that}! Two notices, two paragraphs. Thank you!"
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Here are two paragraphs, typed on one line. How do you think the page will show them?"
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Yes! Each paragraph gets a new line, however you type it."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "This one is for my friend Shard, at the gallery. {gap|Both tags} are missing the same letter. Which letter is it?"
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "That's it! One little letter, and Shard has her paragraph."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Orb needs people to unplug their lamps. This time, type {gap|both tags} yourself."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "You typed the whole thing! Orb will be delighted."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "{code|Joe's two notices} run together, just like mine did. Can you fix them for him?"
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "Lovely! Now nobody gets locked in the garden."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Last question! You type two sentences on two lines, with no tags at all. What will the page do?"
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "Yes, just like my notices! Only tags make a new paragraph. Lovely work today."
+    }
+  ]
+}
