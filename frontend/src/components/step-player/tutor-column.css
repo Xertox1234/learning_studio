@@ -4,9 +4,10 @@
    Approved picture: docs/superpowers/specs/2026-12-25-alto-in-lessons-design.md. */
 
 .sp-voice-open {
-  /* How tall he is under the open chat: 290px, less when the chat would get under 260px.
+  /* How tall he is under the open chat: 290px, less when the chat would get under 310px,
+     which holds the AI chat's controls.
      109px is the bar at rest and the gap above the chat, 12px the one below it. */
-  --sp-stand-h: clamp(0px, 100dvh - var(--sp-head-h, 61px) - 109px - 12px - 260px, 290px);
+  --sp-stand-h: clamp(0px, 100dvh - var(--sp-head-h, 61px) - 109px - 12px - 310px, 290px);
 }
 
 .sp-bubble {
@@ -275,8 +276,9 @@
   .sp-player-full.sp-voice-open.sp-chat-open .sp-chat {
     bottom: calc(85px + var(--sp-stand-h) + 12px);
   }
-  /* The slot holds only the panel here: no room in the bar for it. */
-  .sp-player-full.sp-voice-open.sp-chat-open .sp-tutor-slot:not(:has(.sp-tutor-ask)) {
+  /* The slot holds only the panel here: no room in the bar for it. It goes by the panel, not by
+     .sp-chat-open, which comes a moment later: focus could not go into a hidden slot. */
+  .sp-voice-open .sp-tutor-slot:has(> .sp-chat):not(:has(.sp-tutor-ask)) {
     display: contents;
   }
   .is-asking .sp-column-in {
@@ -286,7 +288,8 @@
     position: absolute;
     z-index: 1;
     right: 0;
-    bottom: 8px;
+    /* Beside his head, which a tall verdict in the bar does not reach. */
+    bottom: calc(var(--sp-stand-h) - 56px);
     min-height: 0;
     padding: 0;
     background: none;
@@ -447,7 +450,7 @@
 }
 
 /* Under the open chat in a low window he would be too small to see. */
-@media (max-height: 560px) {
+@media (max-height: 600px) {
   .sp-voice-open {
     --sp-stand-h: 0px;
   }

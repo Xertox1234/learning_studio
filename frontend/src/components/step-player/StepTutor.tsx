@@ -126,10 +126,11 @@ export function StepTutorProvider({
     setUnheard('')
   }, [])
   const onOpenChangeRef = useRef(onOpenChange)
-  useEffect(() => {
+  // Before the panel is seen: the player's class puts it in its place.
+  useLayoutEffect(() => {
     onOpenChangeRef.current = onOpenChange
   }, [onOpenChange])
-  useEffect(() => {
+  useLayoutEffect(() => {
     onOpenChangeRef.current?.(open)
   }, [open])
   const counter = useRef(0)
