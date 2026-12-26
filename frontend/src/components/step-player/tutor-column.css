@@ -1,7 +1,13 @@
 /* The talking tutor (TutorColumn.tsx). StepPlayer sets .sp-voice-open while he stands
    beside the card, and data-lit to the part of the card he is talking about. From 1024px
-   he has the open chat's column (step-player.css); narrower, a strip under the header.
+   he has a column, which the open chat shares with him; narrower, a strip under the header.
    Approved picture: docs/superpowers/specs/2026-12-25-alto-in-lessons-design.md. */
+
+.sp-voice-open {
+  /* How tall he is under the open chat: 290px, less when the chat would get under 260px.
+     109px is the bar at rest and the gap above the chat, 12px the one below it. */
+  --sp-stand-h: clamp(0px, 100dvh - var(--sp-head-h, 61px) - 109px - 12px - 260px, 290px);
+}
 
 .sp-bubble {
   position: relative;
@@ -31,6 +37,10 @@
   display: flex;
   gap: 4px;
   margin: 6px 0 0 -10px;
+}
+/* The chat's button, drawn here in the wide column only (TutorChat.tsx). */
+.sp-ask-place {
+  display: none;
 }
 .sp-voice-buttons button {
   display: grid;
@@ -138,6 +148,25 @@
   outline-offset: -3px;
 }
 
+/* The open chat's panel stops below the strip, which stays. (In the wide column it has no limit.) */
+@container lesson (max-width: 1023.98px) {
+  /* The panel hangs on the bar, not on the small slot, which on the narrowest phones stands at the right. */
+  .sp-voice-open .sp-tutor-slot,
+  .sp-voice-open .sp-tutor-ask {
+    position: static;
+  }
+  .sp-voice-open .sp-tutor-ask {
+    width: 100%;
+    height: 100%;
+  }
+  .sp-voice-open .sp-chat {
+    left: 16px;
+  }
+  .sp-player-full.sp-voice-open .sp-chat {
+    max-height: max(220px, min(460px, calc(100dvh - var(--sp-head-h, 61px) - var(--sp-strip-h, 0px) - 110px)));
+  }
+}
+
 /* Wide: a column ------------------------------------------------------------ */
 
 @container lesson (min-width: 1024px) {
@@ -211,6 +240,65 @@
   }
   .sp-voice-buttons .sp-voice-more {
     display: none;
+  }
+  .sp-voice-buttons {
+    flex-wrap: wrap;
+  }
+  .sp-ask-place {
+    display: block;
+    margin-left: auto;
+  }
+  .sp-voice-buttons .sp-ask {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    padding: 0 14px;
+    background: var(--pz-primary);
+    color: var(--t-on-accent);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .sp-voice-buttons .sp-ask:focus-visible {
+    outline-color: var(--t-on-accent);
+    outline-offset: -5px;
+  }
+
+  /* The open chat has the place of his words; he stays where he is, as large as before
+     unless the window is low. The panel hangs on the footer, which ends at the bottom of the
+     screen: it stops above him, however tall a verdict makes the bar. */
+  .is-asking .sp-column-stand {
+    flex: none;
+    height: var(--sp-stand-h);
+    margin-top: 0;
+  }
+  .sp-player-full.sp-voice-open.sp-chat-open .sp-chat {
+    bottom: calc(85px + var(--sp-stand-h) + 12px);
+  }
+  /* The slot holds only the panel here: no room in the bar for it. */
+  .sp-player-full.sp-voice-open.sp-chat-open .sp-tutor-slot:not(:has(.sp-tutor-ask)) {
+    display: contents;
+  }
+  .is-asking .sp-column-in {
+    position: relative;
+  }
+  .is-asking .sp-bubble {
+    position: absolute;
+    z-index: 1;
+    right: 0;
+    bottom: 8px;
+    min-height: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .is-asking .sp-bubble::after,
+  .is-asking .sp-said,
+  .is-asking .sp-voice-buttons > :not(.sp-voice-still) {
+    display: none;
+  }
+  .is-asking .sp-voice-buttons {
+    margin: 0;
   }
   /* The bar's words and buttons line up with the card: nothing stands under him. */
   .sp-player-full.sp-voice-open .sp-footer-inner {
@@ -354,6 +442,18 @@
     }
     .sp-player-full.sp-voice-open :is(.sp-stage, [data-tour]) {
       --sp-strip-h: 0px;
+    }
+  }
+}
+
+/* Under the open chat in a low window he would be too small to see. */
+@media (max-height: 560px) {
+  .sp-voice-open {
+    --sp-stand-h: 0px;
+  }
+  @container lesson (min-width: 1024px) {
+    .is-asking .sp-column-in {
+      visibility: hidden;
     }
   }
 }

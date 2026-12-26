@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { Info, MessageCircle, Send, X } from 'lucide-react'
 import { hintLabel, type Puzzle } from '../puzzle'
@@ -94,9 +95,14 @@ function TutorPicker({ character, onChange }: { character: Character; onChange: 
 
 /**
  * The button on the robot and the chat panel that opens above it. Given the
- * card's puzzle, the panel in hint mode walks that puzzle's own hints.
+ * card's puzzle, the panel in hint mode walks that puzzle's own hints. Given
+ * `buttonPlace`, the button is drawn there instead, with its words to be seen.
  */
-export default function TutorChat({ chat, puzzle }: { chat: TutorChatState; puzzle?: Puzzle }) {
+export default function TutorChat({ chat, puzzle, buttonPlace = null }: {
+  chat: TutorChatState
+  puzzle?: Puzzle
+  buttonPlace?: HTMLElement | null
+}) {
   const {
     open,
     entries,
@@ -231,19 +237,23 @@ export default function TutorChat({ chat, puzzle }: { chat: TutorChatState; puzz
   if (previous !== null && previous !== cardKey) rows.push(<Divider key="card-now" label={cardLabel} />)
   const saidHere = entries.some((entry) => entry.cardKey === cardKey)
 
+  const button = (
+    <button
+      ref={trigger}
+      type="button"
+      className={buttonPlace ? 'sp-ask' : 'sp-tutor-ask'}
+      aria-expanded={open}
+      aria-controls={open ? panelId : undefined}
+      onClick={() => toggle(!open)}
+    >
+      <MessageCircle aria-hidden className={buttonPlace ? undefined : 'sp-tutor-ask-icon'} />
+      <span className={buttonPlace ? undefined : 'sr-only'}>{scripted ? 'Hints' : 'Ask the tutor'}</span>
+    </button>
+  )
+
   return (
     <>
-      <button
-        ref={trigger}
-        type="button"
-        className="sp-tutor-ask"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        onClick={() => toggle(!open)}
-      >
-        <MessageCircle aria-hidden className="sp-tutor-ask-icon" />
-        <span className="sr-only">{scripted ? 'Hints' : 'Ask the tutor'}</span>
-      </button>
+      {buttonPlace ? createPortal(button, buttonPlace) : button}
       {open && (
         <section
           ref={panel}

@@ -21,12 +21,16 @@ function Words({ line, mark }: { line: VoiceLine; mark: number | null }) {
  * narrow screen, a strip under the header. `node` holds the robot, which moves here
  * from the footer (StepTutor.tsx). His words are announced only while he cannot be heard.
  */
-export default function TutorColumn({ voice, name, node, onStrip }: {
+export default function TutorColumn({ voice, name, node, asking, onStrip, onAskPlace }: {
   voice: TutorVoice
   name: string
   node: HTMLElement
+  /** The chat is open. In the wide column it takes the place of his words. */
+  asking: boolean
   /** Told whether he stands in the strip, where there is room for his head only. Keep it the same function. */
   onStrip: (strip: boolean) => void
+  /** Given when there is a chat: gets the place for its button (TutorChat.tsx), used in the wide column. */
+  onAskPlace?: (place: HTMLElement | null) => void
 }) {
   const { line, mark, blocked, sound, still } = voice
   const [more, setMore] = useState(false)
@@ -57,12 +61,13 @@ export default function TutorColumn({ voice, name, node, onStrip }: {
   }, [onStrip])
 
   return (
-    <aside ref={column} className="sp-column" aria-label={`${name}, your tutor`}>
+    <aside ref={column} className={`sp-column${asking ? ' is-asking' : ''}`} aria-label={`${name}, your tutor`}>
       <div className="sp-column-in">
         <div className={`sp-bubble${line ? '' : ' sp-bubble-empty'}`}>
           {line && <Words line={line} mark={mark} />}
-          {/* A copy of its own: the words above change again and again as parts of them light up. */}
-          <p className="sr-only" aria-live="polite">
+          {/* A copy of its own: the words above change again and again as parts of them light up.
+              Off while the chat is open, which reads its own words out. */}
+          <p className="sr-only sp-said-aloud" aria-live={asking ? 'off' : 'polite'}>
             {!sound || blocked ? line?.text : null}
           </p>
           <div className={`sp-voice-buttons${more ? ' is-more' : ''}`}>
@@ -85,9 +90,10 @@ export default function TutorColumn({ voice, name, node, onStrip }: {
                 <RotateCcw aria-hidden />
               </button>
             )}
-            <button type="button" className="sp-voice-extra" aria-label="Hold still" aria-pressed={still} title={still ? 'Let him move' : 'Hold still'} onClick={() => voice.setStill(!still)}>
+            <button type="button" className="sp-voice-extra sp-voice-still" aria-label="Hold still" aria-pressed={still} title={still ? 'Let him move' : 'Hold still'} onClick={() => voice.setStill(!still)}>
               {still ? <Play aria-hidden /> : <Pause aria-hidden />}
             </button>
+            {onAskPlace && <span ref={onAskPlace} className="sp-ask-place" data-tour="tutor" />}
           </div>
         </div>
         <div ref={stand} className="sp-column-stand" />

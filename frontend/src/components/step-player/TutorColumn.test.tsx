@@ -171,6 +171,9 @@ describe('the talking tutor', () => {
     fireEvent.click(button('Sound'))
     answer('b')
     expect(announced()).toBe('Yes, b')
+    // The open panel reads out its own words.
+    fireEvent.click(button('Hints'))
+    expect(column()?.querySelector('.sp-said-aloud')?.getAttribute('aria-live')).toBe('off')
   })
 
   it('lights up the part he is talking about, and marks the words', () => {
@@ -268,15 +271,43 @@ describe('the talking tutor', () => {
     expect(window.localStorage.getItem(STILL_KEY)).toBe('on')
   })
 
-  it('makes way for the hints panel and does not start over when it closes', () => {
+  it('keeps his place and his size under the open hints panel, silent, and does not start over when it closes', () => {
     render()
     fireEvent.click(button('Hints'))
     expect(last().stopped).toBe(true)
-    expect(column()).toBeNull()
-    expect(screen.getByTestId('robot').closest('.sp-footer')).not.toBeNull()
-    fireEvent.click(button(/^Close/))
-    expect(column()).not.toBeNull()
+    expect(column()?.contains(screen.getByTestId('robot'))).toBe(true)
+    expect(column()?.className).toContain('is-asking')
+    expect(avatar.mock.lastCall?.[0]).toMatchObject({ framing: 'full' })
+    answer('a')
     expect(spoken.lines).toHaveLength(1)
+    fireEvent.click(button(/^Close/))
+    expect(column()?.className).not.toContain('is-asking')
+    expect(spoken.lines).toHaveLength(1)
+  })
+
+  it('has the chat\'s button in the wide column, and focus goes back to it', () => {
+    render()
+    const hints = button('Hints')
+    expect(column()?.contains(hints)).toBe(true)
+    expect(hints.closest('[data-tour="tutor"]')).not.toBeNull()
+    expect(document.querySelectorAll('[data-tour="tutor"]')).toHaveLength(1)
+    fireEvent.click(hints)
+    expect(document.activeElement?.closest('.sp-chat')).not.toBeNull()
+    fireEvent.click(button(/^Close/))
+    expect(document.activeElement).toBe(button('Hints'))
+  })
+
+  it('leaves the chat\'s button in the footer on a narrow screen', () => {
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 117))
+    render()
+    expect(button('Hints').closest('.sp-footer')).not.toBeNull()
+    box.mockRestore()
+  })
+
+  it('has no chat button without a chat', () => {
+    render({ pageId: undefined })
+    expect(column()).not.toBeNull()
+    expect(document.querySelector('.sp-ask-place')).toBeNull()
   })
 
   it('falls silent when the lesson is left or finished', () => {
