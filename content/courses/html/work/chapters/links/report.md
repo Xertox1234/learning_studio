@@ -61,4 +61,4 @@ Only the layout of the nine JSON files, line breaks and the like, which the repo
 
 ## What I need from you
 
-Open the drafts and tell me what to change, in any words, or say yes if the chapter is done. The files are on the branch `content/html-chapter-3-links`.
+Open the drafts and tell me what to change, in any words, or say yes if the chapter is done. The files are on the branch `content/html-chapter-3-links`, in [pull request 296](https://github.com/Xertox1234/learning_studio/pull/296).
