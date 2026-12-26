@@ -124,6 +124,8 @@ function TourStop({ anchor, words, count, action, playerRef, stageRef, onAction,
         { width, height },
         frame,
         topFor(elements[0], playerRef.current, frame.top) - frame.top,
+        // The talking tutor stands below his button.
+        anchor === 'tutor' ? 'above' : 'below',
       )
       popup.current.style.top = `${top}px`
       popup.current.style.left = `${left}px`

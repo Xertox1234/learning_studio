@@ -150,11 +150,30 @@ describe('the talking tutor', () => {
     expect(last().text).toBe('Pick one of these')
   })
 
-  it('says nothing on the opening card, and starts on the first card after it', () => {
-    render({ opening: <p>Welcome</p> })
-    expect(column()).toBeNull()
-    fireEvent.click(button(/^Start/))
+  it('stands beside the leading cards too, full size and in silence, and talks from the first card on', () => {
+    const introVideo = { title: 'Film', src: '/f.mp4', poster: '', captions: '', transcript: [] }
+    render({ chapterIntro: <p>Chapter</p>, opening: <p>Welcome</p>, introVideo })
+    const start = vi.spyOn(performance, 'now')
+    ;[/^Continue/, /^Start/, /^Skip/].forEach((name, i) => {
+      expect(column()?.contains(screen.getByTestId('robot'))).toBe(true)
+      expect(avatar.mock.lastCall?.[0]).toMatchObject({ framing: 'full' })
+      expect(column()?.contains(button('Hints'))).toBe(true)
+      expect(screen.queryByRole('button', { name: 'Sound' })).toBeNull()
+      expect(button('Hold still')).toBeTruthy()
+      expect(spoken.lines).toHaveLength(0)
+      start.mockReturnValue(1e6 * (i + 1)) // two presses in a row would count as one
+      fireEvent.click(button(name))
+    })
+    start.mockRestore()
     expect(last().text).toBe('Pick one of these')
+    expect(button('Sound')).toBeTruthy()
+  })
+
+  it('is gone from the finished screen', () => {
+    render({ cards: lessonCards(blocks.slice(0, 1)) })
+    answer('b')
+    fireEvent.click(button(/^Continue/))
+    expect(column()).toBeNull()
   })
 
   it('starts after the tour has explained the card', () => {

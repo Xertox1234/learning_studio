@@ -67,8 +67,8 @@ interface Props {
   /** Given, the tutor chat lets the learner pick another tutor. */
   onTutorCharacterChange?: (character: Character) => void
   /**
-   * The tutor's recorded lines: he then stands big beside each of the lesson's cards and
-   * talks. 'loading' keeps his place free. Without them he stands in the footer, silent.
+   * The tutor's recorded lines: he then stands big beside every card, the leading ones
+   * too, and talks about the lesson's own. 'loading' keeps his place free. Without them he stands in the footer, silent.
    */
   voice?: LessonVoice | 'loading' | null
   /** Given, a pop-up explains the player's controls the first time each part matters. */
@@ -371,7 +371,8 @@ export default function StepPlayer({
 
   // The card the tutor is asked about: its block id, as the server knows it.
   const cardBlock = !card ? undefined : card.kind === 'reading' ? card.blocks[0] : card.kind === 'broken' ? undefined : card.block
-  // The talking tutor leaves a concept card to its own narrator, and the width to its picture.
+  // On a card without words of his the talking tutor only stands by: a leading card, or a
+  // concept card, which has its own narrator.
   const voiceCard = card?.kind === 'concept' ? undefined : cardBlock?.id
   const touring = Boolean(tour && part && !tour.seen.includes(part))
   // The server scores a quiz or puzzle only by its block id (lesson_points.scoring_keys).
@@ -437,6 +438,7 @@ export default function StepPlayer({
         onCharacterChange={onTutorCharacterChange}
         voice={voice}
         voiceCard={voiceCard}
+        voicePlace={!finished}
         voiceReady={!touring}
         onBesideChange={onBesideChange}
       >

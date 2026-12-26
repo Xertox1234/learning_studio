@@ -21,12 +21,14 @@ function Words({ line, mark }: { line: VoiceLine; mark: number | null }) {
  * narrow screen, a strip under the header. `node` holds the robot, which moves here
  * from the footer (StepTutor.tsx). His words are announced only while he cannot be heard.
  */
-export default function TutorColumn({ voice, name, node, asking, onStrip, onAskPlace }: {
+export default function TutorColumn({ voice, name, node, asking, silent, onStrip, onAskPlace }: {
   voice: TutorVoice
   name: string
   node: HTMLElement
   /** The chat is open. In the wide column it takes the place of his words. */
   asking: boolean
+  /** He has no words for this card: no buttons for them either. */
+  silent: boolean
   /** Told whether he stands in the strip, where there is room for his head only. Keep it the same function. */
   onStrip: (strip: boolean) => void
   /** Given when there is a chat: gets the place for its button (TutorChat.tsx), used in the wide column. */
@@ -70,8 +72,8 @@ export default function TutorColumn({ voice, name, node, asking, onStrip, onAskP
           <p className="sr-only sp-said-aloud" aria-live={asking ? 'off' : 'polite'}>
             {!sound || blocked ? line?.text : null}
           </p>
-          <div className={`sp-voice-buttons${more ? ' is-more' : ''}`}>
-            {blocked ? (
+          <div className={`sp-voice-buttons${silent ? ' is-silent' : more ? ' is-more' : ''}`}>
+            {silent ? null : blocked ? (
               <button type="button" className="sp-voice-play" onClick={voice.again}>
                 <Play aria-hidden />
                 <span>Hear {name}</span>
@@ -82,10 +84,12 @@ export default function TutorColumn({ voice, name, node, asking, onStrip, onAskP
               </button>
             )}
             {/* On a narrow screen the next two stand behind this one. */}
-            <button type="button" className="sp-voice-more" aria-label="More" aria-expanded={more} title="More" onClick={() => setMore(!more)}>
-              <Ellipsis aria-hidden />
-            </button>
-            {!blocked && (
+            {!silent && (
+              <button type="button" className="sp-voice-more" aria-label="More" aria-expanded={more} title="More" onClick={() => setMore(!more)}>
+                <Ellipsis aria-hidden />
+              </button>
+            )}
+            {!blocked && !silent && (
               <button type="button" className="sp-voice-extra" aria-label="Say it again" title="Say it again" disabled={!line} onClick={voice.again}>
                 <RotateCcw aria-hidden />
               </button>
