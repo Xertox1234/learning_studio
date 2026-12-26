@@ -1,0 +1,71 @@
+{
+  "slug": "html-lesson-10-voice",
+  "title": "HTML lesson 10: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! Orb wrote down how to mend a puncture, and two people started with the glue. Look at his list. Does anything tell you where to begin?"
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "This list is for things that go in order, like a recipe. You write the steps, and the page counts them for you."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "There are no numbers in this code. So what will the page show beside the last step?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Yes! The page does the counting, so you never have to."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Orb's steps have to go in order. Choose {answers|the tags} that say so."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "{page|One, two, three, four}! Nobody will start with the glue now."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Here's a trick. Swap two things in your mind. If it all goes wrong, the order matters. Try it with a recipe!"
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Joe is sowing a bean, and he has two lists. Try the swapping trick on each one, and fill in {gap|the gaps}."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "That's it! {page|Dots for the things, numbers for the steps}. Grow well, little bean."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Shard is hanging a frame. Picture yourself doing it, and then type {gap|all the tags} of the list."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Beautiful! {page|First the hook}, and then the frame. It would be a bad day the other way round."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Last question! Three lists. Swap two things in each one, and see which one gets you into trouble."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Yes! Mix up the way, and you'd end up in my kitchen. That's not so bad, is it? See you next time!"
+    }
+  ]
+}

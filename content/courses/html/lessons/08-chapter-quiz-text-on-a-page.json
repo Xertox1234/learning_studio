@@ -2,6 +2,7 @@
   "slug": "chapter-quiz-text-on-a-page",
   "title": "Chapter quiz: Text on a page",
   "intro": "<p>You look after the website of Maple Yard. The home page belongs to all four who work there: Alto in the kitchen, Orb in the workshop, Shard in the gallery and Joe in the garden. It is a page of typed notes in which nothing stands out, and visitors ask at the gate what the page could have told them.</p>",
+  "voice": "html-lesson-8-voice",
   "chapter": "text-on-a-page",
   "is_chapter_quiz": true,
   "estimated_duration": "8 minutes",
