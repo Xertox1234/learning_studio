@@ -331,6 +331,7 @@ export function StepTutorProvider({
   // The talking tutor. The open chat takes his column, and he goes back to the footer.
   const wanted = Boolean(recorded) && voiceCard !== undefined
   const beside = wanted && !open
+  const [strip, setStrip] = useState(false)
   const voice = useTutorVoice(recorded === 'loading' ? null : recorded, wanted ? voiceCard : undefined, {
     ready: voiceReady,
     quiet: open,
@@ -386,7 +387,7 @@ export function StepTutorProvider({
 
   return (
     <TutorStageContext.Provider value={stage}>
-      {beside && <TutorColumn voice={voice} name={CHARACTER_SPECS[character].name} node={node} />}
+      {beside && <TutorColumn voice={voice} name={CHARACTER_SPECS[character].name} node={node} onStrip={setStrip} />}
       {children}
       {pageId !== undefined ? (
         <p className="sr-only sp-tutor-heard" aria-live="polite">
@@ -395,7 +396,8 @@ export function StepTutorProvider({
       ) : null}
       {createPortal(
         <TutorAvatar
-          framing="bust"
+          // The wide column shows all of him; the strip and the footer are too small for that.
+          framing={beside && !strip ? 'full' : 'bust'}
           character={character}
           // Beside the card he has a button that holds him still (WCAG 2.2.2), so he may go on moving.
           paused={beside ? voice.still : stillAfter === moment}

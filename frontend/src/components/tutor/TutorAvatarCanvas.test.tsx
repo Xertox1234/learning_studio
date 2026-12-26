@@ -12,6 +12,7 @@ const scene: AvatarScene = {
   setPaused: vi.fn(),
   setMouth: vi.fn(),
   setGaze: vi.fn(),
+  setFraming: vi.fn(),
   glow: 0.4,
   setGlow: vi.fn(),
   dispose: vi.fn(),
@@ -52,6 +53,16 @@ describe('TutorAvatarCanvas', () => {
     rerender(<TutorAvatarCanvas {...base} gesture={{ name: 'nod', id: 1 }} />)
     rerender(<TutorAvatarCanvas {...base} gesture={{ name: 'nod', id: 2 }} />)
     expect(scene.playGesture).toHaveBeenCalledTimes(2)
+  })
+
+  it('changes the view without building the scene again, also while the model loads', async () => {
+    const { rerender } = render(<TutorAvatarCanvas {...base} framing="bust" />)
+    rerender(<TutorAvatarCanvas {...base} framing="full" />)
+    await act(async () => finishLoading(scene))
+    expect(scene.setFraming).toHaveBeenLastCalledWith('full')
+    rerender(<TutorAvatarCanvas {...base} framing="bust" />)
+    expect(scene.setFraming).toHaveBeenLastCalledWith('bust')
+    expect(created).toHaveBeenCalledOnce()
   })
 
   it('reports the character glow, and passes a glow strength on and back again', async () => {

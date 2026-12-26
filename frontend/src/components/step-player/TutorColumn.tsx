@@ -21,7 +21,13 @@ function Words({ line, mark }: { line: VoiceLine; mark: number | null }) {
  * narrow screen, a strip under the header. `node` holds the robot, which moves here
  * from the footer (StepTutor.tsx). His words are announced only while he cannot be heard.
  */
-export default function TutorColumn({ voice, name, node }: { voice: TutorVoice; name: string; node: HTMLElement }) {
+export default function TutorColumn({ voice, name, node, onStrip }: {
+  voice: TutorVoice
+  name: string
+  node: HTMLElement
+  /** Told whether he stands in the strip, where there is room for his head only. Keep it the same function. */
+  onStrip: (strip: boolean) => void
+}) {
   const { line, mark, blocked, sound, still } = voice
   const [more, setMore] = useState(false)
   const column = useRef<HTMLElement>(null)
@@ -36,7 +42,11 @@ export default function TutorColumn({ voice, name, node }: { voice: TutorVoice; 
     const element = column.current
     const player = element?.closest<HTMLElement>('.sp-player')
     if (!element || !player) return
-    const measure = (): void => player.style.setProperty('--sp-strip-h', `${Math.round(element.getBoundingClientRect().height)}px`)
+    const measure = (): void => {
+      const height = Math.round(element.getBoundingClientRect().height)
+      player.style.setProperty('--sp-strip-h', `${height}px`)
+      onStrip(height > 0)
+    }
     measure()
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
     observer?.observe(element)
@@ -44,7 +54,7 @@ export default function TutorColumn({ voice, name, node }: { voice: TutorVoice; 
       observer?.disconnect()
       player.style.removeProperty('--sp-strip-h')
     }
-  }, [])
+  }, [onStrip])
 
   return (
     <aside ref={column} className="sp-column" aria-label={`${name}, your tutor`}>
