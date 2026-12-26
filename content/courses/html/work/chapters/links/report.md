@@ -1,0 +1,64 @@
+# Chapter 3, Links: report
+
+## Drafts to open
+
+In Wagtail at `/admin/pages/31/`, with the development server running:
+
+- Lesson 14: An address nobody can press
+- Lesson 15: The link that vanished
+- Lesson 16: Next door on the same site
+- Lesson 17: Click here for what?
+- Lesson 18: Which part do you mean?
+- Lesson 19: Straight to the soup
+- Lesson 20: One menu for the whole site
+- Lesson 21: Chapter quiz: Links
+
+## How to play them
+
+Wagtail has no preview for a lesson. To play the drafts, tick them in the page list and choose Publish. The course page is already public, so they then show in the app. A finished lesson may stay live. Before a change to a lesson's words is imported, unpublish that lesson, or the importer refuses it. Do not use Publish or Save inside a lesson: that counts as an edit in Wagtail.
+
+These lessons have no video and no recorded voice yet. The videos come last, once the lessons are approved: see "Videos: the last step" in `plan.md`. Until there is a voice, Alto stands small in the bottom bar, as in every lesson without recorded lines.
+
+## Your notes
+
+None yet.
+
+## Browser checks
+
+Both checks passed, and every screenshot was looked at. They ran before the files were laid out again (see "Changed after the review"), and were not run again.
+
+- Lessons: `/Volumes/U34Bolt/learning_studio/tmp/course-check/html-first-website/20261226-072006`
+- Question pool: `/Volumes/U34Bolt/learning_studio/tmp/course-check/html-first-website-pool/20261226-071041`
+
+The video screens of chapters 1 and 2 said "This video can't be played right now" and showed the transcript. The check runs on a throwaway database, probably without the video files, so it did not test the videos.
+
+Faults in the app, not fixed here:
+
+- **The space beside a highlighted word looks missing.** "Order seeds from the seed swap" looks like "from theseed swap". The highlight box adds 4 pixels on each side, about the width of a space (`PAD.inline` in `frontend/src/components/puzzle/LinkedPage.tsx`). Bold and stressed words in chapter 1 have it too.
+- **The file tab always says `index.html`**, also when the puzzle is on the kitchen or garden page. The name is fixed for each language (`FILE_NAME` in `frontend/src/components/puzzle/PuzzleCard.tsx`). It matters more from lesson 16 on, which teaches that `index.html` is the home page.
+- **Code after a mended quote mark stays green**, as if it were still part of the address. The page beside it is right. The cause was not looked into.
+- The small boxes round the brackets of the first tag in a code example are still there. The reports of chapters 1 and 2 named them.
+
+## Parked findings
+
+All three come from the beginner testers, who got every answer right in all three rounds.
+
+- Lesson 16 card 10 and lesson 20 card 9 make people remember that the home page's file is `index.html`. That is what the cards ask for.
+- Lesson 15 cards 2 and 4 have one piece for one gap, so nobody can get them wrong. They show what a missing quote mark does; cards 5 and 8 test it.
+- The first card of lessons 14 to 19 states the rule it asks about. It is meant as an easy start, as in lesson 1.
+
+## Refused lessons
+
+Lessons 1 to 13 and the course page, because they are live. Their files have not changed on this branch, so nothing is missing from them.
+
+## Dropped pool items
+
+None. The pool has 24 items, four for each skill.
+
+## Changed after the review
+
+Only the layout of the nine JSON files, line breaks and the like, which the repository's JSON hook asks for. The content was compared before and after, and it is the same, in the same order. Nobody reviewed this change.
+
+## What I need from you
+
+Open the drafts and tell me what to change, in any words, or say yes if the chapter is done. The files are on the branch `content/html-chapter-3-links`, in [pull request 296](https://github.com/Xertox1234/learning_studio/pull/296).

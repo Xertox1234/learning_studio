@@ -1,0 +1,190 @@
+{
+  "slug": "next-door-on-the-same-site",
+  "title": "Next door on the same site",
+  "intro": "<p>You look after the website of Maple Yard. Alto runs the kitchen there. His page says that the beans in the soup come from the Yard's own garden, with a link to the garden page. The helper who types up the pages copied a link to another website and put the garden page in it. Pressing it brings up an error.</p><p>\u201cWelcome, sit down! Everyone asks about the beans, and I say go and see, it's only next door, and then they press it and get nothing, not so much as a leaf!\u201d</p>",
+  "chapter": "links",
+  "is_chapter_quiz": false,
+  "estimated_duration": "6 minutes",
+  "cards": [
+    {
+      "type": "quiz",
+      "question": "Each page of a website is kept in a file, and the file's name ends in .html. Which is the file name of the garden page?",
+      "options": [
+        "garden.html",
+        "The garden"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The part before the dot names the page. The part after it says that the file is written in HTML. \u201cThe garden\u201d is what people call it, not a file name.</p>",
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "To link to a page of your own site, put its file name in href. Build the link: the opening tag, the words, the closing tag",
+      "language": "html",
+      "template": "{{SLOT_1}}",
+      "solutions": {
+        "1": [
+          "<a href=\"garden.html\">",
+          "See the garden",
+          "</a>"
+        ]
+      },
+      "distractors": [],
+      "explanation": "The browser looks for garden.html on the same site as the page you are on, so the file name is enough.",
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "quiz",
+      "question": "The home page has the link <a href=\"workshop.html\">Mend a lamp</a>. Where does the link lead?",
+      "options": [
+        "To another website, about lamps",
+        "To the page that the link is on",
+        "To another page of the same site"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p><code>workshop.html</code> is a file name, so the browser looks for that page on the same site. The words of the link do not change where it goes.</p>",
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Alto's link should lead to the garden page of his own site. Finish its opening tag",
+      "language": "html",
+      "template": "<p>The beans in our soup come from\n{{SLOT_1}}the garden</a>.</p>",
+      "solutions": {
+        "1": [
+          "<a href=\"",
+          "garden.html",
+          "\">"
+        ]
+      },
+      "distractors": [
+        "https://"
+      ],
+      "explanation": "\u201cNow they can go and say hello to the beans!\u201d With https:// in front, the browser would look for a whole website called garden.html, and there is none. That was the slip.",
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "quiz",
+      "question": "The kitchen page is on your own site, but the link says <a href=\"https://kitchen.html\">. Where does the browser look?",
+      "options": [
+        "For another website, called kitchen.html",
+        "On your own site, for the kitchen page",
+        "Nowhere, because it is not a link"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p><code>https://</code> starts the address of a website, so the browser takes <code>kitchen.html</code> for the name of one. For a page of your own site, leave <code>https://</code> out.</p>",
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "The kitchen page stops where its link to the gallery starts. Put in the missing quote mark",
+      "language": "html",
+      "template": "<p>After lunch, see the\n<a href=\"gallery.html{{SLOT_1}}>photographs</a>.</p>\n<p>They are next door.</p>",
+      "solutions": {
+        "1": [
+          "\""
+        ]
+      },
+      "distractors": [
+        "'"
+      ],
+      "explanation": "A file name needs both its quote marks, as an address does. The value started with \", so ' would not have ended it.",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The site's files are index.html, kitchen.html, workshop.html, gallery.html and garden.html. Type the one that fits this link on the home page",
+      "language": "html",
+      "template": "<p><a href=\"{{BLANK_1}}\">Learn to mend a lamp</a></p>",
+      "solutions": {
+        "1": "workshop.html"
+      },
+      "ai_hints": {
+        "1": "Lamps are mended in the workshop. The name in href must match the file's name letter for letter, with .html at the end."
+      },
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "quiz",
+      "question": "The home page of a site is usually kept in a file called index.html. Which link leads to the home page?",
+      "options": [
+        "<a href=\"home.html\">Home</a>",
+        "<a href=\"index.html\">Home</a>",
+        "<a href=\"https://index.html\">Home</a>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The words can say Home, but <code>href</code> needs the file's real name, and that is <code>index.html</code>. With <code>https://</code> in front, the browser would look for another website.</p>",
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Orb runs the workshop. The site's files are index.html, kitchen.html, workshop.html, gallery.html and garden.html. Finish this link on his page",
+      "language": "html",
+      "template": "<p>Hungry? <a {{BLANK_1}}=\"{{BLANK_2}}\">Soup is next door</a></p>",
+      "solutions": {
+        "1": "href",
+        "2": "kitchen.html"
+      },
+      "alternative_solutions": {
+        "1": [
+          "HREF",
+          "Href"
+        ]
+      },
+      "ai_hints": {
+        "1": "href says where the link goes.",
+        "2": "The kitchen page is on the same site, so its file name is enough."
+      },
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Joe looks after the garden. Finish the link that leads from his page to the home page",
+      "language": "html",
+      "template": "<p><{{BLANK_1}} {{BLANK_2}}=\"{{BLANK_3}}\">Back to Maple Yard</{{BLANK_1}}></p>",
+      "solutions": {
+        "1": "a",
+        "2": "href",
+        "3": "index.html"
+      },
+      "alternative_solutions": {
+        "1": [
+          "A"
+        ],
+        "2": [
+          "HREF",
+          "Href"
+        ]
+      },
+      "ai_hints": {
+        "1": "a goes in both tags.",
+        "3": "The file of a home page is usually called index.html, whatever the words of the link say."
+      },
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "quiz",
+      "question": "Orb's page links to the lamp shop, which has a website of its own. Which opening tag is right?",
+      "options": [
+        "<a href=\"lampshop.example\">",
+        "<a href=\"workshop.html\">",
+        "<a href=\"https://lampshop.example\">"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>Another website needs its whole address, from <code>https://</code>. Without that, the browser looks for a page called <code>lampshop.example</code> on Orb's own site.</p>",
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "quiz",
+      "question": "On this site, a link must give a page's whole file name. Which code links to the gallery page of the same site?",
+      "options": [
+        "<a href=\"gallery.html\">Gallery</a>",
+        "<a href=\"gallery\">Gallery</a>",
+        "<a href=\"https://gallery.html\">Gallery</a>"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The page's file is called <code>gallery.html</code>, and the browser needs the whole name. <code>gallery</code> is only part of it, and <code>https://gallery.html</code> would be another website.</p>",
+      "skill": "html-link-own-page"
+    }
+  ]
+}
