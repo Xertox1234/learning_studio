@@ -140,10 +140,10 @@
   margin-left: auto;
 }
 
-/* A card's control scrolled into view stops clear of the header that stays over it
+/* A card's control scrolled into view stops clear of the header and strip that stay over it
    (HEADER_GAP in LessonTour.tsx). */
 .sp-card [data-tour] {
-  scroll-margin-top: calc(var(--sp-head-h, 61px) + 16px);
+  scroll-margin-top: calc(var(--sp-head-h, 61px) + var(--sp-strip-h, 0px) + 16px);
 }
 
 /* Forced colours drop the shadow and so the dimming: the edges show what is meant. */

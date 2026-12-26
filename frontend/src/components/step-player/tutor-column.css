@@ -1,0 +1,374 @@
+/* The talking tutor (TutorColumn.tsx). StepPlayer sets .sp-voice-open while he stands
+   beside the card, and data-lit to the part of the card he is talking about. From 1024px
+   he has the open chat's column (step-player.css); narrower, a strip under the header.
+   Approved picture: docs/superpowers/specs/2026-12-25-alto-in-lessons-design.md. */
+
+.sp-bubble {
+  position: relative;
+  box-sizing: border-box;
+  padding: 18px 18px 8px;
+  border-radius: 18px;
+  background: var(--t-panel-raised);
+  box-shadow:
+    inset 0 1px 0 var(--t-rim),
+    inset 0 0 0 1px var(--t-edge);
+  color: var(--t-text-strong);
+  font-weight: 500;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.sp-said {
+  margin: 0;
+  text-wrap: pretty;
+}
+.sp-said mark {
+  border-radius: 4px;
+  background: var(--t-spoken);
+  box-shadow: 0 0 0 2px var(--t-spoken);
+  color: var(--t-on-spoken);
+}
+.sp-voice-buttons {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 0 -10px;
+}
+.sp-voice-buttons button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  color: var(--t-muted);
+  cursor: pointer;
+}
+.sp-voice-buttons button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (hover: hover) {
+  .sp-voice-buttons button:hover:not(:disabled) {
+    background: var(--t-wash);
+    color: var(--t-text-strong);
+  }
+}
+.sp-voice-buttons button:focus-visible {
+  outline: 2px solid var(--t-focus);
+  outline-offset: -2px;
+}
+.sp-voice-buttons svg {
+  width: 20px;
+  height: 20px;
+}
+.sp-voice-buttons .sp-voice-play {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  margin-left: 10px;
+  padding: 0 16px;
+  background: var(--t-go);
+  color: var(--t-on-go);
+  font-size: 16px;
+}
+/* The ring is drawn inside the button, where the usual blue would not show. */
+.sp-voice-buttons .sp-voice-play:focus-visible {
+  outline-color: var(--t-on-go);
+  outline-offset: -5px;
+}
+@media (hover: hover) {
+  .sp-voice-buttons .sp-voice-play:hover:not(:disabled) {
+    background: var(--t-go-hover);
+    color: var(--t-on-go);
+  }
+}
+.sp-column-stand .sp-tutor,
+.sp-column-stand .tutor-avatar {
+  width: 100%;
+  height: 100%;
+}
+.sp-column-stand .tutor-avatar {
+  aspect-ratio: auto;
+  max-width: none;
+}
+/* His place is square, where the live robot is drawn larger than in the usual tall
+   frame: the still is enlarged to match, so that one takes over from the other unseen. */
+.sp-column-stand .tutor-avatar[data-framing='bust'] .tutor-avatar__portrait {
+  transform: translateY(-6%) scale(2.02);
+  transform-origin: 50% 0;
+}
+
+/* With the robot gone from the footer, the chat's button stands there on its own. */
+.sp-voice-open .sp-tutor-slot {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+}
+.sp-voice-open .sp-tutor-stand {
+  display: none;
+}
+.sp-voice-open .sp-tutor-ask {
+  inset: 0;
+  place-items: center;
+}
+
+/* What he is talking about -------------------------------------------------- */
+
+.sp-player[data-lit='answers'] :is(.sp-options, .pz-bank),
+.sp-player[data-lit='page'] :is(.pz-linked-page, .pz-preview) {
+  border-radius: 14px;
+  outline: 4px solid var(--t-spoken-edge);
+  outline-offset: 4px;
+}
+.sp-player[data-lit='page'] :is(.pz-linked-page, .pz-preview) {
+  outline-offset: 0;
+}
+.sp-player[data-lit='code'] .pz-panel .pz-code .cm-editor .cm-line {
+  background: var(--t-spoken-wash);
+  box-shadow: inset 4px 0 var(--t-spoken-edge);
+}
+.sp-player[data-lit='gap'] :is(.pz-slot, .pz-field-wrap),
+.sp-player[data-lit='hinted'] :is(.pz-slot.pz-hinted, .pz-field-wrap:has(> .pz-hinted)) {
+  border-radius: 9px;
+  /* On the code's own colour: over a wrong line's blue the yellow turns green. */
+  background: linear-gradient(var(--t-spoken-wash) 0 0), var(--t-code);
+  /* Inward: the editor cuts off what is drawn past its edge. */
+  outline: 3px solid var(--t-spoken-edge);
+  outline-offset: -3px;
+}
+
+/* Wide: a column ------------------------------------------------------------ */
+
+@container lesson (min-width: 1024px) {
+  .sp-voice-open > .sp-column {
+    position: sticky;
+    z-index: 5;
+    top: var(--sp-head-h, 61px);
+    /* No height of its own: the card starts beside him, not below. */
+    height: 0;
+    margin-left: max(24px, calc((100cqw - 1176px) / 2));
+    width: 360px;
+  }
+  /* He stands on the bar as it is before a verdict; a taller one rises in front of him. */
+  .sp-column-in {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: calc(100dvh - var(--sp-head-h, 61px) - 85px);
+    padding-top: 16px;
+    box-sizing: border-box;
+  }
+  /* In a low window he makes room for his words first; only then do they scroll. */
+  .sp-bubble {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    min-height: 100px;
+  }
+  .sp-said {
+    min-height: 0;
+    margin: -3px;
+    padding: 3px;
+    overflow-y: auto;
+  }
+  .sp-voice-buttons {
+    flex: none;
+  }
+  /* The point of the bubble, toward his mouth. */
+  .sp-bubble:not(.sp-bubble-empty)::after {
+    content: '';
+    position: absolute;
+    left: 170px;
+    bottom: -9px;
+    width: 18px;
+    height: 18px;
+    background: inherit;
+    box-shadow: inset -1px -1px 0 var(--t-edge);
+    transform: rotate(45deg);
+  }
+  .sp-bubble-empty {
+    align-self: flex-start;
+    min-height: 0;
+    padding: 0 0 0 10px;
+  }
+  .sp-bubble-empty .sp-voice-buttons {
+    margin-top: 0;
+  }
+  .sp-column-stand {
+    flex: 0 1000 400px;
+    min-height: 0;
+    overflow: hidden;
+    width: 400px;
+    margin: 10px -20px 0;
+  }
+  /* His arms leave the picture softly, not at a straight edge. */
+  .sp-column-stand .tutor-avatar__live {
+    mask:
+      linear-gradient(90deg, transparent, var(--t-text-strong) 9%, var(--t-text-strong) 91%, transparent),
+      linear-gradient(transparent, var(--t-text-strong) 10%);
+    mask-composite: intersect;
+  }
+  .sp-voice-buttons .sp-voice-more {
+    display: none;
+  }
+  /* The bar's words and buttons line up with the card: nothing stands under him. */
+  .sp-player-full.sp-voice-open .sp-footer-inner {
+    padding-left: calc(var(--sp-col-left) + 408px);
+    padding-right: calc(var(--sp-col-right) + 16px);
+    column-gap: 16px;
+  }
+  .sp-voice-open .sp-verdict {
+    flex: 1 1 120px;
+  }
+}
+
+/* Narrow: a strip under the header ------------------------------------------ */
+
+@container lesson (max-width: 1023.98px) {
+  .sp-voice-open > .sp-column {
+    position: sticky;
+    z-index: 9;
+    top: var(--sp-head-h, 61px);
+    border-bottom: 1px solid var(--t-edge);
+    background: var(--t-canvas);
+  }
+  .sp-column-in {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    max-width: 784px;
+    min-height: 116px;
+    margin: 0 auto;
+    padding-right: 12px;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+  .sp-bubble {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 96px;
+    margin: 10px 0;
+    padding: 4px 2px 4px 14px;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  .sp-voice-buttons {
+    flex: none;
+    flex-direction: column;
+    gap: 0;
+    margin: 0 0 0 auto;
+  }
+  .sp-voice-buttons .sp-voice-play {
+    width: 44px;
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+  }
+  .sp-voice-play span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sp-voice-buttons:not(.is-more) .sp-voice-extra {
+    display: none;
+  }
+  .sp-voice-buttons.is-more {
+    display: grid;
+    grid-template-columns: 44px 44px;
+  }
+  /* The chat's button shares the row with the card's buttons while there is room. */
+  .sp-voice-open .sp-actions {
+    flex: 1 1 280px;
+    width: auto;
+  }
+  .sp-column-stand {
+    position: relative;
+    flex: none;
+    align-self: flex-end;
+    width: 116px;
+    height: 116px;
+    overflow: hidden;
+  }
+  .sp-column-stand .sp-tutor {
+    position: absolute;
+    top: -12px;
+    left: -38px;
+    width: 190px;
+    height: 190px;
+  }
+  /* His glow fades out before the strip's bubble. */
+  .sp-column-stand {
+    mask: linear-gradient(90deg, var(--t-text-strong) 82%, transparent);
+  }
+}
+/* Reached with the keyboard, a control on the card stops below the header and the strip. */
+@container lesson (max-width: 1023.98px) {
+  .sp-player-full.sp-voice-open .sp-card :is(button, input, textarea, a, summary, [tabindex]) {
+    scroll-margin-top: calc(var(--sp-head-h, 61px) + var(--sp-strip-h, 0px) + 8px);
+  }
+}
+/* The narrowest phones: less of him, so that his words need fewer lines. */
+@container lesson (max-width: 359.98px) {
+  .sp-column-in {
+    min-height: 96px;
+  }
+  .sp-column-stand {
+    width: 76px;
+    height: 96px;
+  }
+  .sp-column-stand .sp-tutor {
+    top: -8px;
+    left: -36px;
+    width: 148px;
+    height: 148px;
+  }
+}
+/* A phone's keyboard, or a phone on its side, leaves no height for him. While the keyboard
+   is up his words and the sound button stay: he may still be talking. */
+@media (pointer: coarse) {
+  @container lesson (max-width: 1023.98px) {
+    .sp-voice-open:has(:is(input, textarea, [contenteditable='true']):focus) {
+      .sp-column-stand {
+        display: none;
+      }
+      .sp-column-in {
+        min-height: 0;
+        padding-left: 12px;
+      }
+      .sp-bubble {
+        min-height: 0;
+        margin: 6px 0;
+      }
+    }
+  }
+}
+@media (max-height: 480px) {
+  @container lesson (max-width: 1023.98px) {
+    .sp-voice-open > .sp-column {
+      position: static;
+    }
+    .sp-player-full.sp-voice-open :is(.sp-stage, [data-tour]) {
+      --sp-strip-h: 0px;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .sp-bubble {
+    border: 1px solid CanvasText;
+  }
+  .sp-said mark {
+    background: Highlight;
+    box-shadow: none;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+  .sp-player[data-lit='code'] .pz-panel .pz-code .cm-editor .cm-line {
+    outline: 2px solid Highlight;
+  }
+}

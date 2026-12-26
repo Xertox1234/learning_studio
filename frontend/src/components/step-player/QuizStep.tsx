@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useContext, useEffect, useId, useMemo, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { sanitizeRich } from '../../utils/sanitize'
+import { TutorStageContext } from './tutorStage'
 import StepFooter, { type Primary, type StepStatus } from './StepFooter'
 
 export interface QuizValue {
@@ -25,10 +26,15 @@ export default function QuizStep({ value, onNext }: Props) {
   const [checked, setChecked] = useState(false)
   const status: StepStatus = !checked ? 'answering' : selected === correct ? 'correct' : 'incorrect'
 
-  const choose = useCallback((i: number) => {
-    setSelected(i)
-    setChecked(false)
-  }, [])
+  const tell = useContext(TutorStageContext)?.tell
+  const choose = useCallback(
+    (i: number) => {
+      setSelected(i)
+      setChecked(false)
+      tell?.answering()
+    },
+    [tell],
+  )
 
   const primary: Primary = useMemo(
     () =>

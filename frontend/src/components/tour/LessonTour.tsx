@@ -51,10 +51,11 @@ function find(player: HTMLElement | null, anchor: Anchor): Element[] {
   return marked.filter((element) => element.checkVisibility?.() ?? true)
 }
 
-/** Where the screen starts for a control: below the header, which stays over the card, for one in the card. */
+/** Where the screen starts for a control: for one in the card, below the header and the talking tutor's strip, which stay over it. */
 function topFor(element: Element, player: HTMLElement | null, screenTop: number): number {
   if (!element.closest('.sp-card')) return screenTop
-  return Math.max(screenTop, player?.querySelector('.sp-header')?.getBoundingClientRect().bottom ?? screenTop)
+  const over = Array.from(player?.querySelectorAll('.sp-header, .sp-column') ?? [])
+  return Math.max(screenTop, ...over.map((bar) => bar.getBoundingClientRect().bottom))
 }
 
 /** The one box round all the elements. */

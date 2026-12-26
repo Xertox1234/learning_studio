@@ -51,7 +51,7 @@ import { type AnyGesture, type Character, CHARACTER_SPECS, clipLoops } from './c
 import type { Expression } from './faces'
 import { createFaceScreen, type FaceScreen } from './faceScreen'
 import { createLivingFace, type LivingFace } from './livingFace'
-import { babble, createMouth } from './mouth'
+import { babble, createMouth, type MouthShape } from './mouth'
 import { createFloaterFace, FLOATER_CELLS_WIDE } from './floaterFace'
 import type { BloomSettings, TutorBloom } from './tutorBloom'
 
@@ -61,8 +61,13 @@ export interface AvatarScene {
   /** 0 to 1: how strongly the visor pulses, for "speaking". */
   setSpeaking(level: number): void
   setPaused(paused: boolean): void
-  /** Turns the eyes: -1 to 1 each way, right and down positive (as the viewer sees it). */
-  setGaze(x: number, y: number): void
+  /** Asked for the mouth's shape on every frame, open and round, 0 to 1 each; null when it has none to give. */
+  setMouth(shape: MouthShape | undefined): void
+  /**
+   * Turns the eyes: -1 to 1 each way, right and down positive (as the viewer sees it).
+   * With `head`, a head that can turn goes part of the way.
+   */
+  setGaze(x: number, y: number, head?: boolean): void
   /** The glow strength the character starts with; undefined when it draws no glow. */
   readonly glow: number | undefined
   /** Sets the glow strength (the test bench's slider). Does nothing without a glow. */
@@ -461,6 +466,7 @@ export async function createAvatarScene(
 
   const timer = new Timer()
   let speaking = 0
+  let mouthShape: MouthShape | undefined
   let time = 0
   let paused = false
   let gazeFrame = 0
@@ -475,7 +481,8 @@ export async function createAvatarScene(
     time += delta
     living?.release() // the head as the clip left it, for the clip to move on
     mixer.update(delta)
-    mouth?.update(delta, paused ? 0 : babble(speaking, time), 0)
+    const [open, round] = (paused ? [0, 0] : mouthShape?.()) ?? [babble(speaking, time), 0]
+    mouth?.update(delta, open, round)
     let settled = false
     if (settleLeft > 0) {
       settleLeft = Math.max(0, settleLeft - delta)
@@ -589,8 +596,12 @@ export async function createAvatarScene(
         renderer.setAnimationLoop(frame)
       }
     },
-    setGaze(x, y) {
-      face.setGaze(x, y)
+    setMouth(shape) {
+      mouthShape = shape
+    },
+    setGaze(x, y, head = false) {
+      if (living) living.setGaze(x, y, head)
+      else face.setGaze(x, y)
       if (paused && settleLeft === 0 && face.gazing && gazeFrame === 0) {
         timer.update() // drop the time spent still
         gazeFrame = requestAnimationFrame(gazeStep)

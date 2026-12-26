@@ -1234,9 +1234,10 @@
   padding: 8px max(16px, calc((100% - 880px) / 2));
   background: var(--t-canvas);
 }
-/* A new card is scrolled to (StepPlayer.tsx): its top stops below the header, not under it. */
+/* A new card is scrolled to (StepPlayer.tsx): its top stops below the header, and below the
+   talking tutor's strip on a narrow screen (TutorColumn.tsx), not under them. */
 .sp-player-full .sp-stage {
-  scroll-margin-top: var(--sp-head-h, 61px);
+  scroll-margin-top: calc(var(--sp-head-h, 61px) + var(--sp-strip-h, 0px));
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -1277,7 +1278,8 @@
    the card, from under the header to above the bar, and the card moves into
    the space beside it. The robot stays in the bar, under the column. Narrower,
    the chat stays a sheet above the bar (the rules above). StepPlayer sets
-   .sp-chat-open while the panel is open; container queries style only the
+   .sp-chat-open while the panel is open (and .sp-voice-open while the talking tutor
+   stands there instead: tutor-column.css); container queries style only the
    player's descendants, so every rule here starts below .sp-player.
 
    The panel lives in the bar (each card's footer), so it is placed against the
@@ -1286,8 +1288,8 @@
    So 100% is the bar's height, and "100% - 100dvh" is the top of the screen,
    which keeps the column in view while the card scrolls, as sticky would. */
 @container lesson (min-width: 1024px) {
-  .sp-player-full.sp-chat-open > .sp-stage,
-  .sp-player-full.sp-chat-open > .sp-header {
+  .sp-player-full:is(.sp-chat-open, .sp-voice-open) > .sp-stage,
+  .sp-player-full:is(.sp-chat-open, .sp-voice-open) > .sp-header {
     /* The column, the gap and the card (784px with padding) sit centred together,
        never closer than 24px to the edge. The header is the stage's sibling, so it
        gets the same two edges of its own. */
@@ -1296,17 +1298,17 @@
   }
   /* The header spans the column and the card together: its left edge is the
      column's, its right edge the card's. */
-  .sp-player-full.sp-chat-open > .sp-header {
+  .sp-player-full:is(.sp-chat-open, .sp-voice-open) > .sp-header {
     padding-left: var(--sp-col-left);
     padding-right: var(--sp-col-right);
   }
-  .sp-player-full.sp-chat-open .sp-card {
+  .sp-player-full:is(.sp-chat-open, .sp-voice-open) .sp-card {
     width: auto;
     margin-left: calc(var(--sp-col-left) + 392px);
     margin-right: var(--sp-col-right);
   }
   /* The bar's content lines up with the column and the card, so the robot sits under the column. */
-  .sp-player-full.sp-chat-open .sp-footer-inner {
+  .sp-player-full:is(.sp-chat-open, .sp-voice-open) .sp-footer-inner {
     max-width: none;
     margin: 0;
     padding-left: var(--sp-col-left);

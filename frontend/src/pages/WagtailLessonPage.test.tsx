@@ -9,6 +9,7 @@ import { UPGRADE_NOTE } from '../components/step-player/tutorMode'
 import { pointsText } from '../utils/points'
 import { tourCopy } from '../components/tour/tourCopy'
 import { stubDialogs } from '../components/lesson/dialogStub'
+import { TUTOR_STORAGE_KEY } from '../components/tutor/useTutorCharacter'
 
 const auth = vi.hoisted(() => ({
   isAuthenticated: true,
@@ -49,10 +50,12 @@ const show = async ({
   position = NO_POSITION as unknown,
   cardPoints = {} as Record<string, number>,
   extra = {} as Record<string, unknown>,
+  voice = null as unknown,
 } = {}) => {
   vi.mocked(api.get).mockImplementation(async (url: string) => {
     if (url === LESSON_URL) return ok({ ...lesson, content, ...extra })
     if (url === POSITION_URL) return ok(position)
+    if (url === `${LESSON_URL}voice/`) return ok(voice)
     return ok({
       completed,
       completed_at: completed ? '2026-12-05T10:00:00Z' : null,
@@ -104,6 +107,40 @@ describe('WagtailLessonPage', () => {
     expect((await screen.findByRole('link', { name: 'Good page' })).getAttribute('href')).toBe('https://example.com/page')
     expect(screen.getByText('Bad page')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Bad page' })).toBeNull()
+  })
+
+  describe('the tutor who talks', () => {
+    const asked = () => vi.mocked(api.get).mock.calls.map(([url]) => url).includes(`${LESSON_URL}voice/`)
+    const column = () => screen.queryByRole('complementary', { name: 'Alto, your tutor' })
+    const begin = () => fireEvent.click(screen.getByRole('button', { name: /start/i }))
+
+    it('stands beside the card in a lesson with a voice', async () => {
+      const line = { card: 'intro-text', when: 'opens', text: 'Hello there', marks: [], audio: '/a.mp3', starts: [], duration: 1, mouth: [] }
+      vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+      vi.spyOn(HTMLMediaElement.prototype, 'pause').mockReturnValue()
+      await show({ extra: { has_voice: true }, voice: { lines: [line], shared: [] } })
+      begin()
+      expect((await screen.findByText('Hello there')).closest('aside')).toBe(column())
+    })
+
+    it('stays in the footer when his lines do not come', async () => {
+      await show({ extra: { has_voice: true }, voice: {} })
+      begin()
+      await waitFor(() => expect(column()).toBeNull())
+      expect(asked()).toBe(true)
+    })
+
+    it('is not asked for lines without a voice, or when another tutor is chosen', async () => {
+      await show()
+      begin()
+      expect(asked()).toBe(false)
+      cleanup()
+      window.localStorage.setItem(TUTOR_STORAGE_KEY, 'orb')
+      await show({ extra: { has_voice: true } })
+      begin()
+      expect(asked()).toBe(false)
+      expect(column()).toBeNull()
+    })
   })
 
   it('records the lesson when a learner reaches the end', async () => {
