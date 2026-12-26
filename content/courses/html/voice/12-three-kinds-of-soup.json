@@ -1,0 +1,81 @@
+{
+  "slug": "html-lesson-12-voice",
+  "title": "HTML lesson 12: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! Oh, this one is my fault. You choose one soup, and then everybody gets bread and cake. But a poor visitor sat there with only a bowl. Can you see why?"
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "An item can hold a list of its own, like a small box inside a big one. The small list has to be finished before you close the item around it."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Find Walnut, and look at what is still open around it. Where does it belong?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Yes, it's a walnut cake! And a very good one, if I may say so."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Let's put my soups together. Fill {gap|the two gaps}, and think about which one was opened last."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "{page|Three soups}, all under one item! And bread and cake for everybody."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "This mistake is sneaky, because the page looks just the same. So look at the code. Has the item been closed too early?"
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Don't trust the page this time. Go through the code, and check what is inside what."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "That's it! The small list was left outside, with nobody to belong to."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Shard's prints come in two sizes. Open the smaller list, close it, and then close what's around it. Take {gap|the gaps} from top to bottom."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Lovely! {page|Small and large}, right under the prints."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "This is the biggest one yet! Joe's first step has a little list inside it. Take {gap|the gaps} slowly, one line at a time."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "My goodness, you did it! {page|A list inside a list}, and every tag is in place."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Last question! Mint is a kind of tea. Which line says so?"
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Yes! There's a quiz next, and you're ready. I'll put the kettle on. See you there!"
+    }
+  ]
+}

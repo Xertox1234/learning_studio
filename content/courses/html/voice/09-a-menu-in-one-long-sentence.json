@@ -1,0 +1,76 @@
+{
+  "slug": "html-lesson-9-voice",
+  "title": "HTML lesson 9: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! This is my menu for today. A family read the first few words, thought I only had cake, and walked right past, still hungry. Where is my soup hiding?"
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "A list is like a tray. One pair of tags is the tray, and each thing on it gets a pair of its own. The page puts a dot in front of each thing."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Look at what's on this tray. How many dots will the page draw?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "That's right! One dot for each item, however much is in it."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Let's fix my menu! Build the list {gap|piece by piece}. Start with the tray, and then put each food on it."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Oh, {page|look at that}! Soup, flatbread and cake, one under the other. That was a lot of pieces!"
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "When you catch yourself writing this, and that, and that too, stop for a moment. It probably wants to be a list."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "And don't forget to close the list. If you do, the next line thinks it's still on the tray."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Shard sells a few things by the door. Which name goes round the whole list, and which goes round each thing? Fill in {gap|the gaps}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Lovely! {page|Three things}, three dots. I'll have a postcard, please."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Joe wants people to come in old shoes. Type {gap|all the tags} yourself this time. You can do it!"
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "You typed {page|a whole list} by yourself! Joe says thank you."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Last question! Two things to bring, and three ways to write them. Which one would you want on your page?"
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Yes! One list, and an item for each thing. See you next time!"
+    }
+  ]
+}

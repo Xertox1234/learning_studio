@@ -2,6 +2,7 @@
   "slug": "chapter-quiz-lists",
   "title": "Chapter quiz: Lists",
   "intro": "<p>You look after the website of Maple Yard. Shard runs the gallery there. One part of her page tells people about their visit: what they can do, how to get to the show and what hangs there. It is one block of text, with a few lists that were left half done, so people arrive without having taken any of it in.</p><p>\u201cThey come in, and then they ask. What was the page for?\u201d</p>",
+  "voice": "html-lesson-13-voice",
   "chapter": "lists",
   "is_chapter_quiz": true,
   "estimated_duration": "8 minutes",

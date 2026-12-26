@@ -1,0 +1,121 @@
+{
+  "slug": "html-lesson-13-voice",
+  "title": "HTML lesson 13: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! Time for the quiz on lists. Shard's visitors ask her the same things all day long, so let's sort out her page. Take all the time you need."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "We'll start with two headings. Ask what each one is a part of, and fill in {gap|the levels}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|Good start}! Now people can see what belongs to what."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "There are two things to do at the gallery, and you can start with either. Type {gap|all the tags} of the list."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "{page|There we are}! I'd do both."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "This list tells you how to get to the show, but something about it isn't right. Why should it change?"
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Yes! Try climbing the stairs before you're in the building."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "So let's change it. Type {gap|both tags}. One step will still look odd, and we'll get to that next."
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "{page|Numbers}! We're getting there."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Here's the step that was left out. Build {gap|the missing line}."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "{page|One, two, three}! Now nobody will be left outside."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Look at every line before you count. What will the page show beside the last one?"
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Well done! You counted just the way the page does."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "The end of this list came undone. Choose {answers|a piece} for each gap."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Good! {page|The line about paying} stands by itself now."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Somebody forgot something at the end of this list. What happens to the line about dogs?"
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "That's right! The list just carried on. The dogs don't mind."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Shard loves windows, and there are two kinds in her photographs. Build a smaller list for them in {gap|the gaps}."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "{page|Shops and buses}, under the windows. That was a hard one!"
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Three things are still open here. Look at what was opened last, and work your way out through {gap|the gaps}."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "Wonderful! You closed all three, and {page|the page} is tidy."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Last question of the chapter! Two sizes of print. Which code keeps them together, where they belong?"
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "You did it! You can write a page, and you can make lists. I'm so proud of you. Come by the kitchen, the cake is on me!"
+    }
+  ]
+}
