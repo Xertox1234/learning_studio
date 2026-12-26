@@ -1,0 +1,71 @@
+{
+  "slug": "html-lesson-6-voice",
+  "title": "HTML lesson 6: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! On Joe's garden page, only the time should be bold, but the line about gloves is bold too. Can you see where strong gets closed?"
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Think of a pot inside a cupboard. You put the lid on the pot first, and then you shut the cupboard. Tags work the same way."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Go along the line until you reach the word sharp. What has been closed by then, and what hasn't?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Yes! Strong was closed already. The paragraph goes on to the very end."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Close {gap|both of them} on Joe's page. Ask yourself which one was opened last."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "{page|Look}, the gloves are quiet again! Joe will be pleased."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Sometimes the tags cross, and the page still looks fine. Put them in order anyway. It saves you a surprise later."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Two things in Orb's sentence are still open. Close them in {gap|the two gaps}, in the right order."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "That's it! {page|One lamp}, nice and clear, and everything is closed."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "This one is my heading, with a strong word inside it. Mark the word today, then close {gap|whatever is still open}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Wonderful! {page|Open today}! Now I'd better put the soup on."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Last question, and it's a tricky one. Follow each line from left to right, and keep track of what is still open."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "You've got it! Last opened, first closed. See you next time!"
+    }
+  ]
+}

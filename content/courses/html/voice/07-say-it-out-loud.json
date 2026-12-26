@@ -1,0 +1,81 @@
+{
+  "slug": "html-lesson-7-voice",
+  "title": "HTML lesson 7: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! Orb's page says you can bring one lamp. Nine people brought twenty-two! Try reading that line out loud."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "The new tag is two letters, e and m. It's short for emphasis. It marks the word your voice leans on, and the page shows it leaning too."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Read it in your head, and lean on the word between the tags. What is Shard really telling us?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Yes! This photograph, and not one of the others."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "How many lamps? Build {gap|the missing piece}, so that the page leans on the right word."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "{page|One}! Now you can almost hear Orb say it."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "So there are two jobs. The new tag is for how you say a word. Strong is for words people must not miss. Sometimes you'll want both."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Visitors keep asking Shard if they may take photographs. {gap|Which tag} makes her answer sound right?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "{page|You can}! Now it sounds like a friendly yes."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "This is a big one. Joe's whole warning is important, and one word in it needs a lean. Fill {gap|the gaps} one at a time, from left to right."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Wow, all four! {page|Not} at noon. Joe's seedlings say thank you."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Two classes on Orb's page, and both names need a heading. {gap|Which level} are they? Think about what they are a part of."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "That's right, both on the same level! Now {page|the lamps and the bikes} each have their own place."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Last question! People come to the bike class at the wrong time. Say the sentence, and try leaning on each word."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Yes, in the morning! There's a quiz next, and you're ready for it. See you there!"
+    }
+  ]
+}
