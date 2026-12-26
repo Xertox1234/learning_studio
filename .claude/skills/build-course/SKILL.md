@@ -48,7 +48,7 @@ Tell the owner in a sentence or two what `status.md` says and what you will do n
 | `reviewed` | the browser checks, section 4 |
 | `checked` | the import, section 5 |
 | `imported` | give the report again if this session has not, say what in it is out of date, such as a missing folder, take the owner's notes (section 6), **stop** |
-| every chapter `owner reviewed` | say that the course is finished, **stop** |
+| every chapter `owner reviewed` | say which videos are still open (section 7), or that the course is finished, **stop** |
 
 When the chapter in hand is at `reviewed` or later, or every chapter is `owner reviewed`, first finish the open notes in any chapter's `owner-notes.md` (section 6). A note that waits on the owner does not hold this up.
 
@@ -105,6 +105,7 @@ You may have started the report earlier; bring it up to date. It has these headi
 - **Your notes:** what was done for each.
 - **Browser checks:** the output folders with the screenshots, and anything that looked wrong or failed, the app's faults included.
 - **Parked findings:** this chapter's rows from `status.md`, in plain words.
+- **Videos:** the rows of the plan's "Videos: the last step" and their state, and that they are made after your yes to the lessons.
 - **Refused lessons:** each page the importer left alone, with its reason. If its file has changed, say that the change is in the files but not on the page. A published lesson is always refused. For one edited in Wagtail, see "A lesson edited in Wagtail" in `owner-edits.md`.
 - **Dropped pool items:** the question, and why.
 - **Changed after the review:** each change that came after the rounds, and whether anyone looked at it.
@@ -114,4 +115,10 @@ You may have started the report earlier; bring it up to date. It has these headi
 
 When the owner comments on a chapter, or a note is still open, read `.claude/skills/build-course/owner-edits.md` and follow it.
 
-When the owner says yes to the chapter, set it to `owner reviewed`, say which chapter comes next, and stop. The next `/build-course` starts it.
+When the owner says yes to the chapter, set it to `owner reviewed`. If its plan has videos that are not made, say that they come next, ask whether to start them or the next chapter, and stop. Otherwise say which chapter comes next, and stop. The next `/build-course` starts it.
+
+## 7. The chapter's videos
+
+The last step of a chapter, after the owner's yes to its lessons, so that the films are made from the finished words. The list is "Videos: the last step" in the chapter's `plan.md`. A chapter planned before that section existed has no list: do not add one unasked.
+
+Start only when the owner says so. Follow `.claude/skills/lesson-video/SKILL.md`, one video at a time in the order of the list, and stop after each for the owner. Open videos do not hold up the next chapter.

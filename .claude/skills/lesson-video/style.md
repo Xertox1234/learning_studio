@@ -1,0 +1,99 @@
+# The look and energy of the lesson videos
+
+Taken from the films the owner approved: fifteen intros, two chapter films and fifteen recaps, up to lesson 17 of the HTML course. `scripts/approved.json` holds their measured ranges.
+
+## Which film to start from
+
+| Your idea is about | Approved film | Its picture |
+|---|---|---|
+| Something missing or broken | Lesson 3 | The heading's light floods the page until a golden slash shuts it off |
+| Parts that belong to parts | Lesson 4 | The page hangs together like a mobile: pull one part, and only what belongs to it moves |
+| Choosing the few that matter | Lesson 5 | Visitors walk past a warning; then a stage light picks out the marked words |
+| What joins to what | Lesson 6 | Arcs of light join each opening tag to its closing tag |
+| How something sounds or reads | Lesson 7 | The voice is a row of bars, and the stressed word jumps |
+| Turning a mess into order | Lesson 9 | One sentence too long for the screen drops into rows |
+| Steps and order | Lesson 10 | Soup is poured before there is a bowl |
+| Finding the odd one out | Lesson 11 | A light runs down the list and skips what is not an item |
+| Something inside something | Lesson 12 | An item is a toolbox that opens |
+| Joining two places | Lesson 14 | A zip line over a gap, from the garden to the seed swap |
+| Something that never ends | Lesson 15 | A glass lamp tube with one cap missing sucks the rest of the page in |
+| Near against far | Lesson 16 | Two rooms with a door between them; the wrong link sends people off by rocket |
+| Words that do not say enough | Lesson 17 | A signpost at night whose two arms say the same, and a visitor lands in the soup |
+| A whole chapter | Chapter 2 | The yard is the page, and its tangle clears |
+
+Lesson 17 has the newest source. Take its structure, and the picture's parts from the closest film.
+
+## Parts you can reuse
+
+These are functions in the `make.py` of each film. Read one before you use it, because it draws in that film's own scene.
+
+| Film | Parts |
+|---|---|
+| Lesson 14 | `banks()` two sides of a gap, `rope()`, `rider()`, `shop()` |
+| Lesson 15 | `tube()` and `cap()`, `suck()` words pulled into something |
+| Lesson 16 | `site()` two rooms, `door()`, `rocket()`, `planet()`, `along()` a path through timed points, `walk()` |
+| Lesson 17 | `arm()` a sign that turns over to a scribble, a blinking gap or words, `post()`, `way()` a dotted path, `dark()` lights off on the left or right, `bowl()`, `stop()` a bus and a clock, `hopTo()` |
+
+A `make.py` reads parts out of other films' `film.html`, so those work folders must be there too: `l16` for lesson 17, and `l7`, `l10`, `l11` and `l12` for lessons 14 to 16.
+
+## What every film has
+
+- **The picture fills the frame.** Words are huge, tags glow, things move through the whole screen. Dark blue ground, one bright idea at a time.
+- **A small code window in the bottom right corner** types the real code as the picture shows it. It is never bigger than it is in the approved films, and it is valid HTML unless the film is about the mistake. A gap the lesson asks about stays blank there.
+- **Fixed colours:** tags coral, the slash gold, right green, wrong red. Alto is amber, Orb pink, Shard cyan, Joe white.
+- **Faces for about a second.** A coloured panel slams in, the face keeps moving, and it flies off. Never let one rest: held longer, "the stare appears". Use the four pictures in the work folder.
+- **Everyday things** drawn in flat, bright shapes: soup, a wheel, a bird bath, a tent. The visitors are simple round figures.
+- **A light touch.** Something goes a little wrong for somebody, because of the code: the bird bath stays dry, the soup hits the table.
+
+## Energy
+
+- A new thing happens every one to three seconds. Nothing is still for longer than about two.
+- Things arrive with a slam, a bounce or a burst, and leave quickly. No slow fades from slide to slide.
+- One loud moment in the middle, on the word that explains the idea. The rest builds to it.
+- Every big movement has its own sound: a whoosh on the way in, a kick or slam as it lands, a pop for each small thing, ticks while code is typed.
+- Music runs at 112 beats a minute, bright and light, and dips under the voice. `score.mjs` and the mix scripts do this: do not change their levels.
+
+## The voice
+
+The narrator is Kokoro `af_heart` at speed 0.95, the same in every film. She explains. A character never explains HTML in a film.
+
+- Talk to one person: short sentences, everyday words, a question now and then.
+- Say the problem as a story about a person, not as a rule. "So two people started with the glue. The hole? They had not even looked for it."
+- Do not read symbols aloud. Say "the slash" or "a pair of tags", and show the thing as the word is said.
+- Kokoro runs short sentences together and hardly lifts a question. Record such a line as its own clip and set the pause yourself.
+- It cannot lean on a word: capitals do nothing, and it reads asterisks aloud. `kit/stress.py` raises one word after recording.
+- Never use Alto's own voice here: it costs credits, and it belongs to the lesson.
+
+## What the owner turned down
+
+| Tried | What they said or chose instead |
+|---|---|
+| Alto standing as a host in a kitchen | "Not what I want": use the characters' pictures |
+| Faces that stay on screen | "The stare appears": close-ups of about a second |
+| Code beside the page, or anything like a lesson screen | "It looks like you are redesigning the lesson interface" |
+| A history told by dates | "Not very interesting": a person who wants something, and one moment in depth |
+| "Ready? Let's go!" in one breath | "Sounds terrible": two clips with a pause, already in the kit |
+| A puzzle inside an intro | Puzzles belong at the end, in the recap |
+
+## Traps in the tools
+
+- The shared `kit/kit.js` colours the tags `p`, `h1` to `h6`, `strong`, `em`, `ul`, `ol` and `li` in the code window, without attributes. Lessons 14 to 17 each have their own `kit/kit.js`, all the same, that also colours `<a href="...">` and makes a run of `_` a blinking gap: copy that one for a film about links. For any other tag, extend `col()` and `tagH()` first, and check that an old film still draws the same.
+- `make.py` takes pieces out of earlier films by searching for text in them. Run it from the work folder, and do not edit those films.
+- In a film whose times are in `beats.json`, use the names in both the film and `cues.mjs`. A time typed twice will drift.
+- In a film made from lesson 14 or later, each scene sets `VO` to its own fade. Without it the round figures stay on after the rest of the scene has gone.
+- `kit/voice.sh` finds its result by file name among old runs. Use a new folder name for each film.
+
+## Faults to look for
+
+Each of these was in a film before it was shown, and was found in stills or strips. Look for them in every new one.
+
+| Fault | What put it right |
+|---|---|
+| Nothing on the stage for a moment between two scenes, or before a face | Start the next thing sooner: about 0.3 s of empty stage already shows |
+| Half of the frame empty while something is awaited | Start in the middle, and slide aside when the other thing comes |
+| A person hidden behind a sign or a wall | Move their path, or draw them in front |
+| Something lying over a face, or a mark over the thing it points at | Move it, and look at the frames around it too |
+| A piece of a thing showing before the thing arrives | Fade every part with its scene |
+| A glowing word that touches its neighbour as it lands with a bounce | Do not let it grow past its own size |
+
+After a repair, render only the frames it touches, then score and mix again. Look at the repaired stretch once more.

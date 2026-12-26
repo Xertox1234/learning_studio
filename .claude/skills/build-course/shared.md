@@ -148,7 +148,7 @@ The last three folders are in `work/chapters/<key>/`. If a folder already holds 
 
 If this session did not write it, first read what its writer had to read: the "Reads" list and section 1 of `.claude/skills/lesson-writer/SKILL.md` for a lesson, or sections 1 and 2 of `.claude/skills/question-pool/SKILL.md` and its "Reads" list for a pool. The stage that those files ask for at the top is for writing a chapter the first time, and does not stop an edit. This holds for review findings, browser check failures and the owner's edits alike.
 
-If the lesson has `intro_video` or `voice`, keep both keys. Its film, and the lines the tutor says, were made for the words as they were. After the edit, list in the chapter's report what no longer fits: for a film, compare the lesson with the film's transcript; for a voice, name the lines in `voice/` whose card changed (`manage.py check_voices` finds them once the lesson is imported). Do not record or film anything: that costs money, and the owner decides.
+If the lesson has `intro_video` or `voice`, keep both keys. Its film, and the lines the tutor says, were made for the words as they were. After the edit, list in the chapter's report what no longer fits: for a film, compare the lesson with the film's transcript; for a voice, name the lines in `voice/` whose card changed (`manage.py check_voices` finds them once the lesson is imported). Do not record or film anything: recording costs money, a film takes long, and the owner decides.
 
 ### Going on after a stop
 
