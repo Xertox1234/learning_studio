@@ -321,7 +321,7 @@ Maple Yard is a small place where four neighbours share one website. You have ju
 - Shard (`shard`): runs the gallery.
 - Joe (`joe`): looks after the garden.
 
-None of them knows HTML. That is where you come in.
+Alto knows HTML and will teach you as you go. Orb, Shard and Joe do not know it. Making the changes is your job.
 
 ## 6. Skills that later work rests on
 
