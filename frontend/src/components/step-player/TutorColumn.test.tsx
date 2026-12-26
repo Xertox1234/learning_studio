@@ -102,6 +102,20 @@ describe('the talking tutor', () => {
     expect(player().className).toContain('sp-voice-open')
   })
 
+  it('shows all of him in the wide column, and his head in the strip and the footer', () => {
+    const framing = () => (avatar.mock.lastCall?.[0] as { framing: string }).framing
+    const { unmount } = render()
+    expect(framing()).toBe('full')
+    unmount()
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 390, 117))
+    const strip = render()
+    expect(framing()).toBe('bust')
+    box.mockRestore()
+    strip.unmount()
+    render({ voice: null })
+    expect(framing()).toBe('bust')
+  })
+
   it('says it once under StrictMode', () => {
     rtlRender(<StrictMode>{ui()}</StrictMode>, { wrapper: MemoryRouter })
     expect(spoken.lines.filter((said) => !said.stopped)).toHaveLength(1)

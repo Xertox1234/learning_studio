@@ -29,8 +29,8 @@ interface Props {
   look?: Look
   /** The mouth's shape on every frame, e.g. from a recording. Keep it the same function. */
   mouth?: MouthShape
-  /** Changing either of these builds the scene again. */
   framing?: Framing
+  /** Changing this builds the scene again. */
   character?: Character
   /** Overrides the character's glow strength. */
   glow?: number
@@ -58,11 +58,11 @@ export default function TutorAvatarCanvas({
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<AvatarScene | null>(null)
-  // The scene is created once per framing and character. It reads the newest props when it is ready,
+  // The scene is created once per character. It reads the newest props when it is ready,
   // and the effects below pass on every later change.
-  const latest = useRef({ expression, gesture, speaking, mouth, paused, glow, onGlow, onReady, onError })
+  const latest = useRef({ expression, gesture, speaking, mouth, paused, framing, glow, onGlow, onReady, onError })
   useEffect(() => {
-    latest.current = { expression, gesture, speaking, mouth, paused, glow, onGlow, onReady, onError }
+    latest.current = { expression, gesture, speaking, mouth, paused, framing, glow, onGlow, onReady, onError }
   })
 
   useEffect(() => {
@@ -75,13 +75,14 @@ export default function TutorAvatarCanvas({
     canvas.setAttribute('aria-hidden', 'true')
     host.appendChild(canvas)
     let cancelled = false
-    createAvatarScene(canvas, framing, character)
+    createAvatarScene(canvas, latest.current.framing, character)
       .then((scene) => {
         if (cancelled) {
           scene.dispose()
           return
         }
         sceneRef.current = scene
+        scene.setFraming(latest.current.framing) // it may have changed while the model loaded
         scene.setExpression(latest.current.expression)
         scene.setSpeaking(latest.current.speaking)
         scene.setMouth(latest.current.mouth)
@@ -101,7 +102,11 @@ export default function TutorAvatarCanvas({
       sceneRef.current = null
       canvas.remove()
     }
-  }, [framing, character])
+  }, [character])
+
+  useEffect(() => {
+    sceneRef.current?.setFraming(framing)
+  }, [framing])
 
   useEffect(() => {
     sceneRef.current?.setExpression(expression)

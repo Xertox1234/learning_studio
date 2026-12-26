@@ -70,6 +70,8 @@ export interface AvatarScene {
   setGaze(x: number, y: number, head?: boolean): void
   /** The glow strength the character starts with; undefined when it draws no glow. */
   readonly glow: number | undefined
+  /** Moves the camera to this view at once. */
+  setFraming(framing: Framing): void
   /** Sets the glow strength (the test bench's slider). Does nothing without a glow. */
   setGlow(strength: number): void
   dispose(): void
@@ -308,7 +310,7 @@ export async function createAvatarScene(
   }
 
   const camera = new PerspectiveCamera(26, 1, 0.05, 20)
-  const view = spec.views[framing]
+  let view = spec.views[framing]
   const cameraAt = new Vector3()
   const cameraTo = new Vector3()
   /** Places the camera between this framing's view (0) and the full view (1). */
@@ -426,7 +428,8 @@ export async function createAvatarScene(
     actions.set(clip.name, action)
   }
   let current: AnimationAction | undefined
-  const wideClips = new Set(framing === 'bust' ? spec.wideGestures?.map((gesture) => spec.clips[gesture]) : [])
+  // Pulled back for by the bust view only: the full one shows them whole.
+  const wideClips = new Set(spec.wideGestures?.map((gesture) => spec.clips[gesture]))
   let wide = 0
 
   const play = (name: 'idle' | AnyGesture): void => {
@@ -494,7 +497,7 @@ export async function createAvatarScene(
       mixer.stopAllAction() // exactly at rest, whatever the fade left over
     }
 
-    const wanted = current && wideClips.has(current.getClip().name) ? pullBack(current.time, current.getClip().duration) : 0
+    const wanted = current && view !== spec.views.full && wideClips.has(current.getClip().name) ? pullBack(current.time, current.getClip().duration) : 0
     if (wanted !== wide) {
       // Limited, so a gesture cut short eases the camera home and never jumps it.
       const step = delta * 3
@@ -541,6 +544,14 @@ export async function createAvatarScene(
   renderer.setAnimationLoop(frame)
 
   return {
+    setFraming(next) {
+      if (spec.views[next] === view) return
+      view = spec.views[next]
+      wide = 0
+      aim(wide)
+      // A robot holding still draws no frames of its own: show the change now.
+      if (paused && settleLeft === 0) draw()
+    },
     glow: bloom ? kit.bloom?.strength : undefined,
     setGlow(strength) {
       if (!bloom) return

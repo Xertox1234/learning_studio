@@ -92,7 +92,7 @@
   aspect-ratio: auto;
   max-width: none;
 }
-/* His place is square, where the live robot is drawn larger than in the usual tall
+/* In the strip his place is square, where the live robot is drawn larger than in the usual tall
    frame: the still is enlarged to match, so that one takes over from the other unseen. */
 .sp-column-stand .tutor-avatar[data-framing='bust'] .tutor-avatar__portrait {
   transform: translateY(-6%) scale(2.02);
@@ -196,13 +196,13 @@
     margin-top: 0;
   }
   .sp-column-stand {
-    flex: 0 1000 400px;
+    flex: 0 1000 290px;
     min-height: 0;
     overflow: hidden;
-    width: 400px;
-    margin: 10px -20px 0;
+    width: 290px;
+    margin: 10px 0 0 34px;
   }
-  /* His arms leave the picture softly, not at a straight edge. */
+  /* His glow, and an arm he spreads, leave the picture softly, not at a straight edge. */
   .sp-column-stand .tutor-avatar__live {
     mask:
       linear-gradient(90deg, transparent, var(--t-text-strong) 9%, var(--t-text-strong) 91%, transparent),
