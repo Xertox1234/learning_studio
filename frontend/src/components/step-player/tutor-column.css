@@ -72,6 +72,11 @@
   color: var(--t-on-go);
   font-size: 16px;
 }
+/* The ring is drawn inside the button, where the usual blue would not show. */
+.sp-voice-buttons .sp-voice-play:focus-visible {
+  outline-color: var(--t-on-go);
+  outline-offset: -5px;
+}
 @media (hover: hover) {
   .sp-voice-buttons .sp-voice-play:hover:not(:disabled) {
     background: var(--t-go-hover);
@@ -113,7 +118,7 @@
 .sp-player[data-lit='answers'] :is(.sp-options, .pz-bank),
 .sp-player[data-lit='page'] :is(.pz-linked-page, .pz-preview) {
   border-radius: 14px;
-  outline: 4px solid var(--t-spoken);
+  outline: 4px solid var(--t-spoken-edge);
   outline-offset: 4px;
 }
 .sp-player[data-lit='page'] :is(.pz-linked-page, .pz-preview) {
@@ -121,7 +126,7 @@
 }
 .sp-player[data-lit='code'] .pz-panel .pz-code .cm-editor .cm-line {
   background: var(--t-spoken-wash);
-  box-shadow: inset 4px 0 var(--t-spoken);
+  box-shadow: inset 4px 0 var(--t-spoken-edge);
 }
 .sp-player[data-lit='gap'] :is(.pz-slot, .pz-field-wrap),
 .sp-player[data-lit='hinted'] :is(.pz-slot.pz-hinted, .pz-field-wrap:has(> .pz-hinted)) {
@@ -129,7 +134,7 @@
   /* On the code's own colour: over a wrong line's blue the yellow turns green. */
   background: linear-gradient(var(--t-spoken-wash) 0 0), var(--t-code);
   /* Inward: the editor cuts off what is drawn past its edge. */
-  outline: 3px solid var(--t-spoken);
+  outline: 3px solid var(--t-spoken-edge);
   outline-offset: -3px;
 }
 
@@ -301,6 +306,12 @@
     mask: linear-gradient(90deg, var(--t-text-strong) 82%, transparent);
   }
 }
+/* Reached with the keyboard, a control on the card stops below the header and the strip. */
+@container lesson (max-width: 1023.98px) {
+  .sp-player-full.sp-voice-open .sp-card :is(button, input, textarea, a, summary, [tabindex]) {
+    scroll-margin-top: calc(var(--sp-head-h, 61px) + var(--sp-strip-h, 0px) + 8px);
+  }
+}
 /* The narrowest phones: less of him, so that his words need fewer lines. */
 @container lesson (max-width: 359.98px) {
   .sp-column-in {
@@ -317,11 +328,22 @@
     height: 148px;
   }
 }
-/* A phone's keyboard, or a phone on its side, leaves no height for him. */
+/* A phone's keyboard, or a phone on its side, leaves no height for him. While the keyboard
+   is up his words and the sound button stay: he may still be talking. */
 @media (pointer: coarse) {
   @container lesson (max-width: 1023.98px) {
-    .sp-voice-open:has(:is(input, textarea, [contenteditable='true']):focus) > .sp-column {
-      display: none;
+    .sp-voice-open:has(:is(input, textarea, [contenteditable='true']):focus) {
+      .sp-column-stand {
+        display: none;
+      }
+      .sp-column-in {
+        min-height: 0;
+        padding-left: 12px;
+      }
+      .sp-bubble {
+        min-height: 0;
+        margin: 6px 0;
+      }
     }
   }
 }

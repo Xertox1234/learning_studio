@@ -19,7 +19,7 @@ function Words({ line, mark }: { line: VoiceLine; mark: number | null }) {
 /**
  * The talking tutor beside the card: what he says, his buttons, and himself. On a
  * narrow screen, a strip under the header. `node` holds the robot, which moves here
- * from the footer (StepTutor.tsx). His words are not announced: he says them aloud.
+ * from the footer (StepTutor.tsx). His words are announced only while he cannot be heard.
  */
 export default function TutorColumn({ voice, name, node }: { voice: TutorVoice; name: string; node: HTMLElement }) {
   const { line, mark, blocked, sound, still } = voice
@@ -51,6 +51,10 @@ export default function TutorColumn({ voice, name, node }: { voice: TutorVoice; 
       <div className="sp-column-in">
         <div className={`sp-bubble${line ? '' : ' sp-bubble-empty'}`}>
           {line && <Words line={line} mark={mark} />}
+          {/* A copy of its own: the words above change again and again as parts of them light up. */}
+          <p className="sr-only" aria-live="polite">
+            {!sound || blocked ? line?.text : null}
+          </p>
           <div className={`sp-voice-buttons${more ? ' is-more' : ''}`}>
             {blocked ? (
               <button type="button" className="sp-voice-play" onClick={voice.again}>

@@ -146,6 +146,19 @@ describe('the talking tutor', () => {
     expect(column()?.querySelector('.sp-said')).toBeNull()
   })
 
+  it('has his words announced only while he cannot be heard', () => {
+    render()
+    const announced = () => column()?.querySelector('[aria-live="polite"]')?.textContent
+    expect(announced()).toBe('')
+    act(() => last().block())
+    expect(announced()).toBe('Pick one of these')
+    fireEvent.click(button('Hear Alto'))
+    expect(announced()).toBe('')
+    fireEvent.click(button('Sound'))
+    answer('b')
+    expect(announced()).toBe('Yes, b')
+  })
+
   it('lights up the part he is talking about, and marks the words', () => {
     vi.useFakeTimers()
     render()

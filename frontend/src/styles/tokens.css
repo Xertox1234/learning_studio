@@ -69,6 +69,7 @@ html:not([data-theme]) {
   --t-go-rim: rgba(255, 255, 255, 0.6);
   --t-spoken: #ffd84d; /* the tutor's words, and the part of a card they are about */
   --t-on-spoken: #1c1600;
+  --t-spoken-edge: #a67c00; /* the edge drawn round that part: 3:1 on what is beside it */
   --t-spoken-wash: rgba(255, 216, 77, 0.38);
 }
 
@@ -123,6 +124,7 @@ html:not([data-theme]) {
   --t-go-rim: rgba(190, 224, 255, 0.6);
   --t-spoken: #ffd84d; /* the tutor's words, and the part of a card they are about */
   --t-on-spoken: #1c1600;
+  --t-spoken-edge: #ffd84d; /* the edge drawn round that part: 3:1 on what is beside it */
   --t-spoken-wash: rgba(255, 216, 77, 0.22);
 }
 
@@ -177,6 +179,7 @@ html:not([data-theme]) {
   --t-go-rim: rgba(190, 224, 255, 0.78);
   --t-spoken: #ffd84d; /* the tutor's words, and the part of a card they are about */
   --t-on-spoken: #1c1600;
+  --t-spoken-edge: #ffd84d; /* the edge drawn round that part: 3:1 on what is beside it */
   --t-spoken-wash: rgba(255, 216, 77, 0.22);
 }
 
