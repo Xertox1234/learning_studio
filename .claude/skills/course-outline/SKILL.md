@@ -51,7 +51,7 @@ Lessons are numbered through the whole course, not from 1 in each chapter. Chapt
 `work/story-bible.md` has:
 
 1. **The world:** one world for the whole course. The learner is the newcomer in it who makes every change to the code.
-2. **The cast:** a bio for each character with their role in the world, pronouns, personality, way of speaking with a sample line, and which part of the site is theirs. Use exactly the characters the owner named. If they named none, propose a small cast made for this course. Never add characters from another course or from the app yourself.
+2. **The cast:** a bio for each character with their role in the world, pronouns, personality, way of speaking with a sample line, and which part of the site is theirs. Use exactly the characters the owner named. If they named none, propose a small cast made for this course. If the owner wants one of them to teach the course aloud, say in the world and in that bio that this character knows the language; otherwise none of them does. Never add characters from another course or from the app yourself.
 3. **The site, chapter by chapter:** `| Chapter | Before | After |`. If the language does not make websites, use whatever the course's code builds.
 4. **Rules for every lesson:** what each lesson of this course must keep to. The owner's later rules are added here.
 

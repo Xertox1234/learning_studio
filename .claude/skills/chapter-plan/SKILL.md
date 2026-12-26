@@ -8,7 +8,7 @@ argument-hint: "<course folder> <chapter key>"
 
 Read `.claude/skills/build-course/shared.md` first, then `<course>/work/status.md`. The outline must be `approved` and this chapter `not started`; if not, say what the status is and stop.
 
-**Reads:** `work/outline.md` and `work/story-bible.md`; the plans of earlier chapters; `docs/learning-research/README.md`, `curriculum.md` and `scenarios.md`; the "Fail it when" line of LW-03, LW-04 and LW-07 in `lesson-writing.md`, because they decide which cards a lesson needs.
+**Reads:** `work/outline.md` and `work/story-bible.md`; the plans of earlier chapters; `docs/learning-research/README.md`, `curriculum.md` and `scenarios.md`; rules LW-01, LW-03, LW-04, LW-07 and LW-15 in `lesson-writing.md`, because they decide which cards a lesson needs; the two model lessons that the README there names; `content/concepts/README.md` and the folder names beside it, for the explainers that exist.
 **Writes:** `work/chapters/<key>/plan.md`, and its reviews.
 
 If `plan.md` is already there, go on from it: see "Going on after a stop" in `shared.md`.
@@ -32,7 +32,7 @@ Then one section for each lesson, headed `## Lesson <number>: <title>`:
 - **Scenario:** who the character is, which page this is, what is wrong and why it matters to them, and what the learner does about it.
 - **The change that saves the day:** the few characters or lines of code that solve it. If the problem could be solved without the new idea, choose another problem.
 - **Rule without the story:** the idea in words that fit any site.
-- **Cards:** how many, about how many minutes, and the cards in order, each with its point. Name the type of every question and puzzle, and what the learner has to choose, tap or type.
+- **Cards:** how many, about how many minutes, and the cards in order, each with the one thing it adds. Every card is a quiz or a puzzle (CU-15): name its type, and what the learner has to choose, tap or type. Say which card first shows each effect that a later question asks about. If an explainer about this idea exists, plan it as card 1, a `concept_card`, and say so to the owner: it has to be uploaded in Wagtail before the dry run passes. Never plan one that does not exist yet. If you plan a reading screen, say why a task cannot do its job.
 - **Used on:** the pages or problems the skill is used on.
 
 The last lesson is the chapter quiz. After its section, add the table of what it covers, with a row for every skill of the chapter:

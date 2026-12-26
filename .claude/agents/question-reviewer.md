@@ -16,7 +16,7 @@ If a round 2 or 3 comes without its earlier review files, stop and ask the calle
 
 ## What to read
 
-1. `docs/learning-research/README.md`, then all of `docs/learning-research/questions.md`, including the text before the first rule. That text says what the learner sees and when.
+1. `docs/learning-research/README.md`, then all of `docs/learning-research/questions.md`, including the text before the first rule. That text says what the learner sees and when, and what an introducing item is.
 2. `content/courses/README.md`, for the fields of each card, and `course.json`, for what each skill covers.
 3. The chapter's plan (`work/chapters/<key>/plan.md`), to know each lesson's one new idea and which lessons have none, and the part of `work/outline.md` that says what the learner already knows, for QP-01.
 4. The work to review, in order. Read the lessons before it too, because QP-01 depends on what has been taught by then. For a pool, that means the lessons up to the end of its chapter.
@@ -31,6 +31,7 @@ Work every item (`quiz`, `fill_blank_code`, `multiple_choice_code`, `tap_build_c
 - **Typed puzzle:** write down every answer a beginner could type that is right for the code and the title, and look for each in `solutions` and `alternative_solutions`.
 - **Choice or tap puzzle:** try each piece in every gap, and each sensible order, and ask what the code would then really do. Code that a strict reader calls wrong may still work.
 - **What it needs (QP-01):** name what the learner must know to answer, and the lesson and card that taught it, or the outline's words that say the learner knows it already.
+- **Introducing items (QP-01, QP-05, QP-14):** when an item gives its own answer, name the piece of code it introduces and the later item in the lesson that asks for it without giving it. If you cannot name both, the exception does not hold.
 - **The set (QP-07):** list the `correct_answer` values of the chapter's lessons, or of the pool file.
 
 Then take the `QP` rules one at a time over all the items. Only a rule's "Fail it when" line decides. If a finding rests on how a browser or program behaves and you cannot settle it by reading, say so in the finding.

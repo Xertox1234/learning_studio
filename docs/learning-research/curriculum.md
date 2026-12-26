@@ -49,16 +49,16 @@ For course outlines and chapter plans. The [README](./README.md) explains the fo
 **Source:** Lu, Kalyuga and Sweller (2020), Altering Element Interactivity and Variability in Example-Practice Sequences to Enhance Learning to Write Chinese Characters (abstract read), <https://eric.ed.gov/?id=EJ1261722>
 
 ### CU-08 A lesson fits in about 5 to 8 minutes and about 8 to 15 cards
-**Do:** Plan each lesson to fit the limit. If it does not fit, split it at a point where the first half makes sense alone.  
+**Do:** Plan each lesson to fit the limit. A lesson made only of small tasks may take less time, about 4 minutes. If it does not fit, split it at a point where the first half makes sense alone.  
 **Fail it when:** A lesson's plan needs clearly fewer than 8 or clearly more than 15 cards, or a split leaves a lesson with no finished idea.  
 **Why:** The numbers are a product decision, not a finding. A review of 56 investigations found small to medium gains in learning when multimedia lessons were cut into meaningful parts. It says nothing in favour of these exact limits, and people who already knew the subject remembered more from the cuts than beginners did.  
 **Source:** The design document (proposal 3); Rey and others (2019), A Meta-Analysis of the Segmenting Effect (abstract read), <https://eric.ed.gov/?id=EJ1217373>
 
 ### CU-09 Read it before writing it
-**Do:** Order the work on each new piece of code so that the learner first reads it and says what it does, and only then writes or completes it.  
-**Fail it when:** The plan has a learner write or complete a kind of code before any lesson or card has asked them to read it and say what it does.  
-**Why:** Writing code that does what you meant depends on knowing what the code does. This is practice advice: the source argues the order carefully, but its trial had nine people learning Python, and its authors list other possible explanations for the better results.  
-**Source:** Xie and others (2019), A theory of instruction for introductory programming skills (abstract and parts of sections 3, 5 and 7), <https://faculty.washington.edu/ajko/papers/Xie2019IntroCSTheoryOfInstruction.pdf>
+**Do:** Order the work on each new piece of code so that the learner first reads it and says what it does, and only then writes or completes it. A guided build, a tap puzzle with no wrong pieces whose title says what each piece is, counts as reading.  
+**Fail it when:** The plan has a learner write or complete a kind of code before any lesson or card has asked them to read it or has led them through it in a guided build.  
+**Why:** Writing code that does what you meant depends on knowing what the code does. This is practice advice: the source argues the order carefully, but its trial had nine people learning Python, and its authors list other possible explanations for the better results. Counting a guided build as reading is a product decision.  
+**Source:** The owner's later decisions ([README](./README.md)); Xie and others (2019), A theory of instruction for introductory programming skills (abstract and parts of sections 3, 5 and 7), <https://faculty.washington.edu/ajko/papers/Xie2019IntroCSTheoryOfInstruction.pdf>
 
 ### CU-10 Skills that later chapters rest on get extra practice
 **Do:** Mark the skills that many later chapters rest on. Give each one practice in at least two lessons of the chapter that teaches it, not counting the chapter quiz.  
@@ -89,3 +89,9 @@ For course outlines and chapter plans. The [README](./README.md) explains the fo
 **Fail it when:** The outline names no curriculum it was compared with, or it moves or leaves out a main topic without giving a reason.  
 **Why:** This is practice advice. A published order is a check against gaps, not proof of the best order: MDN itself tells teachers they may group the topics differently.  
 **Source:** MDN Web Docs (read 2026), MDN Curriculum: Semantic HTML, <https://developer.mozilla.org/en-US/curriculum/core/semantic-html/>; MDN Web Docs (2026), Resources for educators, <https://developer.mozilla.org/en-US/docs/Learn_web_development/Educators>
+
+### CU-15 Plan tasks, not reading
+**Do:** In a chapter plan, make every card a quiz or a puzzle, and give each the one thing it adds. Where an explainer about the lesson's idea exists, plan it as the first card. If one idea cannot be taught inside a task, plan one reading screen for it and say why.  
+**Fail it when:** A chapter plan has a card that only asks the learner to read, other than an explainer as the first card or one reading screen with its reason. An outline cannot fail this rule.  
+**Why:** This is a product decision. LW-15 has the details and asks the same of the finished lesson; it is here too because the plan decides which cards there are.  
+**Source:** The owner's later decisions ([README](./README.md))

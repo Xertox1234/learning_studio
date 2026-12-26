@@ -1,0 +1,7 @@
+Verdict: changes needed
+| # | Where | Rule | What is wrong | Change to make |
+|---|---|---|---|---|
+| 1 | `work/outline.md`, section 5, Screen 5 "Meet Maple Yard", last line (broken by the change to `work/story-bible.md`, sections 1 and 2). The same line is in `course.json`, `welcome`, "Meet Maple Yard", `more_text`. | SC-10: "A character says or does something that goes against their bio" | The welcome says of all four, Alto included: "None of them knows HTML. That is where you come in." The bible now says of Alto: "He is also the course's teacher, and the only one of the four who knows HTML." A learner reads that he knows no HTML, then hears him teach it in lesson 1, and the story gives no reason. | Replace the line in both files with the same words, for example: "Alto knows HTML and will teach you as you go. Orb, Shard and Joe do not know it. Making the changes is your job." The owner approved the old welcome wording, so show them the new line. |
+
+Assumed: `course.json` was opened, although it was not named for review, only to see whether the welcome line is repeated there. Alto's spoken lines (`voice/`) and the finished lessons were not checked against the change.
+Rules checked: SC-01 (the change describes no single lesson's scenario), SC-02 (same reason), SC-03 (same reason), SC-04, SC-05 (no single lesson's scenario), SC-06, SC-07, SC-08 (no lesson explanation to judge at this stage), SC-09, SC-10, SC-11, SC-12, SC-13, SC-14

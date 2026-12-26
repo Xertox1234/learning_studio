@@ -75,10 +75,10 @@ One warning about the whole sheet: the evidence that stories help people learn i
 **Source:** The design document (proposal 2); McNamara and others (1996), Are Good Texts Always Better? (abstract read), <https://eric.ed.gov/?id=EJ520492>; O'Reilly and McNamara (2007), Reversing the Reverse Cohesion Effect (abstract read), <https://eric.ed.gov/?id=EJ772185>
 
 ### SC-12 The learner makes the fix
-**Do:** Let characters bring the problem, react and say what they want. Leave the change to the code, and the decision about it, to the learner.  
-**Fail it when:** A character solves the problem or gives away the answer, or the learner only watches while others fix the site.  
+**Do:** Let characters bring the problem, react and say what they want. Leave the change to the code, and the decision about it, to the learner. If the story bible names a character as the course's teacher, that character may explain the code, as the lesson's own voice does.  
+**Fail it when:** A character, the teacher included, solves the problem or gives away the answer before the learner has given it, or the learner only watches while others fix the site.  
 **Why:** The learner as the newcomer who fixes the sites is a product decision. The anchored instruction work follows the same pattern: the video stops at the problem, and the pupils have to solve it. That is practice advice, not proof that it teaches better.  
-**Source:** The design document (owner's decisions, "One story world"); Cognition and Technology Group at Vanderbilt (1990), Anchored Instruction and Its Relationship to Situated Cognition (page 5), <https://ocw.metu.edu.tr/mod/resource/view.php?id=4316> (copy read), also listed at <http://www.jstor.org/stable/1177136>
+**Source:** The design document (owner's decisions, "One story world"); the owner's later decisions ([README](./README.md)); Cognition and Technology Group at Vanderbilt (1990), Anchored Instruction and Its Relationship to Situated Cognition (page 5), <https://ocw.metu.edu.tr/mod/resource/view.php?id=4316> (copy read), also listed at <http://www.jstor.org/stable/1177136>
 
 ### SC-13 Nobody makes the learner feel guilty
 **Do:** Let the problem come from the page or from events. When the learner makes a mistake or has been away, characters stay friendly and the story waits.  

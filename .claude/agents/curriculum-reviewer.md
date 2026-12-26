@@ -27,7 +27,7 @@ Open nothing outside the course folder, the sheets and the files named here, and
 Take the `CU` rules one at a time. Only a rule's "Fail it when" line decides.
 
 - **Dependencies (CU-04):** first list every skill, tag and term with the lesson that teaches it. Then go through the lessons in order. Check what each lesson says it needs, and also what its scenario, goal and cards make the learner do, because a need can be there without being declared. Anything taught later, or nowhere, is a finding. So is a lesson that does not say what it needs, in an outline as well as in a plan.
-- **Outline or plan:** the quiz's coverage (CU-12) and the number and order of cards (CU-08, CU-09) are written in the chapter plan. In an outline, fail them only on something the outline says. In a chapter plan, judge the course-wide rules (CU-05, CU-10, CU-11, CU-13, CU-14) only on what this chapter does or leaves out.
+- **Outline or plan:** the quiz's coverage (CU-12) and the number and order of cards (CU-08, CU-09, CU-15) are written in the chapter plan. In an outline, fail them only on something the outline says. In a chapter plan, judge the course-wide rules (CU-05, CU-10, CU-11, CU-13, CU-14) only on what this chapter does or leaves out.
 - **Counts:** where a rule turns on "every", "at least two" or "never", count, and give the count.
 
 Leave these out:

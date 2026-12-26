@@ -148,6 +148,8 @@ The last three folders are in `work/chapters/<key>/`. If a folder already holds 
 
 If this session did not write it, first read what its writer had to read: the "Reads" list and section 1 of `.claude/skills/lesson-writer/SKILL.md` for a lesson, or sections 1 and 2 of `.claude/skills/question-pool/SKILL.md` and its "Reads" list for a pool. The stage that those files ask for at the top is for writing a chapter the first time, and does not stop an edit. This holds for review findings, browser check failures and the owner's edits alike.
 
+If the lesson has `intro_video` or `voice`, keep both keys. Its film, and the lines the tutor says, were made for the words as they were. After the edit, list in the chapter's report what no longer fits: for a film, compare the lesson with the film's transcript; for a voice, name the lines in `voice/` whose card changed (`manage.py check_voices` finds them once the lesson is imported). Do not record or film anything: that costs money, and the owner decides.
+
 ### Going on after a stop
 
 If a `changes.md` has an open row, finish that change if the files do not show it yet, and then its look. Otherwise find the highest round in the work's folder. If a review due in that round is missing, call only that reviewer. If all are there but `answers-<round>.md` is not, answer the findings, checking first which ones the files already show as fixed. If the answers are there, start the next round or close the review, as above.
