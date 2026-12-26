@@ -42,6 +42,20 @@ The last lesson is the chapter quiz. After its section, add the table of what it
 |---|---|
 ```
 
+End the plan with the chapter's videos. They are made last, from the finished lessons, so list them and plan nothing about their content:
+
+```markdown
+## Videos: the last step
+
+| Video | For | State |
+|---|---|---|
+| Intro | Lesson <number>, a row for each lesson but the quiz | not made |
+| Chapter film, after the quiz | The chapter | not made |
+| Recap with the last question | Lesson <number>, a row for each lesson but the quiz | not made |
+```
+
+**State** is `not made`, `shown`, `approved` or `in the app`. A recap needs its lesson to end on one quiz question that stands alone, so plan the last card that way. The reviewers do not judge this section.
+
 Read each character's bio again before you write a scenario for them, and "Rules for every lesson" before you start.
 
 ## 2. Have it reviewed

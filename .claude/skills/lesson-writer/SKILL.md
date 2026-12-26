@@ -30,7 +30,7 @@ One lesson at a time, because each builds on the words and examples before it.
 - Write the cards the plan lists, in its order. You may join or split cards if the text reads better, but the new idea, the skills and the change that saves the day stay as planned.
 - The last card is a `quiz`.
 - Use `quiz`, `fill_blank_code`, `multiple_choice_code` and `tap_build_code`. Teach inside them, in the title or question and in the explanation (LW-15). Use `text`, `heading`, `code_example` or `callout` only for a reading screen that the plan gives a reason for, and a `concept_card` or another type only when the plan names it.
-- Leave out `intro_video` and `voice`. The film and the recordings are made after the owner has seen the lesson, and the dry run fails on one that is not in Wagtail.
+- Leave out `intro_video` and `voice`. The film (`lesson-video` skill) and the recordings are made after the owner has said yes to the lesson, and the dry run fails on one that is not in Wagtail.
 
 Four things about the app are easy to get wrong, and the dry run does not catch them. `questions.md` has the details:
 

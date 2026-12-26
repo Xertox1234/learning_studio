@@ -195,6 +195,8 @@ A concept lesson is not imported. Upload it in Wagtail first (`content/concepts/
 
 ### Lesson videos
 
+The `lesson-video` skill makes one that matches the approved films.
+
 A video is not imported either. Upload it in Wagtail first, under Snippets, Lesson videos: an MP4
 made for the web (H.264 and AAC, 1280x720, "fast start"), a poster picture, English captions
 (`.vtt`) and the transcript. Its slug is what `intro_video` and `end_video` name; one that is not
