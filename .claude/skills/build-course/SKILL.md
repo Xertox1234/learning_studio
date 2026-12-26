@@ -101,6 +101,7 @@ When both have passed on the files as they are, and `changes.md` has no open row
 You may have started the report earlier; bring it up to date. It has these headings, with "none" under any that is empty:
 
 - **Drafts to open:** each lesson's title, and where: the course in Wagtail at `/admin/pages/`, with the development server running.
+- **How to play them:** Wagtail has no preview for a lesson, and the app hides a private course from everyone, editors too. To play the drafts, tick them in the page list and choose Publish, and set the course page's privacy to Public. A finished lesson may stay live on its own, before its chapter or course is finished. Before a later import, unpublish the lessons it changes and set the course back to private, for the groups Editors and Moderators, or the importer refuses them. Do not use Publish or Save inside a lesson: that counts as an edit.
 - **Your notes:** what was done for each.
 - **Browser checks:** the output folders with the screenshots, and anything that looked wrong or failed, the app's faults included.
 - **Parked findings:** this chapter's rows from `status.md`, in plain words.

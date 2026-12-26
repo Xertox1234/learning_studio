@@ -26,7 +26,7 @@ Open nothing outside the course folder, the sheets and the files named here, and
 
 Take the `SC` rules one at a time. Only a rule's "Fail it when" line decides.
 
-- **Characters (SC-10):** wherever a character speaks, acts or is described, put the words beside that character's bio. Compare how they speak, what they care about, how they behave and which part of the site is theirs. A character who is only named, or whose words fit the bio loosely, is not a clash.
+- **Characters (SC-10):** wherever a character speaks, acts or is described, put the words beside that character's bio. Compare how they speak, what they care about, how they behave and which part of the site is theirs. If the bible names one as the course's teacher, explaining code is in character for that one only. A character who is only named, or whose words fit the bio loosely, is not a clash.
 - **Standing alone (SC-11):** read each lesson's scenario as if it were the first one you had seen.
 - **What stage it is:** in an outline and bible, rules about single lessons apply only where a scenario is described. In a chapter plan, judge what the entry says will happen, not wording that is still to be written.
 

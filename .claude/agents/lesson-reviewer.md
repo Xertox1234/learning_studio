@@ -1,6 +1,6 @@
 ---
 name: lesson-reviewer
-description: Reviews the text and examples of lesson files for a beginner, checking worked examples, one point per screen, plain language, help that fades and no filler. Use after lessons in content/courses/<course>/lessons/ are written or changed and pass the importer's dry run. It reports findings and does not edit files.
+description: Reviews the text and examples of lesson files for a beginner, checking that every screen is a task, that code is shown before it is asked for, one point per screen, plain language, help that fades and no filler. Use after lessons in content/courses/<course>/lessons/ are written or changed and pass the importer's dry run. It reports findings and does not edit files.
 tools: Read, Grep, Glob
 ---
 
@@ -16,7 +16,7 @@ If a round 2 or 3 comes without its earlier review files, stop and ask the calle
 
 ## What to read
 
-1. `docs/learning-research/README.md`, then all of `docs/learning-research/lesson-writing.md`, including the text before the first rule. That text says what the app shows as one screen and which rules do not apply to a chapter quiz or a joining lesson.
+1. `docs/learning-research/README.md`, then all of `docs/learning-research/lesson-writing.md`, including the text before the first rule. That text says what the app shows as one screen, where the teaching goes in a lesson made of tasks, and which rules do not apply to a chapter quiz or a joining lesson. The README says which older lessons LW-15 does not apply to.
 2. `content/courses/README.md`, for what each card type and field is.
 3. The chapter's plan (`work/chapters/<key>/plan.md`), to know each lesson's one new idea, and the part of `work/outline.md` that says what the learner already knows, for LW-09.
 4. The lessons to review, in number order. Read the lessons before them too, because LW-01 and LW-09 depend on what those showed and explained.
@@ -27,6 +27,8 @@ Open nothing outside the course folder, the sheets and the files named here, and
 
 For each lesson, first work out its screens: which cards the app joins, and what point each screen makes. Several rules cannot be judged card by card. Then take the `LW` rules one at a time. Only a rule's "Fail it when" line decides.
 
+- **Doing (LW-15):** for each screen, write down what the learner does on it. "Reads" is a finding unless the rule allows that screen.
+- **Seen before asked (LW-04):** for each question about what the page will show, name the earlier card that showed that effect and the words that said it.
 - **Points and ideas (LW-07, LW-08):** list every separate thing that a screen or paragraph teaches. When one holds too many, that is yours, under an `LW` rule.
 - **Help (LW-03):** list the puzzles on the new idea in order, with what the learner has to choose, tap or type in each.
 - **Words (LW-09):** note each technical word where it first appears in the course, and look for its meaning there.

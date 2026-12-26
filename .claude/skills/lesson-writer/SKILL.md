@@ -13,7 +13,8 @@ Read `.claude/skills/build-course/shared.md` first, then `<course>/work/status.m
 - `work/chapters/<key>/plan.md`, `work/story-bible.md`, and in `work/outline.md` what the learner already knows;
 - `docs/learning-research/README.md`, and all of `lesson-writing.md`, `questions.md` and `scenarios.md`, including the text before the first rule, which says what the learner sees and when;
 - `content/courses/README.md`, for every card and field;
-- the lessons of earlier chapters, for the words they have already explained and how the characters have spoken.
+- the two model lessons that the README in `docs/learning-research/` names, for the shape of a lesson made of tasks;
+- the lessons of earlier chapters, for the words they have already explained and how the characters have spoken. Do not copy the shape of those with reading screens: they are from before the change that the README describes.
 
 **Writes:** `lessons/NN-<slug>.json`, one for each lesson in the plan.
 
@@ -28,7 +29,8 @@ One lesson at a time, because each builds on the words and examples before it.
 - The `intro` tells the scenario. Read the character's bio again before writing their words.
 - Write the cards the plan lists, in its order. You may join or split cards if the text reads better, but the new idea, the skills and the change that saves the day stay as planned.
 - The last card is a `quiz`.
-- Use only `text`, `heading`, `code_example`, `callout`, `quiz`, `fill_blank_code`, `multiple_choice_code` and `tap_build_code`, unless the plan names another. Never add a concept card, or a note saying where one could go.
+- Use `quiz`, `fill_blank_code`, `multiple_choice_code` and `tap_build_code`. Teach inside them, in the title or question and in the explanation (LW-15). Use `text`, `heading`, `code_example` or `callout` only for a reading screen that the plan gives a reason for, and a `concept_card` or another type only when the plan names it.
+- Leave out `intro_video` and `voice`. The film and the recordings are made after the owner has seen the lesson, and the dry run fails on one that is not in Wagtail.
 
 Four things about the app are easy to get wrong, and the dry run does not catch them. `questions.md` has the details:
 

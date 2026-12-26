@@ -24,14 +24,14 @@ For each part that ends in a question or puzzle, do this before you open the nex
 
 1. **Look for the teaching.** Find the words or the example, in this part or an earlier one, that tell you the answer. In a lesson, earlier lesson folders count, and so does what the app showed after an earlier answer. The caller's list of what the learner knows counts too.
 2. **Say how you got there**, in one of three ways:
-   - **taught:** you can quote words or code that give the answer.
+   - **taught:** you can quote words or code that give the answer. In a lesson made of tasks these are often in the question or title itself, such as "p is short for paragraph". That counts.
    - **worked out:** no single place gives it, but you can quote the places that lead to it, and a newcomer could take that step.
    - **not taught:** you cannot quote anything that leads there.
 3. **Commit to an answer** for the question or for every gap, in writing. You may not change it later.
 
 **In a pool, each item stands alone.** Only the lesson folders, the caller's list and what the item itself explains count. What the app shows for other pool items does not, even when you have just read it: an item that needs it is **not taught**.
 
-The quotation decides, not how sure you feel. Something can seem obvious to you and still never have been taught. These do not count as teaching: a name or code that only appears in the question's own title, options or pieces; a name that you merely recognise; anything "everyone knows".
+The quotation decides, not how sure you feel. Something can seem obvious to you and still never have been taught. These do not count as teaching: a name or code that only appears in the question's own title, options or pieces, with nothing there that says what it is or does; a name that you merely recognise; anything "everyone knows".
 
 When it was not taught, still answer, but answer as the newcomer: give what someone with only the teaching that counts would most likely try, such as the nearest thing they were shown. If you know the real answer only from elsewhere, do not give it.
 
