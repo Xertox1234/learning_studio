@@ -24,14 +24,30 @@ function Words({ line, mark }: { line: VoiceLine; mark: number | null }) {
 export default function TutorColumn({ voice, name, node }: { voice: TutorVoice; name: string; node: HTMLElement }) {
   const { line, mark, blocked, sound, still } = voice
   const [more, setMore] = useState(false)
+  const column = useRef<HTMLElement>(null)
   const stand = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     stand.current?.appendChild(node)
     return () => node.remove()
   }, [node])
+  // What is scrolled to on the card must stop below the strip, whose height goes with his
+  // words. The wide column has no height of its own, so there this is 0.
+  useLayoutEffect(() => {
+    const element = column.current
+    const player = element?.closest<HTMLElement>('.sp-player')
+    if (!element || !player) return
+    const measure = (): void => player.style.setProperty('--sp-strip-h', `${Math.round(element.getBoundingClientRect().height)}px`)
+    measure()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(element)
+    return () => {
+      observer?.disconnect()
+      player.style.removeProperty('--sp-strip-h')
+    }
+  }, [])
 
   return (
-    <aside className="sp-column" aria-label={`${name}, your tutor`}>
+    <aside ref={column} className="sp-column" aria-label={`${name}, your tutor`}>
       <div className="sp-column-in">
         <div className={`sp-bubble${line ? '' : ' sp-bubble-empty'}`}>
           {line && <Words line={line} mark={mark} />}

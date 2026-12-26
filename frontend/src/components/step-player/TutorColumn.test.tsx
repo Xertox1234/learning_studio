@@ -137,6 +137,15 @@ describe('the talking tutor', () => {
     expect(last().text).toBe('Pick one of these')
   })
 
+  it('does not leave the last card\'s words beside a card the tour is explaining', () => {
+    const tour = { seen: ['opening' as const, 'question' as const], onSeen: () => {} }
+    render({ tour })
+    answer('b')
+    expect(column()?.textContent).toContain('Yes, b')
+    fireEvent.click(button(/^Continue/))
+    expect(column()?.querySelector('.sp-said')).toBeNull()
+  })
+
   it('lights up the part he is talking about, and marks the words', () => {
     vi.useFakeTimers()
     render()

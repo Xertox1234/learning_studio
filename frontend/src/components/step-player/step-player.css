@@ -1234,9 +1234,10 @@
   padding: 8px max(16px, calc((100% - 880px) / 2));
   background: var(--t-canvas);
 }
-/* A new card is scrolled to (StepPlayer.tsx): its top stops below the header, not under it. */
+/* A new card is scrolled to (StepPlayer.tsx): its top stops below the header, and below the
+   talking tutor's strip on a narrow screen (TutorColumn.tsx), not under them. */
 .sp-player-full .sp-stage {
-  scroll-margin-top: var(--sp-head-h, 61px);
+  scroll-margin-top: calc(var(--sp-head-h, 61px) + var(--sp-strip-h, 0px));
   flex: 1;
   display: flex;
   flex-direction: column;

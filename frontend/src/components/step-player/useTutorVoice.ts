@@ -143,7 +143,11 @@ export function useTutorVoice(
       const wrong = shared('wrong')
       fetchAhead(wrong[wrongs.current % wrong.length])
     }
-    return stop
+    return () => {
+      stop()
+      // The next card may have to wait for its line, and these words are not about it.
+      setSaid(null)
+    }
   }, [voice, ready, lines, shared, say, stop])
 
   // His place is taken: he makes way at once.

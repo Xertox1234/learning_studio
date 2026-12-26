@@ -154,7 +154,20 @@
     padding-top: 16px;
     box-sizing: border-box;
   }
+  /* In a low window he makes room for his words first; only then do they scroll. */
   .sp-bubble {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    min-height: 100px;
+  }
+  .sp-said {
+    min-height: 0;
+    margin: -3px;
+    padding: 3px;
+    overflow-y: auto;
+  }
+  .sp-voice-buttons {
     flex: none;
   }
   /* The point of the bubble, toward his mouth. */
@@ -171,14 +184,16 @@
   }
   .sp-bubble-empty {
     align-self: flex-start;
+    min-height: 0;
     padding: 0 0 0 10px;
   }
   .sp-bubble-empty .sp-voice-buttons {
     margin-top: 0;
   }
   .sp-column-stand {
-    flex: 0 1 400px;
-    min-height: 160px;
+    flex: 0 1000 400px;
+    min-height: 0;
+    overflow: hidden;
     width: 400px;
     margin: 10px -20px 0;
   }
@@ -196,6 +211,10 @@
   .sp-player-full.sp-voice-open .sp-footer-inner {
     padding-left: calc(var(--sp-col-left) + 408px);
     padding-right: calc(var(--sp-col-right) + 16px);
+    column-gap: 16px;
+  }
+  .sp-voice-open .sp-verdict {
+    flex: 1 1 120px;
   }
 }
 
@@ -281,9 +300,21 @@
   .sp-column-stand {
     mask: linear-gradient(90deg, var(--t-text-strong) 82%, transparent);
   }
-  /* A new card is scrolled to: its top stops below the strip too. */
-  .sp-player-full.sp-voice-open .sp-stage {
-    scroll-margin-top: calc(var(--sp-head-h, 61px) + 117px);
+}
+/* The narrowest phones: less of him, so that his words need fewer lines. */
+@container lesson (max-width: 359.98px) {
+  .sp-column-in {
+    min-height: 96px;
+  }
+  .sp-column-stand {
+    width: 76px;
+    height: 96px;
+  }
+  .sp-column-stand .sp-tutor {
+    top: -8px;
+    left: -36px;
+    width: 148px;
+    height: 148px;
   }
 }
 /* A phone's keyboard, or a phone on its side, leaves no height for him. */
@@ -299,8 +330,8 @@
     .sp-voice-open > .sp-column {
       position: static;
     }
-    .sp-player-full.sp-voice-open .sp-stage {
-      scroll-margin-top: var(--sp-head-h, 61px);
+    .sp-player-full.sp-voice-open :is(.sp-stage, [data-tour]) {
+      --sp-strip-h: 0px;
     }
   }
 }

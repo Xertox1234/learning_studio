@@ -1,5 +1,5 @@
 import { StrictMode, useState, type ComponentProps } from 'react'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import StepPlayer from '../step-player/StepPlayer'
 import { lessonCards, type LessonBlock } from '../step-player/lessonCards'
@@ -502,6 +502,19 @@ describe('placing', () => {
     watched.get(answers)?.()
     expect(parseFloat(popup().style.top)).toBe(top + 30)
     expect(watched.has(popup())).toBe(true)
+  })
+
+  it('scrolls to a control that the talking tutor\'s strip covers', () => {
+    const boxes = layout({ '[data-tour="answers"]': [100, 16, 358, 100] })
+    const scroll = scrolls()
+    open([quiz])
+    // Below the 60px header, and nothing else is over the card.
+    expect(scroll).not.toHaveBeenCalled()
+    cleanup()
+    boxes['.sp-column'] = [60, 0, 390, 120]
+    const line = { card: 'q', when: 'opens' as const, text: 'Hi', marks: [], audio: '/a.mp3', starts: [0, 0.1], duration: 1, mouth: [] }
+    open([quiz], [], { voice: { lines: [line], shared: [] } })
+    expect(scroll).toHaveBeenCalledOnce()
   })
 
   it('covers the dots and their count with one highlight', () => {
