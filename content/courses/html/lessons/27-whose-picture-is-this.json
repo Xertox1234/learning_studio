@@ -1,0 +1,220 @@
+{
+  "slug": "whose-picture-is-this",
+  "title": "Whose picture is this?",
+  "intro": "<p>You look after the website of Maple Yard. Shard runs the gallery there. Her page has pictures by different people, and between them are lines that say whose each one is. Nothing shows whether a line belongs to the picture above it or to the one below. A visitor praised Joe, who looks after the garden, for a sunset he never saw.</p><p>\u201cHe was polite about it. But how could they have known?\u201d</p>",
+  "chapter": "pictures",
+  "is_chapter_quiz": false,
+  "estimated_duration": "7 minutes",
+  "cards": [
+    {
+      "type": "quiz",
+      "question": "The figure tag goes round a picture and the words that belong to it. In which code is the picture inside a figure?",
+      "options": [
+        "<figure></figure><img src=\"tree.jpg\" alt=\"A round tree\">",
+        "<figure><img src=\"tree.jpg\" alt=\"A round tree\"></figure>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The <code>figure</code> starts before the picture and ends after it. In the other code it is closed before the picture comes, so it holds nothing.</p>",
+      "skill": "html-captions"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "The figcaption tag marks a picture's caption: the line of words that belongs to it. Build the caption: open it, add its words, close it",
+      "language": "html",
+      "template": "<figure>\n  <img src=\"lanterns.jpg\" alt=\"Three paper lanterns at night\">\n  {{SLOT_1}}\n</figure>",
+      "solutions": {
+        "1": [
+          "<figcaption>",
+          "Paper lanterns, by Shard",
+          "</figcaption>"
+        ]
+      },
+      "distractors": [],
+      "explanation": "The caption shows under the picture. Both are inside the figure, so they belong together.",
+      "skill": "html-captions"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Tie these flowers to their caption: put one element round both",
+      "language": "html",
+      "template": "<p>We open at 10.</p>\n{{SLOT_1}}\n  <img src=\"flowers.jpg\" alt=\"Three bright flowers\">\n  <figcaption>Flowers, by Joe</figcaption>\n{{SLOT_2}}\n<p>Visitors use the side door.</p>",
+      "solutions": {
+        "1": [
+          "<figure>"
+        ],
+        "2": [
+          "</figure>"
+        ]
+      },
+      "distractors": [
+        "</figcaption>"
+      ],
+      "explanation": "The picture and its caption moved in from the edge together, apart from the lines above and below. The piece </figcaption> ends only the caption, and this one already has it.",
+      "skill": "html-captions"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Give each picture the caption that belongs to it",
+      "language": "html",
+      "template": "<figure>\n  <img src=\"sunset.jpg\" alt=\"The sun going down over the sea\">\n  <figcaption>{{SLOT_1}}</figcaption>\n</figure>\n<figure>\n  <img src=\"flowers.jpg\" alt=\"Three bright flowers\">\n  <figcaption>{{SLOT_2}}</figcaption>\n</figure>",
+      "solutions": {
+        "1": [
+          "Sunset, by a visitor"
+        ],
+        "2": [
+          "Flowers, by Joe"
+        ]
+      },
+      "distractors": [
+        "Paper lanterns, by Shard"
+      ],
+      "explanation": "Each caption is in the same figure as its picture. The lanterns are not on this page, so their caption stays out. \u201cNow they can praise the right person.\u201d",
+      "skill": "html-captions"
+    },
+    {
+      "type": "quiz",
+      "question": "A figure holds a picture, and then <figcaption>Flowers, by Joe</figcaption>. Where do those words show?",
+      "options": [
+        "In place of the picture",
+        "Nowhere on the page",
+        "Under the picture"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>A caption is text on the page, and here it comes after the picture. The words that can take the picture's place are the ones in <code>alt</code>.</p>",
+      "skill": "html-captions"
+    },
+    {
+      "type": "quiz",
+      "question": "Everyone who looks at a picture should also read who made it. Where do those words go?",
+      "options": [
+        "In figcaption",
+        "In alt",
+        "In src"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>A caption is there for everyone. The words in <code>alt</code> stand in for the picture, so people who can see it do not read them.</p>",
+      "skill": "html-captions"
+    },
+    {
+      "type": "quiz",
+      "question": "Which code closes the caption and the figure in the right order?",
+      "options": [
+        "<figure><img src=\"tree.jpg\" alt=\"A round tree\"><figcaption>The old tree</figure></figcaption>",
+        "<figure><img src=\"tree.jpg\" alt=\"A round tree\"><figcaption>The old tree</figcaption></figure>",
+        "<figure><img src=\"tree.jpg\" alt=\"A round tree\"><figcaption>The old tree</figure>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The caption was opened last, so it is closed first. In the first code the two cross, and in the last one nothing closes the caption.</p>",
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Type the tag name that makes this line the picture's caption. It goes in both its tags",
+      "language": "html",
+      "template": "<figure>\n  <img src=\"sunset.jpg\" alt=\"The sun going down over the sea\">\n  <{{BLANK_1}}>Sunset, by a visitor</{{BLANK_1}}>\n</figure>",
+      "solutions": {
+        "1": "figcaption"
+      },
+      "alternative_solutions": {
+        "1": [
+          "FIGCAPTION",
+          "Figcaption",
+          "FigCaption"
+        ]
+      },
+      "ai_hints": {
+        "1": "figcaption is short for figure caption, all in one word."
+      },
+      "skill": "html-captions"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Joe's page gets a picture with a caption. Type the tag name that goes round both, and the attribute with the picture's words",
+      "language": "html",
+      "template": "<h1>Garden</h1>\n<{{BLANK_1}}>\n  <img src=\"tree.jpg\" {{BLANK_2}}=\"A round tree on a hill\">\n  <figcaption>Volunteers meet at this tree</figcaption>\n</{{BLANK_1}}>",
+      "solutions": {
+        "1": "figure",
+        "2": "alt"
+      },
+      "alternative_solutions": {
+        "1": [
+          "FIGURE",
+          "Figure"
+        ],
+        "2": [
+          "ALT",
+          "Alt"
+        ]
+      },
+      "ai_hints": {
+        "1": "figure ties the picture and its caption together.",
+        "2": "A picture with a caption still needs alt. The caption does not say what the tree looks like."
+      },
+      "skill": "html-captions"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Orb runs the workshop. The end of this figure is missing: type the closing tag for everything that is still open",
+      "language": "html",
+      "template": "<h1>Workshop</h1>\n<figure>\n  <img src=\"lamp.jpg\" alt=\"A red desk lamp\">\n  <figcaption>Mended in the lamp class{{BLANK_1}}\n{{BLANK_2}}\n<p>One lamp each.</p>",
+      "solutions": {
+        "1": "</figcaption>",
+        "2": "</figure>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "</FIGCAPTION>",
+          "</Figcaption>",
+          "</FigCaption>"
+        ],
+        "2": [
+          "</FIGURE>",
+          "</Figure>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The caption was opened last, so it closes first.",
+        "2": "The figure closes after everything in it. The img needs no closing tag."
+      },
+      "skill": "html-close-elements"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Alto runs the kitchen. Give his soup a caption, and tie the two together: type the tag name for each pair",
+      "language": "html",
+      "template": "<h1>Kitchen</h1>\n<{{BLANK_1}}>\n  <img src=\"soup.jpg\" alt=\"Tomato soup in a blue bowl\">\n  <{{BLANK_2}}>Soup from 12 to 3</{{BLANK_2}}>\n</{{BLANK_1}}>",
+      "solutions": {
+        "1": "figure",
+        "2": "figcaption"
+      },
+      "alternative_solutions": {
+        "1": [
+          "FIGURE",
+          "Figure"
+        ],
+        "2": [
+          "FIGCAPTION",
+          "Figcaption",
+          "FigCaption"
+        ]
+      },
+      "ai_hints": {
+        "1": "figure is the outer one: it holds the picture and the caption.",
+        "2": "figcaption goes round the caption's words only."
+      },
+      "skill": "html-captions"
+    },
+    {
+      "type": "quiz",
+      "question": "Which code ties the caption \u201cThe old tree\u201d to its picture?",
+      "options": [
+        "<figure><img src=\"tree.jpg\" alt=\"A round tree\"><figcaption>The old tree</figcaption></figure>",
+        "<figure><img src=\"tree.jpg\" alt=\"A round tree\"></figure><figcaption>The old tree</figcaption>",
+        "<figure><img src=\"tree.jpg\" alt=\"The old tree\"><figcaption></figcaption></figure>"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The picture and its caption are both inside the <code>figure</code>. In the second code the caption is outside it, and in the third the caption is empty: the words are in <code>alt</code>, where most people never read them.</p>",
+      "skill": "html-captions"
+    }
+  ]
+}

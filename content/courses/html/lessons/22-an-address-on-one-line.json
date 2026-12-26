@@ -1,0 +1,210 @@
+{
+  "slug": "an-address-on-one-line",
+  "title": "An address on one line",
+  "intro": "<p>You look after the website of Maple Yard. Alto runs the kitchen there. The Yard's address is on the home page. It was typed on three lines when the site first went online, years ago, but the page shows it as one: Maple Yard 12 Mill Lane Alderbrook. The driver who brings the flour read \u201cMaple Yard 12\u201d and went to look for a number 12 inside the Yard.</p><p>An address should read as one block with its lines close together, as on an envelope.</p><p>\u201cThere would be fresh bread by now, and everyone is welcome to it, but the flour has been round the Yard three times looking for a door with a 12 on it, and the poor driver hasn't even had a bowl of soup!\u201d</p>",
+  "chapter": "pictures",
+  "is_chapter_quiz": false,
+  "estimated_duration": "5 minutes",
+  "cards": [
+    {
+      "type": "quiz",
+      "question": "The br tag starts a new line. It goes round no words, so it has no closing tag. Which code starts a new line before 12 Mill Lane?",
+      "options": [
+        "<p>Maple Yard 12 Mill Lane</p>",
+        "<p>Maple Yard<br>12 Mill Lane</p>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p><code>br</code> is short for break: the line breaks there. Without it, the page shows the name and the street on one line.</p>",
+      "skill": "html-no-closing-tag"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Put the name of the Yard and its street on two lines: first the name, then the tag that starts a new line, then the street",
+      "language": "html",
+      "template": "<h1>Find us</h1>\n<p>{{SLOT_1}}</p>",
+      "solutions": {
+        "1": [
+          "Maple Yard",
+          "<br>",
+          "12 Mill Lane"
+        ]
+      },
+      "distractors": [],
+      "explanation": "The street is on a new line now, with no gap above it. A br holds no words, so there is nothing to close.",
+      "skill": "html-no-closing-tag"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "This address is typed on three lines, but the page shows one. Start each new line, and keep the lines close together in one paragraph, as on an envelope",
+      "language": "html",
+      "template": "<h1>Find us</h1>\n<p>Maple Yard{{SLOT_1}}\n12 Mill Lane{{SLOT_2}}\nAlderbrook</p>",
+      "solutions": {
+        "1": [
+          "<br>"
+        ],
+        "2": [
+          "<br>"
+        ]
+      },
+      "distractors": [
+        "</p>"
+      ],
+      "explanation": "The browser shows a new line in the code as a space, so each new line on the page needs its own br. The piece </p> would end the paragraph too early, and leave a gap. \u201cThere, now the flour can find us, and so can everyone who wants to eat it!\u201d",
+      "skill": "html-no-closing-tag"
+    },
+    {
+      "type": "quiz",
+      "question": "How many lines does the page show for <p>Soup<br>Bread<br>Plum cake</p>?",
+      "options": [
+        "One",
+        "Two",
+        "Three"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>Each <code>br</code> starts a new line, so Bread and Plum cake each get one, below Soup. Two is the number of <code>br</code> tags, not of lines.</p>",
+      "skill": "html-no-closing-tag"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "The bus notice should be one paragraph with two lines. Start its second line, and then end the paragraph",
+      "language": "html",
+      "template": "<p>The bus stops here:{{SLOT_1}}\nMill Lane{{SLOT_2}}\n<p>Everyone is welcome.</p>",
+      "solutions": {
+        "1": [
+          "<br>"
+        ],
+        "2": [
+          "</p>"
+        ]
+      },
+      "distractors": [
+        "<p>"
+      ],
+      "explanation": "The br stands alone. A p goes round words, so it needs its closing tag. The piece <p> would start another paragraph.",
+      "skill": "html-no-closing-tag"
+    },
+    {
+      "type": "quiz",
+      "question": "The helper typed <p>Soup<br></br>Bread</p>, and the page shows an empty line in the middle. What puts it right?",
+      "options": [
+        "Take out </br>",
+        "Put words between <br> and </br>",
+        "Write </br> twice"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>A <code>br</code> has no closing tag. The browser takes <code>&lt;/br&gt;</code> for one more new line, and that is the empty line. Words between the two tags would not help, because a <code>br</code> holds nothing.</p>",
+      "skill": "html-no-closing-tag"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Shard runs the gallery. Type the two-letter tag name that puts the days on a line of their own",
+      "language": "html",
+      "template": "<h1>Gallery</h1>\n<p>Open from 10<{{BLANK_1}}>Wednesday to Sunday</p>",
+      "solutions": {
+        "1": "br"
+      },
+      "alternative_solutions": {
+        "1": [
+          "BR",
+          "Br",
+          "br/",
+          "br /"
+        ]
+      },
+      "ai_hints": {
+        "1": "br stands alone: there are no words to go round, so nothing has to be closed."
+      },
+      "skill": "html-no-closing-tag"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Orb runs the workshop. His notice should have three lines: type the whole tag that starts each new one",
+      "language": "html",
+      "template": "<h1>Workshop</h1>\n<p>Lamp class{{BLANK_1}}Tuesdays at 6{{BLANK_2}}One lamp each</p>",
+      "solutions": {
+        "1": "<br>",
+        "2": "<br>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<BR>",
+          "<Br>",
+          "<br/>",
+          "<br />",
+          "<BR/>",
+          "<BR />"
+        ],
+        "2": [
+          "<BR>",
+          "<Br>",
+          "<br/>",
+          "<br />",
+          "<BR/>",
+          "<BR />"
+        ]
+      },
+      "ai_hints": {
+        "1": "One tag for each new line, and no closing tags.",
+        "2": "\u201cThree facts. Three lines. I counted!\u201d"
+      },
+      "skill": "html-no-closing-tag"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Joe looks after the garden. End his heading, put the day on a new line, and end the paragraph",
+      "language": "html",
+      "template": "<h1>Seed day{{BLANK_1}}\n<p>In the garden{{BLANK_2}}First Saturday of the month{{BLANK_3}}",
+      "solutions": {
+        "1": "</h1>",
+        "2": "<br>",
+        "3": "</p>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "</H1>"
+        ],
+        "2": [
+          "<BR>",
+          "<Br>",
+          "<br/>",
+          "<br />",
+          "<BR/>",
+          "<BR />"
+        ],
+        "3": [
+          "</P>"
+        ]
+      },
+      "ai_hints": {
+        "1": "A heading goes round its words, so it has to be closed.",
+        "2": "br goes round nothing, so it is one tag on its own.",
+        "3": "The paragraph goes round both its lines, so it closes after the second."
+      },
+      "skill": "html-close-elements"
+    },
+    {
+      "type": "quiz",
+      "question": "How many closing tags are missing from <p>Kitchen<br>Maple Yard<br>12 Mill Lane?",
+      "options": [
+        "One",
+        "Two",
+        "Three"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>Only the <code>p</code> needs one, at the end. The two <code>br</code> tags hold nothing, so they have no closing tags.</p>",
+      "skill": "html-no-closing-tag"
+    },
+    {
+      "type": "quiz",
+      "question": "Which is the correct HTML for one paragraph with Soup on its first line and Bread on its second?",
+      "options": [
+        "<p><br>Soup</br>Bread</p>",
+        "<p>Soup<br>Bread</p>",
+        "<p>Soup</br>Bread</p>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>One <code>br</code>, where the new line starts. Many browsers also start a new line for <code>&lt;/br&gt;</code>, but there is no such tag in HTML: a <code>br</code> is never closed.</p>",
+      "skill": "html-no-closing-tag"
+    }
+  ]
+}

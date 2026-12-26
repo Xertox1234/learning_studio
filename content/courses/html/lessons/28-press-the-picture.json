@@ -1,0 +1,233 @@
+{
+  "slug": "press-the-picture",
+  "title": "Press the picture",
+  "intro": "<p>You look after the website of Maple Yard. Alto runs the kitchen there. The home page, which the whole Yard shares, now has a picture of his soup. Hungry people press it, because on other sites a picture like that takes them somewhere. Here nothing happens, and some give up. Someone who listens to the page hears only what is in the bowl, and not that the kitchen has a page of its own.</p><p>\u201cThey're very welcome, all of them, there's a bowl for everybody, but they press that picture four times and then they go home hungry!\u201d</p>",
+  "chapter": "pictures",
+  "is_chapter_quiz": false,
+  "estimated_duration": "6 minutes",
+  "cards": [
+    {
+      "type": "quiz",
+      "question": "A link goes round whatever people press, and that can be a picture. Which code makes the soup a link to the kitchen page?",
+      "options": [
+        "<img href=\"kitchen.html\" src=\"soup.jpg\" alt=\"The kitchen\">",
+        "<a href=\"kitchen.html\"></a><img src=\"soup.jpg\" alt=\"The kitchen\">",
+        "<a href=\"kitchen.html\"><img src=\"soup.jpg\" alt=\"The kitchen\"></a>"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The picture stands where a link's words would be, between the two <code>a</code> tags. An <code>img</code> cannot use <code>href</code>. In the second code the link is closed before the picture, so there is nothing in it to press.</p>",
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Make the soup on the home page a link to the kitchen page",
+      "language": "html",
+      "template": "<h1>Maple Yard</h1>\n{{SLOT_1}}<img src=\"soup.jpg\" alt=\"The kitchen\">{{SLOT_2}}",
+      "solutions": {
+        "1": [
+          "<a href=\"kitchen.html\">"
+        ],
+        "2": [
+          "</a>"
+        ]
+      },
+      "distractors": [
+        "</img>"
+      ],
+      "explanation": "The link's two tags are now round the picture, so a press on the soup opens the kitchen page. An img has no closing tag, so </img> has no place here.",
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "This picture is a link to the garden page, but on a slow phone it never arrives. Give it words that say where the link goes, and watch the page",
+      "language": "html",
+      "template": "<h1>Maple Yard</h1>\n<a href=\"garden.html\"><img src=\"bench.jpg\" {{SLOT_1}}></a>",
+      "solutions": {
+        "1": [
+          "alt=",
+          "\"The garden\""
+        ]
+      },
+      "distractors": [
+        "\"\""
+      ],
+      "explanation": "The words show in place of the picture, and they are the link now. A screen reader reads them out too. With an empty alt, nobody could tell where the link goes.",
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "quiz",
+      "question": "A picture of three flowers is a link to the garden page. Which alt suits it best?",
+      "options": [
+        "The garden",
+        "Click here",
+        "Three flowers"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>Inside a link, the <code>alt</code> does the job of the link's words, so it says where the link goes. \u201cThree flowers\u201d would be right for the same picture without a link.</p>",
+      "skill": "html-link-text"
+    },
+    {
+      "type": "quiz",
+      "question": "A picture is a link, and its alt is empty. What does someone who uses a screen reader miss?",
+      "options": [
+        "How big the picture is",
+        "Where the link goes",
+        "Who made the picture"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The <code>alt</code> is all the words this link has. An empty one is right for a decoration, but a picture that people press is not a decoration.</p>",
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "quiz",
+      "question": "Which code closes its tags in the right order?",
+      "options": [
+        "<p><a href=\"kitchen.html\"><img src=\"soup.jpg\" alt=\"The kitchen\"></p></a>",
+        "<p><a href=\"kitchen.html\"><img src=\"soup.jpg\" alt=\"The kitchen\"></p>",
+        "<p><a href=\"kitchen.html\"><img src=\"soup.jpg\" alt=\"The kitchen\"></a></p>"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The <code>a</code> was opened last, so it is closed first, and then the <code>p</code>. The <code>img</code> has nothing to close. In the second code the link is never closed.</p>",
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "The lamp should lead to the workshop page, but it is gone, because the helper left out a quote mark. Put it back",
+      "language": "html",
+      "template": "<h1>Maple Yard</h1>\n<a href=\"workshop.html{{SLOT_1}}><img src=\"lamp.jpg\" alt=\"The workshop\"></a>",
+      "solutions": {
+        "1": [
+          "\""
+        ]
+      },
+      "distractors": [
+        "'"
+      ],
+      "explanation": "The browser had read on to the next \" in the code, which was in the picture's tag. So it took the start of that tag as part of the link's address, and there was no picture.",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The site's files are index.html, kitchen.html, workshop.html, gallery.html and garden.html. Make this lamp a link to the page that its alt names",
+      "language": "html",
+      "template": "<h1>Maple Yard</h1>\n<a {{BLANK_1}}=\"{{BLANK_2}}\"><img src=\"lamp.jpg\" alt=\"The workshop\"></a>",
+      "solutions": {
+        "1": "href",
+        "2": "workshop.html"
+      },
+      "alternative_solutions": {
+        "1": [
+          "HREF",
+          "Href"
+        ]
+      },
+      "ai_hints": {
+        "1": "href says where the link goes.",
+        "2": "The page is on the same site, so its file name is enough. The picture's own file stays in src."
+      },
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The lanterns lead to the gallery page. Type the two attribute names for the picture: one for its file, and one for the words that say where the link goes",
+      "language": "html",
+      "template": "<h1>Maple Yard</h1>\n<a href=\"gallery.html\"><img {{BLANK_1}}=\"lanterns.jpg\" {{BLANK_2}}=\"The gallery\"></a>",
+      "solutions": {
+        "1": "src",
+        "2": "alt"
+      },
+      "alternative_solutions": {
+        "1": [
+          "SRC",
+          "Src"
+        ],
+        "2": [
+          "ALT",
+          "Alt"
+        ]
+      },
+      "ai_hints": {
+        "1": "The link has href, and the picture has src.",
+        "2": "In a link, alt says where you go."
+      },
+      "skill": "html-pictures"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The end of this code is missing. Type the closing tag for everything that is still open",
+      "language": "html",
+      "template": "<h1>Maple Yard</h1>\n<p>\n  <a href=\"garden.html\"><img src=\"tree.jpg\" alt=\"The garden\">{{BLANK_1}}\n{{BLANK_2}}",
+      "solutions": {
+        "1": "</a>",
+        "2": "</p>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "</A>"
+        ],
+        "2": [
+          "</P>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The link closes right after the picture, so that only the picture is in it. The img has no closing tag.",
+        "2": "The paragraph was opened first, so it closes last."
+      },
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The beans in Alto's soup come from the garden, so his page gets a picture that leads there. Finish the link and the picture in it",
+      "language": "html",
+      "template": "<h1>Kitchen</h1>\n<{{BLANK_1}} {{BLANK_2}}=\"garden.html\"><{{BLANK_3}} {{BLANK_4}}=\"flowers.jpg\" {{BLANK_5}}=\"The garden\"></a>",
+      "solutions": {
+        "1": "a",
+        "2": "href",
+        "3": "img",
+        "4": "src",
+        "5": "alt"
+      },
+      "alternative_solutions": {
+        "1": [
+          "A"
+        ],
+        "2": [
+          "HREF",
+          "Href"
+        ],
+        "3": [
+          "IMG",
+          "Img"
+        ],
+        "4": [
+          "SRC",
+          "Src"
+        ],
+        "5": [
+          "ALT",
+          "Alt"
+        ]
+      },
+      "ai_hints": {
+        "1": "a makes the link.",
+        "2": "href is the page it opens.",
+        "3": "img stands where the link's words would be.",
+        "4": "src is the picture's own file.",
+        "5": "alt says where the link goes. \u201cThere, now nobody presses a picture for nothing, and they'll meet the beans on the way!\u201d"
+      },
+      "skill": "html-pictures"
+    },
+    {
+      "type": "quiz",
+      "question": "Which picture link to the workshop page also works for someone who cannot see the picture?",
+      "options": [
+        "<a href=\"workshop.html\"><img src=\"lamp.jpg\" alt=\"lamp.jpg\"></a>",
+        "<a href=\"workshop.html\"><img src=\"lamp.jpg\" alt=\"The workshop\"></a>",
+        "<a href=\"lamp.jpg\"><img src=\"lamp.jpg\" alt=\"The workshop\"></a>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The page is in <code>href</code>, the picture in <code>src</code>, and <code>alt</code> says where the link goes. The first link would be read out as a file's name, and the last one opens the picture and not the page.</p>",
+      "skill": "html-picture-words"
+    }
+  ]
+}
