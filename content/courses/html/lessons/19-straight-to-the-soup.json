@@ -1,7 +1,7 @@
 {
   "slug": "straight-to-the-soup",
   "title": "Straight to the soup",
-  "intro": "<p>You look after the website of Maple Yard. Alto runs the kitchen there. His page has grown long: a welcome, the opening times, a recipe, and today's soup near the end. Some people come for the soup and some for the times, so no order suits everybody. On a phone, people give up before they reach the soup.</p><p>“Come in, come in! It's all there, I promise, the soup is just after the flatbread and before the bit about the table, only nobody has the patience when they're hungry, and who could blame them?”</p>",
+  "intro": "<p>You look after the website of Maple Yard. Alto runs the kitchen there. His page has grown long: a welcome, the opening times, a recipe, and today's soup near the end. Some people come for the soup and some for the times, so no order suits everybody. On a phone, people give up before they reach the soup.</p><p>\u201cCome in, come in! It's all there, I promise, the soup is just after the flatbread and before the bit about the table, only nobody has the patience when they're hungry, and who could blame them?\u201d</p>",
   "chapter": "links",
   "is_chapter_quiz": false,
   "estimated_duration": "7 minutes",
@@ -31,7 +31,7 @@
         ]
       },
       "distractors": [],
-      "explanation": "“Straight to the soup, that's what I call a welcome!” The # goes only in the link. The id is soup, with no #.",
+      "explanation": "\u201cStraight to the soup, that's what I call a welcome!\u201d The # goes only in the link. The id is soup, with no #.",
       "skill": "html-link-to-part"
     },
     {
@@ -164,7 +164,7 @@
         "Opening times"
       ],
       "correct_answer": 2,
-      "explanation": "<p>“Opening times” says what you will find there. <code>#opening-times</code> is for the browser, and “Click here” does not say where you will land.</p>",
+      "explanation": "<p>\u201cOpening times\u201d says what you will find there. <code>#opening-times</code> is for the browser, and \u201cClick here\u201d does not say where you will land.</p>",
       "skill": "html-link-text"
     },
     {

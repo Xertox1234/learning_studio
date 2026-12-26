@@ -1,7 +1,7 @@
 {
   "slug": "next-door-on-the-same-site",
   "title": "Next door on the same site",
-  "intro": "<p>You look after the website of Maple Yard. Alto runs the kitchen there. His page says that the beans in the soup come from the Yard's own garden, with a link to the garden page. The helper who types up the pages copied a link to another website and put the garden page in it. Pressing it brings up an error.</p><p>“Welcome, sit down! Everyone asks about the beans, and I say go and see, it's only next door, and then they press it and get nothing, not so much as a leaf!”</p>",
+  "intro": "<p>You look after the website of Maple Yard. Alto runs the kitchen there. His page says that the beans in the soup come from the Yard's own garden, with a link to the garden page. The helper who types up the pages copied a link to another website and put the garden page in it. Pressing it brings up an error.</p><p>\u201cWelcome, sit down! Everyone asks about the beans, and I say go and see, it's only next door, and then they press it and get nothing, not so much as a leaf!\u201d</p>",
   "chapter": "links",
   "is_chapter_quiz": false,
   "estimated_duration": "6 minutes",
@@ -14,7 +14,7 @@
         "The garden"
       ],
       "correct_answer": 0,
-      "explanation": "<p>The part before the dot names the page. The part after it says that the file is written in HTML. “The garden” is what people call it, not a file name.</p>",
+      "explanation": "<p>The part before the dot names the page. The part after it says that the file is written in HTML. \u201cThe garden\u201d is what people call it, not a file name.</p>",
       "skill": "html-link-own-page"
     },
     {
@@ -60,7 +60,7 @@
       "distractors": [
         "https://"
       ],
-      "explanation": "“Now they can go and say hello to the beans!” With https:// in front, the browser would look for a whole website called garden.html, and there is none. That was the slip.",
+      "explanation": "\u201cNow they can go and say hello to the beans!\u201d With https:// in front, the browser would look for a whole website called garden.html, and there is none. That was the slip.",
       "skill": "html-link-own-page"
     },
     {

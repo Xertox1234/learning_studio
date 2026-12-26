@@ -1,7 +1,7 @@
 {
   "slug": "click-here-for-what",
   "title": "Click here for what?",
-  "intro": "<p>You look after the website of Maple Yard. Shard runs the gallery there. Her page ends with two links, one to the kitchen for soup and one to the bus times. Both say “click here”. Links stand out from the text, so people look at them and skip the rest. A visitor in a hurry for the bus pressed the first one, and got the soup.</p><p>“Read only the blue words. Where would they take you?”</p>",
+  "intro": "<p>You look after the website of Maple Yard. Shard runs the gallery there. Her page ends with two links, one to the kitchen for soup and one to the bus times. Both say \u201cclick here\u201d. Links stand out from the text, so people look at them and skip the rest. A visitor in a hurry for the bus pressed the first one, and got the soup.</p><p>\u201cRead only the blue words. Where would they take you?\u201d</p>",
   "chapter": "links",
   "is_chapter_quiz": false,
   "estimated_duration": "6 minutes",
@@ -14,7 +14,7 @@
         "Bus times"
       ],
       "correct_answer": 1,
-      "explanation": "<p>“Bus times” tells you what you get, even if you read nothing else. “Click here” could lead anywhere.</p>",
+      "explanation": "<p>\u201cBus times\u201d tells you what you get, even if you read nothing else. \u201cClick here\u201d could lead anywhere.</p>",
       "skill": "html-link-text"
     },
     {
@@ -33,7 +33,7 @@
       "distractors": [
         "Click here"
       ],
-      "explanation": "“Two links, two places. Nobody has to guess.” Both links went to the right place all along. “Click here” did not say which was which.",
+      "explanation": "\u201cTwo links, two places. Nobody has to guess.\u201d Both links went to the right place all along. \u201cClick here\u201d did not say which was which.",
       "skill": "html-link-text"
     },
     {
@@ -45,7 +45,7 @@
         "Seed day, Lamp class, Soup"
       ],
       "correct_answer": 2,
-      "explanation": "<p>Each of these names what is behind the link. “More” and “Next” make sense only to someone who has read the text around them.</p>",
+      "explanation": "<p>Each of these names what is behind the link. \u201cMore\u201d and \u201cNext\u201d make sense only to someone who has read the text around them.</p>",
       "skill": "html-link-text"
     },
     {
@@ -57,7 +57,7 @@
         "This website"
       ],
       "correct_answer": 1,
-      "explanation": "<p>“Bus times” says what is there. The address is long to read and does not say it in plain words, and “This website” could be any.</p>",
+      "explanation": "<p>\u201cBus times\u201d says what is there. The address is long to read and does not say it in plain words, and \u201cThis website\u201d could be any.</p>",
       "skill": "html-link-text"
     },
     {
@@ -69,7 +69,7 @@
         "Read about <a href=\"garden.html\">seed day</a>."
       ],
       "correct_answer": 2,
-      "explanation": "<p>All three lead to the garden page, but only “seed day” still makes sense when you read the link alone. “Here” and “this page” need the rest of the sentence.</p>",
+      "explanation": "<p>All three lead to the garden page, but only \u201cseed day\u201d still makes sense when you read the link alone. \u201cHere\u201d and \u201cthis page\u201d need the rest of the sentence.</p>",
       "skill": "html-link-text"
     },
     {
@@ -102,7 +102,7 @@
         "Put the links on two lines"
       ],
       "correct_answer": 0,
-      "explanation": "<p>“Kitchen opening times” and “Gallery opening times” each say where they go. On two lines, the links would still say the same thing.</p>",
+      "explanation": "<p>\u201cKitchen opening times\u201d and \u201cGallery opening times\u201d each say where they go. On two lines, the links would still say the same thing.</p>",
       "skill": "html-link-text"
     },
     {
@@ -151,7 +151,7 @@
         "The file name needs https://"
       ],
       "correct_answer": 1,
-      "explanation": "<p>Someone who presses “Today's soup” expects the kitchen, and lands in the workshop. Short words are fine when they are true.</p>",
+      "explanation": "<p>Someone who presses \u201cToday's soup\u201d expects the kitchen, and lands in the workshop. Short words are fine when they are true.</p>",
       "skill": "html-link-text"
     },
     {
@@ -163,7 +163,7 @@
         "gallery.html"
       ],
       "correct_answer": 0,
-      "explanation": "<p>“Our gallery” says where you are going. “Press this link” says only what to do, and <code>gallery.html</code> is a name for the browser, not for people.</p>",
+      "explanation": "<p>\u201cOur gallery\u201d says where you are going. \u201cPress this link\u201d says only what to do, and <code>gallery.html</code> is a name for the browser, not for people.</p>",
       "skill": "html-link-text"
     }
   ]

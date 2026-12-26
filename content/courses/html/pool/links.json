@@ -75,7 +75,7 @@
         "\"Read\" and \"Take a coat.\""
       ],
       "correct_answer": 1,
-      "explanation": "<p>The address has no quote mark at its end, so the browser goes on reading it as an address, through the link and the next paragraph. Nothing after “Read” is left to show.</p>",
+      "explanation": "<p>The address has no quote mark at its end, so the browser goes on reading it as an address, through the link and the next paragraph. Nothing after \u201cRead\u201d is left to show.</p>",
       "skill": "html-quote-attributes"
     },
     {
@@ -198,7 +198,7 @@
         "Read more"
       ],
       "correct_answer": 1,
-      "explanation": "<p>“Opening times” names what is behind the link. “Find out here” and “Read more” need the sentence around them.</p>",
+      "explanation": "<p>\u201cOpening times\u201d names what is behind the link. \u201cFind out here\u201d and \u201cRead more\u201d need the sentence around them.</p>",
       "skill": "html-link-text"
     },
     {
@@ -217,7 +217,7 @@
       "distractors": [
         "Read more"
       ],
-      "explanation": "Each link now says what you get if you press it. “Read more” could stand on either link, so it does not say where it goes.",
+      "explanation": "Each link now says what you get if you press it. \u201cRead more\u201d could stand on either link, so it does not say where it goes.",
       "skill": "html-link-text"
     },
     {
@@ -236,7 +236,7 @@
         "1": "Map of the museum"
       },
       "ai_explanations": {
-        "1": "These words say what is behind the link. “Click here” says only what to do, and map.html is a name for the browser."
+        "1": "These words say what is behind the link. \u201cClick here\u201d says only what to do, and map.html is a name for the browser."
       },
       "skill": "html-link-text"
     },
@@ -249,7 +249,7 @@
         "The words and the page should match"
       ],
       "correct_answer": 2,
-      "explanation": "<p>Link words are a promise. Someone who presses “Buy apples” expects apples, so either the words or the file has to change. “Click here” would promise nothing at all. The file name needs no <code>https://</code>, because the page is on the same site.</p>",
+      "explanation": "<p>Link words are a promise. Someone who presses \u201cBuy apples\u201d expects apples, so either the words or the file has to change. \u201cClick here\u201d would promise nothing at all. The file name needs no <code>https://</code>, because the page is on the same site.</p>",
       "skill": "html-link-text"
     },
     {
@@ -324,7 +324,7 @@
         "<a href=\"#Breakfast\">"
       ],
       "correct_answer": 0,
-      "explanation": "<p><code>#</code> means a part of this page, and <code>pancakes</code> is the name in its <code>id</code>. Without <code>#</code>, the browser looks for another page. “Breakfast” is what people read, not the name.</p>",
+      "explanation": "<p><code>#</code> means a part of this page, and <code>pancakes</code> is the name in its <code>id</code>. Without <code>#</code>, the browser looks for another page. \u201cBreakfast\u201d is what people read, not the name.</p>",
       "skill": "html-link-to-part"
     },
     {

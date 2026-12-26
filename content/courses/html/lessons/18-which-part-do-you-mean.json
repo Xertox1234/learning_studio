@@ -1,7 +1,7 @@
 {
   "slug": "which-part-do-you-mean",
   "title": "Which part do you mean?",
-  "intro": "<p>You look after the website of Maple Yard. Orb runs the workshop there. His page has two parts called “What to bring”, one for the lamp class and one for the bike class. The email that each class gets has a link that asks for its own part by name. No part of the page has a name, so both links open the page at the top. Bike people read the first list they see.</p><p>“Four people. Four bikes expected. They brought four lamps!”</p>",
+  "intro": "<p>You look after the website of Maple Yard. Orb runs the workshop there. His page has two parts called \u201cWhat to bring\u201d, one for the lamp class and one for the bike class. The email that each class gets has a link that asks for its own part by name. No part of the page has a name, so both links open the page at the top. Bike people read the first list they see.</p><p>\u201cFour people. Four bikes expected. They brought four lamps!\u201d</p>",
   "chapter": "links",
   "is_chapter_quiz": false,
   "estimated_duration": "6 minutes",
@@ -61,7 +61,7 @@
       "distractors": [
         "id=\"bike kit\""
       ],
-      "explanation": "“Two parts. Two names. Each email finds its own!” The piece with a space is not one name.",
+      "explanation": "\u201cTwo parts. Two names. Each email finds its own!\u201d The piece with a space is not one name.",
       "skill": "html-name-a-part"
     },
     {
