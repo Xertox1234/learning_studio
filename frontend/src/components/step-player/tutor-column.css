@@ -24,6 +24,11 @@
   font-size: 18px;
   line-height: 1.5;
 }
+/* Without words there is no bubble, only his buttons. */
+.sp-bubble-empty {
+  background: none;
+  box-shadow: none;
+}
 .sp-said {
   margin: 0;
   text-wrap: pretty;
@@ -217,13 +222,17 @@
     box-shadow: inset -1px -1px 0 var(--t-edge);
     transform: rotate(45deg);
   }
+  /* Over his head: the middle of the column is his too. */
   .sp-bubble-empty {
-    align-self: flex-start;
     min-height: 0;
-    padding: 0 0 0 10px;
+    padding: 0;
   }
   .sp-bubble-empty .sp-voice-buttons {
-    margin-top: 0;
+    justify-content: center;
+    margin: 0;
+  }
+  .sp-bubble-empty .sp-ask-place {
+    margin-left: 4px;
   }
   .sp-column-stand {
     flex: 0 1000 290px;
@@ -303,6 +312,16 @@
   .is-asking .sp-voice-buttons {
     margin: 0;
   }
+  /* A film and a concept card are wider than the rest. He stays where he is on every card, so
+     they take the free space on the right. */
+  .sp-player-full.sp-voice-open > .sp-stage:has(> :is(.sp-film, .sp-concept)) {
+    --sp-col-right: max(24px, calc(100cqw - var(--sp-col-left) - 392px - 1180px));
+  }
+  .sp-player-full.sp-voice-open .sp-card:is(.sp-film, .sp-concept) {
+    max-width: none;
+    margin-left: calc(var(--sp-col-left) + 392px);
+    margin-right: var(--sp-col-right);
+  }
   /* The bar's words and buttons line up with the card: nothing stands under him. */
   .sp-player-full.sp-voice-open .sp-footer-inner {
     padding-left: calc(var(--sp-col-left) + 408px);
@@ -365,7 +384,7 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .sp-voice-buttons:not(.is-more) .sp-voice-extra {
+  .sp-voice-buttons:not(.is-more, .is-silent) .sp-voice-extra {
     display: none;
   }
   .sp-voice-buttons.is-more {
@@ -462,7 +481,7 @@
 }
 
 @media (forced-colors: active) {
-  .sp-bubble {
+  .sp-bubble:not(.sp-bubble-empty) {
     border: 1px solid CanvasText;
   }
   .sp-said mark {

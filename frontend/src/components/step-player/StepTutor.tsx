@@ -79,6 +79,7 @@ export function StepTutorProvider({
   onCharacterChange,
   voice: recorded = null,
   voiceCard,
+  voicePlace = true,
   voiceReady = true,
   onBesideChange,
 }: {
@@ -92,10 +93,12 @@ export function StepTutorProvider({
   knownWorth?: Record<string, number>
   /** Told each time the chat panel opens or closes, e.g. so the player can give it a column. */
   onOpenChange?: (open: boolean) => void
-  /** Given, and with a card to talk about, the tutor stands big beside the card and says these lines. */
+  /** Given, the tutor stands big beside the card and says these lines. */
   voice?: LessonVoice | 'loading' | null
-  /** The card he talks about: its first block's id. Without one he stands in the footer, silent. */
+  /** The card he talks about: its first block's id. Without one he stands there in silence. */
   voiceCard?: string
+  /** False where there is no card to stand beside. */
+  voicePlace?: boolean
   /** False while something else has the learner's attention: he starts after it. */
   voiceReady?: boolean
   /** Told when he steps beside the card or back, and which part of the card he lights up. */
@@ -331,7 +334,7 @@ export function StepTutorProvider({
   )
 
   // The talking tutor. He keeps his place while the chat is open: in the wide column it opens above him.
-  const beside = Boolean(recorded) && voiceCard !== undefined
+  const beside = Boolean(recorded) && voicePlace
   const [strip, setStrip] = useState(false)
   const [askPlace, setAskPlace] = useState<HTMLElement | null>(null)
   const ask = strip ? null : askPlace
@@ -399,6 +402,7 @@ export function StepTutorProvider({
           name={CHARACTER_SPECS[character].name}
           node={node}
           asking={open}
+          silent={voiceCard === undefined}
           onStrip={setStrip}
           onAskPlace={pageId === undefined ? undefined : setAskPlace}
         />

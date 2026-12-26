@@ -17,7 +17,7 @@ const WATCH_MS = 2000
 
 /**
  * What the tutor looks at: the part that is lit; while he talks of nothing in
- * particular, the learner; otherwise what the learner is doing. `inPlayer`: any
+ * particular, the learner; otherwise what the learner is doing, or a film that plays. `inPlayer`: any
  * element in the player.
  */
 export function tutorLook(inPlayer: Element): {
@@ -43,6 +43,8 @@ export function tutorLook(inPlayer: Element): {
       const field = document.activeElement
       if (field?.matches('.pz-field') && player?.contains(field)) return middle(field)
       if (pointer && performance.now() - pointer.at < WATCH_MS) return { x: pointer.x, y: pointer.y }
+      const film = player?.querySelector('video')
+      if (film && !film.paused) return middle(film)
       return null
     },
     notice(part, isTalking) {

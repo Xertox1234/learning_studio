@@ -60,4 +60,12 @@ describe('placePopup', () => {
     const anchor = { top: 20, left: 20, width: 40, height: 40 }
     expect(placePopup(anchor, { width: 500, height: 900 }, phone)).toMatchObject({ top: MARGIN, left: MARGIN })
   })
+
+  it('goes above first when asked, and below when there is no room above', () => {
+    const size = { width: 100, height: 100 }
+    const screen = { width: 1000, height: 800 }
+    const at = (top: number) => placePopup({ top, left: 400, width: 100, height: 40 }, size, screen, 0, 'above').side
+    expect(at(400)).toBe('above')
+    expect(at(60)).toBe('below')
+  })
 })
