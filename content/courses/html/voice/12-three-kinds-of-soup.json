@@ -25,7 +25,7 @@
     {
       "card": 4,
       "when": "opens",
-      "say": "Let's put my soups together. Fill {gap|the two gaps}, and think about which one was opened last."
+      "say": "Let's put my soups together. Fill {gap|the gaps}, and think about which one was opened last."
     },
     {
       "card": 4,
