@@ -1,0 +1,71 @@
+{
+  "slug": "html-lesson-3-voice",
+  "title": "HTML lesson 3: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! Orb wanted one heading on his workshop page, and he got three. Look at the end of the first line. Can you spot what's missing?"
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "A heading starts, and it keeps going until somebody closes it. No closing tag, no stopping!"
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Look for the place where this heading ends. Then tell me what the page will show."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Yes! Nobody closed the heading, so it swallowed the next line too."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Let's stop Orb's heading. Which of {answers|these} goes right after the word Workshop?"
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "{page|There we go}! One name, and two ordinary lines. Orb can stop counting."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Some missing tags don't show on the page. I close mine anyway, like my kitchen cupboards. Then nobody bumps into anything later."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Joe's heading runs on into the line about the gate. Type what's missing in {gap|the gap}."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Lovely! Now {page|the garden's name} is big, and the line about the gate is its ordinary size again."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Two things on my own page were never closed. Finish {gap|each line}. The tag it starts with will help you."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Thank you! Now {page|my soup} is safe, whatever I write under it."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Last question! Something is wrong with this line about the gate. Compare the two tags."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "That's it, the slash! Such a small mark, and it stops everything from running on. See you next time!"
+    }
+  ]
+}

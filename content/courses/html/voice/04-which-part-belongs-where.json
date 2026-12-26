@@ -1,0 +1,71 @@
+{
+  "slug": "html-lesson-4-voice",
+  "title": "HTML lesson 4: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! My friend Joe has a page for the garden. People bring watering cans to seed day, because nothing shows them which part is which."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Headings come in levels. One is the whole page, two is a part of it, and three is a part of that part. To see where a three belongs, look up to the nearest two."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "These are the headings on my kitchen page. Where does Soup belong? Look at its number, not at what comes just before it."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Yes! Soup is a part of my kitchen, just like the bread."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Now for Joe's garden. Choose a level for {answers|each name}. Ask yourself what it is a part of."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "{page|There}! Seed day is one thing, and watering is another. No more watering cans on seed day."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "It's tempting to pick a level because you like its size. Don't! Ask where the part belongs, and go down one step at a time."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Shard has a new show, and an opening night for it. How deep does each one go? Fill in {gap|both levels}."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Oh, look at {page|that}! The opening night belongs to the show, and the show belongs to the gallery."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "People keep asking when I'm open! Make Opening times a part of my page, and type {gap|both tags} yourself."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Perfect! Now {page|my opening times} are easy to find. Come by any day but Monday!"
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Last question! Somebody picked a heading just because it looked smaller. What's the trouble with that?"
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Yes! One step at a time, like going down the stairs. See you next time!"
+    }
+  ]
+}
