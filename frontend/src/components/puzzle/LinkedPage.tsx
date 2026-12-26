@@ -19,6 +19,8 @@ interface Mark {
   left: number
   width: number
   height: number
+  /** Words in a line: marked above and below only, so the spaces beside them stay clear. */
+  words: boolean
   /** The name tag's place, from the outline's top right corner. */
   tag: { right: number; top: number; width?: number }
 }
@@ -101,8 +103,9 @@ function fill(frame: Document, link: PageLink): void {
   frame.body.replaceChildren(...page.childNodes)
 }
 
-/** Space round the outlined text. An item's outline takes in its bullet or number. */
-const PAD = { block: { x: 8, y: 4 }, inline: { x: 4, y: 1 }, item: 26 }
+/** Space round the outlined text. An item's outline takes in its bullet or number. A space in
+    the text is about 4 pixels wide, and what is beside words must leave it to be seen. */
+const PAD = { block: { x: 8, y: 4 }, inline: { x: 4, y: 1 }, words: { x: 1, y: 2 }, item: 26 }
 const TAG = { right: 8, top: -14 }
 const BESIDE = 6
 
@@ -127,9 +130,10 @@ function measure(body: HTMLElement, e: PageElement): Mark | null {
       : { top: r.top, left: r.left, right: r.right, bottom: r.bottom }
   }
   if (!box) return null
-  const { x, y } = inline ? PAD.inline : PAD.block
+  const words = inline && !e.isVoid
+  const { x, y } = words ? PAD.words : inline ? PAD.inline : PAD.block
   const left = box.left - (e.name === 'li' ? PAD.item : x)
-  const mark = { top: box.top - y, left, width: box.right + x - left, height: box.bottom - box.top + 2 * y }
+  const mark = { top: box.top - y, left, width: box.right + x - left, height: box.bottom - box.top + 2 * y, words }
   if (!inline) return { ...mark, tag: TAG }
   // Round a word, a tag on the outline would cover the line above: it goes to the corner of
   // the block the word is in.
@@ -298,7 +302,7 @@ export default function LinkedPage({ link, selected, onPick, solved }: Props) {
         <div className="pz-page-taps" aria-hidden="true" onClick={onTap}>
           {mark && selected && (
             <div
-              className="pz-page-mark"
+              className={mark.words ? 'pz-page-mark pz-page-words' : 'pz-page-mark'}
               style={{ top: mark.top, left: mark.left, width: mark.width, height: mark.height }}
             >
               <b style={mark.tag}>{labelFor(selected.name)}</b>

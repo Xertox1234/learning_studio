@@ -32,10 +32,12 @@ interface Props {
   linked?: boolean
 }
 
-const FILE_NAME: Record<PuzzleLanguage, string> = {
+/** What the bar over the code says. */
+const CODE_LABEL: Record<PuzzleLanguage, string> = {
   python: 'main.py',
   javascript: 'script.js',
-  html: 'index.html',
+  // Not a file name: index.html is a site's home page, and a puzzle can be on any page.
+  html: 'HTML',
   css: 'style.css',
   java: 'Main.java',
   cpp: 'main.cpp',
@@ -112,7 +114,7 @@ export default function PuzzleCard({
   const code = (
     <div className={`pz-panel ${locked ? 'pz-locked' : ''}`}>
       <div className="pz-panel-bar">
-        <span className="pz-file">{FILE_NAME[spec.language]}</span>
+        <span className="pz-file">{CODE_LABEL[spec.language]}</span>
         <button
           ref={startOverButton}
           type="button"

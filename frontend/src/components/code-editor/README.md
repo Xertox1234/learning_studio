@@ -68,7 +68,7 @@ This will be rendered with proper Python syntax highlighting.
 
 **Theme Integration:**
 
-Every editor uses one theme, `tokenEditorTheme(isDark)` from `tokenTheme.ts`, with its syntax colours in `tokenHighlighting`. The theme holds no colour of its own: each value is a role token (`var(--t-…)`, defined in `src/styles/tokens.css`), so the editor follows the page theme without being rebuilt.
+Every editor uses one theme, `tokenEditorTheme(isDark)` from `tokenTheme.ts`, with its syntax colours in `tokenHighlighting`. The theme holds no colour of its own: each value is a role token (`var(--t-…)`, defined in `src/styles/tokens.css`), so the editor follows the page theme without being rebuilt. The lesson puzzles take the same colours from `tokenHighlightSpec`, through `components/puzzle/answerColours.ts`, because they colour the code as the learner has filled it in.
 - **Light (frost)**, **Dark (midnight)** and **Ultra Dark (graphite)** all come from the same tokens.
 - The only theme-dependent input is a single dark flag, `theme !== 'frost'` (from `useTheme()`), passed to `tokenEditorTheme` so CodeMirror knows whether to treat the editor as dark.
 - Do not add hard-coded colours or `dark:` variants here; `npm run lint` runs `scripts/check-colours.mjs`, which rejects them. Per-editor layout (padding, border, font size) stays in each component.
