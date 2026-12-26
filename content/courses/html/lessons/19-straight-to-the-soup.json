@@ -1,0 +1,210 @@
+{
+  "slug": "straight-to-the-soup",
+  "title": "Straight to the soup",
+  "intro": "<p>You look after the website of Maple Yard. Alto runs the kitchen there. His page has grown long: a welcome, the opening times, a recipe, and today's soup near the end. Some people come for the soup and some for the times, so no order suits everybody. On a phone, people give up before they reach the soup.</p><p>“Come in, come in! It's all there, I promise, the soup is just after the flatbread and before the bit about the table, only nobody has the patience when they're hungry, and who could blame them?”</p>",
+  "chapter": "links",
+  "is_chapter_quiz": false,
+  "estimated_duration": "7 minutes",
+  "cards": [
+    {
+      "type": "quiz",
+      "question": "In href, the sign # means a part of this page, and the part's id comes after it. Which link leads to the part named soup?",
+      "options": [
+        "<a href=\"#soup\">",
+        "<a href=\"soup.html\">"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p><code>#soup</code> asks for the part of this page whose <code>id</code> is <code>soup</code>. <code>soup.html</code> would be another page.</p>",
+      "skill": "html-link-to-part"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Build a link at the top that leads to the heading named soup: start the tag, add #, then the name, then finish the tag",
+      "language": "html",
+      "template": "<p>{{SLOT_1}}Today's soup</a></p>\n<h2 id=\"soup\">Soup</h2>\n<p>Lentil, from 12 to 3.</p>",
+      "solutions": {
+        "1": [
+          "<a href=\"",
+          "#",
+          "soup",
+          "\">"
+        ]
+      },
+      "distractors": [],
+      "explanation": "“Straight to the soup, that's what I call a welcome!” The # goes only in the link. The id is soup, with no #.",
+      "skill": "html-link-to-part"
+    },
+    {
+      "type": "quiz",
+      "question": "Which heading does <a href=\"#opening-times\"> lead to?",
+      "options": [
+        "<h2>opening-times</h2>",
+        "<h2 id=\"opening-times\">Hours</h2>",
+        "<h2 id=\"#opening-times\">Hours</h2>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The link takes the name after <code>#</code> and looks for an <code>id</code> that is the same. With <code>#</code> in the <code>id</code> too, the two no longer match. Text between the tags is not a name.</p>",
+      "skill": "html-link-to-part"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Make a link and the heading it leads to. Put # and the name in the link, and only the name in the heading",
+      "language": "html",
+      "template": "<p><a href={{SLOT_1}}>Flatbread recipe</a></p>\n<h2 id={{SLOT_2}}>Flatbread</h2>\n<p>Mix the flour and water.</p>",
+      "solutions": {
+        "1": [
+          "\"#flatbread\""
+        ],
+        "2": [
+          "\"flatbread\""
+        ]
+      },
+      "distractors": [
+        "\"flatbread.html\""
+      ],
+      "explanation": "The link asks and the id answers. If no part has the name that a link asks for, pressing the link leaves you where you are. flatbread.html would ask for another page.",
+      "skill": "html-link-to-part"
+    },
+    {
+      "type": "quiz",
+      "question": "A page has the link <a href=\"#cakes\">, but nothing on it has the id cakes. What happens when you press the link?",
+      "options": [
+        "A page called cakes.html opens",
+        "The browser goes to the last heading",
+        "You stay where you are on the page"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The browser looks for the name, does not find it, and stays where it is. It does not guess, and it does not look for another page.</p>",
+      "skill": "html-link-to-part"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Orb runs the workshop. A quote mark is missing after lamp-kit, so the link has swallowed part of the page. Put it in",
+      "language": "html",
+      "template": "<p><a href=\"#lamp-kit{{SLOT_1}}>What to bring</a></p>\n<h2 id=\"lamp-kit\">For the lamp class</h2>\n<p>One lamp, unplugged.</p>",
+      "solutions": {
+        "1": [
+          "\""
+        ]
+      },
+      "distractors": [
+        "'"
+      ],
+      "explanation": "The link and the heading are both back. The browser had read on to the next \" in the code, which was in the heading's id. A ' would not have stopped it.",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Shard runs the gallery. Type what goes in href, so that the link leads to the heading below",
+      "language": "html",
+      "template": "<p><a href=\"{{BLANK_1}}\">See the show</a></p>\n<h2 id=\"rain\">Rain on Glass</h2>\n<p>Photographs of the town.</p>",
+      "solutions": {
+        "1": "#rain"
+      },
+      "ai_hints": {
+        "1": "# says that it is a part of this page. The name after it must match the id letter for letter, capitals too."
+      },
+      "skill": "html-link-to-part"
+    },
+    {
+      "type": "quiz",
+      "question": "The garden page has links with three values in href. Which one keeps you on the same page?",
+      "options": [
+        "#seed-day",
+        "gallery.html",
+        "https://townbus.example"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p><code>#</code> leads to a part of the page you are on. <code>gallery.html</code> leads to another page of the site, and an address from <code>https://</code> leads to another website.</p>",
+      "skill": "html-link-to-part"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Alto's link asks for a part of his page. Type the name that lets the link find this heading",
+      "language": "html",
+      "template": "<p><a href=\"#opening-times\">Opening times</a></p>\n<h2 id=\"{{BLANK_1}}\">When we are open</h2>\n<p>Every day but Monday.</p>",
+      "solutions": {
+        "1": "opening-times"
+      },
+      "ai_hints": {
+        "1": "The link asks for opening-times, so that is the id. The # stays in the link."
+      },
+      "skill": "html-name-a-part"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The home page needs a link to the bus website. Type the tag name and the name of the attribute",
+      "language": "html",
+      "template": "<p><{{BLANK_1}} {{BLANK_2}}=\"https://townbus.example\">Bus times</{{BLANK_1}}></p>\n<h2>News</h2>\n<p>Seed day is on Saturday.</p>",
+      "solutions": {
+        "1": "a",
+        "2": "href"
+      },
+      "alternative_solutions": {
+        "1": [
+          "A"
+        ],
+        "2": [
+          "HREF",
+          "Href"
+        ]
+      },
+      "ai_hints": {
+        "1": "a makes the words a link.",
+        "2": "href can hold # and a name, a file name or a whole address."
+      },
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "quiz",
+      "question": "Alto's page is long, and a link at the top has href=\"#opening-times\". Which words suit the link best?",
+      "options": [
+        "Click here",
+        "#opening-times",
+        "Opening times"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>“Opening times” says what you will find there. <code>#opening-times</code> is for the browser, and “Click here” does not say where you will land.</p>",
+      "skill": "html-link-text"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Joe looks after the garden. Link the words at the top to the heading named jobs, and give the heading that name",
+      "language": "html",
+      "template": "<p><a {{BLANK_1}}=\"{{BLANK_2}}\">What can I do today?</a></p>\n<h2 {{BLANK_3}}=\"jobs\">Jobs</h2>\n<p>Water the beans.</p>",
+      "solutions": {
+        "1": "href",
+        "2": "#jobs",
+        "3": "id"
+      },
+      "alternative_solutions": {
+        "1": [
+          "HREF",
+          "Href"
+        ],
+        "3": [
+          "ID",
+          "Id"
+        ]
+      },
+      "ai_hints": {
+        "1": "The link asks, with href.",
+        "2": "# and the name, because the part is on this page.",
+        "3": "The heading answers, with id and no #."
+      },
+      "skill": "html-link-to-part"
+    },
+    {
+      "type": "quiz",
+      "question": "A heading has id=\"seed-day\". Which link leads to it?",
+      "options": [
+        "<a href=\"seed-day\">",
+        "<a href=\"#seed-day\">",
+        "<a href=\"#Seed-Day\">"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p><code>#</code> and the same name, letter for letter. Without <code>#</code>, the browser looks for another page, and <code>#Seed-Day</code> has capitals that the <code>id</code> does not have.</p>",
+      "skill": "html-link-to-part"
+    }
+  ]
+}

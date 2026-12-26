@@ -1,0 +1,177 @@
+{
+  "slug": "the-link-that-vanished",
+  "title": "The link that vanished",
+  "intro": "<p>You look after the website of Maple Yard. Orb runs the workshop there. His page tells people to buy a bulb at the lamp shop, and to bring it on Tuesday. The helper who types up the pages made a slip: one quote mark is missing. The page now stops in the middle of a sentence, so people come to the lamp class with no bulb.</p><p>“‘Buy a bulb at the.’ At the what? Five people came. Zero bulbs!”</p>",
+  "chapter": "links",
+  "is_chapter_quiz": false,
+  "estimated_duration": "5 minutes",
+  "cards": [
+    {
+      "type": "quiz",
+      "question": "The address in an opening tag sits between two quote marks, one at each end. Which tag has both?",
+      "options": [
+        "<a href=\"https://lampshop.example\">",
+        "<a href=\"https://lampshop.example>"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The first quote mark says where the address starts, and the second says where it ends. The other tag has no second mark, so nothing says where its address ends.</p>",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Orb's page has lost its link and the line below it. Put the missing quote mark after the address, and watch the page",
+      "language": "html",
+      "template": "<p>Buy a bulb at the\n<a href=\"https://lampshop.example{{SLOT_1}}>lamp shop</a>.</p>\n<p>Bring it on Tuesday.</p>",
+      "solutions": {
+        "1": [
+          "\""
+        ]
+      },
+      "distractors": [],
+      "explanation": "“The lamp shop! And Tuesday!” With no second quote mark, the browser took everything after the first one as part of the address, so none of it showed.",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "quiz",
+      "question": "What does the page show for <p>Go to the <a href=\"https://lampshop.example>shop</a>.</p><p>Thank you.</p>?",
+      "options": [
+        "Only \"Go to the\"",
+        "\"Go to the shop.\" and \"Thank you.\"",
+        "\"Go to the\" and \"Thank you.\""
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The second quote mark is missing, so the browser takes the rest as part of the address: the link, the full stop and the next paragraph too.</p>",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "This link on the home page looks right, but it does not work. Its first quote mark is missing, so put it before the address",
+      "language": "html",
+      "template": "<p>Look up the\n<a href={{SLOT_1}}https://townbus.example\">bus times</a>\nbefore you set out.</p>",
+      "solutions": {
+        "1": [
+          "\""
+        ]
+      },
+      "distractors": [],
+      "explanation": "Without the first mark, the browser took the one at the end as part of the address, and that address leads nowhere. The page looked fine, so only the code could tell you.",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "The two quote marks round an address must be the same kind. Shard runs the gallery: put both marks on her link",
+      "language": "html",
+      "template": "<p>Before you go, look up the\n<a href={{SLOT_1}}https://townbus.example{{SLOT_2}}>bus times</a>.</p>",
+      "solutions": {
+        "1": [
+          "\""
+        ],
+        "2": [
+          "\""
+        ]
+      },
+      "distractors": [
+        "'"
+      ],
+      "explanation": "Both ends have the same mark, so the browser knows where the address stops. If it starts with \" and ends with ', the browser goes on looking for another \".",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "quiz",
+      "question": "An opening tag starts with <a href=\"https://townbus.example and the address ends there. Which sign comes next?",
+      "options": [
+        "'",
+        ">",
+        "\""
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The value started with a double quote mark, so a double quote mark ends it. The <code>&gt;</code> comes after that, to end the tag. With a single mark, the browser would go on looking for the double one.</p>",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "quiz",
+      "question": "A page shows the words See the, and then nothing more. Which code did that?",
+      "options": [
+        "<p>See the <a href=\"https://townbus.example\">bus times</a>.</p>",
+        "See the <a href=\"https://townbus.example\">bus times</a>.",
+        "<p>See the <a href=\"https://townbus.example>bus times</a>.</p>"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The page stops where the opening tag starts, because that tag has no second quote mark. The code with no <code>p</code> tags still shows all its words and its link.</p>",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Joe looks after the garden. Put all four quote marks on his two links",
+      "language": "html",
+      "template": "<p><a href={{SLOT_1}}https://seedswap.example{{SLOT_2}}>Order seeds</a></p>\n<p><a href={{SLOT_3}}https://townbus.example{{SLOT_4}}>Bus times</a></p>",
+      "solutions": {
+        "1": [
+          "\""
+        ],
+        "2": [
+          "\""
+        ],
+        "3": [
+          "\""
+        ],
+        "4": [
+          "\""
+        ]
+      },
+      "distractors": [
+        "'"
+      ],
+      "explanation": "Two marks for each address, all of the same kind. One ' among them would have left an address with no end.",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Orb has another link to the lamp shop. The quote marks are there, so type the tag name and the name of the attribute",
+      "language": "html",
+      "template": "<p>Lost a screw? Try the\n<{{BLANK_1}} {{BLANK_2}}=\"https://lampshop.example\">lamp shop</{{BLANK_1}}>.</p>",
+      "solutions": {
+        "1": "a",
+        "2": "href"
+      },
+      "alternative_solutions": {
+        "1": [
+          "A"
+        ],
+        "2": [
+          "HREF",
+          "Href"
+        ]
+      },
+      "ai_hints": {
+        "1": "a makes the words a link.",
+        "2": "href gives the address, and the value in quote marks follows the equals sign."
+      },
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "quiz",
+      "question": "The end of your page is gone. Where do you look for the missing quote mark?",
+      "options": [
+        "In the tag just after the last words that show",
+        "In the tag on the very last line of the code",
+        "In the tag at the very start of the page"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The browser stops showing words where the tag with the missing mark begins. The last line of the code may be fine: it is only one of the lines that were taken as part of the address.</p>",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "quiz",
+      "question": "Which opening tag has its quote marks right?",
+      "options": [
+        "<a href=\"https://seedswap.example>",
+        "<a href=\"https://seedswap.example\">",
+        "<a href=https://seedswap.example\">"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>One mark starts the address and one of the same kind ends it. With no second mark, the page loses what follows. With no first mark, the page looks fine, but the link leads nowhere.</p>",
+      "skill": "html-quote-attributes"
+    }
+  ]
+}

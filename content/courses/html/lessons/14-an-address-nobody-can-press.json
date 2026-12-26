@@ -1,0 +1,201 @@
+{
+  "slug": "an-address-nobody-can-press",
+  "title": "An address nobody can press",
+  "intro": "<p>You look after the website of Maple Yard. Joe looks after the garden there. His page asks volunteers to order their seeds from the seed swap, which has a website of its own. The address is on the page as plain text, so people have to type it out by hand. One wrong letter, and they end up nowhere.</p><p>“No rush. But folk have cold fingers and small phones. When you have a moment, could they press it instead?”</p>",
+  "chapter": "links",
+  "is_chapter_quiz": false,
+  "estimated_duration": "5 minutes",
+  "cards": [
+    {
+      "type": "quiz",
+      "question": "The a tag turns words into a link. The address goes inside the opening tag, after href. Which code is a link to the seed swap?",
+      "options": [
+        "<a href=\"https://seedswap.example\">Seed swap</a>",
+        "<p>https://seedswap.example</p>"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The <code>a</code> tags go round the words, and <code>href</code> says where the link goes. In a <code>p</code> the address is only text, and nobody can press it.</p>",
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Build the whole link: the opening tag with the address, the words people press, then the closing tag",
+      "language": "html",
+      "template": "{{SLOT_1}}",
+      "solutions": {
+        "1": [
+          "<a href=\"https://seedswap.example\">",
+          "Seed swap",
+          "</a>"
+        ]
+      },
+      "distractors": [],
+      "explanation": "The words are blue and underlined now, which is how most pages show a link. The address does not show.",
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Now build the opening tag: start it, write href=, give the address in quote marks, then close the bracket",
+      "language": "html",
+      "template": "{{SLOT_1}}Seed swap</a>",
+      "solutions": {
+        "1": [
+          "<a ",
+          "href=",
+          "\"https://seedswap.example\"",
+          ">"
+        ]
+      },
+      "distractors": [],
+      "explanation": "href is an attribute: extra information inside an opening tag. First comes its name, href, then an equals sign. Then comes its value in quote marks, which is what you give it: here, the address.",
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "quiz",
+      "question": "What does the page show for <a href=\"https://townbus.example\">Bus times</a>?",
+      "options": [
+        "The words Bus times and the address",
+        "Only the address",
+        "Only the words Bus times"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The page shows what is between the two tags. The address is inside the opening tag, so it does not show, but the browser uses it when someone presses the words.</p>",
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Joe's page names the seed swap in the middle of a sentence. Make only those two words a link",
+      "language": "html",
+      "template": "<p>Order your seeds from the\n{{SLOT_1}}seed swap{{SLOT_2}}\nby the end of March.</p>",
+      "solutions": {
+        "1": [
+          "<a href=\"https://seedswap.example\">"
+        ],
+        "2": [
+          "</a>"
+        ]
+      },
+      "distractors": [
+        "</p>"
+      ],
+      "explanation": "“There. Folk can press it, even with gloves on.” The link ends after swap, so the rest of the sentence is plain. The piece </p> would have ended the whole paragraph there.",
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "quiz",
+      "question": "In the opening tag of a link, what is href for?",
+      "options": [
+        "It says which words to show",
+        "It says where the link goes",
+        "It says how big the words are"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p><code>href</code> holds the address that the link leads to. The words to show go between the two tags.</p>",
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "The home page tells people about the bus. The link does not stop after Bus times, so end it there and watch the line below",
+      "language": "html",
+      "template": "<p><a href=\"https://townbus.example\">Bus times{{SLOT_1}}</p>\n<p>The Yard opens at 9.</p>",
+      "solutions": {
+        "1": [
+          "</a>"
+        ]
+      },
+      "distractors": [
+        "</p>"
+      ],
+      "explanation": "With no closing tag, the browser carried the link on into the next paragraph. </a> ends it. The piece </p> closes a paragraph, so the link would have gone on.",
+      "skill": "html-close-elements"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Orb runs the workshop. Type the name of the attribute that gives this link its address",
+      "language": "html",
+      "template": "<p>New bulbs: <a {{BLANK_1}}=\"https://lampshop.example\">the lamp shop</a></p>",
+      "solutions": {
+        "1": "href"
+      },
+      "alternative_solutions": {
+        "1": [
+          "HREF",
+          "Href"
+        ]
+      },
+      "ai_hints": {
+        "1": "href tells the browser where to go. With another name there, the words would not be a link."
+      },
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Shard runs the gallery. Type the tag name of a link, and the name of its attribute",
+      "language": "html",
+      "template": "<p>Going home?\n<{{BLANK_1}} {{BLANK_2}}=\"https://townbus.example\">Bus times</{{BLANK_1}}></p>",
+      "solutions": {
+        "1": "a",
+        "2": "href"
+      },
+      "alternative_solutions": {
+        "1": [
+          "A"
+        ],
+        "2": [
+          "HREF",
+          "Href"
+        ]
+      },
+      "ai_hints": {
+        "1": "a makes the words a link, and the same letter goes in both tags.",
+        "2": "href holds the address."
+      },
+      "skill": "html-link-other-site"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Joe has one more notice. Make it a paragraph, and finish the link inside it",
+      "language": "html",
+      "template": "{{BLANK_1}}Read about beans at the\n<a {{BLANK_2}}=\"https://seedswap.example\">seed swap{{BLANK_3}}.{{BLANK_4}}",
+      "solutions": {
+        "1": "<p>",
+        "2": "href",
+        "3": "</a>",
+        "4": "</p>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<P>"
+        ],
+        "2": [
+          "HREF",
+          "Href"
+        ],
+        "3": [
+          "</A>"
+        ],
+        "4": [
+          "</P>"
+        ]
+      },
+      "ai_hints": {
+        "1": "The paragraph starts before the first word.",
+        "3": "The link starts inside the paragraph, so it also ends inside it, before the full stop.",
+        "4": "The paragraph ends last."
+      },
+      "skill": "html-paragraphs"
+    },
+    {
+      "type": "quiz",
+      "question": "Which code makes the words Bus times a link to the bus website?",
+      "options": [
+        "<a=\"https://townbus.example\">Bus times</a>",
+        "<a href=\"https://townbus.example\">Bus times</a>",
+        "<a href=\"Bus times\">https://townbus.example</a>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The address goes after <code>href=</code>, and the words go between the tags. In <code>&lt;a=\"https://townbus.example\"&gt;</code> the name <code>href</code> is missing, so the words stay plain. The last one has the words and the address in each other's place.</p><p>The addresses of other websites in these lessons are made up.</p>",
+      "skill": "html-link-other-site"
+    }
+  ]
+}

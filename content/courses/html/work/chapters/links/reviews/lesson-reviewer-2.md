@@ -1,0 +1,6 @@
+Verdict: changes needed
+| # | Where | Rule | What is wrong | Change to make |
+|---|---|---|---|---|
+| 1 | `lessons/20-one-menu-for-the-whole-site.json`, card 8 (fill_blank_code), title | LW-08: "A sentence has to be read twice because it holds two or more separate ideas" | "The home page gets the same menu, and the site's files are index.html, kitchen.html, workshop.html, gallery.html and garden.html." The list of files was added in this round. It is now joined by "and" to a separate fact, that the menu goes on the home page too, so the learner has to pull the two apart before reaching the instruction. | Change the title to: "The home page gets the same menu. The site's files are index.html, kitchen.html, workshop.html, gallery.html and garden.html. Type the one that each link needs" (two sentences before the instruction, which LW-15 allows). |
+
+Rules checked: rechecked: LW-01 (does not apply to lessons 20 and 21: no new idea), LW-02, LW-03 (does not apply to lessons 20 and 21), LW-04 (does not apply to lessons 20 and 21), LW-06, LW-07, LW-08, LW-09, LW-10, LW-11, LW-12, LW-13, LW-15; not rechecked: LW-05 (no change touched the labels of a procedure's steps, apart from the title of lesson 20 card 2, where the step order was taken out), LW-14 (could not apply: there are no callouts)

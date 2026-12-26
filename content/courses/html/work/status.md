@@ -5,7 +5,7 @@ Outline: approved 2026-12-22
 |---|---|---|
 | text-on-a-page | owner reviewed | plan 2, chapter 2 |
 | lists | owner reviewed | plan 2, chapter 3 |
-| links | planned | plan 2 |
+| links | imported | plan 2, chapter 3 |
 | pictures | not started | none |
 | whole-page | not started | none |
 | page-areas | not started | none |
@@ -15,4 +15,6 @@ Outline: approved 2026-12-22
 ## Parked
 | Where | Rule | Why it is still open |
 |---|---|---|
-| none | | |
+| Lesson 16, card 10; lesson 20, card 9 | `beginner-tester` | The first two beginners had to remember that a home page's file is `index.html`. That is what the cards ask for: lesson 16, card 8 teaches it, and both got it right. |
+| Lesson 15, cards 2 and 4 | `beginner-tester` | One piece for one gap, so nobody can get it wrong. The cards show what a missing quote mark does to a page; cards 5 and 8 test it. |
+| Lessons 14 to 19, card 1 | `beginner-tester` | The question states the rule it asks about. Each lesson opens with its idea as an easy task and tests it later. |

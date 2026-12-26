@@ -63,9 +63,9 @@
   2. Tap, no wrong pieces: the opening tag with the address, the words "Seed swap", the closing tag. First shows what a link looks like. Explanation: the words are blue and underlined, and the address does not show.
   3. Tap, no wrong pieces: the opening tag alone, from `<a `, `href=`, the address in its quote marks, and `>`. Explanation: `href` is an attribute, a piece of extra information in an opening tag: a name, an equals sign and a value in quote marks.
   4. Quiz: what the page shows for a link: its words, its address, or both. Seen in card 2.
-  5. Tap: Joe's sentence, with the opening tag before "seed swap" and `</a>` after it. One wrong piece: `<a>`, which has no address.
+  5. Tap: Joe's sentence, with the opening tag before "seed swap" and `</a>` after it. One wrong piece: `</p>`, which would end the paragraph. Not `<a>`: a browser ends an open link at the next `<a>`, so that piece would work.
   6. Quiz: what `href` is for: where the link goes, which words show, or how big they are.
-  7. Tap: on the home page everything after "Bus times" is part of the link, and the learner puts in what ends it. One wrong piece: `<a>`. Explanation says what was seen. Carries `html-close-elements`.
+  7. Tap: on the home page everything after "Bus times" is part of the link, and the learner puts in what ends it. One wrong piece: `</p>`, for the same reason as in card 5. Explanation says what was seen. Carries `html-close-elements`.
   8. Typed: the attribute's name (workshop page, the lamp shop).
   9. Typed: the tag name, once for both tags, and the attribute's name (gallery page, bus times).
   10. Typed: Joe's second notice: `<p>`, the attribute's name, `</a>` and `</p>`. Carries `html-paragraphs`.
@@ -85,13 +85,13 @@
   1. Quiz, two options: an address in a tag sits between two quote marks. Which tag has both?
   2. Tap, one piece: the missing `"` in Orb's link. The page starts cut off and comes back. Explanation: with no second mark, the browser took everything that followed as part of the address.
   3. Quiz: what the page shows for two short paragraphs, the first with a link that has no second quote mark. Seen in card 2.
-  4. Tap: both quote marks of a link (gallery page). One wrong piece: `'`. Explanation: the two must be the same kind.
-  5. Quiz: a value starts with `"`. Which sign ends it: `"`, `'` or `>`?
-  6. Tap: the missing first quote mark (home page). The title says that the page looks right but the link does not work. Explanation: the mark left at the end became part of the address.
+  4. Tap: the missing first quote mark (home page). The title says that the page looks right but the link does not work. Explanation: the mark left at the end became part of the address.
+  5. Tap: both quote marks of a link (gallery page). One wrong piece: `'`. Explanation: the two must be the same kind.
+  6. Quiz: a value starts with `"`. Which sign ends it: `"`, `'` or `>`?
   7. Quiz: a page stops after "See the". Which code did it? One option has no second quote mark. The others are sound, one of them with no paragraph tag round it.
   8. Tap: all four quote marks of two links (garden page). One wrong piece: `'`.
   9. Typed: the tag name, once for both tags, and `href`, with the quote marks given (workshop page). Carries `html-link-other-site`.
-  10. Quiz: the end of a page is gone. Where is the mistake: in the last words that show, in the tag just after them, or in the last line of the code?
+  10. Quiz: the end of a page is gone. Where is the mistake: in the tag just after the last words that show, in the tag on the last line, or in the tag at the start?
   11. Quiz: which opening tag is right. Wrong ones have no second mark, and no first mark.
 - **Used on:** workshop, gallery, home, garden.
 
@@ -107,7 +107,7 @@
 - **Cards:** 12, about 6 minutes.
   1. Quiz, two options: each page of a site is kept in a file, and the file's name ends in `.html`. Which is the file name of the garden page: `garden.html`, or The garden?
   2. Tap, no wrong pieces: the opening tag with `garden.html`, the words, the closing tag. Explanation: the browser looks for that file on the same site, so the name is enough.
-  3. Quiz: where `<a href="workshop.html">Mend a lamp</a>` leads: the workshop page on the same site, another website about lamps, or the kitchen page that the link is on.
+  3. Quiz: where `<a href="workshop.html">Mend a lamp</a>` leads: another page of the same site, another website about lamps, or the page that the link is on.
   4. Tap: Alto's link, from `<a href="`, `garden.html` and `">`. One wrong piece: `https://`. Explanation: what the browser does with `https://garden.html`.
   5. Quiz: where the browser looks for `https://kitchen.html`: for another website, on the same site, or nowhere, because it is not a link. Put in words in card 4.
   6. Tap: the missing quote mark after `gallery.html` (kitchen page). One wrong piece: `'`. Carries `html-quote-attributes`.
@@ -116,7 +116,7 @@
   9. Typed: `href` and the file name (workshop page, to the kitchen).
   10. Typed: the tag name, `href` and the home page's file name, which the card does not give (garden page).
   11. Quiz: a page links to the lamp shop, which is another website. Which `href` is right? Wrong ones have no `https://`, and name a file. Carries `html-link-other-site`.
-  12. Quiz: which code links to the gallery page of the same site. Wrong ones: `gallery` with no `.html`, and `https://gallery.html`.
+  12. Quiz: which code links to the gallery page of the same site, on a site where a link must give the whole file name. Wrong ones: `gallery` with no `.html`, and `https://gallery.html`.
 - **Used on:** kitchen, home, workshop, garden.
 
 ## Lesson 17: Click here for what?
@@ -155,9 +155,9 @@
   1. Quiz, two options: `id` is an attribute that gives one element a name, so that a link can find it. Which heading is named `soup`? The other option has soup as its words.
   2. Tap, no wrong pieces: `<h2 `, `id="soup"`, `>` before "Eat today" (kitchen page). Explanation: the page looks the same, because the name is for links and not for readers.
   3. Quiz: what the page shows for `<h2 id="frames">For sale</h2>`: "For sale", "frames", or both. Seen in card 2.
-  4. Tap: Orb's two headings, each with its own `id`. One wrong piece: `id="bike kit"`. Explanation: a name has no spaces, and each is used once on a page. If two parts share a name, a link goes to the first.
-  5. Quiz: a link asks for the part named `bike-kit`. Which of three headings does it find? The code gives each heading an `id` that differs from its words.
-  6. Quiz: two headings on a page both have `id="kit"`. What does a link that asks for `kit` do: go to the first, go to the second, or show both? Put in words in card 4.
+  4. Tap: Orb's two headings, each with its own `id`. One wrong piece: `id="bike kit"`. Explanation: a name has no spaces.
+  5. Quiz: a link asks for the part named `bike-kit`. Which of three headings does it find? The code gives each heading an `id` that differs from its words. Explanation adds that a name is used once on a page, and that a link goes to the first of two.
+  6. Quiz: two headings on a page both have `id="kit"`. What does a link that asks for `kit` do: go to the first, go to the second, or show both? Put in words in card 5.
   7. Tap: the missing quote mark in an `id` (gallery page), which hides the heading and all below it. One wrong piece: `'`. Carries `html-quote-attributes`.
   8. Typed: the attribute's name (kitchen page, opening times).
   9. Typed: the level of a heading that has an `id`, once for both tags, for a part of an `h2` part (garden page). Carries `html-section-headings`.
@@ -183,7 +183,7 @@
   6. Tap: the missing quote mark after `#lamp-kit` (workshop page). One wrong piece: `'`. Carries `html-quote-attributes`.
   7. Typed: the value of `href`, `#` and name, with the `id` in the code below (gallery page). The hint says that the name must match letter for letter, capitals too.
   8. Quiz: which of three `href` values stays on the page you are on: a file name, `#seed-day`, or an address.
-  9. Typed: the tag name, once for both tags, and `href` of a link to the bus times, above a finished link to a part (home page). Carries `html-link-other-site`.
+  9. Typed: the tag name, once for both tags, and `href` of a link to the bus times (home page). Carries `html-link-other-site`.
   10. Quiz: which words suit a link to the opening times part: "Click here", "Opening times" or "#opening-times". Carries `html-link-text`.
   11. Typed: `href` and its value in the link, and the name `id` in the heading it leads to (garden page). Carries `html-link-to-part`.
   12. Typed: the `id`'s value, so that a finished link finds its part (kitchen page). Carries `html-name-a-part`.
@@ -209,8 +209,8 @@
   7. Tap: what stands directly in the menu without an item: the garden's link gets `<li>` and `</li>`. One wrong piece: `<p>`. Carries `html-list-items`.
   8. Typed: two file names that fit the words of their links. Carries `html-link-own-page`.
   9. Typed: `href` and the home page's file name, which the card does not give. Carries `html-link-own-page`.
-  10. Typed: the closing tags at the end of the last item and of the menu: `</a>`, `</li>`, `</ul>`. Carries `html-nest-elements`.
-  11. Typed: a whole item but for its quote marks: `<li>`, the tag name, `href`, the file name, `</a>` and `</li>`. Carries `html-link-own-page`.
+  10. Typed: the closing tags at the end of a menu's one item and of the menu, in the order they are still open: `</a>`, `</li>`, `</ul>`. Carries `html-nest-elements`.
+  11. Typed: a new menu's first item, whole but for its quote marks: `<li>`, the tag name, `href`, the file name, `</a>` and `</li>`. Carries `html-link-own-page`.
   12. Quiz: which item is right for the garden page. Wrong ones have no `href`, and lead to another page. Carries `html-link-own-page`.
 - **Used on:** the menu, which is on all five pages. Card 1 to 5 show it on the gallery page, and the later ones on the home, workshop and garden pages.
 

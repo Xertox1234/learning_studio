@@ -1,0 +1,6 @@
+Verdict: changes needed
+| # | Where | Rule | What is wrong | Change to make |
+|---|---|---|---|---|
+| 1 | `lessons/16-next-door-on-the-same-site.json`, card 3 (quiz) | QP-02, "is right in some browsers or situations the question does not rule out" | New in this round. The question was reworded for finding 5 (round 1), using the words that review proposed, and it now begins "A page has the link `<a href="workshop.html">Mend a lamp</a>`". It no longer says which page. If that page is the workshop page itself, `workshop.html` leads to the page the learner is on, so the option "To the page that the link is on" is also right. Lesson 19, card 8 had the same fault (finding 8, round 1). | Change the first words of the question from "A page has the link" to "The home page has the link". The options and the explanation can stay. |
+
+Rules checked: rechecked: QP-01, QP-02, QP-03, QP-04, QP-05, QP-06, QP-07 (counted again: 38 quizzes with three options; right answer first in 12, second in 12, third in 14; round 1 gave the total as 31), QP-08, QP-09, QP-10, QP-11, QP-12, QP-13, QP-14 (there is no `interactive_exercise`, so no hints of that kind to read); not rechecked: QP-15 (could not apply: no pool file was given for review)
