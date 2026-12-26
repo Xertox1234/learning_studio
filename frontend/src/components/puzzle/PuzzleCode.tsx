@@ -7,7 +7,7 @@ import { html } from '@codemirror/lang-html'
 import { css } from '@codemirror/lang-css'
 import { java } from '@codemirror/lang-java'
 import { cpp } from '@codemirror/lang-cpp'
-import { tokenHighlighting } from '../code-editor/tokenTheme'
+import { answerColours } from './answerColours'
 import { blankFields } from './blankFields'
 import { linkMarks, setSelection, type CodeSelection } from './linkMarks'
 import { hangingIndent } from './hangingIndent'
@@ -82,7 +82,7 @@ export default function PuzzleCode({ spec, store, onEnter, selection, onPick }: 
           EditorState.readOnly.of(true),
           EditorView.editable.of(false),
           languageSlot.current.of(LANGUAGE[languageRef.current]()),
-          tokenHighlighting,
+          answerColours(store),
           lineNumbers(),
           // Wrap, so no gap sits past the edge of a narrow screen.
           EditorView.lineWrapping,

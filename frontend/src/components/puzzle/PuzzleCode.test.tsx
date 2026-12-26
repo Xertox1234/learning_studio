@@ -82,6 +82,29 @@ describe('PuzzleCode', () => {
     expect(shown()).toBe('java')
   })
 
+  it('colours the code by what is in the gaps, and follows a change of language', () => {
+    const quote = { ...greet, template: 'x = "a{{BLANK_1}} + y' }
+    const store = new PuzzleStore(quote)
+    const page = (language: PuzzleSpec['language']) => (
+      <PuzzleCode spec={{ ...quote, language }} store={store} onEnter={() => {}} />
+    )
+    const { container, rerender } = render(page('python'))
+    const colourOf = (text: string): string => {
+      const at = [...container.querySelectorAll('.cm-line span')].find((e) => e.textContent === text)!
+      // jsdom does not work out a var(), so the rule itself is read.
+      const rules = [...container.querySelector<HTMLStyleElement>('.pz-code style')!.sheet!.cssRules] as CSSStyleRule[]
+      return rules.find((r) => at.matches(r.selectorText))?.style.color ?? ''
+    }
+    expect(colourOf('y')).toBe('var(--t-syntax-string)')
+    fireEvent.input(container.querySelector('.pz-field')!, { target: { value: '"' } })
+    expect(colourOf('y')).toBe('var(--t-code-plain)')
+    expect(colourOf('a')).toBe('var(--t-syntax-string)')
+    act(() => store.reset())
+    expect(colourOf('y')).toBe('var(--t-syntax-string)')
+    rerender(page('html'))
+    expect(colourOf('a')).not.toBe('var(--t-syntax-string)')
+  })
+
   it('counts tabs to the next stop when it measures indentation', () => {
     expect(leadingColumns('\tx', 4)).toBe(4)
     expect(leadingColumns('  \tx', 4)).toBe(4)

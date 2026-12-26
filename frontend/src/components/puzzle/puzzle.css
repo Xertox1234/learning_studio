@@ -771,6 +771,12 @@
     width 420ms cubic-bezier(0.16, 1, 0.3, 1),
     height 420ms cubic-bezier(0.16, 1, 0.3, 1);
 }
+/* A line at each side of a word would stand in the space beside it, which then looks missing. */
+.pz-page-words {
+  border-width: 2px 0;
+  border-radius: 3px;
+  background: var(--t-wash-strong);
+}
 .pz-page-mark b {
   position: absolute;
   box-sizing: border-box;
