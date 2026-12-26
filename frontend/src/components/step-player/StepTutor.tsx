@@ -23,12 +23,17 @@ import {
   type TutorCue,
 } from '../tutor'
 import type { Puzzle } from '../puzzle'
+import { ALL_RIGHT_MESSAGE } from '../puzzle/hints'
 import { askTutor, type TutorTarget } from './askTutor'
 import type { StepStatus } from './StepFooter'
 import TutorChat, { HINT_QUESTION, type ChatEntry, type TutorChatState } from './TutorChat'
 import { HINTS_END } from './tutorMode'
 import { remainingNote } from './tutorNotes'
 import { TutorStageContext } from './tutorStage'
+import type { LessonVoice } from './lessonVoice'
+import TutorColumn from './TutorColumn'
+import { tutorLook, type Lit } from './tutorLook'
+import { useTutorVoice } from './useTutorVoice'
 
 // The tutor robot in the footer's left corner. Every card draws its own
 // footer, so the robot lives in one DOM node that the player owns and each
@@ -46,6 +51,10 @@ interface ChatMood {
 
 // Gesture ids for the chat start here, clear of the footer's turn numbers.
 const CHAT_GESTURE_IDS = 100_000
+/** The wave with a talking tutor's first words. */
+const HELLO_GESTURE_ID = 50_000
+/** Alto's glow is soft from close by, where it would hide his face. */
+const COLUMN_GLOW = 0.08
 
 /** How long the robot moves after a cue. WCAG 2.2.2 allows five seconds. */
 export const MOVE_SECONDS = 5
@@ -67,6 +76,10 @@ export function StepTutorProvider({
   onOpenChange,
   character = DEFAULT_CHARACTER,
   onCharacterChange,
+  voice: recorded = null,
+  voiceCard,
+  voiceReady = true,
+  onBesideChange,
 }: {
   children: ReactNode
   chat?: TutorTarget
@@ -78,6 +91,14 @@ export function StepTutorProvider({
   knownWorth?: Record<string, number>
   /** Told each time the chat panel opens or closes, e.g. so the player can give it a column. */
   onOpenChange?: (open: boolean) => void
+  /** Given, and with a card to talk about, the tutor stands big beside the card and says these lines. */
+  voice?: LessonVoice | 'loading' | null
+  /** The card he talks about: its first block's id. Without one he stands in the footer, silent. */
+  voiceCard?: string
+  /** False while something else has the learner's attention: he starts after it. */
+  voiceReady?: boolean
+  /** Told when he steps beside the card or back, and which part of the card he lights up. */
+  onBesideChange?: (beside: boolean, lit: Lit | null) => void
 }) {
   const [node] = useState(() => {
     const element = document.createElement('div')
@@ -306,14 +327,50 @@ export function StepTutorProvider({
       syncPuzzle,
     ],
   )
-  const stage = useMemo(() => ({ node, report, chat }), [node, chat])
+
+  // The talking tutor. The open chat takes his column, and he goes back to the footer.
+  const wanted = Boolean(recorded) && voiceCard !== undefined
+  const beside = wanted && !open
+  const voice = useTutorVoice(recorded === 'loading' ? null : recorded, wanted ? voiceCard : undefined, {
+    ready: voiceReady,
+    quiet: open,
+  })
+  const part = voice.mark === null ? undefined : voice.line?.marks[voice.mark]?.target
+  const lit: Lit | null = !beside || !part ? null : part === 'gap' && voice.line?.when === 'hint' ? 'hinted' : part
+  const onBesideChangeRef = useRef(onBesideChange)
+  useLayoutEffect(() => {
+    onBesideChangeRef.current = onBesideChange
+  }, [onBesideChange])
+  useLayoutEffect(() => {
+    onBesideChangeRef.current?.(beside, lit)
+  }, [beside, lit])
+
+  const heard = useRef(voice)
+  useEffect(() => {
+    heard.current = voice
+  }, [voice])
+  const [tell] = useState(() => ({
+    verdict: (status: StepStatus) => heard.current.verdict(status),
+    hint: (level: number) => heard.current.hint(level),
+    answering: () => heard.current.hush(),
+  }))
+  const [eyes] = useState(() => tutorLook(node))
+  useEffect(() => eyes.notice(lit, voice.talking), [eyes, lit, voice.talking])
+  useEffect(() => (beside ? eyes.watch() : undefined), [beside, eyes])
+
+  const stage = useMemo(() => ({ node, report, chat, beside, tell }), [node, chat, beside, tell])
 
   // The chat's face holds until the footer has something new to say.
   const fromChat = chatMood && chatMood.turn === state.turn ? chatMood : null
   const mood = moodFor(state.cue, character)
-  const expression = fromChat ? fromChat.expression : mood.expression
+  // Introducing a card, he asks or tells; between lines he is friendly, not blank.
+  const introducing = voice.talking && voice.line?.when === 'opens'
+  const speakingFace: Expression = introducing ? (voice.line?.text.endsWith('?') ? 'question' : 'neutral') : 'happy'
+  const resting = state.cue === 'rest' || state.cue === 'greet'
+  const expression = fromChat ? fromChat.expression : beside && resting ? speakingFace : mood.expression
   const gestureName = fromChat ? fromChat.gesture : mood.gesture
-  const gestureId = fromChat ? CHAT_GESTURE_IDS + fromChat.beat : state.turn
+  const hello = state.cue === 'greet' && voice.begun
+  const gestureId = fromChat ? CHAT_GESTURE_IDS + fromChat.beat : hello ? HELLO_GESTURE_ID : state.turn
   const moment = `${state.turn}:${fromChat ? fromChat.beat : 0}`
 
   // The robot moves for a few seconds after each cue, then holds still:
@@ -329,6 +386,7 @@ export function StepTutorProvider({
 
   return (
     <TutorStageContext.Provider value={stage}>
+      {beside && <TutorColumn voice={voice} name={CHARACTER_SPECS[character].name} node={node} />}
       {children}
       {pageId !== undefined ? (
         <p className="sr-only sp-tutor-heard" aria-live="polite">
@@ -339,7 +397,12 @@ export function StepTutorProvider({
         <TutorAvatar
           framing="bust"
           character={character}
-          paused={stillAfter === moment}
+          // Beside the card he has a button that holds him still (WCAG 2.2.2), so he may go on moving.
+          paused={beside ? voice.still : stillAfter === moment}
+          speaking={beside && voice.babbling ? 0.8 : 0}
+          mouth={beside ? voice.mouth : undefined}
+          look={beside ? eyes.look : undefined}
+          glow={beside ? COLUMN_GLOW : undefined}
           expression={expression}
           gesture={gestureName ? { name: gestureName, id: gestureId } : undefined}
         />,
@@ -359,16 +422,40 @@ export function StepTutorSlot({ status, puzzle }: { status: StepStatus; puzzle?:
   const slot = useRef<HTMLDivElement>(null)
   const report = stage?.report
   const node = stage?.node
+  const beside = stage?.beside
 
   useLayoutEffect(() => {
-    if (!node || !slot.current) return
+    if (!node || beside || !slot.current) return
     slot.current.appendChild(node)
     return () => node.remove()
-  }, [node])
+  }, [node, beside])
 
   const cue = cueFor(status)
   const tell = useCallback(() => report?.(cue), [report, cue])
   useEffect(tell, [tell])
+
+  const voice = stage?.tell
+  useEffect(() => voice?.verdict(status), [voice, status])
+  // Any change to the gaps is the learner answering. A hint that fills one gets its line
+  // just after, when it is drawn.
+  const store = puzzle?.store
+  useEffect(() => {
+    if (!voice || !store) return
+    let last = store.getSnapshot()
+    return store.subscribe(() => {
+      const now = store.getSnapshot()
+      if (now.slots !== last.slots || now.text !== last.text) voice.answering()
+      last = now
+    })
+  }, [voice, store])
+  const given = puzzle?.hintMessages.length ?? 0
+  const lastHint = puzzle?.hintMessage
+  const spoken = useRef(0)
+  useEffect(() => {
+    // With nothing wrong there is no gap to point at, and the hint's own words say so.
+    if (voice && given > spoken.current && lastHint !== ALL_RIGHT_MESSAGE) voice.hint(given)
+    spoken.current = given
+  }, [voice, given, lastHint])
 
   // Every hint the puzzle gives reaches the log, the panel's own presses and the card's alike.
   const syncPuzzle = stage?.chat?.syncPuzzle

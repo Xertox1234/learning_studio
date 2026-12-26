@@ -3,6 +3,13 @@ import { type Framing, gazeToward } from './avatarMachine'
 import { type AvatarScene, createAvatarScene } from './avatarScene'
 import type { AnyGesture, Character } from './characters'
 import type { Expression } from './faces'
+import type { MouthShape } from './mouth'
+
+/** Where the tutor looks: a point in the window, or null for the learner. `glance`: with the eyes only. */
+export type Look = () => { x: number; y: number; glance?: boolean } | null
+
+/** How often `look` is asked. */
+const LOOK_MS = 80
 
 export interface GestureRequest {
   /** A gesture the character has no clip for plays its nearest one. */
@@ -18,6 +25,10 @@ interface Props {
   paused: boolean
   /** The eyes turn toward the mouse or finger, wherever it is on the page. */
   followPointer?: boolean
+  /** Asked again and again while he is not paused, in place of `followPointer`. Keep it the same function. */
+  look?: Look
+  /** The mouth's shape on every frame, e.g. from a recording. Keep it the same function. */
+  mouth?: MouthShape
   /** Changing either of these builds the scene again. */
   framing?: Framing
   character?: Character
@@ -36,6 +47,8 @@ export default function TutorAvatarCanvas({
   speaking,
   paused,
   followPointer = false,
+  look,
+  mouth,
   framing = 'full',
   character = 'robot',
   glow,
@@ -47,9 +60,9 @@ export default function TutorAvatarCanvas({
   const sceneRef = useRef<AvatarScene | null>(null)
   // The scene is created once per framing and character. It reads the newest props when it is ready,
   // and the effects below pass on every later change.
-  const latest = useRef({ expression, gesture, speaking, paused, glow, onGlow, onReady, onError })
+  const latest = useRef({ expression, gesture, speaking, mouth, paused, glow, onGlow, onReady, onError })
   useEffect(() => {
-    latest.current = { expression, gesture, speaking, paused, glow, onGlow, onReady, onError }
+    latest.current = { expression, gesture, speaking, mouth, paused, glow, onGlow, onReady, onError }
   })
 
   useEffect(() => {
@@ -71,6 +84,7 @@ export default function TutorAvatarCanvas({
         sceneRef.current = scene
         scene.setExpression(latest.current.expression)
         scene.setSpeaking(latest.current.speaking)
+        scene.setMouth(latest.current.mouth)
         scene.setPaused(latest.current.paused)
         latest.current.onGlow?.(scene.glow)
         if (latest.current.glow !== undefined) scene.setGlow(latest.current.glow)
@@ -96,6 +110,10 @@ export default function TutorAvatarCanvas({
   useEffect(() => {
     sceneRef.current?.setSpeaking(speaking)
   }, [speaking])
+
+  useEffect(() => {
+    sceneRef.current?.setMouth(mouth)
+  }, [mouth])
 
   useEffect(() => {
     sceneRef.current?.setPaused(paused)
@@ -124,6 +142,21 @@ export default function TutorAvatarCanvas({
       lookAhead()
     }
   }, [followPointer])
+
+  useEffect(() => {
+    if (!look || paused) return
+    const timer = window.setInterval(() => {
+      const host = hostRef.current
+      const at = look()
+      if (!host || !at) return sceneRef.current?.setGaze(0, 0)
+      const [x, y] = gazeToward(host.getBoundingClientRect(), at.x, at.y)
+      sceneRef.current?.setGaze(x, y, !at.glance)
+    }, LOOK_MS)
+    return () => {
+      window.clearInterval(timer)
+      sceneRef.current?.setGaze(0, 0)
+    }
+  }, [look, paused])
 
   const gestureName = gesture?.name
   const gestureId = gesture?.id

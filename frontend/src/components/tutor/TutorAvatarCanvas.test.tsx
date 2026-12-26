@@ -10,6 +10,7 @@ const scene: AvatarScene = {
   playGesture: vi.fn(),
   setSpeaking: vi.fn(),
   setPaused: vi.fn(),
+  setMouth: vi.fn(),
   setGaze: vi.fn(),
   glow: 0.4,
   setGlow: vi.fn(),
@@ -100,6 +101,36 @@ describe('TutorAvatarCanvas', () => {
     expect(scene.setGaze).toHaveBeenLastCalledWith(0, 0)
     window.dispatchEvent(new MouseEvent('pointermove', { clientX: 90, clientY: 90 }))
     expect(scene.setGaze).toHaveBeenCalledTimes(2)
+  })
+
+  it('looks where it is told, the head too, except for a glance or while held still', async () => {
+    vi.useFakeTimers()
+    const look = vi.fn((): { x: number; y: number; glance?: boolean } | null => ({ x: 40, y: 0 }))
+    const { rerender } = render(<TutorAvatarCanvas {...base} look={look} />)
+    await act(async () => finishLoading(scene))
+    vi.advanceTimersByTime(100)
+    expect(scene.setGaze).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), true)
+    look.mockReturnValue({ x: 40, y: 0, glance: true })
+    vi.advanceTimersByTime(100)
+    expect(scene.setGaze).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), false)
+    look.mockReturnValue(null)
+    vi.advanceTimersByTime(100)
+    expect(scene.setGaze).toHaveBeenLastCalledWith(0, 0)
+
+    rerender(<TutorAvatarCanvas {...base} look={look} paused />)
+    look.mockClear()
+    vi.advanceTimersByTime(500)
+    expect(look).not.toHaveBeenCalled()
+    vi.useRealTimers()
+  })
+
+  it('hands the scene the shape of the mouth, also when it is given before the model is there', async () => {
+    const mouth = (): [number, number] => [1, 0]
+    const { rerender } = render(<TutorAvatarCanvas {...base} mouth={mouth} />)
+    await act(async () => finishLoading(scene))
+    expect(scene.setMouth).toHaveBeenLastCalledWith(mouth)
+    rerender(<TutorAvatarCanvas {...base} />)
+    expect(scene.setMouth).toHaveBeenLastCalledWith(undefined)
   })
 
   it('draws the robot unless told otherwise, and builds a new scene for another character', async () => {

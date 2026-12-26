@@ -106,6 +106,8 @@ export function limitHead(angle: number): number {
 }
 
 export interface LivingFace extends FaceScreen {
+  /** As every face's, and with `head` the head turns part of the way too. */
+  setGaze(x: number, y: number, head?: boolean): void
   /** Turns the head and aims the eyes. Call after the clips have posed the model, and before `update`. */
   aim(deltaSeconds: number, camera: PerspectiveCamera): void
   /** Puts the head back as the clip left it. Call before the clips pose the model again. */
@@ -133,6 +135,7 @@ export function createLivingFace(
   let expression: Expression = 'neutral'
   const mood = { ...NEUTRAL }
   const gaze = { x: 0, y: 0 }
+  let headFollows = false
   /** Told to look somewhere new, and not aimed there yet. */
   let gazeAsked = false
   const eye = { x: 0, y: 0 }
@@ -266,7 +269,8 @@ export function createLivingFace(
       if (icon) blinkAt = time - BLINK.shut // the icon goes at once, and the eyes open where it was
       else blink()
     },
-    setGaze(x, y) {
+    setGaze(x, y, head = false) {
+      headFollows = head
       gaze.x = Number.isFinite(x) ? limit(x, 1) : 0
       gaze.y = Number.isFinite(y) ? limit(y, 1) : 0
       gazeAsked = true
@@ -295,10 +299,11 @@ export function createLivingFace(
       const learner = { yaw: Math.atan2(ray.x, ray.z), pitch: -Math.asin(limit(ray.y, 1)) }
       const share = (angle: number, reach: number): number =>
         Math.sign(angle) * Math.max(Math.abs(angle) * HEAD_SHARE, Math.abs(angle) - reach * 0.85)
+      const aside = headFollows ? gaze : { x: 0, y: 0 }
       if (!still) {
         const slow = easing(deltaSeconds, HEAD_SECONDS)
-        turned.yaw += (share(learner.yaw - pose.yaw, FULL.yaw) - turned.yaw) * slow
-        turned.pitch += (limit(share(learner.pitch - pose.pitch, FULL.pitch), HEAD_MOST.pitch) - turned.pitch) * slow
+        turned.yaw += (share(learner.yaw + aside.x * FULL.yaw - pose.yaw, FULL.yaw) - turned.yaw) * slow
+        turned.pitch += (limit(share(learner.pitch + aside.y * FULL.pitch - pose.pitch, FULL.pitch), HEAD_MOST.pitch) - turned.pitch) * slow
         turned.roll += ((LEANS[expression] ?? 0) - turned.roll) * slow
       }
       seenFrom = limitHead(pose.yaw + turned.yaw - learner.yaw)

@@ -90,6 +90,20 @@ describe('the head', () => {
     }
   })
 
+  it('turns part of the way to what it is told to look at, and not for the eyes alone', () => {
+    const { face, run, headFrom } = setUp()
+    face.setGaze(1, 0)
+    run(3)
+    expect(Math.abs(headFrom())).toBeLessThan(0.06)
+    face.setGaze(1, 0, true)
+    run(3)
+    expect(headFrom()).toBeGreaterThan(0.15)
+    expect(headFrom()).toBeLessThanOrEqual(HEAD_MOST.yaw)
+    face.setGaze(0, 0)
+    run(3)
+    expect(Math.abs(headFrom())).toBeLessThan(0.06)
+  })
+
   it('goes back to how the clip left it before the clip moves it again', () => {
     const { face, head, run } = setUp()
     const before = head.quaternion.clone()

@@ -67,6 +67,9 @@ html:not([data-theme]) {
   --t-shelf-shadow: rgba(15, 40, 80, 0.16); /* card: the band's upward shadow (board --shadow) */
   --t-line-wrong: #dff1ff; /* card: wash on a line with a wrong blank (board --warn-bg) */
   --t-go-rim: rgba(255, 255, 255, 0.6);
+  --t-spoken: #ffd84d; /* the tutor's words, and the part of a card they are about */
+  --t-on-spoken: #1c1600;
+  --t-spoken-wash: rgba(255, 216, 77, 0.38);
 }
 
 [data-theme="graphite"] {
@@ -118,6 +121,9 @@ html:not([data-theme]) {
   --t-shelf-shadow: rgba(0, 0, 0, 0.6); /* card: the band's upward shadow (board --shadow) */
   --t-line-wrong: #071530; /* card: wash on a line with a wrong blank (board --warn-bg) */
   --t-go-rim: rgba(190, 224, 255, 0.6);
+  --t-spoken: #ffd84d; /* the tutor's words, and the part of a card they are about */
+  --t-on-spoken: #1c1600;
+  --t-spoken-wash: rgba(255, 216, 77, 0.22);
 }
 
 [data-theme="midnight"] {
@@ -169,6 +175,9 @@ html:not([data-theme]) {
   --t-shelf-shadow: rgba(0, 6, 20, 0.6); /* card: the band's upward shadow (board --shadow) */
   --t-line-wrong: #0f2347; /* card: wash on a line with a wrong blank (board --warn-bg) */
   --t-go-rim: rgba(190, 224, 255, 0.78);
+  --t-spoken: #ffd84d; /* the tutor's words, and the part of a card they are about */
+  --t-on-spoken: #1c1600;
+  --t-spoken-wash: rgba(255, 216, 77, 0.22);
 }
 
 /*

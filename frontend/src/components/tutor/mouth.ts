@@ -13,6 +13,9 @@ const CORNER = { inward: 0.018, forward: 0.008 }
 const EASE_SECONDS = 1 / 45
 const SHUT = 0.004
 
+/** How open and how round a mouth is now, 0 to 1 each, or null for whoever asked to decide. */
+export type MouthShape = () => readonly [number, number] | null
+
 export interface Mouth {
   /** Moves toward `open` and `round`, 0 to 1 each. Call after the clips have posed the model. */
   update(deltaSeconds: number, open: number, round: number): void

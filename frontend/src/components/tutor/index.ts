@@ -1,5 +1,5 @@
 export { default as TutorAvatar } from './TutorAvatar'
-export type { GestureRequest } from './TutorAvatarCanvas'
+export type { GestureRequest, Look } from './TutorAvatarCanvas'
 export { GESTURES, type Framing, type Gesture } from './avatarMachine'
 export {
   type AnyGesture,

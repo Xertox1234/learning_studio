@@ -3,7 +3,8 @@ import { chooseMode, type Framing } from './avatarMachine'
 import { type Character, CHARACTER_SPECS } from './characters'
 import { PORTRAITS } from './portraits'
 import { hasWebGL } from './webglProbe'
-import type { GestureRequest } from './TutorAvatarCanvas'
+import type { GestureRequest, Look } from './TutorAvatarCanvas'
+import type { MouthShape } from './mouth'
 import type { Expression } from './faces'
 import './tutor-avatar.css'
 
@@ -31,6 +32,10 @@ interface Props {
   paused?: boolean
   /** The live robot's eyes follow the mouse or finger around the page. */
   followPointer?: boolean
+  /** Where the live robot looks, asked again and again. Keep it the same function. */
+  look?: Look
+  /** The live robot's mouth on every frame, e.g. from a recording. Keep it the same function. */
+  mouth?: MouthShape
   /** Overrides the character's glow strength (the test bench's slider). */
   glow?: number
   /** Told the live character's own glow strength when it is ready (undefined: no glow). */
@@ -52,6 +57,8 @@ export default function TutorAvatar({
   framing = 'full',
   paused = false,
   followPointer = false,
+  look,
+  mouth,
   glow,
   onGlow,
   className,
@@ -129,6 +136,8 @@ export default function TutorAvatar({
               speaking={speaking}
               paused={paused || !onScreen || !tabVisible}
               followPointer={followPointer && onScreen && tabVisible}
+              look={look}
+              mouth={mouth}
               framing={framing}
               character={character}
               glow={glow}

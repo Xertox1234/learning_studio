@@ -11,8 +11,11 @@ import LessonTour from '../tour/LessonTour'
 import type { TourPart } from '../tour/useLessonTour'
 import type { Character } from '../tutor'
 import type { TutorMode } from './tutorMode'
+import type { LessonVoice } from './lessonVoice'
+import type { Lit } from './tutorLook'
 import '../puzzle/puzzle.css'
 import './step-player.css'
+import './tutor-column.css'
 
 interface Props {
   cards: LessonCard[]
@@ -63,6 +66,11 @@ interface Props {
   tutorCharacter?: Character
   /** Given, the tutor chat lets the learner pick another tutor. */
   onTutorCharacterChange?: (character: Character) => void
+  /**
+   * The tutor's recorded lines: he then stands big beside each of the lesson's cards and
+   * talks. 'loading' keeps his place free. Without them he stands in the footer, silent.
+   */
+  voice?: LessonVoice | 'loading' | null
   /** Given, a pop-up explains the player's controls the first time each part matters. */
   tour?: { seen: TourPart[]; onSeen: (parts: TourPart[]) => void }
 }
@@ -170,6 +178,7 @@ export default function StepPlayer({
   progressSaved = false,
   tutorCharacter,
   onTutorCharacterChange,
+  voice,
   tour,
 }: Props) {
   // The chapter card, the opening card and the film, those there are, are the first steps and
@@ -183,6 +192,9 @@ export default function StepPlayer({
   const lead = leading.length
   const total = cards.length + lead
   const [chatOpen, setChatOpen] = useState(false)
+  // The talking tutor stands beside the card, and which part of it he lights up.
+  const [beside, setBeside] = useState<{ shown: boolean; lit: Lit | null }>({ shown: false, lit: null })
+  const onBesideChange = useCallback((shown: boolean, lit: Lit | null) => setBeside({ shown, lit }), [])
   const [index, setIndex] = useState(() =>
     initialIndex > 0 && cards.length > 0 ? Math.min(initialIndex, cards.length - 1) + lead : 0,
   )
@@ -224,6 +236,7 @@ export default function StepPlayer({
     'pz-vars sp-player',
     fullScreen && 'sp-player-full',
     chatOpen && !finished && 'sp-chat-open',
+    beside.shown && 'sp-voice-open',
   ]
     .filter(Boolean)
     .join(' ')
@@ -358,6 +371,9 @@ export default function StepPlayer({
 
   // The card the tutor is asked about: its block id, as the server knows it.
   const cardBlock = !card ? undefined : card.kind === 'reading' ? card.blocks[0] : card.kind === 'broken' ? undefined : card.block
+  // The talking tutor leaves a concept card to its own narrator, and the width to its picture.
+  const voiceCard = card?.kind === 'concept' ? undefined : cardBlock?.id
+  const touring = Boolean(tour && part && !tour.seen.includes(part))
   // The server scores a quiz or puzzle only by its block id (lesson_points.scoring_keys).
   const scored = (card?.kind === 'quiz' || card?.kind === 'puzzle') && Boolean(cardBlock?.id)
   const chat =
@@ -379,7 +395,7 @@ export default function StepPlayer({
         }
 
   return (
-    <div ref={root} className={playerClass}>
+    <div ref={root} className={playerClass} data-lit={beside.lit ?? undefined}>
       <header ref={header} className="sp-header">
         <button
           type="button"
@@ -413,18 +429,22 @@ export default function StepPlayer({
           )}
         </p>
       </header>
-      <div className="sp-stage" ref={stage} tabIndex={-1} role="group" aria-label="Lesson card">
-        <StepTutorProvider
-          chat={chat}
-          knownWorth={cardPoints}
-          onOpenChange={setChatOpen}
-          character={tutorCharacter}
-          onCharacterChange={onTutorCharacterChange}
-        >
+      <StepTutorProvider
+        chat={chat}
+        knownWorth={cardPoints}
+        onOpenChange={setChatOpen}
+        character={tutorCharacter}
+        onCharacterChange={onTutorCharacterChange}
+        voice={voice}
+        voiceCard={voiceCard}
+        voiceReady={!touring}
+        onBesideChange={onBesideChange}
+      >
+        <div className="sp-stage" ref={stage} tabIndex={-1} role="group" aria-label="Lesson card">
           {body}
-        </StepTutorProvider>
-      </div>
-      {tour && part && !tour.seen.includes(part) && (
+        </div>
+      </StepTutorProvider>
+      {tour && part && touring && (
         <LessonTour
           key={part}
           part={part}
