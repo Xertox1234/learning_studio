@@ -1,0 +1,147 @@
+{
+  "slug": "html-lesson-29-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 29: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. This is the quiz, and we're over at Orb's workshop today. The helper started on his pictures, and got about half way. We'll work down the page together, as slowly as you like. The address comes first. Fill in {gap|the gaps}."
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "{page|Three lines, all in order}. That's the first bed dug."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "One tag in this notice shouldn't be there at all. Which one would you pull up?"
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "Yes. Up it comes, and the rest can stay."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Folk have to bring a lamp, and they don't know what sort. A picture would settle it. Finish its tag in {gap|the gaps}."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "{page|A red one}. It's as bright as a tomato."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Orb had a bike here, with a line about pumps under it, and I can't see either. Look at the code, and fill {gap|the gap}."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "{page|There's the bike}. I knew it couldn't have gone far without a rider."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Somebody is standing at home, with four lamps in front of them, and they can't see this picture. Which words would help them choose?"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "Yes. They can put a hand on the right one now."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "There's a red bike here, and some words about it for folk who can't see it. What's the name of the attribute? Type it in {gap|the gap}."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "That's it. Nobody is left out."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "These dots are like my leaves. They don't mean anything, they just look nice. Put what they need in {gap|the gap}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Yes. Let them sit there quietly. I'm fond of a thing that sits quietly."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Orb's page has three pictures on it. Two of them have work to do. Which one is only there for show?"
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "That's right. You'd miss the spanner, and you'd miss the drawing. You wouldn't miss the line."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Somebody took a tape measure to this bike. Read {code|the two sizes}, see which way each one goes, and name them in {gap|the gaps}."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Yes, that's how you'd measure a flower bed. Now there's room kept for the bike."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "A picture is on its way, and nobody has said how big it is. Somebody's finger is just coming down on a link. What happens next?"
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "Yes. The link slides out from under them, and they press whatever comes along instead."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "This bike was in a sad way when it came in, and somebody should get the credit. Give it its label, and close whatever is left open, in {gap|the gap}."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "{page|Look at that}. It has a mended bike, and a label to say so."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Now do the same for the lamp. {gap|Two names} are missing, one for the outside, and one for the label."
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "{page|There}. They'll stay together now, like a bean and its pole."
+    },
+    {
+      "card": 13,
+      "when": "opens",
+      "say": "One more path to make. The words on this picture say whose door it leads to. Fill {gap|the gaps}, and send folk on their way."
+    },
+    {
+      "card": 13,
+      "when": "right",
+      "say": "Yes. Straight across the cobbles to Shard."
+    },
+    {
+      "card": 14,
+      "when": "opens",
+      "say": "Last question of the chapter. A first repair is something to remember. Which code ties those words to the bike?"
+    },
+    {
+      "card": 14,
+      "when": "right",
+      "say": "You did it. There are pictures on the pages now, and there's something in them for everybody, whether they look or listen. Orb is out of jobs to count. Go and rest your eyes on something green. You've earned it."
+    }
+  ]
+}

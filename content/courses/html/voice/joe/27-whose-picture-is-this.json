@@ -1,0 +1,127 @@
+{
+  "slug": "html-lesson-27-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 27: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. A visitor shook my hand, and said my sunset was lovely. I never took a sunset. My picture is the flowers. Folk need to see which words go with which picture, and there's a tag that goes around both. In which of {answers|these} is the picture inside it?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "Yes. It's like a pot. It only holds what you put in it."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "When I sow a row, I put a label at the end of it, or I forget what's there. These lanterns need one too. Build it in {gap|the gap}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|There it is}, just below the lanterns. Now Shard gets the thanks for them."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Here are my flowers, with their label. Nothing holds the two together yet. Put something around them both, in {gap|the gaps}."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "{page|They've moved in from the edge}, together, like two plants in one pot. Thank you."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "There are two pictures here, and three labels in your hand. One is left over. Read what each picture shows, and fill {gap|the gaps}."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "That's put right. I'll keep my flowers, and the visitor can have that sunset back."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "This label says the flowers are mine. I'm a little shy about it. Where on the page will folk read it?"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "Yes. Right below the flowers, where anybody can see it."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Say you'd like every single visitor to know who took a picture. Where should you put the name?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Yes. Put it where all of them will read it, and not only some."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Look at how each of these ends. Something was opened last, and it wants closing first. Which code has it right?"
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "That's it. You put the lid on the tin, and then the tin goes on the shelf."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "This line should be tied to the sunset, but its tag has no name. It's a long one, and there's no space in it. Type it in {gap|the gap}, one letter at a time."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "{page|Good}. It's nearly as long as some of my plant names, and easier to say."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "This is our meeting tree again. {gap|Two names} have to go in. The first one goes around everything here, and the second is for folk who can't see the tree."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Thank you. The label says what the tree is for, and the other words say what it looks like. It needs them both."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Orb was called away, and two tags never got closed. Look for the one that was opened last, and work outwards through {gap|the gaps}."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "{page|That lamp} has its label on, and the line below it is out in the open again."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Now it's the soup's turn. {gap|Two names} here, and each one is used twice. Ask yourself which one holds the other."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "{page|Soup, with a label on it}. That's how I keep my jam."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Last question. The tree and its label should stay together, whatever the weather. Which code sees to that?"
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "Yes. I've had some nice words about the flowers since, and this time they were for me. See you next time."
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "slug": "html-lesson-22-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 22: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. The flour for Alto's bread went past my gate three times this morning, looking for number twelve. Our address is all on one line, and it's hard to read. Which of {answers|these} starts a new line?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "Yes. It's a small tag, and it snaps the line like a dry twig."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Put the name of the Yard down first. Then start a new line, and put the street under it. It all goes in {gap|the gap}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|There}, one under the other. That tag has no words to hold, so there's nothing to shut behind you."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Somebody typed this address on three lines in {code|the code}, and still it comes up as one on {page|the page}. Break it in {gap|the two gaps}. Take your time."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "{page|That's how it looks on a letter}. The flour can stop going round in circles now."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Soup, bread and plum cake. The plums are from my tree. How many lines will they take up on the page?"
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Yes, three. Cut a stick in two places, and you have three pieces."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Folk ask me where the bus stops, and I point with my rake. The notice would do it better. It needs a new line, and then an ending. Fill {gap|the gaps}."
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "{page|Good}. One tag stands on its own, and the other shuts the paragraph. I can put the rake down."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "There's a bare patch in this notice, right between the soup and the bread. What would you do about it?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "That's right. Pull that one out, and the gap closes up."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Shard's days have run into her opening time. They should have a line to themselves. What's the name of the tag? Type it in {gap|the gap}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "{page|There we are}. Now folk know which days to come, and which days to help me weed."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Orb has three facts, and he'd like a line for each. Type {gap|the whole tag} both times."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "{page|Three neat rows}. I couldn't have sown them straighter."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "This one's mine, and it's about seed day. Some of these tags go around words, and one doesn't. Think about that at each stop, and fill {gap|the gaps}."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Thank you. You closed what needed closing, and let the other one be."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Go along this line slowly, and ask each tag if it's holding anything. How many closing tags are missing?"
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "Yes, only one. The rest aren't holding a thing."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Last question. Soup on the first line, and bread on the second. Which code will do that?"
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "That's it. I can smell the bread from here, so the flour must have found the door. See you next time."
+    }
+  ]
+}

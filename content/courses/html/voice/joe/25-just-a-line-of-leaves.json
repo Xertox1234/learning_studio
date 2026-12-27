@@ -1,0 +1,117 @@
+{
+  "slug": "html-lesson-25-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 25: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. I put leaves all down my page, because I like leaves. But a program reads the page aloud for some folk, and it says the file's name at every leaf. That's my doing. Which of {answers|these} would hush it?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "Yes. A pair of marks, and nothing between them. It means there's nothing here to read."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Let's quiet my leaves down. Write the attribute's name, and then leave it with nothing to say. It goes in {gap|the gap}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|Still green}, and not a sound out of them. Thank you."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Listen to my page the way that program reads it. What comes after the beans?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Yes, straight on to the carrots. That's how I like to work, too."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "An empty seed tray tells you something. No tray at all just leaves you wondering. So what may happen, if the attribute isn't there?"
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Yes. It can't tell that a leaf is only a leaf, so it may read out the name of the file."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Say the wind took one of these pictures in the night. Which one could you do without?"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "That's it. It's nice to have, but nobody would get lost without it."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "This is what's in flower this week, and folk do ask. One picture answers them, and the other is only trimming. Give each one what it needs, in {gap|the gaps}."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Yes. Folk hear about the flowers, and the leaves just rustle."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Orb has seen my leaves, and now he'd like dots. They're there to look at, and not to listen to. Build {gap|the whole tag}, piece by piece."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "{page|Very tidy}. He'll have counted the dots by now. A listener won't even know they're there."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "New volunteers come to my page to learn which tree we meet at. Some of them only hear it. What should they get from this picture?"
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Yes. Tell them about the tree, or they'll be waiting under the wrong one."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "My leaves have blown over to Alto's page. I'm sorry about that. Which attribute do we leave empty, to keep them quiet? Type its name in {gap|the gap}."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "That's settled them. The soup is what folk came to hear about."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Shard asked for a row of dots under her opening time. The tag still needs {gap|three names}. One at a time, and in your own time."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "{page|There}. Pretty, and quiet. I know a few robins who could learn from that."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Last question. These dots are only there to look nice. Which tag lets the reading go straight past them?"
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "Yes. If a picture tells you something, give it words. If it's just leaves, let it be quiet. See you next time."
+    }
+  ]
+}

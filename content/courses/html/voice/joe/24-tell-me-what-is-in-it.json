@@ -1,0 +1,127 @@
+{
+  "slug": "html-lesson-24-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 24: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. One of Shard's visitors doesn't see, so a program reads the page aloud. When it came to the lanterns, it read out a file name. Which of {answers|these tags} has words for the picture?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "Yes. Now it can tell the visitor what's hanging there."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Let's find some words for the lanterns. Put down the name of the attribute first, and the words after it, in {gap|the gap}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|Nothing looks different}, and that's all right. It's like the scent of a flower. It's there for whoever needs it."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Out by my far wall, the phone is as slow as I am. {page|These boats} never get here at all. Put some words in {gap|the gap}, and wait and see."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "{page|There now}. The boats are still out on the lake, but you know what they look like."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "A picture hasn't come, but there are words in its tag. What will folk find in its place?"
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Yes. When the roses fail, the marigolds fill the bed. The words do the same."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Say a friend is on the other side of my wall, and asks what {page|this picture} is. Which of {answers|these} would help them see it?"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "Yes. Anybody could see those flowers now, with their eyes shut."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "You've planted these words in three pictures already. Who are they there for, and what do they do?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "That's it. If the picture can't get to somebody, the words can."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "It's raining, and folk are looking for the way in. What would you want to know, if you were out there with them?"
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Yes, which door it is. The sunshine in the picture won't keep anybody dry."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "My tree has gone again, and the line under it went too. Something small is missing. Put it back in {gap|the gap}, and watch what happens on {page|the page}."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "{page|Both of them}, safe and sound. Words in a tag need a mark at each end, just as file names do."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Somebody wrote kind words about my flowers, but the attribute has lost its name. What's it called? Type it in {gap|the gap}."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "That's the one. It's short for alternative, which is something to use instead."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Two names have dropped off here. See what's written after each of {gap|the gaps}. One is a file, and one is something you'd say."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "That's right. The browser gets the file, and folk get the words."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "This is Alto's soup, and I grew most of what's in it. Give the picture {gap|its three names}, from left to right."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "{page|There's the soup}. Everybody can find out what's in the bowl, whichever way they read the page."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Last question. There's a place for the file, and a place for the words. Who has put them the right way round?"
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "Yes. Shard says that's what she saw. From her, that's a lot. See you next time."
+    }
+  ]
+}
