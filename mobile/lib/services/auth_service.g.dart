@@ -8,78 +8,30 @@ part of 'auth_service.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Authentication service that handles Firebase Auth + Django JWT
+/// Signs people in with their Learning Studio website account, and keeps them
+/// signed in.
 ///
-/// This service manages the complete authentication flow:
-/// 1. User signs in/up with Firebase (email/password, Google, Apple)
-/// 2. Get Firebase ID token
-/// 3. Exchange with Django backend → receive JWT
-/// 4. Store JWT in secure storage
-/// 5. Inject JWT into ApiService for all requests
-///
-/// Usage:
-/// ```dart
-/// final authService = ref.read(authServiceProvider.notifier);
-///
-/// // Sign in
-/// await authService.signInWithEmailPassword('email@example.com', 'password');
-///
-/// // Check auth state
-/// final authState = ref.watch(authServiceProvider);
-/// if (authState.isAuthenticated) {
-///   // User is logged in
-/// }
-/// ```
+/// The backend's `/auth/app/` endpoints (`apps/api/views/app_auth.py`) answer
+/// with a short-lived access token, sent with every request, and a refresh
+/// token that gets the next one. Both are kept in the phone's secure storage.
 
 @ProviderFor(AuthService)
 final authServiceProvider = AuthServiceProvider._();
 
-/// Authentication service that handles Firebase Auth + Django JWT
+/// Signs people in with their Learning Studio website account, and keeps them
+/// signed in.
 ///
-/// This service manages the complete authentication flow:
-/// 1. User signs in/up with Firebase (email/password, Google, Apple)
-/// 2. Get Firebase ID token
-/// 3. Exchange with Django backend → receive JWT
-/// 4. Store JWT in secure storage
-/// 5. Inject JWT into ApiService for all requests
-///
-/// Usage:
-/// ```dart
-/// final authService = ref.read(authServiceProvider.notifier);
-///
-/// // Sign in
-/// await authService.signInWithEmailPassword('email@example.com', 'password');
-///
-/// // Check auth state
-/// final authState = ref.watch(authServiceProvider);
-/// if (authState.isAuthenticated) {
-///   // User is logged in
-/// }
-/// ```
+/// The backend's `/auth/app/` endpoints (`apps/api/views/app_auth.py`) answer
+/// with a short-lived access token, sent with every request, and a refresh
+/// token that gets the next one. Both are kept in the phone's secure storage.
 final class AuthServiceProvider
     extends $NotifierProvider<AuthService, AuthState> {
-  /// Authentication service that handles Firebase Auth + Django JWT
+  /// Signs people in with their Learning Studio website account, and keeps them
+  /// signed in.
   ///
-  /// This service manages the complete authentication flow:
-  /// 1. User signs in/up with Firebase (email/password, Google, Apple)
-  /// 2. Get Firebase ID token
-  /// 3. Exchange with Django backend → receive JWT
-  /// 4. Store JWT in secure storage
-  /// 5. Inject JWT into ApiService for all requests
-  ///
-  /// Usage:
-  /// ```dart
-  /// final authService = ref.read(authServiceProvider.notifier);
-  ///
-  /// // Sign in
-  /// await authService.signInWithEmailPassword('email@example.com', 'password');
-  ///
-  /// // Check auth state
-  /// final authState = ref.watch(authServiceProvider);
-  /// if (authState.isAuthenticated) {
-  ///   // User is logged in
-  /// }
-  /// ```
+  /// The backend's `/auth/app/` endpoints (`apps/api/views/app_auth.py`) answer
+  /// with a short-lived access token, sent with every request, and a refresh
+  /// token that gets the next one. Both are kept in the phone's secure storage.
   AuthServiceProvider._()
     : super(
         from: null,
@@ -107,30 +59,14 @@ final class AuthServiceProvider
   }
 }
 
-String _$authServiceHash() => r'607bbf9d0d06a40733e98276df74e87813013dc5';
+String _$authServiceHash() => r'3b48ca384b9aaab71ff8a2226f755f044148b1ee';
 
-/// Authentication service that handles Firebase Auth + Django JWT
+/// Signs people in with their Learning Studio website account, and keeps them
+/// signed in.
 ///
-/// This service manages the complete authentication flow:
-/// 1. User signs in/up with Firebase (email/password, Google, Apple)
-/// 2. Get Firebase ID token
-/// 3. Exchange with Django backend → receive JWT
-/// 4. Store JWT in secure storage
-/// 5. Inject JWT into ApiService for all requests
-///
-/// Usage:
-/// ```dart
-/// final authService = ref.read(authServiceProvider.notifier);
-///
-/// // Sign in
-/// await authService.signInWithEmailPassword('email@example.com', 'password');
-///
-/// // Check auth state
-/// final authState = ref.watch(authServiceProvider);
-/// if (authState.isAuthenticated) {
-///   // User is logged in
-/// }
-/// ```
+/// The backend's `/auth/app/` endpoints (`apps/api/views/app_auth.py`) answer
+/// with a short-lived access token, sent with every request, and a refresh
+/// token that gets the next one. Both are kept in the phone's secure storage.
 
 abstract class _$AuthService extends $Notifier<AuthState> {
   AuthState build();

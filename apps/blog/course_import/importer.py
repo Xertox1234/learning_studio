@@ -32,6 +32,7 @@ from wagtail.models import Page, PageViewRestriction
 from apps.blog.chapters import SCORED_CARD, LessonSlot, content_problems, order_problems
 from apps.blog.course_import.files import ChapterSpec, CourseSpec, LessonSpec, Problem, read_course
 from apps.blog.course_import.pool import read_pool
+from apps.blog.lesson_videos import recap_problem
 from apps.blog.lesson_voices import Card, lesson_cards
 from apps.blog.models import (
     ConceptLesson,
@@ -152,12 +153,23 @@ def _video_problems(
         for position, chapter in enumerate(spec.chapters if spec is not None else [], start=1)
     ]
     named += [(lesson.source, "intro_video", lesson.intro_video) for lesson in lessons]
+    named += [(lesson.source, "recap_video", lesson.recap_video) for lesson in lessons]
     wanted = {slug for _source, _where, slug in named if slug}
-    known = set(LessonVideo.objects.filter(slug__in=wanted).values_list("slug", flat=True))
+    known = {video.slug: video for video in LessonVideo.objects.filter(slug__in=wanted)}
     for source, where, slug in named:
         if slug and slug not in known:
             problems.append(
                 Problem(source, where, f"there is no lesson video with the slug {slug!r}")
+            )
+    for lesson in lessons:
+        recap = known.get(lesson.recap_video)
+        if recap is None:
+            continue
+        last: dict[str, Any] = lesson.cards[-1] if lesson.cards else {}
+        why = recap_problem(recap, last.get("type", ""), last.get("value"))
+        if why is not None:
+            problems.append(
+                Problem(lesson.source, "recap_video", f"the video {recap.slug!r} {why}")
             )
 
 
@@ -721,6 +733,7 @@ def _set_lesson_fields(page: LessonPage, spec: LessonSpec, content: StreamValue)
     page.estimated_duration = spec.estimated_duration
     page.intro = spec.intro
     page.intro_video = _video(spec.intro_video)
+    page.recap_video = _video(spec.recap_video)
     page.voice = _voice(spec.voice)
     page.content = content
 

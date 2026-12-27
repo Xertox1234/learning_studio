@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { Play } from 'lucide-react'
-import { prefersReducedMotion, savesData } from '../../utils/playback'
+import { useRef, useState } from 'react'
+import { FilmTranscript, PlayFilmButton } from './FilmParts'
+import { useFilmStart } from './useFilmStart'
 
 /** A LessonVideo as the API sends it (video_as_json in apps/blog/lesson_videos.py). */
 export interface LessonVideo {
@@ -10,6 +10,16 @@ export interface LessonVideo {
   captions: string
   /** Everything said, one entry per paragraph. */
   transcript: string[]
+}
+
+/** A recap as the API sends it (recap_as_json): it stops to ask the lesson's last question. */
+export interface RecapVideo extends LessonVideo {
+  /** The second it stops at. Its transcript ends there too. */
+  stop_at: number
+  /** What is said after the stop, which gives the answer away. */
+  ending_transcript: string[]
+  /** What to look at again after a wrong answer; may be empty. */
+  wrong_hint: string
 }
 
 export interface LessonFilmProps {
@@ -30,27 +40,9 @@ export interface LessonFilmProps {
  * the open transcript, so nothing said in it is lost.
  */
 export default function LessonFilm({ video, start, onDone }: LessonFilmProps) {
-  const [startsItself] = useState(() => start === 'asked' || !(prefersReducedMotion() || savesData()))
-  const [needsPress, setNeedsPress] = useState(!startsItself)
   const [failed, setFailed] = useState(false)
   const film = useRef<HTMLVideoElement>(null)
-
-  // Run straight after the press that brought the film, so the browser allows its sound.
-  useEffect(() => {
-    if (!startsItself) return
-    film.current?.play()?.catch((error: unknown) => {
-      // Refused. An AbortError only means the film was taken off the page first.
-      if (error instanceof DOMException && error.name === 'NotAllowedError') setNeedsPress(true)
-    })
-  }, [startsItself])
-
-  const play = () => {
-    // The button goes once the film plays; focus moves to the film's own controls.
-    film.current?.focus()
-    film.current?.play()?.catch(() => {})
-  }
-
-  const transcript = video.transcript.filter((paragraph) => paragraph.trim() !== '')
+  const { startsItself, needsPress, setNeedsPress, play } = useFilmStart(film, start)
 
   return (
     // As wide as the page allows while the film's whole height stays on the screen.
@@ -81,32 +73,10 @@ export default function LessonFilm({ video, start, onDone }: LessonFilmProps) {
           >
             <track kind="captions" src={video.captions} srcLang="en" label="English" />
           </video>
-          {needsPress && (
-            <button
-              type="button"
-              onClick={play}
-              className="absolute top-1/2 left-1/2 flex min-h-11 -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-go px-6 py-3 font-medium text-on-go shadow-lg transition-colors hover:bg-go-hover active:bg-go-press focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus"
-            >
-              <Play className="h-5 w-5" aria-hidden="true" />
-              Play the video
-            </button>
-          )}
+          {needsPress && <PlayFilmButton onPlay={play} />}
         </div>
       )}
-      {transcript.length > 0 && (
-        <details open={failed || undefined}>
-          <summary
-            className="w-fit cursor-pointer font-semibold text-muted focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-focus"
-          >
-            Read the transcript
-          </summary>
-          <div className="mt-3 max-w-[70ch] space-y-3 text-default">
-            {transcript.map((paragraph, i) => (
-              <p key={i}>{paragraph}</p>
-            ))}
-          </div>
-        </details>
-      )}
+      <FilmTranscript paragraphs={video.transcript} open={failed} />
     </div>
   )
 }

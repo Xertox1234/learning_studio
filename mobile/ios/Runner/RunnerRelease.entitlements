@@ -14,10 +14,5 @@
 <dict>
 	<key>aps-environment</key>
 	<string>production</string>
-	<!-- Sign in with Apple. The App ID must have the capability too. -->
-	<key>com.apple.developer.applesignin</key>
-	<array>
-		<string>Default</string>
-	</array>
 </dict>
 </plist>

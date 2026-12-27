@@ -254,13 +254,11 @@ void main() {
       await _settle(tester);
       expect(_path(router), AppRoutes.login);
       expect(find.byType(LoginScreen), findsOneWidget);
-      expect(find.text('Continue with Google'), findsOneWidget);
 
       await tester.tap(find.textContaining("Don't have an account"));
       await _settle(tester);
       expect(_path(router), AppRoutes.register);
       expect(find.byType(RegisterScreen), findsOneWidget);
-      expect(find.text('Continue with Google'), findsOneWidget);
 
       final back = find.textContaining('Already have an account');
       await tester.ensureVisible(back);
@@ -284,7 +282,15 @@ void main() {
       await _settle(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
       await _settle(tester);
-      await tester.tap(find.text('Continue with Google'));
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email'),
+        'ada@example.com',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Password'),
+        'secret1',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
       await _settle(tester);
       expect(_path(router), AppRoutes.inbox);
       expect(find.text('Notifications'), findsOneWidget);

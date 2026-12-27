@@ -8,6 +8,7 @@ checks sit on the model's fields, so they hold however a file arrives.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from typing import Any
 
 from django.core.exceptions import ValidationError
@@ -90,4 +91,47 @@ def video_as_json(video: Any) -> dict[str, Any] | None:
         "poster": video.poster.url,
         "captions": video.captions.url,
         "transcript": video.transcript_lines(),
+    }
+
+
+def quiz_as_asked(value: Mapping[str, Any]) -> str:
+    """A quiz's question and answers as `LessonVideo.asks` holds them: one a line, the right one starred."""
+    right = value.get("correct_answer")
+    lines = [str(value.get("question") or "")]
+    for index, option in enumerate(value.get("options") or []):
+        lines.append(f"* {option}" if index == right else str(option))
+    return _tidy("\n".join(" ".join(line.split()) for line in lines))
+
+
+def _tidy(asks: str) -> str:
+    """The same words however they were typed: spaces run together, no empty lines."""
+    lines = (" ".join(line.split()) for line in asks.splitlines())
+    return "\n".join(line for line in lines if line)
+
+
+def recap_problem(video: Any, last_type: str, last_value: Any) -> str | None:
+    """Why this film can't be the recap of a lesson that ends on this card, or None."""
+    if video.stop_at is None:
+        return "is not a recap: it has no second to stop at"
+    if last_type != "quiz" or quiz_as_asked(last_value) != _tidy(video.asks):
+        return "asks another question than the lesson's last card"
+    return None
+
+
+def recap_as_json(video: Any, content: Any) -> dict[str, Any] | None:
+    """What the React player needs to stop a recap and ask the lesson's last question.
+
+    None once the question no longer matches the film: the lesson then shows the plain
+    question, rather than a film that asks one thing beside a card that asks another.
+    """
+    if video is None or not len(content):
+        return None
+    last = content[-1]
+    if recap_problem(video, last.block_type, last.value) is not None:
+        return None
+    return {
+        **(video_as_json(video) or {}),
+        "stop_at": float(video.stop_at),
+        "ending_transcript": video.ending_transcript_lines(),
+        "wrong_hint": video.wrong_hint,
     }

@@ -37,10 +37,7 @@ class ForumTip {
 
 /// The tips to show this viewer, most personal first. They are about the
 /// whole forum and the app, not one board, so every board shows the same set.
-///
-/// [hasAvatar] is `null` while unknown (signed out, still loading, or the
-/// request failed): the tip that depends on it is then left out.
-List<ForumTip> forumTipsFor({required bool signedIn, bool? hasAvatar}) {
+List<ForumTip> forumTipsFor({required bool signedIn}) {
   return [
     if (!signedIn)
       const ForumTip(
@@ -51,18 +48,6 @@ List<ForumTip> forumTipsFor({required bool signedIn, bool? hasAvatar}) {
         body: 'Sign in to post, reply and bookmark topics.',
         actionLabel: 'Sign in',
         routeName: 'login',
-      ),
-    if (signedIn && hasAvatar == false)
-      const ForumTip(
-        id: 'add-avatar',
-        icon: LucideIcons.circleUser,
-        tone: StudioTone.orchid,
-        title: 'Add a photo to your profile',
-        body:
-            'A picture helps other members recognise you, and makes the '
-            'forum feel more welcoming.',
-        actionLabel: 'Edit profile',
-        routeName: 'editProfile',
       ),
     const ForumTip(
       id: 'search-first',

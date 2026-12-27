@@ -81,6 +81,20 @@ void main() {
       expect(copy.action, NotificationStatusAction.openSettings);
     });
 
+    test('a build that cannot receive pushes points to the Inbox, whatever '
+        'the permission', () {
+      for (final permission in PushPermission.values) {
+        final copy = notificationStatusCopy(
+          PushStatus(
+            permission: permission,
+            registration: PushRegistration.unavailable,
+          ),
+        );
+        expect(copy.subtitle, contains('Inbox'));
+        expect(copy.action, isNull);
+      }
+    });
+
     test('signed out says so, whatever the permission', () {
       final copy = notificationStatusCopy(
         const PushStatus(permission: PushPermission.denied),

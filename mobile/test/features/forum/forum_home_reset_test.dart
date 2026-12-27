@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,16 +47,6 @@ FakeForumApi _api() => FakeForumApi()
     membersOnline: 1,
     registeredMembers: 2,
   );
-
-class _FakeUser implements User {
-  _FakeUser(this.uid);
-
-  @override
-  final String uid;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
 
 /// Pumps the home in a container the test can reach, and returns it.
 Future<ProviderContainer> _pump(
@@ -224,22 +213,18 @@ void main() {
       final container = await _pump(
         tester,
         api,
-        auth: AuthState(jwtToken: 'a1', firebaseUser: _FakeUser('ada')),
+        auth: AuthState(jwtToken: 'a1', userId: 'ada'),
       );
       final start = _counts(api);
       final feedStart = api.fetchCategoriesCalls;
 
       // Same member, new token: nothing changes for the viewer.
-      _auth(
-        container,
-      ).setAuth(AuthState(jwtToken: 'a2', firebaseUser: _FakeUser('ada')));
+      _auth(container).setAuth(AuthState(jwtToken: 'a2', userId: 'ada'));
       await tester.pumpAndSettle();
       expect(_counts(api), start);
       expect(api.fetchCategoriesCalls, feedStart);
 
-      _auth(
-        container,
-      ).setAuth(AuthState(jwtToken: 'b1', firebaseUser: _FakeUser('bob')));
+      _auth(container).setAuth(AuthState(jwtToken: 'b1', userId: 'bob'));
       await tester.pumpAndSettle();
       final after = _counts(api);
       expect(api.fetchCategoriesCalls, feedStart + 1);
@@ -251,10 +236,7 @@ void main() {
 
   group('a new viewer never sees the previous viewer\'s forums', () {
     for (final (label, next) in [
-      (
-        'a different member',
-        AuthState(jwtToken: 'b1', firebaseUser: _FakeUser('bob')),
-      ),
+      ('a different member', AuthState(jwtToken: 'b1', userId: 'bob')),
       ('a sign-out', const AuthState()),
     ]) {
       testWidgets('$label whose refetch fails shows the error, not the old '
@@ -275,7 +257,7 @@ void main() {
         final container = await _pump(
           tester,
           api,
-          auth: AuthState(jwtToken: 'a1', firebaseUser: _FakeUser('ada')),
+          auth: AuthState(jwtToken: 'a1', userId: 'ada'),
         );
         expect(find.text('Members corner'), findsOneWidget);
 
@@ -298,7 +280,7 @@ void main() {
         final container = await _pump(
           tester,
           api,
-          auth: AuthState(jwtToken: 'a1', firebaseUser: _FakeUser('ada')),
+          auth: AuthState(jwtToken: 'a1', userId: 'ada'),
         );
         expect(find.text('Topic 1'), findsOneWidget);
 

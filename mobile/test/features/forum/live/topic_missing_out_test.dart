@@ -154,7 +154,9 @@ void main() {
     await tester.pump(missingOutPollInterval);
     expect(h.api.peekCalls, 1);
 
-    await h.container.read(authServiceProvider.notifier).signInWithGoogle();
+    await h.container
+        .read(authServiceProvider.notifier)
+        .signInWithEmailPassword('ada@example.com', 'x');
     await tester.pump(const Duration(minutes: 2));
 
     expect(h.api.peekCalls, 1);

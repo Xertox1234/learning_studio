@@ -140,6 +140,7 @@ lists them when one is wrong. Apart from `example.after`, every value is plain t
 | `title` | yes | At most 255 characters |
 | `intro` | yes | Rich text |
 | `intro_video` | no | The slug of a lesson video, played before the first card (see Lesson videos) |
+| `recap_video` | no | The slug of a recap, which stops to ask the lesson's last question (see Lesson videos) |
 | `voice` | no | The slug of a lesson voice, what the talking tutor says (see Lesson voices) |
 | `chapter` | yes | A chapter `key` from `course.json` |
 | `is_chapter_quiz` | no | `true` for the chapter's quiz lesson |
@@ -200,11 +201,18 @@ The `lesson-video` skill makes one that matches the approved films.
 
 A video is not imported either. Upload it in Wagtail first, under Snippets, Lesson videos: an MP4
 made for the web (H.264 and AAC, 1280x720, "fast start"), a poster picture, English captions
-(`.vtt`) and the transcript. Its slug is what `intro_video` and `end_video` name; one that is not
+(`.vtt`) and the transcript. Its slug is what `intro_video`, `recap_video` and `end_video` name; one that is not
 there is a problem. The files are the last word: a lesson or chapter whose file names no video has
 none after the import. Check a new film for flashing (more than three flashes in a second) before
 uploading it. The web copies of the HTML course's twenty-four films, with their posters, captions and
 transcripts, are in `/Volumes/U34Bolt/learning_studio/keep/lesson-intros/web/`.
+
+A recap also fills in the last group of fields: the second it stops at, the question it asks (the
+question, then one answer a line with `* ` before the right one), what is said after the stop and a
+hint after a wrong answer. It takes the place of the lesson's last card, so that card must be a quiz
+with the same words. The import refuses any other. If the card is changed later, the lesson shows it
+without the film. The web copies of the recaps are in
+`/Volumes/U34Bolt/learning_studio/keep/lesson-recaps/web/`, each with a `.json` of those fields.
 
 ### Lesson voices
 

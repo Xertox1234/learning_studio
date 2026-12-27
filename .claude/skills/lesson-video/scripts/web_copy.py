@@ -1,9 +1,11 @@
 """Make the four files the app needs from a finished film.
 
 web_copy.py <film folder> <film.mp4> <slug> <poster second> <out folder> <start ms of each clip...>
-    [--ending <ms of Ready?>]
+    [--ending <ms of Ready?>] [--stop <second a recap stops at>]
 
 Writes <slug>.mp4 (720p), <slug>.jpg (poster), <slug>.vtt (captions) and <slug>.txt (transcript).
+With --stop, <slug>.txt ends at the stop and <slug>-ending.txt holds the rest, which gives the answer
+away; the poster must come from before the stop for the same reason.
 The words come from lines.json and their times from the word timings that voice.sh left in n/.
 """
 
@@ -94,11 +96,14 @@ def main() -> None:
     parser.add_argument("out", type=Path)
     parser.add_argument("starts", type=int, nargs="+")
     parser.add_argument("--ending", type=int)
+    parser.add_argument("--stop", type=float)
     options = parser.parse_args()
 
     lines = [x["narration"] for x in json.loads((options.folder / "lines.json").read_text())]
     if len(lines) != len(options.starts):
         parser.error(f"{len(lines)} lines in lines.json, but {len(options.starts)} start times")
+    if options.stop is not None and options.poster >= options.stop:
+        parser.error("the poster comes after the stop, so it may show the answer")
     cues = [c for i, line in enumerate(lines) for c in timed(options.folder, i, options.starts[i], line)]
     if options.ending is not None:
         cues += [(options.ending, options.ending + 700, "Ready?")]
@@ -114,7 +119,11 @@ def main() -> None:
             stop = min(stop, cues[i + 1][0])
         vtt += f"\n{stamp(begin)} --> {stamp(stop)}\n{wrap(text)}\n"
     base.with_suffix(".vtt").write_text(vtt)
-    base.with_suffix(".txt").write_text("\n\n".join(lines) + "\n")
+    after = len(lines)
+    if options.stop is not None:
+        after = next(i for i, start in enumerate(options.starts) if start >= options.stop * 1000)
+        base.with_name(f"{base.name}-ending.txt").write_text("\n\n".join(lines[after:]) + "\n")
+    base.with_suffix(".txt").write_text("\n\n".join(lines[:after]) + "\n")
 
     quiet = ("ffmpeg", "-v", "error", "-y")
     small = ("-vf", "scale=1280:720")

@@ -4,8 +4,8 @@ import 'package:learning_studio_mobile/features/auth/password_reset_link.dart';
 void main() {
   test('the reset page sits on the API origin, not under /api/v1', () {
     expect(
-      passwordResetUri('https://api.houseplant-md.com/api/v1').toString(),
-      'https://api.houseplant-md.com/accounts/password/reset/',
+      passwordResetUri('https://learn.example.com/api/v1').toString(),
+      'https://learn.example.com/accounts/password/reset/',
     );
   });
 

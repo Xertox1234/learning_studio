@@ -1,0 +1,127 @@
+{
+  "slug": "html-lesson-20-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 20: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. Folk look at Shard's photographs, and then they go home. They never hear that there's a garden. She needs a menu, the kind with links in it. Which of {answers|these} is one item of it?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "That's it. The item is on the outside, and the link sits in it."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Alto's kitchen goes on the menu first. He'll like that. Build {gap|the item}, from the outside in, and then back out again."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|There it is}. You closed the link first, and then the item. Just right."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Two links, lying loose like cut canes. What goes around a whole list to hold it together? Fill {gap|the gaps}."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Now {page|it's a list}. Two more doors, for folk who only knew the one."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "The link was opened inside the item. So which one do you close first? Look at the ends, and take your time."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Yes. Last in, first out. It's the same with the wheelbarrow in my shed."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Oh dear. Alto's kitchen isn't on {page|the menu}. Put {gap|the missing mark} back, before he sees."
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "{page|There's the kitchen}, back in its place. We won't say a word to him."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "What would you put on the menu for Orb's page? Think of somebody in a hurry. Not me, then."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "That's right. On a menu, the name is enough."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "{page|My garden} has no dot in front of it. What does the line above have, that mine doesn't? Fill {gap|the gaps}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Thank you. Now I'm on the list, the same as everybody else."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "The home page gets a menu as well. Two of its links don't know where to go yet. Read the words, and fill {gap|the gaps}."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Both right. Every path goes where the sign says."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "However far you wander, you should be able to get home. Type what the link needs in {gap|the gaps}."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "There. Now there's always a way back."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Somebody went home and left three things open. I'd never sleep. What was opened last? Start there, and fill {gap|the gaps}."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "All closed, and {page|the menu} is tidy. Now I can sleep."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Six gaps. It looks like a long row to dig, but you know every bit of this ground. Start on the left, and take {gap|the gaps} one by one."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "You made {page|a menu item} on your own, from the first tag to the last. I'd shake your hand, but mine is covered in soil."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Last question. One of these takes you to my garden. Check the file as well as the words."
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "Yes. Put the same menu on every page, and folk can wander where they like. There's a quiz next, and you're ready for it."
+    }
+  ]
+}

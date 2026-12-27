@@ -6,8 +6,8 @@ from django.apps import AppConfig
 class ForumHostAppConfig(AppConfig):
     """Wires the shared ``wagtail_forum`` package into this project.
 
-    The package deliberately leaves three things to its host: the moderation
-    bootstrap, authentication and rate limiting. This app supplies them.
+    The package deliberately leaves four things to its host: the moderation
+    bootstrap, authentication, rate limiting and creating notifications. This app supplies them.
     It must be listed after ``wagtail_forum`` in ``INSTALLED_APPS``.
     """
 
@@ -18,6 +18,7 @@ class ForumHostAppConfig(AppConfig):
 
     def ready(self) -> None:
         from . import checks  # noqa: F401  (registers the system check)
-        from .bootstrap import connect
+        from . import bootstrap, notifications
 
-        connect()
+        bootstrap.connect()
+        notifications.connect()
