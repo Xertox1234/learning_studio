@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import tempfile
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -16,11 +17,14 @@ from django.test import RequestFactory, SimpleTestCase, TestCase, override_setti
 from django.urls import reverse
 from rest_framework.test import APIClient
 from wagtail.models import Page
+from wagtail.test.utils.form_data import nested_form_data, rich_text, streamfield
 
 from apps.blog.course_import.importer import ImportProblems, import_course
 from apps.blog.course_import.tests.test_lessons import course_data, lesson_data, quiz
 from apps.blog.lesson_videos import (
     MAX_CAPTIONS_BYTES,
+    quiz_as_asked,
+    recap_as_json,
     validate_captions,
     validate_poster,
     validate_video,
@@ -46,6 +50,27 @@ PAGE = b"<!DOCTYPE html><html><script>alert(1)</script></html>"
 
 def upload(name: str, data: bytes) -> SimpleUploadedFile:
     return SimpleUploadedFile(name, data)
+
+
+ASKS = "Which tag makes a paragraph?\r\n* <p>\r\n<a>\r\n"
+
+
+def recap_fields(**changes: Any) -> dict[str, Any]:
+    fields = {
+        "stop_at": Decimal("26.60"),
+        "asks": ASKS,
+        "ending_transcript": "Yes!\r\n\r\nDone.",
+        "wrong_hint": "Look at the tags.",
+    }
+    return {**fields, **changes}
+
+
+def last_quiz(**changes: Any) -> list[dict[str, Any]]:
+    value = {key: item for key, item in quiz(**changes).items() if key not in ("type", "skill")}
+    return [
+        {"type": "text", "value": "<p>Hello</p>"},
+        {"type": "quiz", "value": value, "id": "11111111-1111-1111-1111-111111111111"},
+    ]
 
 
 def make_video(slug: str = "intro-1", **changes: Any) -> LessonVideo:
@@ -140,6 +165,12 @@ class UploadCheckTests(MediaCase):
         self.assertContains(response, "no longer there")
 
 
+class QuizAsAskedTests(SimpleTestCase):
+    def test_one_line_each_and_the_right_one_starred(self) -> None:
+        value = {"question": "Which  one? ", "options": ["a", "b\n c"], "correct_answer": 1}
+        self.assertEqual(quiz_as_asked(value), "Which one?\na\n* b c")
+
+
 class CourseWithVideosCase(MediaCase):
     def setUp(self) -> None:
         super().setUp()
@@ -159,7 +190,14 @@ class CourseWithVideosCase(MediaCase):
         self.course.chapters = [CourseChapter(title="Text", end_video=self.film)]
         self.course.save()
         self.chapter = CourseChapter.objects.get(page=self.course)
-        self.first = self.add_lesson("first", 1, intro_video=self.intro)
+        self.recap = make_video("recap", **recap_fields())
+        self.first = self.add_lesson(
+            "first",
+            1,
+            intro_video=self.intro,
+            recap_video=self.recap,
+            content=json.dumps(last_quiz()),
+        )
         self.quiz = self.add_lesson("quiz", 2, is_chapter_quiz=True)
 
     def add_lesson(self, slug: str, number: int, **extra: Any) -> LessonPage:
@@ -270,6 +308,90 @@ class VideoCopyTests(CourseWithVideosCase):
         self.assertEqual(CourseChapter.objects.get(page=course.pk).end_video, self.film)
         lesson = LessonPage.objects.child_of(course).get(slug="first")
         self.assertEqual(lesson.intro_video, self.intro)
+        self.assertEqual(lesson.recap_video, self.recap)
+
+
+class RecapTests(CourseWithVideosCase):
+    def sent(self) -> Any:
+        response = APIClient().get("/api/v1/learning/courses/html-v/lessons/first/")
+        self.assertEqual(response.status_code, 200)
+        return response.json()["recap_video"]
+
+    def test_the_lesson_sends_its_recap(self) -> None:
+        self.assertEqual(
+            self.sent(),
+            {
+                "title": "Video recap",
+                "src": self.recap.video.url,
+                "poster": self.recap.poster.url,
+                "captions": self.recap.captions.url,
+                "transcript": ["Hello.", "Goodbye."],
+                "stop_at": 26.6,
+                "ending_transcript": ["Yes!", "Done."],
+                "wrong_hint": "Look at the tags.",
+            },
+        )
+
+    def test_a_recap_stays_away_once_the_last_card_is_not_its_question(self) -> None:
+        extra = {"type": "text", "value": "<p>Bye</p>"}
+        for name, content in {
+            "question": last_quiz(question="Which tag makes a link?"),
+            "answers": last_quiz(options=["<p>", "<b>"]),
+            "right answer": last_quiz(correct_answer=1),
+            "a card after it": [*last_quiz(), extra],
+            "no quiz": [extra],
+            "empty": [],
+        }.items():
+            with self.subTest(name):
+                self.first.content = json.dumps(content)
+                self.first.save()
+                self.assertIsNone(self.sent())
+
+    def test_a_film_that_does_not_stop_is_no_recap(self) -> None:
+        self.assertIsNone(recap_as_json(self.intro, self.first.content))
+        self.assertIsNone(recap_as_json(None, self.first.content))
+
+    def test_a_recap_needs_all_its_parts(self) -> None:
+        for name in ("stop_at", "asks", "ending_transcript"):
+            with self.subTest(name), self.assertRaises(ValidationError) as caught:
+                empty = None if name == "stop_at" else ""
+                make_video(f"bad-{name}", **recap_fields(**{name: empty}))
+            self.assertEqual(list(caught.exception.message_dict), [name])
+
+    def test_choosing_a_film_with_another_question_is_refused_in_wagtail(self) -> None:
+        other = make_video("other", **recap_fields(asks="Which tag makes a link?\n<p>\n* <a>"))
+        value = {**quiz(skill=""), "options": streamfield([("item", "<p>"), ("item", "<a>")])}
+        value["explanation"] = rich_text("")
+        data = nested_form_data(
+            {
+                "title": "First",
+                "slug": "first",
+                "lesson_number": "1",
+                "chapter": "",
+                "intro": rich_text("<p>i</p>"),
+                "lesson_objectives": streamfield([]),
+                "lesson_prerequisites": rich_text(""),
+                "content": streamfield([("quiz", value)]),
+                "resources": streamfield([]),
+            }
+        )
+        form_class = LessonPage.get_edit_handler().get_form_class()
+        for before, chosen, wrong in (
+            (None, other, True),
+            (None, self.intro, True),
+            (None, self.recap, False),
+            (other, other, False),  # chosen earlier: the question changed since
+        ):
+            with self.subTest(before=before, chosen=chosen):
+                self.first.recap_video = before
+                form = form_class(
+                    {**data, "recap_video": str(chosen.pk)},
+                    instance=self.first,
+                    parent_page=self.course,
+                    for_user=User(is_superuser=True),
+                )
+                self.assertEqual(form.is_valid(), not wrong, form.errors)
+                self.assertEqual(list(form.errors), ["recap_video"] if wrong else [])
 
 
 class VideoImportTests(MediaCase):
@@ -283,13 +405,17 @@ class VideoImportTests(MediaCase):
         self.intro, self.film = make_video("intro"), make_video("film")
         self.write(intro="intro", film="film")
 
-    def write(self, *, intro: str | None = None, film: str | None = None) -> None:
+    def write(
+        self, *, intro: str | None = None, film: str | None = None, recap: str | None = None
+    ) -> None:
         course = course_data()
         if film is not None:
             course["chapters"][0]["end_video"] = film
         lesson = lesson_data("first")
         if intro is not None:
             lesson["intro_video"] = intro
+        if recap is not None:
+            lesson["recap_video"] = recap
         (self.root / "course.json").write_text(json.dumps(course), encoding="utf-8")
         (self.root / "lessons/01-first.json").write_text(json.dumps(lesson), encoding="utf-8")
 
@@ -319,6 +445,21 @@ class VideoImportTests(MediaCase):
                 ],
             )
         self.assertFalse(CoursePage.objects.exists())
+
+    def test_a_recap_is_linked_only_to_the_lesson_that_asks_its_question(self) -> None:
+        recap = make_video("recap", **recap_fields())
+        self.write(recap="recap")
+        import_course(self.root)
+        lesson = LessonPage.objects.get(slug="first").get_latest_revision_as_object()
+        self.assertEqual(lesson.recap_video, recap)
+        self.assertIsNotNone(recap_as_json(recap, lesson.content))
+        for slug, why in (("intro", "no second to stop at"), ("other", "another question")):
+            if slug == "other":
+                make_video("other", **recap_fields(asks="What?\n* This\nThat"))
+            self.write(recap=slug)
+            with self.subTest(slug), self.assertRaises(ImportProblems) as caught:
+                import_course(self.root)
+            self.assertIn(why, str(caught.exception))
 
     def test_a_question_pool_can_name_no_video(self) -> None:
         (self.root / "pool").mkdir()

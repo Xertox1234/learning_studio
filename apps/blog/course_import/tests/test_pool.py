@@ -106,6 +106,7 @@ class ReadPoolTests(CourseFolder):
                 "is_chapter_quiz": False,
                 "estimated_duration": "",
                 "intro_video": "",
+                "recap_video": "",
                 "voice": "",
             },
         )
