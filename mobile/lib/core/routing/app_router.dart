@@ -9,6 +9,7 @@ import '../../features/splash/splash_screen.dart';
 import '../../shared/root_navigator.dart';
 import '../../features/inbox/inbox_screen.dart';
 import '../../features/practice/practice_screen.dart';
+import '../../features/practice/screens/practice_set_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
 import '../../features/profile/profile_screen.dart';
@@ -41,6 +42,9 @@ abstract class AppRoutes {
   static const practice = '/practice';
   static const forum = '/forum';
   static const inbox = '/inbox';
+
+  // One set of questions, over the tabs.
+  static const practiceSet = '/practice/set';
 
   static const settings = '/settings';
   // Auth routes. The redirect below bounces an already-authenticated user off
@@ -157,6 +161,18 @@ GoRouter appRouter(Ref ref) {
                   state: state,
                   child: const PracticeScreen(),
                 ),
+                routes: [
+                  GoRoute(
+                    path: 'set',
+                    name: 'practiceSet',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (context, state) => _buildPageWithTransition(
+                      context: context,
+                      state: state,
+                      child: const PracticeSetScreen(),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

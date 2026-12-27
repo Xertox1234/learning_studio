@@ -6,6 +6,8 @@ name: Mobile CI
     paths:
       - 'mobile/**'
       - 'frontend/src/styles/tokens.css'
+      - 'frontend/src/components/puzzle/puzzle-examples.json'
+      - 'content/courses/html/pool/**'
       - '.github/workflows/mobile-ci.yml'
   pull_request:
     branches: [main]
@@ -39,7 +41,8 @@ jobs:
       - name: See whether the app is affected
         id: affected
         # On a pull request HEAD is the merge commit, so HEAD^1 is the base.
-        # tokens.css counts because a test compares the app's colours with it.
+        # tokens.css counts because a test compares the app's colours with it;
+        # the puzzle examples and the question pool, because tests read them.
         # `git diff --quiet` exits 1 for a difference; anything higher is an
         # error and must fail the job rather than skip the checks.
         working-directory: .
@@ -48,7 +51,9 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             status=0
             git diff --quiet HEAD^1 HEAD -- mobile \
-              frontend/src/styles/tokens.css .github/workflows/mobile-ci.yml || status=$?
+              frontend/src/styles/tokens.css \
+              frontend/src/components/puzzle/puzzle-examples.json \
+              content/courses/html/pool .github/workflows/mobile-ci.yml || status=$?
           fi
           case "$status" in
             0) echo "app=false" >> "$GITHUB_OUTPUT" ;;

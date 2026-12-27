@@ -170,7 +170,7 @@ void main() {
       );
       final span = _findSpanWithText(root, 'code');
       expect(span, isNotNull);
-      expect(span!.style?.fontFamily, 'monospace');
+      expect(span!.style?.fontFamily, 'JetBrainsMono');
     });
 
     testWidgets('link', (tester) async {

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../features/inbox/inbox_providers.dart';
+import '../../features/practice/services/practice_service.dart';
 import 'app_router.dart';
 
 /// A tab in [MainShell]'s navigation bar.
@@ -74,7 +75,9 @@ class _MainShellState extends ConsumerState<MainShell> {
   void _onResume() {
     // Only the tab itself: a full list opened from it may be scrolled several
     // pages down, and reading it again would throw those pages away.
-    if (GoRouter.of(context).state.matchedLocation == AppRoutes.inbox) {
+    final location = GoRouter.of(context).state.matchedLocation;
+    if (location == AppRoutes.practice) refreshPractice(ref);
+    if (location == AppRoutes.inbox) {
       refreshInbox(ref);
     } else {
       refreshInboxCounts(ref);
@@ -86,8 +89,11 @@ class _MainShellState extends ConsumerState<MainShell> {
     // both iOS and Android.
     final shell = widget.navigationShell;
     shell.goBranch(index, initialLocation: index == shell.currentIndex);
-    if (MainShell.destinations[index].route == AppRoutes.inbox) {
-      refreshInbox(ref);
+    switch (MainShell.destinations[index].route) {
+      case AppRoutes.practice:
+        refreshPractice(ref);
+      case AppRoutes.inbox:
+        refreshInbox(ref);
     }
   }
 

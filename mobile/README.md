@@ -2,7 +2,7 @@
 
 A Flutter app for iPhone and Android. It is for two things: quick practice between lessons, and the forum. Full lessons stay on the website, and the app does not try to copy it.
 
-There are three tabs: Practice, Forum and Inbox. Practice only says it is coming for now.
+There are three tabs: Practice, Forum and Inbox.
 
 ## Run it
 
@@ -21,6 +21,14 @@ flutter run --dart-define=API_BASE_URL=http://localhost:8000/api/v1
 People sign in with the email and password they use on the website, and can create the same account in the app. The app sends them to `/api/v1/auth/app/`, gets two tokens back and keeps them in the phone's secure storage. `docs/AUTHENTICATION_SYSTEM.md` in the repository root describes those addresses. "Forgot password?" opens the website's own page.
 
 To try it on your computer, create a user as the root `CLAUDE.md` describes and sign in with that email.
+
+## Practice
+
+A set is up to five questions, chosen by the backend from lessons the learner has finished (`apps/api/views/practice.py`). There are quizzes, puzzles where you tap pieces into gaps, and puzzles where you type into them. The app grades them itself and sends the first try of each question.
+
+- Reading and grading a puzzle must match the website (`parse.ts` and `grade.ts` in `frontend/src/components/`). `test/features/practice/puzzle_test.dart` runs both the website's own examples and every question in the HTML course's pool.
+- A right answer after a hint does not count as known, the same as on the website.
+- To have something to practise on your computer: import a course, publish it, load its questions with `manage.py load_pool content/courses/html`, and finish a lesson on the website with the same account. Without that, the tab says there is nothing to practise yet.
 
 ## What does not work yet
 

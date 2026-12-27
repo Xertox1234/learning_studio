@@ -75,7 +75,7 @@ Future<List<_FlatSpan>> _render(WidgetTester tester, String html) async {
             text,
             bold: style?.fontWeight == FontWeight.bold,
             italic: style?.fontStyle == FontStyle.italic,
-            code: style?.fontFamily == 'monospace',
+            code: style?.fontFamily == 'JetBrainsMono',
             href: href,
           ),
         );
