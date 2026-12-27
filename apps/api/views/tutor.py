@@ -18,7 +18,7 @@ from rest_framework.response import Response
 from wagtail.models import Page
 
 from apps.api.services import lesson_points, scripted_tutor, tutor
-from apps.blog.models import ExercisePage, LessonPage, StepBasedExercisePage
+from apps.blog.models import CoursePage, ExercisePage, LessonPage, StepBasedExercisePage
 from apps.learning.models import TutorExchange
 from apps.users.access import tutor_mode
 from apps.users.models import User
@@ -31,8 +31,8 @@ HISTORY_WINDOW = timedelta(hours=12)
 # while an answer is still coming can ask there too.
 MAX_WAITING = 2
 
-# Pages the tutor answers on. Only lessons score points.
-TUTOR_PAGES = (LessonPage, ExercisePage, StepBasedExercisePage)
+# Pages the tutor answers on; a course, for its practice cards. Only lessons score points.
+TUTOR_PAGES = (LessonPage, ExercisePage, StepBasedExercisePage, CoursePage)
 
 
 class TutorQuestionSerializer(serializers.Serializer):

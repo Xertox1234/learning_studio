@@ -51,11 +51,13 @@ const show = async ({
   cardPoints = {} as Record<string, number>,
   extra = {} as Record<string, unknown>,
   voice = null as unknown,
+  practiceCards = [] as unknown[],
 } = {}) => {
   vi.mocked(api.get).mockImplementation(async (url: string) => {
     if (url === LESSON_URL) return ok({ ...lesson, content, ...extra })
     if (url === POSITION_URL) return ok(position)
     if (url.startsWith(`${LESSON_URL}voice/`)) return ok(voice)
+    if (url === '/learning/practice/') return ok({ cards: practiceCards })
     return ok({
       completed,
       completed_at: completed ? '2026-12-05T10:00:00Z' : null,
@@ -455,6 +457,21 @@ describe('WagtailLessonPage', () => {
         '/courses/python/lessons/tables'
       )
       expect(screen.queryByText(/Course Complete!/)).toBeNull()
+    })
+
+    it('the chapter screen offers practice only when something is due', async () => {
+      const extra = { chapter: chapter({ is_quiz: true }), navigation: { previous: null, next: nextLesson } }
+      await show({ extra, practiceCards: [{ id: '1' }] })
+      finish()
+      const offer = await screen.findByRole('link', { name: 'Practise first' }, { timeout: 3000 })
+      expect(offer.getAttribute('href')).toBe('/practice?course=python')
+      expect(api.get).toHaveBeenCalledWith('/learning/practice/', { params: { course: 'python' } })
+      cleanup()
+
+      await show({ extra })
+      finish()
+      await screen.findByRole('link', { name: 'Next chapter' }, { timeout: 3000 })
+      expect(screen.queryByRole('link', { name: 'Practise first' })).toBeNull()
     })
 
     it('finishing the last chapter quiz shows course complete', async () => {

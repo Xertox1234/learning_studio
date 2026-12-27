@@ -20,9 +20,10 @@ from django.utils.html import strip_tags
 from openai import OpenAI, OpenAIError
 from wagtail.rich_text import RichText
 
+from apps.api.services import practice
 from apps.blog.lesson_voices import OWN_CARD
-from apps.blog.models import ExercisePage, LessonPage, StepBasedExercisePage
-from apps.learning.models import TutorExchange
+from apps.blog.models import CoursePage, ExercisePage, LessonPage, StepBasedExercisePage
+from apps.learning.models import PracticeQuestion, TutorExchange
 
 logger = logging.getLogger(__name__)
 
@@ -178,7 +179,8 @@ def _describe_concept(value: Any) -> str:
     return "\n".join(lines)
 
 
-TutorPage = LessonPage | ExercisePage | StepBasedExercisePage
+# A practice card has no page of its own: it is asked about on its course.
+TutorPage = LessonPage | ExercisePage | StepBasedExercisePage | CoursePage
 
 STEP_KEY = re.compile(r"step-(\d+)")
 
@@ -264,12 +266,26 @@ def _step_context(page: StepBasedExercisePage, card_key: str) -> str:
     return "\n\n".join(part for part in parts if part)[:MAX_CONTEXT]
 
 
+def _practice_context(course: CoursePage, card_key: str) -> str:
+    """Key: the id of one of the course's practice questions."""
+    question = None
+    if card_key.isascii() and card_key.isdigit() and len(card_key) < 19:
+        question = PracticeQuestion.objects.filter(course=course, pk=int(card_key)).first()
+    if question is None:
+        raise UnknownCard(card_key)
+    parts = [f"Practice for the course: {course.title}"]
+    parts.extend(_describe(block) for block in practice.as_stream([question]))
+    return "\n".join(part for part in parts if part)[:MAX_CONTEXT]
+
+
 def card_context(page: TutorPage, card_key: str) -> str:
     """What the learner is looking at, as text for the model. Raises UnknownCard."""
     if isinstance(page, ExercisePage):
         return _exercise_context(page, card_key)
     if isinstance(page, StepBasedExercisePage):
         return _step_context(page, card_key)
+    if isinstance(page, CoursePage):
+        return _practice_context(page, card_key)
     return _lesson_context(page, card_key)
 
 

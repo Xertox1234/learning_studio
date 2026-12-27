@@ -75,6 +75,7 @@ export function StepTutorProvider({
   chat: target,
   knownWorth,
   onOpenChange,
+  onAnswer,
   character = DEFAULT_CHARACTER,
   onCharacterChange,
   voice: recorded = null,
@@ -93,6 +94,8 @@ export function StepTutorProvider({
   knownWorth?: Record<string, number>
   /** Told each time the chat panel opens or closes, e.g. so the player can give it a column. */
   onOpenChange?: (open: boolean) => void
+  /** Told each time the tutor has answered about a card. */
+  onAnswer?: (cardKey: string) => void
   /** Given, the tutor stands big beside the card and says these lines. */
   voice?: LessonVoice | 'loading' | null
   /** The card he talks about: its first block's id. Without one he stands there in silence. */
@@ -232,6 +235,7 @@ export function StepTutorProvider({
         busy.current = false
         setPending(false)
         if (answer.remaining !== null) setRemaining(answer.remaining)
+        if (answer.ok) onAnswer?.(cardKey)
         // The trial ended mid-visit on a card with a puzzle: the panel turns to the
         // puzzle's own hints, so the server's reply (and the question it answered) goes.
         const toLocal = answer.ok && answer.mode === 'scripted' && !scripted && local
@@ -268,7 +272,7 @@ export function StepTutorProvider({
         }
       })
     },
-    [scripted, draft, pageId, cardKey, cardLabel, say, show, closeCard],
+    [scripted, draft, pageId, cardKey, cardLabel, say, show, closeCard, onAnswer],
   )
 
   const error = failure.cardKey === cardKey ? failure.text : ''

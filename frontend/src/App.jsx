@@ -24,6 +24,7 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 const WagtailPlaygroundPage = lazyPage(() => import('./pages/WagtailPlaygroundPage'))
 const CodePlaygroundPage = lazyPage(() => import('./pages/CodePlaygroundPage'))
 const DashboardPage = lazyPage(() => import('./pages/DashboardPage'))
+const PracticePage = lazyPage(() => import('./pages/PracticePage'))
 const ProjectsPage = lazyPage(() => import('./projects/ProjectsPage'))
 const WorkspacePage = lazyPage(() => import('./projects/WorkspacePage'))
 const BlogPage = lazyPage(() => import('./pages/BlogPage'))
@@ -106,6 +107,16 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <WagtailLessonPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* So does a practice set. */}
+              <Route
+                path="/practice"
+                element={
+                  <ProtectedRoute>
+                    <PracticePage />
                   </ProtectedRoute>
                 }
               />
