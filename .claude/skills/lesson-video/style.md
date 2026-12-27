@@ -1,6 +1,6 @@
 # The look and energy of the lesson videos
 
-Taken from the films the owner approved: twenty-one intros, three chapter films and eighteen recaps, up to lesson 25 of the HTML course. `scripts/approved.json` holds their measured ranges.
+Taken from the films the owner approved: twenty-one intros, three chapter films and nineteen recaps, up to lesson 25 of the HTML course. `scripts/approved.json` holds their measured ranges.
 
 ## Which film to start from
 
@@ -69,6 +69,7 @@ The narrator is Kokoro `af_heart` at speed 0.95, the same in every film. She exp
 - Say the problem as a story about a person, not as a rule. "So two people started with the glue. The hole? They had not even looked for it."
 - Do not read symbols aloud. Say "the slash" or "a pair of tags", and show the thing as the word is said.
 - Kokoro runs short sentences together and hardly lifts a question. Record such a line as its own clip and set the pause yourself.
+- Listen for words that sound like others in the film's own world: "in a pair" became "in a pear" in a film full of food. Say it another way.
 - It cannot lean on a word: capitals do nothing, and it reads asterisks aloud. `kit/stress.py` raises one word after recording.
 - Never use Alto's own voice here: it costs credits, and it belongs to the lesson.
 
@@ -109,6 +110,7 @@ Each of these was in a film before it was shown, and was found in stills or stri
 | A walk past signs or leaves at speed, which `flash.py` counts as flashing | Walk in steps: stand still while each sign is read, and blur everything that passes in between |
 | The moment that explains the idea gone in a fraction of a second, or under sparkles | Hold it for about a second with nothing over it, and move everything after it later |
 | Empty quote marks drawn with a gap, which say a space and not nothing, or as four even bars | Close them up, with a little more room between the two marks than inside each |
+| A thing hovering over the code line that the ending is explaining | Put the code at the very top, and make the thing small enough to hang between it and the picture |
 | A glowing word that touches its neighbour as it lands with a bounce | Do not let it grow past its own size |
 
 After a repair, render only the frames it touches, then score and mix again. Look at the repaired stretch once more.
