@@ -1,0 +1,222 @@
+{
+  "slug": "the-page-that-jumps",
+  "title": "The page that jumps",
+  "intro": "<p>You look after the website of Maple Yard. Orb runs the workshop there. His page has a picture of a lamp at the top, and under it the links to his two classes. On a slow phone the words come first and the picture later. When it arrives, everything below it moves down, just as people press.</p><p>\u201cThree people pressed Bike class. Three people got the lamp class! The links had moved.\u201d</p>",
+  "chapter": "pictures",
+  "is_chapter_quiz": false,
+  "estimated_duration": "6 minutes",
+  "cards": [
+    {
+      "type": "quiz",
+      "question": "The width attribute says how wide a picture is, in pixels. Pixels are the tiny dots that a screen is made of. Which tag says that the lamp is 240 pixels wide?",
+      "options": [
+        "<img src=\"lamp.jpg\" alt=\"A red desk lamp\" width=\"240\">",
+        "<img src=\"lamp.jpg\" alt=\"A red desk lamp, 240 wide\">"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p><code>width</code> gives the number to the browser. Words in <code>alt</code> are for people, so the browser learns no size from them.</p>",
+      "skill": "html-picture-size"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Tell the browser the lamp's size: first its width, then its height, which says how high it is",
+      "language": "html",
+      "template": "<h1>Workshop</h1>\n<img src=\"lamp.jpg\" alt=\"A red desk lamp\" {{SLOT_1}}>\n<p>Lamp class: Tuesdays at 6.</p>",
+      "solutions": {
+        "1": [
+          "width=\"240\" ",
+          "height=\"120\""
+        ]
+      },
+      "distractors": [],
+      "explanation": "The lamp looks the same. But now the browser knows its size before the picture arrives. It keeps that space free, so the line below stays where it is.",
+      "skill": "html-picture-size"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "This picture of stars is only decoration, and it has not arrived yet. Give it its size, width first",
+      "language": "html",
+      "template": "<p>Lamp class: Tuesdays at 6.</p>\n<img src=\"stars.jpg\" alt=\"\" {{SLOT_1}}>\n<p>Bike class: Saturdays at 10.</p>",
+      "solutions": {
+        "1": [
+          "width=\"240\" ",
+          "height=\"120\""
+        ]
+      },
+      "distractors": [
+        "size=\"240\""
+      ],
+      "explanation": "The browser now knows how much space the stars need. Many browsers already show that empty space, with the bike class below it. When the stars arrive they fill the space, and nothing moves again. The browser knows no attribute called size on a picture.",
+      "skill": "html-picture-size"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "This lamp has no size in its tag. Name its file, so that the picture arrives, and watch the line below it",
+      "language": "html",
+      "template": "<h1>Workshop</h1>\n<img {{SLOT_1}} alt=\"A red desk lamp\">\n<p>Lamp class: Tuesdays at 6.</p>",
+      "solutions": {
+        "1": [
+          "src=\"lamp.jpg\""
+        ]
+      },
+      "distractors": [
+        "href=\"lamp.jpg\""
+      ],
+      "explanation": "The lamp arrived, and the line below it moved down to make room. With no width and height, the browser had kept no space free. The piece with href would not bring the picture: that attribute is for links.",
+      "skill": "html-pictures"
+    },
+    {
+      "type": "quiz",
+      "question": "A picture has no width and height in its tag, and it arrives late. What happens to the text below it?",
+      "options": [
+        "It is hidden behind the picture",
+        "It moves down when the picture arrives",
+        "It shows only after the picture arrives"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The browser did not know how much space to keep, so it has to make room later. The text does not wait: it is there first, and people are already reading or pressing it.</p>",
+      "skill": "html-picture-size"
+    },
+    {
+      "type": "multiple_choice_code",
+      "title": "Shard runs the gallery. Her picture is twice as wide as it is high: choose the height that keeps its shape",
+      "language": "html",
+      "template": "<h1>Gallery</h1>\n<img src=\"lanterns.jpg\" alt=\"Three paper lanterns at night\" width=\"240\" height=\"{{CHOICE_1}}\">",
+      "choices": {
+        "1": [
+          "240",
+          "60",
+          "120"
+        ]
+      },
+      "solutions": {
+        "1": "120"
+      },
+      "ai_explanations": {
+        "1": "240 is two times 120, so the lanterns keep their shape. With 240 they are stretched, and with 60 they are squashed."
+      },
+      "skill": "html-picture-size"
+    },
+    {
+      "type": "quiz",
+      "question": "The width and height in a tag let the browser keep an empty space for the picture. When is that space kept empty?",
+      "options": [
+        "When someone presses the picture",
+        "After the picture has arrived",
+        "While the picture is on its way"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>Until the picture arrives, its tag is all that the browser has to go by. Once the picture is there, it fills the space itself.</p>",
+      "skill": "html-picture-size"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "The bike and both classes are gone from Orb's page, because the helper left out a quote mark. Put it back",
+      "language": "html",
+      "template": "<h1>Workshop</h1>\n<img src=\"bike.jpg\" alt=\"A red bike\" width=\"240\" height=\"160{{SLOT_1}}>\n<p>Bike class: Saturdays at 10.</p>\n<p>Lamp class: Tuesdays at 6.</p>",
+      "solutions": {
+        "1": [
+          "\""
+        ]
+      },
+      "distractors": [
+        "'"
+      ],
+      "explanation": "The number needs a quote mark at each end, as a file's name does. The browser had taken the rest of the page as part of the height. \u201cOne mark. Three things back!\u201d",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The sunset is 120 pixels from top to bottom. Type the attribute that tells the browser",
+      "language": "html",
+      "template": "<h1>Gallery</h1>\n<img src=\"sunset.jpg\" alt=\"The sun going down over the sea\" width=\"240\" {{BLANK_1}}=\"120\">",
+      "solutions": {
+        "1": "height"
+      },
+      "alternative_solutions": {
+        "1": [
+          "HEIGHT",
+          "Height"
+        ]
+      },
+      "ai_hints": {
+        "1": "height goes from top to bottom, and width from side to side."
+      },
+      "skill": "html-picture-size"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The bike is 240 pixels from side to side, and 160 from top to bottom. Type the attribute that belongs to each number",
+      "language": "html",
+      "template": "<h1>Workshop</h1>\n<img src=\"bike.jpg\" alt=\"A red bike\" {{BLANK_1}}=\"160\" {{BLANK_2}}=\"240\">",
+      "solutions": {
+        "1": "height",
+        "2": "width"
+      },
+      "alternative_solutions": {
+        "1": [
+          "HEIGHT",
+          "Height"
+        ],
+        "2": [
+          "WIDTH",
+          "Width"
+        ]
+      },
+      "ai_hints": {
+        "1": "160 is from top to bottom. The two attributes may stand in either order, as long as each has its own number.",
+        "2": "240 is from side to side."
+      },
+      "skill": "html-picture-size"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Alto runs the kitchen. Type the four attribute names for his soup: its file, its words, 240 pixels across, and 120 down",
+      "language": "html",
+      "template": "<h1>Kitchen</h1>\n<img {{BLANK_1}}=\"soup.jpg\" {{BLANK_2}}=\"Tomato soup in a blue bowl\" {{BLANK_3}}=\"240\" {{BLANK_4}}=\"120\">",
+      "solutions": {
+        "1": "src",
+        "2": "alt",
+        "3": "width",
+        "4": "height"
+      },
+      "alternative_solutions": {
+        "1": [
+          "SRC",
+          "Src"
+        ],
+        "2": [
+          "ALT",
+          "Alt"
+        ],
+        "3": [
+          "WIDTH",
+          "Width"
+        ],
+        "4": [
+          "HEIGHT",
+          "Height"
+        ]
+      },
+      "ai_hints": {
+        "1": "src names the file.",
+        "2": "alt has the words for people who cannot see the soup.",
+        "3": "width is the size across.",
+        "4": "With both numbers, the browser can keep the right space."
+      },
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "quiz",
+      "question": "A picture file is 300 pixels wide and 200 pixels high. Which tag keeps the right space for it?",
+      "options": [
+        "<img src=\"map.jpg\" alt=\"The way in\" size=\"300 200\">",
+        "<img src=\"map.jpg\" alt=\"The way in\" width=\"300\" height=\"200\">",
+        "<img src=\"map.jpg\" alt=\"The way in\" width=\"200\" height=\"300\">"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>Give every picture its own width and height, as plain numbers. With the two numbers swapped, the space is tall and narrow, and the picture is squeezed into it.</p>",
+      "skill": "html-picture-size"
+    }
+  ]
+}

@@ -1,0 +1,212 @@
+{
+  "slug": "tell-me-what-is-in-it",
+  "title": "Tell me what is in it",
+  "intro": "<p>You look after the website of Maple Yard. Shard runs the gallery there. One of her visitors cannot see, and uses a screen reader: a program that reads a page out loud. At each picture on Shard's page, it read only the name of the file, such as \u201clanterns.jpg\u201d. The visitor wrote to ask what the pictures show.</p><p>\u201cThey came to a gallery and heard file names. What should they have heard?\u201d</p>",
+  "chapter": "pictures",
+  "is_chapter_quiz": false,
+  "estimated_duration": "6 minutes",
+  "cards": [
+    {
+      "type": "quiz",
+      "question": "A screen reader is a program that reads a page out loud. For a picture, it reads the words in the alt attribute. Which tag has words for the picture?",
+      "options": [
+        "<img src=\"lanterns.jpg\">",
+        "<img src=\"lanterns.jpg\" alt=\"Three paper lanterns at night\">"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p><code>alt</code> says what is in the picture. In the other tag, a screen reader finds only the name of the file.</p>",
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Give Shard's picture its words: first the attribute's name, then the words in quote marks",
+      "language": "html",
+      "template": "<h1>Gallery</h1>\n<img src=\"lanterns.jpg\" {{SLOT_1}}>",
+      "solutions": {
+        "1": [
+          "alt=",
+          "\"Three paper lanterns at night\""
+        ]
+      },
+      "distractors": [],
+      "explanation": "The page looks the same, because these words are not for people who can see the picture. A screen reader reads them out where the picture is.",
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "On a slow phone, the picture of the boats never arrives. Give it words, and watch them take its place",
+      "language": "html",
+      "template": "<h1>Gallery</h1>\n<img src=\"boats.jpg\" {{SLOT_1}}>",
+      "solutions": {
+        "1": [
+          "alt=",
+          "\"Two small boats on a lake\""
+        ]
+      },
+      "distractors": [
+        "href="
+      ],
+      "explanation": "The browser could not load the picture, so it shows the words from alt in its place. The piece href= is for links: it says where one leads.",
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "quiz",
+      "question": "A picture's tag has alt=\"Two small boats on a lake\", but its file cannot be loaded. What does the page show there?",
+      "options": [
+        "The words from alt",
+        "The name of the file",
+        "Nothing at all"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The words in <code>alt</code> take the picture's place. The browser does not show the file's name to people who read the page.</p>",
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "multiple_choice_code",
+      "title": "Choose the words that tell someone who cannot see it what is in this picture",
+      "language": "html",
+      "template": "<h1>Gallery</h1>\n<img src=\"flowers.jpg\" alt=\"{{CHOICE_1}}\">",
+      "choices": {
+        "1": [
+          "A nice picture",
+          "flowers.jpg",
+          "Three bright flowers"
+        ]
+      },
+      "solutions": {
+        "1": "Three bright flowers"
+      },
+      "ai_explanations": {
+        "1": "Now everybody knows what is there. \u201cA nice picture\u201d could be any picture, and the name of a file is not meant for people."
+      },
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "quiz",
+      "question": "What is the alt attribute of a picture for?",
+      "options": [
+        "It puts a line of words under the picture",
+        "It names the file that the picture is in",
+        "It gives words that can stand in for the picture"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The words are there for anyone the picture does not reach, because they cannot see it or because it did not load. The file is named in <code>src</code>.</p>",
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "quiz",
+      "question": "An alt should tell people what they need from the picture. This page says \u201cUse this door\u201d, above a picture. Which alt helps most?",
+      "options": [
+        "The blue side door",
+        "A door on a sunny day",
+        "door.jpg"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>People need to know which door to use. The weather may be in the picture too, but it does not help them find the door.</p>",
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Joe looks after the garden. The tree and the line below it are gone from his page, because the helper left out a quote mark. Put it back",
+      "language": "html",
+      "template": "<h1>Garden</h1>\n<img src=\"tree.jpg\" alt=\"A round tree on a hill{{SLOT_1}}>\n<p>Volunteers meet at this tree.</p>",
+      "solutions": {
+        "1": [
+          "\""
+        ]
+      },
+      "distractors": [
+        "'"
+      ],
+      "explanation": "The words in alt need a quote mark at each end, both of the same kind. Without the second one, the browser took the rest of the code as more of those words.",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Type the name of the attribute that gives Joe's flowers their words",
+      "language": "html",
+      "template": "<h1>Garden</h1>\n<img src=\"flowers.jpg\" {{BLANK_1}}=\"Three bright flowers\">",
+      "solutions": {
+        "1": "alt"
+      },
+      "alternative_solutions": {
+        "1": [
+          "ALT",
+          "Alt"
+        ]
+      },
+      "ai_hints": {
+        "1": "alt is short for alternative: something to use instead."
+      },
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Type the two attribute names for Shard's picture: one for its file, and one for its words",
+      "language": "html",
+      "template": "<h1>Gallery</h1>\n<img {{BLANK_1}}=\"sunset.jpg\" {{BLANK_2}}=\"The sun going down over the sea\">",
+      "solutions": {
+        "1": "src",
+        "2": "alt"
+      },
+      "alternative_solutions": {
+        "1": [
+          "SRC",
+          "Src"
+        ],
+        "2": [
+          "ALT",
+          "Alt"
+        ]
+      },
+      "ai_hints": {
+        "1": "src is for the browser, which has to find the file.",
+        "2": "alt is for people. \u201cNow it says what I saw.\u201d"
+      },
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Alto runs the kitchen. Put his soup on the page, with words for people who cannot see it",
+      "language": "html",
+      "template": "<h1>Kitchen</h1>\n<{{BLANK_1}} {{BLANK_2}}=\"soup.jpg\" {{BLANK_3}}=\"Tomato soup in a blue bowl\">",
+      "solutions": {
+        "1": "img",
+        "2": "src",
+        "3": "alt"
+      },
+      "alternative_solutions": {
+        "1": [
+          "IMG",
+          "Img"
+        ],
+        "2": [
+          "SRC",
+          "Src"
+        ],
+        "3": [
+          "ALT",
+          "Alt"
+        ]
+      },
+      "ai_hints": {
+        "1": "img says that a picture goes here.",
+        "2": "src names the file.",
+        "3": "alt says what is in the picture, in words that a screen reader can read out."
+      },
+      "skill": "html-pictures"
+    },
+    {
+      "type": "quiz",
+      "question": "Which is the correct HTML for showing tree.jpg, with words that take its place for someone who cannot see it?",
+      "options": [
+        "<img src=\"A round tree\" alt=\"tree.jpg\">",
+        "<img src=\"tree.jpg\">A round tree</img>",
+        "<img src=\"tree.jpg\" alt=\"A round tree\">"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The file goes in <code>src</code> and the words go in <code>alt</code>. The other way round, the browser looks for a file called A round tree. And an <code>img</code> has no closing tag, so words after it are only text on the page, not the picture's own words.</p>",
+      "skill": "html-picture-words"
+    }
+  ]
+}

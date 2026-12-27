@@ -1,0 +1,184 @@
+{
+  "slug": "just-a-line-of-leaves",
+  "title": "Just a line of leaves",
+  "intro": "<p>You look after the website of Maple Yard. Joe looks after the garden there. His page has a line of leaves after each job, only to make it pretty. One of the volunteers uses a screen reader, a program that reads the page out loud. After every job it reads out \u201cleaves.jpg\u201d, so it takes long to hear what there is to do.</p><p>\u201cThey're only leaves. They've nothing to say. No rush, but when you have a moment, could they keep quiet?\u201d</p>",
+  "chapter": "pictures",
+  "is_chapter_quiz": false,
+  "estimated_duration": "5 minutes",
+  "cards": [
+    {
+      "type": "quiz",
+      "question": "A decoration is a picture that is only there to look nice. It needs no words, so its alt is empty: two quote marks with nothing between them. Which tag has an empty alt?",
+      "options": [
+        "<img src=\"leaves.jpg\" alt=\"\">",
+        "<img src=\"leaves.jpg\">"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p><code>alt=\"\"</code> says that there is nothing to read out. In the other tag <code>alt</code> is missing, and that is not the same.</p>",
+      "skill": "html-decoration"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Make Joe's leaves silent: name the attribute, then give it an empty value",
+      "language": "html",
+      "template": "<h1>Jobs for today</h1>\n<p>Water the beans.</p>\n<img src=\"leaves.jpg\" {{SLOT_1}}>\n<p>Weed the carrots.</p>",
+      "solutions": {
+        "1": [
+          "alt=",
+          "\"\""
+        ]
+      },
+      "distractors": [],
+      "explanation": "The leaves are still on the page, but a screen reader now passes over them. With no alt at all, it may read out the name of the file.",
+      "skill": "html-decoration"
+    },
+    {
+      "type": "quiz",
+      "question": "A page has the line \u201cWater the beans\u201d, then leaves with alt=\"\", then the line \u201cWeed the carrots\u201d. What does a screen reader read?",
+      "options": [
+        "Water the beans, leaves, weed the carrots",
+        "Water the beans, weed the carrots",
+        "Water the beans, leaves.jpg, weed the carrots"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>An empty <code>alt</code> tells it to pass over the picture. It would read \u201cleaves\u201d only if that word were in <code>alt</code>.</p>",
+      "skill": "html-decoration"
+    },
+    {
+      "type": "quiz",
+      "question": "Someone leaves alt out of a decoration, instead of writing alt=\"\". What can go wrong?",
+      "options": [
+        "The picture may not show on the page",
+        "The words around it may disappear",
+        "A screen reader may read out the file's name"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>With no <code>alt</code>, a screen reader cannot tell that the picture is only decoration. The page itself looks the same either way.</p>",
+      "skill": "html-decoration"
+    },
+    {
+      "type": "quiz",
+      "question": "Which of these pictures is only decoration on its page?",
+      "options": [
+        "A wavy line between two notices",
+        "A map of the way to the Yard",
+        "A photograph of the lamp to bring"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>Take the wavy line away, and the page still says the same. Without the map or the photograph, people would miss something.</p>",
+      "skill": "html-decoration"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Give each of these two pictures the alt it needs. People come to this page to see what is in flower",
+      "language": "html",
+      "template": "<h1>In flower this week</h1>\n<img src=\"flowers.jpg\" {{SLOT_1}}>\n<img src=\"leaves.jpg\" {{SLOT_2}}>\n<p>The gate shuts at 5.</p>",
+      "solutions": {
+        "1": [
+          "alt=\"Three bright flowers\""
+        ],
+        "2": [
+          "alt=\"\""
+        ]
+      },
+      "distractors": [
+        "alt=\"leaves.jpg\""
+      ],
+      "explanation": "The flowers tell people something, so they get words. The leaves only look nice, so theirs is empty. With alt=\"leaves.jpg\", a screen reader would read out the file's name again.",
+      "skill": "html-decoration"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Orb runs the workshop. Put a row of dots between his notices, only as decoration: start the tag, name the file, add the alt, then the last bracket",
+      "language": "html",
+      "template": "<p>Lamp class: Tuesdays at 6.</p>\n{{SLOT_1}}\n<p>Bike class: Saturdays at 10.</p>",
+      "solutions": {
+        "1": [
+          "<img ",
+          "src=\"dots.jpg\" ",
+          "alt=\"\"",
+          ">"
+        ]
+      },
+      "distractors": [
+        "alt=\"dots.jpg\""
+      ],
+      "explanation": "The dots part the two notices for people who see them, and a screen reader goes straight from one to the next. The name of the file belongs in src only.",
+      "skill": "html-decoration"
+    },
+    {
+      "type": "quiz",
+      "question": "Under the line \u201cMeet at this tree\u201d is a picture of the tree. What should its alt be?",
+      "options": [
+        "The name of its file",
+        "Words that describe the tree",
+        "Empty, with nothing in it"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>People need to know which tree, so the picture says something. An empty <code>alt</code> would hide that from anyone who listens to the page.</p>",
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Alto runs the kitchen. The leaves on his page are only decoration. Type the name of the attribute that is left empty",
+      "language": "html",
+      "template": "<h1>Kitchen</h1>\n<p>Soup from 12 to 3.</p>\n<img src=\"leaves.jpg\" {{BLANK_1}}=\"\">",
+      "solutions": {
+        "1": "alt"
+      },
+      "alternative_solutions": {
+        "1": [
+          "ALT",
+          "Alt"
+        ]
+      },
+      "ai_hints": {
+        "1": "The attribute is there, and its value is empty. That tells a screen reader to pass over the picture."
+      },
+      "skill": "html-decoration"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Shard runs the gallery. Finish the tag that puts a row of dots under her opening time, as decoration",
+      "language": "html",
+      "template": "<h1>Gallery</h1>\n<p>We open at 10.</p>\n<{{BLANK_1}} {{BLANK_2}}=\"dots.jpg\" {{BLANK_3}}=\"\">",
+      "solutions": {
+        "1": "img",
+        "2": "src",
+        "3": "alt"
+      },
+      "alternative_solutions": {
+        "1": [
+          "IMG",
+          "Img"
+        ],
+        "2": [
+          "SRC",
+          "Src"
+        ],
+        "3": [
+          "ALT",
+          "Alt"
+        ]
+      },
+      "ai_hints": {
+        "1": "img, as for every picture.",
+        "2": "The browser still needs the file's name to show the dots.",
+        "3": "The empty alt keeps them silent."
+      },
+      "skill": "html-decoration"
+    },
+    {
+      "type": "quiz",
+      "question": "A row of dots stands between two notices. Which tag makes a screen reader pass over it?",
+      "options": [
+        "<img src=\"dots.jpg\" alt=\"dots\">",
+        "<img src=\"dots.jpg\">",
+        "<img src=\"dots.jpg\" alt=\"\">"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The dots say nothing, so their <code>alt</code> is there and empty. With no <code>alt</code>, a screen reader may read out dots.jpg.</p><p>If a page says the same without a picture, write <code>alt=\"\"</code>. If something would be lost, write words.</p>",
+      "skill": "html-decoration"
+    }
+  ]
+}

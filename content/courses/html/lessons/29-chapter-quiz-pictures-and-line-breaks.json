@@ -1,0 +1,270 @@
+{
+  "slug": "chapter-quiz-pictures-and-line-breaks",
+  "title": "Chapter quiz: Pictures and line breaks",
+  "intro": "<p>You look after the website of Maple Yard. Orb runs the workshop there. The helper has started to put pictures on his page, but has not finished. Some have no words, one has no size, and one notice has a tag too many. People cannot tell which lamp to bring, and those who listen to the page hear the names of files.</p><p>\u201cMany small jobs. One page. We start at the top and stop at the bottom!\u201d</p>",
+  "chapter": "pictures",
+  "is_chapter_quiz": true,
+  "estimated_duration": "8 minutes",
+  "cards": [
+    {
+      "type": "fill_blank_code",
+      "title": "The workshop's address should have three lines. Type the tag that starts each new one",
+      "language": "html",
+      "template": "<h1>Workshop</h1>\n<p>The workshop{{BLANK_1}}Maple Yard{{BLANK_2}}12 Mill Lane</p>",
+      "solutions": {
+        "1": "<br>",
+        "2": "<br>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<BR>",
+          "<Br>",
+          "<br/>",
+          "<br />",
+          "<BR/>",
+          "<BR />"
+        ],
+        "2": [
+          "<BR>",
+          "<Br>",
+          "<br/>",
+          "<br />",
+          "<BR/>",
+          "<BR />"
+        ]
+      },
+      "ai_hints": {
+        "1": "One br for each new line. It goes round no words, so there is nothing to close."
+      },
+      "skill": "html-no-closing-tag"
+    },
+    {
+      "type": "quiz",
+      "question": "The helper typed <p>Lamp class<br></br>Tuesdays at 6</p>. Which tag should be taken out?",
+      "options": [
+        "<br>",
+        "</br>",
+        "</p>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>A <code>br</code> stands alone, so <code>&lt;/br&gt;</code> should not be there. The <code>&lt;br&gt;</code> stays, because it starts the new line, and the paragraph still needs its <code>&lt;/p&gt;</code>.</p>",
+      "skill": "html-no-closing-tag"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The page needs a picture of the lamp. Finish its tag",
+      "language": "html",
+      "template": "<h1>Lamp class</h1>\n<{{BLANK_1}} {{BLANK_2}}=\"lamp.jpg\" alt=\"A red desk lamp\">",
+      "solutions": {
+        "1": "img",
+        "2": "src"
+      },
+      "alternative_solutions": {
+        "1": [
+          "IMG",
+          "Img"
+        ],
+        "2": [
+          "SRC",
+          "Src"
+        ]
+      },
+      "ai_hints": {
+        "1": "img puts a picture on the page.",
+        "2": "src names the file. href would be for a link."
+      },
+      "skill": "html-pictures"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "The bike and the line below it are gone, because the helper left out a quote mark. Put it back",
+      "language": "html",
+      "template": "<h1>Bike class</h1>\n<img alt=\"A red bike\" src=\"bike.jpg{{SLOT_1}}>\n<p>Bring your bike and a pump.</p>",
+      "solutions": {
+        "1": [
+          "\""
+        ]
+      },
+      "distractors": [
+        "'"
+      ],
+      "explanation": "The file's name started with \", so only another \" ends it. Without it, the browser took the rest of the page as part of the name.",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "quiz",
+      "question": "The page says \u201cBring a lamp like this one\u201d, above a picture. Which alt helps most?",
+      "options": [
+        "A picture for the class",
+        "The file lamp.jpg",
+        "A small red desk lamp"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>It says what people have to look for. \u201cA picture for the class\u201d does not tell them which lamp, and a file's name is not meant for people.</p>",
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Type the name of the attribute that says what is in this picture, for someone who cannot see it",
+      "language": "html",
+      "template": "<h1>Bike class</h1>\n<img src=\"bike.jpg\" {{BLANK_1}}=\"A red bike\">",
+      "solutions": {
+        "1": "alt"
+      },
+      "alternative_solutions": {
+        "1": [
+          "ALT",
+          "Alt"
+        ]
+      },
+      "ai_hints": {
+        "1": "A screen reader reads these words out, and the page shows them if the picture does not load."
+      },
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "This row of dots is only there to look nice. Give it the alt it needs",
+      "language": "html",
+      "template": "<p>Lamp class: Tuesdays at 6.</p>\n<img src=\"dots.jpg\" {{SLOT_1}}>\n<p>Bike class: Saturdays at 10.</p>",
+      "solutions": {
+        "1": [
+          "alt=\"\""
+        ]
+      },
+      "distractors": [
+        "alt=\"dots.jpg\"",
+        "alt=\"A row of dots\""
+      ],
+      "explanation": "The dots are decoration, so their alt is empty, and a screen reader passes over them. \u201cA row of dots\u201d is true, but nobody needs to hear it between two classes.",
+      "skill": "html-decoration"
+    },
+    {
+      "type": "quiz",
+      "question": "The workshop page has three pictures. Which one should have an empty alt?",
+      "options": [
+        "A thin line between two notices",
+        "A photograph of the spanner to bring",
+        "A drawing of how to glue on a patch"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The line only parts the notices, and the page says the same without it. The other two show people something they need.</p>",
+      "skill": "html-decoration"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The bike is 160 pixels from top to bottom, and 240 from side to side. Type the attribute that belongs to each number",
+      "language": "html",
+      "template": "<h1>Bike class</h1>\n<img src=\"bike.jpg\" alt=\"A red bike\" {{BLANK_1}}=\"240\" {{BLANK_2}}=\"160\">",
+      "solutions": {
+        "1": "width",
+        "2": "height"
+      },
+      "alternative_solutions": {
+        "1": [
+          "WIDTH",
+          "Width"
+        ],
+        "2": [
+          "HEIGHT",
+          "Height"
+        ]
+      },
+      "ai_hints": {
+        "1": "width is from side to side.",
+        "2": "height is from top to bottom. With both, the browser keeps the space free until the picture arrives."
+      },
+      "skill": "html-picture-size"
+    },
+    {
+      "type": "quiz",
+      "question": "The lamp's picture has no width and height, and it arrives late. What goes wrong for someone about to press a link below it?",
+      "options": [
+        "The link leads to another page",
+        "The link moves down as they press",
+        "The link is hidden by the picture"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>The browser kept no space for the picture, so it pushes everything below it down. The link still leads to the same page, but it is no longer under the finger.</p>",
+      "skill": "html-picture-size"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Give this bike the caption \u201cMended in the bike class\u201d, and then end the figure",
+      "language": "html",
+      "template": "<figure>\n  <img src=\"bike.jpg\" alt=\"A red bike\">\n  {{SLOT_1}}\n<p>Bring your bike and a pump.</p>",
+      "solutions": {
+        "1": [
+          "<figcaption>",
+          "Mended in the bike class",
+          "</figcaption>",
+          "</figure>"
+        ]
+      },
+      "distractors": [
+        "</img>"
+      ],
+      "explanation": "The caption is inside the figure, so it closes first. The img was one tag on its own, so </img> has no place here.",
+      "skill": "html-nest-elements"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Tie the lamp to its caption: type the tag name for each pair",
+      "language": "html",
+      "template": "<{{BLANK_1}}>\n  <img src=\"lamp.jpg\" alt=\"A red desk lamp\">\n  <{{BLANK_2}}>Mended in the lamp class</{{BLANK_2}}>\n</{{BLANK_1}}>",
+      "solutions": {
+        "1": "figure",
+        "2": "figcaption"
+      },
+      "alternative_solutions": {
+        "1": [
+          "FIGURE",
+          "Figure"
+        ],
+        "2": [
+          "FIGCAPTION",
+          "Figcaption",
+          "FigCaption"
+        ]
+      },
+      "ai_hints": {
+        "1": "figure goes round the picture and its caption.",
+        "2": "figcaption goes round the caption's words."
+      },
+      "skill": "html-captions"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The site's files are index.html, kitchen.html, workshop.html, gallery.html and garden.html. Make this picture lead to the page that its alt names",
+      "language": "html",
+      "template": "<h1>See more pictures</h1>\n<a {{BLANK_1}}=\"{{BLANK_2}}\"><img src=\"lanterns.jpg\" alt=\"The gallery\"></a>",
+      "solutions": {
+        "1": "href",
+        "2": "gallery.html"
+      },
+      "alternative_solutions": {
+        "1": [
+          "HREF",
+          "Href"
+        ]
+      },
+      "ai_hints": {
+        "1": "href says where the link goes.",
+        "2": "The gallery page is on the same site, so its file name is enough. \u201cLast job. Page finished!\u201d"
+      },
+      "skill": "html-link-own-page"
+    },
+    {
+      "type": "quiz",
+      "question": "Which code ties the caption \u201cMy first repair\u201d to the picture of the bike?",
+      "options": [
+        "<figcaption><img src=\"bike.jpg\" alt=\"A red bike\">My first repair</figcaption>",
+        "<figure><img src=\"bike.jpg\" alt=\"A red bike\"></figure><p>My first repair</p>",
+        "<figure><img src=\"bike.jpg\" alt=\"A red bike\"><figcaption>My first repair</figcaption></figure>"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The <code>figure</code> holds the picture and the <code>figcaption</code>. In the second code the words are only a paragraph after the figure, so nothing ties them to the bike.</p>",
+      "skill": "html-captions"
+    }
+  ]
+}

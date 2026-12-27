@@ -1,0 +1,446 @@
+{
+  "cards": [
+    {
+      "type": "quiz",
+      "question": "A page has a heading, a picture and a line break. Which of these tags needs a closing tag later in the code?",
+      "options": [
+        "<br>",
+        "<img src=\"tree.jpg\">",
+        "<h2>"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>An <code>h2</code> goes round the words of the heading, so <code>&lt;/h2&gt;</code> has to say where they end. <code>br</code> and <code>img</code> hold nothing, so each is one tag on its own.</p>",
+      "skill": "html-no-closing-tag"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Build a library's address as one paragraph with two lines: its name, then its street. Then end the paragraph",
+      "language": "html",
+      "template": "<h2>Find the library</h2>\n<p>{{SLOT_1}}",
+      "solutions": {
+        "1": [
+          "Town Library",
+          "<br>",
+          "4 Park Road",
+          "</p>"
+        ]
+      },
+      "distractors": [
+        "<p>"
+      ],
+      "explanation": "The br stands alone, and the paragraph needs its </p>. A <p> before the street would start another paragraph, and this address is only one.",
+      "skill": "html-no-closing-tag"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Every line of this poem should start on a new line. Type the whole tag that is missing in both places",
+      "language": "html",
+      "template": "<h2>Rain</h2>\n<p>It drips on the roof,{{BLANK_1}}\nit drips on the cat,{{BLANK_2}}\nit drips on my hat.</p>",
+      "solutions": {
+        "1": "<br>",
+        "2": "<br>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<BR>",
+          "<Br>",
+          "<br/>",
+          "<br />",
+          "<BR/>",
+          "<BR />"
+        ],
+        "2": [
+          "<BR>",
+          "<Br>",
+          "<br/>",
+          "<br />",
+          "<BR/>",
+          "<BR />"
+        ]
+      },
+      "ai_hints": {
+        "1": "The browser shows a new line in the code as a space, so the page needs a br for each one. It has no closing tag."
+      },
+      "skill": "html-no-closing-tag"
+    },
+    {
+      "type": "quiz",
+      "question": "A p needs two tags, but br is complete as one tag. Why?",
+      "options": [
+        "The next tag in the code closes it",
+        "It goes round no words",
+        "Browsers add the closing tag themselves"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>A closing tag says where an element's words end. A <code>br</code> only starts a new line and holds no words, so nothing is left open, and no other tag closes it.</p>",
+      "skill": "html-no-closing-tag"
+    },
+    {
+      "type": "quiz",
+      "question": "A caf\u00e9's page has the code <img href=\"cake.jpg\" alt=\"A plum cake\">, and the picture does not show. What should change?",
+      "options": [
+        "href should be src",
+        "img should be a",
+        "</img> should be added"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>A picture's file is named in <code>src</code>. <code>href</code> is for links, and says where one leads. An <code>img</code> never has a closing tag.</p>",
+      "skill": "html-pictures"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "A bike shop's page needs its picture. Name the tag, then the attribute for the file, then the file",
+      "language": "html",
+      "template": "<h2>Bikes for hire</h2>\n{{SLOT_1}} alt=\"A red bike\">",
+      "solutions": {
+        "1": [
+          "<img ",
+          "src=",
+          "\"bike.jpg\""
+        ]
+      },
+      "distractors": [
+        "href="
+      ],
+      "explanation": "img puts a picture on the page, and src names its file. href would be right in a link.",
+      "skill": "html-pictures"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "A hotel keeps its pictures in sunset.jpg, door.jpg and tree.jpg. Show guests which entrance to look for",
+      "language": "html",
+      "template": "<h2>How to find us</h2>\n<{{BLANK_1}} {{BLANK_2}}=\"{{BLANK_3}}\" alt=\"A blue door with a round top\">",
+      "solutions": {
+        "1": "img",
+        "2": "src",
+        "3": "door.jpg"
+      },
+      "alternative_solutions": {
+        "1": [
+          "IMG",
+          "Img"
+        ],
+        "2": [
+          "SRC",
+          "Src"
+        ]
+      },
+      "ai_hints": {
+        "1": "img is the tag for a picture.",
+        "2": "src names the file that the picture is in.",
+        "3": "The words in alt say what the picture shows, and the file has to match them."
+      },
+      "skill": "html-pictures"
+    },
+    {
+      "type": "quiz",
+      "question": "A hat shop's page has <img src=\"hat.jpg\" alt=\"A straw hat\">. The owner changes only the src, to cap.jpg, and that file is there. Which picture does the page show now?",
+      "options": [
+        "The hat",
+        "The cap",
+        "The hat and the cap"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p><code>src</code> chooses the picture, and it names one file. The words in <code>alt</code> never choose it, so they still say hat until someone changes them too.</p>",
+      "skill": "html-pictures"
+    },
+    {
+      "type": "quiz",
+      "question": "A bakery's page says \u201cWe are closed on this day\u201d, above a picture. Which alt tells people what they need to know?",
+      "options": [
+        "A calendar with Monday circled",
+        "A calendar on the bakery's wall",
+        "calendar.jpg"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>The picture is there to say which day. \u201cA calendar on the bakery's wall\u201d is true, but it leaves that out.</p>",
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "A farm's picture does not load, and its page shows nothing in its place. Give the file and the words the attribute that each one needs",
+      "language": "html",
+      "template": "<h2>New on the farm</h2>\n<img {{SLOT_1}}\"cow.jpg\" {{SLOT_2}}\"A brown cow and her calf\">",
+      "solutions": {
+        "1": [
+          "src="
+        ],
+        "2": [
+          "alt="
+        ]
+      },
+      "distractors": [
+        "href="
+      ],
+      "explanation": "The browser looks for the file in src. When it cannot load it, it shows the words from alt. href belongs in a link.",
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "A beach hotel's page needs a picture, with words that a screen reader can read out. Type the tag name and the attribute for the words",
+      "language": "html",
+      "template": "<h2>Evenings here</h2>\n<{{BLANK_1}} src=\"sunset.jpg\" {{BLANK_2}}=\"The sun going down in front of the hotel\">",
+      "solutions": {
+        "1": "img",
+        "2": "alt"
+      },
+      "alternative_solutions": {
+        "1": [
+          "IMG",
+          "Img"
+        ],
+        "2": [
+          "ALT",
+          "Alt"
+        ]
+      },
+      "ai_hints": {
+        "1": "img says that a picture goes here.",
+        "2": "alt holds the words for people who cannot see the picture."
+      },
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "multiple_choice_code",
+      "title": "A museum's page says \u201cCome in here\u201d, above this picture. Choose the words that help someone who cannot see it",
+      "language": "html",
+      "template": "<h2>Come in here</h2>\n<img src=\"door.jpg\" alt=\"{{CHOICE_1}}\">",
+      "choices": {
+        "1": [
+          "Our lovely old building",
+          "door.jpg",
+          "The blue door with a round top"
+        ]
+      },
+      "solutions": {
+        "1": "The blue door with a round top"
+      },
+      "ai_explanations": {
+        "1": "People need to know which door it is. \u201cOur lovely old building\u201d does not tell them, and the name of a file is not meant for people."
+      },
+      "skill": "html-picture-words"
+    },
+    {
+      "type": "quiz",
+      "question": "A recipe page has three pictures. Which one should have an empty alt?",
+      "options": [
+        "The cake as it should look when it is done",
+        "The place where you cut the dough",
+        "A border of small stars under the title"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The border only looks nice, and the recipe says the same without it. The other two help people to bake the cake.</p>",
+      "skill": "html-decoration"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "A theatre's page has two pictures: leaves under the title, only to look nice, and the door that people should use. Give each the alt it needs",
+      "language": "html",
+      "template": "<h2>Tonight</h2>\n<img src=\"leaves.jpg\" {{SLOT_1}}>\n<p>Use this door:</p>\n<img src=\"door.jpg\" {{SLOT_2}}>",
+      "solutions": {
+        "1": [
+          "alt=\"\""
+        ],
+        "2": [
+          "alt=\"The blue stage door\""
+        ]
+      },
+      "distractors": [
+        "alt=\"door.jpg\""
+      ],
+      "explanation": "The leaves say nothing, so a screen reader should pass over them. The door tells people where to go, and the name of its file would not.",
+      "skill": "html-decoration"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "A row of dots parts two poems on a page, and it is only decoration. Type the attribute for its file, and the one that is left empty",
+      "language": "html",
+      "template": "<p>The first poem ends here.</p>\n<img {{BLANK_1}}=\"dots.jpg\" {{BLANK_2}}=\"\">\n<p>The second poem starts here.</p>",
+      "solutions": {
+        "1": "src",
+        "2": "alt"
+      },
+      "alternative_solutions": {
+        "1": [
+          "SRC",
+          "Src"
+        ],
+        "2": [
+          "ALT",
+          "Alt"
+        ]
+      },
+      "ai_hints": {
+        "1": "src names the file. An empty src would show no picture.",
+        "2": "An empty alt makes a screen reader pass over the dots. Without alt, it may read out the file's name."
+      },
+      "skill": "html-decoration"
+    },
+    {
+      "type": "quiz",
+      "question": "A shop shows its opening hours only in a photograph, and the photograph has alt=\"\". What is wrong with that?",
+      "options": [
+        "The photograph will not show on the page",
+        "Some people never find out the hours",
+        "Nothing: a photograph is only decoration"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>A screen reader passes over a picture with an empty <code>alt</code>, so whoever relies on one misses the hours. A photograph that tells people something is not decoration.</p>",
+      "skill": "html-decoration"
+    },
+    {
+      "type": "quiz",
+      "question": "A picture is 400 pixels wide and 100 pixels high. Its tag has width=\"400\" and height=\"400\". How does it look?",
+      "options": [
+        "In its own shape, with space below it",
+        "Cut off at the bottom",
+        "Stretched from top to bottom"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The browser stretches the picture to fill the whole space that the two numbers give, so no space is left below it. The height is four times too large, so everything in the picture looks too tall.</p>",
+      "skill": "html-picture-size"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "A beach hotel's picture is 240 pixels across and 120 down. Give it its size, starting with the size across",
+      "language": "html",
+      "template": "<h2>Evenings here</h2>\n<img src=\"sunset.jpg\" alt=\"The sun going down over the sea\" {{SLOT_1}}>",
+      "solutions": {
+        "1": [
+          "width=\"240\" ",
+          "height=\"120\""
+        ]
+      },
+      "distractors": [
+        "height=\"240\""
+      ],
+      "explanation": "width is the size across, and height the size down. With both, the browser keeps the right space before the picture arrives. A height of 240 would stretch it.",
+      "skill": "html-picture-size"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "The door in this picture is taller than it is wide. Type the attribute that belongs to each number",
+      "language": "html",
+      "template": "<h2>Come in here</h2>\n<img src=\"door.jpg\" alt=\"A blue door with a round top\" {{BLANK_1}}=\"160\" {{BLANK_2}}=\"120\">",
+      "solutions": {
+        "1": "height",
+        "2": "width"
+      },
+      "alternative_solutions": {
+        "1": [
+          "HEIGHT",
+          "Height"
+        ],
+        "2": [
+          "WIDTH",
+          "Width"
+        ]
+      },
+      "ai_hints": {
+        "1": "The larger number is the height, because the picture is taller than it is wide.",
+        "2": "width is from side to side. The two attributes may stand in either order."
+      },
+      "skill": "html-picture-size"
+    },
+    {
+      "type": "quiz",
+      "question": "On a newspaper's page, the lines people are reading move down each time a photograph arrives. What is missing from the photographs' tags?",
+      "options": [
+        "Their width and height",
+        "Their alt",
+        "Their closing tags"
+      ],
+      "correct_answer": 0,
+      "explanation": "<p>Without the two numbers, the browser cannot keep a space free, so it makes room when each photograph arrives. <code>alt</code> holds words and gives no size, and an <code>img</code> has no closing tag.</p>",
+      "skill": "html-picture-size"
+    },
+    {
+      "type": "quiz",
+      "question": "A museum's page has <figure><img src=\"vase.jpg\" alt=\"A tall green vase\"></figure><p>Found in the river</p>. Everyone should still read the words, and they should belong to the picture. What should change?",
+      "options": [
+        "Put them in alt, in place of the others",
+        "Put them in figcaption, in the figure",
+        "Put the p above the figure"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>A caption is a <code>figcaption</code> in the same <code>figure</code> as its picture. In <code>alt</code>, most people would never read the words, and a <code>p</code> outside the figure is not tied to the picture, above it or below.</p>",
+      "skill": "html-captions"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "A family's page has a picture and a line about it. Make the line its caption, and tie the two together",
+      "language": "html",
+      "template": "{{SLOT_1}}\n  <img src=\"tree.jpg\" alt=\"A round tree on a hill\">\n  {{SLOT_2}}Grandfather planted it{{SLOT_3}}\n{{SLOT_4}}\n<p>We visit it every spring.</p>",
+      "solutions": {
+        "1": [
+          "<figure>"
+        ],
+        "2": [
+          "<figcaption>"
+        ],
+        "3": [
+          "</figcaption>"
+        ],
+        "4": [
+          "</figure>"
+        ]
+      },
+      "distractors": [
+        "</img>"
+      ],
+      "explanation": "The figure goes round everything, and the figcaption only round the words. The img is one tag on its own, so </img> is not needed.",
+      "skill": "html-captions"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "A cookery page shows a picture with a line about it. Type the four tags that make the line its caption and tie the two together",
+      "language": "html",
+      "template": "{{BLANK_1}}\n  <img src=\"soup.jpg\" alt=\"Tomato soup in a blue bowl\">\n  {{BLANK_2}}Ready in twenty minutes{{BLANK_3}}\n{{BLANK_4}}",
+      "solutions": {
+        "1": "<figure>",
+        "2": "<figcaption>",
+        "3": "</figcaption>",
+        "4": "</figure>"
+      },
+      "alternative_solutions": {
+        "1": [
+          "<FIGURE>",
+          "<Figure>"
+        ],
+        "2": [
+          "<FIGCAPTION>",
+          "<Figcaption>",
+          "<FigCaption>"
+        ],
+        "3": [
+          "</FIGCAPTION>",
+          "</Figcaption>",
+          "</FigCaption>"
+        ],
+        "4": [
+          "</FIGURE>",
+          "</Figure>"
+        ]
+      },
+      "ai_hints": {
+        "1": "figure starts before the picture, so that the picture is in it.",
+        "2": "figcaption goes round the words only.",
+        "3": "The caption was opened last, so it closes first.",
+        "4": "The figure ends after both."
+      },
+      "skill": "html-captions"
+    },
+    {
+      "type": "quiz",
+      "question": "A photograph loads as it should. It has alt=\"Two children on a bridge\" and the caption \u201cSummer 1962\u201d. Which words show on the page?",
+      "options": [
+        "Two children on a bridge",
+        "Both of them, one above the other",
+        "Summer 1962"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>A caption is text on the page for everyone. The words in <code>alt</code> stand in for the picture, and show only if it cannot load.</p>",
+      "skill": "html-captions"
+    }
+  ]
+}
