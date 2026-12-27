@@ -66,3 +66,5 @@ Nothing.
 1. Open the drafts and tell me what to change, in any words, or say yes if the chapter is done.
 2. The trial course with "The empty gallery wall" is still live on your local site, untouched. Lesson 23 now does its job. Should the trial be unpublished once lesson 23 is live?
 3. Lesson 23 already opens with a two-minute explainer. Does it need an intro film as well?
+
+The branch is `content/html-chapter-4-pictures`, and the pull request is https://github.com/Xertox1234/learning_studio/pull/302. It is not merged.
