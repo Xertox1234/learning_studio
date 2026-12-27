@@ -1,6 +1,6 @@
 # The look and energy of the lesson videos
 
-Taken from the films the owner approved: nineteen intros, three chapter films and eighteen recaps, up to lesson 22 of the HTML course. `scripts/approved.json` holds their measured ranges.
+Taken from the films the owner approved: twenty intros, three chapter films and eighteen recaps, up to lesson 24 of the HTML course. `scripts/approved.json` holds their measured ranges.
 
 ## Which film to start from
 
@@ -20,10 +20,11 @@ Taken from the films the owner approved: nineteen intros, three chapter films an
 | Near against far | Lesson 16 | Two rooms with a door between them; the wrong link sends people off by rocket |
 | Words that do not say enough | Lesson 17 | A signpost at night whose two arms say the same, and a visitor lands in the soup |
 | One thing that should be several | Lesson 22 | The address is one long loaf, and the tag is a knife that chops it into lines |
+| Something one person gets and another does not | Lesson 24 | The page as a blind visitor hears it: a dark screen with file names, until each spoken word lights a lantern |
 | A whole chapter | Chapter 2 | The yard is the page, and its tangle clears |
 | A whole chapter, as one journey | Chapter 3 | Every link is a piece of railway track, and one little train rides them all |
 
-Lesson 22 has the newest source. Take its structure, and the picture's parts from the closest film.
+Lesson 24 has the newest source. Take its structure, and the picture's parts from the closest film.
 
 ## Parts you can reuse
 
@@ -36,9 +37,10 @@ These are functions in the `make.py` of each film. Read one before you use it, b
 | Lesson 16 | `site()` two rooms, `door()`, `rocket()`, `planet()`, `along()` a path through timed points, `walk()` |
 | Lesson 17 | `arm()` a sign that turns over to a scribble, a blinking gap or words, `post()`, `way()` a dotted path, `dark()` lights off on the left or right, `bowl()`, `stop()` a bus and a clock, `hopTo()` |
 | Lesson 22 | `loaf()` and `long()` bread with words on it, cut or whole, `chopper()` a knife whose handle is a tag with a blank name, `van()`, `oven()`, `slice()` a slice of bread with a tag, `cake()` |
+| Lesson 24 | `lan()` a paper lantern, dark or lit, `frame()` a picture frame, `picL()`, `picS()` and `picC()` the pictures of lanterns, a sunset and a cat in a bath, `listener()` a visitor with headphones and a white cane, `reader()` a talking screen reader, `file()`, `sheet()` a page with pictures, `ticket()` words on a gold label, `night()` |
 | Chapter 3 | In `scenes.js`: `cr()` and `pos()` a path and a place on it, `track()`, `train()` with cars that follow the path, `house()`, `spade()`, `seedtray()`, `mono()` a tag in coloured parts, `linkw()` words that become a link |
 
-A `make.py` reads parts out of other films' `film.html`, so those work folders must be there too: `l16` for lesson 17, `l20` for lesson 22, `l7`, `l10`, `l11` and `l12` for lessons 14 to 16, and `c1`, `c2` and `l11` for chapter 3.
+A `make.py` reads parts out of other films' `film.html`, so those work folders must be there too: `l16` for lesson 17, `l20` for lessons 22 and 24, `l7`, `l10`, `l11` and `l12` for lessons 14 to 16, and `c1`, `c2` and `l11` for chapter 3.
 
 ## What every film has
 
@@ -97,6 +99,8 @@ Each of these was in a film before it was shown, and was found in stills or stri
 | Half of the frame empty while something is awaited | Start in the middle, and slide aside when the other thing comes |
 | A person hidden behind a sign or a wall | Move their path, or draw them in front |
 | Something lying over a face, or a mark over the thing it points at | Move it, and look at the frames around it too |
+| Words under a picture that look like a caption, when they belong inside its tag | Bring them in beside the picture, and drop them into the tag |
+| A big thing that lands with a slam and covers a word still being read | Let it land smaller, or lower |
 | A piece of a thing showing before the thing arrives | Fade every part with its scene |
 | A big bright or red thing that slides across the screen, which `flash.py` counts as flashing | Let it stay in place and shake less, and give it a colour that is not red |
 | A long row of bright and dark parts that passes at speed, like a train with windows, which `flash.py` counts as flashing | Move it a shorter way, or draw it a few times with small steps between, as a blur, until it stops |
