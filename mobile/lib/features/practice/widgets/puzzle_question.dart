@@ -147,7 +147,8 @@ class _PuzzleQuestionState extends State<PuzzleQuestion> {
             onSubmitted: _onSubmitted,
             onFocusChange: _onFocusChange,
           ),
-          if (hint != null) _HintNote(hint),
+          // Keyed by its text, so each new hint comes into view.
+          if (hint != null) _HintNote(hint, key: ValueKey(hint)),
         ],
       );
     },
@@ -169,7 +170,7 @@ class _PuzzleQuestionState extends State<PuzzleQuestion> {
           : 'Not quite: ${_answer.rightGaps} of $gaps right',
       detail: !isRight
           ? Text(
-              gaps == 1
+              gaps - _answer.rightGaps == 1
                   ? 'The marked gap needs another answer.'
                   : 'The marked gaps need another answer.',
               style: style,
@@ -183,10 +184,30 @@ class _PuzzleQuestionState extends State<PuzzleQuestion> {
   }
 }
 
-class _HintNote extends StatelessWidget {
-  const _HintNote(this.text);
+/// What a hint said. It scrolls into view, because the keyboard can leave
+/// little room for it.
+class _HintNote extends StatefulWidget {
+  const _HintNote(this.text, {super.key});
 
   final String text;
+
+  @override
+  State<_HintNote> createState() => _HintNoteState();
+}
+
+class _HintNoteState extends State<_HintNote> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 200),
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -199,7 +220,7 @@ class _HintNote extends StatelessWidget {
         borderColor: context.studio.line2,
       ),
       child: Text(
-        text,
+        widget.text,
         style: Theme.of(
           context,
         ).textTheme.bodyMedium?.copyWith(color: context.studio.ink2),

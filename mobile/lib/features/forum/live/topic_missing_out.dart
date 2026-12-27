@@ -75,6 +75,7 @@ class TopicMissingOut extends _$TopicMissingOut {
   }
 
   Future<void> _start() async {
+    if (!ref.read(liveUpdatesAvailableProvider)) return;
     if (_done || _suspended || _timer != null) return;
     final generation = ++_generation;
     final allowed = await ref

@@ -8,7 +8,7 @@ import '../forum/live/live_updates_settings.dart';
 
 /// The FORUM section of Settings: the per-device "Live updates" switch.
 /// Signed-out readers never get a socket, so the whole section is hidden
-/// for them, label included.
+/// for them, label included, and for everyone while the backend has none.
 class LiveUpdatesTile extends ConsumerWidget {
   const LiveUpdatesTile({super.key});
 
@@ -17,7 +17,9 @@ class LiveUpdatesTile extends ConsumerWidget {
     final signedIn = ref.watch(
       authServiceProvider.select((s) => s.isAuthenticated),
     );
-    if (!signedIn) return const SizedBox.shrink();
+    if (!signedIn || !ref.watch(liveUpdatesAvailableProvider)) {
+      return const SizedBox.shrink();
+    }
     final ext =
         Theme.of(context).extension<StudioTheme>() ?? StudioTheme.fallback;
     final on = ref.watch(liveUpdatesSettingProvider);

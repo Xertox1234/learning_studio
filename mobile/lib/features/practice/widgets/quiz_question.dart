@@ -4,6 +4,7 @@ import '../../../core/theme/studio_theme.dart';
 import '../../../shared/widgets/studio_surfaces.dart';
 import '../../forum/widgets/forum_html_text.dart';
 import '../models/practice_set.dart';
+import 'code_text.dart';
 import 'question_frame.dart';
 
 /// Called with each checked answer: whether it was right, and whether a hint
@@ -141,7 +142,7 @@ class _Option extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: Text(
+              child: CodeText(
                 text,
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: theme.colorScheme.onSurface,

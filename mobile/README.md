@@ -34,6 +34,7 @@ A set is up to five questions, chosen by the backend from lessons the learner ha
 
 - **Notifications on the phone itself.** Replies, mentions, quotes and accepted answers appear in the Inbox. Alerts outside the app need a Firebase project (the `FIREBASE_*` values in `.env.example`) and a `push-devices/` address on the backend; without them the app says phone alerts are not ready. Never commit real values, and never use another app's Firebase files.
 - **Changing or deleting an account.** The backend has no address for either. Apple requires an app that creates accounts to delete them too, so this has to exist before the App Store.
+- **Live replies in the forum.** The backend cannot send them yet, so the "Live updates" switch is hidden. Pull down to see new replies. Build with `--dart-define=FORUM_LIVE_UPDATES=true` once it can.
 - **Link previews** in forum posts. The backend has no address for them, so a link shows as a plain link.
 
 ## Checks

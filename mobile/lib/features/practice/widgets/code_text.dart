@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_typography.dart';
 
-/// Plain text whose `backtick` spans show as code.
+/// Plain text whose `backtick` spans and HTML tags show as code.
 class CodeText extends StatelessWidget {
   const CodeText(this.text, {super.key, this.style});
 
   final String text;
   final TextStyle? style;
+
+  static final _code = RegExp('`([^`]+)`|</?[a-zA-Z][^<>]*>');
 
   @override
   Widget build(BuildContext context) {
@@ -17,9 +19,9 @@ class CodeText extends StatelessWidget {
     );
     final spans = <TextSpan>[];
     text.splitMapJoin(
-      RegExp('`([^`]+)`'),
+      _code,
       onMatch: (match) {
-        spans.add(TextSpan(text: match[1], style: code));
+        spans.add(TextSpan(text: match[1] ?? match[0], style: code));
         return '';
       },
       onNonMatch: (plain) {

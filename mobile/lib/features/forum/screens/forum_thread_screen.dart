@@ -303,6 +303,7 @@ class ForumThreadScreen extends ConsumerWidget {
         }
       }
       ref.invalidate(_detailOf(ref));
+      refreshForumCounts(ref);
     }
   }
 
@@ -548,6 +549,7 @@ class ForumThreadScreen extends ConsumerWidget {
       // post list — refresh it so a deletion is reflected immediately
       // rather than only on the next visit (code review).
       ref.invalidate(_detailOf(ref));
+      refreshForumCounts(ref);
     } on ApiException catch (e) {
       // The backend's 409 message is already specific and non-retry-implying
       // ("Topic is closed or locked.", "Opening posts cannot be deleted via

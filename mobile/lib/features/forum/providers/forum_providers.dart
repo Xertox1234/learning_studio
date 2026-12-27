@@ -1093,6 +1093,20 @@ class RecentTopics extends _$RecentTopics {
   }
 }
 
+/// Call after the reader posts, replies or deletes: the counts, the latest
+/// activity and the order of topics on the screens behind are then out of
+/// date. They keep what they show until the new answer is in.
+void refreshForumCounts(WidgetRef ref) {
+  ref.invalidate(categoriesProvider);
+  ref.invalidate(boardTopicsProvider);
+  ref.invalidate(boardContributorsProvider);
+  ref.invalidate(homeRecentTopicsProvider);
+  ref.invalidate(latestRepliesProvider);
+  ref.invalidate(communityStatsProvider);
+  ref.invalidate(recentTopicsProvider);
+  if (ref.read(forumViewerProvider) != null) ref.invalidate(meStatsProvider);
+}
+
 /// How many topics the forum home's Recent activity shows (owner decision
 /// 2026-11-16: the three latest, each collapsed).
 const int kHomeRecentTopicsLimit = 3;

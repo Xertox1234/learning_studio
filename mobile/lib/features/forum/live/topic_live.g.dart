@@ -100,7 +100,7 @@ final class TopicLiveProvider
   }
 }
 
-String _$topicLiveHash() => r'86398887b856d499b5f587bda12466cb02d8b393';
+String _$topicLiveHash() => r'41224af9f4b9f59889a486485bb6512c03c39ee9';
 
 /// Live replies for one open topic. Owns the socket client and makes every
 /// decision about an event: insert, pill, splice, remove, refetch the
