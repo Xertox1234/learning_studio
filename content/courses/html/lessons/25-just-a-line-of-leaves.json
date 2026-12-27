@@ -2,6 +2,7 @@
   "slug": "just-a-line-of-leaves",
   "title": "Just a line of leaves",
   "intro": "<p>You look after the website of Maple Yard. Joe looks after the garden there. His page has a line of leaves after each job, only to make it pretty. One of the volunteers uses a screen reader, a program that reads the page out loud. After every job it reads out \u201cleaves.jpg\u201d, so it takes long to hear what there is to do.</p><p>\u201cThey're only leaves. They've nothing to say. No rush, but when you have a moment, could they keep quiet?\u201d</p>",
+  "intro_video": "html-lesson-25-intro",
   "chapter": "pictures",
   "is_chapter_quiz": false,
   "estimated_duration": "5 minutes",
