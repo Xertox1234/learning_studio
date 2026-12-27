@@ -56,7 +56,8 @@ const exploreHref = () => screen.getByRole('link', { name: copy.explore }).getAt
 
 describe('DashboardPage', () => {
   beforeEach(() => {
-    vi.mocked(api.get).mockReset()
+    // What a request the test does not mention gets, such as the practice card's: nothing due.
+    vi.mocked(api.get).mockReset().mockResolvedValue({ data: { cards: [] }, status: 200, statusText: 'OK' })
     tour.seen = null
     tour.restart.mockReset()
   })
@@ -245,10 +246,10 @@ describe('DashboardPage', () => {
       skills: [{ slug: 'links', name: 'Make a link' }],
       cards: ['1', '2', '3', '4', '5'].map((id) => ({ id, type: 'quiz', value: {}, skill: 'links' })),
     }
-    const showWith = async (practice: Promise<{ data: unknown }>) => {
+    const showWith = async (practice: () => Promise<{ data: unknown }>) => {
       vi.mocked(api.get).mockImplementation((url: string) =>
         url === PRACTICE_URL
-          ? practice.then(({ data }) => ({ data, status: 200, statusText: 'OK' }))
+          ? practice().then(({ data }) => ({ data, status: 200, statusText: 'OK' }))
           : Promise.resolve(answer([html])),
       )
       show()
@@ -256,7 +257,7 @@ describe('DashboardPage', () => {
     }
 
     it('offers a set, with its length and skills', async () => {
-      await showWith(Promise.resolve({ data: set }))
+      await showWith(() => Promise.resolve({ data: set }))
       const card = within(await screen.findByRole('region', { name: practiceCopy.title }))
       expect(card.getByText(/5 questions, about 3 minutes/)).toBeTruthy()
       expect(card.getByText('Make a link')).toBeTruthy()
@@ -264,14 +265,14 @@ describe('DashboardPage', () => {
     })
 
     it('shows nothing when nothing is due', async () => {
-      await showWith(Promise.resolve({ data: { ...set, course: null, skills: [], cards: [] } }))
+      await showWith(() => Promise.resolve({ data: { ...set, course: null, skills: [], cards: [] } }))
       expect(screen.queryByRole('region', { name: practiceCopy.title })).toBeNull()
     })
 
     it('leaves the courses alone when practice could not be loaded', async () => {
       const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
       onTestFinished(() => logged.mockRestore())
-      await showWith(Promise.reject(new Error('HTTP error! status: 500')))
+      await showWith(() => Promise.reject(new Error('HTTP error! status: 500')))
       expect(screen.queryByRole('alert')).toBeNull()
       expect(screen.queryByRole('region', { name: practiceCopy.title })).toBeNull()
     })
