@@ -142,6 +142,16 @@ class ReadPoolTests(CourseFolder):
             ],
         )
 
+    def test_a_card_on_an_earlier_chapters_skill_is_a_problem(self) -> None:
+        self.write_pool("links", quiz("links-a"), quiz("tags-basic"))
+        self.assertEqual(
+            self.problems(),
+            [
+                "pool/links.json: card 2 (quiz): 'tags-basic' is an earlier chapter's skill; "
+                "put the card in that chapter's pool"
+            ],
+        )
+
     def test_only_scored_cards(self) -> None:
         self.write_pool("tags", {"type": "text", "value": "<p>Hello</p>"}, quiz())
 
