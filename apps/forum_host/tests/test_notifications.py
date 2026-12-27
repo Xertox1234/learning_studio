@@ -6,6 +6,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.hashers import make_password
 from django.core.cache import cache
 from django.core.management import call_command
 from django.db import DatabaseError
@@ -16,11 +17,14 @@ from wagtail_forum.models import (
     ForumSubscription,
     ForumWatchLevel,
     Notification,
+    Post,
     Topic,
     TopicSubscription,
     UserBlock,
     UserMute,
 )
+
+from apps.forum_host.notifications import on_reply_added
 
 API = "/api/v1/forum"
 
@@ -120,6 +124,34 @@ class ForumNotificationTests(TestCase):
         answer = self.reply(self.bob, topic, self.text("Add a break."))
         self.post(self.ada, f"topics/{topic}/solution/", post_id=answer)
         self.assertEqual(self.told(self.bob), ["solution"])
+
+    def test_an_accepted_answer_from_a_muted_member_tells_nobody(self) -> None:
+        topic = self.topic(self.ada)
+        answer = self.reply(self.bob, topic, self.text("Add a break."))
+        Notification.objects.all().delete()
+        UserMute.objects.create(muter=self.bob, muted=self.ada)
+        self.post(self.ada, f"topics/{topic}/solution/", post_id=answer)
+        self.assertFalse(Notification.objects.exists())
+
+    def test_an_accepted_answer_whose_author_is_gone(self) -> None:
+        topic = self.topic(self.ada)
+        answer = self.reply(self.bob, topic, self.text("Add a break."))
+        Notification.objects.all().delete()
+        Post.objects.filter(pk=answer).update(author=None)
+        self.post(self.ada, f"topics/{topic}/solution/", post_id=answer)
+        self.assertFalse(Notification.objects.exists())
+
+    def test_a_follower_who_can_no_longer_read_the_board_is_not_told(self) -> None:
+        topic = self.topic(self.ada)
+        self.reply(self.bob, topic, self.text("Add a break."))
+        Notification.objects.all().delete()
+        Forum.objects.filter(pk=self.board.pk).update(password_hash=make_password("open-sesame"))
+        on_reply_added(
+            None,
+            topic=Topic.objects.get(pk=topic),
+            post=Post.objects.create(topic_id=topic, author=self.cleo),
+        )
+        self.assertFalse(Notification.objects.exists())
 
     def test_accepting_your_own_reply_tells_nobody(self) -> None:
         topic = self.topic(self.ada)

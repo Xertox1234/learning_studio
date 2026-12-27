@@ -139,6 +139,7 @@ def on_reply_added(sender: Any, topic: "Topic", post: "Post", **kwargs: Any) -> 
     """The replier follows the topic; its other followers hear of the reply."""
     from wagtail_forum.models import NotificationVerb, TopicRead, TopicSubscription
     from wagtail_forum.notifications import create_notifications
+    from wagtail_forum.services.forum_permissions import readers_of_forum
 
     author = post.author
     if author is not None:
@@ -153,6 +154,8 @@ def on_reply_added(sender: Any, topic: "Topic", post: "Post", **kwargs: Any) -> 
         .exclude(user_id__in=told)
         .select_related("user")
     ]
+    # A follower may have lost access to the board since.
+    followers = readers_of_forum(followers, topic.board_id)
     # create_notifications leaves out the author.
     create_notifications(
         recipients=_without_blocked(followers, author),
@@ -176,7 +179,7 @@ def on_solution_marked(
     from wagtail_forum.notifications import create_notifications
 
     create_notifications(
-        recipients=[post.author],
+        recipients=_without_blocked([post.author] if post.author else [], actor),
         verb=NotificationVerb.SOLUTION,
         actor=actor,
         topic=topic,
