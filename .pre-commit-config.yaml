@@ -65,7 +65,8 @@ repos:
         exclude: ^frontend/tsconfig.*\.json$
       - id: pretty-format-json
         args: [--autofix, --no-sort-keys]
-        exclude: ^(static|frontend|content/concepts)/
+        # mobile/: Xcode writes its asset lists in its own layout.
+        exclude: ^(static|frontend|content/concepts|mobile)/
       - id: detect-private-key
 
   # Python linting with flake8

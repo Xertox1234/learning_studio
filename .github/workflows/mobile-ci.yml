@@ -1,0 +1,114 @@
+name: Mobile CI
+
+'on':
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - 'frontend/src/styles/tokens.css'
+      - '.github/workflows/mobile-ci.yml'
+  pull_request:
+    branches: [main]
+    # No path filter: if this check is made required, it has to report on
+    # every pull request. The first step skips the slow ones when nothing the
+    # app depends on has changed.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter:
+    name: Analyze, tests and Android build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: See whether the app is affected
+        id: affected
+        # On a pull request HEAD is the merge commit, so HEAD^1 is the base.
+        # tokens.css counts because a test compares the app's colours with it.
+        # `git diff --quiet` exits 1 for a difference; anything higher is an
+        # error and must fail the job rather than skip the checks.
+        working-directory: .
+        run: |
+          status=1
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            status=0
+            git diff --quiet HEAD^1 HEAD -- mobile \
+              frontend/src/styles/tokens.css .github/workflows/mobile-ci.yml || status=$?
+          fi
+          case "$status" in
+            0) echo "app=false" >> "$GITHUB_OUTPUT" ;;
+            1) echo "app=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$status" ;;
+          esac
+
+      - name: Set up Java
+        if: steps.affected.outputs.app == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        if: steps.affected.outputs.app == 'true'
+        uses: subosito/flutter-action@1508160852fb97248640997f7cfb38da241df0ba  # v2.9.1
+        with:
+          channel: stable
+          # Pinned: a new stable release can raise the Gradle version it needs
+          # and break the build. Change it on purpose, with a Gradle check.
+          flutter-version: '3.47.9'
+          cache: true
+
+      - name: Install dependencies
+        if: steps.affected.outputs.app == 'true'
+        run: flutter pub get --enforce-lockfile
+
+      - name: Check that generated code is current
+        if: steps.affected.outputs.app == 'true'
+        run: |
+          dart run build_runner build
+          git diff --exit-code -- lib test
+
+      - name: Analyze
+        if: steps.affected.outputs.app == 'true'
+        run: flutter analyze
+
+      - name: Tests
+        if: steps.affected.outputs.app == 'true'
+        run: flutter test
+
+      - name: Tests of the Firebase build values
+        # String.fromEnvironment is fixed when the code compiles, so the run
+        # above cannot see these. Each value differs, and FIREBASE_WEB_API_KEY
+        # is left out on purpose: it must fall back to the shared key.
+        if: steps.affected.outputs.app == 'true'
+        run: >-
+          flutter test test/firebase_options_test.dart
+          --dart-define=FIREBASE_API_KEY=ci-shared-api-key
+          --dart-define=FIREBASE_ANDROID_API_KEY=ci-android-api-key
+          --dart-define=FIREBASE_IOS_API_KEY=ci-ios-api-key
+          --dart-define=FIREBASE_APP_ID=1:000000000000:android:0000000000000000000000
+          --dart-define=FIREBASE_MESSAGING_SENDER_ID=000000000000
+          --dart-define=FIREBASE_PROJECT_ID=ci-placeholder-project
+
+      - name: Android debug build
+        # Placeholder address and no Firebase values: this shows that the app
+        # compiles and packages, not that signing in works.
+        if: steps.affected.outputs.app == 'true'
+        run: >-
+          flutter build apk --debug
+          --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
