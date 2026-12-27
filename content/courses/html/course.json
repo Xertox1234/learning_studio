@@ -169,6 +169,7 @@
       "key": "links",
       "title": "Links",
       "description": "Join pages together, and give people links that say where they go.",
+      "end_video": "html-chapter-3-film",
       "skills": [
         {
           "slug": "html-link-other-site",
