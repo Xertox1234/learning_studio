@@ -12,7 +12,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.core.validators import MaxValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import connection, models, transaction
 from django.forms.utils import ErrorList
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
@@ -46,6 +46,7 @@ from apps.blog.concept_lessons import ConceptLessonForm, transcript_lines
 from apps.blog.lesson_videos import (
     captions_extension,
     poster_extension,
+    recap_problem,
     validate_captions,
     validate_poster,
     validate_video,
@@ -839,7 +840,27 @@ class LessonVideo(models.Model):
         help_text="English captions, a WebVTT (.vtt) file.",
     )
     transcript = models.TextField(
-        help_text="Everything said in the video, with an empty line between paragraphs."
+        help_text="Everything said in the video, with an empty line between paragraphs. "
+        "In a recap, only what is said before it stops."
+    )
+    stop_at = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1)],
+        help_text="The second at which the film stops for the question.",
+    )
+    asks = models.TextField(
+        blank=True,
+        help_text="The question the film asks, then each answer on a line of its own with * "
+        "before the right one, word for word as on the lesson's last card.",
+    )
+    ending_transcript = models.TextField(
+        blank=True, help_text="What is said after the stop. It gives the answer away."
+    )
+    wrong_hint = models.CharField(
+        max_length=200, blank=True, help_text="What to look at again after a wrong answer."
     )
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -850,6 +871,15 @@ class LessonVideo(models.Model):
         FieldPanel("poster"),
         FieldPanel("captions"),
         FieldPanel("transcript"),
+        MultiFieldPanel(
+            [
+                FieldPanel("stop_at"),
+                FieldPanel("asks"),
+                FieldPanel("ending_transcript"),
+                FieldPanel("wrong_hint"),
+            ],
+            heading="Only for a recap, which stops for the lesson's last question",
+        ),
     ]
 
     class Meta:
@@ -858,9 +888,20 @@ class LessonVideo(models.Model):
     def __str__(self) -> str:
         return self.title
 
+    def clean(self) -> None:
+        super().clean()
+        recap = {"stop_at": self.stop_at, "asks": self.asks.strip()}
+        recap["ending_transcript"] = self.ending_transcript.strip()
+        missing = [name for name, value in recap.items() if value in (None, "")]
+        if missing and (len(missing) < len(recap) or self.wrong_hint.strip()):
+            raise ValidationError(dict.fromkeys(missing, "A recap needs this."))
+
     def transcript_lines(self) -> list[str]:
         # A form sends its line ends as \r\n.
         return transcript_lines(self.transcript.replace("\r\n", "\n"))
+
+    def ending_transcript_lines(self) -> list[str]:
+        return transcript_lines(self.ending_transcript.replace("\r\n", "\n"))
 
 
 @register_snippet
@@ -1472,6 +1513,14 @@ class LessonPageForm(WagtailAdminPageForm):
             for problem in order_problems([*others, slot], chapter_order):
                 if problem not in existing:
                     self.add_error(None, problem)
+        recap = cleaned_data.get("recap_video")
+        # Only a choice that is not live yet is refused, also one saved in an unchecked draft.
+        # With a question changed later, the film just stays away.
+        published = LessonPage.objects.filter(pk=self.instance.pk, live=True)
+        if recap is not None and not published.filter(recap_video=recap).exists():
+            why = recap_problem(recap, content[-1].block_type, content[-1].value)
+            if why is not None:
+                self.add_error("recap_video", f"This video {why}.")
         problems = content_problems(content, allowed)
         problems.extend(lesson_puzzle_problems(content))
         if problems:
@@ -1546,6 +1595,15 @@ class LessonPage(ServedByReact, Page):
         on_delete=models.SET_NULL,
         related_name="+",
         help_text="A short film played before the lesson's first card. Learners can skip it.",
+    )
+    recap_video = models.ForeignKey(
+        LessonVideo,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="A short film that stops to ask the lesson's last question. It plays only "
+        "while the last card is that question, word for word.",
     )
     voice = models.ForeignKey(
         LessonVoice,
@@ -1988,6 +2046,7 @@ class LessonPage(ServedByReact, Page):
         ),
         FieldPanel("intro"),
         FieldPanel("intro_video"),
+        FieldPanel("recap_video"),
         FieldPanel("voice"),
         FieldPanel("lesson_objectives"),
         FieldPanel("lesson_prerequisites"),
