@@ -31,6 +31,8 @@ mounted paths (`apps/api/urls.py` is included under `api/`).
 | `POST /api/v1/execute/` | `10/m` and `30/m`, hardcoded | user, and client IP (two decorators) | `apps/api/views/code_execution.py:29-30` |
 | `POST /api/v1/tutor/` | `12/m`, hardcoded | user | `apps/api/views/tutor.py`, `ask_tutor` |
 | `POST /api/v1/learning/courses/<course>/lessons/<lesson>/answers/` | `60/m`, hardcoded | user | `apps/api/views/first_answers.py`, `record_first_answer` |
+| `GET /api/v1/learning/practice/` | `60/m`, hardcoded | user | `apps/api/views/practice.py`, `practice_set` |
+| `POST /api/v1/learning/practice/answers/` | `60/m`, hardcoded | user | `apps/api/views/practice.py`, `practice_answer` |
 | `POST /api/v1/puzzle-hints/` | `60/m`, hardcoded | user | `apps/api/views/puzzle_hints.py`, `record_puzzle_hint` |
 | `POST /api/v1/learning/courses/<slug>/enroll/` | `60/m`, hardcoded | user | `apps/api/views/wagtail.py`, `wagtail_course_enroll` |
 | `POST /api/v1/learning/courses/<slug>/unenroll/` | `60/m`, hardcoded | user | `apps/api/views/wagtail.py`, `wagtail_course_unenroll` |
@@ -233,6 +235,7 @@ There is no `test_rate_limiting.py`. The coverage is spread over:
   which the other rate-limit tests import.
 - `apps/api/tests/test_tutor.py` and `apps/api/tests/test_puzzle_hints.py`
 - `apps/api/tests/test_first_answers.py`
+- `apps/api/tests/test_practice.py`
   — the 13th tutor question and the 61st puzzle hint in a minute get a
   429.
 - `apps/api/tests/test_project_chat_api.py` — the seventh chat message

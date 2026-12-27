@@ -1,6 +1,6 @@
 """
-The learning app's live models: puzzle hint use, tutor exchanges, lesson scores
-and first answers.
+The learning app's live models: puzzle hint use, tutor exchanges, lesson scores,
+first answers, and practice questions with their answers.
 
 Courses, lessons and exercises are Wagtail pages in apps.blog; these rows point
 at those pages.
@@ -155,3 +155,65 @@ class FirstAnswer(models.Model):
     def __str__(self) -> str:
         result = "right" if self.correct else "wrong"
         return f"{self.user_id} {result} on page {self.page_id} {self.card_key}"
+
+
+class PracticeQuestion(models.Model):
+    """A quiz or puzzle from a course's question pool, for practice after lessons.
+
+    `manage.py load_pool` fills these from `pool/*.json` in the course's folder;
+    the files are where a question is changed. One taken out of the files is
+    retired, not deleted, so the answers to it stay.
+    """
+
+    course = models.ForeignKey(
+        "blog.CoursePage", on_delete=models.CASCADE, related_name="practice_questions"
+    )
+    # A hash of the card's type and its question or title: what makes it the same question
+    # when the rest of the card is edited.
+    key = models.CharField(max_length=64)
+    skill = models.SlugField(max_length=60, db_index=False)
+    card_type = models.CharField(max_length=40)
+    # The card as the course file holds it; a lesson's StreamField reads the same form.
+    value = models.JSONField()
+    # Its place in the course's pool: new questions are met in the author's order.
+    position = models.PositiveIntegerField()
+    retired = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["course", "position"]
+        constraints = [
+            models.UniqueConstraint(fields=["course", "key"], name="practice_question_unique")
+        ]
+
+    def __str__(self) -> str:
+        return str(self.value.get("question") or self.value.get("title") or self.key)[:80]
+
+
+class PracticeAnswer(models.Model):
+    """How a learner's first try at a question went in one practice set.
+
+    Read together with FirstAnswer; `correct` and `helped` mean the same here.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="practice_answers")
+    question = models.ForeignKey(PracticeQuestion, on_delete=models.CASCADE, related_name="answers")
+    # The set it was asked in, so an answer sent twice counts once.
+    set_id = models.UUIDField()
+    # The question's skill when it was answered.
+    skill = models.SlugField(max_length=60, db_index=False)
+    correct = models.BooleanField()
+    helped = models.BooleanField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "created_at"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "set_id", "question"], name="practice_answer_unique"
+            )
+        ]
+
+    def __str__(self) -> str:
+        result = "right" if self.correct else "wrong"
+        return f"{self.user_id} {result} on practice question {self.question_id}"
