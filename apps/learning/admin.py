@@ -6,7 +6,7 @@ from typing import Any
 
 from django.contrib import admin
 
-from .models import LessonScore, PuzzleHintUse, TutorExchange
+from .models import FirstAnswer, LessonScore, PuzzleHintUse, TutorExchange
 
 
 @admin.register(PuzzleHintUse)
@@ -59,6 +59,22 @@ class LessonScoreAdmin(admin.ModelAdmin):
     list_display = ("user", "page", "points", "max_points", "created_at")
     list_select_related = ("user", "page")
     search_fields = ("user__username",)
+
+    def has_add_permission(self, request: Any) -> bool:
+        return False
+
+    def has_change_permission(self, request: Any, obj: Any = None) -> bool:
+        return False
+
+
+@admin.register(FirstAnswer)
+class FirstAnswerAdmin(admin.ModelAdmin):
+    """Read only: how learners' first tries at lesson questions went."""
+
+    list_display = ("user", "page", "skill", "correct", "helped", "created_at")
+    list_filter = ("correct", "helped")
+    list_select_related = ("user", "page")
+    search_fields = ("user__username", "skill")
 
     def has_add_permission(self, request: Any) -> bool:
         return False
