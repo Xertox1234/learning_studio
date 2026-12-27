@@ -187,6 +187,28 @@ describe('the recap', () => {
     expect(onComplete).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps a keyboard learner\'s place when the ending takes the answers away', async () => {
+    open()
+    reach(26.6)
+    fireEvent.keyDown(window, { key: '2' })
+    fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true })
+    expect(document.activeElement).toBe(question())
+    await wait(900)
+    expect(question()).toBeNull()
+    expect(document.activeElement).toBe(button(/^Continue/))
+  })
+
+  it('asks when a film ends before its stop, and does not play it again', async () => {
+    open({ voice })
+    vi.spyOn(HTMLMediaElement.prototype, 'ended', 'get').mockReturnValue(true)
+    fireEvent.ended(film()!)
+    expect(question()).toBeTruthy()
+    answer('<p>')
+    await wait(900)
+    expect(play).toHaveBeenCalledTimes(1)
+    expect(words()).toEqual(['Well done'])
+  })
+
   it('gives its own hint after a wrong answer and counts the first try only', () => {
     const onFirstTry = vi.fn()
     open({ onFirstTry })

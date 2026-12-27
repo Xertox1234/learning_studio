@@ -1477,6 +1477,21 @@
   width: 100%;
   margin: 12px auto 0;
 }
+/* A caption still showing at the stop would lie under the answers. */
+.sp-recap[data-view='question'] video::cue {
+  color: transparent;
+  background: transparent;
+  text-shadow: none;
+}
+/* Chrome and Safari keep the empty box. A rule of its own: other browsers drop it whole. */
+.sp-recap[data-view='question'] video::-webkit-media-text-track-container {
+  opacity: 0;
+}
+@media (forced-colors: active) {
+  .sp-recap-ask {
+    background: Canvas;
+  }
+}
 /* Without its film it is the plain question card. */
 .sp-recap-plain .sp-recap {
   overflow: visible;
@@ -1503,6 +1518,7 @@
     }
     .sp-player:not(.sp-voice-open, .sp-chat-open) .sp-film:not(.sp-recap-plain) .sp-recap-ask {
       z-index: 1;
+      align-self: start;
       width: 64.6%;
       max-width: none;
       /* A margin's per cent is of the width: 37.5% of the film's height. */

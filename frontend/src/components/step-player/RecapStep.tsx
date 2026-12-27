@@ -34,6 +34,8 @@ const NEARLY = 0.02
 export default function RecapStep({ value, video, onAsked, onOver, onChecked, onNext }: Props) {
   const film = useRef<HTMLVideoElement>(null)
   const question = useRef<HTMLParagraphElement>(null)
+  const answers = useRef<HTMLDivElement>(null)
+  const proceed = useRef<HTMLButtonElement>(null)
   const { startsItself, needsPress, setNeedsPress, play } = useFilmStart(film, 'polite')
   const [view, setView] = useState<'film' | 'question' | 'ending'>('film')
   // Can't be played, or the learner asked for less motion or data and never started it.
@@ -104,8 +106,13 @@ export default function RecapStep({ value, video, onAsked, onOver, onChecked, on
       markTimer.current = window.setTimeout(() => {
         const element = film.current
         if (!element) return
+        if (element.ended) return onOver() // nothing after the stop, and play() would begin again
         Promise.resolve(element.play()).then(
-          () => setView('ending'),
+          () => {
+            // The answers go: a learner who was on one of them goes on at Continue.
+            if (answers.current?.contains(document.activeElement)) proceed.current?.focus({ preventScroll: true })
+            setView('ending')
+          },
           // Refused or cut off: the question stays, marked right. Off the page, nobody is listening.
           () => film.current && onOver(),
         )
@@ -131,7 +138,6 @@ export default function RecapStep({ value, video, onAsked, onOver, onChecked, on
   }, [asking])
 
   // A low or zoomed window: once the film has folded or unfolded, what counts now is brought into it.
-  const answers = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (view === 'film') return
     const settled = window.setTimeout(() => {
@@ -169,7 +175,7 @@ export default function RecapStep({ value, video, onAsked, onOver, onChecked, on
                 }}
                 onTimeUpdate={watch}
                 onSeeking={watch}
-                onEnded={() => now.current.solved && onOver()}
+                onEnded={() => (now.current.solved ? onOver() : ask(true))}
                 onError={() => {
                   goWithout()
                   if (now.current.solved) {
@@ -197,6 +203,7 @@ export default function RecapStep({ value, video, onAsked, onOver, onChecked, on
         status={view === 'film' ? 'reading' : quiz.status}
         explanation={value.explanation ? <QuizExplanation html={value.explanation} /> : null}
         primary={view === 'film' ? skip : quiz.primary}
+        primaryButtonRef={proceed}
         detail={video.wrong_hint ? `${video.wrong_hint} Then pick another answer.` : undefined}
       />
     </>
