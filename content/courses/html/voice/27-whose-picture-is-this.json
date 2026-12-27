@@ -1,0 +1,126 @@
+{
+  "slug": "html-lesson-27-voice",
+  "title": "HTML lesson 27: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! A visitor told Joe how lovely his sunset was, and Joe never even saw it! Nobody can tell whose picture is whose. There's a new tag that goes around a picture. In which of {answers|these} is the picture inside?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "Yes! It's like a frame, with the picture in it."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Now a little label for the lanterns, like the ones on a gallery wall. Build it in {gap|the gap}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|There's the label}, right under the picture. And they stay together."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "The flowers and their label need something around them both. Put it in {gap|the gaps}."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "{page|See how they moved}? Now everybody can tell that they belong together."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Two pictures, and three labels. One of them doesn't belong here. Put the right ones in {gap|the gaps}."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "That's it! Joe gets the flowers, and somebody else gets the sunset."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "This picture has a label. Where will people see it?"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "Yes! And that's just where you'd look for it."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Everybody should be able to read who made the picture. So where would you write it?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "That's right! The label is for everyone."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "What was opened last? Look at the ends, and choose."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Yes! First the label, and then the frame around it."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "This line should be the label of the picture. The tag has a long name, all in one word. Type it in {gap|the gap}."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "{page|There}! That's a big word, and you got every letter."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Joe's tree is getting a label. {gap|Two names} are missing: the one that goes around everything, and the one for people who can't see the tree."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Well done! A picture with a label still needs its other words."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Two things were left open here. Close them in {gap|the gaps}, from the inside out."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "All closed! {page|The lamp} has its label, and the notice stands by itself."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "And my soup gets a label too! There are {gap|two names} to type. Which one is on the outside?"
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "{page|Look at my soup}, in a frame like a painting! I'm touched."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Last question! Which code keeps the tree and its label together?"
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "Yes! Now everybody gets praised for their own picture. See you next time!"
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "slug": "html-lesson-16-voice",
+  "title": "HTML lesson 16: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! Everyone asks about the beans in my soup. I send them to the garden page, and they get an error! Let's sort it out. Which of {answers|these} is the name of a file?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "Yes! The bit at the end tells you it's a web page."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "The garden is on our own site, just next door, so you don't need a long address. Build {gap|the whole link}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|There}! It's like asking for the house next door. You don't have to say which town it's in."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Somebody on the home page wants to mend a lamp. Look at the file name. Where does this link go?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "That's right! It's only a few steps across the Yard."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "This is my link, the one that went wrong. Finish {gap|its first tag}. One of the pieces caused all the trouble, so choose with care."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Thank you! {page|My link} works again, and the beans will have visitors."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Here's that mistake again, this time for my kitchen. The browser does just what it's told. So where does it look?"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "Exactly! It goes off to find a whole website, and all the time I'm right here in my kitchen."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Oh no, now {page|my page} stops halfway! Something is missing from the link. Put it in {gap|the gap}."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "{page|There are the photographs}! File names need their pair of marks too."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Five files, one for each page. Read {page|the words of the link}, and type the file that fits in {gap|the gap}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "That's it! The whole name, right down to the last letter."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Every house has a front door, and so does a website. Its file has a special name. Which of these links goes there?"
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Yes! The link says Home, but the file has a name of its own."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Somebody in Orb's workshop is hungry! Fill {gap|both gaps}, and send them to me."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "{page|Soup is next door}! I'll get a bowl ready."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Joe's page needs a way back to the front door. There are {gap|three things} to fill in, and the first one goes in both tags."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "You did it! Nobody will get lost in the garden now."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "This shop isn't in the Yard. It has a website of its own. So what does the link need?"
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "That's it! Far away needs the whole address. Next door only needs a name."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Last question! The gallery is just across from me. Which of these will get you there?"
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "Yes! The whole file name, and nothing in front of it. Come and try the beans! See you next time."
+    }
+  ]
+}

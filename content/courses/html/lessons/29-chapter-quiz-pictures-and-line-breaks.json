@@ -2,6 +2,7 @@
   "slug": "chapter-quiz-pictures-and-line-breaks",
   "title": "Chapter quiz: Pictures and line breaks",
   "intro": "<p>You look after the website of Maple Yard. Orb runs the workshop there. The helper has started to put pictures on his page, but has not finished. Some have no words, one has no size, and one notice has a tag too many. People cannot tell which lamp to bring, and those who listen to the page hear the names of files.</p><p>\u201cMany small jobs. One page. We start at the top and stop at the bottom!\u201d</p>",
+  "voice": "html-lesson-29-voice",
   "chapter": "pictures",
   "is_chapter_quiz": true,
   "estimated_duration": "8 minutes",

@@ -1,0 +1,136 @@
+{
+  "slug": "html-lesson-21-voice",
+  "title": "HTML lesson 21: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! It's quiz time. Joe's page was typed up again for spring, and the links came out half done. We'll start with the menu. Fill in {gap|the gaps}, and take all the time you need."
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "{page|A good start}! The menu holds together."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "My kitchen should be on Joe's menu too. Build {gap|the whole line}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|There I am}! Thank you. Come over for lunch."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Now the workshop. Look at what's around each link. Which list is made properly?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Yes! Everything in its place."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Joe's volunteers get their seeds from the seed swap. Finish the link in {gap|the gaps}."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "{page|Good}! Now the seeds can be ordered."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Read this one slowly. What will people see on the page?"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "Well spotted! The gloves got swallowed too."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Here's an address with nothing around it. Put in {gap|what's missing}."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "{page|There's the bus}! All aboard."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "A spade is broken, and Orb can help. Type what the link needs in {gap|the gaps}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "That's it! Orb loves a broken spade."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "This was meant to go to my kitchen, and it brings up an error. Which tag puts it right?"
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Thank you! People can find their lunch again."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "What should the link to the seed swap say?"
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Yes! Anybody can see what that one is for."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Everybody asks about seed day. How can a link find this part? Type it in {gap|the gap}."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "Good! Now links know what to look for."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "And here's the link that goes there. What does it need? Type it in {gap|the gap}."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "Straight to seed day! You made both ends of it."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Two headings with the same name, and no link ever gets to the second one. What would help?"
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "Exactly! Now each of them can be found."
+    },
+    {
+      "card": 13,
+      "when": "opens",
+      "say": "Last question of the chapter! Three links, and only one of them stays on this page. Which one?"
+    },
+    {
+      "card": 13,
+      "when": "right",
+      "say": "You did it! You can link to a page, to a part of a page, and to the whole wide web. Come by the kitchen, there's bean soup for you. In the next chapter, we'll put up some pictures!"
+    }
+  ]
+}

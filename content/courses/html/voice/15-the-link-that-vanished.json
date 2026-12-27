@@ -1,0 +1,116 @@
+{
+  "slug": "html-lesson-15-voice",
+  "title": "HTML lesson 15: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! Orb's page stops in the middle of a sentence, and five people came with no bulb. It all comes down to one tiny mark. Which of {answers|these tags} has both of its quote marks?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "That's the one! One to open and one to close, like the covers of a book."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Half of {page|Orb's page} has gone missing. Put the mark in {gap|the gap}, and keep your eye on the page."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|Everything's back}! The words were there all along. The browser just couldn't tell where the address ended."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "One mark is missing here. Be the browser for a moment, and read from left to right. What would you show?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "That's right! Once the address starts, it swallows everything."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "{page|This one} looks fine, and that's the sneaky part. Press it, and you'd end up nowhere. Put {gap|the first mark} back."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Good! You can't always trust your eyes. Sometimes only the code will tell you."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Quote marks come in pairs, like socks. Give Shard's link {gap|a matching pair}."
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "A perfect pair! And Shard's visitors will catch their bus."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "The address has just ended. What has to come right after it? Think about how it started."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Yes! It ends the way it began."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Here's a page that stops after two words. One of these did it. Look at the marks, one code at a time."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Got it! You're turning into a proper detective."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Joe has two links, and not one quote mark between them. That's {gap|four gaps} to fill. They all have to match!"
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Four marks, and {page|two good links}! Joe will be so pleased."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "This time the marks are fine. But {gap|two names} have gone missing from Orb's link. You know them both!"
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "{page|There it is}! Orb does lose a lot of screws."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Say half of your page has gone. Where would you start looking?"
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "Exactly! Find the last words you can see, and look right after them."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Last question! Check both ends of each address. Which tag is all right?"
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "Yes, one at each end! Orb's class will bring their bulbs now. See you next time!"
+    }
+  ]
+}
