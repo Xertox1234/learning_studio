@@ -4,6 +4,7 @@
   "intro": "<p>You look after the website of Maple Yard. Alto runs the kitchen there. His page says that the beans in the soup come from the Yard's own garden, with a link to the garden page. The helper who types up the pages copied a link to another website and put the garden page in it. Pressing it brings up an error.</p><p>\u201cWelcome, sit down! Everyone asks about the beans, and I say go and see, it's only next door, and then they press it and get nothing, not so much as a leaf!\u201d</p>",
   "intro_video": "html-lesson-16-intro",
   "recap_video": "html-lesson-16-recap",
+  "voice": "html-lesson-16-voice",
   "chapter": "links",
   "is_chapter_quiz": false,
   "estimated_duration": "6 minutes",

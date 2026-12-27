@@ -11,9 +11,7 @@ import '../../features/inbox/inbox_screen.dart';
 import '../../features/practice/practice_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
-import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/profile_screen.dart';
-import '../../features/settings/delete_account_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/forum/forum_screen.dart';
 import '../../features/forum/screens/forum_bookmarks_screen.dart';
@@ -52,8 +50,6 @@ abstract class AppRoutes {
   // Opened from the avatar on Practice. Not auth-only: signed out it is where
   // you sign in.
   static const profile = '/profile';
-  // Auth-only: edits the caller's own bio and avatar.
-  static const editProfile = '/profile/edit';
   // Auth-only: the notifications feed is the caller's own, and the backend
   // answers an anonymous request with a 401, which the screen could only show
   // as an error.
@@ -80,7 +76,6 @@ const _protectedRoutes = {
   AppRoutes.forumMessages,
   AppRoutes.forumBookmarks,
   AppRoutes.forumMyImages,
-  AppRoutes.editProfile,
 };
 // Parameterised protected routes (`/forum/messages/:username`) can't be
 // matched by the exact-path set above; guard them by prefix.
@@ -376,33 +371,12 @@ GoRouter appRouter(Ref ref) {
         ),
       ),
       GoRoute(
-        path: AppRoutes.editProfile,
-        name: 'editProfile',
-        pageBuilder: (context, state) => _buildPageWithTransition(
-          context: context,
-          state: state,
-          child: const EditProfileScreen(),
-        ),
-      ),
-      GoRoute(
         path: AppRoutes.settings,
         name: 'settings',
         pageBuilder: (context, state) => _buildPageWithTransition(
           context: context,
           state: state,
           child: const SettingsScreen(),
-        ),
-      ),
-      // Deliberately NOT in _protectedRoutes: the sign-out after a deletion
-      // would redirect off this page and drop its final dialog. The screen
-      // gates itself.
-      GoRoute(
-        path: DeleteAccountScreen.routePath,
-        name: 'deleteAccount',
-        pageBuilder: (context, state) => _buildPageWithTransition(
-          context: context,
-          state: state,
-          child: const DeleteAccountScreen(),
         ),
       ),
       GoRoute(

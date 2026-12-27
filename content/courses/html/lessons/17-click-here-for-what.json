@@ -4,6 +4,7 @@
   "intro": "<p>You look after the website of Maple Yard. Shard runs the gallery there. Her page ends with two links, one to the kitchen for soup and one to the bus times. Both say \u201cclick here\u201d. Links stand out from the text, so people look at them and skip the rest. A visitor in a hurry for the bus pressed the first one, and got the soup.</p><p>\u201cRead only the blue words. Where would they take you?\u201d</p>",
   "intro_video": "html-lesson-17-intro",
   "recap_video": "html-lesson-17-recap",
+  "voice": "html-lesson-17-voice",
   "chapter": "links",
   "is_chapter_quiz": false,
   "estimated_duration": "6 minutes",

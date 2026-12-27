@@ -1,0 +1,137 @@
+{
+  "slug": "html-lesson-21-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 21: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. It's quiz time, and the page is mine. It was typed up again for spring, and the links came out half done. We'll start with the menu. Fill in {gap|the gaps}, and take all the time you need."
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "{page|A good start}. The menu holds together."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Alto's kitchen should be on my menu too. Build {gap|the whole line}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|There it is}. Now folk can go for soup when the weeding is done."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Now for Orb's workshop. Look at what's around each link, slowly. Which list is made properly?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Yes. Everything in its own place."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "My volunteers get their seeds from the seed swap. Finish the link in {gap|the gaps}."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "{page|Good}. With a bit of luck, the seeds will be here before the rain."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Read this one slowly. What will folk see on the page?"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "Well spotted. The gloves got swallowed too, and we do need the gloves."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "This address is standing out in the open, with nothing around it. Put in {gap|what's missing}."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "{page|There's the bus}. Now folk can come from the far side of town."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "One of my spades is broken, and Orb can help. Type what the link needs in {gap|the gaps}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "That's it. He'll count the pieces first, and then he'll mend it."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "This was meant to go to Alto's kitchen, and it brings up an error. Which tag puts it right?"
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Thank you. It had been leading folk off into the weeds."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "I send a lot of folk to the seed swap. What should the link say?"
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Yes. Anybody can see what that one is for."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Everybody asks me about seed day. How can a link find this part? Type it in {gap|the gap}."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "Good. Now links know what to look for."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Now for the link that goes to it, from the top of my page. What does it need? Type it in {gap|the gap}."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "Straight to seed day. You planted both ends of that one."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Two headings share one name, and the second one never gets a visitor. What would help?"
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "Yes. Now each of them can be found. Nobody likes to be forgotten."
+    },
+    {
+      "card": 13,
+      "when": "opens",
+      "say": "Last question of the chapter. Three links, and only one of them stays on this page. Which one?"
+    },
+    {
+      "card": 13,
+      "when": "right",
+      "say": "You did it. You can make a path to a page, to a part of a page, and out to the whole wide web. Come and sit by the beans a while. In the next chapter, we'll put up some pictures."
+    }
+  ]
+}

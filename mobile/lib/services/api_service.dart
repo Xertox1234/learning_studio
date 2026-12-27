@@ -32,18 +32,16 @@ class ApiService {
   static const String skipSessionExpiryKey = 'skip_session_expiry';
 
   /// Request-extra flag: a 401 on this request gets no silent token refresh.
-  /// Set on the Firebase token exchange, which IS the refresh (todo 462):
+  /// Set on the sign-in endpoints; the refresh is one of them (todo 462):
   /// refreshing a failed refresh would only repeat it. On its own it goes
   /// straight to the session-expired flow; with [skipSessionExpiryKey] the
   /// 401 is only passed to the caller.
   static const String skipAuthRefreshKey = 'skip_auth_refresh';
 
   /// Request-extra flag: send this request with no `Authorization` header,
-  /// even while a bearer token is set. Set on the refresh's token exchange,
-  /// which trusts only the Firebase token in its body. The exchange view runs
-  /// no authenticator now (`@authentication_classes([])`, todo 498), so a
-  /// stale bearer no longer 401s it; omitting the header is the client half
-  /// of that, and keeps the expired token off the wire (todo 462).
+  /// even while a bearer token is set. Set on the sign-in endpoints, which
+  /// read only the request body, so the expired token stays off the wire
+  /// (todo 462).
   static const String omitAuthHeaderKey = 'omit_auth_header';
 
   /// Set on a request once it has been retried after a refresh, so a second
@@ -367,8 +365,8 @@ class ApiService {
           );
         case _Superseded():
           // Reached when the refresher reports it was overtaken
-          // ([RefreshSupersededException]: the Firebase user changed or
-          // signed out under it), even if the API session has not ended yet
+          // ([RefreshSupersededException]: the user changed or signed out
+          // under it), even if the API session has not ended yet
           // (todo 500). Nobody to sign out. But when this request's session
           // is still current and its token was replaced meanwhile, whatever
           // overtook the refresh installed a token for this same session:

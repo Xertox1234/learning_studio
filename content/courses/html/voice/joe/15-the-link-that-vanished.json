@@ -1,0 +1,117 @@
+{
+  "slug": "html-lesson-15-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 15: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. Orb's page stops in the middle of a sentence, and five people came to his class with no bulb. One mark did all that, no bigger than a seed. Which of {answers|these tags} has both of its quote marks?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "That's the one. One at each end, like the handles on a basket."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Half of {page|Orb's page} is missing. Put the mark in {gap|the gap}, and keep an eye on the page."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|Up it all comes}. The words were there the whole time. The browser just couldn't tell where the address ended."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "One mark is missing here. Pretend you're the browser, and walk along from left to right. What would you show?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "That's right. Once the address starts, it rolls over everything, like fog."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "{page|This one} looks healthy, and that's the trouble with it. Press it, and you'd end up nowhere. Put {gap|the first mark} back."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Good. A plant can look well, and be poorly at the root. With a page, you find the root in the code."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Quote marks come in pairs, like gardening gloves. One on its own is no good to anybody. Give Shard's link {gap|a matching pair}."
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "Two of a kind. Shard's visitors will catch their bus."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "The address has just ended. What has to come right after it? Think back to how it began."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Yes. It ends with the same mark it started with."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Here's a page that stops after two words. One of these did it. Look at the marks, one code at a time. There's no hurry."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "You found it. That takes a patient eye."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "These two links are mine, and there's not one quote mark between them. That's {gap|four gaps} to fill, and they all have to match."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Four marks, and {page|two good links}. Thank you. Now I can get on with my seeds."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "The marks are all right this time. But {gap|two names} have gone missing from Orb's link. You know them both by now."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "{page|There it is}. Orb does lose a lot of screws. I keep finding them in my compost."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Say half of your page has gone. Where would you start digging?"
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "Yes. Find the last words you can see, and dig right after them."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Last question. Check both ends of each address, slowly. Which tag is all right?"
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "Yes, one at each end. Orb's class will bring their bulbs now. See you next time."
+    }
+  ]
+}

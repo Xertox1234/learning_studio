@@ -16,7 +16,7 @@ part 'forum_unlock_store.g.dart';
 class ForumUnlocks {
   const ForumUnlocks({required this.uid, required this.tokens});
 
-  /// The Firebase uid of the member the tokens were issued to.
+  /// The account id of the member the tokens were issued to.
   final String uid;
 
   /// Forum id to token, oldest unlock first.
@@ -125,16 +125,14 @@ List<MapEntry<int, String>> forumUnlockEntriesToSend(Map<int, String> tokens) {
 /// The signed-in member's unlocks, kept in step with the store and with the
 /// `X-Forum-Unlock` header [ApiService] sends.
 ///
-/// Keyed on the signed-in member's Firebase uid (the same "signed in" as the
-/// forum home's viewer: a Firebase user still waiting on its JWT is not):
+/// Keyed on the signed-in member's account id, like the forum home's viewer:
 /// - signed out (also at launch, before the session restores): no header,
 ///   and the store is left alone;
 /// - signed in as the member the store holds: their tokens;
 /// - signed in as anyone else: the store is cleared.
 ///
-/// Every end of a session (`signOut()`, a session expiry, a sign-out
-/// Firebase reports, a declined consent) and an account switch clear the
-/// store and the header and end the unlock session (`AuthService`'s
+/// Every end of a session (`signOut()`, a session expiry) clears the
+/// store and the header and ends the unlock session (`AuthService`'s
 /// `_forgetForumData`, through [ApiService], since this provider depends on
 /// the auth one and not the other way round; audit F130);
 /// `_resetForViewer` on the forum home must not, since it also runs at launch
@@ -186,7 +184,7 @@ class ForumUnlocksController extends _$ForumUnlocksController {
   }
 
   static String? _signedInUid(AuthState s) =>
-      s.isAuthenticated ? s.firebaseUser?.uid : null;
+      s.isAuthenticated ? s.userId : null;
 
   bool _superseded(int build) =>
       !ref.mounted ||

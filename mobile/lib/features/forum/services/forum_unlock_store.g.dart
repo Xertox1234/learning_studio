@@ -11,16 +11,14 @@ part of 'forum_unlock_store.dart';
 /// The signed-in member's unlocks, kept in step with the store and with the
 /// `X-Forum-Unlock` header [ApiService] sends.
 ///
-/// Keyed on the signed-in member's Firebase uid (the same "signed in" as the
-/// forum home's viewer: a Firebase user still waiting on its JWT is not):
+/// Keyed on the signed-in member's account id, like the forum home's viewer:
 /// - signed out (also at launch, before the session restores): no header,
 ///   and the store is left alone;
 /// - signed in as the member the store holds: their tokens;
 /// - signed in as anyone else: the store is cleared.
 ///
-/// Every end of a session (`signOut()`, a session expiry, a sign-out
-/// Firebase reports, a declined consent) and an account switch clear the
-/// store and the header and end the unlock session (`AuthService`'s
+/// Every end of a session (`signOut()`, a session expiry) clears the
+/// store and the header and ends the unlock session (`AuthService`'s
 /// `_forgetForumData`, through [ApiService], since this provider depends on
 /// the auth one and not the other way round; audit F130);
 /// `_resetForViewer` on the forum home must not, since it also runs at launch
@@ -32,16 +30,14 @@ final forumUnlocksProvider = ForumUnlocksControllerProvider._();
 /// The signed-in member's unlocks, kept in step with the store and with the
 /// `X-Forum-Unlock` header [ApiService] sends.
 ///
-/// Keyed on the signed-in member's Firebase uid (the same "signed in" as the
-/// forum home's viewer: a Firebase user still waiting on its JWT is not):
+/// Keyed on the signed-in member's account id, like the forum home's viewer:
 /// - signed out (also at launch, before the session restores): no header,
 ///   and the store is left alone;
 /// - signed in as the member the store holds: their tokens;
 /// - signed in as anyone else: the store is cleared.
 ///
-/// Every end of a session (`signOut()`, a session expiry, a sign-out
-/// Firebase reports, a declined consent) and an account switch clear the
-/// store and the header and end the unlock session (`AuthService`'s
+/// Every end of a session (`signOut()`, a session expiry) clears the
+/// store and the header and ends the unlock session (`AuthService`'s
 /// `_forgetForumData`, through [ApiService], since this provider depends on
 /// the auth one and not the other way round; audit F130);
 /// `_resetForViewer` on the forum home must not, since it also runs at launch
@@ -51,16 +47,14 @@ final class ForumUnlocksControllerProvider
   /// The signed-in member's unlocks, kept in step with the store and with the
   /// `X-Forum-Unlock` header [ApiService] sends.
   ///
-  /// Keyed on the signed-in member's Firebase uid (the same "signed in" as the
-  /// forum home's viewer: a Firebase user still waiting on its JWT is not):
+  /// Keyed on the signed-in member's account id, like the forum home's viewer:
   /// - signed out (also at launch, before the session restores): no header,
   ///   and the store is left alone;
   /// - signed in as the member the store holds: their tokens;
   /// - signed in as anyone else: the store is cleared.
   ///
-  /// Every end of a session (`signOut()`, a session expiry, a sign-out
-  /// Firebase reports, a declined consent) and an account switch clear the
-  /// store and the header and end the unlock session (`AuthService`'s
+  /// Every end of a session (`signOut()`, a session expiry) clears the
+  /// store and the header and ends the unlock session (`AuthService`'s
   /// `_forgetForumData`, through [ApiService], since this provider depends on
   /// the auth one and not the other way round; audit F130);
   /// `_resetForViewer` on the forum home must not, since it also runs at launch
@@ -85,21 +79,19 @@ final class ForumUnlocksControllerProvider
 }
 
 String _$forumUnlocksControllerHash() =>
-    r'6832a6b671f242b5e58e74413535b030a368a051';
+    r'9168b466e6aeb26247f080ae0c3349ca831880e2';
 
 /// The signed-in member's unlocks, kept in step with the store and with the
 /// `X-Forum-Unlock` header [ApiService] sends.
 ///
-/// Keyed on the signed-in member's Firebase uid (the same "signed in" as the
-/// forum home's viewer: a Firebase user still waiting on its JWT is not):
+/// Keyed on the signed-in member's account id, like the forum home's viewer:
 /// - signed out (also at launch, before the session restores): no header,
 ///   and the store is left alone;
 /// - signed in as the member the store holds: their tokens;
 /// - signed in as anyone else: the store is cleared.
 ///
-/// Every end of a session (`signOut()`, a session expiry, a sign-out
-/// Firebase reports, a declined consent) and an account switch clear the
-/// store and the header and end the unlock session (`AuthService`'s
+/// Every end of a session (`signOut()`, a session expiry) clears the
+/// store and the header and ends the unlock session (`AuthService`'s
 /// `_forgetForumData`, through [ApiService], since this provider depends on
 /// the auth one and not the other way round; audit F130);
 /// `_resetForViewer` on the forum home must not, since it also runs at launch

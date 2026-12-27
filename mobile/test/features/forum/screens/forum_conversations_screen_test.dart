@@ -8,6 +8,7 @@ import 'package:learning_studio_mobile/features/forum/screens/forum_conversation
 import 'package:learning_studio_mobile/features/forum/services/forum_api.dart';
 import 'package:learning_studio_mobile/features/forum/widgets/author_identity.dart';
 import 'package:learning_studio_mobile/features/forum/widgets/forum_avatar_cluster.dart';
+import 'package:learning_studio_mobile/models/user_profile.dart';
 import 'package:learning_studio_mobile/services/user_profile_service.dart';
 
 import '../support/forum_test_support.dart';
@@ -312,13 +313,22 @@ void main() {
       final before = tester.widget<Scaffold>(find.byType(Scaffold));
       final fetches = api.fetchConversationsCalls.length;
 
-      // An `updateProfile` that edits only the bio.
-      profiles.emit(me.copyWith(bio: 'Grows ferns now'));
+      UserProfile named(String username, {String firstName = ''}) =>
+          UserProfile(
+            id: me.id,
+            username: username,
+            email: me.email,
+            firstName: firstName,
+            dateJoined: me.dateJoined,
+          );
+
+      // A profile that differs only in the first name.
+      profiles.emit(named(me.username, firstName: 'Ada'));
       await tester.pumpAndSettle();
 
       expect(
-        container.read(userProfileServiceProvider).value?.bio,
-        'Grows ferns now',
+        container.read(userProfileServiceProvider).value?.firstName,
+        'Ada',
       );
       expect(
         identical(tester.widget<Scaffold>(find.byType(Scaffold)), before),
@@ -329,7 +339,7 @@ void main() {
 
       // Positive control: a new username DOES reach the screen, so the
       // check above would see a rebuild if the `select` were dropped.
-      profiles.emit(me.copyWith(username: 'ada'));
+      profiles.emit(named('ada'));
       await tester.pumpAndSettle();
 
       expect(
