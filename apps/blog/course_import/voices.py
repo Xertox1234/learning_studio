@@ -1,6 +1,7 @@
 """Join a voice's words, a file in git, with their recordings and save them.
 
-A lesson's words are ``<course>/voice/<name>.json`` beside ``<course>/lessons/<name>.json``.
+A lesson's words are ``<course>/voice/<name>.json`` beside ``<course>/lessons/<name>.json``;
+those of another tutor than Alto are in a folder of their own, ``<course>/voice/<tutor>/``.
 The recordings are a folder of ``<any name>.mp3`` files, each with a ``.json`` of the same
 name holding its ``text``, ``starts``, ``duration`` and ``mouth``; a line finds its recording
 by its words. Everything is checked before anything is saved.
@@ -23,9 +24,11 @@ from apps.blog.chapters import SCORED_CARD
 from apps.blog.course_import.files import Fields, FileProblems, Problem, load, read_course
 from apps.blog.course_import.importer import ImportProblems, printed_cards
 from apps.blog.lesson_voices import (
+    ALTO,
     CARD_MOMENTS,
     SHARED_MOMENTS,
     SHARED_VOICE,
+    TALKERS,
     Card,
     Said,
     read_words,
@@ -44,10 +47,10 @@ class _Line:
     said: Said
 
 
-def _cards(path: Path, slug: str, problems: list[Problem]) -> list[Card]:
+def _cards(path: Path, course: Path, slug: str, problems: list[Problem]) -> list[Card]:
     """The cards of the lesson these words are for: the lesson file of the same name."""
     source = f"lessons/{path.name}"
-    _course, lessons, found = read_course(path.parent.parent)
+    _course, lessons, found = read_course(course)
     spec = next((lesson for lesson in lessons if lesson.source == source), None)
     if spec is None:
         problems.extend(problem for problem in found if problem.path == source)
@@ -138,7 +141,8 @@ def _stored(sound: Path) -> str:
 
 
 def load_voice(path: Path, recordings: Path, *, dry_run: bool = False) -> tuple[LessonVoice, int]:
-    """Save the voice, replacing the lines it had. Returns it and its number of lines.
+    """Save one tutor's words, replacing the lines that tutor had. Returns the voice and
+    the number of lines.
 
     Raises ``ImportProblems``, with nothing saved, when anything is wrong. Safe to repeat.
     """
@@ -148,9 +152,13 @@ def load_voice(path: Path, recordings: Path, *, dry_run: bool = False) -> tuple[
     data, _digest = load(path, path.name, errors)
     if data is None:
         raise ImportProblems(problems)
-    fields = Fields(data, {"slug", "title", "lines"}, errors)
+    fields = Fields(data, {"slug", "title", "tutor", "lines"}, errors)
     slug = fields.text("slug", slug=True, max_length=50)
     title = fields.text("title", max_length=120)
+    # The folder has the last word: a file copied from Alto's must not replace his lines.
+    tutor = path.parent.name if path.parent.name in TALKERS else ALTO
+    if data.get("tutor", ALTO) != tutor:
+        errors.add(f"'tutor' must be {tutor!r}, whose words this folder holds")
     shared = slug == SHARED_VOICE
     raw_lines = fields.items("lines")
     if not raw_lines and not problems:
@@ -162,7 +170,7 @@ def load_voice(path: Path, recordings: Path, *, dry_run: bool = False) -> tuple[
     lines = [line for line in read if line is not None]
     cards: list[Card] = []
     if not shared and not problems:
-        cards = _cards(path, slug, problems)
+        cards = _cards(path, path.parents[1 if tutor == ALTO else 2], slug, problems)
         if cards:
             _check_against_cards(lines, cards, errors)
     by_text = _recordings(recordings, problems)
@@ -175,6 +183,7 @@ def load_voice(path: Path, recordings: Path, *, dry_run: bool = False) -> tuple[
         sound, timings = by_text[line.said.text]
         row = VoiceLine(
             position=position,
+            tutor=tutor,
             when=line.when,
             card=line.card,
             printed=cards[line.card - 1].printed if line.card and line.card <= len(cards) else "",
@@ -197,8 +206,12 @@ def load_voice(path: Path, recordings: Path, *, dry_run: bool = False) -> tuple[
         return LessonVoice(slug=slug, title=title), len(rows)
 
     with transaction.atomic():
-        voice, _created = LessonVoice.objects.update_or_create(slug=slug, defaults={"title": title})
-        voice.lines.all().delete()
+        # The voice is called what Alto's file calls it, whoever is loaded last.
+        named = {"title": title}
+        voice, _created = LessonVoice.objects.update_or_create(
+            slug=slug, defaults=named if tutor == ALTO else {}, create_defaults=named
+        )
+        voice.lines.filter(tutor=tutor).delete()
         for row, sound in rows:
             row.voice = voice
             row.audio = _stored(sound)

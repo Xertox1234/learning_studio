@@ -303,11 +303,12 @@ export default function WagtailLessonPage() {
   const { theme } = useTheme()
   const [tutorCharacter, setTutorCharacter] = useTutorCharacter()
   const lessonTour = useLessonTour()
-  // Only Alto has a voice.
+  // A tutor without words of his own for this lesson stays in the footer, silent.
   const voice = useRecordedVoice(
     courseSlug,
     lessonSlug,
-    tutorCharacter === 'robot' && lesson?.slug === lessonSlug && lesson.has_voice === true,
+    tutorCharacter,
+    lesson?.slug === lessonSlug && lesson.talking_tutors?.includes(tutorCharacter) === true,
   )
   const cards = useMemo(() => lessonCards(lesson?.content ?? []), [lesson])
   const position = useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, authLoading })
