@@ -3,7 +3,7 @@ title: "Frontend dead surface, demo routes and bundle splitting"
 status: backlog
 priority: low
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-26
 labels: [frontend]
 ---
 
@@ -40,3 +40,7 @@ Coordinate with `todos/P3-2026-12-16-legacy-playground-honesty.md` (same compone
 ### 2026-12-16
 
 - Created from the December 2026 code audit (Low findings, frontend core + components).
+
+### 2026-12-26
+
+- Pages now load when opened (`App.jsx`), so the lazy-loading half of criterion 2 is done. Still open: the demo routes, the dead files, the error boundary's ID and the AuthContext value.

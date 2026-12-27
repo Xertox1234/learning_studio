@@ -74,9 +74,11 @@ axios.interceptors.response.use(
 
     // A 401 from the refresh call itself must not trigger another refresh,
     // or a rejected refresh cookie loops forever.
-    const isRefreshCall = originalRequest?.url?.includes('/auth/refresh/')
+    // One from sign-in means a wrong password, not an ended session: asking
+    // again would count a second failed attempt towards the lockout.
+    const isAuthCall = /\/auth\/(refresh|login)\//.test(originalRequest?.url ?? '')
 
-    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isRefreshCall) {
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthCall) {
       originalRequest._retry = true
 
       // Try to refresh the token (reads from httpOnly cookie automatically)
@@ -101,7 +103,12 @@ axios.interceptors.response.use(
         // them, so redirecting would lock guests out of the public forum
         // and reload the auth pages forever.
         if (!isPublicPath(window.location.pathname)) {
-          window.location.href = '/login'
+          const { pathname, search, hash } = window.location
+          window.location.href = `/login?next=${encodeURIComponent(pathname + search + hash)}`
+        } else if (!originalRequest.url?.includes('/auth/user/')) {
+          // The page is open to anyone, and the refusal may have dropped a
+          // spent sign-in that the server was refusing: ask again as a guest.
+          return axios(originalRequest)
         }
       }
     }
@@ -112,6 +119,16 @@ axios.interceptors.response.use(
 
 // Did the server say there is no session, as opposed to not answering?
 const isSignedOutError = (err) => err.response?.status === 401 && !err.sessionUnknown
+
+function signInErrorMessage(err) {
+  if (!err.response) return 'We could not reach the server. Check your connection and try again.'
+  const { error, message } = err.response.data ?? {}
+  if (error || message) return error || message
+  // The same words for an unknown account and a wrong password, so that the
+  // page does not tell who has an account.
+  if (err.response.status === 401) return 'That email or username and password do not match. Check both and try again.'
+  return 'Something went wrong while signing you in. Please try again.'
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -187,7 +204,7 @@ export function AuthProvider({ children }) {
 
       return { success: true }
     } catch (err) {
-      const message = err.response?.data?.error || err.response?.data?.message || 'Login failed'
+      const message = signInErrorMessage(err)
       setError(message)
       return { success: false, error: message }
     }

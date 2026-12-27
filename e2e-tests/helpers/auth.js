@@ -49,7 +49,7 @@ export async function logout(page) {
   }
 
   // Wait for redirect to login page
-  await page.waitForURL('**/login', { timeout: 10000 });
+  await page.waitForURL(/\/login\/?(\?.*)?$/, { timeout: 10000 });
 }
 
 /**
@@ -182,7 +182,7 @@ export async function verifyProtectedRouteRedirect(page, protectedRoute = '/dash
   await page.goto(protectedRoute);
 
   // Should be redirected to login
-  await page.waitForURL('**/login', { timeout: 5000 });
+  await page.waitForURL(/\/login\/?(\?.*)?$/, { timeout: 5000 });
 }
 
 /**

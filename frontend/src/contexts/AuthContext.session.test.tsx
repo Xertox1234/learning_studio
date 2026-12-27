@@ -200,3 +200,51 @@ describe('checking who is signed in', () => {
     expect(queryClient.getQueryData(['secret'])).toBeUndefined()
   })
 })
+
+describe('signing in', () => {
+  it('explains a wrong password, and asks the server only once', async () => {
+    let asked = 0
+    answers['/auth/user/'] = { status: 401 }
+    Object.defineProperty(answers, '/auth/login/', {
+      get: () => {
+        asked += 1
+        return { status: 401, data: { detail: 'No active account found with the given credentials' } }
+      },
+    })
+    vi.mocked(refreshAccessToken).mockResolvedValue(true)
+    const results: { error?: string }[] = []
+    function SignIn() {
+      const { login } = useAuth() as { login: (email: string, password: string) => Promise<{ error?: string }> }
+      return <button onClick={async () => results.push(await login('ada', 'wrong'))}>sign in</button>
+    }
+    window.history.replaceState(null, '', '/login')
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <SignIn />
+        </AuthProvider>
+      </QueryClientProvider>,
+    )
+    await press('sign in')
+    await waitFor(() => expect(results).toHaveLength(1))
+    expect(results[0].error).toMatch(/do not match/)
+    expect(asked).toBe(1)
+  })
+})
+
+describe('a sign-in that ended elsewhere', () => {
+  it('lets a public page load as for a guest', async () => {
+    let asked = 0
+    Object.defineProperty(answers, '/courses/', {
+      get: () => {
+        asked += 1
+        return asked === 1 ? { status: 401 } : { status: 200, data: ['html'] }
+      },
+    })
+    vi.mocked(refreshAccessToken).mockResolvedValue(false)
+    vi.mocked(wasRenewalRefused).mockReturnValue(true)
+    window.history.replaceState(null, '', '/courses')
+    expect((await axios.get('/courses/')).data).toEqual(['html'])
+    expect(asked).toBe(2)
+  })
+})

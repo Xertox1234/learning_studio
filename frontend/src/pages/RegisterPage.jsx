@@ -1,8 +1,9 @@
 import React, { useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import AuthShell from './auth/AuthShell'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { usePageTitle } from '../utils/usePageTitle'
+import { afterSignIn } from '../utils/afterSignIn'
 
 export default function RegisterPage() {
   usePageTitle('Create your account')
@@ -18,8 +19,10 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const { register } = useAuth()
+  const { register, isAuthenticated } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const from = afterSignIn(location)
 
   const handleChange = (e) => {
     setFormData({
@@ -64,7 +67,7 @@ export default function RegisterPage() {
       })
       
       if (result.success) {
-        navigate('/dashboard')
+        navigate(from, { replace: true })
       } else {
         setError(result.error)
       }
@@ -75,6 +78,9 @@ export default function RegisterPage() {
     }
   }
 
+  // Already signed in: there is nothing to do here.
+  if (isAuthenticated) return <Navigate to={from} replace />
+
   return (
     <AuthShell
       wide
@@ -82,7 +88,7 @@ export default function RegisterPage() {
       sub={
         <>
           Or{' '}
-          <Link to="/login" className="auth__link">
+          <Link to={`/login${location.search}`} state={location.state} className="auth__link">
             sign in to your existing account
           </Link>
         </>

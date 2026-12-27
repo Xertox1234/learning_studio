@@ -1,8 +1,9 @@
 import React, { useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import AuthShell from './auth/AuthShell'
-import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { usePageTitle } from '../utils/usePageTitle'
+import { afterSignIn } from '../utils/afterSignIn'
 
 export default function LoginPage() {
   usePageTitle('Sign in')
@@ -13,12 +14,12 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const { login } = useAuth()
+  const { login, isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   
   // Redirect to intended page after login
-  const from = location.state?.from?.pathname || '/dashboard'
+  const from = afterSignIn(location)
 
   const handleChange = (e) => {
     setFormData({
@@ -59,13 +60,16 @@ export default function LoginPage() {
     })
   }
 
+  // Already signed in: there is nothing to do here.
+  if (isAuthenticated) return <Navigate to={from} replace />
+
   return (
     <AuthShell
       title="Sign in to your account"
       sub={
         <>
           Or{' '}
-          <Link to="/register" className="auth__link">
+          <Link to={`/register${location.search}`} state={location.state} className="auth__link">
             create a new account
           </Link>
         </>
@@ -80,13 +84,15 @@ export default function LoginPage() {
 
         <div className="auth__field">
           <label htmlFor="email" className="auth__label">
-            Email address
+            Email or username
           </label>
           <input
             id="email"
             name="email"
-            type="email"
-            autoComplete="email"
+            type="text"
+            autoCapitalize="none"
+            spellCheck={false}
+            autoComplete="username"
             required
             value={formData.email}
             onChange={handleChange}
@@ -116,7 +122,8 @@ export default function LoginPage() {
               Use Demo Credentials
             </button>
           ) : null}
-          <a href="#" className="auth__link">
+          {/* A page Django serves, so a plain link. */}
+          <a href="/accounts/password/reset/" className="auth__link">
             Forgot your password?
           </a>
         </div>

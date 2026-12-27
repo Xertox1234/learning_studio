@@ -68,7 +68,7 @@ test.describe('JWT Cookie Authentication - Logout Flow', () => {
     await logout(page);
 
     // Should be redirected to login page
-    await page.waitForURL('**/login', { timeout: 5000 });
+    await page.waitForURL(/\/login\/?(\?.*)?$/, { timeout: 5000 });
     expect(page.url()).toContain('/login');
   });
 
@@ -80,7 +80,7 @@ test.describe('JWT Cookie Authentication - Logout Flow', () => {
     await page.goto('/dashboard');
 
     // Should be redirected to login
-    await page.waitForURL('**/login', { timeout: 5000 });
+    await page.waitForURL(/\/login\/?(\?.*)?$/, { timeout: 5000 });
     expect(page.url()).toContain('/login');
   });
 
@@ -169,7 +169,7 @@ test.describe('JWT Cookie Authentication - Logout Flow', () => {
     await page2.reload();
 
     // Second page should also be logged out (cookies cleared)
-    await page2.waitForURL('**/login', { timeout: 5000 });
+    await page2.waitForURL(/\/login\/?(\?.*)?$/, { timeout: 5000 });
     expect(page2.url()).toContain('/login');
 
     // Cleanup
@@ -219,7 +219,7 @@ test.describe('JWT Cookie Authentication - Session Persistence', () => {
     await page2.goto('/dashboard');
 
     // Should NOT be authenticated (cookies don't persist across sessions by default)
-    await page2.waitForURL('**/login', { timeout: 5000 });
+    await page2.waitForURL(/\/login\/?(\?.*)?$/, { timeout: 5000 });
     expect(page2.url()).toContain('/login');
 
     await context2.close();

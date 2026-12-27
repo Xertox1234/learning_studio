@@ -69,8 +69,8 @@ test.describe('JWT Cookie Authentication - Protected Routes', () => {
       await visitor.goto(route);
 
       // Should be redirected to login
-      await visitor.waitForURL('**/login', { timeout: 5000 });
-      await expect(visitor.locator('input[type="email"]')).toBeVisible();
+      await visitor.waitForURL(/\/login\/?(\?.*)?$/, { timeout: 5000 });
+      await expect(visitor.locator('input[name="email"]')).toBeVisible();
       await visitor.close();
     }
   });
@@ -124,7 +124,7 @@ test.describe('JWT Cookie Authentication - Protected Routes', () => {
     await page.goto('/courses/python-basics/lessons/lesson-1');
 
     // Should be redirected to login
-    await page.waitForURL('**/login', { timeout: 5000 });
+    await page.waitForURL(/\/login\/?(\?.*)?$/, { timeout: 5000 });
     expect(page.url()).toContain('/login');
   });
 
@@ -134,21 +134,15 @@ test.describe('JWT Cookie Authentication - Protected Routes', () => {
     await page.goto(targetRoute);
 
     // Should be redirected to login
-    await page.waitForURL('**/login', { timeout: 5000 });
+    await page.waitForURL(/\/login\/?(\?.*)?$/, { timeout: 5000 });
 
     // Now login
     await page.fill('input[name="email"], input[type="email"]', 'test@pythonlearning.studio');
     await page.fill('input[name="password"], input[type="password"]', 'testpass123');
     await page.click('button[type="submit"]');
 
-    // Wait for redirect
-    await page.waitForTimeout(2000);
-
-    // Should be redirected to the original target route OR dashboard
-    // (Implementation dependent - either is acceptable)
-    const url = page.url();
-    const redirectedCorrectly = url.includes(targetRoute) || url.includes('/dashboard');
-    expect(redirectedCorrectly).toBe(true);
+    // Back to the page that asked for the sign-in
+    await expect(page).toHaveURL(targetRoute, { timeout: 5000 });
   });
 });
 
