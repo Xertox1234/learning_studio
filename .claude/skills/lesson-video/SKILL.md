@@ -91,7 +91,15 @@ A chapter film has no `--ending`. Choose a poster that shows the idea and no fac
 
 Then play it in the lesson itself, with captions. The film comes after the opening card's Start. In a chapter's first lesson the chapter's own page comes before that card.
 
-**Recaps cannot go into the app yet:** its player has no place for a question. Keep them in `keep/lesson-recaps/`.
+**A recap** takes the place of the lesson's last card, starts by itself and asks that card's question. Make its web copy with `--stop` in place of `--ending`, and a poster from before the stop:
+
+```bash
+$PY $S/web_copy.py <work folder> "<film>" html-lesson-14-recap <poster second> $L/keep/lesson-recaps/web <start ms of each clip...> --stop <stop in s>
+```
+
+It also writes `html-lesson-14-recap-ending.txt`, what is said after the stop. Beside it, write `html-lesson-14-recap.json` by hand, like the ones already there: `title`, `stop_at`, `asks` (the question and answers, word for word from the lesson's last card) and `wrong_hint` (what to look at again; it must not give the answer away). Those are the recap fields in Wagtail. Then connect it as above, in "Recap video" on the lesson's page and as `recap_video` in the lesson file.
+
+Play it to the end in the lesson, wide and at phone width: the film, the stop, a wrong answer, the right one, the ending. If the lesson shows a plain question and no film, the question no longer matches its last card, or the server still runs the code from before a pull: one started with `--noreload` needs a restart.
 
 ## When a lesson changed after its film
 
