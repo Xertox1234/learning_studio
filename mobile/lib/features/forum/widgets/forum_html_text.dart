@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 
+import '../../../core/theme/app_typography.dart';
+
 /// Renders a forum `paragraph` block's sanitized HTML into styled text.
 ///
 /// The server sanitizes paragraph HTML to the forum nh3 allowlist, mirrored by
@@ -25,6 +27,7 @@ class ForumHtmlText extends StatefulWidget {
     this.onOpenLink,
     this.onOpenPage,
     this.inlineImageBuilder,
+    this.codeBackground = true,
   });
 
   final String html;
@@ -41,6 +44,10 @@ class ForumHtmlText extends StatefulWidget {
   /// Builds a Wagtail inline image (`<embed embedtype="image" id="N"
   /// alt="…">`). When null, or when it returns null, the image is dropped.
   final Widget? Function(int imageId, String alt)? inlineImageBuilder;
+
+  /// Whether inline code sits on a tinted background. Practice turns it off, to
+  /// match its other code words.
+  final bool codeBackground;
 
   @override
   State<ForumHtmlText> createState() => _ForumHtmlTextState();
@@ -153,8 +160,10 @@ class _ForumHtmlTextState extends State<ForumHtmlText> {
         _appendChildren(
           node,
           style.copyWith(
-            fontFamily: 'monospace',
-            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+            fontFamily: AppTypography.mono.fontFamily,
+            backgroundColor: widget.codeBackground
+                ? theme.colorScheme.surfaceContainerHighest
+                : null,
           ),
           theme,
           out,
