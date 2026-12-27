@@ -8,7 +8,6 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/studio_theme.dart';
 import '../../../services/api_service.dart';
 import '../../../services/auth_service.dart';
-import '../../../services/user_profile_service.dart';
 import '../../../shared/widgets/brand_mark.dart';
 import '../../../shared/widgets/studio_accents.dart';
 import '../../../shared/widgets/clay_button.dart';
@@ -109,15 +108,7 @@ class _ForumTopicsScreenState extends ConsumerState<ForumTopicsScreen> {
         ? board!.defaultSort
         : _sortOptions.first.$1;
     final sort = filter.sort ?? defaultSort;
-    // What the tips may say to this viewer. Each stays unknown (and its tip
-    // unshown) until its own request has answered; a guest asks for neither.
-    final profile = isAuthenticated
-        ? ref.watch(userProfileServiceProvider).asData?.value
-        : null;
-    final tips = forumTipsFor(
-      signedIn: isAuthenticated,
-      hasAvatar: profile == null ? null : (profile.avatar?.isNotEmpty ?? false),
-    );
+    final tips = forumTipsFor(signedIn: isAuthenticated);
 
     // Both: the header's counts come from the boards list, so a refresh that
     // only refetched the topics would leave "7 topics" above eight rows.

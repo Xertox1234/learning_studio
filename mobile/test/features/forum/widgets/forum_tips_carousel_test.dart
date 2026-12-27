@@ -24,28 +24,19 @@ void main() {
     test('a guest is asked to sign in, and gets no member-only tips', () {
       final ids = _ids(forumTipsFor(signedIn: false));
       expect(ids.first, 'sign-in');
-      expect(ids, isNot(contains('add-avatar')));
       expect(ids, isNot(contains('bookmarks')));
     });
 
-    test('a member with no avatar is asked to add one, first', () {
-      final ids = _ids(forumTipsFor(signedIn: true, hasAvatar: false));
-      expect(ids.first, 'add-avatar');
+    test('a member is not asked to sign in', () {
+      final ids = _ids(forumTipsFor(signedIn: true));
       expect(ids, isNot(contains('sign-in')));
-    });
-
-    test('a member with an avatar, or an unknown one, is not asked', () {
-      expect(
-        _ids(forumTipsFor(signedIn: true, hasAvatar: true)),
-        isNot(contains('add-avatar')),
-      );
-      expect(_ids(forumTipsFor(signedIn: true)), isNot(contains('add-avatar')));
+      expect(ids, contains('bookmarks'));
     });
 
     test('an action always has both its words and its route', () {
       for (final tip in [
         ...forumTipsFor(signedIn: false),
-        ...forumTipsFor(signedIn: true, hasAvatar: false),
+        ...forumTipsFor(signedIn: true),
       ]) {
         expect(tip.actionLabel == null, tip.routeName == null, reason: tip.id);
       }
@@ -53,7 +44,7 @@ void main() {
   });
 
   group('ForumTipsCarousel', () {
-    final tips = forumTipsFor(signedIn: true, hasAvatar: false);
+    final tips = forumTipsFor(signedIn: true);
 
     Widget host({
       Widget? intro = const Text('About this forum'),
@@ -97,7 +88,7 @@ void main() {
 
       await tester.pump(const Duration(seconds: 7));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(_shown(tester), 'add-avatar');
+      expect(_shown(tester), 'search-first');
     });
 
     testWidgets('a dot picks a card, and the carousel then holds still', (
@@ -121,7 +112,7 @@ void main() {
         800,
       );
       await tester.pump(const Duration(milliseconds: 300));
-      expect(_shown(tester), 'add-avatar');
+      expect(_shown(tester), 'search-first');
 
       await tester.fling(
         find.byType(ForumTipsCarousel),
@@ -157,7 +148,7 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pump(const Duration(seconds: 7));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(_shown(tester), 'add-avatar');
+      expect(_shown(tester), 'search-first');
     });
 
     testWidgets('a labelled pause stops the turning, and play resumes it', (
@@ -171,7 +162,7 @@ void main() {
       await tester.tap(find.byTooltip('Play tips'));
       await tester.pump(const Duration(seconds: 7));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(_shown(tester), 'add-avatar');
+      expect(_shown(tester), 'search-first');
     });
 
     testWidgets('the dots and the pause fit at 320pt with every card', (
@@ -181,7 +172,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
       final handle = tester.ensureSemantics();
-      final all = forumTipsFor(signedIn: true, hasAvatar: false);
+      final all = forumTipsFor(signedIn: true);
       await tester.pumpWidget(host(only: all, scale: 2));
       await tester.pump();
       expect(tester.takeException(), isNull);
@@ -195,14 +186,14 @@ void main() {
         'its route', (tester) async {
       final opened = <String>[];
       await tester.pumpWidget(host(onAction: opened.add));
-      // The avatar tip is laid out but hidden behind the intro.
-      await tester.tap(find.text('Edit profile'), warnIfMissed: false);
+      // The first tip is laid out but hidden behind the intro.
+      await tester.tap(find.text('Search the forum'), warnIfMissed: false);
       expect(opened, isEmpty);
 
       await tester.tap(find.bySemanticsLabel('Card 2 of ${tips.length + 1}'));
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.text('Edit profile'));
-      expect(opened, ['editProfile']);
+      await tester.tap(find.text('Search the forum'));
+      expect(opened, ['forumSearch']);
     });
 
     testWidgets('the height does not change as the cards turn', (tester) async {
@@ -234,7 +225,7 @@ void main() {
           final handle = tester.ensureSemantics();
           final all = [
             ...forumTipsFor(signedIn: false),
-            ...forumTipsFor(signedIn: true, hasAvatar: false),
+            ...forumTipsFor(signedIn: true),
           ];
           for (final tip in all) {
             await tester.pumpWidget(

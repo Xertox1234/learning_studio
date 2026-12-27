@@ -36,7 +36,13 @@ NotificationStatusCopy notificationStatusCopy(PushStatus status) {
     'Notifications',
     'Sign in to get replies and mentions on this device.',
   );
+  const unavailable = NotificationStatusCopy(
+    'Phone alerts are not ready yet',
+    'New replies and mentions are in your Inbox.',
+  );
   if (status.registration == PushRegistration.signedOut) return signedOut;
+  // Before the permission: allowing alerts would not bring any.
+  if (status.registration == PushRegistration.unavailable) return unavailable;
   switch (status.permission) {
     case PushPermission.denied:
       return const NotificationStatusCopy(
@@ -79,6 +85,8 @@ NotificationStatusCopy notificationStatusCopy(PushStatus status) {
       );
     case PushRegistration.signedOut:
       return signedOut;
+    case PushRegistration.unavailable:
+      return unavailable;
   }
 }
 

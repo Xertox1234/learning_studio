@@ -107,7 +107,7 @@ jobs:
 
       - name: Android debug build
         # Placeholder address and no Firebase values: this shows that the app
-        # compiles and packages, not that signing in works.
+        # compiles and packages, not that it runs against a backend.
         if: steps.affected.outputs.app == 'true'
         run: >-
           flutter build apk --debug

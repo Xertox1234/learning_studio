@@ -3,27 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 
 import '../../services/api_service.dart';
-import '../../services/user_profile_service.dart';
 import '../forum/models/models.dart';
 import '../forum/services/forum_api.dart';
 
-/// Shown when a notification save hits a 429. Master-switch toggles share
-/// the 30/h `profile_updates` throttle with the profile form (owner
-/// decision 2026-10-12, todo 651); web Settings shows the same words.
+/// Shown when a notification save hits a 429.
 const notificationThrottledText =
     'Too many changes. Try again in a few minutes.';
 
 /// An API error's own message, which our views write for users, or null.
 /// Never the exception's `toString()`, which can carry a request URL or a
 /// Dio dump (todo 651), never an unstructured body such as a proxy's HTML
-/// page, and never Dio's own text for a failure with no HTTP status. A master-switch save fails as a UserProfileException, which
-/// carries the same message (todo 651 review).
+/// page, and never Dio's own text for a failure with no HTTP status.
 String? apiErrorMessage(Object error) => switch (error) {
   ApiException(:final message, statusCode: _?, unstructured: false)
       when message.isNotEmpty =>
     message,
-  UserProfileException(:final apiMessage?) when apiMessage.isNotEmpty =>
-    apiMessage,
   _ => null,
 };
 
@@ -33,7 +27,6 @@ String? apiErrorMessage(Object error) => switch (error) {
 String notificationErrorText(Object error, {required String action}) {
   final status = switch (error) {
     ApiException(:final statusCode) => statusCode,
-    UserProfileException(:final statusCode) => statusCode,
     _ => null,
   };
   if (status == 429) return notificationThrottledText;
@@ -44,20 +37,11 @@ String notificationErrorText(Object error, {required String action}) {
 /// The forum digest and per-event push/email choices (todo 620), the same
 /// fields web Settings edits through the same endpoint, so the two clients
 /// always show one set of choices (docs/notifications-policy.md).
-///
-/// The account-wide switches above it ([emailOn], [forumOn]) are master
-/// switches: off holds these choices back without rewriting them, and this
-/// card says so instead of showing switches that would not deliver.
 class ForumNotificationSettingsCard extends ConsumerStatefulWidget {
   const ForumNotificationSettingsCard({
     super.key,
-    required this.emailOn,
-    required this.forumOn,
     this.deviceTimeZone = reportableTimeZone,
   });
-
-  final bool emailOn;
-  final bool forumOn;
 
   /// This device's IANA zone to report with a quiet-hours save, or null.
   /// Injectable for tests; the default asks the platform.
@@ -284,16 +268,6 @@ class _ForumNotificationSettingsCardState
           style: theme.textTheme.titleSmall,
         ),
       ),
-      if (!widget.forumOn)
-        _Note(
-          'Forum notifications are off, so none of these are sent. '
-          'They are kept as you set them.',
-        )
-      else if (!widget.emailOn)
-        _Note(
-          'Email notifications are off, so the digest and email choices '
-          'are not sent. They are kept as you set them.',
-        ),
     ];
 
     if (settings == null) {

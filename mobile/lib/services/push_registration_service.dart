@@ -42,6 +42,10 @@ enum PushRegistration {
 
   /// The backend refused or could not be reached, after the bounded retries.
   failed,
+
+  /// This build was made without Firebase values, so nothing can be pushed
+  /// to it. The Inbox still shows everything.
+  unavailable,
 }
 
 /// The user-visible push status, read by the settings tile.
@@ -91,10 +95,9 @@ class PushStatus {
 /// `fcm_token` field, and sign-out then clears it the legacy way.
 ///
 /// Lifecycle (wired in AuthService):
-/// - after a successful JWT exchange → [syncAfterLogin]
-/// - in signOut(), BEFORE Firebase sign-out (the request needs the
-///   still-valid JWT) → [clearOnLogout]
-/// - on any signed-out auth state (session expiry, external sign-out) →
+/// - after a sign-in, and at launch when signed in → [syncAfterLogin]
+/// - in signOut(), before the token is dropped (the request needs it) → [clearOnLogout]
+/// - on any other end of a session →
 ///   [detach]
 /// - when the app returns to the foreground → [reconcile] (the provider
 ///   wires an [AppLifecycleListener]).
@@ -109,10 +112,16 @@ class PushRegistrationService {
     this.retryDelays = defaultRetryDelays,
     this.reconcileInterval = defaultReconcileInterval,
     String? platform,
+    this.available = true,
   }) : _installationId = installationId ?? _secureInstallationId,
        _platform = platform ?? _currentPlatform();
 
   final ApiService _apiService;
+
+  /// Whether Firebase is set up ([pushAvailableProvider]). Without it nothing
+  /// is asked of Firebase, the notification permission included.
+  final bool available;
+
   final Future<String?> Function() _installationId;
   final String _platform;
 
@@ -135,8 +144,8 @@ class PushRegistrationService {
   final Duration reconcileInterval;
 
   /// The whole budget of sign-out's unregister. When the access token
-  /// expired while the app sat idle, the request, its 401, `getIdToken`, the
-  /// token exchange and the re-sent request must all fit in it. Past it the
+  /// expired while the app sat idle, the request, its 401, the refresh and the
+  /// re-sent request must all fit in it. Past it the
   /// unregister is abandoned and sign-out goes on: a slow network must not
   /// hold the user on a sign-out spinner (todo 500 finding 6, a documented
   /// limit). What that costs is bounded: the token stays registered to the
@@ -196,6 +205,10 @@ class PushRegistrationService {
   /// token (iOS APNs still warming up) or a failed first registration still
   /// heals on the next rotation event (slice-6 review).
   Future<void> syncAfterLogin() async {
+    if (!available) {
+      _setStatus(registration: PushRegistration.unavailable);
+      return;
+    }
     final epoch = _epoch;
     _active = true;
     _retryAttempt = 0;
@@ -479,8 +492,8 @@ class PushRegistrationService {
   }
 
   /// Device-side unregister for the sign-outs that have no JWT left to tell
-  /// the server with: a session expiry, a sign-out Firebase reports, a
-  /// declined consent (todo 704, audit M13). [detach]es, then deletes this
+  /// the server with, such as a session expiry (todo 704, audit M13).
+  /// [detach]es, then deletes this
   /// installation's FCM token, so FCM refuses every send to it. The backend
   /// prunes a row whose token FCM calls unregistered at its next send
   /// (`apps/core/fcm.py`), so the signed-out account stops reaching this
@@ -488,6 +501,7 @@ class PushRegistrationService {
   /// throws; bounded like [clearOnLogout].
   Future<void> revokeDeviceToken() async {
     detach();
+    if (!available) return;
     try {
       // deleteToken, not 17.x's unregister(): this app registers the FCM
       // token (getToken), not the installation id unregister() retires.
@@ -597,6 +611,10 @@ String _currentPlatform() => switch (defaultTargetPlatform) {
   _ => '',
 };
 
+/// Whether this build can receive pushes. `main()` sets it once Firebase has
+/// started, which needs values this project does not have yet.
+final pushAvailableProvider = Provider<bool>((ref) => false);
+
 /// Singleton service provider, mirroring [apiServiceProvider]'s manual style —
 /// a stateless-between-sessions service object, no codegen needed (the
 /// docs/patterns/riverpod.md "plain Provider" DI pattern). Reconciles on
@@ -604,7 +622,10 @@ String _currentPlatform() => switch (defaultTargetPlatform) {
 final pushRegistrationServiceProvider = Provider<PushRegistrationService>((
   ref,
 ) {
-  final service = PushRegistrationService(ref.watch(apiServiceProvider));
+  final service = PushRegistrationService(
+    ref.watch(apiServiceProvider),
+    available: ref.watch(pushAvailableProvider),
+  );
   AppLifecycleListener? lifecycle;
   try {
     lifecycle = AppLifecycleListener(

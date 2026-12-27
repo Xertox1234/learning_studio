@@ -9,8 +9,7 @@ part of 'forum_providers.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 /// Who the forum's per-member data is for: null for a guest, else the
-/// signed-in member's Firebase uid (a Firebase user still waiting on its JWT
-/// is not signed in). A token refresh keeps the same viewer.
+/// signed-in member's account id. A token refresh keeps the same viewer.
 ///
 /// The per-member feeds are families keyed on it, so a new viewer always
 /// reads a fresh element: Riverpod carries a provider's last value through a
@@ -21,8 +20,7 @@ part of 'forum_providers.dart';
 final forumViewerProvider = ForumViewerProvider._();
 
 /// Who the forum's per-member data is for: null for a guest, else the
-/// signed-in member's Firebase uid (a Firebase user still waiting on its JWT
-/// is not signed in). A token refresh keeps the same viewer.
+/// signed-in member's account id. A token refresh keeps the same viewer.
 ///
 /// The per-member feeds are families keyed on it, so a new viewer always
 /// reads a fresh element: Riverpod carries a provider's last value through a
@@ -33,8 +31,7 @@ final class ForumViewerProvider
     extends $FunctionalProvider<String?, String?, String?>
     with $Provider<String?> {
   /// Who the forum's per-member data is for: null for a guest, else the
-  /// signed-in member's Firebase uid (a Firebase user still waiting on its JWT
-  /// is not signed in). A token refresh keeps the same viewer.
+  /// signed-in member's account id. A token refresh keeps the same viewer.
   ///
   /// The per-member feeds are families keyed on it, so a new viewer always
   /// reads a fresh element: Riverpod carries a provider's last value through a
@@ -73,7 +70,7 @@ final class ForumViewerProvider
   }
 }
 
-String _$forumViewerHash() => r'3e7badebc6b84c6e633b3f67c0cbf06060b7eb0f';
+String _$forumViewerHash() => r'8900894524e42a434025bda273d5ae26c5f4ccde';
 
 /// The forum index for [viewer]: categories, each with its forums and links,
 /// in the server's order (`GET /forum/categories/`). Read it through

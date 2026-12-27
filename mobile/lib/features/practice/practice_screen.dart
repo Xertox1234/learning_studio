@@ -89,7 +89,6 @@ class _ProfileButton extends ConsumerWidget {
               author: ForumAuthor(
                 username: profile.username,
                 displayName: profile.fullName,
-                avatar: profile.avatar,
               ),
             ),
     );
