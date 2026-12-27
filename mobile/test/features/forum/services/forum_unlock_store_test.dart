@@ -159,7 +159,7 @@ void main() {
     test('a Firebase user still waiting on its JWT is not signed in', () async {
       final store = FakeForumUnlockStore(_unlocks('u1', {1: 't1'}));
       final h = _Harness(
-        auth: AuthState(firebaseUser: FakeFirebaseUser('u2')),
+        auth: AuthState(userId: 'u2'),
         store: store,
       );
       addTearDown(h.dispose);

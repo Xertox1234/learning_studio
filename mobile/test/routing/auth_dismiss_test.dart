@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,7 +8,6 @@ import 'package:learning_studio_mobile/core/routing/app_router.dart';
 import 'package:learning_studio_mobile/features/auth/login_screen.dart';
 import 'package:learning_studio_mobile/features/auth/register_screen.dart';
 import 'package:learning_studio_mobile/features/auth/return_address.dart';
-import 'package:learning_studio_mobile/features/auth/verify_email_screen.dart';
 import 'package:learning_studio_mobile/features/forum/forum_screen.dart';
 import 'package:learning_studio_mobile/features/forum/screens/forum_thread_screen.dart';
 import 'package:learning_studio_mobile/features/forum/screens/forum_unlock_screen.dart';
@@ -17,7 +15,6 @@ import 'package:learning_studio_mobile/features/forum/services/forum_api.dart';
 import 'package:learning_studio_mobile/features/forum/services/forum_sync_store.dart';
 import 'package:learning_studio_mobile/features/practice/practice_screen.dart';
 import 'package:learning_studio_mobile/features/profile/profile_screen.dart';
-import 'package:learning_studio_mobile/main.dart' show MyApp;
 import 'package:learning_studio_mobile/services/auth_service.dart';
 import 'package:learning_studio_mobile/services/user_profile_service.dart';
 import 'package:learning_studio_mobile/shared/widgets/clay_button.dart';
@@ -29,6 +26,33 @@ const _settle = Duration(milliseconds: 400);
 Future<void> settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(_settle);
+}
+
+Future<void> press(WidgetTester tester, Finder button) async {
+  await tester.ensureVisible(button);
+  await tester.tap(button);
+  await settle(tester);
+}
+
+Future<void> fillSignIn(WidgetTester tester) async {
+  Future<void> type(String label, String text) =>
+      tester.enterText(find.widgetWithText(TextFormField, label), text);
+  await type('Email', 'ada@example.com');
+  await type('Password', 'secret1');
+  await press(tester, find.widgetWithText(FilledButton, 'Sign in'));
+  await settle(tester);
+}
+
+Future<void> fillRegister(WidgetTester tester) async {
+  Future<void> type(String label, String text) =>
+      tester.enterText(find.widgetWithText(TextFormField, label), text);
+  await type('Username', 'ada');
+  await type('Email', 'ada@example.com');
+  await type('Password', 'secret1secret1');
+  await type('Confirm password', 'secret1secret1');
+  await press(tester, find.byType(Checkbox));
+  await press(tester, find.widgetWithText(FilledButton, 'Create account'));
+  await settle(tester);
 }
 
 /// Signing in must actually LEAVE the sign-in screen.
@@ -51,7 +75,6 @@ void main() {
     bool viaPushFromProfile = true,
     FakeAuthService? auth,
     FakeForumApi? forum,
-    bool inApp = false,
   }) async {
     final fake = auth ?? FakeAuthService(loggedIn: false);
     final container = ProviderContainer(
@@ -72,8 +95,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        // MyApp holds the consent sheet; the rest needs only the router.
-        child: inApp ? const MyApp() : MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(routerConfig: router),
       ),
     );
 
@@ -96,7 +118,7 @@ void main() {
     return (router, fake);
   }
 
-  testWidgets('Google sign-in leaves the sign-in screen', (tester) async {
+  testWidgets('signing in leaves the sign-in screen', (tester) async {
     final (router, _) = await pumpTo(tester, AppRoutes.login);
     expect(find.byType(LoginScreen), findsOneWidget);
     // The push is what breaks the redirect; assert the shape the bug needs.
@@ -105,8 +127,7 @@ void main() {
       AppRoutes.practice,
     );
 
-    await tester.tap(find.text('Continue with Google'));
-    await settle(tester);
+    await fillSignIn(tester);
 
     expect(
       find.byType(LoginScreen),
@@ -119,17 +140,11 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
-  testWidgets('Google sign-in leaves the register screen too', (tester) async {
+  testWidgets('signing up leaves the register screen too', (tester) async {
     await pumpTo(tester, AppRoutes.register);
     expect(find.byType(RegisterScreen), findsOneWidget);
 
-    // Sign-up consent gates the button on this screen.
-    await tester.ensureVisible(find.byType(Checkbox));
-    await tester.tap(find.byType(Checkbox));
-    await settle(tester);
-    await tester.ensureVisible(find.text('Continue with Google'));
-    await tester.tap(find.text('Continue with Google'));
-    await settle(tester);
+    await fillRegister(tester);
 
     expect(find.byType(RegisterScreen), findsNothing);
     expect(find.byType(ProfileScreen), findsOneWidget);
@@ -148,7 +163,7 @@ void main() {
     );
     expect(router.routerDelegate.currentConfiguration.uri.path, '/login');
 
-    await tester.tap(find.text('Continue with Google'));
+    await fillSignIn(tester);
     // TWO transitions chain here, unlike the pushed cases: the redirect moves
     // /login -> /practice, and the dismissal runs too. One `settle` lands mid-flight
     // and reports "LoginScreen still present", which reads as a broken fix when
@@ -170,17 +185,6 @@ void main() {
   group('signing in returns to where you were', () {
     const thread = '/forum/topics/7?postId=3';
 
-    Future<void> press(WidgetTester tester, Finder button) async {
-      await tester.ensureVisible(button);
-      await tester.tap(button);
-      await settle(tester);
-    }
-
-    Future<void> signInWithGoogle(WidgetTester tester) async {
-      await press(tester, find.text('Continue with Google'));
-      await settle(tester);
-    }
-
     Future<void> back(WidgetTester tester) async {
       await tester.tap(find.byType(BackButton));
       await settle(tester);
@@ -190,14 +194,12 @@ void main() {
     Future<(GoRouter, FakeAuthService)> openThread(
       WidgetTester tester, {
       FakeAuthService? auth,
-      bool inApp = false,
     }) async {
       final opened = await pumpTo(
         tester,
         AppRoutes.forum,
         viaPushFromProfile: false,
         auth: auth,
-        inApp: inApp,
       );
       unawaited(opened.$1.push(thread));
       await settle(tester);
@@ -229,35 +231,11 @@ void main() {
       await tester.pump(const Duration(seconds: 4));
     }
 
-    Future<void> fillRegister(WidgetTester tester) async {
-      Future<void> type(String label, String text) =>
-          tester.enterText(find.widgetWithText(TextFormField, label), text);
-      await type('Display name', 'Ada');
-      await type('Email', 'ada@example.com');
-      await type('Password', 'secret1secret1');
-      await type('Confirm password', 'secret1secret1');
-      await press(tester, find.byType(Checkbox));
-      await press(tester, find.widgetWithText(FilledButton, 'Create account'));
-    }
-
-    Future<void> fillSignIn(WidgetTester tester) async {
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Email'),
-        'ada@example.com',
-      );
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Password'),
-        'secret1',
-      );
-      await press(tester, find.widgetWithText(FilledButton, 'Sign in'));
-      await settle(tester);
-    }
-
     group('from a thread, to it and its post', () {
-      testWidgets('with Google', (tester) async {
+      testWidgets('with login', (tester) async {
         await openThread(tester);
         await openSignIn(tester);
-        await signInWithGoogle(tester);
+        await fillSignIn(tester);
 
         expectTheThreadAndItsPost(tester);
         await expectBackLeadsToTheForum(tester);
@@ -268,8 +246,7 @@ void main() {
         await openSignIn(tester);
         await press(tester, find.textContaining("Don't have an account"));
         expect(find.byType(RegisterScreen), findsOneWidget);
-        await press(tester, find.byType(Checkbox));
-        await signInWithGoogle(tester);
+        await fillRegister(tester);
 
         expectTheThreadAndItsPost(tester);
         await expectBackLeadsToTheForum(tester);
@@ -281,80 +258,11 @@ void main() {
         await press(tester, find.textContaining("Don't have an account"));
         await press(tester, find.textContaining('Already have an account'));
         expect(find.byType(LoginScreen), findsOneWidget);
-        await signInWithGoogle(tester);
-
-        expectTheThreadAndItsPost(tester);
-        await expectBackLeadsToTheForum(tester);
-      });
-
-      testWidgets('with Apple', (tester) async {
-        final (_, auth) = await openThread(tester);
-        await openSignIn(tester);
-        await press(tester, find.text(AppleSignInButton.label));
-        await settle(tester);
-
-        expect(auth.appleSignInCalls, 1);
-        expectTheThreadAndItsPost(tester);
-        await expectBackLeadsToTheForum(tester);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
-
-      testWidgets('with email, the account arriving after the screen left', (
-        tester,
-      ) async {
-        // As in the app: the call returns first, the server's answer later.
-        final (_, auth) = await openThread(tester, auth: _EmailAuth());
-        await openSignIn(tester);
         await fillSignIn(tester);
-        expectTheThreadAndItsPost(tester);
 
-        auth.setAuth(const AuthState(jwtToken: 'test-jwt'));
-        await settle(tester);
         expectTheThreadAndItsPost(tester);
         await expectBackLeadsToTheForum(tester);
       });
-
-      testWidgets('with register, then verifying the email', (tester) async {
-        await openThread(tester, auth: _EmailAuth(verified: false));
-        await openSignIn(tester);
-        await press(tester, find.textContaining("Don't have an account"));
-        await fillRegister(tester);
-        expect(find.byType(VerifyEmailPanel), findsOneWidget);
-
-        await press(tester, find.text("I've verified"));
-        await settle(tester);
-        expectTheThreadAndItsPost(tester);
-        await expectBackLeadsToTheForum(tester);
-      });
-
-      for (final policyUpdate in [false, true]) {
-        final name = policyUpdate ? 'a policy update' : 'consent';
-        testWidgets('with $name asked for on the way', (tester) async {
-          final auth = _ConsentAuth(policyUpdate: policyUpdate);
-          await openThread(tester, auth: auth, inApp: true);
-          await openSignIn(tester);
-          await signInWithGoogle(tester);
-          final title = policyUpdate
-              ? 'Our policies have changed'
-              : 'One more step';
-          expect(find.text(title), findsOneWidget);
-
-          await press(
-            tester,
-            find.descendant(
-              of: find.byType(BottomSheet),
-              matching: find.byType(Checkbox),
-            ),
-          );
-          await press(tester, find.widgetWithText(FilledButton, 'Continue'));
-          await settle(tester);
-
-          expect(auth.acceptTermsCalls, 1);
-          expect(auth.declineTermsCalls, 0);
-          expect(find.text(title), findsNothing);
-          expectTheThreadAndItsPost(tester);
-          await expectBackLeadsToTheForum(tester);
-        });
-      }
     });
 
     testWidgets('leaving sign-in goes back to the thread', (tester) async {
@@ -378,7 +286,7 @@ void main() {
         tester,
         button: find.widgetWithText(ClayButton, 'Sign in'),
       );
-      await signInWithGoogle(tester);
+      await fillSignIn(tester);
 
       expect(find.byType(LoginScreen), findsNothing);
       final unlock = tester.widget<ForumUnlockScreen>(
@@ -391,13 +299,11 @@ void main() {
       await tester.pump(const Duration(seconds: 4));
     });
 
-    testWidgets('a members-only from does not reopen sign-in while the '
-        'account is on its way', (tester) async {
-      final (router, auth) = await pumpTo(
+    testWidgets('a members-only page is not a return address', (tester) async {
+      final (router, _) = await pumpTo(
         tester,
         AppRoutes.forum,
         viaPushFromProfile: false,
-        auth: _EmailAuth(),
       );
       unawaited(
         router.push(
@@ -406,10 +312,7 @@ void main() {
       );
       await settle(tester);
       await fillSignIn(tester);
-      expect(find.byType(LoginScreen), findsNothing);
 
-      auth.setAuth(const AuthState(jwtToken: 'test-jwt'));
-      await settle(tester);
       expect(find.byType(LoginScreen), findsNothing);
       expect(find.byType(ForumScreen), findsOneWidget);
       expect(router.canPop(), isFalse);
@@ -432,7 +335,7 @@ void main() {
           );
           unawaited(router.push(signInLocation(AppRoutes.login, from: from)));
           await settle(tester);
-          await signInWithGoogle(tester);
+          await fillSignIn(tester);
 
           expect(find.byType(ForumScreen), findsOneWidget);
           expect(find.byType(LoginScreen), findsNothing);
@@ -483,8 +386,6 @@ void main() {
         '/register?x=1',
         '/forum/..//login',
         '/forum/..//x.test',
-        '/profile/edit',
-        '/profile/edit/',
         '/forum/messages',
         '/forum/messages/ada?x=1',
         '/forum/../forum/messages',
@@ -494,61 +395,4 @@ void main() {
       }
     });
   });
-}
-
-/// Email sign-in and sign-up. Not [verified], both ask for that first.
-class _EmailAuth extends FakeAuthService {
-  _EmailAuth({this.verified = true}) : super(loggedIn: false);
-
-  final bool verified;
-
-  AuthState get _waiting =>
-      AuthState(firebaseUser: _User(), emailVerificationRequired: !verified);
-
-  @override
-  Future<bool> signInWithEmailPassword(String email, String password) async {
-    state = _waiting;
-    return !verified;
-  }
-
-  @override
-  Future<bool> registerWithEmailPassword({
-    required String email,
-    required String password,
-    required String displayName,
-  }) async {
-    state = _waiting;
-    return !verified;
-  }
-
-  @override
-  Future<bool> confirmEmailVerified() async {
-    state = const AuthState(jwtToken: 'test-jwt');
-    return true;
-  }
-}
-
-/// Google signs in, then the server asks for the terms before the account.
-class _ConsentAuth extends FakeAuthService {
-  _ConsentAuth({required this.policyUpdate}) : super(loggedIn: false);
-
-  final bool policyUpdate;
-
-  @override
-  Future<void> signInWithGoogle({bool acceptedTerms = false}) async =>
-      state = AuthState(consentRequired: true, policyUpdate: policyUpdate);
-
-  @override
-  Future<void> acceptTermsAndRetry() async {
-    acceptTermsCalls++;
-    state = const AuthState(jwtToken: 'test-jwt');
-  }
-}
-
-class _User extends Fake implements User {
-  @override
-  String get uid => 'ada';
-
-  @override
-  String? get email => 'ada@example.com';
 }

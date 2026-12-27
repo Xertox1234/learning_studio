@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -9,81 +8,39 @@ import 'config/density_notifier.dart';
 import 'config/theme_provider.dart';
 import 'core/constants/app_brand.dart';
 import 'core/routing/app_router.dart';
-import 'features/auth/consent_sheet.dart';
-import 'features/auth/password_reset_link.dart';
-import 'features/forum/services/forum_link_launcher.dart';
 import 'services/auth_service.dart';
 import 'services/push_foreground_presenter.dart';
 import 'services/push_message_router_service.dart';
-import 'shared/root_navigator.dart';
+import 'services/push_registration_service.dart';
 import 'shared/root_scaffold_messenger.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  var canSignIn = true;
-  try {
-    // Initialize Firebase with environment-based configuration
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-    FirebaseMessaging.onBackgroundMessage(pushBackgroundMessageHandler);
-  } catch (error) {
-    // A development build without the Firebase values still opens, signed out,
-    // so the app can be looked at. A release build must not ship like that.
-    if (!kDebugMode) {
-      runApp(ConfigurationErrorApp(error: error));
-      return;
-    }
-    debugPrint('[MAIN] No Firebase, so signing in is off: $error');
-    canSignIn = false;
-  }
-
   runApp(
     ProviderScope(
       overrides: [
-        if (!canSignIn)
-          authServiceProvider.overrideWith(UnconfiguredAuthService.new),
+        pushAvailableProvider.overrideWithValue(await _startFirebase()),
       ],
       child: const MyApp(),
     ),
   );
 }
 
-class ConfigurationErrorApp extends StatelessWidget {
-  const ConfigurationErrorApp({required this.error, super.key});
-
-  final Object error;
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: '${AppBrand.name} — Configuration Required',
-      home: Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Firebase configuration is required',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 16),
-                Text(error.toString()),
-                const SizedBox(height: 16),
-                const Text(
-                  'Use .env.example as a reference and pass Firebase values '
-                  'with --dart-define in local, CI, or release builds.',
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+/// Starts Firebase, which carries push notifications and nothing else.
+///
+/// Whether it started. Without the FIREBASE_* values (see `.env.example`) the
+/// app works, and the Inbox shows what a push would have.
+Future<bool> _startFirebase() async {
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
     );
+    FirebaseMessaging.onBackgroundMessage(pushBackgroundMessageHandler);
+    return true;
+  } catch (error) {
+    debugPrint('[MAIN] No Firebase, so no push notifications: $error');
+    return false;
   }
 }
 
@@ -100,57 +57,13 @@ class MyApp extends ConsumerWidget {
     // Foreground pushes: in-app banner and data refresh.
     ref.watch(pushForegroundPresenterProvider);
     ref.listen<AuthState>(authServiceProvider, (previous, next) {
-      // The exchange's 428: this new account needs the sign-up consent.
-      // Opened over whatever screen is up; showConsentSheet ignores a second
-      // call while one is open.
-      if (next.consentRequired && previous?.consentRequired != true) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          // Cleared within the frame (a retry, a sign-out): nothing to ask.
-          if (!ref.read(authServiceProvider).consentRequired) return;
-          final navigatorContext = rootNavigatorKey.currentContext;
-          if (navigatorContext != null) showConsentSheet(navigatorContext);
-        });
-      }
-
       final error = next.error;
-      if (error == null || error == previous?.error) {
-        // The conflict SnackBar has an action, so it persists until closed.
-        // Take it down once the conflict is over (signed out, or in).
-        if (previous?.unverifiedAccountConflict == true &&
-            !next.unverifiedAccountConflict) {
-          WidgetsBinding.instance.addPostFrameCallback(
-            (_) => rootScaffoldMessengerKey.currentState?.clearSnackBars(),
-          );
-        }
-        return;
-      }
-
-      // An unverified-account 409 carries the way out: allauth's password reset
-      // page, in the in-app browser (todo 447). With an action the SnackBar
-      // persists until tapped or closed.
-      final resetAction = next.unverifiedAccountConflict
-          ? SnackBarAction(
-              label: 'Forgot password?',
-              onPressed: () => ref.read(forumLinkLauncherProvider)(
-                ref.read(passwordResetUriProvider),
-              ),
-            )
-          : null;
+      if (error == null || error == previous?.error) return;
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        final messenger = rootScaffoldMessengerKey.currentState;
-        messenger
+        rootScaffoldMessengerKey.currentState
           ?..clearSnackBars()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(error),
-              action: resetAction,
-              // Explicit: the SDK default with an action. Cleared above when
-              // the conflict ends.
-              persist: resetAction != null,
-              showCloseIcon: resetAction != null,
-            ),
-          );
+          ..showSnackBar(SnackBar(content: Text(error)));
       });
     });
 

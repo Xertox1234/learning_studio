@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:learning_studio_mobile/features/forum/live/forum_live_channel.dart';
@@ -91,19 +90,9 @@ class FakeUserProfileService extends UserProfileService {
 
 /// A Firebase [User] with only a uid, for an [AuthState] that names its
 /// member (the forum unlocks key on it).
-class FakeFirebaseUser implements User {
-  FakeFirebaseUser(this.uid);
-
-  @override
-  final String uid;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
 /// Signed in as [uid].
 AuthState signedInAs(String uid) =>
-    AuthState(jwtToken: 'jwt-$uid', firebaseUser: FakeFirebaseUser(uid));
+    AuthState(jwtToken: 'jwt-$uid', userId: uid);
 
 /// Signed in as [uid] without Firebase, for a screen that reads the member's
 /// own forum feeds: they are keyed on the viewer (audit F89), which reads
@@ -1646,7 +1635,7 @@ ForumDirectMessage directMessage({
 }
 
 /// A test [AuthService] that returns a fixed [AuthState] without touching
-/// Firebase. Use via `authServiceProvider.overrideWith(...)`.
+/// storage or the network. Use via `authServiceProvider.overrideWith(...)`.
 class FakeAuthService extends AuthService {
   FakeAuthService({required this.loggedIn, this.initial});
   final bool loggedIn;
@@ -1654,59 +1643,35 @@ class FakeAuthService extends AuthService {
   /// When set, the starting state in place of [loggedIn]'s.
   final AuthState? initial;
 
-  /// Taps on "Continue with Google", recorded rather than performed.
-  ///
-  /// MUST stay overridden: the inherited implementation calls
-  /// `GoogleSignIn.instance`, which needs a platform channel no widget test
-  /// has. Without this a test of the button would fail inside the plugin
-  /// instead of asserting the wiring.
-  int googleSignInCalls = 0;
+  /// Set to make the next sign-in or sign-up fail, for error-path tests.
+  AuthException? signInError;
 
-  /// Set to make the next [signInWithGoogle] fail, for error-path tests.
-  AuthException? googleSignInError;
+  /// The emails sign-in was asked for, recorded rather than sent.
+  final List<String> signIns = [];
+
+  /// The accounts sign-up was asked for.
+  final List<({String username, String email})> registrations = [];
 
   @override
-  Future<void> signInWithGoogle({bool acceptedTerms = false}) async {
-    googleSignInCalls++;
-    final error = googleSignInError;
+  Future<void> signInWithEmailPassword(String email, String password) async {
+    signIns.add(email);
+    _finishSignIn();
+  }
+
+  @override
+  Future<void> register({
+    required String username,
+    required String email,
+    required String password,
+  }) async {
+    registrations.add((username: username, email: email));
+    _finishSignIn();
+  }
+
+  void _finishSignIn() {
+    final error = signInError;
     if (error != null) throw error;
     state = const AuthState(jwtToken: 'test-jwt');
-  }
-
-  /// Taps on "Continue with Apple", recorded rather than performed: the
-  /// inherited implementation reaches firebase_auth's platform channel. Each
-  /// call's `acceptedTerms` is kept in [appleSignInAcceptedTerms].
-  int appleSignInCalls = 0;
-  final List<bool> appleSignInAcceptedTerms = [];
-
-  /// Set to make the next [signInWithApple] fail, for error-path tests.
-  AuthException? appleSignInError;
-
-  @override
-  Future<bool> signInWithApple({bool acceptedTerms = false}) async {
-    appleSignInCalls++;
-    appleSignInAcceptedTerms.add(acceptedTerms);
-    final error = appleSignInError;
-    if (error != null) throw error;
-    state = const AuthState(jwtToken: 'test-jwt');
-    return true;
-  }
-
-  /// Consent-sheet answers, recorded rather than performed: the inherited
-  /// ones reach Firebase and secure storage.
-  int acceptTermsCalls = 0;
-  int declineTermsCalls = 0;
-
-  @override
-  Future<void> acceptTermsAndRetry() async {
-    acceptTermsCalls++;
-    state = const AuthState();
-  }
-
-  @override
-  Future<void> declineTerms() async {
-    declineTermsCalls++;
-    state = const AuthState();
   }
 
   @override
@@ -1715,7 +1680,7 @@ class FakeAuthService extends AuthService {
       (loggedIn ? const AuthState(jwtToken: 'test-jwt') : const AuthState());
 
   /// Puts the auth state in [next] — a sign-in, sign-out or account switch
-  /// without touching Firebase (the inherited flows need its plugin).
+  /// without the requests the inherited flows make.
   void setAuth(AuthState next) => state = next;
 }
 

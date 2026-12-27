@@ -153,18 +153,11 @@ def lesson_tour(request: Request) -> Response:
     return Response({"lesson_tour_seen": profile.lesson_tour_seen})
 
 
-@api_view(["POST"])
-@permission_classes([AllowAny])
-@require_consent
-@ratelimit(
-    key="ip", rate=settings.RATE_LIMIT_SETTINGS["REGISTRATION_ATTEMPTS"], method="POST", block=True
-)
-def register(request):
-    """
-    Registration endpoint for React frontend.
-    Creates a new user and returns JWT tokens.
+def create_account(request: Request) -> Any:
+    """Make an account from a sign-up's JSON body, for the website and the app.
 
-    @require_consent has already refused a body without ``accepted_terms: true``.
+    Returns the new user, or the Response that refuses the sign-up. The caller
+    applies ``require_consent`` and the rate limit, and issues the tokens.
     """
     try:
         data = json.loads(request.body)
@@ -250,7 +243,7 @@ def register(request):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Send allauth's confirmation. Sign-in (the JWT cookies below)
+        # Send allauth's confirmation. Sign-in (the tokens the caller issues)
         # still works straight away; only the free AI trial waits for
         # verification (apps.users.access). A mail or Site failure must
         # never fail registration itself.
@@ -261,10 +254,43 @@ def register(request):
                 f"Email confirmation send failed for user {user.id}: {confirmation_error}"
             )
 
-        # The cookies below sign the person in, so record it as sign-in does.
+        # The caller's tokens sign the person in, so record it as sign-in does.
         if settings.SIMPLE_JWT["UPDATE_LAST_LOGIN"]:
             update_last_login(User, user)
 
+        return user
+
+    except json.JSONDecodeError:
+        return Response({"error": "Invalid JSON data"}, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        logger.error(f"Registration error: {str(e)}")
+        return Response(
+            {"error": "Registration failed"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+@require_consent
+@ratelimit(
+    group="sign-up",
+    key="ip",
+    rate=settings.RATE_LIMIT_SETTINGS["REGISTRATION_ATTEMPTS"],
+    method="POST",
+    block=True,
+)
+def register(request):
+    """
+    Registration endpoint for React frontend.
+    Creates a new user and returns JWT tokens.
+
+    @require_consent has already refused a body without ``accepted_terms: true``.
+    """
+    user = create_account(request)
+    if isinstance(user, Response):
+        return user
+
+    try:
         # Generate JWT tokens
         refresh = RefreshToken.for_user(user)
         access_token = refresh.access_token
@@ -307,8 +333,6 @@ def register(request):
 
         return response
 
-    except json.JSONDecodeError:
-        return Response({"error": "Invalid JSON data"}, status=status.HTTP_400_BAD_REQUEST)
     except Exception as e:
         logger.error(f"Registration error: {str(e)}")
         return Response(

@@ -201,7 +201,7 @@ final pushForegroundPresenterProvider = Provider<PushForegroundPresenter>((
     open: (message) =>
         ref.read(pushMessageRouterServiceProvider).routeTap(message),
   );
-  ref.listen<String?>(authServiceProvider.select((s) => s.firebaseUser?.uid), (
+  ref.listen<String?>(authServiceProvider.select((s) => s.userId), (
     previous,
     next,
   ) {

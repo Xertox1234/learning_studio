@@ -110,12 +110,10 @@ class _ForumScreenState extends ConsumerState<ForumScreen>
     ref.watch(forumHomeScopeProvider);
     ref.listen(authorBlockChangesProvider, (_, _) => _resetForViewer());
     ref.listen(authorMuteChangesProvider, (_, _) => _resetForViewer());
-    // The signed-in member, by uid: a token refresh is not a new viewer, and
-    // a Firebase user still waiting on its JWT is not signed in yet.
+    // The signed-in member, by id: a token refresh is not a new viewer.
     ref.listen(
       authServiceProvider.select(
-        (s) =>
-            (s.isAuthenticated, s.isAuthenticated ? s.firebaseUser?.uid : null),
+        (s) => (s.isAuthenticated, s.isAuthenticated ? s.userId : null),
       ),
       (_, _) => _resetForViewer(newViewer: true),
     );

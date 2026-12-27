@@ -138,6 +138,8 @@ class AccountLocked(exceptions.APIException):
 # attempt counts and a limited answer is the same for any email.
 @method_decorator(
     ratelimit(
+        # Shared with the phone app's sign-in: one address, one allowance.
+        group="sign-in",
         key="ip",
         rate=settings.RATE_LIMIT_SETTINGS["LOGIN_ATTEMPTS"],
         method="POST",
@@ -245,7 +247,12 @@ class CookieTokenRefreshSerializer(TokenRefreshSerializer):
     """
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, str]:
-        token = self.token_class(attrs["refresh"])
+        self.refuse_changed_password(self.token_class(attrs["refresh"]))
+        data: dict[str, str] = super().validate(attrs)
+        return data
+
+    @staticmethod
+    def refuse_changed_password(token: Any) -> None:
         user = (
             get_user_model()
             .objects.filter(
@@ -258,8 +265,6 @@ class CookieTokenRefreshSerializer(TokenRefreshSerializer):
             api_settings.REVOKE_TOKEN_CLAIM
         ) != get_md5_hash_password(user.password):
             raise PasswordChanged("The password has changed since this sign-in.")
-        data: dict[str, str] = super().validate(attrs)
-        return data
 
 
 class CookieTokenRefreshView(TokenRefreshView):

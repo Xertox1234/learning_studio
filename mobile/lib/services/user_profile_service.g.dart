@@ -8,90 +8,18 @@ part of 'user_profile_service.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// User profile service for managing user profile data
-///
-/// This service provides:
-/// - Fetch current user profile from Django backend
-/// - Update user profile fields
-///
-/// Backend endpoints used:
-/// - GET /api/v1/auth/user/ - Fetch current user profile
-/// - PATCH /api/v1/auth/user/update/ - Update profile
-///
-/// Usage:
-/// ```dart
-/// final profileService = ref.read(userProfileServiceProvider.notifier);
-///
-/// // Fetch profile
-/// await profileService.fetchProfile();
-///
-/// // Update profile
-/// await profileService.updateProfile(
-///   firstName: 'John',
-///   bio: 'Learning HTML',
-/// );
-///
-/// // Refresh profile data
-/// await profileService.refresh();
-/// ```
+/// The signed-in account, from `GET /api/v1/auth/user/`. Read-only: a name,
+/// email or password is changed on the website.
 
 @ProviderFor(UserProfileService)
 final userProfileServiceProvider = UserProfileServiceProvider._();
 
-/// User profile service for managing user profile data
-///
-/// This service provides:
-/// - Fetch current user profile from Django backend
-/// - Update user profile fields
-///
-/// Backend endpoints used:
-/// - GET /api/v1/auth/user/ - Fetch current user profile
-/// - PATCH /api/v1/auth/user/update/ - Update profile
-///
-/// Usage:
-/// ```dart
-/// final profileService = ref.read(userProfileServiceProvider.notifier);
-///
-/// // Fetch profile
-/// await profileService.fetchProfile();
-///
-/// // Update profile
-/// await profileService.updateProfile(
-///   firstName: 'John',
-///   bio: 'Learning HTML',
-/// );
-///
-/// // Refresh profile data
-/// await profileService.refresh();
-/// ```
+/// The signed-in account, from `GET /api/v1/auth/user/`. Read-only: a name,
+/// email or password is changed on the website.
 final class UserProfileServiceProvider
     extends $AsyncNotifierProvider<UserProfileService, UserProfile?> {
-  /// User profile service for managing user profile data
-  ///
-  /// This service provides:
-  /// - Fetch current user profile from Django backend
-  /// - Update user profile fields
-  ///
-  /// Backend endpoints used:
-  /// - GET /api/v1/auth/user/ - Fetch current user profile
-  /// - PATCH /api/v1/auth/user/update/ - Update profile
-  ///
-  /// Usage:
-  /// ```dart
-  /// final profileService = ref.read(userProfileServiceProvider.notifier);
-  ///
-  /// // Fetch profile
-  /// await profileService.fetchProfile();
-  ///
-  /// // Update profile
-  /// await profileService.updateProfile(
-  ///   firstName: 'John',
-  ///   bio: 'Learning HTML',
-  /// );
-  ///
-  /// // Refresh profile data
-  /// await profileService.refresh();
-  /// ```
+  /// The signed-in account, from `GET /api/v1/auth/user/`. Read-only: a name,
+  /// email or password is changed on the website.
   UserProfileServiceProvider._()
     : super(
         from: null,
@@ -112,34 +40,10 @@ final class UserProfileServiceProvider
 }
 
 String _$userProfileServiceHash() =>
-    r'bbd45de4e79ab25edb37a30ff360098a617c6a33';
+    r'16fda6837378420eb0faf60daca7684c5920a1f6';
 
-/// User profile service for managing user profile data
-///
-/// This service provides:
-/// - Fetch current user profile from Django backend
-/// - Update user profile fields
-///
-/// Backend endpoints used:
-/// - GET /api/v1/auth/user/ - Fetch current user profile
-/// - PATCH /api/v1/auth/user/update/ - Update profile
-///
-/// Usage:
-/// ```dart
-/// final profileService = ref.read(userProfileServiceProvider.notifier);
-///
-/// // Fetch profile
-/// await profileService.fetchProfile();
-///
-/// // Update profile
-/// await profileService.updateProfile(
-///   firstName: 'John',
-///   bio: 'Learning HTML',
-/// );
-///
-/// // Refresh profile data
-/// await profileService.refresh();
-/// ```
+/// The signed-in account, from `GET /api/v1/auth/user/`. Read-only: a name,
+/// email or password is changed on the website.
 
 abstract class _$UserProfileService extends $AsyncNotifier<UserProfile?> {
   FutureOr<UserProfile?> build();

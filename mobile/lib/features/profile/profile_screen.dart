@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +7,7 @@ import '../../core/routing/app_router.dart';
 import '../../core/theme/studio_theme.dart';
 import '../forum/widgets/author_identity.dart' show forumAvatarRadius;
 import '../../models/user_profile.dart';
+import '../../services/push_registration_service.dart';
 import '../../services/user_profile_service.dart';
 import '../../services/auth_service.dart';
 import '../../shared/widgets/studio_surfaces.dart';
@@ -45,11 +45,6 @@ class ProfileScreen extends ConsumerWidget {
             tooltip: 'Settings',
             onPressed: () => context.push(AppRoutes.settings),
           ),
-          IconButton(
-            icon: const Icon(LucideIcons.pencil),
-            tooltip: 'Edit profile',
-            onPressed: () => context.push(AppRoutes.editProfile),
-          ),
         ],
       ),
       body: profileAsync.when(
@@ -79,7 +74,7 @@ class ProfileScreen extends ConsumerWidget {
                   SizedBox(height: ext.gapY * 2),
 
                   // Settings Section
-                  _SettingsSection(profile: profile),
+                  const _ForumSection(),
 
                   SizedBox(height: ext.gapY * 2),
 
@@ -150,39 +145,21 @@ class _ProfileHeader extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.primaryContainer,
                 borderRadius: forumAvatarRadius(100),
-                image: profile.avatar != null
-                    ? DecorationImage(
-                        image: NetworkImage(profile.avatar!),
-                        fit: BoxFit.cover,
-                        onError: (error, _) {
-                          if (kDebugMode) {
-                            debugPrint(
-                              '[PROFILE] Avatar image failed to load: $error',
-                            );
-                          }
-                        },
-                      )
-                    : null,
               ),
-              child: profile.avatar == null
-                  ? Center(
-                      // Sized to the square, not the text scale, as
-                      // CircleAvatar did.
-                      child: MediaQuery.withNoTextScaling(
-                        child: Text(
-                          profile.username.isNotEmpty
-                              ? profile.username[0].toUpperCase()
-                              : '?',
-                          style: Theme.of(context).textTheme.headlineLarge
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onPrimaryContainer,
-                              ),
-                        ),
-                      ),
-                    )
-                  : null,
+              child: Center(
+                // Sized to the square, not the text scale, as
+                // CircleAvatar did.
+                child: MediaQuery.withNoTextScaling(
+                  child: Text(
+                    profile.username.isNotEmpty
+                        ? profile.username[0].toUpperCase()
+                        : '?',
+                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
 
@@ -221,7 +198,7 @@ class _ProfileHeader extends StatelessWidget {
   }
 }
 
-/// Profile details section showing bio, location, etc.
+/// Details of the account.
 class _ProfileDetailsSection extends StatelessWidget {
   final UserProfile profile;
 
@@ -244,36 +221,6 @@ class _ProfileDetailsSection extends StatelessWidget {
             ),
           ),
           const Divider(),
-
-          // Bio
-          if (profile.bio != null && profile.bio!.isNotEmpty) ...[
-            _DetailRow(
-              icon: LucideIcons.info,
-              label: 'Bio',
-              value: profile.bio!,
-            ),
-            const SizedBox(height: 12),
-          ],
-
-          // Location
-          if (profile.location != null && profile.location!.isNotEmpty) ...[
-            _DetailRow(
-              icon: LucideIcons.mapPin,
-              label: 'Location',
-              value: profile.location!,
-            ),
-            const SizedBox(height: 12),
-          ],
-
-          // Website
-          if (profile.website != null && profile.website!.isNotEmpty) ...[
-            _DetailRow(
-              icon: LucideIcons.link,
-              label: 'Website',
-              value: profile.website!,
-            ),
-            const SizedBox(height: 12),
-          ],
 
           // Member since
           _DetailRow(
@@ -344,41 +291,12 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
-/// Settings section for notifications and privacy
-class _SettingsSection extends ConsumerWidget {
-  final UserProfile profile;
-
-  const _SettingsSection({required this.profile});
-
-  /// Apply a single notification-preference toggle. The switch shows the
-  /// provider's state, which only a successful save changes, so a failed
-  /// save leaves it where it was. On failure, surface a snackbar (a 429 from
-  /// the shared `profile_updates` throttle gets its own words, todo 651) and
-  /// refresh so the switch shows the real backend state.
-  Future<void> _applyPreference(
-    BuildContext context,
-    WidgetRef ref,
-    Future<void> Function() update,
-  ) async {
-    try {
-      await update();
-    } catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            notificationErrorText(e, action: 'Failed to update preferences'),
-          ),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
-      ref.read(userProfileServiceProvider.notifier).refresh();
-    }
-  }
+/// The member's forum choices and photos.
+class _ForumSection extends ConsumerWidget {
+  const _ForumSection();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(userProfileServiceProvider.notifier);
     final ext =
         Theme.of(context).extension<StudioTheme>() ?? StudioTheme.fallback;
     return StudioCard(
@@ -387,7 +305,7 @@ class _SettingsSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Settings',
+            'Forum',
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               letterSpacing: 0.06 * 11,
               color: ext.ink3,
@@ -395,48 +313,13 @@ class _SettingsSection extends ConsumerWidget {
           ),
           const Divider(),
 
-          // Account-wide master switches, shared with web Settings (todo
-          // 620, docs/notifications-policy.md). They sit above the forum
-          // card below and never rewrite it.
-          SwitchListTile(
-            title: const Text('Email notifications'),
-            subtitle: const Text(
-              'Off stops every optional email, the forum digest included. '
-              'Security email always sends.',
-            ),
-            value: profile.emailNotifications,
-            onChanged: (value) => _applyPreference(
-              context,
-              ref,
-              () => notifier.updateProfile(emailNotifications: value),
-            ),
-            secondary: const Icon(LucideIcons.mail),
-          ),
-
-          SwitchListTile(
-            title: const Text('Forum notifications'),
-            subtitle: const Text(
-              'Off stops all forum push and forum email. Your forum inbox '
-              'still shows everything.',
-            ),
-            value: profile.forumNotifications,
-            onChanged: (value) => _applyPreference(
-              context,
-              ref,
-              () => notifier.updateProfile(forumNotifications: value),
-            ),
-            secondary: const Icon(LucideIcons.messagesSquare),
-          ),
-
-          const Divider(),
-
-          // Digest + per-event matrix, the same fields web Settings edits.
-          ForumNotificationSettingsCard(
-            emailOn: profile.emailNotifications,
-            forumOn: profile.forumNotifications,
-          ),
-
-          const Divider(),
+          // Digest and per-event choices, all about push and email. Offered
+          // once this app can receive alerts: a switch for something that is
+          // never sent would only mislead. The Inbox is always on.
+          if (ref.watch(pushAvailableProvider)) ...[
+            const ForumNotificationSettingsCard(),
+            const Divider(),
+          ],
 
           // The viewer's own forum photo library (todo 374)
           ListTile(
@@ -482,11 +365,8 @@ class _LogoutButton extends ConsumerWidget {
           if (!context.mounted) return;
 
           try {
-            // Logout
+            // Forgets the profile too.
             await ref.read(authServiceProvider.notifier).signOut();
-
-            // Clear profile
-            ref.read(userProfileServiceProvider.notifier).clear();
 
             // Check context is still mounted after async operation
             if (!context.mounted) return;

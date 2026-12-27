@@ -42,8 +42,7 @@ Duration? forumRetry(int retryCount, Object error) {
 }
 
 /// Who the forum's per-member data is for: null for a guest, else the
-/// signed-in member's Firebase uid (a Firebase user still waiting on its JWT
-/// is not signed in). A token refresh keeps the same viewer.
+/// signed-in member's account id. A token refresh keeps the same viewer.
 ///
 /// The per-member feeds are families keyed on it, so a new viewer always
 /// reads a fresh element: Riverpod carries a provider's last value through a
@@ -52,8 +51,8 @@ Duration? forumRetry(int retryCount, Object error) {
 @riverpod
 String? forumViewer(Ref ref) => ref.watch(
   authServiceProvider.select(
-    // '' only for a JWT with no Firebase user, which no sign-in path makes.
-    (s) => s.isAuthenticated ? (s.firebaseUser?.uid ?? '') : null,
+    // '' only for a token without an account id, which no sign-in path keeps.
+    (s) => s.isAuthenticated ? (s.userId ?? '') : null,
   ),
 );
 
