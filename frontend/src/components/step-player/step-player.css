@@ -1423,6 +1423,99 @@
   margin: 0 max(0px, calc((100% - 1228px) / 2));
   padding-top: 12px;
 }
+/* The recap: a film that stops for the lesson's last question (RecapStep.tsx). At the stop the
+   film's empty lower part folds away and the question stands under the picture. */
+.sp-recap {
+  width: 100%;
+  max-width: max(18rem, calc((100dvh - 17rem) * 16 / 9));
+  margin: 0 auto;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--t-canvas);
+  color: var(--t-text);
+}
+.sp-recap-film {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 16px;
+  transition: aspect-ratio 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sp-recap-film video {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.sp-recap-film video:focus-visible {
+  outline: 2px solid var(--t-focus);
+  outline-offset: -2px;
+}
+.sp-recap[data-view='question'] {
+  max-width: none;
+}
+/* Every recap keeps its picture in the top 420 of its 1080 lines at the stop. */
+.sp-recap[data-view='question'] .sp-recap-film {
+  aspect-ratio: 1920 / 420;
+  /* At most 28% of the window's height, so that a low window has room for the answers. */
+  max-width: 128dvh;
+  margin: 0 auto;
+}
+.sp-recap-ask {
+  max-width: 784px;
+  margin: 0 auto;
+  padding: 24px 16px 16px;
+  box-sizing: border-box;
+}
+.sp-recap-ask .sp-question {
+  margin-bottom: 16px;
+}
+.sp-recap-ask .sp-question:focus {
+  outline: none;
+}
+.sp-recap-words {
+  width: 100%;
+  margin: 12px auto 0;
+}
+/* Without its film it is the plain question card. */
+.sp-recap-plain .sp-recap {
+  overflow: visible;
+  background: none;
+}
+.sp-recap-plain .sp-recap-ask {
+  padding: 12px 0 0;
+}
+/* Alone on a wide and tall screen, the question lies on the film's empty part instead. */
+@media (min-height: 760px) {
+  @container lesson (min-width: 1024px) {
+    .sp-player:not(.sp-voice-open, .sp-chat-open) .sp-film:not(.sp-recap-plain) .sp-recap[data-view='question'] {
+      display: grid;
+      max-width: max(18rem, calc((100dvh - 17rem) * 16 / 9));
+    }
+    .sp-player:not(.sp-voice-open, .sp-chat-open) .sp-recap[data-view='question'] > * {
+      grid-area: 1 / 1;
+    }
+    .sp-player:not(.sp-voice-open, .sp-chat-open) .sp-recap[data-view='question'] .sp-recap-film {
+      align-self: start;
+      max-width: none;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+    }
+    .sp-player:not(.sp-voice-open, .sp-chat-open) .sp-film:not(.sp-recap-plain) .sp-recap-ask {
+      z-index: 1;
+      width: 64.6%;
+      max-width: none;
+      /* A margin's per cent is of the width: 37.5% of the film's height. */
+      margin-top: 21.1%;
+      padding: 0 0 16px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-recap-film {
+    transition: none;
+  }
+}
 .sp-concept-intro {
   margin: 0;
   color: var(--t-muted);
