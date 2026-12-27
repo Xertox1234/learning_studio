@@ -23,7 +23,7 @@ These lessons have no video of their own and no recorded voice yet, so Alto stan
 
 ## Your notes
 
-None yet.
+None. You said yes to the chapter on 2026-12-26.
 
 ## Browser checks
 
