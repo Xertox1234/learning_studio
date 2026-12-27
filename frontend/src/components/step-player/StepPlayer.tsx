@@ -57,6 +57,8 @@ interface Props {
   initialIndex?: number
   /** Called each time the learner moves to another card (not on the first one shown). */
   onIndexChange?: (index: number) => void
+  /** Called once for each quiz or puzzle card, with how the learner's first try at it went. */
+  onFirstTry?: (cardKey: string, correct: boolean, hinted: boolean) => void
   /** True when the learner's place is stored, so leaving now loses nothing. */
   progressSaved?: boolean
   /** Shown as crumbs in the header; both are optional. */
@@ -152,6 +154,11 @@ function BrokenStep({ error, onNext }: { error: string; onNext: () => void }) {
   )
 }
 
+/** A quiz or puzzle card's block id: what the server knows the question by. */
+function cardKeyOf(card: LessonCard | undefined): string | undefined {
+  return card?.kind === 'quiz' || card?.kind === 'puzzle' ? card.block.id : undefined
+}
+
 /** A lesson shown one card at a time, with a progress bar and a Check / Continue footer. */
 export default function StepPlayer({
   cards,
@@ -175,6 +182,7 @@ export default function StepPlayer({
   lessonTitle,
   initialIndex = 0,
   onIndexChange,
+  onFirstTry,
   progressSaved = false,
   tutorCharacter,
   onTutorCharacterChange,
@@ -261,6 +269,18 @@ export default function StepPlayer({
     onIndexChangeRef.current = onIndexChange
   }, [onIndexChange])
 
+  // Cards already tried on this visit, so a second try or a restart is not reported.
+  const tried = useRef(new Set<string>())
+  const shownKey = cardKeyOf(cards[index - lead])
+  const reportTry = useCallback(
+    (correct: boolean, hinted = false) => {
+      if (!shownKey || tried.current.has(shownKey)) return
+      tried.current.add(shownKey)
+      onFirstTry?.(shownKey, correct, hinted)
+    },
+    [shownKey, onFirstTry],
+  )
+
   const restart = useCallback(() => {
     // The card-change effect does not report a leading card, so say the
     // lesson is being opened at its first lesson card from there too.
@@ -338,7 +358,7 @@ export default function StepPlayer({
   } else if (card.kind === 'reading') {
     body = <ReadingStep key={index} blocks={card.blocks} render={renderReading} onNext={next} />
   } else if (card.kind === 'quiz') {
-    body = <QuizStep key={index} value={(card.block.value ?? {}) as QuizValue} onNext={next} />
+    body = <QuizStep key={index} value={(card.block.value ?? {}) as QuizValue} onChecked={reportTry} onNext={next} />
   } else if (card.kind === 'concept') {
     body = (
       <ConceptStep key={index} value={(card.block.value ?? {}) as ConceptValue} isDark={isDark} onNext={next} />
@@ -354,6 +374,7 @@ export default function StepPlayer({
         isDark={isDark}
         onNext={next}
         hintTarget={pageId === undefined ? undefined : { pageId, puzzleKey: card.block.id ?? '' }}
+        onChecked={reportTry}
       />
     )
   } else {

@@ -85,6 +85,8 @@ interface Props {
   onNext: () => void
   /** Where hint use is recorded; omitted, hints still work but are not recorded. */
   hintTarget?: HintTarget
+  /** Called with each checked answer's verdict, and whether a hint had been used by then. */
+  onChecked?: (correct: boolean, hinted: boolean) => void
   /**
    * The single-key shortcuts (1 to 9 for pieces, H for a hint, Esc), which listen on the whole page.
    * On in a lesson, where the card is the page; off where the card is one part of a longer page.
@@ -101,6 +103,7 @@ export default function PuzzleStep({
   isDark,
   onNext,
   hintTarget,
+  onChecked,
   shortcuts = true,
   linked = true,
 }: Props) {
@@ -150,7 +153,9 @@ export default function PuzzleStep({
       if (!store.isComplete() || store.isLocked()) return
       setHintsAtCheck(hintsNow.current)
       const result = check()
-      if (Object.values(result).some((ok) => !ok)) {
+      const correct = Object.values(result).every(Boolean)
+      onChecked?.(correct, hintsNow.current < 3)
+      if (!correct) {
         setWrongOnce(true)
         setReturned(store.returnIncorrect().map((id) => store.tokenText(id).trim()))
       } else {
@@ -160,7 +165,7 @@ export default function PuzzleStep({
     if (reducedMotion()) return finish()
     setChecking(true)
     timerRef.current.check = window.setTimeout(finish, CHECK_DELAY_MS)
-  }, [check, store])
+  }, [check, store, onChecked])
 
   // Start over: a notice, Undo for UNDO_MS, and the quiet outline on empty gaps.
   const [startedOver, setStartedOver] = useState<StartedOver | null>(null)

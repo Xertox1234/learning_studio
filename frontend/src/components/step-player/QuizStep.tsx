@@ -14,11 +14,13 @@ export interface QuizValue {
 
 interface Props {
   value: QuizValue
+  /** Called with each checked answer's verdict. */
+  onChecked?: (correct: boolean) => void
   onNext: () => void
 }
 
 /** The lesson `quiz` block as a card: options as radios, digits 1–9 pick one. */
-export default function QuizStep({ value, onNext }: Props) {
+export default function QuizStep({ value, onChecked, onNext }: Props) {
   const questionId = useId()
   const options = useMemo(() => (value.options ?? []).map(String), [value.options])
   const correct = value.correct_answer ?? 0
@@ -40,8 +42,15 @@ export default function QuizStep({ value, onNext }: Props) {
     () =>
       status === 'correct'
         ? { label: 'Continue', enabled: true, run: onNext }
-        : { label: 'Check', enabled: selected !== null && status !== 'incorrect', run: () => setChecked(true) },
-    [status, selected, onNext],
+        : {
+            label: 'Check',
+            enabled: selected !== null && status !== 'incorrect',
+            run: () => {
+              setChecked(true)
+              onChecked?.(selected === correct)
+            },
+          },
+    [status, selected, correct, onChecked, onNext],
   )
 
   useEffect(() => {

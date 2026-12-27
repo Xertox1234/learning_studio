@@ -1,5 +1,6 @@
 """
-The learning app's live models: puzzle hint use, tutor exchanges and lesson scores.
+The learning app's live models: puzzle hint use, tutor exchanges, lesson scores
+and first answers.
 
 Courses, lessons and exercises are Wagtail pages in apps.blog; these rows point
 at those pages.
@@ -114,3 +115,43 @@ class LessonScore(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user_id}: {self.points} of {self.max_points} on page {self.page_id}"
+
+
+class FirstAnswer(models.Model):
+    """How a learner's first try at a lesson's quiz or puzzle went.
+
+    Practice chooses its questions from these rows, and they show how well a
+    learner knows a skill. `helped` marks a try made after a hint or a question
+    to the tutor: for practice, a right answer with help is "not yet". What the
+    learner typed is not stored. The browser grades the card, so a learner
+    could fake a row; that only changes their own practice.
+
+    Rows are kept as long as the account and the course exist, so they outlive
+    the lesson page. A skill's slug means something only within its course.
+    Importing a lesson again gives its cards new ids, so the next try at the
+    same question then counts as a first one.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="first_answers")
+    course = models.ForeignKey("blog.CoursePage", on_delete=models.CASCADE, related_name="+")
+    page = models.ForeignKey(
+        "wagtailcore.Page", on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    # The lesson block's StreamField id.
+    card_key = models.CharField(max_length=64)
+    # The card's CourseSkill slug when it was answered; empty in a lesson without chapters.
+    skill = models.SlugField(max_length=60, blank=True, db_index=False)
+    correct = models.BooleanField()
+    helped = models.BooleanField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "course", "skill", "created_at"])]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "page", "card_key"], name="first_answer_unique")
+        ]
+
+    def __str__(self) -> str:
+        result = "right" if self.correct else "wrong"
+        return f"{self.user_id} {result} on page {self.page_id} {self.card_key}"

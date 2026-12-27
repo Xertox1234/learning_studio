@@ -109,6 +109,29 @@ describe('WagtailLessonPage', () => {
     expect(screen.queryByRole('link', { name: 'Bad page' })).toBeNull()
   })
 
+  describe('saving first answers', () => {
+    const quiz = { type: 'quiz', id: 'quiz-1', value: { question: 'Which?', options: ['a', 'b'], correct_answer: 1 } }
+    const answer = async () => {
+      await show({ content: [quiz] })
+      fireEvent.click(screen.getByRole('button', { name: /start/i }))
+      fireEvent.click(screen.getByRole('radio', { name: 'a' }))
+      fireEvent.click(screen.getByRole('button', { name: /check/i }))
+    }
+
+    it('sends a signed-in learner\u2019s first try', async () => {
+      await answer()
+      expect(vi.mocked(api.post).mock.calls).toEqual([
+        [`${LESSON_URL}answers/`, { card_key: 'quiz-1', correct: false, hinted: false }],
+      ])
+    })
+
+    it('sends nothing for a visitor', async () => {
+      auth.isAuthenticated = false
+      await answer()
+      expect(api.post).not.toHaveBeenCalled()
+    })
+  })
+
   describe('the tutor who talks', () => {
     const asked = () => vi.mocked(api.get).mock.calls.map(([url]) => url).includes(`${LESSON_URL}voice/`)
     const column = () => screen.queryByRole('complementary', { name: 'Alto, your tutor' })

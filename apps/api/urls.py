@@ -11,6 +11,7 @@ from rest_framework.routers import DefaultRouter
 from . import auth_views
 from .views import (
     code_execution,
+    first_answers,
     lesson_position,
     my_courses,
     project_chat,
@@ -96,6 +97,11 @@ urlpatterns = [
         "v1/learning/courses/<slug:course_slug>/lessons/<slug:lesson_slug>/position/",
         lesson_position.lesson_position,
         name="lesson-position",
+    ),
+    path(
+        "v1/learning/courses/<slug:course_slug>/lessons/<slug:lesson_slug>/answers/",
+        first_answers.record_first_answer,
+        name="lesson-first-answer",
     ),
     path(
         "v1/learning/lesson-positions/import/",

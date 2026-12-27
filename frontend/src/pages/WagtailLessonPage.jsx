@@ -10,6 +10,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { ReadOnlyCodeBlock, RunButtonCodeEditor } from '../components/code-editor'
 import StepPlayer from '../components/step-player/StepPlayer'
 import { lessonCards } from '../components/step-player/lessonCards'
+import { recordFirstTry } from '../components/step-player/recordFirstTry'
 import { useLessonPosition } from '../components/step-player/useLessonPosition'
 import { tutorAccess } from '../components/step-player/tutorMode'
 import { useLessonTour } from '../components/tour/useLessonTour'
@@ -629,6 +630,12 @@ export default function WagtailLessonPage() {
           cards={cards}
           initialIndex={position.initialIndex}
           onIndexChange={position.onIndexChange}
+          // Practice is built on these; a visitor has no account to keep them in.
+          onFirstTry={
+            isAuthenticated
+              ? (cardKey, correct, hinted) => recordFirstTry(courseSlug, lesson.slug, { cardKey, correct, hinted })
+              : undefined
+          }
           progressSaved={position.saved}
           renderReading={(blocks) => <LessonContent content={blocks} />}
           onExit={() => navigate(courseUrl)}
