@@ -1,0 +1,72 @@
+{
+  "slug": "html-lesson-4-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 4: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. This is my page. Folk bring watering cans to seed day, and that's my doing. Nothing shows them which part is which."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Think of a tree. One is the trunk, two is a branch, and three is a twig on that branch. To see where a three belongs, look up to the nearest two."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "These are the headings on Alto's page. Where does Soup belong? Go by its number, not by what sits just above it."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Yes. Soup is a branch of the kitchen, the same as the bread."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Now for my garden. Choose a level for {answers|each name}. Ask yourself what it's a part of. There's no hurry."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "{page|There}. Seed day has its own place, and so has the watering. Folk can leave their cans at home."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "You might pick a level because you like its size. Best not to. Ask where the part belongs, and go down one step at a time."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Shard has a new show, with an opening night to go with it. How deep does each one sit? Fill in {gap|both levels}."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Look at {page|that}. The opening night belongs to the show, and the show belongs to the gallery."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Folk keep asking me when Alto is open. Make Opening times a part of his page, and type {gap|both tags} yourself."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "That's right. {page|His opening times} are easy to find now, and I can get back to my beans."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Last question. Somebody picked a heading just because it looked smaller. What's the trouble with that?"
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Yes. A twig needs a branch to grow from. See you next time."
+    }
+  ]
+}
