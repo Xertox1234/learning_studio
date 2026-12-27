@@ -376,14 +376,16 @@ class RecapTests(CourseWithVideosCase):
             }
         )
         form_class = LessonPage.get_edit_handler().get_form_class()
-        for before, chosen, wrong in (
-            (None, other, True),
-            (None, self.intro, True),
-            (None, self.recap, False),
-            (other, other, False),  # chosen earlier: the question changed since
+        for live, draft, chosen, wrong in (
+            (None, None, other, True),
+            (None, None, self.intro, True),
+            (None, None, self.recap, False),
+            (None, other, other, True),  # a draft is saved without these checks
+            (other, other, other, False),  # live already: the question changed since
         ):
-            with self.subTest(before=before, chosen=chosen):
-                self.first.recap_video = before
+            with self.subTest(live=live, draft=draft, chosen=chosen):
+                LessonPage.objects.filter(pk=self.first.pk).update(recap_video=live)
+                self.first.recap_video = draft
                 form = form_class(
                     {**data, "recap_video": str(chosen.pk)},
                     instance=self.first,

@@ -1514,8 +1514,10 @@ class LessonPageForm(WagtailAdminPageForm):
                 if problem not in existing:
                     self.add_error(None, problem)
         recap = cleaned_data.get("recap_video")
-        # Only a new choice is refused: with a question changed later, the film just stays away.
-        if recap is not None and "recap_video" in self.changed_data:
+        # Only a choice that is not live yet is refused, also one saved in an unchecked draft.
+        # With a question changed later, the film just stays away.
+        published = LessonPage.objects.filter(pk=self.instance.pk, live=True)
+        if recap is not None and not published.filter(recap_video=recap).exists():
             why = recap_problem(recap, content[-1].block_type, content[-1].value)
             if why is not None:
                 self.add_error("recap_video", f"This video {why}.")
