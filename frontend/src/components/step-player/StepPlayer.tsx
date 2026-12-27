@@ -3,15 +3,18 @@ import { X } from 'lucide-react'
 import { cardTitle, hasStoredHints, type LessonBlock, type LessonCard } from './lessonCards'
 import ConceptStep, { type ConceptValue } from './ConceptStep'
 import PuzzleStep from './PuzzleStep'
-import QuizStep, { type QuizValue } from './QuizStep'
+import QuizStep from './QuizStep'
+import RecapStep from './RecapStep'
 import StepFooter, { type Primary } from './StepFooter'
 import { StepTutorProvider } from './StepTutor'
-import LessonFilm, { type LessonVideo } from '../lesson/LessonFilm'
+import LessonFilm, { type LessonVideo, type RecapVideo } from '../lesson/LessonFilm'
 import LessonTour from '../tour/LessonTour'
 import type { TourPart } from '../tour/useLessonTour'
 import type { Character } from '../tutor'
 import type { TutorMode } from './tutorMode'
 import type { LessonVoice } from './lessonVoice'
+import { START_DELAY_MS } from './startDelay'
+import type { QuizValue } from './useQuiz'
 import type { Lit } from './tutorLook'
 import '../puzzle/puzzle.css'
 import './step-player.css'
@@ -51,6 +54,8 @@ interface Props {
   opening?: ReactNode
   /** A film after the opening card, which Start sets going. It can be skipped and is never required. */
   introVideo?: LessonVideo | null
+  /** A film that asks the lesson's last question. It takes that card's place and leaves its block id, so points and progress stay. */
+  recapVideo?: RecapVideo | null
   /** Shown on the completion screen, above its button, e.g. a link to the next lesson. */
   closing?: ReactNode
   /** The card to open at, e.g. where the learner left off. */
@@ -82,8 +87,7 @@ interface Props {
   tour?: { seen: TourPart[]; onSeen: (parts: TourPart[]) => void }
 }
 
-/** How long a leading card's button ignores a press after another brought the card: they share a place, so a double press would skip it. */
-export const START_DELAY_MS = 500
+const RECAP_START = { asked: false, spoken: false, over: false }
 
 function Progress({ index, total, label }: { index: number; total: number; label: string }) {
   return (
@@ -182,6 +186,7 @@ export default function StepPlayer({
   chapterIntro,
   opening,
   introVideo,
+  recapVideo,
   closing,
   courseTitle,
   lessonTitle,
@@ -290,7 +295,13 @@ export default function StepPlayer({
     [shownKey, onFirstTry],
   )
 
+  // How far the recap is: the tutor and the tour keep out of its way.
+  const [recap, setRecap] = useState(RECAP_START)
+  const onRecapAsked = useCallback((spoken: boolean) => setRecap({ asked: true, spoken, over: false }), [])
+  const onRecapOver = useCallback(() => setRecap((at) => ({ ...at, over: true })), [])
+
   const restart = useCallback(() => {
+    setRecap(RECAP_START)
     // The card-change effect does not report a leading card, so say the
     // lesson is being opened at its first lesson card from there too.
     if (lead > 0) onIndexChangeRef.current?.(0)
@@ -330,6 +341,8 @@ export default function StepPlayer({
   }
 
   const card = cards[index - lead]
+  const recapping = Boolean(recapVideo) && !practice && card?.kind === 'quiz' && index === total - 1
+  const filmFirst = recapping && !recap.asked
 
   let body: ReactNode
   const front = leading[index]
@@ -379,6 +392,18 @@ export default function StepPlayer({
     )
   } else if (card.kind === 'reading') {
     body = <ReadingStep key={index} blocks={card.blocks} render={renderReading} onNext={next} />
+  } else if (card.kind === 'quiz' && recapping && recapVideo) {
+    body = (
+      <RecapStep
+        key={index}
+        value={(card.block.value ?? {}) as QuizValue}
+        video={recapVideo}
+        onAsked={onRecapAsked}
+        onOver={onRecapOver}
+        onChecked={reportTry}
+        onNext={next}
+      />
+    )
   } else if (card.kind === 'quiz') {
     body = <QuizStep key={index} value={(card.block.value ?? {}) as QuizValue} onChecked={reportTry} onNext={next} />
   } else if (card.kind === 'concept') {
@@ -408,7 +433,8 @@ export default function StepPlayer({
   // card, so there it comes on the card the lesson opens at, before that card's own part.
   const passedOpening = Boolean(opening) && Boolean(card) && tour?.seen.includes('opening') === false
   let part: TourPart | undefined
-  if (front?.key === 'opening' || passedOpening) part = 'opening'
+  if (filmFirst) part = undefined // the question it explains is not there yet
+  else if (front?.key === 'opening' || passedOpening) part = 'opening'
   else if (card?.kind === 'quiz') part = 'question'
   else if (card?.kind === 'puzzle' && card.parsed.ok) part = 'puzzle'
 
@@ -485,7 +511,9 @@ export default function StepPlayer({
         voice={voice}
         voiceCard={voiceCard}
         voicePlace={!finished}
-        voiceReady={!touring}
+        voiceReady={!touring && !filmFirst}
+        voiceOpening={!(recapping && recap.spoken)}
+        voicePraiseWaits={recapping && !recap.over}
         onBesideChange={onBesideChange}
       >
         <div className="sp-stage" ref={stage} tabIndex={-1} role="group" aria-label="Lesson card">

@@ -641,6 +641,7 @@ export default function WagtailLessonPage() {
           chapterIntro={chapterIntro}
           opening={opening}
           introVideo={lesson.intro_video}
+          recapVideo={lesson.recap_video}
           closing={closing}
           cards={cards}
           initialIndex={position.initialIndex}

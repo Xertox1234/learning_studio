@@ -82,6 +82,8 @@ export function StepTutorProvider({
   voiceCard,
   voicePlace = true,
   voiceReady = true,
+  voiceOpening = true,
+  voicePraiseWaits = false,
   onBesideChange,
 }: {
   children: ReactNode
@@ -104,6 +106,10 @@ export function StepTutorProvider({
   voicePlace?: boolean
   /** False while something else has the learner's attention: he starts after it. */
   voiceReady?: boolean
+  /** False when something else has just introduced the card: he leaves his own opening line out. */
+  voiceOpening?: boolean
+  /** True while a right answer's line has to wait, e.g. for a film to end. */
+  voicePraiseWaits?: boolean
   /** Told when he steps beside the card or back, and which part of the card he lights up. */
   onBesideChange?: (beside: boolean, lit: Lit | null) => void
 }) {
@@ -345,6 +351,8 @@ export function StepTutorProvider({
   const voice = useTutorVoice(recorded === 'loading' ? null : recorded, beside ? voiceCard : undefined, {
     ready: voiceReady,
     quiet: open,
+    opening: voiceOpening,
+    praiseWaits: voicePraiseWaits,
   })
   const part = voice.mark === null ? undefined : voice.line?.marks[voice.mark]?.target
   const lit: Lit | null = !beside || open || !part ? null : part === 'gap' && voice.line?.when === 'hint' ? 'hinted' : part

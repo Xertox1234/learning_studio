@@ -2,7 +2,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { StrictMode } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { api, apiRequest } from '../../utils/api'
-import StepPlayer, { START_DELAY_MS } from './StepPlayer'
+import { START_DELAY_MS } from './startDelay'
+import StepPlayer from './StepPlayer'
 import { lessonCards, type LessonBlock, type LessonCard } from './lessonCards'
 import { NO_HINTS, UPGRADE_NOTE } from './tutorMode'
 
