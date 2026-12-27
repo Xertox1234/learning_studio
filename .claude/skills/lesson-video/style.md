@@ -1,6 +1,6 @@
 # The look and energy of the lesson videos
 
-Taken from the films the owner approved: fifteen intros, two chapter films and fifteen recaps, up to lesson 17 of the HTML course. `scripts/approved.json` holds their measured ranges.
+Taken from the films the owner approved: nineteen intros, two chapter films and eighteen recaps, up to lesson 22 of the HTML course. `scripts/approved.json` holds their measured ranges.
 
 ## Which film to start from
 
@@ -19,9 +19,10 @@ Taken from the films the owner approved: fifteen intros, two chapter films and f
 | Something that never ends | Lesson 15 | A glass lamp tube with one cap missing sucks the rest of the page in |
 | Near against far | Lesson 16 | Two rooms with a door between them; the wrong link sends people off by rocket |
 | Words that do not say enough | Lesson 17 | A signpost at night whose two arms say the same, and a visitor lands in the soup |
+| One thing that should be several | Lesson 22 | The address is one long loaf, and the tag is a knife that chops it into lines |
 | A whole chapter | Chapter 2 | The yard is the page, and its tangle clears |
 
-Lesson 17 has the newest source. Take its structure, and the picture's parts from the closest film.
+Lesson 22 has the newest source. Take its structure, and the picture's parts from the closest film.
 
 ## Parts you can reuse
 
@@ -33,8 +34,9 @@ These are functions in the `make.py` of each film. Read one before you use it, b
 | Lesson 15 | `tube()` and `cap()`, `suck()` words pulled into something |
 | Lesson 16 | `site()` two rooms, `door()`, `rocket()`, `planet()`, `along()` a path through timed points, `walk()` |
 | Lesson 17 | `arm()` a sign that turns over to a scribble, a blinking gap or words, `post()`, `way()` a dotted path, `dark()` lights off on the left or right, `bowl()`, `stop()` a bus and a clock, `hopTo()` |
+| Lesson 22 | `loaf()` and `long()` bread with words on it, cut or whole, `chopper()` a knife whose handle is a tag with a blank name, `van()`, `oven()`, `slice()` a slice of bread with a tag, `cake()` |
 
-A `make.py` reads parts out of other films' `film.html`, so those work folders must be there too: `l16` for lesson 17, and `l7`, `l10`, `l11` and `l12` for lessons 14 to 16.
+A `make.py` reads parts out of other films' `film.html`, so those work folders must be there too: `l16` for lesson 17, `l20` for lesson 22, and `l7`, `l10`, `l11` and `l12` for lessons 14 to 16.
 
 ## What every film has
 
@@ -94,6 +96,7 @@ Each of these was in a film before it was shown, and was found in stills or stri
 | A person hidden behind a sign or a wall | Move their path, or draw them in front |
 | Something lying over a face, or a mark over the thing it points at | Move it, and look at the frames around it too |
 | A piece of a thing showing before the thing arrives | Fade every part with its scene |
+| A big bright or red thing that slides across the screen, which `flash.py` counts as flashing | Let it stay in place and shake less, and give it a colour that is not red |
 | A glowing word that touches its neighbour as it lands with a bounce | Do not let it grow past its own size |
 
 After a repair, render only the frames it touches, then score and mix again. Look at the repaired stretch once more.
