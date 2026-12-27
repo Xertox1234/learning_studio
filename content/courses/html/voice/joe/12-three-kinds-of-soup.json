@@ -1,0 +1,82 @@
+{
+  "slug": "html-lesson-12-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 12: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. Alto's lunch is one soup, and then bread and cake for everybody. But a poor visitor sat there with only a bowl. Can you see why?"
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "An item can hold a list of its own, like a branch with smaller twigs on it. The small list has to be finished before you close the item around it."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Find Walnut, and look at what is still open around it. Which branch is it on?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Yes, it's a kind of cake. The walnuts come from the tree by my gate."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Let's put Alto's soups together. Fill {gap|the gaps}, and think about which one was opened last."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "{page|Three soups}, all under one item. The leeks are mine, if anybody asks."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "This slip is hard to see, because the page looks just the same. It's like a loose root. So look at the code. Has the item been closed too early?"
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Don't go by the page this time. Walk through the code, and check what is inside what."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "That's it. The small list was left outside the item, with nothing to hold on to."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Shard has her prints in two sizes. Open the smaller list, close it, and then close what's around it. Take {gap|the gaps} from top to bottom."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Good. {page|Small and large}, sitting right under the prints."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "This is the biggest one yet, and it's from my garden. The first step has a little list inside it. Take {gap|the gaps} one line at a time. We have all day."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Well now. {page|A list inside a list}, and every tag is in its place. That's careful work, and my bean thanks you."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Last question. Mint is a kind of tea, and I've plenty of it. Which line says so?"
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Yes. There's a quiz next, and you're ready for it. I'll bring some mint for the pot."
+    }
+  ]
+}

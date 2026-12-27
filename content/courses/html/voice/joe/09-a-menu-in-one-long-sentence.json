@@ -1,0 +1,77 @@
+{
+  "slug": "html-lesson-9-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 9: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. This is Alto's menu for today. A family read the first few words, thought he only had cake, and walked on hungry. Where is his soup hiding?"
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "A list is like a seed tray. One pair of tags is the tray, and each thing in it gets a pair of its own. The page puts a dot in front of each one."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Look at what's in this tray. How many dots will the page draw?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "That's right. One dot for each item, however much is growing in it."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Let's set Alto's menu out. Build the list {gap|piece by piece}. Put the tray down first, and then plant each food in it. No rush."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "{page|There now}. Soup, flatbread and cake, all in a row. That was a lot of pieces, and you kept at it."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "When you hear yourself say, and this, and that, and that too, slow down a moment. It most likely wants to be a list."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "And remember to close the list. Leave it open, and the next line thinks it's still in the tray."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Shard has a few things for sale by the door. Which name goes round the whole list, and which goes round each thing? Fill in {gap|the gaps}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "That's it. {page|Three things}, three dots. I might get a frame, for my best marrow."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "This one's mine. I'd like folk to come in old shoes, and with something on their heads. When you have a moment, type {gap|all the tags} yourself."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "You typed {page|a whole list} on your own. Thank you. That's a lot of clean shoes saved."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Last question. Two things to bring, and three ways to write them. Which one would you want on your page?"
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Yes. One list, and an item for each thing. See you next time."
+    }
+  ]
+}
