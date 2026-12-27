@@ -73,10 +73,11 @@ token as `Authorization: Bearer`.
 - `POST /api/v1/auth/app/register/` takes the same body as the website's
   sign-up and answers the same two tokens.
 - `POST /api/v1/auth/app/refresh/` takes `refresh` and answers a new
-  `access`, plus a new `refresh` once the old one is a day old. A younger one
-  stays valid, so an answer lost on a poor connection does not sign the
-  person out.
-- `POST /api/v1/auth/app/logout/` takes `refresh` and blacklists it.
+  `access`, plus a new `refresh` once the old one is a day old. The old one
+  is blacklisted when the new one is first used, not before, so an answer
+  lost on a poor connection does not sign the person out.
+- `POST /api/v1/auth/app/logout/` takes `refresh` and blacklists it,
+  with the one it replaced.
 
 The lockout, consent and changed-password checks are the website's own, and an
 address has one allowance of sign-in and sign-up attempts for both. The app

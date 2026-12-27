@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio_mobile/core/theme/app_theme.dart';
 import 'package:learning_studio_mobile/core/theme/studio_theme.dart';
 import 'package:learning_studio_mobile/features/forum/services/forum_api.dart';
+import 'package:learning_studio_mobile/features/profile/forum_notification_settings_card.dart';
 import 'package:learning_studio_mobile/features/profile/profile_screen.dart';
+import 'package:learning_studio_mobile/services/push_registration_service.dart';
 import 'package:learning_studio_mobile/models/user_profile.dart';
 import 'package:learning_studio_mobile/services/auth_service.dart';
 import 'package:learning_studio_mobile/services/user_profile_service.dart';
@@ -39,8 +41,13 @@ class _FakeAuthService extends AuthService {
       loggedIn ? const AuthState(jwtToken: 'test-jwt') : const AuthState();
 }
 
-Widget _wrap(AppDensity density, {bool loggedIn = true}) => ProviderScope(
+Widget _wrap(
+  AppDensity density, {
+  bool loggedIn = true,
+  bool pushAvailable = false,
+}) => ProviderScope(
   overrides: [
+    pushAvailableProvider.overrideWithValue(pushAvailable),
     authServiceProvider.overrideWith(
       () => _FakeAuthService(loggedIn: loggedIn),
     ),
@@ -101,8 +108,9 @@ void main() {
     );
   });
 
-  testWidgets('shows the account and the forum choices, and nothing the '
-      'website has no address for', (tester) async {
+  testWidgets('shows the account, and nothing the website has no address for', (
+    tester,
+  ) async {
     await tester.pumpWidget(_wrap(AppDensity.cozy));
     await tester.pumpAndSettle();
 
@@ -110,8 +118,19 @@ void main() {
     expect(find.text('test@example.com'), findsOneWidget);
     expect(find.text('Jan 2024'), findsOneWidget);
     expect(find.byTooltip('Edit profile'), findsNothing);
-    await tester.scrollUntilVisible(find.text('Weekly forum digest'), 200);
-    expect(find.text('Replies to topics you follow: Email'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('My forum photos'), 200);
+    expect(find.text('My forum photos'), findsOneWidget);
+  });
+
+  testWidgets('offers the push and email choices only where push works', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrap(AppDensity.cozy));
+    await tester.pumpAndSettle();
+    expect(find.byType(ForumNotificationSettingsCard), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_wrap(AppDensity.cozy, pushAvailable: true));
+    await tester.pumpAndSettle();
+    expect(find.byType(ForumNotificationSettingsCard), findsOneWidget);
   });
 }

@@ -26,6 +26,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.settings import api_settings
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
@@ -33,16 +34,39 @@ from apps.api.auth_views import create_account
 from apps.api.views.auth import CookieTokenRefreshSerializer, EmailTokenObtainPairSerializer
 from apps.users.consent import require_consent
 
-# A refresh token younger than this is used again rather than replaced. A phone
-# often loses the answer to a request; were the old token spent each time, every
-# lost answer would sign the person out.
+# A refresh token younger than this is used again rather than replaced.
 REUSE_REFRESH_TOKEN_FOR = timedelta(days=1)
+
+# Names the token that a refresh token was made to replace (its jti).
+REPLACES_CLAIM = "replaces"
 
 
 class AppRefreshToken(RefreshToken):
-    """A refresh token that lasts as long as people expect of an app."""
+    """A refresh token that lasts as long as people expect of an app.
+
+    A phone often loses the answer to a request. Were a token spent when its
+    replacement is sent, a lost answer would sign the person out, so it stays
+    good until the replacement comes back: only then does the phone have it.
+    """
 
     lifetime = settings.APP_REFRESH_TOKEN_LIFETIME
+    no_copy_claims = (*RefreshToken.no_copy_claims, REPLACES_CLAIM)  # type: ignore[assignment]  # one longer than the base
+
+    def spend_replaced(self) -> None:
+        """Blacklist the token this one replaced, now that this one arrived."""
+        replaced = OutstandingToken.objects.filter(jti=self.payload.get(REPLACES_CLAIM)).first()
+        if replaced is not None:
+            BlacklistedToken.objects.get_or_create(token=replaced)
+
+    def replacement(self) -> "AppRefreshToken":
+        """A new token for the same sign-in, with its full lifetime ahead."""
+        new = AppRefreshToken(str(self))  # type: ignore[arg-type]  # stub names the wrong type
+        new[REPLACES_CLAIM] = self.payload[api_settings.JTI_CLAIM]
+        new.set_jti()
+        new.set_iat()
+        new.set_exp()
+        new.outstand()
+        return new
 
 
 class AppLoginSerializer(EmailTokenObtainPairSerializer):
@@ -54,11 +78,6 @@ class AppRefreshSerializer(CookieTokenRefreshSerializer):
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, str]:
         token = self.token_class(attrs["refresh"])
-        issued = token.payload.get("iat", 0)
-        if timezone.now().timestamp() - issued >= REUSE_REFRESH_TOKEN_FOR.total_seconds():
-            # Replaces the token, with all the checks below.
-            return super().validate(attrs)
-
         self.refuse_changed_password(token)
         user = get_user_model().objects.get(
             **{api_settings.USER_ID_FIELD: token.payload.get(api_settings.USER_ID_CLAIM)}
@@ -67,7 +86,12 @@ class AppRefreshSerializer(CookieTokenRefreshSerializer):
             raise exceptions.AuthenticationFailed(
                 self.error_messages["no_active_account"], "no_active_account"
             )
-        return {"access": str(token.access_token)}
+        token.spend_replaced()
+        data = {"access": str(token.access_token)}
+        age = timezone.now().timestamp() - token.payload.get("iat", 0)
+        if age >= REUSE_REFRESH_TOKEN_FOR.total_seconds():
+            data["refresh"] = str(token.replacement())
+        return data
 
 
 @method_decorator(
@@ -140,7 +164,9 @@ def app_logout(request: Request) -> Response:
     token = request.data.get("refresh") if hasattr(request.data, "get") else None
     if isinstance(token, str):
         try:
-            AppRefreshToken(token).blacklist()  # type: ignore[arg-type]  # stub names the wrong type
+            refresh = AppRefreshToken(token)  # type: ignore[arg-type]  # stub names the wrong type
+            refresh.spend_replaced()
+            refresh.blacklist()
         except TokenError:
             pass
     return Response(status=status.HTTP_204_NO_CONTENT)

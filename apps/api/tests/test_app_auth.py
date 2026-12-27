@@ -152,7 +152,7 @@ class AppRefreshTests(AppAuthTestCase):
             self.assertEqual(set(response.data), {"access"})
             self.assertEqual(self.user_status(response.data["access"]), 200)
 
-    def test_an_older_token_is_replaced_and_spent(self) -> None:
+    def test_an_older_token_is_replaced(self) -> None:
         old = self.refresh_token_aged(REUSE_REFRESH_TOKEN_FOR + timedelta(minutes=1))
         response = self.post(REFRESH, {"refresh": old})
         self.assertEqual(response.status_code, 200, response.data)
@@ -162,8 +162,20 @@ class AppRefreshTests(AppAuthTestCase):
             settings.APP_REFRESH_TOKEN_LIFETIME.total_seconds(),
             delta=30,
         )
+        self.assertNotIn("replaces", AccessToken(response.data["access"]).payload)
+        self.assertEqual(self.user_status(response.data["access"]), 200)
+
+    def test_a_replaced_token_is_spent_once_the_new_one_is_used(self) -> None:
+        old = self.refresh_token_aged(REUSE_REFRESH_TOKEN_FOR + timedelta(minutes=1))
+        # The first answer is lost, so the phone asks again with the old token.
+        self.post(REFRESH, {"refresh": old})
+        response = self.post(REFRESH, {"refresh": old})
+        self.assertEqual(response.status_code, 200, response.data)
+
+        new = response.data["refresh"]
+        self.assertEqual(self.post(REFRESH, {"refresh": new}).status_code, 200)
         self.assertEqual(self.post(REFRESH, {"refresh": old}).status_code, 401)
-        self.assertEqual(self.post(REFRESH, {"refresh": str(new)}).status_code, 200)
+        self.assertEqual(self.post(REFRESH, {"refresh": new}).status_code, 200)
 
     def test_an_expired_token_is_refused(self) -> None:
         old = self.refresh_token_aged(settings.APP_REFRESH_TOKEN_LIFETIME + timedelta(minutes=1))
@@ -197,6 +209,13 @@ class AppRefreshTests(AppAuthTestCase):
 
 
 class AppLogoutTests(AppAuthTestCase):
+    def test_signing_out_spends_the_replaced_token_too(self) -> None:
+        old = self.refresh_token_aged(REUSE_REFRESH_TOKEN_FOR + timedelta(minutes=1))
+        new = self.post(REFRESH, {"refresh": old}).data["refresh"]
+        self.assertEqual(self.post(LOGOUT, {"refresh": new}).status_code, 204)
+        for token in (old, new):
+            self.assertEqual(self.post(REFRESH, {"refresh": token}).status_code, 401)
+
     def test_signing_out_spends_the_token(self) -> None:
         refresh = self.sign_in()["refresh"]
         self.assertEqual(self.post(LOGOUT, {"refresh": refresh}).status_code, 204)

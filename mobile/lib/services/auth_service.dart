@@ -291,7 +291,17 @@ class AuthService extends _$AuthService {
     } catch (e) {
       _log('Sign-out failed: $e');
       if (_isCurrent(generation)) {
-        state = state.copyWith(error: signOutFailedMessage);
+        // Still signed in, so refreshes are stored again, starting with one
+        // that ran for the push clear.
+        _signOutGeneration = -1;
+        final session = _session;
+        if (session != null) await _store(session, generation);
+      }
+      if (_isCurrent(generation)) {
+        state = state.copyWith(
+          jwtToken: _session?.access,
+          error: signOutFailedMessage,
+        );
       }
       throw AuthException(signOutFailedMessage);
     }

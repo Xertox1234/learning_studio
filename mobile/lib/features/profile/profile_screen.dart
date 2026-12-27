@@ -7,6 +7,7 @@ import '../../core/routing/app_router.dart';
 import '../../core/theme/studio_theme.dart';
 import '../forum/widgets/author_identity.dart' show forumAvatarRadius;
 import '../../models/user_profile.dart';
+import '../../services/push_registration_service.dart';
 import '../../services/user_profile_service.dart';
 import '../../services/auth_service.dart';
 import '../../shared/widgets/studio_surfaces.dart';
@@ -291,11 +292,11 @@ class _DetailRow extends StatelessWidget {
 }
 
 /// The member's forum choices and photos.
-class _ForumSection extends StatelessWidget {
+class _ForumSection extends ConsumerWidget {
   const _ForumSection();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ext =
         Theme.of(context).extension<StudioTheme>() ?? StudioTheme.fallback;
     return StudioCard(
@@ -312,10 +313,13 @@ class _ForumSection extends StatelessWidget {
           ),
           const Divider(),
 
-          // Digest and per-event choices.
-          const ForumNotificationSettingsCard(),
-
-          const Divider(),
+          // Digest and per-event choices, all about push and email. Offered
+          // once this app can receive alerts: a switch for something that is
+          // never sent would only mislead. The Inbox is always on.
+          if (ref.watch(pushAvailableProvider)) ...[
+            const ForumNotificationSettingsCard(),
+            const Divider(),
+          ],
 
           // The viewer's own forum photo library (todo 374)
           ListTile(

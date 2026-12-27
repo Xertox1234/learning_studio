@@ -473,6 +473,19 @@ void main() {
       expect(app.state.isAuthenticated, isTrue);
       expect(app.state.error, signOutFailedMessage);
     });
+
+    test('after a failed sign-out, new tokens are stored again', () async {
+      final app = await signedIn();
+      _failStorage(_Storage.delete);
+      await expectLater(app.auth.signOut(), failsWith(signOutFailedMessage));
+
+      backend
+        ..rotates = true
+        ..expireAccess();
+      await app.api.get('/thing/');
+
+      expect((await app.stored())?['refresh'], 'refresh-2');
+    });
   });
 
   group("the member's data on the phone", () {

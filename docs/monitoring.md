@@ -49,7 +49,7 @@ Tracks performance for:
 
 #### A Note on Celery
 
-Celery is a declared dependency and Sentry's `CeleryIntegration` is registered, but the project has no `celery.py` and no `tasks.py`, so no Celery tasks run and none are monitored. Scheduled work is done by management commands run from cron or the host's scheduler — `prune_tutor_chats`, `send_ai_access_emails` and `sync_subscriptions`, each once a day (see `CLAUDE.md`).
+Celery is a declared dependency and Sentry's `CeleryIntegration` is registered, but the project has no `celery.py` and no `tasks.py`, so no Celery tasks run and none are monitored. Scheduled work is done by management commands run from cron or the host's scheduler — `prune_tutor_chats`, `prune_forum_notifications`, `send_ai_access_emails` and `sync_subscriptions`, each once a day (see `CLAUDE.md`).
 
 #### Custom Error Tracking (Example)
 
