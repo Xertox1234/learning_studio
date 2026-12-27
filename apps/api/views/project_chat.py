@@ -10,6 +10,7 @@ from django.db import connection, transaction
 from django.http import Http404
 from django.utils import timezone
 from rest_framework import serializers, status
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -123,7 +124,9 @@ def _reserve(
     Returns the row and the messages left after it.
     """
     with transaction.atomic():
-        User.objects.select_for_update().filter(pk=user.pk).first()
+        if User.objects.select_for_update().filter(pk=user.pk).first() is None:
+            # Deleted since the request began: nothing may be stored for it.
+            raise AuthenticationFailed("User not found", code="user_not_found")
         # Always after the user's row, so the two locks are taken in one order.
         with connection.cursor() as cursor:
             cursor.execute("SELECT pg_advisory_xact_lock(%s)", [BUSY_CAP_LOCK])

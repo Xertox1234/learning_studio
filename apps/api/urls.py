@@ -10,6 +10,7 @@ from rest_framework.routers import DefaultRouter
 
 from . import auth_views
 from .views import (
+    account,
     code_execution,
     first_answers,
     lesson_position,
@@ -54,6 +55,13 @@ urlpatterns = [
     path("v1/auth/logout/", auth_views.logout, name="auth-logout"),
     # Token refresh from httpOnly cookie
     path("v1/auth/refresh/", CookieTokenRefreshView.as_view(), name="auth-refresh"),
+    # The signed-in learner's own account
+    path("v1/auth/account/", account.account, name="account"),
+    path("v1/auth/account/password/", account.password, name="account-password"),
+    path("v1/auth/account/email/", account.email, name="account-email"),
+    path("v1/auth/account/email/confirm/", account.confirm_email, name="account-email-confirm"),
+    path("v1/auth/account/email/resend/", account.resend_email, name="account-email-resend"),
+    path("v1/auth/account/delete/", account.delete, name="account-delete"),
     path("v1/auth/status/", auth_views.auth_status, name="auth-status"),
     # DRF Authentication (for browsable API)
     path("auth/", include("rest_framework.urls")),

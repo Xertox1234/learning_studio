@@ -41,6 +41,8 @@ vi.mock('./pages/CodeMirrorDemoPage', () => stub('cm'))
 vi.mock('./pages/MinimalInteractiveDemo', () => stub('minimal'))
 vi.mock('./pages/DashboardPage', () => stub('dashboard'))
 vi.mock('./pages/PracticePage', () => stub('practice'))
+vi.mock('./pages/account/AccountPage', () => stub('account'))
+vi.mock('./pages/account/ConfirmEmailPage', () => stub('confirm-email'))
 vi.mock('./projects/ProjectsPage', () => stub('projects'))
 vi.mock('./projects/WorkspacePage', () => stub('workspace'))
 
@@ -76,6 +78,8 @@ describe('route access', () => {
     '/playground',
     '/dashboard',
     '/practice',
+    '/account',
+    '/account/confirm-email?token=x',
     '/projects',
     '/projects/7',
   ])('sends a guest from %s to log in', async (path) => {

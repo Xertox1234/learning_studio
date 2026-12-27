@@ -14,6 +14,7 @@ from .views import built_react_app
 # Keep in step with the routes there.
 REACT_ROUTES = frozenset(
     {
+        "account",
         "courses",
         "blog",
         "exercises",
