@@ -128,7 +128,7 @@ test.describe('JWT Cookie Authentication - Token Refresh', () => {
     await page.goto('/dashboard');
 
     // Should be redirected to login (refresh failed)
-    await page.waitForURL('**/login', { timeout: 5000 });
+    await page.waitForURL(/\/login\/?(\?.*)?$/, { timeout: 5000 });
     expect(page.url()).toContain('/login');
   });
 
