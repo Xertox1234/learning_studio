@@ -265,11 +265,17 @@ Set<String> _placeholders(String template, String kind) => {
 Map<String, dynamic> _map(dynamic value) =>
     value is Map<String, dynamic> ? value : const {};
 
-/// A value as the website writes it: a whole number has no `.0`.
-String _text(dynamic value) =>
-    value is double && value.isFinite && value == value.truncateToDouble()
-    ? '${value.toInt()}'
-    : '$value';
+/// A value as the website writes it, JavaScript's `String(value)`: a whole
+/// number has no `.0`, and a list is its items with commas between them.
+String _text(dynamic value) => switch (value) {
+  final List<dynamic> many => [
+    for (final one in many) one == null ? '' : _text(one),
+  ].join(','),
+  final double number
+      when number.isFinite && number == number.truncateToDouble() =>
+    '${number.toInt()}',
+  _ => '$value',
+};
 
 List<String> _list(dynamic value) => switch (value) {
   null || '' => const [],

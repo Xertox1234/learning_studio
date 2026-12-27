@@ -66,13 +66,35 @@ void main() {
     });
   });
 
-  test('settled waits for a save, but not for ever', () {
+  test('settle sends a failed save again at once, and waits for it', () {
+    fakeAsync((async) {
+      final api = FakePracticeApi([])
+        ..saveErrors.add(ApiException('No', statusCode: 503));
+      final answers = PracticeAnswers(api, viewer: () => '1');
+      save(answers);
+      async.flushMicrotasks();
+      expect(api.answers, hasLength(1));
+      api.saveGate = Completer();
+      var settled = false;
+      unawaited(answers.settle().then((_) => settled = true));
+      async.flushMicrotasks();
+      expect(api.answers, hasLength(2));
+      expect(settled, isFalse);
+      api.saveGate!.complete();
+      async.flushMicrotasks();
+      expect(settled, isTrue);
+      async.elapse(const Duration(minutes: 5));
+      expect(api.answers, hasLength(2));
+    });
+  });
+
+  test('settle waits for a save, but not for ever', () {
     fakeAsync((async) {
       final api = FakePracticeApi([])..saveGate = Completer();
       final answers = PracticeAnswers(api, viewer: () => '1');
       save(answers);
       var settled = false;
-      unawaited(answers.settled.then((_) => settled = true));
+      unawaited(answers.settle().then((_) => settled = true));
       async.elapse(const Duration(seconds: 4));
       expect(settled, isFalse);
       async.elapse(const Duration(seconds: 2));

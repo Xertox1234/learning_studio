@@ -39,11 +39,12 @@ class _PuzzleQuestionState extends State<PuzzleQuestion> {
   late final Map<String, TypedGap> _typedGaps = {
     for (final gap in widget.card.puzzle.gaps)
       if (gap.answer is TypedAnswer)
-        gap.id: (
-          controller: TextEditingController(),
-          focus: FocusNode()..addListener(_onFocus),
-        ),
+        gap.id: (controller: TextEditingController(), focus: FocusNode()),
   };
+
+  /// The field being typed in. A set, because a field can report its new focus
+  /// before the last one reports losing it.
+  final Set<GapField> _focused = {};
 
   @override
   void dispose() {
@@ -55,7 +56,8 @@ class _PuzzleQuestionState extends State<PuzzleQuestion> {
     super.dispose();
   }
 
-  void _onFocus() => setState(() {});
+  void _onFocusChange(GapField field, {required bool hasFocus}) =>
+      setState(() => hasFocus ? _focused.add(field) : _focused.remove(field));
 
   /// A hint can fill a gap, so the fields follow the answer.
   void _showTyped() {
@@ -110,10 +112,7 @@ class _PuzzleQuestionState extends State<PuzzleQuestion> {
     builder: (context, _) {
       final puzzle = widget.card.puzzle;
       final hint = _answer.hintMessage;
-      final focused = _typedGaps.entries
-          .where((gap) => gap.value.focus.hasFocus)
-          .firstOrNull
-          ?.key;
+      final focused = _focused.lastOrNull?.gap;
       return QuestionFrame(
         bottom: puzzle.pieces.isEmpty ? null : PieceBank(answer: _answer),
         bar: _answer.isAnswering
@@ -146,6 +145,7 @@ class _PuzzleQuestionState extends State<PuzzleQuestion> {
             answer: _answer,
             typedGaps: _typedGaps,
             onSubmitted: _onSubmitted,
+            onFocusChange: _onFocusChange,
           ),
           if (hint != null) _HintNote(hint),
         ],

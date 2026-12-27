@@ -62,8 +62,11 @@ class _PracticeSetScreenState extends ConsumerState<PracticeSetScreen> {
     _good.clear();
   }
 
-  void _close() =>
-      context.canPop() ? context.pop() : context.go(AppRoutes.practice);
+  void _close() {
+    if (context.canPop()) return context.pop();
+    refreshPractice(ref);
+    context.go(AppRoutes.practice);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -142,18 +145,24 @@ class _PracticeSetScreenState extends ConsumerState<PracticeSetScreen> {
     }, progress: _Progress(index: _index, length: set.cards.length));
   }
 
-  Widget _page(Widget body, {Widget? progress}) => Scaffold(
-    appBar: AppBar(
-      automaticallyImplyLeading: false,
-      leading: IconButton(
-        tooltip: 'Close practice',
-        onPressed: _close,
-        icon: const Icon(LucideIcons.x),
+  /// However it is closed, the Practice tab behind it needs a new set.
+  Widget _page(Widget body, {Widget? progress}) => PopScope(
+    onPopInvokedWithResult: (didPop, _) {
+      if (didPop) refreshPractice(ref);
+    },
+    child: Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: IconButton(
+          tooltip: 'Close practice',
+          onPressed: _close,
+          icon: const Icon(LucideIcons.x),
+        ),
+        titleSpacing: 0,
+        title: progress,
       ),
-      titleSpacing: 0,
-      title: progress,
+      body: SafeArea(child: body),
     ),
-    body: SafeArea(child: body),
   );
 
   Widget _scroll(Widget child) => Center(

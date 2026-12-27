@@ -77,7 +77,7 @@ final class PracticeSetProvider
   }
 }
 
-String _$practiceSetHash() => r'2564ff636c973bac0b5cb63727cdcd2bc46b1d2c';
+String _$practiceSetHash() => r'41cbb82020e887e5522103eb26ceb79aa721cdba';
 
 /// The next practice set of [viewer] (see [forumViewerProvider]).
 ///

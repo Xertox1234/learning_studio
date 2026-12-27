@@ -66,15 +66,11 @@ class _NextSet extends ConsumerWidget {
     }
   }
 
-  Future<void> _start(BuildContext context, WidgetRef ref) async {
-    await context.push(AppRoutes.practiceSet);
-    if (context.mounted) refreshPractice(ref);
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final next = ref.watch(practiceSetProvider(viewer));
-    final set = next.value;
+    // After a failed refresh the value is still the set before it.
+    final set = next.hasError ? null : next.value;
     return RefreshIndicator(
       onRefresh: () => _refresh(ref),
       child: ListView(
@@ -96,7 +92,10 @@ class _NextSet extends ConsumerWidget {
           else if (set.cards.isEmpty)
             const PracticeMessage.nothingDue()
           else ...[
-            _SetCard(set: set, onStart: () => _start(context, ref)),
+            _SetCard(
+              set: set,
+              onStart: () => context.push(AppRoutes.practiceSet),
+            ),
             if (set.skills.isNotEmpty) _Skills(set: set),
           ],
         ],

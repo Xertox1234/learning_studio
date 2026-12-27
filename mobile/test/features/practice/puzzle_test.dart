@@ -58,6 +58,17 @@ void main() {
     }
   });
 
+  test('an answer written as a list is its items, as on the website', () {
+    final puzzle = Puzzle.fromBlock('fill_blank_code', {
+      'template': '{{BLANK_1}}',
+      'solutions': {
+        '1': ['<ol>'],
+      },
+    });
+    final answer = PuzzleAnswer(puzzle)..type('BLANK_1', '<ol>');
+    expect(answer.check(), isTrue);
+  });
+
   test('every question of the HTML course can be shown and answered', () {
     final files = Directory(
       '../content/courses/html/pool',

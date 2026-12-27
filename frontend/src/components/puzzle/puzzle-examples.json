@@ -3,6 +3,8 @@
   {"name": "a blank number with a leading zero, keyed the same way", "card_type": "fill_blank_code", "shown": true, "fields": {"template": "{{BLANK_01}}", "solutions": {"01": "a"}}},
   {"name": "single braces, also right around a blank", "card_type": "fill_blank_code", "shown": true, "fields": {"template": "d = {\"a\": {\"b\": 1}}\nprint(f\"{{{BLANK_1}}}{{{BLANK_1}}}\")", "solutions": {"1": "d"}}},
   {"name": "typed answers that differ only in spaces", "card_type": "fill_blank_code", "shown": true, "fields": {"template": "{{BLANK_1}} {{BLANK_2}}", "solutions": {"1": "a", "2": "a "}, "alternative_solutions": {"1": [" a"]}}},
+  {"name": "a typed answer written as a list", "card_type": "fill_blank_code", "shown": true, "fields": {"template": "{{BLANK_1}}", "solutions": {"1": ["<ol>"]}}},
+  {"name": "a choice answer written as a list", "card_type": "multiple_choice_code", "shown": true, "fields": {"template": "{{CHOICE_1}}", "choices": {"1": ["a", "b"]}, "solutions": {"1": ["a"]}}},
   {"name": "choices", "card_type": "multiple_choice_code", "shown": true, "fields": {"template": "{{CHOICE_1}} x {{CHOICE_2}}", "choices": {"1": ["a", "b"], "2": ["b", "c"]}, "solutions": {"1": "a", "2": "c"}}},
   {"name": "a choice answer that is a number", "card_type": "multiple_choice_code", "shown": true, "fields": {"template": "{{CHOICE_1}}", "choices": {"1": [1, 2]}, "solutions": {"1": "1"}}},
   {"name": "tokens with spaces of their own", "card_type": "tap_build_code", "shown": true, "fields": {"template": "for {{SLOT_1}}:", "solutions": {"1": ["i", " in ", "range(3)"]}, "distractors": [" of ", "range(2)"]}},

@@ -270,6 +270,63 @@ void main() {
     expect(find.byType(ForumComposerScreen), findsOneWidget);
   });
 
+  testWidgets('every copy of a repeated gap has the code keys', (tester) async {
+    await _pump(
+      tester,
+      FakePracticeApi([
+        practiceJson([
+          {
+            ...typeCard,
+            'value': {
+              'title': 'Two paragraphs',
+              'language': 'html',
+              'template': '{{BLANK_1}}One</p>\n{{BLANK_1}}Two</p>',
+              'solutions': {'1': '<p>'},
+            },
+          },
+        ]),
+      ]),
+    );
+    await _tapText(tester, 'Start');
+    expect(find.text('/'), findsNothing);
+    for (final field in [1, 0, 1]) {
+      await _tap(tester, find.byType(TextField).at(field));
+      expect(find.text('/'), findsOneWidget);
+    }
+    await _tapText(tester, '<');
+    expect(find.text('<'), findsNWidgets(3));
+  });
+
+  testWidgets('a failed refresh shows the error, not the set before it', (
+    tester,
+  ) async {
+    final api = FakePracticeApi([
+      practiceJson([quizCard]),
+      ApiException('No', connectivity: true),
+      practiceJson([quizCard]),
+    ]);
+    await _pump(tester, api);
+    await _tapText(tester, 'Start');
+    await _tap(tester, find.byTooltip('Close practice'));
+    expect(find.text('Start'), findsNothing);
+    await _tapText(tester, 'Try again');
+    expect(find.text('Start'), findsOneWidget);
+  });
+
+  testWidgets('closing a set chooses a new one, whoever opened it', (
+    tester,
+  ) async {
+    final api = FakePracticeApi([
+      practiceJson([quizCard]),
+    ]);
+    final router = await _pump(tester, api);
+    router.push(AppRoutes.practiceSet).ignore();
+    await tester.pumpAndSettle();
+    final before = api.gets;
+    await _tap(tester, find.byTooltip('Close practice'));
+    expect(api.gets, before + 1);
+  });
+
   for (final phone in testPhones) {
     testWidgets('fits and is accessible: ${phoneName(phone)}', (tester) async {
       usePhone(tester, phone);

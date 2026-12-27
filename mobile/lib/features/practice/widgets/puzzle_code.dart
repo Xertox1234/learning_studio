@@ -13,6 +13,9 @@ import 'code_lines.dart';
 /// its placeholder is in the code, and typing in one fills them all.
 typedef TypedGap = ({TextEditingController controller, FocusNode focus});
 
+/// One of the fields of a typed gap: the gap's id, and which copy it is.
+typedef GapField = ({String gap, int copy});
+
 /// The code of a puzzle with its gaps: fields to type in, or places that hold
 /// tapped pieces.
 class PuzzleCode extends StatelessWidget {
@@ -21,6 +24,7 @@ class PuzzleCode extends StatelessWidget {
     required this.answer,
     required this.typedGaps,
     required this.onSubmitted,
+    required this.onFocusChange,
   });
 
   final PuzzleAnswer answer;
@@ -30,6 +34,9 @@ class PuzzleCode extends StatelessWidget {
 
   /// Enter was pressed in the gap with this id.
   final ValueChanged<String> onSubmitted;
+
+  /// A field got the focus or lost it.
+  final void Function(GapField field, {required bool hasFocus}) onFocusChange;
 
   static const double _fontSize = 14;
 
@@ -50,8 +57,7 @@ class PuzzleCode extends StatelessWidget {
       fontFeatures: const [FontFeature.disable('calt')],
     );
     final output = answer.puzzle.expectedOutput;
-    // The first of a gap's fields takes the focus.
-    final shown = <String>{};
+    final copies = <String, int>{};
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: ext.cardDecoration(),
@@ -75,7 +81,11 @@ class PuzzleCode extends StatelessWidget {
                         CodeGap(:final gap) => _gap(
                           gap,
                           fontSize,
-                          takesFocus: shown.add(gap.id),
+                          copy: copies.update(
+                            gap.id,
+                            (n) => n + 1,
+                            ifAbsent: () => 0,
+                          ),
                         ),
                       },
                   ],
@@ -98,11 +108,7 @@ class PuzzleCode extends StatelessWidget {
     );
   }
 
-  List<InlineSpan> _gap(
-    PuzzleGap gap,
-    double fontSize, {
-    required bool takesFocus,
-  }) {
+  List<InlineSpan> _gap(PuzzleGap gap, double fontSize, {required int copy}) {
     InlineSpan inline(Widget child) =>
         WidgetSpan(alignment: PlaceholderAlignment.middle, child: child);
     final name = 'Gap ${gap.position} of ${answer.puzzle.gaps.length}';
@@ -117,7 +123,7 @@ class PuzzleCode extends StatelessWidget {
             _TypedField(
               name: name,
               gap: typedGaps[gap.id]!,
-              takesFocus: takesFocus,
+              takesFocus: copy == 0,
               // Room for the caret, and for the space inside the border.
               width: (characters + 1) * fontSize * _characterWidth + 18,
               mark: mark,
@@ -125,6 +131,8 @@ class PuzzleCode extends StatelessWidget {
               readOnly: !answer.isAnswering,
               onChanged: (text) => answer.type(gap.id, text),
               onSubmitted: () => onSubmitted(gap.id),
+              onFocusChange: (hasFocus) =>
+                  onFocusChange((gap: gap.id, copy: copy), hasFocus: hasFocus),
             ),
           ),
         ];
@@ -251,10 +259,13 @@ class _TypedField extends StatelessWidget {
     required this.readOnly,
     required this.onChanged,
     required this.onSubmitted,
+    required this.onFocusChange,
   });
 
   final String name;
   final TypedGap gap;
+
+  /// Whether this is the copy that the gap's focus goes to.
   final bool takesFocus;
   final double width;
   final bool? mark;
@@ -262,6 +273,7 @@ class _TypedField extends StatelessWidget {
   final bool readOnly;
   final ValueChanged<String> onChanged;
   final VoidCallback onSubmitted;
+  final ValueChanged<bool> onFocusChange;
 
   @override
   Widget build(BuildContext context) {
@@ -274,34 +286,40 @@ class _TypedField extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(0, 2, 4, 2),
       child: Semantics(
         label: _marked(name, mark),
-        child: TextField(
-          controller: gap.controller,
-          focusNode: takesFocus ? gap.focus : null,
-          readOnly: readOnly,
-          onChanged: onChanged,
-          onSubmitted: (_) => onSubmitted(),
-          // Keeps the keyboard up: the page moves the focus, or closes it.
-          onEditingComplete: () {},
-          textInputAction: TextInputAction.next,
-          style: _gapText(context, mark),
-          // Code is typed as it is: no corrections, capitals or curly quotes.
-          keyboardType: TextInputType.visiblePassword,
-          autocorrect: false,
-          enableSuggestions: false,
-          smartQuotesType: SmartQuotesType.disabled,
-          smartDashesType: SmartDashesType.disabled,
-          textCapitalization: TextCapitalization.none,
-          decoration: InputDecoration(
-            isDense: true,
-            fillColor: context.studio.surface2,
-            constraints: const BoxConstraints(minHeight: 48),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 6,
-              vertical: 13,
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          includeSemantics: false,
+          onFocusChange: onFocusChange,
+          child: TextField(
+            controller: gap.controller,
+            focusNode: takesFocus ? gap.focus : null,
+            readOnly: readOnly,
+            onChanged: onChanged,
+            onSubmitted: (_) => onSubmitted(),
+            // Keeps the keyboard up: the page moves the focus, or closes it.
+            onEditingComplete: () {},
+            textInputAction: TextInputAction.next,
+            style: _gapText(context, mark),
+            // Code is typed as it is: no corrections, capitals or curly quotes.
+            keyboardType: TextInputType.visiblePassword,
+            autocorrect: false,
+            enableSuggestions: false,
+            smartQuotesType: SmartQuotesType.disabled,
+            smartDashesType: SmartDashesType.disabled,
+            textCapitalization: TextCapitalization.none,
+            decoration: InputDecoration(
+              isDense: true,
+              fillColor: context.studio.surface2,
+              constraints: const BoxConstraints(minHeight: 48),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 6,
+                vertical: 13,
+              ),
+              border: border(),
+              enabledBorder: border(isActive: isHinted),
+              focusedBorder: border(isActive: true),
             ),
-            border: border(),
-            enabledBorder: border(isActive: isHinted),
-            focusedBorder: border(isActive: true),
           ),
         ),
       ),

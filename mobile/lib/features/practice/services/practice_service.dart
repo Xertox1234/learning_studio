@@ -22,7 +22,7 @@ Duration? _noRetry(int retryCount, Object error) => null;
 @Riverpod(retry: _noRetry)
 Future<PracticeSet> practiceSet(Ref ref, String? viewer) async {
   final api = ref.watch(apiServiceProvider);
-  await ref.read(practiceAnswersProvider).settled;
+  await ref.read(practiceAnswersProvider).settle();
   final response = await api.get(_practicePath);
   return PracticeSet.fromJson(response.data as Map<String, dynamic>);
 }
@@ -61,12 +61,23 @@ class PracticeAnswers {
   final ApiService _api;
   final String? Function() _viewer;
   final Set<Future<void>> _sending = {};
-  final Set<Timer> _retries = {};
 
-  /// Completes when no save is being sent, or after a few seconds.
-  Future<void> get settled => Future.wait([
-    ..._sending,
-  ]).timeout(_longestWait, onTimeout: () => const []);
+  /// The failed saves waiting to be tried again, and how to try each now.
+  final Map<Timer, void Function()> _retries = {};
+
+  /// Tries the waiting saves again now. Completes when no save is being sent,
+  /// or after a few seconds.
+  Future<void> settle() {
+    final waiting = {..._retries};
+    _retries.clear();
+    for (final MapEntry(key: timer, value: sendNow) in waiting.entries) {
+      timer.cancel();
+      sendNow();
+    }
+    return Future.wait([
+      ..._sending,
+    ]).timeout(_longestWait, onTimeout: () => const []);
+  }
 
   /// [helped]: a hint was used before this try.
   void save({
@@ -98,13 +109,18 @@ class PracticeAnswers {
       await _api.post('${_practicePath}answers/', data: answer);
     } on Exception catch (error) {
       if (attempt == retryWaits.length || _isRefused(error)) return;
+      void sendAgain(int attempt) {
+        // Never under the account of someone who signed in since.
+        if (_viewer() == viewer) _send(answer, viewer, attempt);
+      }
+
       late final Timer timer;
       timer = Timer(retryWaits[attempt], () {
         _retries.remove(timer);
-        // Never under the account of someone who signed in since.
-        if (_viewer() == viewer) _send(answer, viewer, attempt + 1);
+        sendAgain(attempt + 1);
       });
-      _retries.add(timer);
+      // An early try is an extra one, so it does not use up a wait.
+      _retries[timer] = () => sendAgain(attempt);
     }
   }
 
@@ -115,7 +131,7 @@ class PracticeAnswers {
   }
 
   void dispose() {
-    for (final timer in _retries) {
+    for (final timer in _retries.keys) {
       timer.cancel();
     }
   }
