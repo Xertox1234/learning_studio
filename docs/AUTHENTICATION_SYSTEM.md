@@ -61,6 +61,28 @@ A forgotten password has no React page: the sign-in page links to
 `/accounts/password/reset/`, below. A reset link works for 24 hours
 (`PASSWORD_RESET_TIMEOUT`).
 
+## The phone app: the same accounts, tokens in the body
+
+The Flutter app in `mobile/` signs in with the website's accounts through
+`apps/api/views/app_auth.py`. It has no cookies, so these endpoints hand it
+the tokens; it keeps them in the phone's secure storage and sends the access
+token as `Authorization: Bearer`.
+
+- `POST /api/v1/auth/app/login/` takes an email and password and answers
+  `access` and `refresh`.
+- `POST /api/v1/auth/app/register/` takes the same body as the website's
+  sign-up and answers the same two tokens.
+- `POST /api/v1/auth/app/refresh/` takes `refresh` and answers a new
+  `access`, plus a new `refresh` once the old one is a day old. A younger one
+  stays valid, so an answer lost on a poor connection does not sign the
+  person out.
+- `POST /api/v1/auth/app/logout/` takes `refresh` and blacklists it.
+
+The lockout, consent and changed-password checks are the website's own, and an
+address has one allowance of sign-in and sign-up attempts for both. The app
+stays signed in for 60 days without being opened (`APP_REFRESH_TOKEN_LIFETIME`),
+against 7 for the website.
+
 ## The fallback flow: django-allauth under /accounts/
 
 `learning_community/urls.py` also mounts `allauth.urls` at `accounts/`, so

@@ -10,6 +10,7 @@ from rest_framework.routers import DefaultRouter
 
 from . import auth_views
 from .views import (
+    app_auth,
     code_execution,
     first_answers,
     lesson_position,
@@ -53,6 +54,11 @@ urlpatterns = [
     path("v1/auth/logout/", auth_views.logout, name="auth-logout"),
     # Token refresh from httpOnly cookie
     path("v1/auth/refresh/", CookieTokenRefreshView.as_view(), name="auth-refresh"),
+    # The phone app signs in with the same accounts, but keeps its tokens itself.
+    path("v1/auth/app/login/", app_auth.AppLoginView.as_view(), name="app-login"),
+    path("v1/auth/app/register/", app_auth.app_register, name="app-register"),
+    path("v1/auth/app/refresh/", app_auth.AppRefreshView.as_view(), name="app-refresh"),
+    path("v1/auth/app/logout/", app_auth.app_logout, name="app-logout"),
     path("v1/auth/status/", auth_views.auth_status, name="auth-status"),
     # DRF Authentication (for browsable API)
     path("auth/", include("rest_framework.urls")),

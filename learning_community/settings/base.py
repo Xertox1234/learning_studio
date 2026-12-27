@@ -343,6 +343,11 @@ REST_FRAMEWORK = {
 }
 
 # JWT Configuration
+# How long the phone app stays signed in without being opened. It keeps its
+# refresh token in the phone's own secure storage, and people expect an app to
+# remember them, so this is longer than the website's week.
+APP_REFRESH_TOKEN_LIFETIME = timedelta(days=60)
+
 SIMPLE_JWT = {
     # Token lifetimes
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),  # Short-lived access tokens
