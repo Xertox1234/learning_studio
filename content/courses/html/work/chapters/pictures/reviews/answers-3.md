@@ -2,7 +2,7 @@
 
 No reviewer had a finding: every last verdict is `pass`.
 
-The beginner had none either: every answer was right, nothing was "not taught", and no question was unclear. It named four cards that it had to work out, and was sure of each. They stay as they are:
+Every answer of the beginner was right, and nothing was "not taught". It listed four cards under "Doubts". It marked all four "sure" and "worked out", and in none was the doubt about what the question wanted, so by the rules of the review they are not findings. They stay as they are:
 
 | Card | Answer | Why |
 |---|---|---|

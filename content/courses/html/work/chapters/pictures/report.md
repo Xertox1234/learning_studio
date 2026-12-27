@@ -27,12 +27,14 @@ None yet.
 
 ## Browser checks
 
-Both checks passed on the final files. Every screenshot of this chapter was looked at. Those of chapters 1 to 3, which this branch does not change, were compared with an earlier run by program and only skimmed.
+Both checks passed on the final files. They ran while the last review round was still out, and no lesson or pool file changed after them. Every screenshot of this chapter was looked at. Those of chapters 1 to 3, which this branch does not change, were compared with an earlier run by program and only skimmed.
 
 - Lessons: `/Volumes/U34Bolt/learning_studio/tmp/course-check/html-first-website/20261226-175951`
 - Question pool: `/Volumes/U34Bolt/learning_studio/tmp/course-check/html-first-website-pool/20261226-180626`
 
 They ran in Chrome only. In lesson 26, card 3, Chrome shows an empty space for a picture that has not arrived. Another browser may not show it, so the card says "many browsers". The videos were not tested: the check has no video files and shows their transcripts.
+
+On one tall pool card, about a theatre's page, the picture shows the title partly under the header. The page is a little taller than the window and had scrolled; a learner can scroll back.
 
 Faults in the app, not fixed here:
 
@@ -41,7 +43,7 @@ Faults in the app, not fixed here:
 
 ## Parked findings
 
-None.
+None. The last beginner got everything right, but named four cards it had to think about: lesson 23 card 5, lesson 26 card 6, and pool cards 7 and 17. They were left as they are; `reviews/answers-3.md` says why.
 
 ## Videos
 
@@ -49,7 +51,7 @@ None are made. The plan lists 15: an intro and a recap for each of lessons 22 to
 
 ## Refused lessons
 
-Lessons 1 to 21 and the course page, because they are live. Their files have not changed on this branch, so nothing is missing from them.
+Lessons 1 to 21, because they are live, and the course page, because it is public. Their files have not changed on this branch, so nothing is missing from them.
 
 ## Dropped pool items
 
