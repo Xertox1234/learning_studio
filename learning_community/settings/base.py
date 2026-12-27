@@ -273,9 +273,12 @@ ACCOUNT_LOGIN_METHODS = {"email", "username"}
 # view checks it itself; allauth's sign-up page gets the box from this form;
 # social sign-up has no place to ask, so it is closed.
 ACCOUNT_SIGNUP_FORM_CLASS = "apps.users.forms.ConsentSignupForm"
+ACCOUNT_FORMS = {"reset_password": "apps.users.reset_form.AnyCaseResetPasswordForm"}
 SOCIALACCOUNT_ADAPTER = "apps.users.adapters.ClosedSignupSocialAccountAdapter"
 ACCOUNT_ADAPTER = "apps.users.adapters.AccountAdapter"
 ACCOUNT_SIGNUP_FIELDS = ["email*", "username*", "password1*", "password2*"]
+# A password reset link works for one day, as its page and templates say.
+PASSWORD_RESET_TIMEOUT = 24 * 60 * 60
 ACCOUNT_EMAIL_VERIFICATION = config("ACCOUNT_EMAIL_VERIFICATION", default="mandatory")
 
 # Email Configuration. development.py and production.py each name their own
@@ -340,6 +343,11 @@ REST_FRAMEWORK = {
 }
 
 # JWT Configuration
+# How long the phone app stays signed in without being opened. It keeps its
+# refresh token in the phone's own secure storage, and people expect an app to
+# remember them, so this is longer than the website's week.
+APP_REFRESH_TOKEN_LIFETIME = timedelta(days=60)
+
 SIMPLE_JWT = {
     # Token lifetimes
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),  # Short-lived access tokens
@@ -350,6 +358,10 @@ SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": True,  # Generate new refresh token on refresh
     "BLACKLIST_AFTER_ROTATION": True,  # Blacklist old refresh tokens
     "UPDATE_LAST_LOGIN": True,  # Update user's last_login field
+    # 🔒 SECURITY: every token carries a hash of the password it was issued under,
+    # so changing or resetting a password signs out every other device. The
+    # refresh view makes the same check (CookieTokenRefreshSerializer).
+    "CHECK_REVOKE_TOKEN": True,
     # 🔒 SECURITY: httpOnly Cookie Storage (CVE-2024-JWT-003)
     # Tokens stored in httpOnly cookies are NOT accessible to JavaScript,
     # preventing XSS-based token theft

@@ -1123,7 +1123,8 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
     Readable by visitors, like the course and exercise pages: quiz and puzzle
     answers are checked in the browser, so they are public anyway.
     """
-    from apps.blog.lesson_videos import video_as_json
+    from apps.blog.lesson_videos import recap_as_json, video_as_json
+    from apps.blog.lesson_voices import talking_tutors
     from apps.blog.models import CoursePage, LessonPage
 
     course = get_object_or_404(CoursePage.objects.live().public(), slug=course_slug)
@@ -1139,7 +1140,9 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
     index = next((i for i, item in enumerate(lessons) if item.slug == lesson_slug), None)
     if index is None:
         raise Http404("No such lesson in this course.")
-    lesson = LessonPage.objects.select_related("intro_video").get(pk=lessons[index].pk)
+    lesson = LessonPage.objects.select_related("intro_video", "recap_video").get(
+        pk=lessons[index].pk
+    )
     chapter_info = _lesson_chapter(course, lessons, lessons[index])
 
     return Response(
@@ -1151,8 +1154,9 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
             "estimated_duration": lesson.estimated_duration,
             "intro": rich_text_field(lesson.intro),
             "intro_video": video_as_json(lesson.intro_video),
-            # The words and recordings are fetched from `lesson_voice`, by a tutor that talks.
-            "has_voice": lesson.voice_id is not None,
+            "recap_video": recap_as_json(lesson.recap_video, lesson.content),
+            # Who talks in it; the words and recordings are fetched from `lesson_voice`.
+            "talking_tutors": talking_tutors(lesson),
             "objectives": [str(block.value) for block in lesson.lesson_objectives],
             "content": serialize_streamfield(lesson.content, request),
             "resources": [
@@ -1182,13 +1186,15 @@ def lesson_detail(request: Request, course_slug: str, lesson_slug: str) -> Respo
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def lesson_voice(request: Request, course_slug: str, lesson_slug: str) -> Response:
-    """What the talking tutor says in a lesson, with recordings, timings and mouth shapes.
+    """What a talking tutor says in a lesson, with recordings, timings and mouth shapes.
 
+    `?tutor=` names the tutor, Alto when it is left out; one without words here has no lines.
     As open as the lesson itself. A line whose card has changed is left out.
     """
-    from apps.blog.lesson_voices import voice_as_json
+    from apps.blog.lesson_voices import ALTO, voice_as_json
 
-    return Response(voice_as_json(_live_lesson(course_slug, lesson_slug)))
+    lesson = _live_lesson(course_slug, lesson_slug)
+    return Response(voice_as_json(lesson, request.query_params.get("tutor", ALTO)))
 
 
 def _matching(model: Any, search: Optional[str]) -> Any:

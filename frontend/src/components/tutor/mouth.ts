@@ -1,14 +1,14 @@
 import { type Object3D, Quaternion, Vector3 } from 'three'
 
-// Moves a mouth made of a jaw bone and a bone in each corner. Alto has one.
+// Moves a mouth made of a jaw bone and a bone in each corner. Alto and Joe have one.
 
 /** The bones a model needs to talk, as three.js names them: the loader drops the dot from "mouth.L". */
 export const MOUTH_BONES = ['jaw', 'mouthL', 'mouthR'] as const
 
 /** How far the jaw drops when the mouth is wide open. */
 const WIDEST = (24 * Math.PI) / 180
-/** How far each corner moves in and forward for a round mouth, in metres. */
-const CORNER = { inward: 0.018, forward: 0.008 }
+/** How far each corner moves in and forward for a round mouth, as a part of half the mouth's width. */
+const CORNER = { inward: 0.268, forward: 0.12 }
 /** Seconds to cover two thirds of the way: a mouth cut short closes, and never snaps. */
 const EASE_SECONDS = 1 / 45
 const SHUT = 0.004
@@ -38,8 +38,8 @@ export function createMouth(model: Object3D): Mouth | undefined {
   const jawRest = jaw.quaternion.clone()
   // His left corner is on the right as the learner sees him.
   const corners = [left, right].map((bone) => {
-    const side = Math.sign(bone.getWorldPosition(new Vector3()).x)
-    const pull = new Vector3(-side * CORNER.inward, 0, CORNER.forward).applyQuaternion(intoHead)
+    const out = bone.getWorldPosition(new Vector3()).x
+    const pull = new Vector3(-out * CORNER.inward, 0, Math.abs(out) * CORNER.forward).applyQuaternion(intoHead)
     return { bone, rest: bone.position.clone(), pull }
   })
   const turn = new Quaternion()

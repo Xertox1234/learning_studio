@@ -121,6 +121,7 @@ class LessonSpec:
     source_hash: str
     intro_video: str = ""
     voice: str = ""
+    recap_video: str = ""
 
 
 class _RichTextChecker(HTMLParser):
@@ -833,6 +834,7 @@ def _read_lesson_file(
             "title",
             "intro",
             "intro_video",
+            "recap_video",
             "voice",
             "chapter",
             "is_chapter_quiz",
@@ -845,6 +847,7 @@ def _read_lesson_file(
     title = fields.text("title", max_length=255)
     intro = fields.text("intro", rich=True)
     intro_video = fields.text("intro_video", required=False, slug=True, max_length=50)
+    recap_video = fields.text("recap_video", required=False, slug=True, max_length=50)
     voice = fields.text("voice", required=False, slug=True, max_length=50)
     chapter = fields.text("chapter")
     is_chapter_quiz = fields.flag("is_chapter_quiz")
@@ -872,6 +875,7 @@ def _read_lesson_file(
         digest,
         intro_video,
         voice,
+        recap_video,
     )
 
 

@@ -10,6 +10,8 @@ import { useAuth } from '../contexts/AuthContext'
 import { ReadOnlyCodeBlock, RunButtonCodeEditor } from '../components/code-editor'
 import StepPlayer from '../components/step-player/StepPlayer'
 import { lessonCards } from '../components/step-player/lessonCards'
+import { PRACTICE_URL, practiceHref } from '../components/practice/practiceSet'
+import { recordFirstTry } from '../components/step-player/recordFirstTry'
 import { useLessonPosition } from '../components/step-player/useLessonPosition'
 import { tutorAccess } from '../components/step-player/tutorMode'
 import { useLessonTour } from '../components/tour/useLessonTour'
@@ -294,6 +296,8 @@ export default function WagtailLessonPage() {
   // goes when the learner moves to another lesson: { slug, kind: 'chapter' | 'course' }.
   const [endScreen, setEndScreen] = useState(null)
   const shownEnd = lesson !== null && endScreen?.slug === lesson.slug ? endScreen.kind : null
+  // The lesson after whose end there is something to practise: the chapter screen offers it.
+  const [practiceSlug, setPracticeSlug] = useState(null)
   // The chapter's film, opened from an end screen: the slug of the lesson it is open over.
   const [filmSlug, setFilmSlug] = useState(null)
   const chapterFilm = lesson?.chapter?.end_video ?? null
@@ -302,11 +306,12 @@ export default function WagtailLessonPage() {
   const { theme } = useTheme()
   const [tutorCharacter, setTutorCharacter] = useTutorCharacter()
   const lessonTour = useLessonTour()
-  // Only Alto has a voice.
+  // A tutor without words of his own for this lesson stays in the footer, silent.
   const voice = useRecordedVoice(
     courseSlug,
     lessonSlug,
-    tutorCharacter === 'robot' && lesson?.slug === lessonSlug && lesson.has_voice === true,
+    tutorCharacter,
+    lesson?.slug === lessonSlug && lesson.talking_tutors?.includes(tutorCharacter) === true,
   )
   const cards = useMemo(() => lessonCards(lesson?.content ?? []), [lesson])
   const position = useLessonPosition({ lesson, courseSlug, cards, isAuthenticated, authLoading })
@@ -388,6 +393,16 @@ export default function WagtailLessonPage() {
     else position.onFinished()
   }
 
+  // Asked once the lesson counts as finished, so its own skills are among them.
+  const offerPractice = (slug) => {
+    api
+      .get(PRACTICE_URL, { params: { course: courseSlug } })
+      .then((response) => {
+        if (response.data?.cards?.length > 0) setPracticeSlug(slug)
+      })
+      .catch((err) => console.error('Error fetching practice:', err))
+  }
+
   const saveProgress = () => {
     const slug = lesson.slug
     setSaveFailedSlug(null)
@@ -397,6 +412,7 @@ export default function WagtailLessonPage() {
         setCompletedSlug(slug)
         if (response.data?.points) setScore({ slug, points: response.data.points })
         position.onFinished()
+        if (lesson.chapter?.is_quiz && !lesson.chapter.is_last) offerPractice(slug)
       })
       .catch((err) => {
         console.error('Error recording lesson progress:', err)
@@ -625,10 +641,17 @@ export default function WagtailLessonPage() {
           chapterIntro={chapterIntro}
           opening={opening}
           introVideo={lesson.intro_video}
+          recapVideo={lesson.recap_video}
           closing={closing}
           cards={cards}
           initialIndex={position.initialIndex}
           onIndexChange={position.onIndexChange}
+          // Practice is built on these; a visitor has no account to keep them in.
+          onFirstTry={
+            isAuthenticated
+              ? (cardKey, correct, hinted) => recordFirstTry(courseSlug, lesson.slug, { cardKey, correct, hinted })
+              : undefined
+          }
           progressSaved={position.saved}
           renderReading={(blocks) => <LessonContent content={blocks} />}
           onExit={() => navigate(courseUrl)}
@@ -669,6 +692,7 @@ export default function WagtailLessonPage() {
           chapterTitle={lesson.chapter.title}
           skills={lesson.chapter.skills ?? []}
           nextHref={lesson.navigation?.next ? `${courseUrl}/lessons/${lesson.navigation.next.slug}` : null}
+          practiceHref={practiceSlug === lesson.slug ? practiceHref(courseSlug) : null}
           onClose={closeEndScreen}
         />
       )}

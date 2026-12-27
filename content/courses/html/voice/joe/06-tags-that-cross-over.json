@@ -1,0 +1,72 @@
+{
+  "slug": "html-lesson-6-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 6: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. On my page, only the time should be bold, but the line about gloves has gone bold too. Can you see where strong gets closed?"
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Think of a seed tray in a shed. You put the lid on the tray first, and then you shut the shed. Tags go the same way."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Walk along the line until you come to the word sharp. What has been closed by then, and what hasn't?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Yes. Strong was closed already. The paragraph goes on to the very end."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Close {gap|both of them} on my page, when you have a moment. Ask yourself which one was opened last."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "{page|Look}, the gloves have settled down again. Thank you. That one had been bothering me."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Sometimes the tags cross, and the page still looks fine. Put them in order anyway. A tangle is easier to undo while it's small."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Orb's sentence has two things still open, like two gates. Close them in {gap|the two gaps}, in the right order."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "That's it. {page|One lamp}, nice and clear, and everything is shut behind you."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "This is Alto's heading, with a strong word inside it. Mark the word today, then close {gap|whatever is still open}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Lovely. {page|Open today}. I'll take him some onions for the soup."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Last question, and it's a knotty one. Follow each line from left to right, and keep track of what is still open."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "You've got it. Last opened, first closed. See you next time."
+    }
+  ]
+}

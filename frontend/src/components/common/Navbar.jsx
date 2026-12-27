@@ -13,7 +13,6 @@ import {
   Target,
   Terminal,
   ChevronDown,
-  Settings,
   FileText,
   MessagesSquare,
   CreditCard
@@ -41,9 +40,7 @@ export default function Navbar() {
 
   const userMenuItems = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-    { name: 'Profile', href: '/profile', icon: User },
     { name: 'Subscription', href: '/subscribe', icon: CreditCard },
-    { name: 'Settings', href: '/settings', icon: Settings },
   ]
 
   const isActive = (path) => {

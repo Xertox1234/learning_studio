@@ -129,7 +129,8 @@ describe('FileList', () => {
     expect(onRemove).toHaveBeenCalledWith(2)
     resolve(null)
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add file' }))
+    // Focus moves in an effect, which can run just after the dialog has gone.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add file' })))
   })
 
   it('keeps the dialog open and shows the sentence when a delete is refused', async () => {

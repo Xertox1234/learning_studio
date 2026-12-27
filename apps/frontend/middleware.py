@@ -23,6 +23,7 @@ REACT_ROUTES = frozenset(
         "minimal-code-demo",
         "dashboard",
         "forum",
+        "practice",
         "projects",
         "subscribe",
         "messages",

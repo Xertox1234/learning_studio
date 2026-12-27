@@ -1,11 +1,10 @@
 ---
 title: "The Profile and Settings menu links lead to no page"
-status: blocked
+status: done
 priority: medium
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-26
 labels: [frontend]
-blocked_reason: "The owner decides whether to remove the two links or have the pages designed"
 human_led: true
 ---
 
@@ -21,8 +20,8 @@ The menu under the learner's name offers Profile and Settings, and neither addre
 
 ## Acceptance Criteria
 
-- [ ] The owner's decision is written in this todo: remove the two links, or name what each page holds
-- [ ] Every link in the user menu, on wide and narrow screens, opens a page that exists, and a test compares the menu's addresses with the app's routes
+- [x] The owner's decision is written in this todo: remove the two links, or name what each page holds
+- [x] Every link in the user menu, on wide and narrow screens, opens a page that exists, and a test compares the menu's addresses with the app's routes
 
 ## Implementation Notes
 
@@ -42,3 +41,7 @@ None.
 ### 2026-12-22
 
 - Created from what was noticed while building the HTML course and the course opening.
+
+### 2026-12-26
+
+- Owner's decision: remove the two links until the pages are wanted. Done; `Navbar.test.tsx` compares both menus' addresses with the routes in `App.jsx`.

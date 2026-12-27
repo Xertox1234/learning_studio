@@ -8,3 +8,4 @@ class UsersConfig(AppConfig):
 
     def ready(self):
         import apps.users.models  # noqa: F401  (loads the signal handlers)
+        import apps.users.signals  # noqa: F401

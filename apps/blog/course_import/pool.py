@@ -1,6 +1,7 @@
 """A course's question pool: ``pool/<chapter key>.json``, extra tagged quizzes and puzzles.
 
-The pool is checked along with the course and never imported. ``write_pool_course``
+The pool is checked along with the course and makes no page; ``load_pool`` puts it in the
+database for practice. ``write_pool_course``
 turns it into a course of its own, so the browser check can play it on a
 throwaway database.
 """
@@ -88,7 +89,10 @@ def read_pool(
             _read_pool_file(path, block_defs, problems)  # for its own problems
 
     specs: list[LessonSpec] = []
+    earlier: set[str] = set()
     for chapter in chapters:
+        own = {skill.slug for skill in chapter.skills}
+        borrowed, earlier = earlier - own, earlier | own
         chapter_file = paths.get(chapter.key)
         if chapter_file is None:
             continue
@@ -96,6 +100,21 @@ def read_pool(
         if read is None:
             continue
         cards, digest = read
+        misplaced = [
+            Problem(
+                f"pool/{chapter_file.name}",
+                f"card {number} ({card['type']})",
+                f"{card['value']['skill']!r} is an earlier chapter's skill; "
+                "put the card in that chapter's pool",
+            )
+            for number, card in enumerate(cards, start=1)
+            # Any other kind of value is reported by the importer's own card check.
+            if isinstance(card["value"].get("skill"), str) and card["value"]["skill"] in borrowed
+        ]
+        if misplaced:
+            # Practice asks by skill, so a learner still in the earlier chapter would meet it.
+            problems.extend(misplaced)
+            continue
         specs.append(
             LessonSpec(
                 source=f"pool/{chapter_file.name}",

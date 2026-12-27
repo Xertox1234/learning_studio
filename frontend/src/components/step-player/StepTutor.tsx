@@ -75,12 +75,15 @@ export function StepTutorProvider({
   chat: target,
   knownWorth,
   onOpenChange,
+  onAnswer,
   character = DEFAULT_CHARACTER,
   onCharacterChange,
   voice: recorded = null,
   voiceCard,
   voicePlace = true,
   voiceReady = true,
+  voiceOpening = true,
+  voicePraiseWaits = false,
   onBesideChange,
 }: {
   children: ReactNode
@@ -93,6 +96,8 @@ export function StepTutorProvider({
   knownWorth?: Record<string, number>
   /** Told each time the chat panel opens or closes, e.g. so the player can give it a column. */
   onOpenChange?: (open: boolean) => void
+  /** Told each time the tutor has answered about a card. */
+  onAnswer?: (cardKey: string) => void
   /** Given, the tutor stands big beside the card and says these lines. */
   voice?: LessonVoice | 'loading' | null
   /** The card he talks about: its first block's id. Without one he stands there in silence. */
@@ -101,6 +106,10 @@ export function StepTutorProvider({
   voicePlace?: boolean
   /** False while something else has the learner's attention: he starts after it. */
   voiceReady?: boolean
+  /** False when something else has just introduced the card: he leaves his own opening line out. */
+  voiceOpening?: boolean
+  /** True while a right answer's line has to wait, e.g. for a film to end. */
+  voicePraiseWaits?: boolean
   /** Told when he steps beside the card or back, and which part of the card he lights up. */
   onBesideChange?: (beside: boolean, lit: Lit | null) => void
 }) {
@@ -232,6 +241,7 @@ export function StepTutorProvider({
         busy.current = false
         setPending(false)
         if (answer.remaining !== null) setRemaining(answer.remaining)
+        if (answer.ok) onAnswer?.(cardKey)
         // The trial ended mid-visit on a card with a puzzle: the panel turns to the
         // puzzle's own hints, so the server's reply (and the question it answered) goes.
         const toLocal = answer.ok && answer.mode === 'scripted' && !scripted && local
@@ -268,7 +278,7 @@ export function StepTutorProvider({
         }
       })
     },
-    [scripted, draft, pageId, cardKey, cardLabel, say, show, closeCard],
+    [scripted, draft, pageId, cardKey, cardLabel, say, show, closeCard, onAnswer],
   )
 
   const error = failure.cardKey === cardKey ? failure.text : ''
@@ -341,6 +351,8 @@ export function StepTutorProvider({
   const voice = useTutorVoice(recorded === 'loading' ? null : recorded, beside ? voiceCard : undefined, {
     ready: voiceReady,
     quiet: open,
+    opening: voiceOpening,
+    praiseWaits: voicePraiseWaits,
   })
   const part = voice.mark === null ? undefined : voice.line?.marks[voice.mark]?.target
   const lit: Lit | null = !beside || open || !part ? null : part === 'gap' && voice.line?.when === 'hint' ? 'hinted' : part

@@ -1,0 +1,72 @@
+{
+  "slug": "html-lesson-10-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 10: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. Orb wrote down how to mend a puncture, and two people started with the glue. Look at his list. Does anything tell you where to begin?"
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "This list is for things that go in order. You dig, then you sow, then you water. You write the steps, and the page counts them for you."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "You won't find any numbers in this code. So what will the page show beside the last step?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Yes. The page does the counting. You just put the steps in a row."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Back to Orb and his puncture. His steps have to go in order. Choose {answers|the tags} that say so."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "{page|One, two, three, four}. Orb does like a thing with numbers on it."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Here's a way to tell. Swap two things in your mind. Water first and dig after, and all you have is mud. If a swap spoils it, the order matters."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "I'm sowing a bean here, and I have two lists. Try the swap on each one, and fill in {gap|the gaps}. The bean can wait."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "That's it. {page|Dots for the things, numbers for the steps}. Now we leave it be, and in a week or so, up it comes."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Shard is hanging a frame. Picture yourself doing it, slowly, and then type {gap|all the tags} of the list."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Good. {page|First the hook}, and then the frame. I tried it the other way once. It was a loud afternoon."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Last question. Here are three lists. Swap two things in each one, and see which swap gets you into trouble."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Yes. Mix up the way, and you'd come out by my compost. You'd be welcome, mind. See you next time."
+    }
+  ]
+}

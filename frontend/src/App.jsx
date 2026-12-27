@@ -2,41 +2,47 @@ import React from 'react'
 import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import Layout from './components/common/Layout'
+import { lazyPage } from './utils/lazyPage'
+import PageLoading from './components/common/PageLoading'
 import ProtectedRoute from './components/auth/ProtectedRoute'
 import { forumRoutes, messageRoutes } from './forum/routes'
 import ErrorBoundary from './components/common/ErrorBoundary'
 import HomePage from './pages/HomePage'
-import CodePlaygroundPage from './pages/CodePlaygroundPage'
-import WagtailPlaygroundPage from './pages/WagtailPlaygroundPage'
-import DashboardPage from './pages/DashboardPage'
-import ProjectsPage from './projects/ProjectsPage'
-import WorkspacePage from './projects/WorkspacePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
-import BlogPage from './pages/BlogPage'
-import BlogPostPage from './pages/BlogPostPage'
-import LegalPage from './pages/legal/LegalPage'
-import WagtailCoursesPage from './pages/WagtailCoursesPage'
-import WagtailCourseDetailPage from './pages/WagtailCourseDetailPage'
-import CourseWelcomePage from './pages/CourseWelcomePage'
-import WagtailLessonPage from './pages/WagtailLessonPage'
-import WagtailExerciseListPage from './pages/WagtailExerciseListPage'
-import WagtailExercisePage from './pages/WagtailExercisePage'
-import StepBasedExercisePage from './pages/StepBasedExercisePage'
-import CodeMirrorDemoPage from './pages/CodeMirrorDemoPage'
-import MinimalInteractiveDemo from './pages/MinimalInteractiveDemo'
-import TestPage from './pages/TestPage'
-import SubscribePage from './pages/SubscribePage'
-import SubscribeDonePage from './pages/SubscribeDonePage'
 
-// The robot's test bench loads on demand, so three.js stays out of the main bundle.
-const TutorAvatarDemoPage = React.lazy(() => import('./pages/TutorAvatarDemoPage'))
 import { ThemeProvider } from './contexts/ThemeContext'
 import { AuthProvider } from './contexts/AuthContext'
 import ThemeProfileSync from './theme/ThemeProfileSync'
 import { Toaster } from 'react-hot-toast'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
+
+// Pages load when they are opened, so that a first visit does not download the
+// code editors and the lesson player. The home, sign-in and sign-up pages are
+// where people arrive, so those come with the app.
+const WagtailPlaygroundPage = lazyPage(() => import('./pages/WagtailPlaygroundPage'))
+const CodePlaygroundPage = lazyPage(() => import('./pages/CodePlaygroundPage'))
+const DashboardPage = lazyPage(() => import('./pages/DashboardPage'))
+const PracticePage = lazyPage(() => import('./pages/PracticePage'))
+const ProjectsPage = lazyPage(() => import('./projects/ProjectsPage'))
+const WorkspacePage = lazyPage(() => import('./projects/WorkspacePage'))
+const BlogPage = lazyPage(() => import('./pages/BlogPage'))
+const BlogPostPage = lazyPage(() => import('./pages/BlogPostPage'))
+const LegalPage = lazyPage(() => import('./pages/legal/LegalPage'))
+const WagtailCoursesPage = lazyPage(() => import('./pages/WagtailCoursesPage'))
+const WagtailCourseDetailPage = lazyPage(() => import('./pages/WagtailCourseDetailPage'))
+const CourseWelcomePage = lazyPage(() => import('./pages/CourseWelcomePage'))
+const WagtailLessonPage = lazyPage(() => import('./pages/WagtailLessonPage'))
+const WagtailExerciseListPage = lazyPage(() => import('./pages/WagtailExerciseListPage'))
+const WagtailExercisePage = lazyPage(() => import('./pages/WagtailExercisePage'))
+const StepBasedExercisePage = lazyPage(() => import('./pages/StepBasedExercisePage'))
+const CodeMirrorDemoPage = lazyPage(() => import('./pages/CodeMirrorDemoPage'))
+const MinimalInteractiveDemo = lazyPage(() => import('./pages/MinimalInteractiveDemo'))
+const TestPage = lazyPage(() => import('./pages/TestPage'))
+const SubscribePage = lazyPage(() => import('./pages/SubscribePage'))
+const SubscribeDonePage = lazyPage(() => import('./pages/SubscribeDonePage'))
+const TutorAvatarDemoPage = lazyPage(() => import('./pages/TutorAvatarDemoPage'))
 
 // Create a client
 const queryClient = new QueryClient({
@@ -87,6 +93,8 @@ function App() {
                 },
               }}
             />
+            {/* For the full-screen pages; Layout has its own, which keeps the site bar in place. */}
+            <React.Suspense fallback={<PageLoading />}>
             <Routes>
               {/* Public routes */}
               <Route path="/login" element={<LoginPage />} />
@@ -99,6 +107,16 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <WagtailLessonPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* So does a practice set. */}
+              <Route
+                path="/practice"
+                element={
+                  <ProtectedRoute>
+                    <PracticePage />
                   </ProtectedRoute>
                 }
               />
@@ -135,11 +153,7 @@ function App() {
                 <Route path="terms" element={<LegalPage doc="terms" />} />
                 <Route
                   path="tutor-demo"
-                  element={
-                    <React.Suspense fallback={null}>
-                      <TutorAvatarDemoPage />
-                    </React.Suspense>
-                  }
+                  element={<TutorAvatarDemoPage />}
                 />
 
                 {/* Signed-in members only: exercises, the playground and the dashboard */}
@@ -172,6 +186,7 @@ function App() {
                 {messageRoutes()}
               </Route>
             </Routes>
+            </React.Suspense>
           </AuthProvider>
         </ThemeProvider>
         {import.meta.env.DEV && (

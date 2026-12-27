@@ -1,5 +1,6 @@
 """
-The learning app's live models: puzzle hint use, tutor exchanges and lesson scores.
+The learning app's live models: puzzle hint use, tutor exchanges, lesson scores,
+first answers, and practice questions with their answers.
 
 Courses, lessons and exercises are Wagtail pages in apps.blog; these rows point
 at those pages.
@@ -114,3 +115,105 @@ class LessonScore(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user_id}: {self.points} of {self.max_points} on page {self.page_id}"
+
+
+class FirstAnswer(models.Model):
+    """How a learner's first try at a lesson's quiz or puzzle went.
+
+    Practice chooses its questions from these rows, and they show how well a
+    learner knows a skill. `helped` marks a try made after a hint or a question
+    to the tutor: for practice, a right answer with help is "not yet". What the
+    learner typed is not stored. The browser grades the card, so a learner
+    could fake a row; that only changes their own practice.
+
+    Rows are kept as long as the account and the course exist, so they outlive
+    the lesson page. A skill's slug means something only within its course.
+    Importing a lesson again gives its cards new ids, so the next try at the
+    same question then counts as a first one.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="first_answers")
+    course = models.ForeignKey("blog.CoursePage", on_delete=models.CASCADE, related_name="+")
+    page = models.ForeignKey(
+        "wagtailcore.Page", on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    # The lesson block's StreamField id.
+    card_key = models.CharField(max_length=64)
+    # The card's CourseSkill slug when it was answered; empty in a lesson without chapters.
+    skill = models.SlugField(max_length=60, blank=True, db_index=False)
+    correct = models.BooleanField()
+    helped = models.BooleanField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "course", "skill", "created_at"])]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "page", "card_key"], name="first_answer_unique")
+        ]
+
+    def __str__(self) -> str:
+        result = "right" if self.correct else "wrong"
+        return f"{self.user_id} {result} on page {self.page_id} {self.card_key}"
+
+
+class PracticeQuestion(models.Model):
+    """A quiz or puzzle from a course's question pool, for practice after lessons.
+
+    `manage.py load_pool` fills these from `pool/*.json` in the course's folder;
+    the files are where a question is changed. One taken out of the files is
+    retired, not deleted, so the answers to it stay.
+    """
+
+    course = models.ForeignKey(
+        "blog.CoursePage", on_delete=models.CASCADE, related_name="practice_questions"
+    )
+    # A hash of the card's type and its question or title: what makes it the same question
+    # when the rest of the card is edited.
+    key = models.CharField(max_length=64)
+    skill = models.SlugField(max_length=60, db_index=False)
+    card_type = models.CharField(max_length=40)
+    # The card as the course file holds it; a lesson's StreamField reads the same form.
+    value = models.JSONField()
+    # Its place in the course's pool: new questions are met in the author's order.
+    position = models.PositiveIntegerField()
+    retired = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["course", "position"]
+        constraints = [
+            models.UniqueConstraint(fields=["course", "key"], name="practice_question_unique")
+        ]
+
+    def __str__(self) -> str:
+        return str(self.value.get("question") or self.value.get("title") or self.key)[:80]
+
+
+class PracticeAnswer(models.Model):
+    """How a learner's first try at a question went in one practice set.
+
+    Read together with FirstAnswer; `correct` and `helped` mean the same here.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="practice_answers")
+    question = models.ForeignKey(PracticeQuestion, on_delete=models.CASCADE, related_name="answers")
+    # The set it was asked in, so an answer sent twice counts once.
+    set_id = models.UUIDField()
+    # The question's skill when it was answered.
+    skill = models.SlugField(max_length=60, db_index=False)
+    correct = models.BooleanField()
+    helped = models.BooleanField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "created_at"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "set_id", "question"], name="practice_answer_unique"
+            )
+        ]
+
+    def __str__(self) -> str:
+        result = "right" if self.correct else "wrong"
+        return f"{self.user_id} {result} on practice question {self.question_id}"

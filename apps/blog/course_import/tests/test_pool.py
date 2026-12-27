@@ -106,6 +106,7 @@ class ReadPoolTests(CourseFolder):
                 "is_chapter_quiz": False,
                 "estimated_duration": "",
                 "intro_video": "",
+                "recap_video": "",
                 "voice": "",
             },
         )
@@ -139,6 +140,16 @@ class ReadPoolTests(CourseFolder):
             [
                 "pool/nope.json: 'nope' is not a chapter key of the course (keys: links, tags)",
                 "pool/nope.json: card 1 (text): a pool holds only quizzes and puzzles, not 'text'",
+            ],
+        )
+
+    def test_a_card_on_an_earlier_chapters_skill_is_a_problem(self) -> None:
+        self.write_pool("links", quiz("links-a"), quiz("tags-basic"))
+        self.assertEqual(
+            self.problems(),
+            [
+                "pool/links.json: card 2 (quiz): 'tags-basic' is an earlier chapter's skill; "
+                "put the card in that chapter's pool"
             ],
         )
 

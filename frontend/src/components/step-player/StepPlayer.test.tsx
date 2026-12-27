@@ -2,7 +2,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { StrictMode } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { api, apiRequest } from '../../utils/api'
-import StepPlayer, { START_DELAY_MS } from './StepPlayer'
+import { START_DELAY_MS } from './startDelay'
+import StepPlayer from './StepPlayer'
 import { lessonCards, type LessonBlock, type LessonCard } from './lessonCards'
 import { NO_HINTS, UPGRADE_NOTE } from './tutorMode'
 
@@ -224,6 +225,53 @@ describe('StepPlayer', () => {
     expect(vi.mocked(api.post).mock.calls.map((c) => c[1])).toEqual(
       [1, 2, 3].map((level) => ({ page_id: 41, puzzle_key: 'blk-9', level })),
     )
+  })
+
+  describe('reporting first tries', () => {
+    const quiz: LessonBlock = { ...blocks[1]!, id: 'quiz-1' }
+    const puzzle: LessonBlock = { ...blocks[2]!, id: 'puzzle-1' }
+    const open = (bs: LessonBlock[]) => {
+      const onFirstTry = vi.fn()
+      render(
+        <StrictMode>
+          <StepPlayer cards={lessonCards(bs)} renderReading={renderReading} onExit={() => {}} onFirstTry={onFirstTry} />
+        </StrictMode>,
+      )
+      return onFirstTry
+    }
+
+    it('reports a wrong first try once, not the right one after it', () => {
+      const onFirstTry = open([quiz])
+      fireEvent.click(screen.getByRole('radio', { name: 'function' }))
+      expect(onFirstTry).not.toHaveBeenCalled()
+      fireEvent.click(button(/^Check/))
+      fireEvent.click(screen.getByRole('radio', { name: 'def' }))
+      fireEvent.click(button(/^Check/))
+      expect(screen.getByRole('status').textContent).toContain('Correct')
+      expect(onFirstTry.mock.calls).toEqual([['quiz-1', false, false]])
+    })
+
+    it('reports each card, and says when a hint came before the try', () => {
+      const onFirstTry = open([quiz, puzzle])
+      fireEvent.click(screen.getByRole('radio', { name: 'def' }))
+      fireEvent.click(button(/^Check/))
+      fireEvent.click(button(/^Continue/))
+      fireEvent.click(button(/^Hint · 3 left/))
+      fireEvent.click(button(/^Hint · 2 left/))
+      fireEvent.click(button(/^Show answer/))
+      fireEvent.click(button(/^Check/))
+      expect(onFirstTry.mock.calls).toEqual([
+        ['quiz-1', true, false],
+        ['puzzle-1', true, true],
+      ])
+    })
+
+    it('reports nothing for a card the server could not know', () => {
+      const onFirstTry = open([blocks[1]!])
+      fireEvent.click(screen.getByRole('radio', { name: 'def' }))
+      fireEvent.click(button(/^Check/))
+      expect(onFirstTry).not.toHaveBeenCalled()
+    })
   })
 
   describe('what a question to the tutor costs', () => {

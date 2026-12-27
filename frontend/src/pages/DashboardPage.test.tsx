@@ -5,6 +5,8 @@ import DashboardPage from './DashboardPage'
 import { api } from '../utils/api'
 import { dashboardCopy as copy } from '../components/dashboard/dashboardCopy'
 import type { MyCourse } from '../components/dashboard/CourseProgress'
+import { practiceCopy } from '../components/practice/practiceCopy'
+import { PRACTICE_URL } from '../components/practice/practiceSet'
 import { pointsText } from '../utils/points'
 import { tourCopy } from '../components/tour/tourCopy'
 
@@ -54,7 +56,8 @@ const exploreHref = () => screen.getByRole('link', { name: copy.explore }).getAt
 
 describe('DashboardPage', () => {
   beforeEach(() => {
-    vi.mocked(api.get).mockReset()
+    // What a request the test does not mention gets, such as the practice card's: nothing due.
+    vi.mocked(api.get).mockReset().mockResolvedValue({ data: { cards: [] }, status: 200, statusText: 'OK' })
     tour.seen = null
     tour.restart.mockReset()
   })
@@ -232,7 +235,47 @@ describe('DashboardPage', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 })))
     expect(await screen.findByRole('region', { name: 'HTML' })).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(api.get).toHaveBeenCalledTimes(2)
+    const asked = vi.mocked(api.get).mock.calls.filter(([url]) => url === '/learning/my-courses/')
+    expect(asked).toHaveLength(2)
+  })
+
+  describe('practice', () => {
+    const set = {
+      set_id: 's',
+      course: { id: 7, slug: 'html', title: 'HTML', is_free: true },
+      skills: [{ slug: 'links', name: 'Make a link' }],
+      cards: ['1', '2', '3', '4', '5'].map((id) => ({ id, type: 'quiz', value: {}, skill: 'links' })),
+    }
+    const showWith = async (practice: () => Promise<{ data: unknown }>) => {
+      vi.mocked(api.get).mockImplementation((url: string) =>
+        url === PRACTICE_URL
+          ? practice().then(({ data }) => ({ data, status: 200, statusText: 'OK' }))
+          : Promise.resolve(answer([html])),
+      )
+      show()
+      await screen.findByRole('region', { name: 'HTML' })
+    }
+
+    it('offers a set, with its length and skills', async () => {
+      await showWith(() => Promise.resolve({ data: set }))
+      const card = within(await screen.findByRole('region', { name: practiceCopy.title }))
+      expect(card.getByText(/5 questions, about 3 minutes/)).toBeTruthy()
+      expect(card.getByText('Make a link')).toBeTruthy()
+      expect(card.getByRole('link', { name: practiceCopy.start }).getAttribute('href')).toBe('/practice?course=html')
+    })
+
+    it('shows nothing when nothing is due', async () => {
+      await showWith(() => Promise.resolve({ data: { ...set, course: null, skills: [], cards: [] } }))
+      expect(screen.queryByRole('region', { name: practiceCopy.title })).toBeNull()
+    })
+
+    it('leaves the courses alone when practice could not be loaded', async () => {
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+      onTestFinished(() => logged.mockRestore())
+      await showWith(() => Promise.reject(new Error('HTTP error! status: 500')))
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(screen.queryByRole('region', { name: practiceCopy.title })).toBeNull()
+    })
   })
 
   it('brings the lesson tour back on request, says so, and keeps the keyboard’s place', async () => {

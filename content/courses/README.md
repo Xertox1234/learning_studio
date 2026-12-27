@@ -9,6 +9,7 @@ content/courses/<course>/
   lessons/01-<name>.json
   lessons/02-<name>.json
   voice/01-<name>.json
+  voice/joe/01-<name>.json
   pool/<chapter-key>.json
   work/
 ```
@@ -139,6 +140,7 @@ lists them when one is wrong. Apart from `example.after`, every value is plain t
 | `title` | yes | At most 255 characters |
 | `intro` | yes | Rich text |
 | `intro_video` | no | The slug of a lesson video, played before the first card (see Lesson videos) |
+| `recap_video` | no | The slug of a recap, which stops to ask the lesson's last question (see Lesson videos) |
 | `voice` | no | The slug of a lesson voice, what the talking tutor says (see Lesson voices) |
 | `chapter` | yes | A chapter `key` from `course.json` |
 | `is_chapter_quiz` | no | `true` for the chapter's quiz lesson |
@@ -199,11 +201,18 @@ The `lesson-video` skill makes one that matches the approved films.
 
 A video is not imported either. Upload it in Wagtail first, under Snippets, Lesson videos: an MP4
 made for the web (H.264 and AAC, 1280x720, "fast start"), a poster picture, English captions
-(`.vtt`) and the transcript. Its slug is what `intro_video` and `end_video` name; one that is not
+(`.vtt`) and the transcript. Its slug is what `intro_video`, `recap_video` and `end_video` name; one that is not
 there is a problem. The files are the last word: a lesson or chapter whose file names no video has
 none after the import. Check a new film for flashing (more than three flashes in a second) before
-uploading it. The web copies of the HTML course's twenty-one films, with their posters, captions and
+uploading it. The web copies of the HTML course's twenty-three films, with their posters, captions and
 transcripts, are in `/Volumes/U34Bolt/learning_studio/keep/lesson-intros/web/`.
+
+A recap also fills in the last group of fields: the second it stops at, the question it asks (the
+question, then one answer a line with `* ` before the right one), what is said after the stop and a
+hint after a wrong answer. It takes the place of the lesson's last card, so that card must be a quiz
+with the same words. The import refuses any other. If the card is changed later, the lesson shows it
+without the film. The web copies of the recaps are in
+`/Volumes/U34Bolt/learning_studio/keep/lesson-recaps/web/`, each with a `.json` of those fields.
 
 ### Lesson voices
 
@@ -225,6 +234,11 @@ are `answers` (all of them), `gap`, `code` and `page`. Cards count from 1 as the
 text blocks up to the next heading, quiz or puzzle are one card. The lines every lesson uses, for a
 `wrong` answer or a `hint`, have no card and are in `content/voices/every-lesson.json`.
 
+Alto's words are in `voice/` itself. Another tutor who can talk has a folder named after him, as the
+app names him: Joe's are in `voice/joe/01-<name>.json` and `content/voices/joe/every-lesson.json`,
+with the same `slug` and `"tutor": "joe"`. Loading one tutor's words leaves the other's alone. A
+lesson he has no words for works as before: he stands in the footer, silent.
+
 The lesson file must name the voice by its slug. Load the words with their recordings, then import
 the lesson.
 For a lesson that is already live, choose the voice in Wagtail instead:
@@ -238,7 +252,8 @@ The recordings folder holds an MP3 file per line and beside each a `.json` with 
 is, 0 to 100, in turn, 30 times a second). The timings must be those of the finished file: a
 recording that was slowed down needs its timings stretched too. Those of
 lessons 1 to 29 are in `/Volumes/U34Bolt/learning_studio/keep/alto-voice/lesson-<number>/ready/`,
-made by `prepare.py` two folders up.
+made by `prepare.py` two folders up. Joe's are in `keep/joe-voice/`, in `lesson-<number>/ready/` and
+`every-lesson/ready/`.
 
 When a card changes, the tutor stays quiet on it. `manage.py check_voices` lists those cards; write
 and record the line again, then load the voice again.
@@ -284,11 +299,21 @@ chapter:
 ```
 
 Cards are written as in a lesson, but only `quiz`, `fill_blank_code`, `multiple_choice_code` and
-`tap_build_code`. Each has a `skill` from that chapter or an earlier one, and each file needs at
-least one `quiz`. The cards need not end with one.
+`tap_build_code`. Each has a `skill` of that chapter, not of an earlier one: practice asks by skill, so
+a learner who has only done the earlier chapter would meet the card. Each file needs at least one
+`quiz`. The cards need not end with one.
 
-The pool is checked whenever the course is, dry run included, and is **never imported**: it makes
-no pages.
+The pool is checked whenever the course is, dry run included, and makes no pages. Practice reads it
+from the database, so once the course is imported, and again after its pool files change, run:
+
+```bash
+.venv/bin/python manage.py load_pool content/courses/<course>    # --dry-run to check only
+```
+
+A question is recognised by its type and its `question` or `title`. Edit anything else and learners'
+history with it stays; reword it and it counts as a new question. Two cards of one type can't ask
+in the same words. A question taken out of the files is retired: it is not asked again, and its
+answers are kept.
 
 ## `work/`
 

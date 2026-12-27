@@ -10,9 +10,12 @@ from rest_framework.routers import DefaultRouter
 
 from . import auth_views
 from .views import (
+    app_auth,
     code_execution,
+    first_answers,
     lesson_position,
     my_courses,
+    practice,
     project_chat,
     projects,
     puzzle_hints,
@@ -52,6 +55,11 @@ urlpatterns = [
     path("v1/auth/logout/", auth_views.logout, name="auth-logout"),
     # Token refresh from httpOnly cookie
     path("v1/auth/refresh/", CookieTokenRefreshView.as_view(), name="auth-refresh"),
+    # The phone app signs in with the same accounts, but keeps its tokens itself.
+    path("v1/auth/app/login/", app_auth.AppLoginView.as_view(), name="app-login"),
+    path("v1/auth/app/register/", app_auth.app_register, name="app-register"),
+    path("v1/auth/app/refresh/", app_auth.AppRefreshView.as_view(), name="app-refresh"),
+    path("v1/auth/app/logout/", app_auth.app_logout, name="app-logout"),
     path("v1/auth/status/", auth_views.auth_status, name="auth-status"),
     # DRF Authentication (for browsable API)
     path("auth/", include("rest_framework.urls")),
@@ -98,11 +106,18 @@ urlpatterns = [
         name="lesson-position",
     ),
     path(
+        "v1/learning/courses/<slug:course_slug>/lessons/<slug:lesson_slug>/answers/",
+        first_answers.record_first_answer,
+        name="lesson-first-answer",
+    ),
+    path(
         "v1/learning/lesson-positions/import/",
         lesson_position.import_lesson_positions,
         name="lesson-positions-import",
     ),
     path("v1/learning/my-courses/", my_courses.my_courses, name="my-courses"),
+    path("v1/learning/practice/", practice.practice_set, name="practice-set"),
+    path("v1/learning/practice/answers/", practice.practice_answer, name="practice-answer"),
     path("v1/puzzle-hints/", puzzle_hints.record_puzzle_hint, name="puzzle-hints"),
     path("v1/tutor/", tutor.ask_tutor, name="tutor"),
     path("v1/projects/", projects.ProjectListView.as_view(), name="projects"),

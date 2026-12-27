@@ -74,10 +74,10 @@ describe.each(CHARACTERS)('%s', (character) => {
   })
 })
 
-describe('Alto', () => {
-  // Without them his mouth stays shut and his head does not turn, with no error.
+describe.each(['robot', 'joe'] as const)('%s, who talks', (character) => {
+  // Without them his mouth stays shut, and Alto's head does not turn, with no error.
   it('has the bones that move his head and his mouth', () => {
-    const bones = gltfJson(MODEL_FILES.robot).nodes.map((node) => node.name?.replace('.', ''))
+    const bones = gltfJson(MODEL_FILES[character]).nodes.map((node) => node.name?.replace('.', ''))
     for (const bone of ['head', ...MOUTH_BONES]) expect(bones).toContain(bone)
   })
 })

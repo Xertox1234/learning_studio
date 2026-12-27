@@ -58,12 +58,18 @@ export interface TutorVoice {
 /**
  * Lets the tutor talk through a lesson. A card that opens is introduced once `ready`;
  * a verdict and a hint each get a line. `quiet`: nothing is said by itself, e.g. while
- * the hints panel has the place of his words.
+ * the hints panel has the place of his words. `opening` false: something else has just
+ * introduced the card. `praiseWaits`: a right answer's line is held until it is false.
  */
 export function useTutorVoice(
   voice: LessonVoice | null,
   cardKey: string | undefined,
-  { ready, quiet }: { ready: boolean; quiet: boolean },
+  {
+    ready,
+    quiet,
+    opening = true,
+    praiseWaits = false,
+  }: { ready: boolean; quiet: boolean; opening?: boolean; praiseWaits?: boolean },
 ): TutorVoice {
   const [said, setSaid] = useState<{ line: VoiceLine; state: 'idle' | 'talking' | 'blocked' } | null>(null)
   const [mark, setMark] = useState<number | null>(null)
@@ -74,10 +80,10 @@ export function useTutorVoice(
 
   const saying = useRef<{ line: VoiceLine; now: Saying; ticker: number } | null>(null)
   const fading = useRef(0)
-  const latest = useRef({ sound, quiet })
+  const latest = useRef({ sound, quiet, opening, praiseWaits })
   useEffect(() => {
-    latest.current = { sound, quiet }
-  }, [sound, quiet])
+    latest.current = { sound, quiet, opening, praiseWaits }
+  }, [sound, quiet, opening, praiseWaits])
 
   /** Stops him and puts out what he lit. */
   const stop = useCallback(() => {
@@ -131,11 +137,13 @@ export function useTutorVoice(
     [voice],
   )
   const wrongs = useRef(0)
+  /** The praise that waits. */
+  const held = useRef<VoiceLine | null>(null)
 
   // The card opens: he says its line, or waits without words when it has none.
   useEffect(() => {
     if (!voice || !ready) return
-    const opens = lines.find((line) => line.when === 'opens')
+    const opens = latest.current.opening ? lines.find((line) => line.when === 'opens') : undefined
     if (opens && !latest.current.quiet) say(opens)
     else setSaid(opens ? { line: opens, state: 'idle' } : null)
     if (latest.current.sound) {
@@ -145,6 +153,7 @@ export function useTutorVoice(
     }
     return () => {
       stop()
+      held.current = null
       // The next card may have to wait for its line, and these words are not about it.
       setSaid(null)
     }
@@ -165,6 +174,13 @@ export function useTutorVoice(
     [say],
   )
 
+  useEffect(() => {
+    const line = held.current
+    if (praiseWaits || !line) return
+    held.current = null
+    answer(line)
+  }, [praiseWaits, answer])
+
   // A footer reports its status whenever it is drawn anew; only a change is news.
   const judged = useRef<StepStatus>('answering')
   const verdict = useCallback(
@@ -174,7 +190,11 @@ export function useTutorVoice(
       if (status === 'correct') {
         const right = lines.find((line) => line.when === 'right')
         // Nothing to say about it: what he said before the answer must not run on over it.
-        if (right) answer(right)
+        if (right && latest.current.praiseWaits) {
+          held.current = right
+          stop()
+          setSaid(null) // "Not quite" must not stand beside a right answer
+        } else if (right) answer(right)
         else hush()
       } else if (status === 'incorrect') {
         const wrong = shared('wrong')
@@ -182,7 +202,7 @@ export function useTutorVoice(
         wrongs.current += 1
       }
     },
-    [lines, shared, answer, hush],
+    [lines, shared, answer, hush, stop],
   )
   const hint = useCallback((level: number) => answer(shared('hint')[level - 1]), [shared, answer])
 

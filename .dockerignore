@@ -15,6 +15,9 @@ ssl
 .vscode
 .idea
 
+# The phone app: no image needs it, and its folder can hold keys and passwords.
+mobile
+
 # Dependencies: each image installs its own
 .venv
 venv

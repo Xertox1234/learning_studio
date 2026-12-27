@@ -39,9 +39,10 @@ describe('createMouth', () => {
   it('brings both corners in and forward for a round mouth', () => {
     const { model, left, right } = modelWithMouth()
     createMouth(model)!.update(1, 0, 1)
-    expect(left.position.x).toBeCloseTo(0.032, 4)
-    expect(right.position.x).toBeCloseTo(-0.032, 4)
-    expect(left.position.z).toBeCloseTo(0.008, 4)
+    // In proportion, so a wide mouth like Joe's rounds as much as Alto's.
+    expect(left.position.x).toBeCloseTo(0.05 * (1 - 0.268), 4)
+    expect(right.position.x).toBeCloseTo(-0.05 * (1 - 0.268), 4)
+    expect(left.position.z).toBeCloseTo(0.05 * 0.12, 4)
   })
 })
 

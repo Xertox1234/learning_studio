@@ -3,15 +3,18 @@ import { X } from 'lucide-react'
 import { cardTitle, hasStoredHints, type LessonBlock, type LessonCard } from './lessonCards'
 import ConceptStep, { type ConceptValue } from './ConceptStep'
 import PuzzleStep from './PuzzleStep'
-import QuizStep, { type QuizValue } from './QuizStep'
+import QuizStep from './QuizStep'
+import RecapStep from './RecapStep'
 import StepFooter, { type Primary } from './StepFooter'
 import { StepTutorProvider } from './StepTutor'
-import LessonFilm, { type LessonVideo } from '../lesson/LessonFilm'
+import LessonFilm, { type LessonVideo, type RecapVideo } from '../lesson/LessonFilm'
 import LessonTour from '../tour/LessonTour'
 import type { TourPart } from '../tour/useLessonTour'
 import type { Character } from '../tutor'
 import type { TutorMode } from './tutorMode'
 import type { LessonVoice } from './lessonVoice'
+import { START_DELAY_MS } from './startDelay'
+import type { QuizValue } from './useQuiz'
 import type { Lit } from './tutorLook'
 import '../puzzle/puzzle.css'
 import './step-player.css'
@@ -51,12 +54,21 @@ interface Props {
   opening?: ReactNode
   /** A film after the opening card, which Start sets going. It can be skipped and is never required. */
   introVideo?: LessonVideo | null
+  /** A film that asks the lesson's last question. It takes that card's place and leaves its block id, so points and progress stay. */
+  recapVideo?: RecapVideo | null
   /** Shown on the completion screen, above its button, e.g. a link to the next lesson. */
   closing?: ReactNode
   /** The card to open at, e.g. where the learner left off. */
   initialIndex?: number
   /** Called each time the learner moves to another card (not on the first one shown). */
   onIndexChange?: (index: number) => void
+  /** Called once for each quiz or puzzle card, with how the learner's first try at it went. */
+  onFirstTry?: (cardKey: string, correct: boolean, hinted: boolean) => void
+  /**
+   * The cards are a practice set, not a lesson: the end says so and shows `closing` in
+   * place of "Lesson complete", and hints are left to `onFirstTry` to report.
+   */
+  practice?: boolean
   /** True when the learner's place is stored, so leaving now loses nothing. */
   progressSaved?: boolean
   /** Shown as crumbs in the header; both are optional. */
@@ -75,16 +87,15 @@ interface Props {
   tour?: { seen: TourPart[]; onSeen: (parts: TourPart[]) => void }
 }
 
-/** How long a leading card's button ignores a press after another brought the card: they share a place, so a double press would skip it. */
-export const START_DELAY_MS = 500
+const RECAP_START = { asked: false, spoken: false, over: false }
 
-function Progress({ index, total }: { index: number; total: number }) {
+function Progress({ index, total, label }: { index: number; total: number; label: string }) {
   return (
     <div
       className="sp-progress"
       data-tour="dots"
       role="progressbar"
-      aria-label="Lesson progress"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={index}
@@ -152,6 +163,11 @@ function BrokenStep({ error, onNext }: { error: string; onNext: () => void }) {
   )
 }
 
+/** A quiz or puzzle card's block id: what the server knows the question by. */
+function cardKeyOf(card: LessonCard | undefined): string | undefined {
+  return card?.kind === 'quiz' || card?.kind === 'puzzle' ? card.block.id : undefined
+}
+
 /** A lesson shown one card at a time, with a progress bar and a Check / Continue footer. */
 export default function StepPlayer({
   cards,
@@ -170,11 +186,14 @@ export default function StepPlayer({
   chapterIntro,
   opening,
   introVideo,
+  recapVideo,
   closing,
   courseTitle,
   lessonTitle,
   initialIndex = 0,
   onIndexChange,
+  onFirstTry,
+  practice = false,
   progressSaved = false,
   tutorCharacter,
   onTutorCharacterChange,
@@ -261,7 +280,28 @@ export default function StepPlayer({
     onIndexChangeRef.current = onIndexChange
   }, [onIndexChange])
 
+  // Cards already tried on this visit, so a second try or a restart is not reported.
+  const tried = useRef(new Set<string>())
+  // Cards the tutor has answered about on this visit.
+  const asked = useRef(new Set<string>())
+  const onTutorAnswer = useCallback((cardKey: string) => void asked.current.add(cardKey), [])
+  const shownKey = cardKeyOf(cards[index - lead])
+  const reportTry = useCallback(
+    (correct: boolean, hinted = false) => {
+      if (!shownKey || tried.current.has(shownKey)) return
+      tried.current.add(shownKey)
+      onFirstTry?.(shownKey, correct, hinted || asked.current.has(shownKey))
+    },
+    [shownKey, onFirstTry],
+  )
+
+  // How far the recap is: the tutor and the tour keep out of its way.
+  const [recap, setRecap] = useState(RECAP_START)
+  const onRecapAsked = useCallback((spoken: boolean) => setRecap({ asked: true, spoken, over: false }), [])
+  const onRecapOver = useCallback(() => setRecap((at) => ({ ...at, over: true })), [])
+
   const restart = useCallback(() => {
+    setRecap(RECAP_START)
     // The card-change effect does not report a leading card, so say the
     // lesson is being opened at its first lesson card from there too.
     if (lead > 0) onIndexChangeRef.current?.(0)
@@ -301,6 +341,8 @@ export default function StepPlayer({
   }
 
   const card = cards[index - lead]
+  const recapping = Boolean(recapVideo) && !practice && card?.kind === 'quiz' && index === total - 1
+  const filmFirst = recapping && !recap.asked
 
   let body: ReactNode
   const front = leading[index]
@@ -311,6 +353,19 @@ export default function StepPlayer({
       <LeadingStep key={front.key} label={front.label} onNext={leaveLeadingCard}>
         {front.content}
       </LeadingStep>
+    )
+  } else if (practice && (finished || !card)) {
+    body = (
+      <section className="sp-card sp-finished">
+        <p className="sp-finished-mark" aria-hidden>
+          {'>>>'}
+        </p>
+        <h2 className="sp-finished-title">Practice done</h2>
+        {closing ? <div className="sp-closing">{closing}</div> : null}
+        <button type="button" className="sp-primary" onClick={onExit}>
+          Back to the dashboard
+        </button>
+      </section>
     )
   } else if (finished || !card) {
     body = (
@@ -337,8 +392,20 @@ export default function StepPlayer({
     )
   } else if (card.kind === 'reading') {
     body = <ReadingStep key={index} blocks={card.blocks} render={renderReading} onNext={next} />
+  } else if (card.kind === 'quiz' && recapping && recapVideo) {
+    body = (
+      <RecapStep
+        key={index}
+        value={(card.block.value ?? {}) as QuizValue}
+        video={recapVideo}
+        onAsked={onRecapAsked}
+        onOver={onRecapOver}
+        onChecked={reportTry}
+        onNext={next}
+      />
+    )
   } else if (card.kind === 'quiz') {
-    body = <QuizStep key={index} value={(card.block.value ?? {}) as QuizValue} onNext={next} />
+    body = <QuizStep key={index} value={(card.block.value ?? {}) as QuizValue} onChecked={reportTry} onNext={next} />
   } else if (card.kind === 'concept') {
     body = (
       <ConceptStep key={index} value={(card.block.value ?? {}) as ConceptValue} isDark={isDark} onNext={next} />
@@ -353,7 +420,8 @@ export default function StepPlayer({
         title={card.title}
         isDark={isDark}
         onNext={next}
-        hintTarget={pageId === undefined ? undefined : { pageId, puzzleKey: card.block.id ?? '' }}
+        hintTarget={pageId === undefined || practice ? undefined : { pageId, puzzleKey: card.block.id ?? '' }}
+        onChecked={reportTry}
       />
     )
   } else {
@@ -365,7 +433,8 @@ export default function StepPlayer({
   // card, so there it comes on the card the lesson opens at, before that card's own part.
   const passedOpening = Boolean(opening) && Boolean(card) && tour?.seen.includes('opening') === false
   let part: TourPart | undefined
-  if (front?.key === 'opening' || passedOpening) part = 'opening'
+  if (filmFirst) part = undefined // the question it explains is not there yet
+  else if (front?.key === 'opening' || passedOpening) part = 'opening'
   else if (card?.kind === 'quiz') part = 'question'
   else if (card?.kind === 'puzzle' && card.parsed.ok) part = 'puzzle'
 
@@ -403,7 +472,9 @@ export default function StepPlayer({
           className="sp-icon-btn"
           data-tour="leave"
           onClick={onExit}
-          aria-label={progressSaved ? 'Leave the lesson. Your progress is saved' : 'Leave the lesson'}
+          aria-label={
+            practice ? 'Leave practice' : progressSaved ? 'Leave the lesson. Your progress is saved' : 'Leave the lesson'
+          }
         >
           <X aria-hidden />
         </button>
@@ -418,7 +489,7 @@ export default function StepPlayer({
             {lessonTitle && <span className="sp-crumb sp-crumb-now">{lessonTitle}</span>}
           </p>
         )}
-        <Progress index={Math.min(index, total)} total={total} />
+        <Progress index={Math.min(index, total)} total={total} label={practice ? 'Practice progress' : 'Lesson progress'} />
         <p className="sp-count" data-tour="dots">
           {finished ? (
             'Finished'
@@ -434,12 +505,15 @@ export default function StepPlayer({
         chat={chat}
         knownWorth={cardPoints}
         onOpenChange={setChatOpen}
+        onAnswer={onTutorAnswer}
         character={tutorCharacter}
         onCharacterChange={onTutorCharacterChange}
         voice={voice}
         voiceCard={voiceCard}
         voicePlace={!finished}
-        voiceReady={!touring}
+        voiceReady={!touring && !filmFirst}
+        voiceOpening={!(recapping && recap.spoken)}
+        voicePraiseWaits={recapping && !recap.over}
         onBesideChange={onBesideChange}
       >
         <div className="sp-stage" ref={stage} tabIndex={-1} role="group" aria-label="Lesson card">

@@ -27,9 +27,15 @@ from django.utils.decorators import method_decorator
 from django_ratelimit.decorators import ratelimit
 from rest_framework import exceptions, status
 from rest_framework.response import Response
-from rest_framework_simplejwt.serializers import PasswordField, TokenObtainPairSerializer
+from rest_framework_simplejwt.exceptions import InvalidToken
+from rest_framework_simplejwt.serializers import (
+    PasswordField,
+    TokenObtainPairSerializer,
+    TokenRefreshSerializer,
+)
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.utils import get_md5_hash_password
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.api.auth_views import refresh_token_from_cookie
@@ -132,6 +138,8 @@ class AccountLocked(exceptions.APIException):
 # attempt counts and a limited answer is the same for any email.
 @method_decorator(
     ratelimit(
+        # Shared with the phone app's sign-in: one address, one allowance.
+        group="sign-in",
         key="ip",
         rate=settings.RATE_LIMIT_SETTINGS["LOGIN_ATTEMPTS"],
         method="POST",
@@ -227,6 +235,38 @@ class CookieTokenObtainPairView(TokenObtainPairView):
         return super().finalize_response(request, response, *args, **kwargs)
 
 
+class PasswordChanged(InvalidToken):
+    """The token was issued under an earlier password."""
+
+
+class CookieTokenRefreshSerializer(TokenRefreshSerializer):
+    """Refuses a refresh token issued under an earlier password.
+
+    simplejwt makes this check (CHECK_REVOKE_TOKEN) for access tokens only, so
+    a refresh would answer 200 with an access token that no view accepts.
+    """
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, str]:
+        self.refuse_changed_password(self.token_class(attrs["refresh"]))
+        data: dict[str, str] = super().validate(attrs)
+        return data
+
+    @staticmethod
+    def refuse_changed_password(token: Any) -> None:
+        user = (
+            get_user_model()
+            .objects.filter(
+                **{api_settings.USER_ID_FIELD: token.payload.get(api_settings.USER_ID_CLAIM)}
+            )
+            .first()
+        )
+        # A deleted user is left to the parent, whose error the view answers.
+        if user is not None and token.payload.get(
+            api_settings.REVOKE_TOKEN_CLAIM
+        ) != get_md5_hash_password(user.password):
+            raise PasswordChanged("The password has changed since this sign-in.")
+
+
 class CookieTokenRefreshView(TokenRefreshView):
     """
     JWT token refresh view that sets httpOnly cookie for new access token.
@@ -239,6 +279,8 @@ class CookieTokenRefreshView(TokenRefreshView):
     The refresh token remains in its cookie and is rotated if
     ROTATE_REFRESH_TOKENS is enabled in settings.
     """
+
+    serializer_class = CookieTokenRefreshSerializer
 
     def post(self, request, *args, **kwargs):
         """
@@ -268,14 +310,19 @@ class CookieTokenRefreshView(TokenRefreshView):
 
         try:
             return super().post(request, *args, **kwargs)
-        except get_user_model().DoesNotExist:
-            # A valid refresh token whose user has since been deleted.
-            # simplejwt looks the user up without catching this, which was a
-            # 500. The session is over: answer 401 and drop both cookies.
-            response = Response(
-                {"detail": "User not found", "code": "user_not_found"},
-                status=status.HTTP_401_UNAUTHORIZED,
+        except (get_user_model().DoesNotExist, PasswordChanged) as error:
+            # A valid refresh token whose user has since been deleted (simplejwt
+            # looks the user up without catching this, which was a 500) or has
+            # changed their password. The session is over: answer 401 and drop
+            # both cookies. Left in place, the access cookie would get a 401
+            # even from the pages anyone may read. Other refusals keep the
+            # cookies: a second tab may just have renewed them.
+            data = (
+                error.detail
+                if isinstance(error, PasswordChanged)
+                else {"detail": "User not found", "code": "user_not_found"}
             )
+            response = Response(data, status=status.HTTP_401_UNAUTHORIZED)
             response.delete_cookie(
                 settings.SIMPLE_JWT["AUTH_COOKIE"], path=settings.SIMPLE_JWT["AUTH_COOKIE_PATH"]
             )

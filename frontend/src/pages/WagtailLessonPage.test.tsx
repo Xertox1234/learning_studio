@@ -51,11 +51,13 @@ const show = async ({
   cardPoints = {} as Record<string, number>,
   extra = {} as Record<string, unknown>,
   voice = null as unknown,
+  practiceCards = [] as unknown[],
 } = {}) => {
   vi.mocked(api.get).mockImplementation(async (url: string) => {
     if (url === LESSON_URL) return ok({ ...lesson, content, ...extra })
     if (url === POSITION_URL) return ok(position)
-    if (url === `${LESSON_URL}voice/`) return ok(voice)
+    if (url.startsWith(`${LESSON_URL}voice/`)) return ok(voice)
+    if (url === '/learning/practice/') return ok({ cards: practiceCards })
     return ok({
       completed,
       completed_at: completed ? '2026-12-05T10:00:00Z' : null,
@@ -109,22 +111,62 @@ describe('WagtailLessonPage', () => {
     expect(screen.queryByRole('link', { name: 'Bad page' })).toBeNull()
   })
 
+  describe('saving first answers', () => {
+    const quiz = { type: 'quiz', id: 'quiz-1', value: { question: 'Which?', options: ['a', 'b'], correct_answer: 1 } }
+    const answer = async () => {
+      await show({ content: [quiz] })
+      fireEvent.click(screen.getByRole('button', { name: /start/i }))
+      fireEvent.click(screen.getByRole('radio', { name: 'a' }))
+      fireEvent.click(screen.getByRole('button', { name: /check/i }))
+    }
+
+    it('sends a signed-in learner\u2019s first try', async () => {
+      await answer()
+      expect(vi.mocked(api.post).mock.calls).toEqual([
+        [`${LESSON_URL}answers/`, { card_key: 'quiz-1', correct: false, hinted: false }],
+      ])
+    })
+
+    it('sends nothing for a visitor', async () => {
+      auth.isAuthenticated = false
+      await answer()
+      expect(api.post).not.toHaveBeenCalled()
+    })
+  })
+
   describe('the tutor who talks', () => {
-    const asked = () => vi.mocked(api.get).mock.calls.map(([url]) => url).includes(`${LESSON_URL}voice/`)
-    const column = () => screen.queryByRole('complementary', { name: 'Alto, your tutor' })
+    const asked = () => vi.mocked(api.get).mock.calls.some(([url]) => url.startsWith(`${LESSON_URL}voice/`))
+    const column = (name = 'Alto') => screen.queryByRole('complementary', { name: `${name}, your tutor` })
     const begin = () => fireEvent.click(screen.getByRole('button', { name: /start/i }))
 
     it('stands beside the card in a lesson with a voice', async () => {
       const line = { card: 'intro-text', when: 'opens', text: 'Hello there', marks: [], audio: '/a.mp3', starts: [], duration: 1, mouth: [] }
       vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
       vi.spyOn(HTMLMediaElement.prototype, 'pause').mockReturnValue()
-      await show({ extra: { has_voice: true }, voice: { lines: [line], shared: [] } })
+      await show({ extra: { talking_tutors: ['robot'] }, voice: { lines: [line], shared: [] } })
       begin()
       expect((await screen.findByText('Hello there')).closest('aside')).toBe(column())
     })
 
+    it('is Joe with his own lines when the learner picked him, and nobody where he has none', async () => {
+      const line = { card: 'intro-text', when: 'opens', text: 'No rush', marks: [], audio: '/j.mp3', starts: [], duration: 1, mouth: [] }
+      vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+      vi.spyOn(HTMLMediaElement.prototype, 'pause').mockReturnValue()
+      window.localStorage.setItem(TUTOR_STORAGE_KEY, 'joe')
+      await show({ extra: { talking_tutors: ['joe', 'robot'] }, voice: { lines: [line], shared: [] } })
+      begin()
+      expect((await screen.findByText('No rush')).closest('aside')).toBe(column('Joe'))
+      expect(vi.mocked(api.get)).toHaveBeenCalledWith(`${LESSON_URL}voice/?tutor=joe`)
+      cleanup()
+      vi.mocked(api.get).mockClear()
+      await show({ extra: { talking_tutors: ['robot'] } })
+      begin()
+      expect(asked()).toBe(false)
+      expect(column('Joe')).toBeNull()
+    })
+
     it('stays in the footer when his lines do not come', async () => {
-      await show({ extra: { has_voice: true }, voice: {} })
+      await show({ extra: { talking_tutors: ['robot'] }, voice: {} })
       begin()
       await waitFor(() => expect(column()).toBeNull())
       expect(asked()).toBe(true)
@@ -136,7 +178,7 @@ describe('WagtailLessonPage', () => {
       expect(asked()).toBe(false)
       cleanup()
       window.localStorage.setItem(TUTOR_STORAGE_KEY, 'orb')
-      await show({ extra: { has_voice: true } })
+      await show({ extra: { talking_tutors: ['robot'] } })
       begin()
       expect(asked()).toBe(false)
       expect(column()).toBeNull()
@@ -415,6 +457,21 @@ describe('WagtailLessonPage', () => {
         '/courses/python/lessons/tables'
       )
       expect(screen.queryByText(/Course Complete!/)).toBeNull()
+    })
+
+    it('the chapter screen offers practice only when something is due', async () => {
+      const extra = { chapter: chapter({ is_quiz: true }), navigation: { previous: null, next: nextLesson } }
+      await show({ extra, practiceCards: [{ id: '1' }] })
+      finish()
+      const offer = await screen.findByRole('link', { name: 'Practise first' }, { timeout: 3000 })
+      expect(offer.getAttribute('href')).toBe('/practice?course=python')
+      expect(api.get).toHaveBeenCalledWith('/learning/practice/', { params: { course: 'python' } })
+      cleanup()
+
+      await show({ extra })
+      finish()
+      await screen.findByRole('link', { name: 'Next chapter' }, { timeout: 3000 })
+      expect(screen.queryByRole('link', { name: 'Practise first' })).toBeNull()
     })
 
     it('finishing the last chapter quiz shows course complete', async () => {

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!--
+	Release-configuration entitlements. Wired into the Release build
+	config only, via CODE_SIGN_ENTITLEMENTS in Runner.xcodeproj/project.pbxproj;
+	Debug and Profile stay on Runner.entitlements with `development`, which keeps
+	the on-device dev push loop (`flutter run`) working.
+
+	`production` is what a Distribution-signed archive must carry — App Store
+	Connect validation rejects a `development` APNs entitlement. Keep any future
+	entitlement added to Runner.entitlements mirrored here.
+-->
+<dict>
+	<key>aps-environment</key>
+	<string>production</string>
+</dict>
+</plist>
