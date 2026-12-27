@@ -62,9 +62,9 @@ describe('route access', () => {
     ['/courses/python-basics', 'course'],
     ['/blog', 'blog'],
     ['/blog/some-post', 'post'],
-  ])('lets a guest read %s', (path, page) => {
+  ])('lets a guest read %s', async (path, page) => {
     visit(path)
-    expect(screen.getByText(`page:${page}`)).toBeTruthy()
+    expect(await screen.findByText(`page:${page}`)).toBeTruthy()
   })
 
   it.each([
@@ -76,26 +76,26 @@ describe('route access', () => {
     '/dashboard',
     '/projects',
     '/projects/7',
-  ])('sends a guest from %s to log in', (path) => {
+  ])('sends a guest from %s to log in', async (path) => {
     visit(path)
-    expect(screen.getByText('page:login')).toBeTruthy()
+    expect(await screen.findByText('page:login')).toBeTruthy()
   })
 
-  it('lets a member open member-only pages', () => {
+  it('lets a member open member-only pages', async () => {
     auth.isAuthenticated = true
     visit('/dashboard')
-    expect(screen.getByText('page:dashboard')).toBeTruthy()
+    expect(await screen.findByText('page:dashboard')).toBeTruthy()
   })
 
-  it('lets a member open My projects', () => {
+  it('lets a member open My projects', async () => {
     auth.isAuthenticated = true
     visit('/projects')
-    expect(screen.getByText('page:projects')).toBeTruthy()
+    expect(await screen.findByText('page:projects')).toBeTruthy()
   })
 
-  it('lets a member open a project workspace', () => {
+  it('lets a member open a project workspace', async () => {
     auth.isAuthenticated = true
     visit('/projects/7')
-    expect(screen.getByText('page:workspace')).toBeTruthy()
+    expect(await screen.findByText('page:workspace')).toBeTruthy()
   })
 })

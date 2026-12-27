@@ -29,7 +29,8 @@ Those helpers call the endpoints in `apps/api/urls.py`:
   `apps/api/views/auth.py`. It reads the refresh token from its cookie and
   sets a new access cookie.
 - `POST /api/v1/auth/logout/` — `logout` in `apps/api/auth_views.py`. It
-  blacklists the refresh token and deletes both cookies.
+  blacklists the refresh token, deletes both cookies and ends any Django
+  session, which the API would otherwise go on accepting.
 - `GET /api/v1/auth/user/` and `GET /api/v1/auth/status/` — the current user
   and a plain signed-in check, both in `apps/api/auth_views.py`.
 
@@ -45,6 +46,20 @@ token lasts 15 minutes and the refresh token 7 days, refresh tokens rotate
 and the old one is blacklisted on use, and the cookies are httpOnly with
 `SameSite=Lax` and `Secure` outside debug mode. The browser sends the
 refresh cookie only to `/api/v1/auth/`.
+
+Every token carries a hash of the password it was issued under
+(`CHECK_REVOKE_TOKEN`), so a changed or reset password signs the account out
+everywhere. simplejwt checks that for access tokens;
+`CookieTokenRefreshSerializer` in `apps/api/views/auth.py` checks it for
+refresh tokens.
+
+A visitor sent to sign in goes back afterwards to the page they asked for:
+`afterSignIn` in `frontend/src/utils/afterSignIn.ts` reads it from the
+router's state or from `?next=`, and accepts only an address on this site.
+
+A forgotten password has no React page: the sign-in page links to
+`/accounts/password/reset/`, below. A reset link works for 24 hours
+(`PASSWORD_RESET_TIMEOUT`).
 
 ## The fallback flow: django-allauth under /accounts/
 

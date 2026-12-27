@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '../../contexts/ThemeContext'
+import appSource from '../../App.jsx?raw'
 import Navbar from './Navbar'
 
 let mockUser: { username: string } | null = null
@@ -63,5 +64,19 @@ describe('Navbar theme picker', () => {
     await userEvent.click(screen.getByRole('button', { name: /ada/i }))
     const link = within(screen.getByTestId('user-menu')).getByRole('link', { name: 'Subscription' })
     expect(link.getAttribute('href')).toBe('/subscribe')
+  })
+})
+
+describe('Navbar links', () => {
+  // The forum's routes come from a function; App.jsx names only their parent.
+  const routes = [...appSource.matchAll(/<Route\s+path="([^"]+)"/g)].map((match) => `/${match[1].replace(/^\//, '')}`)
+
+  it.each(['the user menu', 'the phone menu'])('%s only leads to pages that exist', async (menu) => {
+    mockUser = { username: 'ada' }
+    mount()
+    await userEvent.click(screen.getByRole('button', { name: menu === 'the user menu' ? /ada/i : 'Open menu' }))
+    const addresses = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
+    expect(addresses).toContain('/dashboard')
+    expect(addresses.filter((address) => !routes.includes(address ?? ''))).toEqual([])
   })
 })

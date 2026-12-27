@@ -70,7 +70,7 @@ test.describe('JWT Cookie Authentication - Protected Routes', () => {
 
       // Should be redirected to login
       await visitor.waitForURL('**/login', { timeout: 5000 });
-      await expect(visitor.locator('input[type="email"]')).toBeVisible();
+      await expect(visitor.locator('input[name="email"]')).toBeVisible();
       await visitor.close();
     }
   });

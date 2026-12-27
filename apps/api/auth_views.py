@@ -9,6 +9,7 @@ from typing import Any
 from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth import logout as end_session
 from django.contrib.auth.models import update_last_login
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -17,12 +18,13 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django_ratelimit.decorators import ratelimit
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.api.authentication import JWTCookieAuthentication
 from apps.api.request_user import signed_in_user
 from apps.users import login_lockout
 from apps.users.access import can_use_ai
@@ -315,12 +317,26 @@ def register(request):
 
 
 @api_view(["POST"])
-@permission_classes([IsAuthenticated])
-def logout(request):
+@authentication_classes([])
+@permission_classes([AllowAny])
+def logout(request: Request) -> Response:
     """
     Logout endpoint for React frontend.
     🔒 SECURITY: Clears httpOnly cookies and blacklists refresh token (CVE-2024-JWT-003)
+
+    Runs no authentication class: a spent or revoked access token would be
+    answered with 401 before the Django session below it was ended.
     """
+    # The browser attaches these by itself, so ask for the CSRF token as for any
+    # other cookie-authenticated write.
+    attached = (
+        settings.SIMPLE_JWT["AUTH_COOKIE"],
+        settings.SIMPLE_JWT["AUTH_COOKIE_REFRESH"],
+        settings.SESSION_COOKIE_NAME,
+    )
+    if any(name in request.COOKIES for name in attached):
+        JWTCookieAuthentication().enforce_csrf(request)
+
     try:
         # Try to blacklist the refresh token from cookie
         refresh_token = refresh_token_from_cookie(request)
@@ -330,6 +346,11 @@ def logout(request):
                 token.blacklist()
             except Exception as blacklist_error:
                 logger.warning(f"Token blacklist failed (token may be invalid): {blacklist_error}")
+
+        # Someone who signed in at /accounts/login/ or in the admin has a Django
+        # session, which the API accepts too: left alone, it would keep them
+        # signed in after this.
+        end_session(request._request)
 
         response = Response({"success": True, "detail": "Successfully logged out"})
 

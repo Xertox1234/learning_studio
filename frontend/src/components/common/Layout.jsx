@@ -1,8 +1,9 @@
-import React, { useRef } from 'react'
+import React, { Suspense, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import Navbar from './Navbar'
 import Footer from './Footer'
+import PageLoading from './PageLoading'
 import AuthDebug from './AuthDebug'
 import UpgradeBanner from './UpgradeBanner'
 import { UpgradeBannerProvider } from './UpgradeBannerProvider'
@@ -23,11 +24,7 @@ export default function Layout() {
   // so without this a signed-in member briefly sees the signed-out navbar and
   // "Login to Enroll" buttons on every full page load.
   if (loading) {
-    return (
-      <div className="min-h-dvh flex items-center justify-center bg-canvas" role="status" aria-label="Loading">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent"></div>
-      </div>
-    )
+    return <PageLoading />
   }
 
   return (
@@ -51,7 +48,9 @@ export default function Layout() {
         tabIndex={-1}
         className="flex-1 outline-hidden"
       >
-        <Outlet />
+        <Suspense fallback={<PageLoading />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <Footer />
