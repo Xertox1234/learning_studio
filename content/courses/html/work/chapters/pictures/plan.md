@@ -263,7 +263,7 @@ They are made after the owner's yes to the lessons, from the finished words. Not
 
 | Video | For | State |
 |---|---|---|
-| Intro | Lesson 22 | not made |
+| Intro | Lesson 22 | approved |
 | Intro | Lesson 23 | not made |
 | Intro | Lesson 24 | not made |
 | Intro | Lesson 25 | not made |
