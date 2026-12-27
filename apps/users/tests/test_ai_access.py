@@ -290,9 +290,13 @@ class SignUpToTrialTests(TestCase):
         link = re.search(r"https?://[^/\s]+(/\S+)", str(mail.outbox[0].body))
         assert link is not None
         page = self.client.get(link[1])
-        # The link opens a page with a "Confirm Email" button, a form that
-        # posts to the address below.
-        self.assertContains(page, f'<form method="POST" action="{link[1]}">')
-        self.client.post(link[1])
+        # The link opens a page with a "Confirm Email" button. Its form posts to a
+        # link signed again, which differs from the emailed one a second later.
+        form = re.search(
+            r'<form method="POST" action="(/accounts/confirm-email/[^"]+/)">',
+            page.content.decode(),
+        )
+        assert form is not None
+        self.client.post(form[1])
 
         self.assertTrue(can_use_ai(user))
