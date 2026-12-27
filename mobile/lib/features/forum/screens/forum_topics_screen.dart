@@ -298,6 +298,7 @@ class _ForumTopicsScreenState extends ConsumerState<ForumTopicsScreen> {
     BuildContext context, {
     required bool canPoll,
   }) async {
+    final container = ProviderScope.containerOf(context, listen: false);
     final result = await context.pushNamed<bool>(
       'forumCompose',
       extra: ForumComposeArgs.topic(
@@ -306,7 +307,7 @@ class _ForumTopicsScreenState extends ConsumerState<ForumTopicsScreen> {
         canPoll: canPoll,
       ),
     );
-    if (result == true) refreshForumCounts(ref);
+    if (result == true) refreshForumCounts(container);
   }
 
   /// The forum switcher: every forum the viewer can see, the open one

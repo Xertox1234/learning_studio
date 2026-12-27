@@ -125,7 +125,6 @@ class _PracticeSetScreenState extends ConsumerState<PracticeSetScreen> {
     void onContinue() => setState(() => _index++);
     void onAskForum() => askForum(
       context,
-      ref,
       question: switch (card) {
         QuizCard(:final question) => question,
         PuzzleCard(:final title) => title,

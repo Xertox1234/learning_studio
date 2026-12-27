@@ -95,11 +95,7 @@ class PracticeMessage extends StatelessWidget {
 
 /// Lets the learner choose a forum, then write a topic in it. The question they
 /// came from stays open behind, and its text starts the topic's title.
-Future<void> askForum(
-  BuildContext context,
-  WidgetRef ref, {
-  required String question,
-}) async {
+Future<void> askForum(BuildContext context, {required String question}) async {
   final board = await showModalBottomSheet<ForumBoard>(
     context: context,
     showDragHandle: true,
@@ -108,6 +104,7 @@ Future<void> askForum(
     builder: (_) => const _ForumChoice(),
   );
   if (board == null || !context.mounted) return;
+  final container = ProviderScope.containerOf(context, listen: false);
   final posted = await context.pushNamed<bool>(
     'forumCompose',
     extra: ForumComposeArgs.topic(
@@ -117,7 +114,7 @@ Future<void> askForum(
       initialTitle: question,
     ),
   );
-  if (posted == true && context.mounted) refreshForumCounts(ref);
+  if (posted == true) refreshForumCounts(container);
 }
 
 class _ForumChoice extends ConsumerWidget {

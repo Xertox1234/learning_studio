@@ -198,6 +198,9 @@ class FakeForumApi implements ForumApi {
   List<CursorPage<ForumPost>> postPages = const [];
   final List<String?> fetchPostsCalls = [];
 
+  /// When set, [fetchPosts] waits for it.
+  Completer<void>? fetchPostsGate;
+
   /// If set, the [fetchPostsCalls]-th call to [fetchPosts] (1-indexed) throws
   /// instead of returning a page — for testing a mid-page-walk failure.
   int? throwOnFetchPostsCallNumber;
@@ -696,6 +699,7 @@ class FakeForumApi implements ForumApi {
     String? cursorUrl,
   }) async {
     fetchPostsCalls.add(cursorUrl);
+    await fetchPostsGate?.future;
     if (fetchPostsCalls.length == throwOnFetchPostsCallNumber) {
       throw ApiException('temporary failure', statusCode: 500);
     }

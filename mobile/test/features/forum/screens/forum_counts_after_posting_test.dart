@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,6 +104,39 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Delete'));
     await tester.pumpAndSettle();
+    expect(_fetches(api), [for (final n in before) n + 1]);
+  });
+
+  testWidgets('a reply, when the reader leaves while it is fetched', (
+    tester,
+  ) async {
+    final api = await _pump(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => const ForumThreadScreen(topicId: 10),
+            ),
+          ),
+          child: const Text('Open'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    final before = _fetches(api);
+    final gate = api.fetchPostsGate = Completer<void>();
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'Reply'));
+    await tester.pumpAndSettle();
+    await _post(tester);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(ForumThreadScreen), findsNothing);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
     expect(_fetches(api), [for (final n in before) n + 1]);
   });
 }

@@ -231,8 +231,11 @@ class BoardTopicsFilterState extends _$BoardTopicsFilterState {
 /// answers 403 `forum_locked`, which [forumRetry] does not re-request.
 @Riverpod(retry: forumRetry)
 class BoardTopics extends _$BoardTopics {
-  /// Bumped by every [build]: see [loadMore].
+  /// Bumped by every [build] and [refreshLoaded]: see [loadMore].
   int _builds = 0;
+
+  /// How many pages the list holds.
+  int _pages = 1;
 
   /// [viewer] (see [forumViewerProvider]) keys the list on who reads it: a
   /// password forum's topics are per member, and a new viewer must never
@@ -243,6 +246,7 @@ class BoardTopics extends _$BoardTopics {
     String? viewer,
   ) async {
     _builds++;
+    _pages = 1;
     final api = ref.watch(forumApiProvider);
     await _awaitUnlocks(ref, viewer);
     final filter = ref.watch(boardTopicsFilterStateProvider(boardSlug));
@@ -252,6 +256,43 @@ class BoardTopics extends _$BoardTopics {
       tag: filter.tag,
     );
     return PagedList(items: page.items, nextUrl: page.next);
+  }
+
+  /// Fetches again as many pages as are loaded, so a reader who comes back to
+  /// a long list keeps their place. The list stays as it is until every page is
+  /// in, and when one fails.
+  Future<void> refreshLoaded() async {
+    final current = state.asData?.value;
+    if (current == null || _pages == 1) return ref.invalidateSelf();
+    final build = ++_builds;
+    bool superseded() => !ref.mounted || build != _builds;
+    var next = PagedList(items: current.items, nextUrl: current.nextUrl);
+    try {
+      final api = ref.read(forumApiProvider);
+      final filter = ref.read(boardTopicsFilterStateProvider(boardSlug));
+      var page = await api.fetchTopics(
+        boardSlug: boardSlug,
+        sort: filter.sort,
+        tag: filter.tag,
+      );
+      final items = [...page.items];
+      var pages = 1;
+      while (pages < _pages && page.next != null && !superseded()) {
+        page = await api.fetchTopics(
+          boardSlug: boardSlug,
+          cursorUrl: page.next,
+        );
+        items.addAll(page.items);
+        pages++;
+      }
+      if (superseded()) return;
+      _pages = pages;
+      next = PagedList(items: items, nextUrl: page.next);
+    } catch (_) {
+      // Pull to refresh is there for another try.
+      if (superseded()) return;
+    }
+    state = AsyncData(next);
   }
 
   /// Fetch and append the next page. Rethrows on failure with the loading flag
@@ -279,6 +320,7 @@ class BoardTopics extends _$BoardTopics {
       if (superseded()) return;
       // Re-read after the await so a concurrent state change isn't lost.
       final latest = state.asData?.value ?? current;
+      _pages++;
       state = AsyncData(
         PagedList(items: [...latest.items, ...page.items], nextUrl: page.next),
       );
@@ -1053,6 +1095,7 @@ class TopicPosts extends _$TopicPosts {
   /// rejection) must reach the caller to show, not disappear silently.
   Future<void> deletePost(int postId) async {
     await ref.read(forumApiProvider).deletePost(postId: postId);
+    if (!ref.mounted) return;
     final current = state.asData?.value;
     if (current == null) return;
     state = AsyncData(
@@ -1096,15 +1139,28 @@ class RecentTopics extends _$RecentTopics {
 /// Call after the reader posts, replies or deletes: the counts, the latest
 /// activity and the order of topics on the screens behind are then out of
 /// date. They keep what they show until the new answer is in.
-void refreshForumCounts(WidgetRef ref) {
+///
+/// It takes the container, because the screen can be gone by the time the
+/// server has answered. [repliedIn] is the slug of the board of a topic whose
+/// posts changed: its list keeps the pages that are loaded. Without it, for a
+/// new topic, the lists start from the top.
+void refreshForumCounts(ProviderContainer ref, {String? repliedIn}) {
+  final viewer = ref.read(forumViewerProvider);
+  if (repliedIn == null) {
+    ref.invalidate(boardTopicsProvider);
+  } else {
+    final topics = boardTopicsProvider(repliedIn, viewer);
+    if (ref.read(topics.exists)) {
+      unawaited(ref.read(topics.notifier).refreshLoaded());
+    }
+  }
   ref.invalidate(categoriesProvider);
-  ref.invalidate(boardTopicsProvider);
   ref.invalidate(boardContributorsProvider);
   ref.invalidate(homeRecentTopicsProvider);
   ref.invalidate(latestRepliesProvider);
   ref.invalidate(communityStatsProvider);
   ref.invalidate(recentTopicsProvider);
-  if (ref.read(forumViewerProvider) != null) ref.invalidate(meStatsProvider);
+  if (viewer != null) ref.invalidate(meStatsProvider);
 }
 
 /// How many topics the forum home's Recent activity shows (owner decision
