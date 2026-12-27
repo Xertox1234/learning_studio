@@ -1,6 +1,6 @@
 # The look and energy of the lesson videos
 
-Taken from the films the owner approved: twenty-two intros, three chapter films and nineteen recaps, up to lesson 26 of the HTML course. `scripts/approved.json` holds their measured ranges.
+Taken from the films the owner approved: twenty-three intros, three chapter films and nineteen recaps, up to lesson 27 of the HTML course. `scripts/approved.json` holds their measured ranges.
 
 ## Which film to start from
 
@@ -23,10 +23,11 @@ Taken from the films the owner approved: twenty-two intros, three chapter films 
 | Something one person gets and another does not | Lesson 24 | The page as a blind visitor hears it: a dark screen with file names, until each spoken word lights a lantern |
 | Something that should say nothing | Lesson 25 | Megaphones on lines of leaves shout a file name between the jobs until night falls; with empty quote marks they blow empty bubbles |
 | Something that arrives late and needs room | Lesson 26 | The page is a car park from above: a late truck shoves the words down, until two measuring tapes mark out its space |
+| Two things that must stay together | Lesson 27 | The page is an airport baggage belt: a name lies loose between two pictures, until a strap with a tag on each end buckles it to its own |
 | A whole chapter | Chapter 2 | The yard is the page, and its tangle clears |
 | A whole chapter, as one journey | Chapter 3 | Every link is a piece of railway track, and one little train rides them all |
 
-Lesson 26 has the newest source. Take its structure, and the picture's parts from the closest film.
+Lesson 27 has the newest source. Take its structure, and the picture's parts from the closest film.
 
 ## Parts you can reuse
 
@@ -42,9 +43,10 @@ These are functions in the `make.py` of each film. Read one before you use it, b
 | Lesson 24 | `lan()` a paper lantern, dark or lit, `frame()` a picture frame, `picL()`, `picS()` and `picC()` the pictures of lanterns, a sunset and a cat in a bath, `listener()` a visitor with headphones and a white cane, `reader()` a talking screen reader, `file()`, `sheet()` a page with pictures, `ticket()` words on a gold label, `night()` |
 | Lesson 25 | `garden()` a path to walk along, from day to night, `sign()`, `stand()` a line of leaves with a megaphone, `leaf()`, `garland()`, `mega()`, `shout()`, `bubble()` and `blown()`, `quote()` big quote marks, `bench()`, `parrot()`, `say()`, `keyed()` a value through timed points, `smear()` a blur for things that pass at speed |
 | Lesson 26 | `lot()` a car park from above, `bus()` a minibus with words on its roof and doors that open, `truck()` a picture on wheels that can be squashed, `bay()`, `cones()`, `tape()` a measuring tape with a gap for its number, `keeper()` the browser as an attendant, `bike()` and `cyc()` somebody with a bicycle, `phone()` a slow phone with a snail, `lantern()`, `boat()`, `buoy()`, `whale()`, `LCAM` and `ZCAM` a far and a near view |
+| Lesson 27 | `hall()` an airport hall with a `belt()`, `pic()` a framed picture and `ART` what is in it (flowers, a sunset, lanterns, a big and a small dog), `plate()` words on a stand, `half()` one half of a strap with a tag that has a blank name, `bundle()` a picture and its words with the strap round them, `carousel()` a round belt drawn from its angle, `board()` letters that flip, `garden()` and `shed()`, `dusk()` a sunset at sea, `maker()` a photographer, `camera1()`, `cup()` a trophy, `say()`, `cricket()`, `heart()`, `confetti()`, `duck()`, `cactus()`, `plane()` |
 | Chapter 3 | In `scenes.js`: `cr()` and `pos()` a path and a place on it, `track()`, `train()` with cars that follow the path, `house()`, `spade()`, `seedtray()`, `mono()` a tag in coloured parts, `linkw()` words that become a link |
 
-A `make.py` reads parts out of other films' `film.html`, so those work folders must be there too: `l16` for lesson 17, `l20` for lessons 22 and 24 to 26, `l24` for lessons 25 and 26, `l7`, `l10`, `l11` and `l12` for lessons 14 to 16, and `c1`, `c2` and `l11` for chapter 3.
+A `make.py` reads parts out of other films' `film.html`, so those work folders must be there too: `l16` for lesson 17, `l20` for lessons 22 and 24 to 27, `l24` for lessons 25 to 27, `l7`, `l10`, `l11` and `l12` for lessons 14 to 16, and `c1`, `c2` and `l11` for chapter 3.
 
 ## What every film has
 
@@ -116,6 +118,11 @@ Each of these was in a film before it was shown, and was found in stills or stri
 | The whole screen shaking on a landing while bright shapes with straight edges fill it, which `flash.py` counts as flashing | Leave that time out of the list in `camera()`, and let only the thing that lands bounce |
 | A person hidden behind the thing they push or carry | Put them beside it, and make them taller than it |
 | The funny moment over in 0.3 s, because the person goes with everything else | Let the big thing land first, and the person after it |
+| Many pictures and words that whirl past, which `flash.py` counts as flashing even at half the speed | A real blur: draw the scene 14 times along its path and average them, as `carousel()` in lesson 27 does, and let it stop before anything must be read |
+| Small arrows on a belt that run fast, which flicker | Fade them into one plain band while the belt is fast |
+| Two things that tremble before they meet, which `flash.py` counts as flashing | Pull them apart once, slowly, and then let them snap together |
+| A scene whose movement was changed, with only some of its frames rendered again, so it jumps in the middle | Render every frame of the scene, and look at the frames where old and new meet |
+| A one-word line that the voice says badly | Leave it out: a drawn word and a sound do it |
 | A glowing word that touches its neighbour as it lands with a bounce | Do not let it grow past its own size |
 
 After a repair, render only the frames it touches, then score and mix again. Look at the repaired stretch once more.
