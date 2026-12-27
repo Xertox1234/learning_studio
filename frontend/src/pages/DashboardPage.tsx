@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { CircleAlert } from 'lucide-react'
 import CourseProgress, { type MyCourse } from '../components/dashboard/CourseProgress'
 import { dashboardCopy as copy } from '../components/dashboard/dashboardCopy'
+import PracticeCard from '../components/practice/PracticeCard'
 import { tourCopy } from '../components/tour/tourCopy'
 import { useLessonTour } from '../components/tour/useLessonTour'
 import { useAuth } from '../contexts/AuthContext'
@@ -84,6 +85,8 @@ export default function DashboardPage() {
       )}
 
       {view.kind === 'ready' && <p className="mt-1.5">{noCourses ? copy.noCourses : copy.intro}</p>}
+
+      {courses.length > 0 && <PracticeCard />}
 
       {courses.length > 0 && (
         <div className="mt-5 space-y-4">

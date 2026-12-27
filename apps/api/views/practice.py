@@ -22,7 +22,7 @@ class PracticeAnswerSerializer(serializers.Serializer):
     set_id = serializers.UUIDField()
     question = serializers.IntegerField(min_value=1, max_value=2**63 - 1)
     correct = serializers.BooleanField()
-    # The client's word: a hint is used in the browser, and no lesson page holds a record of it.
+    # A hint was used on the card, or the tutor asked about it, before this try.
     helped = serializers.BooleanField(default=False)
 
 
@@ -32,15 +32,29 @@ class PracticeAnswerSerializer(serializers.Serializer):
 def practice_set(request: Request) -> Response:
     """The questions to practise now; `cards` is empty when nothing is due.
 
-    `?course=<slug>` keeps to one course. `cards` has the form of a lesson's
-    `content`, and a card's `id` is the `question` to answer with.
+    A set is about one course: `?course=<slug>`, or else the one most in need.
+    `cards` has the form of a lesson's `content`, with the `skill` of each. A
+    card's `id` is the `question` to answer with, and with the course's `id` it
+    is what the tutor is asked about.
     """
     chosen = practice.choose_set(signed_in_user(request), request.query_params.get("course"))
+    course = chosen.course
+    cards = serialize_streamfield(practice.as_stream(chosen.questions), request)
     return Response(
         {
             "set_id": str(chosen.set_id),
-            "skills": practice.skill_names(chosen.questions),
-            "cards": serialize_streamfield(practice.as_stream(chosen.questions), request),
+            "course": course
+            and {
+                "id": course.pk,
+                "slug": course.slug,
+                "title": course.title,
+                "is_free": course.tutor_is_free,
+            },
+            "skills": practice.skill_names(chosen),
+            "cards": [
+                {**card, "skill": question.skill}
+                for card, question in zip(cards, chosen.questions, strict=True)
+            ],
         }
     )
 
@@ -63,5 +77,6 @@ def practice_answer(request: Request) -> Response:
     if created is None:
         raise Http404
     return Response(
-        {"saved": created}, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK
+        {"saved": created},
+        status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
     )

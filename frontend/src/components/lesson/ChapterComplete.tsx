@@ -1,6 +1,7 @@
 import { useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle, ChevronRight, Play } from 'lucide-react'
+import { practiceCopy } from '../practice/practiceCopy'
 import { useModalFocus } from '../../forum/hooks/useModalFocus'
 
 export interface ChapterCompleteProps {
@@ -9,6 +10,8 @@ export interface ChapterCompleteProps {
   chapterTitle: string
   skills: { name: string }[]
   nextHref: string | null
+  /** Given, skills of this course are due for practice, and this opens a set. */
+  practiceHref?: string | null
   /** Given, the chapter has a film, and this opens it. */
   onWatchFilm?: () => void
   onClose: () => void
@@ -23,6 +26,7 @@ function ChapterCompleteDialog({
   chapterTitle,
   skills,
   nextHref,
+  practiceHref,
   onWatchFilm,
   onClose,
 }: Omit<ChapterCompleteProps, 'open'>) {
@@ -77,6 +81,15 @@ function ChapterCompleteDialog({
               <Play className="h-4 w-4" aria-hidden="true" />
               <span>Watch the film</span>
             </button>
+          )}
+          {practiceHref && (
+            <Link
+              to={practiceHref}
+              onClick={onClose}
+              className={`flex items-center justify-center rounded-lg border border-chip-edge bg-wash px-6 py-3 font-medium text-strong transition-colors hover:bg-wash-strong ${focusRing}`}
+            >
+              {practiceCopy.afterChapter}
+            </Link>
           )}
           {nextHref && (
             <Link

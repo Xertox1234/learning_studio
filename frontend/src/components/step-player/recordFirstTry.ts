@@ -3,7 +3,7 @@ import { api } from '../../utils/api'
 export interface FirstTry {
   cardKey: string
   correct: boolean
-  /** A hint had been used by then. The server adds what it knows of the tutor's help. */
+  /** A hint had been used, or the tutor had answered, by then. */
   hinted: boolean
 }
 
@@ -17,22 +17,28 @@ function refused(error: unknown): boolean {
 }
 
 /**
- * Save how the learner's first try at a card went. Never shown and never holds
- * the lesson up. A failed save is tried again: if it were lost, the learner's
+ * Save something the learner should not have to think about. Never shown and never
+ * holds the card up. A failed save is tried again, so the server must take the same
+ * one twice.
+ */
+export function saveQuietly(url: string, body: unknown): void {
+  const send = (attempt: number): void => {
+    api.post(url, body).catch((error: unknown) => {
+      const wait = RETRY_MS[attempt]
+      if (wait !== undefined && !refused(error)) window.setTimeout(() => send(attempt + 1), wait)
+    })
+  }
+  send(0)
+}
+
+/**
+ * Save how the learner's first try at a lesson's card went. If it were lost, their
  * answer on a later visit would be kept as their first.
  */
 export function recordFirstTry(courseSlug: string, lessonSlug: string, first: FirstTry): void {
-  const send = (attempt: number): void => {
-    api
-      .post(`/learning/courses/${courseSlug}/lessons/${lessonSlug}/answers/`, {
-        card_key: first.cardKey,
-        correct: first.correct,
-        hinted: first.hinted,
-      })
-      .catch((error: unknown) => {
-        const wait = RETRY_MS[attempt]
-        if (wait !== undefined && !refused(error)) window.setTimeout(() => send(attempt + 1), wait)
-      })
-  }
-  send(0)
+  saveQuietly(`/learning/courses/${courseSlug}/lessons/${lessonSlug}/answers/`, {
+    card_key: first.cardKey,
+    correct: first.correct,
+    hinted: first.hinted,
+  })
 }

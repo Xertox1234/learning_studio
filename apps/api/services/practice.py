@@ -47,6 +47,7 @@ class Answer(NamedTuple):
 @dataclass
 class PracticeSet:
     set_id: uuid.UUID
+    course: CoursePage | None  # None when nothing is due
     questions: list[PracticeQuestion]
 
 
@@ -129,7 +130,10 @@ def _due_skills(skills: Iterable[Skill], answers: dict[Skill, list[Answer]]) -> 
 
 
 def choose_set(user: User, course_slug: str | None = None) -> PracticeSet:
-    """The questions to practise now, from one course or all; none when nothing is due."""
+    """The questions to practise now; none when nothing is due.
+
+    A set keeps to one course: the one named, else the one with the most overdue skill.
+    """
     skills = _learnt_skills(user, course_slug)
     due = _due_skills(skills, _answers(user)) if skills else []
     pool: dict[Skill, list[PracticeQuestion]] = defaultdict(list)
@@ -147,9 +151,13 @@ def choose_set(user: User, course_slug: str | None = None) -> PracticeSet:
             .values_list("question_id", "created_at")
         )
 
+    # The first due skill that has questions says which course this set is for.
+    course_id = next((skill.course_id for skill in due if pool[skill]), None)
     picked: list[list[PracticeQuestion]] = []
     left = SET_SIZE
     for skill in due:
+        if skill.course_id != course_id:
+            continue
         # Unseen ones in the author's order, then the one seen longest ago.
         fresh = [question for question in pool[skill] if question.pk not in seen]
         old = sorted(
@@ -164,24 +172,19 @@ def choose_set(user: User, course_slug: str | None = None) -> PracticeSet:
             break
     # One question of each skill, then the second ones: mixed skills are remembered better.
     mixed = [row[turn] for turn in range(PER_SKILL) for row in picked if turn < len(row)]
-    return PracticeSet(uuid.uuid4(), mixed)
+    course = CoursePage.objects.filter(pk=course_id).first() if course_id else None
+    return PracticeSet(uuid.uuid4(), course, mixed)
 
 
-def skill_names(questions: Iterable[PracticeQuestion]) -> list[dict[str, str]]:
-    """The skills the questions cover, each once, in the order they come up."""
-    wanted = list(dict.fromkeys(Skill(q.course_id, q.skill) for q in questions))
-    if not wanted:
-        return []
-    names = {
-        Skill(course_id, slug): (name, course)
-        for course_id, slug, name, course in CourseSkill.objects.filter(
-            chapter__page__in={skill.course_id for skill in wanted}
-        ).values_list("chapter__page_id", "slug", "name", "chapter__page__slug")
-    }
+def skill_names(chosen: PracticeSet) -> list[dict[str, str]]:
+    """The skills the set covers, each once, in the order they come up."""
+    names = dict(
+        CourseSkill.objects.filter(chapter__page=chosen.course).values_list("slug", "name")
+    )
     return [
-        {"slug": skill.slug, "name": names[skill][0], "course": names[skill][1]}
-        for skill in wanted
-        if skill in names  # one deleted from the course since its questions were loaded
+        {"slug": slug, "name": names[slug]}
+        for slug in dict.fromkeys(question.skill for question in chosen.questions)
+        if slug in names  # one deleted from the course since its questions were loaded
     ]
 
 
@@ -198,7 +201,11 @@ def as_stream(questions: Iterable[PracticeQuestion]) -> StreamValue:
 def record(
     user: User, set_id: uuid.UUID, question_id: int, *, correct: bool, helped: bool
 ) -> bool | None:
-    """Save a try. False if this set's is already saved, None if there is no such question."""
+    """Save a try. False if this set's is already saved, None if there is no such question.
+
+    `helped` is the client's word. Only it knows whether the help came before this try:
+    a learner may ask the tutor after it, or have asked in an earlier set.
+    """
     question = PracticeQuestion.objects.filter(
         pk=question_id, course__in=CoursePage.objects.live().public()
     ).first()

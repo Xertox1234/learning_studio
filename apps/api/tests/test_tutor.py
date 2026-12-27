@@ -739,7 +739,8 @@ class TutorTests(TestCase):
             )
         )
         self.assertEqual(self.ask(page_id=draft.pk, card_key="").status_code, 404)
-        self.assertEqual(self.ask(page_id=self.course.pk, card_key="").status_code, 404)
+        other = self.course.get_parent()  # no page the tutor answers on
+        self.assertEqual(self.ask(page_id=other.pk, card_key="").status_code, 404)
         self.assertEqual(self.ask(page_id=999999, card_key="").status_code, 404)
         PageViewRestriction.objects.create(
             page=self.lesson, restriction_type=PageViewRestriction.LOGIN

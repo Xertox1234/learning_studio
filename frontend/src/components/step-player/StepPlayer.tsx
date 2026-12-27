@@ -59,6 +59,11 @@ interface Props {
   onIndexChange?: (index: number) => void
   /** Called once for each quiz or puzzle card, with how the learner's first try at it went. */
   onFirstTry?: (cardKey: string, correct: boolean, hinted: boolean) => void
+  /**
+   * The cards are a practice set, not a lesson: the end says so and shows `closing` in
+   * place of "Lesson complete", and hints are left to `onFirstTry` to report.
+   */
+  practice?: boolean
   /** True when the learner's place is stored, so leaving now loses nothing. */
   progressSaved?: boolean
   /** Shown as crumbs in the header; both are optional. */
@@ -80,13 +85,13 @@ interface Props {
 /** How long a leading card's button ignores a press after another brought the card: they share a place, so a double press would skip it. */
 export const START_DELAY_MS = 500
 
-function Progress({ index, total }: { index: number; total: number }) {
+function Progress({ index, total, label }: { index: number; total: number; label: string }) {
   return (
     <div
       className="sp-progress"
       data-tour="dots"
       role="progressbar"
-      aria-label="Lesson progress"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={index}
@@ -183,6 +188,7 @@ export default function StepPlayer({
   initialIndex = 0,
   onIndexChange,
   onFirstTry,
+  practice = false,
   progressSaved = false,
   tutorCharacter,
   onTutorCharacterChange,
@@ -271,12 +277,15 @@ export default function StepPlayer({
 
   // Cards already tried on this visit, so a second try or a restart is not reported.
   const tried = useRef(new Set<string>())
+  // Cards the tutor has answered about on this visit.
+  const asked = useRef(new Set<string>())
+  const onTutorAnswer = useCallback((cardKey: string) => void asked.current.add(cardKey), [])
   const shownKey = cardKeyOf(cards[index - lead])
   const reportTry = useCallback(
     (correct: boolean, hinted = false) => {
       if (!shownKey || tried.current.has(shownKey)) return
       tried.current.add(shownKey)
-      onFirstTry?.(shownKey, correct, hinted)
+      onFirstTry?.(shownKey, correct, hinted || asked.current.has(shownKey))
     },
     [shownKey, onFirstTry],
   )
@@ -332,6 +341,19 @@ export default function StepPlayer({
         {front.content}
       </LeadingStep>
     )
+  } else if (practice && (finished || !card)) {
+    body = (
+      <section className="sp-card sp-finished">
+        <p className="sp-finished-mark" aria-hidden>
+          {'>>>'}
+        </p>
+        <h2 className="sp-finished-title">Practice done</h2>
+        {closing ? <div className="sp-closing">{closing}</div> : null}
+        <button type="button" className="sp-primary" onClick={onExit}>
+          Back to the dashboard
+        </button>
+      </section>
+    )
   } else if (finished || !card) {
     body = (
       <section className="sp-card sp-finished">
@@ -373,7 +395,7 @@ export default function StepPlayer({
         title={card.title}
         isDark={isDark}
         onNext={next}
-        hintTarget={pageId === undefined ? undefined : { pageId, puzzleKey: card.block.id ?? '' }}
+        hintTarget={pageId === undefined || practice ? undefined : { pageId, puzzleKey: card.block.id ?? '' }}
         onChecked={reportTry}
       />
     )
@@ -424,7 +446,9 @@ export default function StepPlayer({
           className="sp-icon-btn"
           data-tour="leave"
           onClick={onExit}
-          aria-label={progressSaved ? 'Leave the lesson. Your progress is saved' : 'Leave the lesson'}
+          aria-label={
+            practice ? 'Leave practice' : progressSaved ? 'Leave the lesson. Your progress is saved' : 'Leave the lesson'
+          }
         >
           <X aria-hidden />
         </button>
@@ -439,7 +463,7 @@ export default function StepPlayer({
             {lessonTitle && <span className="sp-crumb sp-crumb-now">{lessonTitle}</span>}
           </p>
         )}
-        <Progress index={Math.min(index, total)} total={total} />
+        <Progress index={Math.min(index, total)} total={total} label={practice ? 'Practice progress' : 'Lesson progress'} />
         <p className="sp-count" data-tour="dots">
           {finished ? (
             'Finished'
@@ -455,6 +479,7 @@ export default function StepPlayer({
         chat={chat}
         knownWorth={cardPoints}
         onOpenChange={setChatOpen}
+        onAnswer={onTutorAnswer}
         character={tutorCharacter}
         onCharacterChange={onTutorCharacterChange}
         voice={voice}

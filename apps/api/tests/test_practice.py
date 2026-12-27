@@ -16,6 +16,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 from wagtail.models import Page, PageViewRestriction
 
+from apps.api.services import tutor
 from apps.api.services.practice import Answer, due_date
 from apps.api.tests.test_code_execution_endpoints import frozen_ratelimit_clock
 from apps.blog.models import (
@@ -245,6 +246,10 @@ class PracticeSetTests(PracticeCase):
         self.in_lesson("tags", 0)  # the same slug in another course is another skill
         self.assertEqual(self.asked(), ["css", "css"])
         self.assertEqual(self.asked(course="html"), [])
+        self.in_lesson("tags", 3, correct=False)
+        self.finish("links")
+        self.in_lesson("links", 3, correct=False)
+        self.assertEqual(self.asked(), ["links 0", "links 1"])  # no mixing of courses
         self.assertEqual(self.asked(course="css"), ["css", "css"])
         self.assertEqual(self.asked(course="nowhere"), [])
 
@@ -258,11 +263,16 @@ class PracticeSetTests(PracticeCase):
         self.finish("tags")
         body = self.client.get(SET_URL).json()
         uuid.UUID(body["set_id"])
-        self.assertEqual(body["skills"], [{"slug": "tags", "name": "Tags", "course": "html"}])
+        self.assertEqual(body["skills"], [{"slug": "tags", "name": "Tags"}])
+        self.assertEqual(
+            body["course"],
+            {"id": self.course.pk, "slug": "html", "title": "html", "is_free": True},
+        )
+        self.assertIsNone(self.client.get(SET_URL, {"course": "nowhere"}).json()["course"])
         lesson = self.client.get("/api/v1/learning/courses/html/lessons/tags/").json()
         card = body["cards"][0]
         self.assertEqual(card["id"], str(PracticeQuestion.objects.get(key="tags-0").pk))
-        self.assertEqual(card["type"], "quiz")
+        self.assertEqual((card["type"], card["skill"]), ("quiz", "tags"))
         self.assertEqual(card["value"].keys(), lesson["content"][1]["value"].keys())
 
     def test_more_lessons_and_answers_do_not_mean_more_queries(self) -> None:
@@ -294,7 +304,7 @@ class PracticeAnswerTests(PracticeCase):
         return self.client.post(ANSWER_URL, {**self.body, **changes}, format="json")
 
     def test_saves_the_first_try_of_a_set(self) -> None:
-        response = self.post(helped=True)
+        response = self.post(correct=True, helped=True)
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.json(), {"saved": True})
         response = self.post(correct=True)
@@ -302,12 +312,34 @@ class PracticeAnswerTests(PracticeCase):
         self.assertEqual(response.json(), {"saved": False})
         row = PracticeAnswer.objects.get()
         self.assertEqual((row.user, row.question, row.skill), (self.learner, self.question, "tags"))
-        self.assertEqual((row.correct, row.helped), (False, True))
+        self.assertEqual((row.correct, row.helped), (True, True))
 
     def test_the_question_can_be_asked_again_in_another_set(self) -> None:
         self.post()
         self.assertEqual(self.post(set_id=str(uuid.uuid4())).status_code, 201)
         self.assertEqual(PracticeAnswer.objects.count(), 2)
+
+    def test_the_tutor_answers_on_a_practice_card(self) -> None:
+        tutor_url = "/api/v1/tutor/"
+        ask = {"page_id": self.course.pk, "card_key": str(self.question.pk), "message": "Help"}
+        reply = self.client.post(tutor_url, ask, format="json")
+        self.assertEqual(reply.status_code, status.HTTP_200_OK)
+        self.assertEqual((reply.json()["mode"], reply.json()["card_points"]), ("scripted", None))
+
+    def test_help_asked_for_after_the_try_does_not_count_against_it(self) -> None:
+        ask = {"page_id": self.course.pk, "card_key": str(self.question.pk), "message": "Why?"}
+        self.client.post("/api/v1/tutor/", ask, format="json")
+        self.post(correct=True)  # a save that failed at first, sent again after the question
+        self.assertFalse(PracticeAnswer.objects.get().helped)
+
+    def test_the_ai_tutor_reads_the_question(self) -> None:
+        self.assertIn("tags 0", tutor.card_context(self.course, str(self.question.pk)))
+
+    def test_the_tutor_knows_only_the_courses_own_questions(self) -> None:
+        other = self.add_course("css", ("boxes",))
+        for key in ("", "x", "9" * 40, "²", str(other.practice_questions.first().pk)):
+            with self.subTest(key), self.assertRaises(tutor.UnknownCard):
+                tutor.card_context(self.course, key)
 
     def test_an_unknown_question_or_a_closed_course_is_404(self) -> None:
         self.assertEqual(self.post(question=999_999).status_code, 404)

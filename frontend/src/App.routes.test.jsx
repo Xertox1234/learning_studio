@@ -40,6 +40,7 @@ vi.mock('./pages/CodePlaygroundPage', () => stub('playground-legacy'))
 vi.mock('./pages/CodeMirrorDemoPage', () => stub('cm'))
 vi.mock('./pages/MinimalInteractiveDemo', () => stub('minimal'))
 vi.mock('./pages/DashboardPage', () => stub('dashboard'))
+vi.mock('./pages/PracticePage', () => stub('practice'))
 vi.mock('./projects/ProjectsPage', () => stub('projects'))
 vi.mock('./projects/WorkspacePage', () => stub('workspace'))
 
@@ -74,6 +75,7 @@ describe('route access', () => {
     '/step-exercises/some-exercise',
     '/playground',
     '/dashboard',
+    '/practice',
     '/projects',
     '/projects/7',
   ])('sends a guest from %s to log in', async (path) => {

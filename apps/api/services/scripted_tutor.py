@@ -25,7 +25,7 @@ from apps.api.services.tutor import (
     _sorted_steps,
     lesson_card_blocks,
 )
-from apps.blog.models import ExercisePage, LessonPage, StepBasedExercisePage
+from apps.blog.models import CoursePage, ExercisePage, LessonPage, StepBasedExercisePage
 
 # One closing line for free and lapsed learners alike: for a lapsed learner the
 # panel's upgrade note already says how the AI comes back. The client has the
@@ -108,6 +108,8 @@ def scripted_hints(page: TutorPage, card_key: str) -> list[str]:
         return _exercise_hints(page, card_key)
     if isinstance(page, StepBasedExercisePage):
         return _step_hints(page, card_key)
+    if isinstance(page, CoursePage):
+        return []  # practice is quizzes and puzzles, which have no stored hints
     return _lesson_hints(page, card_key)
 
 
