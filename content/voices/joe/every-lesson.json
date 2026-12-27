@@ -1,0 +1,31 @@
+{
+  "slug": "every-lesson",
+  "tutor": "joe",
+  "title": "Every lesson: Joe",
+  "lines": [
+    {
+      "when": "wrong",
+      "say": "Not quite. Have another look. There's no rush."
+    },
+    {
+      "when": "wrong",
+      "say": "Not yet. Some things take a little longer to come up."
+    },
+    {
+      "when": "wrong",
+      "say": "Hmm, not that. Try again when you're ready."
+    },
+    {
+      "when": "hint",
+      "say": "Have a look at {gap|this gap}. There's a clue for you below."
+    },
+    {
+      "when": "hint",
+      "say": "Here's how it starts. Can you finish it?"
+    },
+    {
+      "when": "hint",
+      "say": "I've filled it in for you this time. Press Check, and see how it looks."
+    }
+  ]
+}

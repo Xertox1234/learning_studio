@@ -263,6 +263,7 @@ Added at the owner's word on 2026-12-26. The videos are made at the end, when th
 | 2 | Chapter video | The chapter | After the chapter quiz, as in chapters 1 and 2 |
 | 3 | Recap that stops at the lesson's last question | Lessons 14 to 20, one each | At the end of the lesson. The app cannot play these yet; that has to be built first, for chapters 1 and 2 too |
 
+- All of them are made and approved by the owner, 2026-12-26. The intros and the chapter video are in the app. The recaps are not.
 - Lesson 21, the chapter quiz, gets no intro and no recap.
 - Each video is shown to the owner for approval before the next one is made.
 - An intro does not give away its lesson's answers. A recap uses the last question word for word and does not say the answer before it asks.

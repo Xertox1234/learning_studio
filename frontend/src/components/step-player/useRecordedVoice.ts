@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../utils/api'
+import type { Character } from '../tutor'
 import type { LessonVoice } from './lessonVoice'
 
 /**
- * A lesson's recorded lines, fetched when `wanted`. 'loading' until they are here;
+ * This tutor's recorded lines for a lesson, fetched when `wanted`. 'loading' until they are here;
  * null when there are none, or they did not come: the lesson then goes on without them.
  */
-export function useRecordedVoice(course: string, lesson: string, wanted: boolean): LessonVoice | 'loading' | null {
-  const url = wanted ? `/learning/courses/${course}/lessons/${lesson}/voice/` : null
+export function useRecordedVoice(
+  course: string,
+  lesson: string,
+  tutor: Character,
+  wanted: boolean,
+): LessonVoice | 'loading' | null {
+  const url = wanted ? `/learning/courses/${course}/lessons/${lesson}/voice/?tutor=${tutor}` : null
   const [loaded, setLoaded] = useState<{ url: string; voice: LessonVoice | null } | null>(null)
   useEffect(() => {
     if (!url) return

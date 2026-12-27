@@ -8,7 +8,7 @@ The owner named the cast. Their personalities, voices and places in the world ar
 
 The website is a set of plain typed notes that somebody put online years ago. It has the right facts, but they are hard to read and harder to find, so people turn up on the wrong day, or not at all.
 
-**The learner is the newcomer** who has just joined the Yard and looks after the website. The four know their own work and what their visitors need. Alto also knows HTML: he teaches the course, and talks the learner through a lesson in his own voice. Orb, Shard and Joe do not know it, and do not pretend to. All four bring problems, the learner makes every fix to the code in the lessons, and the four say what they notice afterwards.
+**The learner is the newcomer** who has just joined the Yard and looks after the website. The four know their own work and what their visitors need. Alto also knows HTML: he teaches the course, and talks the learner through a lesson in his own voice. He taught Joe over the winter, so a learner who picks Joe as their tutor is taught by him instead, in the same steps and in Joe's own words. Orb and Shard do not know it, and do not pretend to. All four bring problems, the learner makes every fix to the code in the lessons, and the four say what they notice afterwards.
 
 Two others do things out of sight. **A helper**, never named, types up new pieces for the pages by copying older ones, and slips now and then. **The company that hosts the website** runs a service that receives whatever a form on the site sends, and passes it to the right one of the four.
 
@@ -17,7 +17,7 @@ It is an ordinary place with ordinary problems. Robots and animals run it, and n
 ## 2. The cast
 
 ### Alto (he)
-- **Role:** runs the kitchen, which does soup, bread and a long table that anyone can sit at. He is also the course's teacher, and the only one of the four who knows HTML.
+- **Role:** runs the kitchen, which does soup, bread and a long table that anyone can sit at. He is also the course's teacher, and taught Joe what he knows of HTML.
 - **Personality:** a warm, generous host who thinks first about whoever is hungry or has come a long way. He says more than he needs to and puts everything in one breath, which is how his page got the way it is.
 - **Speaks:** in full, friendly sentences that run on, about the food and the people it is for. He often starts by welcoming someone.
 - **Sample line:** "Come in, sit down! There's lentil soup today, and flatbread, and I did write that on the page, but a family just walked past because they thought we only did cake."
@@ -38,7 +38,7 @@ It is an ordinary place with ordinary problems. Robots and animals run it, and n
 - **Her part of the site:** the gallery page, `gallery.html`: photographs, captions, who made what, what is showing.
 
 ### Joe (he)
-- **Role:** looks after the garden, and the volunteers who help in it.
+- **Role:** looks after the garden, and the volunteers who help in it. He learned HTML from Alto over the winter, and teaches the course to a learner who picks him.
 - **Personality:** big, gentle and patient. He plans in seasons, and makes sure that the quiet volunteer gets a job too. He is slow to ask for anything for himself.
 - **Speaks:** slowly and plainly, often by way of plants, soil or weather, and softens what he asks for with "when you have a moment" or "no rush".
 - **Sample line:** "No rush. Beans take nine weeks whatever we do. But folk are planting the seedlings before they've dug the bed, so when you have a moment, that page could use a look."
@@ -68,8 +68,8 @@ A mistake in a page's code is a slip by the helper, who copies older pieces to m
 1. One of the four brings one problem, on their own page or the home page. A second character appears only if the problem needs both.
 2. The first time in each lesson that a character, the Yard or a page comes up, say in a few words who or what it is. Nobody needs an earlier lesson's story.
 3. The problem is what a visitor to the page meets: they miss something, misread it, cannot get to it, or cannot hear or see it. The code is what puts it right.
-4. In the printed lesson, the characters talk about the page and the visitors, never about tags, and the lesson's own voice explains the code. Alto explains code only in the lines he says aloud (`voice/`), where he calls his page "my page".
-5. Orb, Shard and Joe do not know the answer. Alto does, but never says it before the learner has given it. The learner decides and makes the change.
+4. In the printed lesson, the characters talk about the page and the visitors, never about tags, and the lesson's own voice explains the code. Alto and Joe explain code only in the lines they say aloud (`voice/` and `voice/joe/`), where each calls his own page "my page".
+5. Orb and Shard do not know the answer. Alto and Joe do, but never say it before the learner has given it. In the printed lesson Joe still brings his problem like the others. The learner decides and makes the change.
 6. After the change, a character says what they can now see on the page. No praise that would fit any lesson.
 7. Nobody is upset with the learner, in a hurry with them, or worse off because they were slow or wrong.
 8. Across a chapter, each skill is used on at least two of the five pages, and all four characters appear.

@@ -89,7 +89,7 @@
         }
       ],
       "more_text": [
-        "Alto knows HTML and will teach you as you go. Orb, Shard and Joe do not know it. Making the changes is your job."
+        "Alto knows HTML and will teach you as you go. He taught Joe too, so either of them can be your teacher. Orb and Shard do not know it. Making the changes is your job."
       ]
     }
   ],
@@ -169,6 +169,7 @@
       "key": "links",
       "title": "Links",
       "description": "Join pages together, and give people links that say where they go.",
+      "end_video": "html-chapter-3-film",
       "skills": [
         {
           "slug": "html-link-other-site",

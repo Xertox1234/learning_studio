@@ -1,0 +1,116 @@
+name: learning_studio_mobile
+description: "The Learning Studio phone app: quick practice and the forum."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # The following adds the Cupertino Icons font to your application.
+  # Use with the CupertinoIcons class for iOS style icons.
+  cupertino_icons: ^2.0.0
+
+  # Firebase
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  firebase_messaging: ^17.1.0  # Push notifications (16.7 adds AuthorizationStatus.deniedPermanently)
+
+  # State Management
+  flutter_riverpod: ^3.1.0
+  riverpod_annotation: ^4.0.0
+
+  # Navigation
+  go_router: ^18.1.4
+
+  # Image Handling
+  image: ^4.13.1  # JPEG encoder for downscaling oversized forum photos
+  image_picker: ^1.2.4
+  cached_network_image: ^4.1.1
+
+  # HTTP
+  dio: ^5.11.1
+
+  # Utils
+  intl: ^0.20.1
+  uuid: ^4.5.2
+  html: ^0.15.7  # Parse sanitized forum StreamField paragraph HTML for rendering
+
+  # Secure Storage
+  flutter_secure_storage: ^11.2.0  # Secure JWT token storage
+
+  # Files
+  path_provider: ^2.1.6
+  path: ^1.9.1
+
+  # Permissions
+  permission_handler: ^13.1.1  # For opening app settings
+  google_sign_in: ^7.2.0
+
+  # Icons — the web uses lucide-react; this is the same icon set as a Flutter
+  # icon font, so both platforms draw identical glyphs at identical weights.
+  # Icon-font package (one IconData per glyph), so Flutter's --tree-shake-icons
+  # keeps only the glyphs actually referenced.
+  lucide_icons_flutter: ^4.0.5
+
+  # Opens forum links in the in-app browser (SFSafariViewController / Custom
+  # Tab). Only http(s) is ever handed to it.
+  url_launcher: ^6.3.3
+  # The device's IANA zone ("America/Denver") for quiet hours; Dart's own
+  # DateTime.timeZoneName is only an abbreviation.
+  flutter_timezone: ^5.1.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # The "flutter_lints" package below contains a set of recommended lints to
+  # encourage good coding practices. The lint set provided by the package is
+  # activated in the `analysis_options.yaml` file located at the root of your
+  # package. See that file for information about deactivating specific lint
+  # rules and activating additional ones.
+  flutter_lints: ^6.0.0
+
+  # Code generation
+  build_runner: ^2.17.1
+  riverpod_generator: ^4.0.0+1
+
+  # Test seam for push_message_router_service_test.dart: drives
+  # FirebaseMessagingPlatform.onMessageOpenedApp directly (todo 311). Already
+  # a transitive dependency at this resolved version; listed explicitly to
+  # satisfy depend_on_referenced_packages now a test file imports it.
+  firebase_messaging_platform_interface: ^4.12.0
+
+# For information on the generic Dart part of this file, see the
+# following page: https://dart.dev/tools/pub/pubspec
+
+# The following section is specific to Flutter packages.
+flutter:
+  config:
+    enable-swift-package-manager: false
+  uses-material-design: true
+
+  # The website's fonts. Their licences are beside them.
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Manrope-SemiBold.ttf
+          weight: 600
+    - family: InstrumentSans
+      fonts:
+        - asset: assets/fonts/InstrumentSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/InstrumentSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/InstrumentSans-SemiBold.ttf
+          weight: 600
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/JetBrainsMono-Medium.ttf
+          weight: 500

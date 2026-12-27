@@ -15,7 +15,7 @@ from apps.blog.course_import.voices import load_voice
 class Command(BaseCommand):
     help = (
         "Save a lesson's voice from its words and their recordings "
-        "(see content/courses/README.md). Running it again replaces the lines."
+        "(see content/courses/README.md). Running it again replaces that tutor's lines."
     )
 
     def add_arguments(self, parser: CommandParser) -> None:

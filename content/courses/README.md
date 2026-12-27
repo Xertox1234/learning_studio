@@ -9,6 +9,7 @@ content/courses/<course>/
   lessons/01-<name>.json
   lessons/02-<name>.json
   voice/01-<name>.json
+  voice/joe/01-<name>.json
   pool/<chapter-key>.json
   work/
 ```
@@ -225,6 +226,11 @@ are `answers` (all of them), `gap`, `code` and `page`. Cards count from 1 as the
 text blocks up to the next heading, quiz or puzzle are one card. The lines every lesson uses, for a
 `wrong` answer or a `hint`, have no card and are in `content/voices/every-lesson.json`.
 
+Alto's words are in `voice/` itself. Another tutor who can talk has a folder named after him, as the
+app names him: Joe's are in `voice/joe/01-<name>.json` and `content/voices/joe/every-lesson.json`,
+with the same `slug` and `"tutor": "joe"`. Loading one tutor's words leaves the other's alone. A
+lesson he has no words for works as before: he stands in the footer, silent.
+
 The lesson file must name the voice by its slug. Load the words with their recordings, then import
 the lesson.
 For a lesson that is already live, choose the voice in Wagtail instead:
@@ -238,7 +244,8 @@ The recordings folder holds an MP3 file per line and beside each a `.json` with 
 is, 0 to 100, in turn, 30 times a second). The timings must be those of the finished file: a
 recording that was slowed down needs its timings stretched too. Those of
 lessons 1 to 13 are in `/Volumes/U34Bolt/learning_studio/keep/alto-voice/lesson-<number>/ready/`,
-made by `prepare.py` two folders up.
+made by `prepare.py` two folders up. Joe's are in `keep/joe-voice/`, in `lesson-<number>/ready/` and
+`every-lesson/ready/`.
 
 When a card changes, the tutor stays quiet on it. `manage.py check_voices` lists those cards; write
 and record the line again, then load the voice again.

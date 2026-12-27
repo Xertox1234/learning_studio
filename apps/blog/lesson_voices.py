@@ -29,13 +29,18 @@ from apps.blog.chapters import SCORED_CARD
 from apps.blog.lesson_videos import check_size, content_type
 
 if TYPE_CHECKING:
-    from apps.blog.models import LessonPage, LessonVoice
+    from apps.blog.models import LessonPage, LessonVoice, VoiceLine
 
 MAX_RECORDING_BYTES = 2 * 1024 * 1024
 MAX_WORDS = 400
 
 # The voice whose lines (a wrong answer, a hint) are used in every lesson.
 SHARED_VOICE = "every-lesson"
+
+# The tutors who can talk, named as `UserProfile.tutor` names them, and the folder of
+# `voice/` their words are in: Alto's are in `voice/` itself.
+ALTO = "robot"
+TALKERS = (ALTO, "joe")
 
 CARD_MOMENTS = ("opens", "right")
 SHARED_MOMENTS = ("wrong", "hint")
@@ -206,8 +211,13 @@ def _line_as_json(line: Any) -> dict[str, Any]:
     }
 
 
-def lines_by_card(voice: LessonVoice, content: Iterable[Any]) -> dict[int, Card]:
-    """Each card number the voice has lines for, with that card as it is in `content`.
+def lines_of(voice: LessonVoice, tutor: str) -> list[VoiceLine]:
+    """This tutor's lines, in order. Uses lines that were prefetched."""
+    return [line for line in voice.lines.all() if line.tutor == tutor]
+
+
+def lines_by_card(lines: Iterable[VoiceLine], content: Iterable[Any]) -> dict[int, Card]:
+    """Each card number one tutor has lines for, with that card as it is in `content`.
 
     Matched by what is printed on it, so a card may move. One that has changed is
     left out. Cards that are the same are handed out one each, in order; when one was
@@ -215,7 +225,7 @@ def lines_by_card(voice: LessonVoice, content: Iterable[Any]) -> dict[int, Card]
     """
     cards = lesson_cards(content)
     written: dict[str, set[int]] = {}
-    for line in voice.lines.all():
+    for line in lines:
         if line.card is not None:
             written.setdefault(line.printed, set()).add(line.card)
     found: dict[int, Card] = {}
@@ -228,8 +238,18 @@ def lines_by_card(voice: LessonVoice, content: Iterable[Any]) -> dict[int, Card]
     return found
 
 
-def voice_as_json(page: LessonPage) -> dict[str, Any]:
-    """What the player needs to let the tutor talk through this lesson."""
+def talking_tutors(page: LessonPage) -> list[str]:
+    """The tutors who have words for this lesson."""
+    from apps.blog.models import VoiceLine
+
+    if page.voice_id is None:
+        return []
+    lines = VoiceLine.objects.filter(voice_id=page.voice_id)
+    return list(lines.order_by("tutor").values_list("tutor", flat=True).distinct())
+
+
+def voice_as_json(page: LessonPage, tutor: str = ALTO) -> dict[str, Any]:
+    """What the player needs to let this tutor talk through this lesson."""
     from apps.blog.models import LessonVoice
 
     if page.voice_id is None:
@@ -237,12 +257,13 @@ def voice_as_json(page: LessonPage) -> dict[str, Any]:
     voices = LessonVoice.objects.prefetch_related("lines")
     own = voices.get(pk=page.voice_id)
     shared = voices.filter(slug=SHARED_VOICE).first()
-    cards = lines_by_card(own, page.content)
+    lines = lines_of(own, tutor)
+    cards = lines_by_card(lines, page.content)
     return {
         "lines": [
             {"card": cards[line.card].key, **_line_as_json(line)}
-            for line in own.lines.all()
+            for line in lines
             if line.card in cards
         ],
-        "shared": [_line_as_json(line) for line in shared.lines.all()] if shared else [],
+        "shared": [_line_as_json(line) for line in lines_of(shared, tutor)] if shared else [],
     }
