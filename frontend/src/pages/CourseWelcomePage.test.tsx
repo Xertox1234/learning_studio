@@ -181,7 +181,10 @@ describe('CourseWelcomePage', () => {
   ])('says the lesson is opening once %s is pressed', async (_name, welcome, name) => {
     vi.mocked(api.post).mockReturnValue(new Promise(() => {}))
     open({ welcome })
-    await screen.findByRole('heading', { level: 1, name: 'Hello' })
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Hello' })
+    // The page moves focus here in an effect, which can run just after the
+    // heading appears, and would then take it from the button below.
+    await waitFor(() => expect(document.activeElement).toBe(heading))
     const pressed = button(name)
     const status = screen.getByRole('status')
     expect(status.textContent).toBe('')
