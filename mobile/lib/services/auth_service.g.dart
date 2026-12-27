@@ -59,7 +59,7 @@ final class AuthServiceProvider
   }
 }
 
-String _$authServiceHash() => r'0731580bd6897f75e4cac97806e357678d3b665d';
+String _$authServiceHash() => r'3b48ca384b9aaab71ff8a2226f755f044148b1ee';
 
 /// Signs people in with their Learning Studio website account, and keeps them
 /// signed in.
