@@ -31,24 +31,20 @@ void main() {
   }
 
   Finder createButton() => find.widgetWithText(FilledButton, 'Create account');
-  Finder googleButton() =>
-      find.widgetWithText(OutlinedButton, 'Continue with Google');
 
-  testWidgets('both sign-up buttons start disabled', (tester) async {
+  testWidgets('the sign-up button starts disabled', (tester) async {
     await pumpRegister(tester);
     expect(tester.widget<FilledButton>(createButton()).onPressed, isNull);
-    expect(tester.widget<OutlinedButton>(googleButton()).onPressed, isNull);
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
   });
 
-  testWidgets('ticking the box enables both; unticking disables again', (
+  testWidgets('ticking the box enables it; unticking disables again', (
     tester,
   ) async {
     await pumpRegister(tester);
     await tester.tap(find.byType(Checkbox));
     await tester.pump();
     expect(tester.widget<FilledButton>(createButton()).onPressed, isNotNull);
-    expect(tester.widget<OutlinedButton>(googleButton()).onPressed, isNotNull);
 
     await tester.tap(find.byType(Checkbox));
     await tester.pump();
@@ -156,23 +152,32 @@ void main() {
     handle.dispose();
   });
 
+  test('a username follows the website\'s rules', () {
+    for (final good in ['ada', 'Ada_L', 'a.b+c-d', ' ada ', 'Zoë']) {
+      expect(validateUsername(good), isNull, reason: good);
+    }
+    for (final bad in ['', '  ', 'ada@home', 'ada l', 'a' * 151]) {
+      expect(validateUsername(bad), isNotNull, reason: bad);
+    }
+  });
+
   testWidgets('keyboard submit with the box unticked registers nobody', (
     tester,
   ) async {
+    final auth = FakeAuthService(loggedIn: false)
+      ..signInError = AuthException('That username is taken.');
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authServiceProvider.overrideWith(_CountingAuth.new)],
+        overrides: [authServiceProvider.overrideWith(() => auth)],
         child: const MaterialApp(home: RegisterScreen()),
       ),
     );
-    _CountingAuth.registered = 0;
     for (final e in {
-      'Display name': 'Ada',
+      'Username': 'ada',
       'Email': 'ada@example.com',
-      // 14 characters: the sign-up minimum (todo 715).
       'Password': 'secret1secret1', // pragma: allowlist secret
       'Confirm password': 'secret1secret1', // pragma: allowlist secret
     }.entries) {
@@ -183,7 +188,7 @@ void main() {
     }
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(_CountingAuth.registered, 0);
+    expect(auth.registrations, isEmpty);
 
     // Positive control: with the box ticked the same action registers.
     await tester.tap(find.byType(Checkbox));
@@ -192,21 +197,9 @@ void main() {
     await tester.pump();
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(_CountingAuth.registered, 1);
+    expect(auth.registrations, [(username: 'ada', email: 'ada@example.com')]);
+    // Stays on the form, with the server's own words.
+    expect(find.text('That username is taken.'), findsOneWidget);
+    expect(find.byType(RegisterScreen), findsOneWidget);
   });
-}
-
-class _CountingAuth extends FakeAuthService {
-  _CountingAuth() : super(loggedIn: false);
-  static int registered = 0;
-
-  @override
-  Future<bool> registerWithEmailPassword({
-    required String email,
-    required String password,
-    required String displayName,
-  }) async {
-    registered++;
-    return true;
-  }
 }

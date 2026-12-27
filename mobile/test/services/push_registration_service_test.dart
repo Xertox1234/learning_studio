@@ -42,6 +42,24 @@ void main() {
     await fakeMessaging.tokenRefreshController.close();
   });
 
+  group('a build without Firebase values', () {
+    test('asks nothing of Firebase or the server, and says so', () async {
+      final api = _FakeApiService();
+      // The real `messaging` getter throws here: no Firebase app exists.
+      final service = PushRegistrationService(api, available: false);
+
+      await service.syncAfterLogin();
+      expect(service.status.value.registration, PushRegistration.unavailable);
+      await service.reconcile(force: true);
+      await service.clearOnLogout();
+      await service.revokeDeviceToken();
+
+      expect(service.status.value.registration, PushRegistration.signedOut);
+      expect(service.status.value.permission, PushPermission.unknown);
+      expect(api.calls, isEmpty);
+    });
+  });
+
   group('syncAfterLogin', () {
     test('registers the FCM token as one of the account\'s devices', () async {
       fakeMessaging.token = 'device-token-1';

@@ -16,13 +16,17 @@ flutter run --dart-define=API_BASE_URL=http://localhost:8000/api/v1
 
 `API_BASE_URL` is the Django backend, started as the root `CLAUDE.md` describes. The Android emulator reaches your computer at `http://10.0.2.2:8000/api/v1` instead. A release build stops at start-up without it.
 
-## Signing in does not work yet
+## Signing in
 
-The sign-in code came with the project and uses Firebase. Learning Studio has no Firebase project and no endpoint that accepts a Firebase sign-in, so nobody can sign in yet. Whether to add those or to use the website's own accounts is still to be decided.
+People sign in with the email and password they use on the website, and can create the same account in the app. The app sends them to `/api/v1/auth/app/`, gets two tokens back and keeps them in the phone's secure storage. `docs/AUTHENTICATION_SYSTEM.md` in the repository root describes those addresses. "Forgot password?" opens the website's own page.
 
-A debug build made without the `FIREBASE_*` values starts signed out, and its sign-in screen says why it cannot go further. `.env.example` lists the values. Never commit real ones, and never use another app's Firebase files.
+To try it on your computer, create a user as the root `CLAUDE.md` describes and sign in with that email.
 
-The app also calls some addresses that this backend does not have: link previews, push devices, and changing or deleting an account. And it reads the signed-in account from the top level of `/auth/user/`, where this backend puts it inside `user` and leaves out the picture and bio, so the profile cannot load until one of the two changes.
+## What does not work yet
+
+- **Notifications on the phone itself.** Replies, mentions, quotes and accepted answers appear in the Inbox. Alerts outside the app need a Firebase project (the `FIREBASE_*` values in `.env.example`) and a `push-devices/` address on the backend; without them the app says phone alerts are not ready. Never commit real values, and never use another app's Firebase files.
+- **Changing or deleting an account.** The backend has no address for either. Apple requires an app that creates accounts to delete them too, so this has to exist before the App Store.
+- **Link previews** in forum posts. The backend has no address for them, so a link shows as a plain link.
 
 ## Checks
 

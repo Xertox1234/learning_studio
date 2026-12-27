@@ -10,7 +10,7 @@ enum StudioNoticeTone { info, success, warning, error }
 ///
 /// This is the Flutter counterpart of the web's one notice recipe, which is
 /// identical wherever it appears (`ForumErrorState`, `SaveDiagnosisModal`,
-/// `ProfilePage`, `GoogleSignInButton`):
+/// `ProfilePage`):
 ///
 /// ```
 /// bg-<tone>/10 border border-<tone>/30 text-ink px-4 py-3 rounded-md

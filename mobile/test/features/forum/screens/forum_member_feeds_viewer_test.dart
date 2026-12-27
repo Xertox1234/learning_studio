@@ -161,7 +161,7 @@ void main() {
 
         expect(find.textContaining(feed.secret), findsNothing);
         expect(find.text(feed.error), findsOneWidget);
-        if (next.firebaseUser == null) {
+        if (next.userId == null) {
           // Signed out, the feed fails without a request: an anonymous one
           // would only 401 into a refresh and a second sign-out.
           expect(_requests(api), requestsBefore);

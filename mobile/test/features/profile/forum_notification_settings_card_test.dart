@@ -6,14 +6,11 @@ import 'package:learning_studio_mobile/features/forum/models/models.dart';
 import 'package:learning_studio_mobile/features/forum/services/forum_api.dart';
 import 'package:learning_studio_mobile/features/profile/forum_notification_settings_card.dart';
 import 'package:learning_studio_mobile/services/api_service.dart';
-import 'package:learning_studio_mobile/services/user_profile_service.dart';
 
 import '../forum/support/forum_test_support.dart';
 
 Widget _wrap(
   FakeForumApi api, {
-  bool emailOn = true,
-  bool forumOn = true,
   ThemeData? theme,
   Future<String?> Function()? deviceTimeZone,
 }) => ProviderScope(
@@ -25,8 +22,6 @@ Widget _wrap(
         child: ForumNotificationSettingsCard(
           // A new key per pump is a fresh State: a "reload".
           key: UniqueKey(),
-          emailOn: emailOn,
-          forumOn: forumOn,
           deviceTimeZone: deviceTimeZone ?? () async => null,
         ),
       ),
@@ -211,21 +206,6 @@ void main() {
     expect(find.text(_digest), findsOneWidget);
   });
 
-  testWidgets('says when a master switch holds these choices back', (
-    tester,
-  ) async {
-    final api = FakeForumApi();
-    await tester.pumpWidget(_wrap(api, emailOn: false));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Email notifications are off'), findsOneWidget);
-
-    await tester.pumpWidget(_wrap(api, forumOn: false));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Forum notifications are off'), findsOneWidget);
-    // The choices stay visible and editable as stored.
-    expect(_switch(tester, _replyEmail).value, isTrue);
-  });
-
   test(
     'a missing or unknown digest cadence is unknown, not off (todo 651)',
     () {
@@ -288,25 +268,11 @@ void main() {
       ),
       isNull,
     );
-    expect(
-      apiErrorMessage(
-        UserProfileException(
-          'Failed to update profile: Bad value.',
-          statusCode: 400,
-          apiMessage: 'Bad value.',
-        ),
-      ),
-      'Bad value.',
-    );
-    expect(
-      apiErrorMessage(UserProfileException('Failed to update profile: boom')),
-      isNull,
-    );
     // Dio's own text for a failure with no HTTP status (todo 651 round 2).
     expect(apiErrorMessage(ApiException('Connection reset by peer')), isNull);
     expect(
       notificationErrorText(
-        UserProfileException('x', statusCode: 400, apiMessage: 'Bad value.'),
+        ApiException('Bad value.', statusCode: 400),
         action: 'Failed to update preferences',
       ),
       'Failed to update preferences: Bad value.',
@@ -355,23 +321,6 @@ void main() {
     expect(find.text('Could not load notification settings'), findsOneWidget);
     expect(find.text('Something went wrong.'), findsOneWidget);
     expect(find.textContaining('example/secret'), findsNothing);
-  });
-
-  testWidgets('the master-switch note reads in dark mode (todo 651)', (
-    tester,
-  ) async {
-    final dark = ThemeData(brightness: Brightness.dark);
-    await tester.pumpWidget(_wrap(FakeForumApi(), emailOn: false, theme: dark));
-    await tester.pumpAndSettle();
-
-    final note = tester.widget<Text>(
-      find.textContaining('Email notifications are off'),
-    );
-    expect(note.style?.color, dark.colorScheme.onSurfaceVariant);
-    expect(
-      dark.colorScheme.onSurfaceVariant.computeLuminance(),
-      greaterThan(0.4), // light ink on the dark surface
-    );
   });
 
   group('important-event email and quiet hours (todo 624)', () {
@@ -465,10 +414,7 @@ void main() {
               home: Scaffold(
                 body: SingleChildScrollView(
                   // No deviceTimeZone: the real reportableTimeZone runs.
-                  child: ForumNotificationSettingsCard(
-                    emailOn: true,
-                    forumOn: true,
-                  ),
+                  child: ForumNotificationSettingsCard(),
                 ),
               ),
             ),

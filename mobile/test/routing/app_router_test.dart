@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,7 +14,6 @@ import 'package:learning_studio_mobile/features/forum/screens/forum_unlock_scree
 import 'package:learning_studio_mobile/features/forum/screens/forum_user_profile_screen.dart';
 import 'package:learning_studio_mobile/features/forum/services/forum_api.dart';
 import 'package:learning_studio_mobile/features/forum/services/forum_sync_store.dart';
-import 'package:learning_studio_mobile/features/profile/edit_profile_screen.dart';
 import 'package:learning_studio_mobile/services/api_service.dart';
 import 'package:learning_studio_mobile/services/auth_service.dart';
 import 'package:learning_studio_mobile/services/user_profile_service.dart';
@@ -1123,77 +1121,6 @@ void main() {
         },
       );
 
-      testWidgets(
-        'edit profile redirects a signed-out user to login (todo 455)',
-        (WidgetTester tester) async {
-          final container = ProviderContainer(
-            overrides: [
-              authServiceProvider.overrideWith(
-                _MockUnauthenticatedAuthNotifier.new,
-              ),
-            ],
-          );
-          addTearDown(container.dispose);
-
-          final router = container.read(appRouterProvider);
-
-          await tester.pumpWidget(
-            UncontrolledProviderScope(
-              container: container,
-              child: MaterialApp.router(routerConfig: router),
-            ),
-          );
-
-          router.go(AppRoutes.editProfile);
-          await tester.pump(const Duration(milliseconds: 100));
-
-          expect(
-            router.routerDelegate.currentConfiguration.uri.path,
-            equals(AppRoutes.login),
-          );
-
-          await tester.pump(const Duration(seconds: 4));
-        },
-      );
-
-      testWidgets(
-        'edit profile builds EditProfileScreen for a signed-in user (todo 455)',
-        (WidgetTester tester) async {
-          final container = ProviderContainer(
-            overrides: [
-              authServiceProvider.overrideWith(
-                _MockAuthenticatedAuthNotifier.new,
-              ),
-              userProfileServiceProvider.overrideWith(
-                () => FakeUserProfileService(username: 'tester'),
-              ),
-            ],
-          );
-          addTearDown(container.dispose);
-
-          final router = container.read(appRouterProvider);
-
-          await tester.pumpWidget(
-            UncontrolledProviderScope(
-              container: container,
-              child: MaterialApp.router(routerConfig: router),
-            ),
-          );
-
-          router.go(AppRoutes.editProfile);
-          await tester.pump(const Duration(milliseconds: 100));
-          await tester.pump(const Duration(milliseconds: 400));
-
-          expect(
-            router.routerDelegate.currentConfiguration.uri.path,
-            equals(AppRoutes.editProfile),
-          );
-          expect(find.byType(EditProfileScreen), findsOneWidget);
-
-          await tester.pump(const Duration(seconds: 4));
-        },
-      );
-
       testWidgets('Should allow authenticated user to access protected route', (
         WidgetTester tester,
       ) async {
@@ -1280,41 +1207,18 @@ void main() {
 // MOCK AUTH SERVICES FOR TESTING
 // ============================================
 //
-// These mocks extend AuthService and override the firebaseAuth getter to avoid
-// triggering Firebase.initializeApp() at construction time.
-
-class _MockFirebaseAuth extends Fake implements FirebaseAuth {
-  @override
-  User? get currentUser => null;
-
-  @override
-  Stream<User?> authStateChanges() => const Stream.empty();
-}
+// The real service reads the phone's secure storage.
 
 class _MockUnauthenticatedAuthNotifier extends AuthService {
   @override
-  FirebaseAuth get firebaseAuth => _MockFirebaseAuth();
-
-  @override
   AuthState build() {
-    return const AuthState(
-      firebaseUser: null,
-      jwtToken: null,
-      isLoading: false,
-    );
+    return const AuthState(jwtToken: null, isLoading: false);
   }
 }
 
 class _MockAuthenticatedAuthNotifier extends AuthService {
   @override
-  FirebaseAuth get firebaseAuth => _MockFirebaseAuth();
-
-  @override
   AuthState build() {
-    return const AuthState(
-      firebaseUser: null,
-      jwtToken: 'mock-jwt-token',
-      isLoading: false,
-    );
+    return const AuthState(jwtToken: 'mock-jwt-token', isLoading: false);
   }
 }
