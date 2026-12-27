@@ -2,6 +2,7 @@
   "slug": "whose-picture-is-this",
   "title": "Whose picture is this?",
   "intro": "<p>You look after the website of Maple Yard. Shard runs the gallery there. Her page has pictures by different people, and between them are lines that say whose each one is. Nothing shows whether a line belongs to the picture above it or to the one below. A visitor praised Joe, who looks after the garden, for a sunset he never saw.</p><p>\u201cHe was polite about it. But how could they have known?\u201d</p>",
+  "intro_video": "html-lesson-27-intro",
   "voice": "html-lesson-27-voice",
   "chapter": "pictures",
   "is_chapter_quiz": false,
