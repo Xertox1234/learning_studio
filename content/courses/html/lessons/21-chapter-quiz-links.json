@@ -2,6 +2,7 @@
   "slug": "chapter-quiz-links",
   "title": "Chapter quiz: Links",
   "intro": "<p>You look after the website of Maple Yard. Joe looks after the garden there. His page was typed up afresh for spring, and its links came out half done. Some have a slip by the helper in them, and the menu is not finished. New volunteers cannot get from the page to anything that it mentions.</p><p>\u201cNo hurry, the beans are only just up. But when you have a moment, could the page lead folk where it says it does?\u201d</p>",
+  "voice": "html-lesson-21-voice",
   "chapter": "links",
   "is_chapter_quiz": true,
   "estimated_duration": "8 minutes",
