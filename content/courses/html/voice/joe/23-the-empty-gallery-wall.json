@@ -1,0 +1,117 @@
+{
+  "slug": "html-lesson-23-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 23: Joe",
+  "lines": [
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Hello, it's Joe. I walked over to Shard's gallery this morning, and the walls are full of pictures. Her page hasn't got one. Which of {answers|these} would show folk the tree?"
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "Yes. The tag makes a place for the picture, and the file's name sits inside it."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Let's put the lanterns up for Shard. Build {gap|the tag} one piece at a time, in the order on the card. No rush."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "{page|Well now}. Lanterns, all lit up. I could do with a few of those along the bean rows."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Look at the little word that comes before the file's name. What does it do?"
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "That's right. It tells the browser which picture to go and bring."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Three pictures, and we want the evening one, with the sun going down. Type {gap|the file's name}, right to the end, and keep watching {page|the page}."
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "{page|There goes the sun}. That's when I put my tools away."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Hold these two names side by side, as you would two leaves. What will the page show?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Yes. One letter is missing, and the browser won't go looking for something close to it."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "This is {page|my own page}, and there's nothing on it. Not even a weed. Look in the code, and put {gap|the missing mark} back."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "{page|There's my tree}, and the line about the volunteers. Thank you. I thought we'd had a storm."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "My flowers came out this week, and they won't wait for ever. Which tag puts a picture on the page? Type its name in {gap|the gap}."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "{page|Look at them}. Now folk can see them, even after the petals drop."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "And here's the tree where we all meet. {gap|Two names} are missing this time. One makes the picture, and one says which file it's in."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "{page|There it stands}. It took forty years to grow, and you put it up in a minute."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Think about what this tag holds, or doesn't hold. Then choose the right one."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "That's it. It stands alone, like a scarecrow in a field."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Now let's finish the gallery's page. It needs a picture, and a line that says when the doors open. Go through {gap|the gaps} from the start, at your own pace."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "You filled every one. {page|That wall} isn't bare any more."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Last question. Leave the sunset for tonight. It's the tree we're after. Look at each part of the tag before you choose."
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "Yes. Not everybody can see a picture, though, so next time we'll give them words. See you then."
+    }
+  ]
+}

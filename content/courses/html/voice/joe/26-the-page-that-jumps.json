@@ -1,0 +1,127 @@
+{
+  "slug": "html-lesson-26-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 26: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. Three people wanted Orb's bike class, and they ended up with the lamps. The links slid down the page, just as they went to press. The browser didn't know how big the picture would be. Which of {answers|these tags} tells it how wide?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "Yes. That one gives the browser a number it can use. The other only mentions it to people."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "The lamp needs two measurements, like a bed before you dig it. Across first, and then from top to bottom. Put them in {gap|the gap}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|You can't see a change}, but there is one. The ground is marked out now, and nothing else will be put there."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "The stars aren't out yet. Tell the browser how much sky they'll need, in {gap|the gap}, and keep an eye on {page|the page}."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Good. The space is ready for them, so nobody gets pushed aside when they come."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Nobody measured this lamp. Give it its file in {gap|the gap}, and then don't take your eyes off {page|the line underneath}."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "There. {page|That line} got shoved down the page. If your finger had been on its way, you'd have missed."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "This picture is slow to come, and nobody has said how big it is. Think of the words below it. What happens to them?"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "Yes. They were settled, and then they had to get up and move."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "I grew a pumpkin in a box once, and it came out square. A picture will take the wrong shape too, if you let it. Choose {answers|the height} that suits this one."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "{page|That's their proper shape}. Nice and round, as a lantern should be."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "I've left a bare patch by the wall, and there's a rose in the post. A browser can leave a patch bare as well. When does it need to?"
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "That's right. After that, the picture fills it, right up to the edges."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Orb's bike has gone from the page, and it took two classes with it. Look along the code for {gap|what's missing}, and put it back."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "{page|There they all are}. So numbers want a mark at both ends, too. I'll remember that."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "We've measured this sunset from one side to the other. Now we need the attribute for top to bottom. Type its name in {gap|the gap}."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Yes. Now the browser knows both, and the sun can go down when it likes."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Go slowly here. {code|The numbers} may not come in the order you expect. See which is which, and then fill {gap|the gaps}."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "You looked before you planted. {page|That bike} is just the right shape to ride."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Alto's soup is back, and it wants the lot. There are {gap|four names} to put in. The card tells you what each one is for."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "That's all four. {page|The soup} has a place laid for it, and I might pull up a chair."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Last question. Compare the sizes in each tag with the ones in the question. Which tag leaves the right amount of room?"
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "Yes. Nothing will slide about now, and folk will get the bikes. See you next time."
+    }
+  ]
+}
