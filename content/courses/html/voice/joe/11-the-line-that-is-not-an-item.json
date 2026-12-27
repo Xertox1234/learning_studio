@@ -1,0 +1,82 @@
+{
+  "slug": "html-lesson-11-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 11: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. I have four jobs down for today, and one of them never gets done. The bird bath is as dry as August. Which line isn't like the others?"
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "A list is a bit like a pea pod. Only peas go straight into it, and only items go straight into a list. Inside an item, though, you can put other things."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Go gently with this one. Look at the tags on each line before you count."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Well done. The page counts only the items, and it stepped right over the soup."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "The birds have been very patient. Build {gap|the missing line}, so that it looks like the other jobs."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "{page|There it is}. Somebody will fill that bath today, and I'll hear about it from the sparrows."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "The name of a list is like the label on a row of carrots. It stands at the head of the row. You don't plant it in with them."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Something here has been put down in the wrong place. What would you do about it?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "That's right. The label stands at the top, and only the tools are left in the row."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Wet boots stay at the door of the gallery. Mine most of all. The list is fine, but {gap|its heading} needs a level. What is it a part of?"
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "{page|That's right}. I'll leave my boots there, and nobody will need to ask."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Orb has a heading here, and no list under it yet. Type {gap|all the tags}. Your hands know this one by now."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "{page|A bike and an old towel}. You did that without any help from me."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Last question. In two of these lists, something has slipped out of its place. Which one is all right?"
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Yes. Every one of them sits in its own item. See you next time."
+    }
+  ]
+}
