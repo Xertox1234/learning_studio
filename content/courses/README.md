@@ -204,7 +204,7 @@ made for the web (H.264 and AAC, 1280x720, "fast start"), a poster picture, Engl
 (`.vtt`) and the transcript. Its slug is what `intro_video`, `recap_video` and `end_video` name; one that is not
 there is a problem. The files are the last word: a lesson or chapter whose file names no video has
 none after the import. Check a new film for flashing (more than three flashes in a second) before
-uploading it. The web copies of the HTML course's twenty-four films, with their posters, captions and
+uploading it. The web copies of the HTML course's twenty-five films, with their posters, captions and
 transcripts, are in `/Volumes/U34Bolt/learning_studio/keep/lesson-intros/web/`.
 
 A recap also fills in the last group of fields: the second it stops at, the question it asks (the
