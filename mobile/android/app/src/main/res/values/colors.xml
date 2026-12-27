@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The page colour of the Light theme, from lib/core/theme/studio_palette.dart. -->
+    <color name="launch_background">#FFF3F6FA</color>
+    <!-- The tile behind the logo. -->
+    <color name="brand_tile">#FF1E293B</color>
+</resources>

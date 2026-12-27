@@ -14,7 +14,7 @@ Size the process to the task. A typo, a doc edit or a config change needs no pla
 
 Review: before calling a change to application code done, run one review pass on the diff with the built-in `/code-review`, fix the findings that are real, and re-run the tests they touch. That is one pass, not a loop; review the fixes again only if they were large. Docs, comments, config and this file need no review. A change to authentication, permissions, code execution or HTML sanitising gets the pass however small it is.
 
-CI runs on pull requests to `main` and on pushes to it (`.github/workflows/backend-ci.yml` and `frontend-ci.yml`): Django system checks, the missing-migration check, `mypy`, the backend tests on PostgreSQL and the hooks in `.pre-commit-config.yaml` (isort, black, flake8, bandit and file checks) over every file, and a check that the requirements `.txt` files are what the `.in` files compile to (`scripts/check-requirements-lock.sh`); for `frontend/`, the type-check, ESLint with a limit on warnings (`--max-warnings` in `frontend-ci.yml`; `npm run lint` does not apply it), Vitest and a production build; and a build of both Docker images (`docker-image.yml`), which checks that the React app ends up inside. Run the same checks locally for the code you touch, and report what you ran; for lint that is `pre-commit run --all-files`, twice, because isort and black fix files on the first run.
+CI runs on pull requests to `main` and on pushes to it (`.github/workflows/backend-ci.yml` and `frontend-ci.yml`): Django system checks, the missing-migration check, `mypy`, the backend tests on PostgreSQL and the hooks in `.pre-commit-config.yaml` (isort, black, flake8, bandit and file checks) over every file, and a check that the requirements `.txt` files are what the `.in` files compile to (`scripts/check-requirements-lock.sh`); for `frontend/`, the type-check, ESLint with a limit on warnings (`--max-warnings` in `frontend-ci.yml`; `npm run lint` does not apply it), Vitest and a production build; and a build of both Docker images (`docker-image.yml`), which checks that the React app ends up inside; for `mobile/`, the analyzer, the tests and an Android debug build (`mobile-ci.yml`). Run the same checks locally for the code you touch, and report what you ran; for lint that is `pre-commit run --all-files`, twice, because isort and black fix files on the first run.
 
 `manage.py check` and `manage.py test` fail with `security.E002` unless the Docker daemon is running. The tests mock the code executor, so start Docker rather than setting `CODE_EXECUTION_REQUIRE_DOCKER=False`, which makes two tests fail. In a Claude Code session the sandbox must also be allowed to reach Docker: add the Docker socket (`~/.docker/run/docker.sock` for Docker Desktop, written as a full path) to `sandbox.network.allowUnixSockets` in your own `~/.claude/settings.json`. Without it the same check fails and "Run" answers 503.
 
@@ -81,6 +81,10 @@ A fresh database has no users. Create one with `manage.py createsuperuser`; the 
 
 - **Backend**: the `wagtail_forum` package, pinned to a commit in `requirements.in`. Do not copy or patch its code here; change it in `plant_id_community` and bump the pin.
 - **Host glue** is `apps/forum_host/`. **Frontend** is `frontend/src/forum/`, a TypeScript copy of the upstream forum UI with a short list of local edits that a re-copy must carry over.
+
+## Mobile app
+
+`mobile/` is a Flutter app for quick practice and the forum, not a copy of the website. Read `mobile/README.md` before working on it: how to run and check it, what does not work yet, and what the todo and spec numbers in its comments refer to. Changing a colour in `frontend/src/styles/tokens.css` fails a test there until `mobile/lib/core/theme/studio_palette.dart` matches.
 
 ## Todos
 
