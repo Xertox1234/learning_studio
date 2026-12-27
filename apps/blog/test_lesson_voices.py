@@ -71,7 +71,7 @@ class WordsTests(SimpleTestCase):
                 read_words(written)
 
     def test_the_words_kept_in_git_are_well_formed(self) -> None:
-        files = [*COURSES.glob("*/voice/*.json"), *(COURSES.parent / "voices").glob("*.json")]
+        files = [*COURSES.glob("*/voice/**/*.json"), *(COURSES.parent / "voices").glob("**/*.json")]
         self.assertGreater(len(files), 1)
         for path in files:
             for line in json.loads(path.read_text(encoding="utf-8"))["lines"]:
@@ -196,6 +196,14 @@ class VoiceCase(TestCase):
         self.write("every-lesson.json", {"slug": "every-lesson", "title": "All", "lines": lines})
         return load_voice(self.shared, self.recordings)[0]
 
+    def load_joe(self, card: int = 2, tutor: str = "joe") -> LessonVoice:
+        self.record("No rush.")
+        lines = [{"card": card, "when": "opens", "say": "No rush."}]
+        words = {"slug": "v-1", "tutor": tutor, "title": "Joe's", "lines": lines}
+        self.write("course/voice/joe/01-first.json", words)
+        path = self.course / "voice" / "joe" / "01-first.json"
+        return load_voice(path, self.recordings)[0]
+
     def lesson(self) -> LessonPage:
         page: LessonPage = LessonPage.objects.get(slug="first")
         return page
@@ -210,8 +218,11 @@ class VoiceCase(TestCase):
         course.view_restrictions.all().delete()
         self.assertTrue(course.live)
 
-    def get(self) -> dict[str, Any]:
-        response = APIClient().get("/api/v1/learning/courses/html-basics/lessons/first/voice/")
+    def get(self, tutor: str = "") -> dict[str, Any]:
+        response = APIClient().get(
+            "/api/v1/learning/courses/html-basics/lessons/first/voice/",
+            {"tutor": tutor} if tutor else {},
+        )
         self.assertEqual(response.status_code, 200)
         data: dict[str, Any] = response.json()
         return data
@@ -233,6 +244,23 @@ class LoaderTests(VoiceCase):
         self.assertEqual(LessonVoice.objects.count(), 1)
         self.assertEqual(voice.lines.count(), 5)
         self.assertEqual(len(list((self.root / "media" / "lesson_voices").iterdir())), 5)
+
+    def test_one_tutors_words_leave_the_others_alone(self) -> None:
+        self.load()
+        voice = self.load_joe()
+        self.load_joe()
+        self.assertEqual(voice.title, "V")
+        self.assertEqual(voice.lines.filter(tutor="robot").count(), 5)
+        self.assertEqual([line.text for line in voice.lines.filter(tutor="joe")], ["No rush."])
+        self.assertEqual(self.load().lines.filter(tutor="joe").count(), 1)
+
+    def test_a_file_must_name_the_tutor_whose_folder_it_is_in(self) -> None:
+        self.load()
+        for tutor in ("robot", "orb"):
+            with self.subTest(tutor), self.assertRaises(ImportProblems) as caught:
+                self.load_joe(tutor=tutor)
+            self.assertIn("'tutor' must be 'joe'", str(caught.exception.problems[0]))
+        self.assertEqual(LessonVoice.objects.get().lines.count(), 5)
 
     def test_a_dry_run_writes_nothing(self) -> None:
         self.write("course/voice/01-first.json", {"slug": "v-1", "title": "V", "lines": self.lines})
@@ -324,11 +352,11 @@ class CardTests(VoiceCase):
         page = self.lesson()
         page.content.insert(0, ("heading", "New first card"))
         cards = lesson_cards(page.content)
-        found = lines_by_card(voice, page.content)
+        found = lines_by_card(voice.lines.all(), page.content)
         self.assertEqual([found[3].key, found[4].key], [cards[3].key, cards[4].key])
         # One of the two is gone: the lines of the one in its place stay, the others go.
         del page.content[5]
-        found = lines_by_card(voice, page.content)
+        found = lines_by_card(voice.lines.all(), page.content)
         self.assertEqual((found[4].key, 3 in found), (cards[3].key, False))
 
 
@@ -356,13 +384,36 @@ class VoiceApiTests(VoiceCase):
         )
         self.assertTrue(data["lines"][0]["audio"].startswith(f"{settings.MEDIA_URL}lesson_voices/"))
 
-    def test_the_lesson_says_whether_it_has_a_voice_at_no_cost(self) -> None:
+    def test_the_lesson_says_who_talks_in_it(self) -> None:
         self.publish()
         path = "/api/v1/learning/courses/html-basics/lessons/first/"
-        self.assertTrue(APIClient().get(path).json()["has_voice"])
-        # As many as LessonDetailTests.test_query_count allows without a voice.
-        with self.assertNumQueries(7):
-            APIClient().get(path)
+        self.assertEqual(APIClient().get(path).json()["talking_tutors"], ["robot"])
+        self.load_joe()
+        # One more than LessonDetailTests.test_query_count allows without a voice.
+        with self.assertNumQueries(8):
+            data = APIClient().get(path).json()
+        self.assertEqual(data["talking_tutors"], ["joe", "robot"])
+
+    def test_each_tutor_says_his_own_lines(self) -> None:
+        self.load_shared()
+        self.publish()
+        self.load_joe()
+        self.assertEqual([line["text"] for line in self.get("joe")["lines"]], ["No rush."])
+        self.assertEqual(self.get("joe")["shared"], [])
+        self.assertEqual(self.get(), self.get("robot"))
+        self.assertEqual(len(self.said()), 5)
+        self.assertEqual(self.get("orb"), {"lines": [], "shared": []})
+
+    def test_new_lines_of_one_tutor_do_not_bring_back_the_others_old_ones(self) -> None:
+        self.publish()
+        self.cards[4] = quiz(question="Another question?")
+        self.write_lesson()
+        self.load_joe(card=4)
+        page = self.lesson()
+        page.content[4].value["question"] = "Another question?"
+        page.save_revision().publish()
+        self.assertNotIn("Last one.", self.said())
+        self.assertEqual([line["text"] for line in self.get("joe")["lines"]], ["No rush."])
 
     def test_the_voice_costs_as_many_queries_however_much_is_said(self) -> None:
         self.load_shared()
@@ -448,8 +499,10 @@ class CheckVoicesTests(VoiceCase):
         page.content[3].value["question"] = "Another question?"
         page.save_revision()
         found = self.check()
-        self.assertIn("lesson first (draft): card 3 has changed since 'One of these.'", found)
-        self.assertIn("lesson first (draft): card 3 (quiz) has no words", found)
+        self.assertIn(
+            "lesson first (draft), robot: card 3 has changed since 'One of these.'", found
+        )
+        self.assertIn("lesson first (draft), robot: card 3 (quiz) has no words", found)
         self.assertNotIn("(live)", found)
 
     def test_a_recording_that_is_gone_is_listed(self) -> None:

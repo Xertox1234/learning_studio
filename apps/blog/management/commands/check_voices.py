@@ -7,7 +7,7 @@ from typing import Any
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.blog.chapters import SCORED_CARD
-from apps.blog.lesson_voices import lesson_cards, lines_by_card
+from apps.blog.lesson_voices import TALKERS, lesson_cards, lines_by_card, lines_of
 from apps.blog.models import LessonPage, LessonVoice, VoiceLine
 
 
@@ -41,10 +41,15 @@ class Command(BaseCommand):
         voice = voices.get(page.voice_id) if page.voice_id is not None else None
         if voice is None:
             return
-        label = f"lesson {page.slug} ({state})"
-        found = lines_by_card(voice, page.content)
+        for tutor in TALKERS:
+            lines = lines_of(voice, tutor)
+            if lines:
+                self._check_tutor(page, f"lesson {page.slug} ({state}), {tutor}", lines)
+
+    def _check_tutor(self, page: LessonPage, label: str, lines: list[VoiceLine]) -> None:
+        found = lines_by_card(lines, page.content)
         opened = set()
-        for line in voice.lines.all():
+        for line in lines:
             if line.card is None:
                 continue
             if line.card not in found:

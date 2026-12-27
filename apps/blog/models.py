@@ -52,8 +52,10 @@ from apps.blog.lesson_videos import (
     video_extension,
 )
 from apps.blog.lesson_voices import (
+    ALTO,
     CARD_MOMENTS,
     SHARED_MOMENTS,
+    TALKERS,
     recording_extension,
     timing_problem,
     validate_recording,
@@ -863,7 +865,7 @@ class LessonVideo(models.Model):
 
 @register_snippet
 class LessonVoice(models.Model):
-    """What the talking tutor says in one lesson, recorded.
+    """What the talking tutors say in one lesson, recorded.
 
     `manage.py load_voice` makes and refills it; in Wagtail it can only be chosen for
     a lesson, renamed or deleted. The recordings are under MEDIA_ROOT, open to anyone
@@ -887,6 +889,8 @@ class VoiceLine(models.Model):
     """One recorded line of a LessonVoice."""
 
     voice = models.ForeignKey(LessonVoice, on_delete=models.CASCADE, related_name="lines")
+    # Who says it. The tutors' lines for a lesson are loaded and counted apart.
+    tutor = models.CharField(max_length=10, choices=[(t, t) for t in TALKERS], default=ALTO)
     position = models.PositiveSmallIntegerField()
     when = models.CharField(max_length=10, choices=[(m, m) for m in CARD_MOMENTS + SHARED_MOMENTS])
     # The card's number when the line was written, and a hash of what was printed on it.
