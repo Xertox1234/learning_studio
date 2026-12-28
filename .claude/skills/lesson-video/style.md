@@ -1,6 +1,6 @@
 # The look and energy of the lesson videos
 
-Taken from the films the owner approved: twenty-four intros, three chapter films and nineteen recaps, up to lesson 28 of the HTML course. `scripts/approved.json` holds their measured ranges.
+Taken from the films the owner approved: twenty-four intros, three chapter films and twenty recaps, up to lesson 28 of the HTML course. `scripts/approved.json` holds their measured ranges.
 
 ## Which film to start from
 
@@ -46,6 +46,7 @@ These are functions in the `make.py` of each film. Read one before you use it, b
 | Lesson 26 | `lot()` a car park from above, `bus()` a minibus with words on its roof and doors that open, `truck()` a picture on wheels that can be squashed, `bay()`, `cones()`, `tape()` a measuring tape with a gap for its number, `keeper()` the browser as an attendant, `bike()` and `cyc()` somebody with a bicycle, `phone()` a slow phone with a snail, `lantern()`, `boat()`, `buoy()`, `whale()`, `LCAM` and `ZCAM` a far and a near view |
 | Lesson 27 | `hall()` an airport hall with a `belt()`, `pic()` a framed picture and `ART` what is in it (flowers, a sunset, lanterns, a big and a small dog), `plate()` words on a stand, `half()` one half of a strap with a tag that has a blank name, `bundle()` a picture and its words with the strap round them, `carousel()` a round belt drawn from its angle, `board()` letters that flip, `garden()` and `shed()`, `dusk()` a sunset at sea, `maker()` a photographer, `camera1()`, `cup()` a trophy, `say()`, `cricket()`, `heart()`, `confetti()`, `duck()`, `cactus()`, `plane()` |
 | Lesson 28 | `table()` a pinball table with `peg()`, `flipper()` and a score `board()`, `ball()` a visitor in a clear ball, `path()` timed points with arcs between them, `bumper()` with `photo()` on it and `ART` what is in the photo (soup from above, a tortoise, a bench, a lamp, lanterns, flowers), `band()` a rubber band that dents where it is hit, `tg()` a tag of light with a blank name, `ripple()`, `night()` and `beds()`, `kitchen()`, `track()` a race track, `tort()` a tortoise, `zz()` |
+| Lesson 24's recap | In `build24.py`: `thea()` a theatre with a curtain, a dimmer and a mini size, `actor()` anything on two walking legs, `star()` a picture as an actor, `stand()` words as an actor with arms and a hat, `brow()` the browser as an actor with a megaphone, `beam()` a spotlight, `crowd()`, `plate()`, `speech()`, `waves()`, `weed()`, `conf()` confetti, `go()` a walk through timed points |
 | Chapter 3 | In `scenes.js`: `cr()` and `pos()` a path and a place on it, `track()`, `train()` with cars that follow the path, `house()`, `spade()`, `seedtray()`, `mono()` a tag in coloured parts, `linkw()` words that become a link |
 
 A `make.py` reads parts out of other films' `film.html`, so those work folders must be there too: `l16` for lesson 17, `l20` for lessons 22 and 24 to 28, `l24` for lessons 25 to 28, `l27` for lesson 28, `l7`, `l10`, `l11` and `l12` for lessons 14 to 16, and `c1`, `c2` and `l11` for chapter 3.
@@ -124,6 +125,9 @@ Each of these was in a film before it was shown, and was found in stills or stri
 | Small arrows on a belt that run fast, which flicker | Fade them into one plain band while the belt is fast |
 | Two things that tremble before they meet, which `flash.py` counts as flashing | Pull them apart once, slowly, and then let them snap together |
 | A scene whose movement was changed, with only some of its frames rendered again, so it jumps in the middle | Render every frame of the scene, and look at the frames where old and new meet |
+| A big bright label with words on it that runs across the stage, tilting and bobbing, which `flash.py` counts as flashing | Let only its legs run: keep the label level, and give it a little longer to cross |
+| Two values of a tag that change places and run over the attribute name between them | Fade the name and its equals sign out while they pass, one above and one below |
+| A tag before the question with only its names covered, when the answer is which value goes where | Cover the whole tag: the order and the place of the values already give the answer |
 | A one-word line that the voice says badly | Leave it out: a drawn word and a sound do it |
 | People inside rolling balls, who end up upside down | Let them sway from side to side while the ball moves |
 | A drawn word that the next thing to move runs over | Put it off the path that comes after it, not only clear of what is there now |
