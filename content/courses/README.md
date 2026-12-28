@@ -205,7 +205,9 @@ made for the web (H.264 and AAC, 1280x720, "fast start"), a poster picture, Engl
 there is a problem. The files are the last word: a lesson or chapter whose file names no video has
 none after the import. Check a new film for flashing (more than three flashes in a second) before
 uploading it. The web copies of the HTML course's twenty-nine films, with their posters, captions and
-transcripts, are in `/Volumes/U34Bolt/learning_studio/keep/lesson-intros/web/`.
+transcripts, are in `/Volumes/U34Bolt/learning_studio/keep/lesson-intros/web/`. Each is named after its slug,
+except lesson 1's: its film was made again, so upload `html-lesson-1-new-intro.*` with the slug
+`html-lesson-1-intro`.
 
 A recap also fills in the last group of fields: the second it stops at, the question it asks (the
 question, then one answer a line with `* ` before the right one), what is said after the stop and a
