@@ -1,11 +1,14 @@
 # The look and energy of the lesson videos
 
-Taken from the films the owner approved: twenty-five intros, four chapter films and twenty-two recaps, up to the end of chapter 4 of the HTML course. `scripts/approved.json` holds their measured ranges.
+Taken from the films the owner approved: twenty-six intros, four chapter films and twenty-two recaps, up to the end of chapter 4 of the HTML course. `scripts/approved.json` holds their measured ranges.
+
+Lesson 1 has two intros in `keep/`. The new one (`HTML lesson 1 new intro.mp4`, source `l1b`) is the one to learn from; the first one is plainer than the films that came after it.
 
 ## Which film to start from
 
 | Your idea is about | Approved film | Its picture |
 |---|---|---|
+| Things that run together until something keeps them apart | Lesson 1, the new one | The page is a fridge door and the words are magnets: two notices snap together and read as one, until a pair of tag magnets makes the first spring free onto its own line |
 | Something missing or broken | Lesson 3 | The heading's light floods the page until a golden slash shuts it off |
 | Parts that belong to parts | Lesson 4 | The page hangs together like a mobile: pull one part, and only what belongs to it moves |
 | Choosing the few that matter | Lesson 5 | Visitors walk past a warning; then a stage light picks out the marked words |
@@ -30,7 +33,7 @@ Taken from the films the owner approved: twenty-five intros, four chapter films 
 | A whole chapter, as one journey | Chapter 3 | Every link is a piece of railway track, and one little train rides them all |
 | A whole chapter, as one thing that gets finished | Chapter 4 | The page is a giant pop-up book that lies flat, and each skill makes one part stand up |
 
-Lesson 23 has the newest source. Take its structure, and the picture's parts from the closest film.
+Lesson 1's new intro has the newest source (`l1b`). Take its structure, and the picture's parts from the closest film.
 
 ## Parts you can reuse
 
@@ -38,6 +41,7 @@ These are functions in the `make.py` of each film. Read one before you use it, b
 
 | Film | Parts |
 |---|---|
+| Lesson 1, the new one (`l1b`) | `kitchen()` a kitchen with a big fridge whose door is the page (colours and name can change, and it reaches outside the frame for the camera), `letters()` coloured fridge letters, `mag()` a notice as a magnet that melts into its neighbour, with words that light up one by one, `tagM()` a tag as a magnet with a blank letter and a slash that grows, `push()` lines of force, `room()` a dining room from day to night, `tick3()` a wall clock, `hotdog()` a dog in a bun |
 | Lesson 14 | `banks()` two sides of a gap, `rope()`, `rider()`, `shop()` |
 | Lesson 15 | `tube()` and `cap()`, `suck()` words pulled into something |
 | Lesson 16 | `site()` two rooms, `door()`, `rocket()`, `planet()`, `along()` a path through timed points, `walk()` |
@@ -55,7 +59,7 @@ These are functions in the `make.py` of each film. Read one before you use it, b
 | Chapter 3 | In `scenes.js`: `cr()` and `pos()` a path and a place on it, `track()`, `train()` with cars that follow the path, `house()`, `spade()`, `seedtray()`, `mono()` a tag in coloured parts, `linkw()` words that become a link |
 | Chapter 4 | In `scenes.js`: `CAM` and `cam()` a camera that travels over one big world, `world()` draws in it and `sx()`, `sy()` give the place on the screen, `book()` a book that falls, opens and lies on the ground, `stand()` anything that folds up out of a page, `flat()` words that lie on it, `card()` a picture with a white edge, `desk()`, `street()`, `camping()` and `light()` four lamps (the last a lighthouse on wheels), `bikePic()`, `lanPic()`, `address()` a paper strip that folds at each tag, `dot()` a dot with a mouth, `strap()` a band that runs round something, `people()` visitors with timed places who walk, tumble and get up |
 
-A `make.py` reads parts out of other films' `film.html`, so those work folders must be there too: `l16` for lesson 17, `l20` for lessons 22 to 28, `l24` for lessons 23 and 25 to 28, `l27` for lessons 23 and 28, `l7`, `l10`, `l11` and `l12` for lessons 14 to 16, `c1`, `c2` and `l11` for chapter 3, and `c1` and `c3` for chapter 4.
+A `make.py` reads parts out of other films' `film.html`, so those work folders must be there too: `l16` for lesson 17, `l20` for lessons 22 to 28, `l24` for lessons 23 and 25 to 28, `l27` for lessons 23 and 28, `l20`, `l22`, `l23`, `l24` and `l27` for `l1b`, `l7`, `l10`, `l11` and `l12` for lessons 14 to 16, `c1`, `c2` and `l11` for chapter 3, and `c1` and `c3` for chapter 4.
 
 ## What every film has
 
@@ -153,5 +157,7 @@ Each of these was in a film before it was shown, and was found in stills or stri
 | A glowing word that touches its neighbour as it lands with a bounce | Do not let it grow past its own size |
 | A space drawn before the words below it have moved, so its lines lie over them | Move the words first, and draw the space into the gap |
 | Pieces of a big tag piled up at the left, because their class names are also in `kit.css` (`.a` is one) | Give the pieces names that `kit.css` does not have |
+| A cut from a bright scene to a dark ground on which bright things bounce in, which `flash.py` counts as flashing | Keep the bright ground through the cut, and have the things standing there already |
+| A problem made up for the film, when the lesson has its own | Use the lesson's own notices and people, and keep an invented example for the ending |
 
 After a repair, render only the frames it touches, then score and mix again. Look at the repaired stretch once more.
