@@ -2,6 +2,7 @@
   "slug": "the-empty-gallery-wall",
   "title": "The empty gallery wall",
   "intro": "<p>You look after the website of Maple Yard. Shard runs the gallery there. Its walls are full of pictures, but her web page has only words.</p><p>\u201cPeople read it, then ask me what the pictures look like. Should they have to ask?\u201d</p>",
+  "intro_video": "html-lesson-23-intro",
   "voice": "html-lesson-23-voice",
   "chapter": "pictures",
   "is_chapter_quiz": false,
