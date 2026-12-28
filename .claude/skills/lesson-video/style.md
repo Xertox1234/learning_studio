@@ -1,6 +1,6 @@
 # The look and energy of the lesson videos
 
-Taken from the films the owner approved: twenty-four intros, three chapter films and twenty recaps, up to lesson 28 of the HTML course. `scripts/approved.json` holds their measured ranges.
+Taken from the films the owner approved: twenty-four intros, three chapter films and twenty-one recaps, up to lesson 28 of the HTML course. `scripts/approved.json` holds their measured ranges.
 
 ## Which film to start from
 
@@ -47,6 +47,7 @@ These are functions in the `make.py` of each film. Read one before you use it, b
 | Lesson 27 | `hall()` an airport hall with a `belt()`, `pic()` a framed picture and `ART` what is in it (flowers, a sunset, lanterns, a big and a small dog), `plate()` words on a stand, `half()` one half of a strap with a tag that has a blank name, `bundle()` a picture and its words with the strap round them, `carousel()` a round belt drawn from its angle, `board()` letters that flip, `garden()` and `shed()`, `dusk()` a sunset at sea, `maker()` a photographer, `camera1()`, `cup()` a trophy, `say()`, `cricket()`, `heart()`, `confetti()`, `duck()`, `cactus()`, `plane()` |
 | Lesson 28 | `table()` a pinball table with `peg()`, `flipper()` and a score `board()`, `ball()` a visitor in a clear ball, `path()` timed points with arcs between them, `bumper()` with `photo()` on it and `ART` what is in the photo (soup from above, a tortoise, a bench, a lamp, lanterns, flowers), `band()` a rubber band that dents where it is hit, `tg()` a tag of light with a blank name, `ripple()`, `night()` and `beds()`, `kitchen()`, `track()` a race track, `tort()` a tortoise, `zz()` |
 | Lesson 24's recap | In `build24.py`: `thea()` a theatre with a curtain, a dimmer and a mini size, `actor()` anything on two walking legs, `star()` a picture as an actor, `stand()` words as an actor with arms and a hat, `brow()` the browser as an actor with a megaphone, `beam()` a spotlight, `crowd()`, `plate()`, `speech()`, `waves()`, `weed()`, `conf()` confetti, `go()` a walk through timed points |
+| Lesson 25's recap | In `build25.py`: `arena()` a show-jumping arena at night, whole screen or in a frame, `horse()` the screen reader as a horse with a talking screen on its side, `ride()` its way through timed points with jumps, `hedge()` a hedge of leaves with a plate for its tag, `hurdle()` a row of dots that can be knocked down, `board()` a notice on two legs, `easel()` with `picF()` a picture of flowers, `heart()`, `say2()` a speech bubble with its tail in the middle |
 | Chapter 3 | In `scenes.js`: `cr()` and `pos()` a path and a place on it, `track()`, `train()` with cars that follow the path, `house()`, `spade()`, `seedtray()`, `mono()` a tag in coloured parts, `linkw()` words that become a link |
 
 A `make.py` reads parts out of other films' `film.html`, so those work folders must be there too: `l16` for lesson 17, `l20` for lessons 22 and 24 to 28, `l24` for lessons 25 to 28, `l27` for lesson 28, `l7`, `l10`, `l11` and `l12` for lessons 14 to 16, and `c1`, `c2` and `l11` for chapter 3.
@@ -133,6 +134,9 @@ Each of these was in a film before it was shown, and was found in stills or stri
 | A drawn word that the next thing to move runs over | Put it off the path that comes after it, not only clear of what is there now |
 | The same words said several times, which the voice says exactly alike | Change the pitch and length of the later ones with `kit/stress.py` |
 | A speech bubble whose tail points away from the speaker | Look at the tail in a still, and turn it |
+| A picture that lands after its word, because the list from `kit/voice.sh` puts a word up to 0.8 s off | Hold the list against the `gaps` line under it: a word cannot lie in a silence, and the last word ends where the last silence starts |
+| Four faces that leave together just as the next big word lands with a burst, which `flash.py` counts as flashing | Let the first three leave after a second, and land the word without the burst |
+| Dots of a drawn path that run over the words on a sign | Start and end the path clear of the signs, and look at it at full size |
 | A glowing word that touches its neighbour as it lands with a bounce | Do not let it grow past its own size |
 
 After a repair, render only the frames it touches, then score and mix again. Look at the repaired stretch once more.
