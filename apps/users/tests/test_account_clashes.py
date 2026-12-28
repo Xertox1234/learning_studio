@@ -10,10 +10,7 @@ from __future__ import annotations
 from typing import Any
 from unittest.mock import patch
 
-from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
-from django.contrib.messages import get_messages
-from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
@@ -84,50 +81,6 @@ class DeletedAccountClashTests(TestCase):
 
     def test_a_deleted_account_does_not_clash_with_itself(self) -> None:
         self.gone.full_clean(exclude=["password"])
-
-
-class PrimaryEmailTests(TestCase):
-    """/accounts/email/, where one person's second address is another's own."""
-
-    def setUp(self) -> None:
-        cache.clear()
-        self.addCleanup(cache.clear)
-        self.ann = User.objects.create_user(
-            username="ann", email="ann@example.com", password=PASSWORD
-        )
-        EmailAddress.objects.create(
-            user=self.ann, email="ann@example.com", primary=True, verified=True
-        )
-        self.second = EmailAddress.objects.create(
-            user=self.ann, email="shared@example.com", verified=True
-        )
-        self.client.force_login(self.ann)
-
-    def make_primary(self) -> Any:
-        with patch(
-            "allauth.account.internal.flows.manage_email.raise_if_reauthentication_required"
-        ):
-            return self.client.post(
-                "/accounts/email/", {"email": "shared@example.com", "action_primary": ""}
-            )
-
-    def test_an_address_another_account_holds(self) -> None:
-        User.objects.create_user(username="ben", email="Shared@example.com")
-        response = self.make_primary()
-        self.assertRedirects(response, "/accounts/email/", fetch_redirect_response=False)
-        shown = [str(message) for message in get_messages(response.wsgi_request)]
-        self.assertEqual(shown, ["This address can't be your primary address. Choose another one."])
-        # Neither half of the change is left behind.
-        self.ann.refresh_from_db()
-        self.assertEqual(self.ann.email, "ann@example.com")
-        primary = EmailAddress.objects.get(user=self.ann, primary=True)
-        self.assertEqual(primary.email, "ann@example.com")
-        self.assertEqual(mail.outbox, [])
-
-    def test_a_free_address_still_becomes_primary(self) -> None:
-        self.assertRedirects(self.make_primary(), "/accounts/email/", fetch_redirect_response=False)
-        self.ann.refresh_from_db()
-        self.assertEqual(self.ann.email, "shared@example.com")
 
 
 class PasswordChangeRaceTests(TestCase):

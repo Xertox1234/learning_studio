@@ -230,6 +230,55 @@ void main() {
     });
   });
 
+  group('refreshForumCounts', () {
+    ({ProviderContainer container, _TwoPageTopicsApi api}) open() {
+      final api = _TwoPageTopicsApi();
+      final container = ProviderContainer(
+        overrides: [forumApiProvider.overrideWithValue(api)],
+      );
+      addTearDown(container.dispose);
+      return (container: container, api: api);
+    }
+
+    test('after a reply, a board keeps the pages it had loaded', () async {
+      final (:container, :api) = open();
+      final board = boardTopicsProvider('b', null);
+      List<int> shown() => [
+        for (final t in container.read(board).value!.items) t.id,
+      ];
+      container.listen(board, (_, _) {});
+      await container.read(board.future);
+      await container.read(board.notifier).loadMore();
+      expect(shown(), [1, 2]);
+
+      api.first = 3;
+      refreshForumCounts(container, repliedIn: 'b');
+      expect(shown(), [1, 2]);
+      await pumpEventQueue();
+      expect(shown(), [3, 2]);
+
+      // A failed fetch leaves the list alone.
+      api
+        ..first = 4
+        ..failSecond = true;
+      refreshForumCounts(container, repliedIn: 'b');
+      await pumpEventQueue();
+      expect(shown(), [3, 2]);
+
+      // A new topic is at the top, so there the list starts again.
+      refreshForumCounts(container);
+      await container.read(board.future);
+      expect(shown(), [4]);
+    });
+
+    test('a board nobody has open is not fetched', () async {
+      final (:container, :api) = open();
+      refreshForumCounts(container, repliedIn: 'b');
+      await pumpEventQueue();
+      expect(api.fetchTopicsCalls, 0);
+    });
+  });
+
   group('BoardTopics stale cursor', () {
     test('a loadMore cursor the server 404s reloads page 1', () async {
       final api = _StaleCursorTopicsApi()
@@ -1034,6 +1083,30 @@ void main() {
       },
     );
   });
+}
+
+/// A board of two pages, one topic each: [first], then 2.
+class _TwoPageTopicsApi extends FakeForumApi {
+  int first = 1;
+  bool failSecond = false;
+
+  @override
+  Future<CursorPage<ForumTopicListItem>> fetchTopics({
+    required String boardSlug,
+    String? sort,
+    String? tag,
+    String? cursorUrl,
+  }) async {
+    fetchTopicsCalls++;
+    if (cursorUrl == null) {
+      return CursorPage(
+        items: [topic(id: first)],
+        next: 'https://api/p2',
+      );
+    }
+    if (failSecond) throw ApiException('No', statusCode: 500);
+    return CursorPage(items: [topic(id: 2)]);
+  }
 }
 
 /// [FakeForumApi] whose [fetchTopics] answers a first page from `topics` and

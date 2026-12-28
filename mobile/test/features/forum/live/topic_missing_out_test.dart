@@ -25,6 +25,7 @@ class _Harness {
   Future<void> start(WidgetTester tester) async {
     container = ProviderContainer(
       overrides: [
+        liveUpdatesAvailableProvider.overrideWithValue(true),
         forumApiProvider.overrideWithValue(api),
         authServiceProvider.overrideWith(
           () => FakeAuthService(loggedIn: loggedIn),

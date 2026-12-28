@@ -71,6 +71,9 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
 
+  # Moves the clock in tests that have no widgets.
+  fake_async: ^1.3.3
+
   # Code generation
   build_runner: ^2.17.1
   riverpod_generator: ^4.0.0+1
@@ -89,6 +92,10 @@ flutter:
   config:
     enable-swift-package-manager: false
   uses-material-design: true
+
+  # Alto, copied from the website's `robot-portrait.webp`.
+  assets:
+    - assets/tutor/
 
   # The website's fonts. Their licences are beside them.
   fonts:

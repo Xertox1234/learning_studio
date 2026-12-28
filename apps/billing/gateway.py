@@ -158,6 +158,11 @@ def create_customer(user: "UserModel") -> str:
     return str(customer.id)
 
 
+def update_customer_email(customer_id: str, email: str) -> None:
+    """The address Stripe sends the customer's receipts to."""
+    client().v1.customers.update(customer_id, params={"email": email})
+
+
 def create_checkout_session(idempotency_key: str, **params: Any) -> dict[str, Any]:
     """A subscription Checkout Session, as a plain dict."""
     session = client().v1.checkout.sessions.create(

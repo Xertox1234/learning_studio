@@ -33,11 +33,12 @@ enum ForumComposeMode { topic, reply, edit }
 class ForumComposeArgs {
   /// A new topic in [boardSlug]. [canPoll] is the forum's `can_poll` for
   /// the viewer: without it the poll form is not offered (the server would
-  /// refuse the poll anyway).
+  /// refuse the poll anyway). [initialTitle] starts the title field.
   const ForumComposeArgs.topic({
     required this.boardSlug,
     this.boardTitle,
     this.canPoll = false,
+    this.initialTitle = '',
   }) : mode = ForumComposeMode.topic,
        topicId = null,
        postId = null,
@@ -51,6 +52,7 @@ class ForumComposeArgs {
   /// paragraph; the server resolves the attribution from the post id.
   const ForumComposeArgs.reply({required this.topicId, this.quote})
     : mode = ForumComposeMode.reply,
+      initialTitle = '',
       boardSlug = null,
       boardTitle = null,
       postId = null,
@@ -137,6 +139,7 @@ class ForumComposeArgs {
     required this.initialBodyText,
     required this.hasNonTextContent,
   }) : mode = ForumComposeMode.edit,
+       initialTitle = '',
        boardSlug = null,
        boardTitle = null,
        topicId = null,
@@ -148,6 +151,7 @@ class ForumComposeArgs {
   final String? boardTitle;
   final int? topicId;
   final int? postId;
+  final String initialTitle;
   final String initialBodyText;
   final bool hasNonTextContent;
   final ForumQuoteDraft? quote;
@@ -184,7 +188,13 @@ class ForumComposerScreen extends ConsumerStatefulWidget {
 class _ForumComposerScreenState extends ConsumerState<ForumComposerScreen> {
   late final ForumApi _api;
   late final ForumComposerController _controller;
-  final _titleController = TextEditingController();
+  late final _titleController = TextEditingController(text: _initialTitle);
+
+  /// Cut to what the field and the server take.
+  late final String _initialTitle = widget.args.initialTitle.characters
+      .take(_maxTitleLength)
+      .toString();
+  static const _maxTitleLength = 255;
   final _bodyController = TextEditingController();
 
   /// "Describe this photo" (audit F118): the attached image's alt for this
@@ -337,7 +347,7 @@ class _ForumComposerScreenState extends ConsumerState<ForumComposerScreen> {
   /// only if it differs from the post as it was opened.
   bool get _hasUnsentInput {
     if (_isEdit) return _bodyController.text != widget.args.initialBodyText;
-    return _titleController.text.trim().isNotEmpty ||
+    return _titleController.text.trim() != _initialTitle.trim() ||
         _bodyController.text.trim().isNotEmpty ||
         _attachedImage != null ||
         !(_poll?.isBlank ?? true);
@@ -688,7 +698,7 @@ class _ForumComposerScreenState extends ConsumerState<ForumComposerScreen> {
                 border: OutlineInputBorder(),
               ),
               textInputAction: TextInputAction.next,
-              maxLength: 255,
+              maxLength: _maxTitleLength,
               // Read-only while Post is in flight (audit F116): an edit made
               // now would not be in the request, and success drops it.
               readOnly: _submitting,

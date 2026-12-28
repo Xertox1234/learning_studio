@@ -7,6 +7,13 @@ import 'package:learning_studio_mobile/features/forum/widgets/forum_mention_sugg
 import '../support/forum_test_support.dart';
 
 void main() {
+  test('a post is "just now" for its whole first minute', () {
+    final at = DateTime(2026);
+    String after(int seconds) =>
+        forumRelativeTime(at, now: at.add(Duration(seconds: seconds)));
+    expect([after(59), after(60)], ['just now', '1m']);
+  });
+
   group('ForumPoll.fromJson (todo 341 wave 3)', () {
     test('parses the Poll.serialize shape', () {
       final poll = ForumPoll.fromJson({

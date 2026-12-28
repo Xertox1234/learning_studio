@@ -19,6 +19,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path, re_path
+from django.views.generic import RedirectView
 from django.views.i18n import JavaScriptCatalog
 
 from apps.blog.views import concept_frame
@@ -32,7 +33,7 @@ from apps.frontend.views import (
     react_register_view,
 )
 from apps.projects.views import preview_frame
-from apps.users.views import AccountEmailView, AccountSignupView
+from apps.users.views import AccountSignupView
 from learning_community.dev_media import serve_media
 
 urlpatterns = [
@@ -46,7 +47,8 @@ urlpatterns = [
     # Authentication
     # Before allauth's own, which these two replace; the names stay allauth's.
     path("accounts/signup/", AccountSignupView.as_view()),
-    path("accounts/email/", AccountEmailView.as_view()),
+    # Its own page would change the address without asking for the password.
+    path("accounts/email/", RedirectView.as_view(url="/account")),
     path("accounts/", include("allauth.urls")),
     # React authentication pages
     path("login/", react_login_view, name="react_login"),

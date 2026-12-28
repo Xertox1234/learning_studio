@@ -281,11 +281,16 @@ class ForumThreadScreen extends ConsumerWidget {
     WidgetRef ref,
     ForumQuoteDraft? quote,
   ) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final board = ref.read(_detailOf(ref)).value?.board.slug;
     final result = await context.pushNamed<bool>(
       'forumCompose',
       extra: ForumComposeArgs.reply(topicId: topicId, quote: quote),
     );
     if (result == true) {
+      // Before the walk, which can outlast the screen.
+      refreshForumCounts(container, repliedIn: board);
+      if (!context.mounted) return;
       // A new reply is oldest-first-ordered onto the LAST cursor page, so a
       // plain `invalidate` (page 1 only) would leave it invisible on a
       // multi-page thread (todo 291) — walk every page instead.
@@ -302,7 +307,7 @@ class ForumThreadScreen extends ConsumerWidget {
           );
         }
       }
-      ref.invalidate(_detailOf(ref));
+      if (context.mounted) ref.invalidate(_detailOf(ref));
     }
   }
 
@@ -541,13 +546,16 @@ class ForumThreadScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !context.mounted) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final board = ref.read(_detailOf(ref)).value?.board.slug;
     try {
       await ref.read(_postsOf(ref).notifier).deletePost(post.id);
+      refreshForumCounts(container, repliedIn: board);
       // reply_count/last_post_at live on the topic detail, not the paged
       // post list — refresh it so a deletion is reflected immediately
       // rather than only on the next visit (code review).
-      ref.invalidate(_detailOf(ref));
+      if (context.mounted) ref.invalidate(_detailOf(ref));
     } on ApiException catch (e) {
       // The backend's 409 message is already specific and non-retry-implying
       // ("Topic is closed or locked.", "Opening posts cannot be deleted via

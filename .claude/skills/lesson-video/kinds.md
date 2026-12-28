@@ -4,7 +4,7 @@
 |---|---|---|---|
 | For | Every lesson but the chapter quiz | Every chapter | Every lesson but the chapter quiz |
 | Length | 40 to 60 s | 80 to 105 s | 38 to 55 s |
-| Plays | After the opening card | After the chapter quiz | At the end of the lesson, once the app can |
+| Plays | After the opening card | After the chapter quiz | In place of the lesson's last card |
 | Clips | 7 to 10, then the shared ending | About 17 | 7 to 9 |
 | Folder | `l<number>` | `c<number>` | `recap<number>` |
 | File in `keep/` | `HTML lesson 14 intro.mp4` | `HTML chapter 3 end video.mp4` | `Lesson 14 recap.mp4` |
@@ -55,6 +55,7 @@ About 30 seconds of looking back, a stop on the lesson's last question, then abo
 7. "And that's lesson eleven, done!"
 
 - **Nothing before the stop gives the answer:** not a word, not the code window, not a picture. Decide what the answer is made of (a tag, a word, an order, a shape), and list everything that would show it. Then run `node leak.mjs <name> <stop> '<words to look for>'`. It reads text only, so also look at the frames before the stop.
+- **At the stop, everything that matters is in the top 400 of the picture's 1080 pixels.** The app folds the film to that strip and puts the question under it.
 - The options are real buttons on the page around the film. They sit over a clear lower half, or below it on a phone. A wrong pick can be tried again, and there is a "Skip to the question" button.
 - Copy `index.html` from `lesson 11` in `keep/lesson-recaps/`: it wraps long tags on a phone. Take the options, the right one and the explanations from the lesson file.
 - A recap's film is shown to the owner on that page, not only as a file.

@@ -1,0 +1,117 @@
+{
+  "slug": "html-lesson-14-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 14: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. My volunteers have cold fingers, and they're typing a whole address by hand. I'd like to give them something to press. Which of {answers|these} is a link?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "That's it. The address goes inside the tag, and the words go in the middle."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Let's build one. A link is like a plank across a stream. There's a tag at each end to hold it up, and the words are the part folk step on. Put the pieces in {gap|the gap}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|There it is}, blue, with a line under it. That's how folk know they can press it."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Now let's kneel down and look at the first tag up close. It's four small pieces, and they all go in {gap|this gap}. The card tells you the order. No rush."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Good and steady. That's how every link begins."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "This one goes to the bus. What will folk see on the page?"
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Yes. The address stays under the soil, and the browser knows where to find it."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "This sentence is from my own page. Only two words in it are for pressing. Put a tag on each side of them, in {gap|the gaps}."
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "{page|Just those two words}. Now my volunteers can keep their gloves on. Thank you."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "You've planted this little word a few times today. What does it do?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Yes. It's like a signpost. It tells the browser which way to go."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "{page|This link} has grown like a bramble, right into the next line. Stop it in {gap|the gap}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "{page|Much better}. Only the bus times, and the rest is plain again."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Orb wants new bulbs. Not the kind I plant. His link has its address, but something is missing just before it. Type {gap|the name}."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "That's the one. He'll have light by the evening."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Shard's visitors would like to get home. This time {gap|two names} are missing, and the first one goes in both tags."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "{page|There}. Nobody will be left standing in the yard after dark."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "This is the biggest one today, and it's another notice of mine. A paragraph, with a link inside it. Take {gap|the gaps} one at a time, from the start."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "All four of them. {page|The link} sits in its paragraph like a bean in a pod."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Last question. One of these takes you to the bus. The other two have something missing, or in the wrong place."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "Yes. The address in the tag, and the words in the middle. I can order my beans now. See you next time."
+    }
+  ]
+}

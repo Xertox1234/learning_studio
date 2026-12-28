@@ -1,0 +1,127 @@
+{
+  "slug": "html-lesson-28-voice",
+  "tutor": "joe",
+  "title": "HTML lesson 28: Joe",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hello, it's Joe. Folk see a picture of Alto's soup, and they press it. Nothing happens. They press it again, and then they come and ask me. Which of {answers|these} makes the picture a link?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "Yes. A link will grow around a picture as happily as it grows around words."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Let's get those folk to the kitchen. The link goes around the soup, and the picture needs words that tell you where you're off to. Fill {gap|the gaps}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "Good. They'll press it once now, and be sitting down before the bowl is cold."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "This one leads to my garden, but {page|my bench} is slow to load. It's a heavy bench. What words should stand there meanwhile? Put them in {gap|the gap}."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "{page|There}. The bench can come when it likes. The way in is open."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Three flowers, and they're a link to my page. Somebody can't see them. What do they need to know before they press?"
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Yes. When it's a link, folk want to know where the path goes, more than what grows beside it."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Quiet leaves were fine, because nobody presses a leaf. But this picture is a link, and its words are empty. What won't a listener know?"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "That's right. It's a gate with nothing written on it, and you'd think twice before going through."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "There's a paragraph, with a link in it, and a picture in the link. Look at how each code ends. Which one is in order?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Yes. You back out the same way you went in."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "{page|The home page} should have Orb's lamp on it, and it's dark. You've mended this sort of thing before. Fill {gap|the gap}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "{page|There's a light on}. And if you press it, you'll find Orb at his bench."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Read the words on this lamp, and you'll know which page it wants. The card has all five files. Fill {gap|the gaps}."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Yes. It says the workshop, and to the workshop it goes."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Shard's lanterns should light the way to her gallery. Somebody made the link, but the picture still needs {gap|two names}."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Good. Follow the lanterns. I'd have no trouble finding that, even at dusk."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "This is the way to my garden, and it's been left standing open. What went in last? Close that first, in {gap|the gaps}."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "{page|My tree} will bring folk to the garden now, and everything is shut up properly. Thank you."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Alto wants to send his guests out to see the beans. I've raked the path. There are {gap|five gaps}, so do the link first, and then the picture that sits in it."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "Five, and not one slip. The beans have company coming. I'd better tell them."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Last question. A visitor can't see this lamp, but they've something to mend. Which link will still take them to Orb?"
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "Yes. The picture shows the way, and the words tell it. The quiz comes next, and you've got strong roots by now. I'll be there with you."
+    }
+  ]
+}

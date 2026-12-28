@@ -1,7 +1,7 @@
-"""allauth's sign-up and email pages, answering a clash the database finds.
+"""allauth's sign-up page, answering a clash the database finds.
 
-Their forms look for a clash before they save, so two requests at once, or an
-address that another account holds, reached the unique index and were a 500.
+Its form looks for a clash before it saves, so two requests at once reached the
+unique index and were a 500.
 """
 
 from __future__ import annotations
@@ -9,8 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from allauth.account.forms import SignupForm
-from allauth.account.views import EmailView, SignupView
-from django.contrib import messages
+from allauth.account.views import SignupView
 from django.db import IntegrityError, transaction
 from django.http import HttpRequest, HttpResponse
 
@@ -42,18 +41,3 @@ class AccountSignupView(SignupView):
             form.add_error(None, CREDENTIALS_TAKEN_MESSAGE)
             response = self.form_invalid(form)
         return response
-
-
-class AccountEmailView(EmailView):
-    def _action_primary(self, request: HttpRequest, *args: Any, **kwargs: Any) -> Any:
-        # allauth moves the "primary" mark first and the account's own email
-        # second: without the transaction a clash would leave the two apart.
-        try:
-            with transaction.atomic():
-                return super()._action_primary(request, *args, **kwargs)
-        except IntegrityError:
-            # Not why: that would say the address has an account.
-            messages.error(
-                request, "This address can't be your primary address. Choose another one."
-            )
-            return None

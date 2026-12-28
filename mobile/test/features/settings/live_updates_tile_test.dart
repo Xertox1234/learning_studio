@@ -26,10 +26,11 @@ class _FakeLiveUpdatesSetting extends LiveUpdatesSetting {
 void main() {
   late _FakeLiveUpdatesSetting setting;
 
-  Widget wrap({required bool loggedIn}) {
+  Widget wrap({required bool loggedIn, bool available = true}) {
     setting = _FakeLiveUpdatesSetting();
     return ProviderScope(
       overrides: [
+        liveUpdatesAvailableProvider.overrideWithValue(available),
         authServiceProvider.overrideWith(
           () => FakeAuthService(loggedIn: loggedIn),
         ),
@@ -43,6 +44,11 @@ void main() {
     await tester.pumpWidget(wrap(loggedIn: false));
     expect(find.text('Live updates'), findsNothing);
     expect(find.byType(Switch), findsNothing);
+  });
+
+  testWidgets('hidden while the backend has no live updates', (tester) async {
+    await tester.pumpWidget(wrap(loggedIn: true, available: false));
+    expect(find.text('Live updates'), findsNothing);
   });
 
   testWidgets('a "Live updates" switch, on by default, when signed in', (

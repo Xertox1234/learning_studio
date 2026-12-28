@@ -102,6 +102,16 @@ def identifiers_in_use(username: str, email: str) -> bool:
     return _every_account().filter(taken).exists()
 
 
+def identifier_in_use_by_another(user: Any, identifier: str) -> bool:
+    """True when an account other than this one has the identifier, as email or username."""
+    return (
+        _every_account()
+        .exclude(pk=user.pk)
+        .filter(Q(username__iexact=identifier) | Q(email__iexact=identifier))
+        .exists()
+    )
+
+
 def account_key_for_identifier(identifier: str) -> str:
     """account_key for an identifier, looking the account up as the login backend does."""
     return account_key(find_account(identifier), identifier)
