@@ -207,6 +207,7 @@
       "key": "pictures",
       "title": "Pictures and line breaks",
       "description": "Add pictures that load without a jump, and describe them for people who cannot see them.",
+      "end_video": "html-chapter-4-film",
       "skills": [
         {
           "slug": "html-no-closing-tag",

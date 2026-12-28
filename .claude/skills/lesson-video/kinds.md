@@ -34,13 +34,13 @@ bash kit/mix.sh <name> <E> "HTML lesson <n> intro.mp4" <start ms of each clip...
 
 It looks back at a whole chapter as one story, and rewards finishing it.
 
-- **Get the outline approved before you build.** Write `outline.md`: the story in a few lines, then each part with its words, its picture and its time. `c1/outline.md`, `c2/outline.md` and `c3/outline.md` are the models. Show it and wait.
+- **Get the outline approved before you build.** Write `outline.md`: the story in a few lines, then each part with its words, its picture and its time. `outline.md` in `c1`, `c2`, `c3` and `c4` are the models. Show it and wait.
 - It is one story, not a list of lessons: the same place, first with every problem of the chapter, then as each skill mends one, then working.
 - It plays after the quiz, because the quiz's page is in it. If the owner wants a film before a quiz, that is another film, and it must leave the quiz's answers out.
 - Do not promise a chapter that is not written.
 - It starts with "You did it!" and ends with "Chapter two: done!", without "Ready? Let's go!".
 
-Start from `c3`, the newest: its scenes are in `scenes.js`, and `make.py` puts them together with parts of the older films. It has its own `score-chapter.mjs`, whose music changes with the story, and its own `mix-chapter.sh` (length: E + 4.6).
+Start from `c4`, the newest, or from `c3` if the picture changes place with each scene: `c4` is one big world that the camera travels over. Their scenes are in `scenes.js`, and `make.py` puts them together with parts of the older films. Each has its own `score-chapter.mjs`, whose music changes with the story, and its own `mix-chapter.sh` (length: E + 4.6).
 
 ## Recap with the last question
 

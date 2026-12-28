@@ -82,6 +82,8 @@ def timed(folder: Path, clip: int, start: int, line: str) -> list[tuple[int, int
             span = times.setdefault(said[a + k][1], [begin, end])
             span[1] = end
     missing = [cue for i, cue in enumerate(cues) if i not in times]
+    if missing and len(cues) == 1:  # spelled letters are heard as one word, as in "lamp.jpg"
+        return [(heard[0][0], heard[-1][1], cues[0])]
     if missing:
         raise SystemExit(f"Clip {clip}: these words were not heard, so they have no time: {missing}")
     return [(times[i][0], times[i][1], cue) for i, cue in enumerate(cues)]
