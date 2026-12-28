@@ -1,11 +1,25 @@
 import os
 
 from django.conf import settings
-from django.http import HttpRequest, HttpResponse
+from django.db import OperationalError, connection
+from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import render
 from wagtail.views import serve as wagtail_serve
 
 from .head_tags import PageHead, head_for_request, with_general_picture, with_head
+
+# Read by frontend/src/utils/siteFeatures.ts. A tag, because the site's policy allows no
+# inline script. Vite's own page never has it, so everything is on in development.
+PLAYGROUND_OFF = '<meta name="learning-studio:playground" content="off" />'
+
+
+def healthz(request: HttpRequest) -> HttpResponse:
+    """For the host's health check: 200 once the app answers and reaches its database."""
+    try:
+        connection.ensure_connection()
+    except OperationalError:
+        return HttpResponse("The database can't be reached", status=503, content_type="text/plain")
+    return HttpResponse("ok", content_type="text/plain")
 
 
 def built_react_app(request: HttpRequest, head: PageHead | None = None) -> HttpResponse:
@@ -36,6 +50,8 @@ def built_react_app(request: HttpRequest, head: PageHead | None = None) -> HttpR
         if head is not None:
             html_content = with_head(html_content, head)
         html_content = with_general_picture(html_content, request)
+        if not settings.PLAYGROUND_ENABLED:
+            html_content = html_content.replace("</head>", f"  {PLAYGROUND_OFF}\n  </head>", 1)
         response = HttpResponse(html_content, content_type="text/html")
 
     response["Cache-Control"] = "no-store"
@@ -120,6 +136,8 @@ def playground_view(request: HttpRequest) -> HttpResponse:
     The address used to render an old Django template. That template still
     answers when there is no build on disk.
     """
+    if not settings.PLAYGROUND_ENABLED:
+        raise Http404
     app = built_react_app(request)
     if app.status_code == 200:
         return app

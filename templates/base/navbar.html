@@ -41,11 +41,13 @@
                     </a>
                 </li>
                 
+                {% if playground_enabled %}
                 <li class="nav-item">
                     <a class="nav-link text-warning fw-semibold" href="{% url 'playground' %}">
                         <i class="bi bi-code-square me-1"></i>Playground
                     </a>
                 </li>
+                {% endif %}
             </ul>
             
             <!-- Right navigation -->

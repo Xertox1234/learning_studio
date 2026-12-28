@@ -4,6 +4,7 @@ The code runner: runs a learner's Python in Docker and returns its output.
 
 import logging
 
+from django.conf import settings
 from django_ratelimit.decorators import ratelimit
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -43,6 +44,12 @@ def execute_code(request):
     data = request.data
     if not isinstance(data, dict):
         return _body_must_be_an_object()
+
+    if not settings.CODE_EXECUTION_ENABLED:
+        return Response(
+            {"success": False, "error": "Running Python isn't available on this site yet."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
 
     try:
         code = data.get("code", "")

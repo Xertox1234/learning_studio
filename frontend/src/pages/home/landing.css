@@ -1015,6 +1015,11 @@ html:has(.landing) {
   grid-row: span 2;
 }
 
+/* With the playground switched off only two panes are left, side by side. */
+.lp-practice__grid > :first-child:nth-last-child(2) {
+  grid-row: auto;
+}
+
 .lp-pane__sample {
   margin-top: 22px;
 }

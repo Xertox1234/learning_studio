@@ -159,6 +159,8 @@ export default function RecapStep({ value, video, onAsked, onOver, onChecked, on
             <div className="sp-recap-film">
               <video
                 ref={film}
+                // The captions may be on another host (R2), and load only if the film asks this way.
+                crossOrigin="anonymous"
                 src={video.src}
                 poster={video.poster}
                 aria-label={video.title}

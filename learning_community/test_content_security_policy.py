@@ -34,6 +34,18 @@ INLINE_SCRIPT = re.compile(r"<script\b(?![^>]*\bsrc=)[^>]*>", re.IGNORECASE)
 HANDLER_ATTRIBUTE = re.compile(r"\son[a-z]+\s*=", re.IGNORECASE)
 
 
+class MediaOriginTests(SimpleTestCase):
+    HOST = "https://media.example.com"
+
+    def test_only_pictures_and_media_load_from_the_media_host(self) -> None:
+        directives = production_policy([], media_origin=self.HOST)["DIRECTIVES"]
+        allowing = {name for name, sources in directives.items() if self.HOST in sources}
+        self.assertEqual(allowing, {"img-src", "media-src"})
+
+    def test_media_is_the_sites_own_without_one(self) -> None:
+        self.assertEqual(production_policy([])["DIRECTIVES"]["media-src"], ("'self'",))
+
+
 class ProductionPolicyTests(SimpleTestCase):
     def setUp(self) -> None:
         self.directives = production_policy(["https://app.example.com"])["DIRECTIVES"]
