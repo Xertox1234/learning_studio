@@ -626,7 +626,7 @@ final class BoardTopicsProvider
   }
 }
 
-String _$boardTopicsHash() => r'236618ac17a8399ed59db56233175413d3613051';
+String _$boardTopicsHash() => r'd99ea2e78aad116ef90e2cd38ef6eb88d3d31c02';
 
 /// Topics in a board, cursor-paginated with [loadMore], in the order and
 /// under the tag filter of [boardTopicsFilterStateProvider]. A locked forum
@@ -1116,7 +1116,7 @@ final class TopicPostsProvider
   }
 }
 
-String _$topicPostsHash() => r'6c8f4a989c88a63ab5088421687ae82e045fa829';
+String _$topicPostsHash() => r'ee9fe4f87afe3ebd3ce719a9b2558069573e98eb';
 
 /// Posts in a topic (oldest-first), cursor-paginated with [loadMore], plus a
 /// reaction toggle that updates the affected post in place.

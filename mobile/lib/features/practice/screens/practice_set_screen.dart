@@ -123,47 +123,60 @@ class _PracticeSetScreenState extends ConsumerState<PracticeSetScreen> {
     void onChecked({required bool correct, required bool helped}) =>
         _onChecked(set, card, correct: correct, helped: helped);
     void onContinue() => setState(() => _index++);
-    void onAskForum() => askForum(context);
+    void onAskForum() => askForum(
+      context,
+      question: switch (card) {
+        QuizCard(:final question) => question,
+        PuzzleCard(:final title) => title,
+      },
+    );
     // A set can hold a card twice in a row only by another set following it,
     // so its place in the set is what tells two questions apart.
     final key = ValueKey((set.id, _index));
-    return _page(switch (card) {
-      QuizCard() => QuizQuestion(
-        key: key,
-        card: card,
-        onChecked: onChecked,
-        onContinue: onContinue,
-        onAskForum: onAskForum,
-      ),
-      PuzzleCard() => PuzzleQuestion(
-        key: key,
-        card: card,
-        onChecked: onChecked,
-        onContinue: onContinue,
-        onAskForum: onAskForum,
-      ),
-    }, progress: _Progress(index: _index, length: set.cards.length));
+    return _page(
+      switch (card) {
+        QuizCard() => QuizQuestion(
+          key: key,
+          card: card,
+          onChecked: onChecked,
+          onContinue: onContinue,
+          onAskForum: onAskForum,
+        ),
+        PuzzleCard() => PuzzleQuestion(
+          key: key,
+          card: card,
+          onChecked: onChecked,
+          onContinue: onContinue,
+          onAskForum: onAskForum,
+        ),
+      },
+      progress: _Progress(index: _index, length: set.cards.length),
+      hasBar: true,
+    );
   }
 
   /// However it is closed, the Practice tab behind it needs a new set.
-  Widget _page(Widget body, {Widget? progress}) => PopScope(
-    onPopInvokedWithResult: (didPop, _) {
-      if (didPop) refreshPractice(ref);
-    },
-    child: Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: IconButton(
-          tooltip: 'Close practice',
-          onPressed: _close,
-          icon: const Icon(LucideIcons.x),
+  /// [hasBar]: the page ends in a bar that fills the bottom of the screen and
+  /// keeps its own buttons clear of the edge.
+  Widget _page(Widget body, {Widget? progress, bool hasBar = false}) =>
+      PopScope(
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) refreshPractice(ref);
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            leading: IconButton(
+              tooltip: 'Close practice',
+              onPressed: _close,
+              icon: const Icon(LucideIcons.x),
+            ),
+            titleSpacing: 0,
+            title: progress,
+          ),
+          body: SafeArea(bottom: !hasBar, child: body),
         ),
-        titleSpacing: 0,
-        title: progress,
-      ),
-      body: SafeArea(child: body),
-    ),
-  );
+      );
 
   Widget _scroll(Widget child) => Center(
     child: SingleChildScrollView(

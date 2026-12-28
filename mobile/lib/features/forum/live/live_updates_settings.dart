@@ -17,6 +17,14 @@ const missingOutKey = 'forum_live_missing_out_at';
 /// once per app launch.
 const missingOutQuiet = Duration(hours: 24);
 
+/// Whether the backend can send live replies. It cannot yet, so the switch is
+/// hidden and no connection is tried. See
+/// `todos/P3-2026-12-06-forum-live-updates.md`; build with
+/// `--dart-define=FORUM_LIVE_UPDATES=true` once it can.
+final liveUpdatesAvailableProvider = Provider<bool>(
+  (_) => const bool.fromEnvironment('FORUM_LIVE_UPDATES'),
+);
+
 /// The per-device "Live updates" switch: on by default, and on whenever the
 /// stored value can't be read. Follows `ThemeModeNotifier`.
 @Riverpod(keepAlive: true)

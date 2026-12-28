@@ -207,7 +207,7 @@ void main() {
       answer.hint();
       expect(answer.usedHint, isTrue);
       expect(answer.hintedGap, 'SLOT_1');
-      expect(answer.hintMessage, 'The marked gap needs 2 pieces.');
+      expect(answer.hintMessage, 'Look at the marked gap first.');
       expect(_in(answer, 'SLOT_1'), ['c', null]);
 
       answer.hint();

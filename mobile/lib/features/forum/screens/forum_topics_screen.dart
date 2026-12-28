@@ -285,11 +285,8 @@ class _ForumTopicsScreenState extends ConsumerState<ForumTopicsScreen> {
       floatingActionButton:
           isAuthenticated && !locked && (board == null || board.canPost)
           ? FloatingActionButton.extended(
-              onPressed: () => _openComposer(
-                context,
-                topicsProvider,
-                canPoll: board?.canPoll ?? false,
-              ),
+              onPressed: () =>
+                  _openComposer(context, canPoll: board?.canPoll ?? false),
               icon: const Icon(LucideIcons.plus, size: 15),
               label: const Text('New topic'),
             )
@@ -298,10 +295,10 @@ class _ForumTopicsScreenState extends ConsumerState<ForumTopicsScreen> {
   }
 
   Future<void> _openComposer(
-    BuildContext context,
-    BoardTopicsProvider topicsProvider, {
+    BuildContext context, {
     required bool canPoll,
   }) async {
+    final container = ProviderScope.containerOf(context, listen: false);
     final result = await context.pushNamed<bool>(
       'forumCompose',
       extra: ForumComposeArgs.topic(
@@ -310,10 +307,7 @@ class _ForumTopicsScreenState extends ConsumerState<ForumTopicsScreen> {
         canPoll: canPoll,
       ),
     );
-    if (result == true) {
-      ref.invalidate(topicsProvider);
-      ref.invalidate(categoriesProvider);
-    }
+    if (result == true) refreshForumCounts(container);
   }
 
   /// The forum switcher: every forum the viewer can see, the open one

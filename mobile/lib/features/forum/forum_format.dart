@@ -82,7 +82,7 @@ String forumRelativeTime(DateTime? dt, {DateTime? now}) {
   if (dt == null) return '';
   final reference = now ?? DateTime.now();
   final diff = reference.difference(dt);
-  if (diff.isNegative || diff.inSeconds < 45) return 'just now';
+  if (diff.isNegative || diff.inSeconds < 60) return 'just now';
   if (diff.inMinutes < 60) return '${diff.inMinutes}m';
   if (diff.inHours < 24) return '${diff.inHours}h';
   if (diff.inDays < 7) return '${diff.inDays}d';

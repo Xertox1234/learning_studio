@@ -11,6 +11,8 @@ import 'package:learning_studio_mobile/features/forum/services/forum_unlock_stor
 import 'package:learning_studio_mobile/features/forum/models/models.dart';
 import 'package:learning_studio_mobile/features/forum/screens/forum_composer_screen.dart';
 import 'package:learning_studio_mobile/features/forum/widgets/author_identity.dart';
+import 'package:learning_studio_mobile/features/practice/widgets/code_keys.dart';
+import 'package:learning_studio_mobile/features/practice/widgets/question_frame.dart';
 import 'package:learning_studio_mobile/services/api_service.dart';
 import 'package:learning_studio_mobile/services/auth_service.dart';
 import 'package:learning_studio_mobile/services/user_profile_service.dart';
@@ -268,6 +270,102 @@ void main() {
     expect(find.byType(ListTile), findsOneWidget);
     await _tapText(tester, 'Questions');
     expect(find.byType(ForumComposerScreen), findsOneWidget);
+    expect(
+      find.widgetWithText(TextField, 'What does the page show?'),
+      findsOneWidget,
+    );
+    // Nothing of the learner's own to lose yet, so Back asks nothing.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(ForumComposerScreen), findsNothing);
+    expect(find.text('Not quite'), findsOneWidget);
+  });
+
+  testWidgets('a hint comes into view above the keyboard', (tester) async {
+    usePhone(tester, testPhones.first);
+    await _pump(
+      tester,
+      FakePracticeApi([
+        practiceJson([
+          {
+            ...typeCard,
+            'value': {
+              ...typeCard['value']! as Map<String, dynamic>,
+              'template':
+                  '{{BLANK_1}}\n${'  <li>Choose a town</li>\n' * 9}{{BLANK_2}}',
+            },
+          },
+        ]),
+      ]),
+    );
+    await _tapText(tester, 'Start');
+    await _tap(tester, find.byType(TextField).first);
+    tester.view.viewInsets = FakeViewPadding(
+      bottom: 300 * tester.view.devicePixelRatio,
+    );
+    await tester.pumpAndSettle();
+    for (final hint in [
+      'The marked gap needs 4 characters.',
+      'The marked gap: here is how it starts.',
+    ]) {
+      await tester.tap(find.byIcon(LucideIcons.lightbulb));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.text(hint)).bottom,
+        lessThan(tester.getRect(find.byType(CodeKeys)).top),
+      );
+    }
+  });
+
+  testWidgets('the bar fills the bottom of the screen', (tester) async {
+    tester.view.padding = FakeViewPadding(
+      bottom: 34 * tester.view.devicePixelRatio,
+    );
+    tester.view.viewPadding = tester.view.padding;
+    addTearDown(tester.view.reset);
+    await _pump(
+      tester,
+      FakePracticeApi([
+        practiceJson([quizCard]),
+      ]),
+    );
+    await _tapText(tester, 'Start');
+    await _tapText(tester, 'One line, with no bullets');
+    await _tapText(tester, 'Check');
+    final screen = tester.getRect(find.byType(Scaffold).last).bottom;
+    expect(tester.getRect(find.byType(VerdictBar)).bottom, screen);
+    expect(tester.getRect(find.text('Continue')).bottom, lessThan(screen - 34));
+  });
+
+  testWidgets('says "gap" when only one is wrong, and shows tags as code', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      FakePracticeApi([
+        practiceJson([
+          {
+            ...quizCard,
+            'value': {
+              ...quizCard['value']! as Map<String, dynamic>,
+              'question': 'What is <br> for?',
+            },
+          },
+          tapCard,
+        ]),
+      ]),
+    );
+    await _tapText(tester, 'Start');
+    final question = tester.widget<Text>(find.text('What is <br> for?'));
+    final tag = (question.textSpan! as TextSpan).children![1] as TextSpan;
+    expect(tag.text, '<br>');
+    expect(tag.style!.fontFamily, 'JetBrainsMono');
+    await _tapText(tester, 'One line, with no bullets');
+    await _tapText(tester, 'Check');
+    await _tapText(tester, 'Continue');
+    await _tapPieces(tester, ['<li>', 'Games', '</li>', '<p>']);
+    await _tapText(tester, 'Check');
+    expect(find.text('The marked gap needs another answer.'), findsOneWidget);
   });
 
   testWidgets('every copy of a repeated gap has the code keys', (tester) async {

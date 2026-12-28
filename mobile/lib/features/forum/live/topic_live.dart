@@ -122,8 +122,9 @@ class TopicLive extends _$TopicLive {
     // Null when signed out. A change (sign-out, another member) rebuilds.
     final viewer = ref.watch(forumViewerProvider);
     _viewer = viewer;
-    final enabled = ref.watch(liveUpdatesSettingProvider);
     ref.onDispose(_shutdown);
+    if (!ref.watch(liveUpdatesAvailableProvider)) return const TopicLiveState();
+    final enabled = ref.watch(liveUpdatesSettingProvider);
     if (viewer == null || !enabled || _suspended) {
       return const TopicLiveState();
     }
@@ -232,7 +233,7 @@ class TopicLive extends _$TopicLive {
 
   void _restart() {
     _suspended = false;
-    if (state.gone) return;
+    if (state.gone || !ref.read(liveUpdatesAvailableProvider)) return;
     final signedIn = ref.read(authServiceProvider).isAuthenticated;
     if (!signedIn || !ref.read(liveUpdatesSettingProvider)) return;
     final client = _newClient();

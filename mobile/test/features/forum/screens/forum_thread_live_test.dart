@@ -65,6 +65,7 @@ class _Live {
     );
     return ProviderScope(
       overrides: [
+        liveUpdatesAvailableProvider.overrideWithValue(true),
         forumApiProvider.overrideWithValue(api),
         apiServiceProvider.overrideWithValue(
           ApiService(

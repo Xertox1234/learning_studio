@@ -94,8 +94,8 @@ class PracticeMessage extends StatelessWidget {
 }
 
 /// Lets the learner choose a forum, then write a topic in it. The question they
-/// came from stays open behind.
-Future<void> askForum(BuildContext context) async {
+/// came from stays open behind, and its text starts the topic's title.
+Future<void> askForum(BuildContext context, {required String question}) async {
   final board = await showModalBottomSheet<ForumBoard>(
     context: context,
     showDragHandle: true,
@@ -104,14 +104,17 @@ Future<void> askForum(BuildContext context) async {
     builder: (_) => const _ForumChoice(),
   );
   if (board == null || !context.mounted) return;
-  await context.pushNamed(
+  final container = ProviderScope.containerOf(context, listen: false);
+  final posted = await context.pushNamed<bool>(
     'forumCompose',
     extra: ForumComposeArgs.topic(
       boardSlug: board.slug,
       boardTitle: board.title,
       canPoll: board.canPoll,
+      initialTitle: question,
     ),
   );
+  if (posted == true) refreshForumCounts(container);
 }
 
 class _ForumChoice extends ConsumerWidget {

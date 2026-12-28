@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/theme/studio_theme.dart';
+import 'code_text.dart';
 
 /// The page of one question: what is asked at the top, what the thumb needs at
 /// the bottom, and a bar under both that does not scroll.
@@ -81,7 +82,7 @@ class QuestionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
-    child: Text(text, style: Theme.of(context).textTheme.titleLarge),
+    child: CodeText(text, style: Theme.of(context).textTheme.titleLarge),
   );
 }
 
@@ -130,7 +131,7 @@ class CheckBar extends StatelessWidget {
       context.studio.padScreen,
       AppSpacing.sm,
       context.studio.padScreen,
-      AppSpacing.md,
+      AppSpacing.md + MediaQuery.paddingOf(context).bottom,
     ),
     child: ButtonPair(
       primary: FilledButton(onPressed: onCheck, child: const Text('Check')),
@@ -169,7 +170,9 @@ class VerdictBar extends StatelessWidget {
         border: Border(top: BorderSide(color: ext.line)),
       ),
       child: Padding(
-        padding: EdgeInsets.all(ext.padScreen),
+        padding: EdgeInsets.all(ext.padScreen).copyWith(
+          bottom: ext.padScreen + MediaQuery.paddingOf(context).bottom,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

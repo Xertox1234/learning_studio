@@ -145,9 +145,8 @@ class PuzzleAnswer extends ChangeNotifier {
       _hintMessage = 'Everything looks right. Check it.';
     } else if (_hintsUsed == 1) {
       _hintMessage = switch (gap.answer) {
-        PiecesAnswer(pieces: [_]) => 'The marked gap needs 1 piece.',
-        PiecesAnswer(:final pieces) =>
-          'The marked gap needs ${pieces.length} pieces.',
+        // Its places already show how many pieces it needs.
+        PiecesAnswer() => 'Look at the marked gap first.',
         TypedAnswer(accepted: [final answer, ...]) =>
           'The marked gap needs ${answer.length} '
               '${answer.length == 1 ? 'character' : 'characters'}.',
