@@ -1,6 +1,6 @@
 # The look and energy of the lesson videos
 
-Taken from the films the owner approved: twenty-five intros, four chapter films and twenty-one recaps, up to the end of chapter 4 of the HTML course. `scripts/approved.json` holds their measured ranges.
+Taken from the films the owner approved: twenty-five intros, four chapter films and twenty-two recaps, up to the end of chapter 4 of the HTML course. `scripts/approved.json` holds their measured ranges.
 
 ## Which film to start from
 
@@ -51,6 +51,7 @@ These are functions in the `make.py` of each film. Read one before you use it, b
 | Lesson 28 | `table()` a pinball table with `peg()`, `flipper()` and a score `board()`, `ball()` a visitor in a clear ball, `path()` timed points with arcs between them, `bumper()` with `photo()` on it and `ART` what is in the photo (soup from above, a tortoise, a bench, a lamp, lanterns, flowers), `band()` a rubber band that dents where it is hit, `tg()` a tag of light with a blank name, `ripple()`, `night()` and `beds()`, `kitchen()`, `track()` a race track, `tort()` a tortoise, `zz()` |
 | Lesson 24's recap | In `build24.py`: `thea()` a theatre with a curtain, a dimmer and a mini size, `actor()` anything on two walking legs, `star()` a picture as an actor, `stand()` words as an actor with arms and a hat, `brow()` the browser as an actor with a megaphone, `beam()` a spotlight, `crowd()`, `plate()`, `speech()`, `waves()`, `weed()`, `conf()` confetti, `go()` a walk through timed points |
 | Lesson 25's recap | In `build25.py`: `arena()` a show-jumping arena at night, whole screen or in a frame, `horse()` the screen reader as a horse with a talking screen on its side, `ride()` its way through timed points with jumps, `hedge()` a hedge of leaves with a plate for its tag, `hurdle()` a row of dots that can be knocked down, `board()` a notice on two legs, `easel()` with `picF()` a picture of flowers, `heart()`, `say2()` a speech bubble with its tail in the middle |
+| Lesson 26's recap | In `build26.py`: the page as a platform game at night, with `plat()` a platform with words on it, `player()` a visitor in a bike helmet who can run, hang in the air and get a lampshade on the head, `jump()` an arc from place to place, `space()` a kept space drawn as outlined tiles, `wait()` a box with a picture that is still on its way, `framed()` a picture in a frame that can be squeezed, `lampPic()`, `arrow()` a measure with a number, `say()` a shouted word |
 | Chapter 3 | In `scenes.js`: `cr()` and `pos()` a path and a place on it, `track()`, `train()` with cars that follow the path, `house()`, `spade()`, `seedtray()`, `mono()` a tag in coloured parts, `linkw()` words that become a link |
 | Chapter 4 | In `scenes.js`: `CAM` and `cam()` a camera that travels over one big world, `world()` draws in it and `sx()`, `sy()` give the place on the screen, `book()` a book that falls, opens and lies on the ground, `stand()` anything that folds up out of a page, `flat()` words that lie on it, `card()` a picture with a white edge, `desk()`, `street()`, `camping()` and `light()` four lamps (the last a lighthouse on wheels), `bikePic()`, `lanPic()`, `address()` a paper strip that folds at each tag, `dot()` a dot with a mouth, `strap()` a band that runs round something, `people()` visitors with timed places who walk, tumble and get up |
 
@@ -150,5 +151,7 @@ Each of these was in a film before it was shown, and was found in stills or stri
 | People who jump to a new place in one frame while the camera sees them, or who lie in a heap and stand the next moment | Let them walk there, and get up over a third of a second |
 | Lamps with white arms that spin twice in a second, which `flash.py` counts as flashing | One turn is enough |
 | A glowing word that touches its neighbour as it lands with a bounce | Do not let it grow past its own size |
+| A space drawn before the words below it have moved, so its lines lie over them | Move the words first, and draw the space into the gap |
+| Pieces of a big tag piled up at the left, because their class names are also in `kit.css` (`.a` is one) | Give the pieces names that `kit.css` does not have |
 
 After a repair, render only the frames it touches, then score and mix again. Look at the repaired stretch once more.
