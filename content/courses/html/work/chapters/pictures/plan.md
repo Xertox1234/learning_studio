@@ -275,7 +275,7 @@ They are made after the owner's yes to the lessons, from the finished words. Not
 | Recap with the last question | Lesson 23 | not made |
 | Recap with the last question | Lesson 24 | approved |
 | Recap with the last question | Lesson 25 | approved |
-| Recap with the last question | Lesson 26 | not made |
+| Recap with the last question | Lesson 26 | approved |
 | Recap with the last question | Lesson 27 | not made |
 | Recap with the last question | Lesson 28 | not made |
 

@@ -1,6 +1,6 @@
 # The look and energy of the lesson videos
 
-Taken from the films the owner approved: twenty-five intros, three chapter films and twenty-one recaps, up to lesson 28 of the HTML course. `scripts/approved.json` holds their measured ranges.
+Taken from the films the owner approved: twenty-five intros, three chapter films and twenty-two recaps, up to lesson 28 of the HTML course. `scripts/approved.json` holds their measured ranges.
 
 ## Which film to start from
 
@@ -50,6 +50,7 @@ These are functions in the `make.py` of each film. Read one before you use it, b
 | Lesson 28 | `table()` a pinball table with `peg()`, `flipper()` and a score `board()`, `ball()` a visitor in a clear ball, `path()` timed points with arcs between them, `bumper()` with `photo()` on it and `ART` what is in the photo (soup from above, a tortoise, a bench, a lamp, lanterns, flowers), `band()` a rubber band that dents where it is hit, `tg()` a tag of light with a blank name, `ripple()`, `night()` and `beds()`, `kitchen()`, `track()` a race track, `tort()` a tortoise, `zz()` |
 | Lesson 24's recap | In `build24.py`: `thea()` a theatre with a curtain, a dimmer and a mini size, `actor()` anything on two walking legs, `star()` a picture as an actor, `stand()` words as an actor with arms and a hat, `brow()` the browser as an actor with a megaphone, `beam()` a spotlight, `crowd()`, `plate()`, `speech()`, `waves()`, `weed()`, `conf()` confetti, `go()` a walk through timed points |
 | Lesson 25's recap | In `build25.py`: `arena()` a show-jumping arena at night, whole screen or in a frame, `horse()` the screen reader as a horse with a talking screen on its side, `ride()` its way through timed points with jumps, `hedge()` a hedge of leaves with a plate for its tag, `hurdle()` a row of dots that can be knocked down, `board()` a notice on two legs, `easel()` with `picF()` a picture of flowers, `heart()`, `say2()` a speech bubble with its tail in the middle |
+| Lesson 26's recap | In `build26.py`: the page as a platform game at night, with `plat()` a platform with words on it, `player()` a visitor in a bike helmet who can run, hang in the air and get a lampshade on the head, `jump()` an arc from place to place, `space()` a kept space drawn as outlined tiles, `wait()` a box with a picture that is still on its way, `framed()` a picture in a frame that can be squeezed, `lampPic()`, `arrow()` a measure with a number, `say()` a shouted word |
 | Chapter 3 | In `scenes.js`: `cr()` and `pos()` a path and a place on it, `track()`, `train()` with cars that follow the path, `house()`, `spade()`, `seedtray()`, `mono()` a tag in coloured parts, `linkw()` words that become a link |
 
 A `make.py` reads parts out of other films' `film.html`, so those work folders must be there too: `l16` for lesson 17, `l20` for lessons 22 to 28, `l24` for lessons 23 and 25 to 28, `l27` for lessons 23 and 28, `l7`, `l10`, `l11` and `l12` for lessons 14 to 16, and `c1`, `c2` and `l11` for chapter 3.
@@ -144,5 +145,7 @@ Each of these was in a film before it was shown, and was found in stills or stri
 | Four faces that leave together just as the next big word lands with a burst, which `flash.py` counts as flashing | Let the first three leave after a second, and land the word without the burst |
 | Dots of a drawn path that run over the words on a sign | Start and end the path clear of the signs, and look at it at full size |
 | A glowing word that touches its neighbour as it lands with a bounce | Do not let it grow past its own size |
+| A space drawn before the words below it have moved, so its lines lie over them | Move the words first, and draw the space into the gap |
+| Pieces of a big tag piled up at the left, because their class names are also in `kit.css` (`.a` is one) | Give the pieces names that `kit.css` does not have |
 
 After a repair, render only the frames it touches, then score and mix again. Look at the repaired stretch once more.
