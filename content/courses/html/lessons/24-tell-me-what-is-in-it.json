@@ -3,6 +3,7 @@
   "title": "Tell me what is in it",
   "intro": "<p>You look after the website of Maple Yard. Shard runs the gallery there. One of her visitors cannot see, and uses a screen reader: a program that reads a page out loud. At each picture on Shard's page, it read only the name of the file, such as \u201clanterns.jpg\u201d. The visitor wrote to ask what the pictures show.</p><p>\u201cThey came to a gallery and heard file names. What should they have heard?\u201d</p>",
   "intro_video": "html-lesson-24-intro",
+  "recap_video": "html-lesson-24-recap",
   "voice": "html-lesson-24-voice",
   "chapter": "pictures",
   "is_chapter_quiz": false,
