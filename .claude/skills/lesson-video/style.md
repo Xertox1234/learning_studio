@@ -1,6 +1,6 @@
 # The look and energy of the lesson videos
 
-Taken from the films the owner approved: twenty-five intros, three chapter films and twenty-one recaps, up to lesson 28 of the HTML course. `scripts/approved.json` holds their measured ranges.
+Taken from the films the owner approved: twenty-five intros, four chapter films and twenty-one recaps, up to the end of chapter 4 of the HTML course. `scripts/approved.json` holds their measured ranges.
 
 ## Which film to start from
 
@@ -28,6 +28,7 @@ Taken from the films the owner approved: twenty-five intros, three chapter films
 | Something that looks like a way in, and is not | Lesson 28 | The page is a pinball table: visitors roll in as balls and bump into a dead picture, until a link runs round it like a rubber band and throws them where they want to go |
 | A whole chapter | Chapter 2 | The yard is the page, and its tangle clears |
 | A whole chapter, as one journey | Chapter 3 | Every link is a piece of railway track, and one little train rides them all |
+| A whole chapter, as one thing that gets finished | Chapter 4 | The page is a giant pop-up book that lies flat, and each skill makes one part stand up |
 
 Lesson 23 has the newest source. Take its structure, and the picture's parts from the closest film.
 
@@ -51,8 +52,9 @@ These are functions in the `make.py` of each film. Read one before you use it, b
 | Lesson 24's recap | In `build24.py`: `thea()` a theatre with a curtain, a dimmer and a mini size, `actor()` anything on two walking legs, `star()` a picture as an actor, `stand()` words as an actor with arms and a hat, `brow()` the browser as an actor with a megaphone, `beam()` a spotlight, `crowd()`, `plate()`, `speech()`, `waves()`, `weed()`, `conf()` confetti, `go()` a walk through timed points |
 | Lesson 25's recap | In `build25.py`: `arena()` a show-jumping arena at night, whole screen or in a frame, `horse()` the screen reader as a horse with a talking screen on its side, `ride()` its way through timed points with jumps, `hedge()` a hedge of leaves with a plate for its tag, `hurdle()` a row of dots that can be knocked down, `board()` a notice on two legs, `easel()` with `picF()` a picture of flowers, `heart()`, `say2()` a speech bubble with its tail in the middle |
 | Chapter 3 | In `scenes.js`: `cr()` and `pos()` a path and a place on it, `track()`, `train()` with cars that follow the path, `house()`, `spade()`, `seedtray()`, `mono()` a tag in coloured parts, `linkw()` words that become a link |
+| Chapter 4 | In `scenes.js`: `CAM` and `cam()` a camera that travels over one big world, `world()` draws in it and `sx()`, `sy()` give the place on the screen, `book()` a book that falls, opens and lies on the ground, `stand()` anything that folds up out of a page, `flat()` words that lie on it, `card()` a picture with a white edge, `desk()`, `street()`, `camping()` and `light()` four lamps (the last a lighthouse on wheels), `bikePic()`, `lanPic()`, `address()` a paper strip that folds at each tag, `dot()` a dot with a mouth, `strap()` a band that runs round something, `people()` visitors with timed places who walk, tumble and get up |
 
-A `make.py` reads parts out of other films' `film.html`, so those work folders must be there too: `l16` for lesson 17, `l20` for lessons 22 to 28, `l24` for lessons 23 and 25 to 28, `l27` for lessons 23 and 28, `l7`, `l10`, `l11` and `l12` for lessons 14 to 16, and `c1`, `c2` and `l11` for chapter 3.
+A `make.py` reads parts out of other films' `film.html`, so those work folders must be there too: `l16` for lesson 17, `l20` for lessons 22 to 28, `l24` for lessons 23 and 25 to 28, `l27` for lessons 23 and 28, `l7`, `l10`, `l11` and `l12` for lessons 14 to 16, `c1`, `c2` and `l11` for chapter 3, and `c1` and `c3` for chapter 4.
 
 ## What every film has
 
@@ -143,6 +145,10 @@ Each of these was in a film before it was shown, and was found in stills or stri
 | A picture that lands after its word, because the list from `kit/voice.sh` puts a word up to 0.8 s off | Hold the list against the `gaps` line under it: a word cannot lie in a silence, and the last word ends where the last silence starts |
 | Four faces that leave together just as the next big word lands with a burst, which `flash.py` counts as flashing | Let the first three leave after a second, and land the word without the burst |
 | Dots of a drawn path that run over the words on a sign | Start and end the path clear of the signs, and look at it at full size |
+| A camera that travels fast over a bright page with dark pictures on it, which `flash.py` counts as flashing | Give the page an evening colour, pull the camera back in the middle of a long way, and darken the scene a little while it travels fast, as `scenes.js` of chapter 4 does |
+| A camera that stops at a point in the middle of its way, so the light pulses | One smooth move from start to end, with the pull back added to it |
+| People who jump to a new place in one frame while the camera sees them, or who lie in a heap and stand the next moment | Let them walk there, and get up over a third of a second |
+| Lamps with white arms that spin twice in a second, which `flash.py` counts as flashing | One turn is enough |
 | A glowing word that touches its neighbour as it lands with a bounce | Do not let it grow past its own size |
 
 After a repair, render only the frames it touches, then score and mix again. Look at the repaired stretch once more.
