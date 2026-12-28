@@ -118,6 +118,7 @@ REST_FRAMEWORK = {
     **REST_FRAMEWORK,
     "NUM_PROXIES": config("NUM_PROXIES", default=1, cast=int),
 }
+MIDDLEWARE = [*MIDDLEWARE, "learning_community.body_limit.BodyLimitMiddleware"]
 # Railway's edge gives the client address in X-Real-IP, which it overwrites, and promises no
 # fixed number of proxies. Set this only there: elsewhere a visitor could send the header.
 # First, so that everything after it reads the right address. Needs NUM_PROXIES=1.
@@ -163,9 +164,13 @@ if R2_BUCKET:
             "querystring_auth": False,
             # A second file of the same name gets a new name, as on a disk.
             "file_overwrite": False,
-            "object_parameters": {"CacheControl": "public, max-age=604800"},
+            # A week in a visitor's browser, five minutes in Cloudflare's shared cache: a deleted
+            # picture is served from there until its time is up.
+            "object_parameters": {"CacheControl": "public, max-age=604800, s-maxage=300"},
         },
     }
+    # Send a document through Wagtail, which checks who may read it, not as a link to the bucket.
+    WAGTAILDOCS_SERVE_METHOD = "serve_view"
 
 # Logging Configuration
 LOGGING = {

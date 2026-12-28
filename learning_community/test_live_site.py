@@ -9,7 +9,7 @@ import sys
 from io import StringIO
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -17,7 +17,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import OperationalError
 from django.http import HttpRequest, HttpResponse
-from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APIClient
 
 from apps.api.checks import check_runner_image
@@ -29,6 +29,8 @@ from apps.api.services.code_execution_service import (
 )
 from apps.frontend.tests import BuiltAppTestCase
 from apps.learning.management.commands.run_daily_jobs import DAILY_JOBS
+from apps.users.adapters import AccountAdapter
+from learning_community.body_limit import MAX_BODY, MAX_EDITOR_BODY, BodyLimitMiddleware
 from learning_community.real_ip import RealIPMiddleware
 
 EXECUTOR = "apps.api.services.code_execution_service.get_code_executor"
@@ -84,6 +86,18 @@ class ProductionSettingsTests(SimpleTestCase):
         self.assertEqual(url, "https://media.example.com/lesson_videos/a.mp4")
         self.assertIn("https://media.example.com", policy)
 
+    def test_a_deleted_picture_soon_leaves_the_shared_cache(self) -> None:
+        options = production("s.STORAGES['default']['OPTIONS']", **R2)
+        self.assertIn("s-maxage=300", options["object_parameters"]["CacheControl"])
+
+    def test_documents_go_through_wagtails_access_check(self) -> None:
+        self.assertEqual(production("s.WAGTAILDOCS_SERVE_METHOD", **R2), "serve_view")
+
+    def test_the_body_limit_comes_last(self) -> None:
+        # After sign-in is known, and before the CSRF check reads the body.
+        name = "learning_community.body_limit.BodyLimitMiddleware"
+        self.assertEqual(production("s.MIDDLEWARE")[-1], name)
+
     def test_uploads_stay_on_the_disk_without_one(self) -> None:
         self.assertEqual(production("store.url('a.png')"), "/media/a.png")
 
@@ -108,13 +122,15 @@ class RealIPTests(SimpleTestCase):
         seen: list[str] = []
 
         def view(request: HttpRequest) -> HttpResponse:
-            seen.append(client_ip(request))
+            seen.extend([client_ip(request), AccountAdapter().get_client_ip(request)])
             return HttpResponse()
 
         with override_settings(
             REST_FRAMEWORK={**settings.REST_FRAMEWORK, "NUM_PROXIES": 1},
         ):
             RealIPMiddleware(view)(RequestFactory(headers=headers).get("/"))
+        # allauth has rate limits of its own.
+        self.assertEqual(seen[0], seen[1])
         return seen[0]
 
     def test_the_edges_header_wins_over_what_a_visitor_claims(self) -> None:
@@ -125,6 +141,32 @@ class RealIPTests(SimpleTestCase):
 
     def test_a_claim_without_the_edges_header_is_ignored(self) -> None:
         self.assertEqual(self.address(**{"x-forwarded-for": "1.1.1.1"}), "127.0.0.1")
+
+
+class BodyLimitTests(SimpleTestCase):
+    def status(self, length: object, *, editor: bool = False) -> int:
+        request = RequestFactory().post("/")
+        request.META["CONTENT_LENGTH"] = str(length)
+        request.user = MagicMock(**{"has_perm.return_value": editor})
+        return BodyLimitMiddleware(lambda _: HttpResponse())(request).status_code
+
+    def test_visitors(self) -> None:
+        self.assertEqual(self.status(MAX_BODY), 200)
+        self.assertEqual(self.status(MAX_BODY + 1), 413)
+        self.assertEqual(self.status("nonsense"), 200)
+
+    def test_editors_can_send_a_lesson_video(self) -> None:
+        self.assertEqual(self.status(MAX_EDITOR_BODY, editor=True), 200)
+        self.assertEqual(self.status(MAX_EDITOR_BODY + 1, editor=True), 413)
+
+    @override_settings(
+        MIDDLEWARE=[*settings.MIDDLEWARE, "learning_community.body_limit.BodyLimitMiddleware"]
+    )
+    def test_refused_before_the_body_is_read(self) -> None:
+        # The CSRF check reads the body; it would answer 403.
+        client = Client(enforce_csrf_checks=True)
+        response = client.post("/accounts/login/", {"a": "b"}, CONTENT_LENGTH=str(MAX_BODY + 1))
+        self.assertEqual(response.status_code, 413)
 
 
 class HealthTests(TestCase):

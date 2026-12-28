@@ -74,5 +74,6 @@ Then, in the Wagtail admin, set the site's host name (Settings, Sites) and the n
 
 ## Not done yet
 
+- Accounts made before AI help is switched on get the "has ended" email once it is, because the trial counts from sign-up. Decide what they should get before adding the AI key.
 - A nightly copy of the database outside Railway. Railway keeps its own daily, weekly and monthly backups of the volume, but those go if the account does.
 - A restore, tried once, before real learners sign up.

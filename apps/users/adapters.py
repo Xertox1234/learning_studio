@@ -8,6 +8,8 @@ from django.contrib.auth import get_user_model
 from django.http import HttpRequest
 from django.shortcuts import redirect
 
+from apps.api.client_address import client_ip
+
 from .models import User
 
 
@@ -22,6 +24,10 @@ class AccountAdapter(DefaultAccountAdapter):
         """
         normalised = get_user_model().normalize_username(username)
         return str(super().clean_username(normalised, shallow=shallow))
+
+    def get_client_ip(self, request: HttpRequest) -> str:
+        """The address allauth's own rate limits count, read as every other limit reads it."""
+        return client_ip(request) or str(super().get_client_ip(request))
 
     def set_password(self, user: User, password: str) -> None:
         """Send the visitor to sign in if their account was deleted meanwhile."""
