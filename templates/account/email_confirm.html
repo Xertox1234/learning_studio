@@ -64,7 +64,7 @@
         </div>
         
         <div class="d-grid gap-2">
-            <a href="{% url 'account_email' %}" class="btn btn-primary">
+            <a href="/account" class="btn btn-primary">
                 <i class="bi bi-envelope me-2"></i>{% trans "Manage Email Addresses" %}
             </a>
             
@@ -80,7 +80,7 @@
 {% if confirmation %}
     <p class="mb-0">
         {% trans "Wrong email?" %}
-        <a href="{% url 'account_email' %}" class="text-decoration-none fw-bold">
+        <a href="/account" class="text-decoration-none fw-bold">
             {% trans "Manage your email addresses" %} <i class="bi bi-arrow-right"></i>
         </a>
     </p>

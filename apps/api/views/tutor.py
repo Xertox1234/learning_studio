@@ -12,6 +12,7 @@ from django.utils import timezone
 from django_ratelimit.decorators import ratelimit
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -93,7 +94,9 @@ def _lock_and_count(user: User) -> int | None:
     Call it inside a `transaction.atomic()` and create the row under the same
     lock, so two requests at once cannot both take the last message.
     """
-    User.objects.select_for_update().filter(pk=user.pk).first()
+    if User.objects.select_for_update().filter(pk=user.pk).first() is None:
+        # Deleted since the request began: nothing may be stored for it.
+        raise AuthenticationFailed("User not found", code="user_not_found")
     left = settings.TUTOR_DAILY_LIMIT - _sent_today(user)
     return left if left > 0 else None
 

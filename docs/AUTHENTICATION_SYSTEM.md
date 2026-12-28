@@ -61,6 +61,34 @@ A forgotten password has no React page: the sign-in page links to
 `/accounts/password/reset/`, below. A reset link works for 24 hours
 (`PASSWORD_RESET_TIMEOUT`).
 
+## Changing or deleting an account
+
+A signed-in learner does this at `/account`
+(`frontend/src/pages/account/AccountPage.tsx`). The endpoints are in
+`apps/api/views/account.py` and the rules in `apps/users/account.py`.
+
+- `GET /api/v1/auth/account/` answers what the page shows. The name is
+  changed by `PATCH /api/v1/users/me/`.
+- `POST .../account/password/` sets a new password. Every other sign-in ends;
+  this browser gets new cookies.
+- `POST .../account/email/` sends a link to the new address, and
+  `POST .../account/email/confirm/` uses it. The account keeps its old
+  address until then, and the link works only for someone signed in to that
+  account, so a stranger who receives one for a mistyped address gains
+  nothing. The pending address is only in the link, not in the database.
+  Afterwards the old address is told, and Stripe gets the new one.
+- `POST .../account/email/resend/` sends the sign-up confirmation again.
+- `POST .../account/delete/` runs `soft_delete`, which clears the personal
+  details and ends a subscription, and also deletes the learner's projects,
+  chats, answers and scores. Forum posts and lesson completions stay without
+  a name. A staff account is refused here and is deleted in the admin.
+
+Changing the email or the password and deleting the account each need
+`current_password`. A wrong one is a 400, not a 401, which the website reads
+as an ended session, and counts towards the sign-in lockout. allauth's own
+page for this, `/accounts/email/`, asked for no password and now redirects to
+`/account`.
+
 ## The phone app: the same accounts, tokens in the body
 
 The Flutter app in `mobile/` signs in with the website's accounts through

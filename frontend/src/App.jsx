@@ -25,6 +25,8 @@ const WagtailPlaygroundPage = lazyPage(() => import('./pages/WagtailPlaygroundPa
 const CodePlaygroundPage = lazyPage(() => import('./pages/CodePlaygroundPage'))
 const DashboardPage = lazyPage(() => import('./pages/DashboardPage'))
 const PracticePage = lazyPage(() => import('./pages/PracticePage'))
+const AccountPage = lazyPage(() => import('./pages/account/AccountPage'))
+const ConfirmEmailPage = lazyPage(() => import('./pages/account/ConfirmEmailPage'))
 const ProjectsPage = lazyPage(() => import('./projects/ProjectsPage'))
 const WorkspacePage = lazyPage(() => import('./projects/WorkspacePage'))
 const BlogPage = lazyPage(() => import('./pages/BlogPage'))
@@ -156,7 +158,7 @@ function App() {
                   element={<TutorAvatarDemoPage />}
                 />
 
-                {/* Signed-in members only: exercises, the playground and the dashboard */}
+                {/* Signed-in members only: exercises, the playground, the dashboard and the account */}
                 <Route element={<ProtectedRoute insideLayout><Outlet /></ProtectedRoute>}>
                   <Route path="exercises" element={<WagtailExerciseListPage />} />
                   <Route path="exercises/:exerciseSlug" element={<WagtailExercisePage />} />
@@ -166,6 +168,8 @@ function App() {
                   <Route path="codemirror-demo" element={<CodeMirrorDemoPage />} />
                   <Route path="minimal-code-demo" element={<MinimalInteractiveDemo />} />
                   <Route path="dashboard" element={<DashboardPage />} />
+                  <Route path="account" element={<AccountPage />} />
+                  <Route path="account/confirm-email" element={<ConfirmEmailPage />} />
                   <Route path="projects" element={<ProjectsPage />} />
                   <Route path="subscribe" element={<SubscribePage />} />
                   <Route path="subscribe/done" element={<SubscribeDonePage />} />
