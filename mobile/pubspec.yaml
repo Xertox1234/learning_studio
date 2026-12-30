@@ -93,7 +93,8 @@ flutter:
     enable-swift-package-manager: false
   uses-material-design: true
 
-  # Alto, copied from the website's `robot-portrait.webp`.
+  # Alto: `alto.webp` is the website's `robot-portrait.webp`, and `alto-idle.webp`
+  # is a 16 second loop filmed from the website's 3D Alto.
   assets:
     - assets/tutor/
 
