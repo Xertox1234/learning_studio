@@ -36,13 +36,17 @@ FRAME_SOURCES = (
 )
 
 
-def production_policy(connect_origins: Iterable[str]) -> dict[str, Any]:
+def production_policy(connect_origins: Iterable[str], media_origin: str = "") -> dict[str, Any]:
     """Return the CONTENT_SECURITY_POLICY setting for production.
+
+    media_origin is where uploaded files are when they are not on this server
+    (https://media.example.com). Only pictures, films and sound load from it.
 
     Inline scripts and on* attributes stay blocked: script-src never gets
     'unsafe-inline', 'unsafe-hashes' or 'unsafe-eval', because the same
     policy guards the pages that render user-written HTML.
     """
+    media = (media_origin,) if media_origin else ()
     return {
         "DIRECTIVES": {
             "default-src": ("'self'",),
@@ -58,7 +62,8 @@ def production_policy(connect_origins: Iterable[str]) -> dict[str, Any]:
             # user with no uploaded avatar. The forum shows no outside image while
             # WAGTAILFORUM_ALLOW_EMBED_BLOCKS and WAGTAILFORUM_LINK_PREVIEW_FETCHER
             # are unset; turning embeds on needs the providers' thumbnail hosts here.
-            "img-src": ("'self'", "data:", "blob:", "https://www.gravatar.com"),
+            "img-src": ("'self'", "data:", "blob:", "https://www.gravatar.com") + media,
+            "media-src": ("'self'",) + media,
             "font-src": ("'self'", "data:", "https://fonts.gstatic.com") + CDN_FONTS,
             "connect-src": ("'self'",) + tuple(connect_origins),
             # Video players: the forum's two player hosts, plus www.youtube.com,

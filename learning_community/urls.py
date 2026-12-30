@@ -27,6 +27,7 @@ from apps.frontend.sitemap import robots_view, sitemap_view
 from apps.frontend.views import (
     blog_view,
     forum_home_view,
+    healthz,
     home_view,
     playground_view,
     react_login_view,
@@ -37,6 +38,7 @@ from apps.users.views import AccountSignupView
 from learning_community.dev_media import serve_media
 
 urlpatterns = [
+    path("healthz/", healthz, name="healthz"),
     # Django Admin (moved to different URL)
     path("django-admin/", admin.site.urls),
     # API (must be before Wagtail catch-all)

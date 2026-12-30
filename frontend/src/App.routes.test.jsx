@@ -99,6 +99,20 @@ describe('route access', () => {
     expect(await screen.findByText('page:projects')).toBeTruthy()
   })
 
+  it.each(['/playground', '/playground-legacy', '/codemirror-demo', '/minimal-code-demo', '/projects', '/projects/7'])(
+    'sends a member from %s to the courses where the playground is switched off',
+    async (path) => {
+      document.head.insertAdjacentHTML('beforeend', '<meta name="learning-studio:playground" content="off" />')
+      try {
+        auth.isAuthenticated = true
+        visit(path)
+        expect(await screen.findByText('page:courses')).toBeTruthy()
+      } finally {
+        document.querySelector('meta[name="learning-studio:playground"]')?.remove()
+      }
+    },
+  )
+
   it('lets a member open a project workspace', async () => {
     auth.isAuthenticated = true
     visit('/projects/7')

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import ThemePicker from '../../theme/ThemePicker'
 import { useAuth } from '../../contexts/AuthContext'
+import { playgroundIsOn } from '../../utils/siteFeatures'
 import {
   Code2,
   BookOpen,
@@ -36,7 +37,7 @@ export default function Navbar() {
     { name: 'Exercises', href: '/exercises', icon: Target },
     { name: 'Blog', href: '/blog', icon: FileText },
     { name: 'Forum', href: '/forum', icon: MessagesSquare },
-    { name: 'Playground', href: '/projects', icon: Terminal },
+    ...(playgroundIsOn() ? [{ name: 'Playground', href: '/projects', icon: Terminal }] : []),
   ]
 
   const userMenuItems = [

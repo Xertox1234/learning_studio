@@ -1,8 +1,9 @@
 import React from 'react'
-import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom'
+import { BrowserRouter, Navigate, Routes, Route, Outlet } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import Layout from './components/common/Layout'
 import { lazyPage } from './utils/lazyPage'
+import { playgroundIsOn } from './utils/siteFeatures'
 import PageLoading from './components/common/PageLoading'
 import ProtectedRoute from './components/auth/ProtectedRoute'
 import { forumRoutes, messageRoutes } from './forum/routes'
@@ -57,6 +58,11 @@ const queryClient = new QueryClient({
     },
   },
 })
+
+/** Pages the live site can switch off: without them the visitor goes to the courses. */
+function PlaygroundOnly({ children }) {
+  return playgroundIsOn() ? children : <Navigate to="/courses" replace />
+}
 
 function App() {
   return (
@@ -138,7 +144,7 @@ function App() {
                 path="/projects/:id"
                 element={
                   <ProtectedRoute>
-                    <WorkspacePage />
+                    <PlaygroundOnly><WorkspacePage /></PlaygroundOnly>
                   </ProtectedRoute>
                 }
               />
@@ -163,14 +169,16 @@ function App() {
                   <Route path="exercises" element={<WagtailExerciseListPage />} />
                   <Route path="exercises/:exerciseSlug" element={<WagtailExercisePage />} />
                   <Route path="step-exercises/:exerciseSlug" element={<StepBasedExercisePage />} />
-                  <Route path="playground" element={<WagtailPlaygroundPage />} />
-                  <Route path="playground-legacy" element={<CodePlaygroundPage />} />
-                  <Route path="codemirror-demo" element={<CodeMirrorDemoPage />} />
-                  <Route path="minimal-code-demo" element={<MinimalInteractiveDemo />} />
+                  <Route element={<PlaygroundOnly><Outlet /></PlaygroundOnly>}>
+                    <Route path="playground" element={<WagtailPlaygroundPage />} />
+                    <Route path="playground-legacy" element={<CodePlaygroundPage />} />
+                    <Route path="codemirror-demo" element={<CodeMirrorDemoPage />} />
+                    <Route path="minimal-code-demo" element={<MinimalInteractiveDemo />} />
+                    <Route path="projects" element={<ProjectsPage />} />
+                  </Route>
                   <Route path="dashboard" element={<DashboardPage />} />
                   <Route path="account" element={<AccountPage />} />
                   <Route path="account/confirm-email" element={<ConfirmEmailPage />} />
-                  <Route path="projects" element={<ProjectsPage />} />
                   <Route path="subscribe" element={<SubscribePage />} />
                   <Route path="subscribe/done" element={<SubscribeDonePage />} />
                 </Route>

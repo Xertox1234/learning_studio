@@ -10,7 +10,7 @@ from unittest import mock
 from django.core import mail
 from django.core.mail import send_mail as real_send_mail
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from apps.users.models import User
@@ -19,6 +19,7 @@ ENDS_TOMORROW = "Your free AI help ends tomorrow"
 HAS_ENDED = "Your free AI help has ended"
 
 
+@override_settings(OPENROUTER_API_KEY="key", STRIPE_SECRET_KEY="key")
 class SendAIAccessEmailsTests(TestCase):
     def _user(self, joined_days_ago: float, **extra: Any) -> User:
         n = User.objects.count()
@@ -37,6 +38,15 @@ class SendAIAccessEmailsTests(TestCase):
         out = StringIO()
         call_command("send_ai_access_emails", *args, stdout=out)
         return out.getvalue()
+
+    def test_nothing_is_sent_or_marked_where_ai_or_subscriptions_are_off(self) -> None:
+        user = self._user(2.5)
+        for off in ("OPENROUTER_API_KEY", "STRIPE_SECRET_KEY"):
+            with self.subTest(off), override_settings(**{off: ""}):
+                self.assertIn("no emails sent", self._run())
+        self.assertEqual(len(mail.outbox), 0)
+        user.refresh_from_db()
+        self.assertIsNone(user.ai_access_emailed_at)
 
     def test_ends_tomorrow(self) -> None:
         user = self._user(2.5, first_name="Ada")

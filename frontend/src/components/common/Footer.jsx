@@ -2,6 +2,7 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { Code2 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
+import { playgroundIsOn } from '../../utils/siteFeatures'
 
 export default function Footer() {
   const { user } = useAuth()
@@ -13,7 +14,7 @@ export default function Footer() {
       { name: 'Courses', href: '/courses' },
       // Members only: a signed-out visitor is sent to log in first.
       { name: 'Exercises', href: '/exercises' },
-      { name: 'Playground', href: '/playground' },
+      ...(playgroundIsOn() ? [{ name: 'Playground', href: '/playground' }] : []),
     ],
     Community: [
       { name: 'Forum', href: '/forum' },

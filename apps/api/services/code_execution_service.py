@@ -33,6 +33,10 @@ def check_docker_availability(app_configs, **kwargs):
     """
     errors: list[CheckMessage] = []
 
+    # A site that runs no code needs no Docker.
+    if not settings.CODE_EXECUTION_ENABLED:
+        return errors
+
     # Check if Docker requirement is enabled
     require_docker = getattr(settings, "CODE_EXECUTION_REQUIRE_DOCKER", True)
 
@@ -108,6 +112,10 @@ class CodeExecutionService:
         Returns:
             Dict containing execution results
         """
+        # Here as well as in the view, so that no caller can run code while it is off.
+        if not settings.CODE_EXECUTION_ENABLED:
+            raise CodeExecutionUnavailable("Running code is switched off on this site")
+
         # Clamp both limits into range. Below the floor a run cannot start:
         # Docker refuses a tiny or negative memory limit, which the caller
         # would report as an outage, and a time limit of zero or less ends

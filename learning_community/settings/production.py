@@ -109,6 +109,8 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 SECURE_SSL_REDIRECT = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# The host's health check comes over plain HTTP, and a redirect would fail it.
+SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]
 # Production runs behind one reverse proxy (see the header above), so the
 # client address for rate limits is the last entry of X-Forwarded-For.
 # Set NUM_PROXIES to match if there are more hops (a CDN plus a proxy = 2).
@@ -116,12 +118,25 @@ REST_FRAMEWORK = {
     **REST_FRAMEWORK,
     "NUM_PROXIES": config("NUM_PROXIES", default=1, cast=int),
 }
+MIDDLEWARE = [*MIDDLEWARE, "learning_community.body_limit.BodyLimitMiddleware"]
+# Railway's edge gives the client address in X-Real-IP, which it overwrites, and promises no
+# fixed number of proxies. Set this only there: elsewhere a visitor could send the header.
+# First, so that everything after it reads the right address. Needs NUM_PROXIES=1.
+if config("CLIENT_IP_FROM_X_REAL_IP", default=False, cast=bool):
+    MIDDLEWARE = ["learning_community.real_ip.RealIPMiddleware", *MIDDLEWARE]
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
 
 # Content Security Policy (django-csp); the directives live in
 # content_security_policy.py so tests can read them.
-CONTENT_SECURITY_POLICY = production_policy(CORS_ALLOWED_ORIGINS)
+# Uploaded files: on this server's disk, or in a Cloudflare R2 bucket when R2_BUCKET is set.
+# R2_PUBLIC_HOST is the bucket's own public address, without https:// (media.example.com).
+R2_BUCKET = config("R2_BUCKET", default="")
+R2_PUBLIC_HOST = config("R2_PUBLIC_HOST") if R2_BUCKET else ""
+
+CONTENT_SECURITY_POLICY = production_policy(
+    CORS_ALLOWED_ORIGINS, media_origin=f"https://{R2_PUBLIC_HOST}" if R2_PUBLIC_HOST else ""
+)
 
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = "/static/"
@@ -134,6 +149,28 @@ STORAGES = {
 # Media files
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+if R2_BUCKET:
+    MEDIA_URL = f"https://{R2_PUBLIC_HOST}/"
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": R2_BUCKET,
+            "endpoint_url": config("R2_ENDPOINT_URL"),
+            "access_key": config("R2_ACCESS_KEY_ID"),
+            "secret_key": config("R2_SECRET_ACCESS_KEY"),
+            "region_name": "auto",
+            "custom_domain": R2_PUBLIC_HOST,
+            # Open to anyone with the address, as files under /media/ are.
+            "querystring_auth": False,
+            # A second file of the same name gets a new name, as on a disk.
+            "file_overwrite": False,
+            # A week in a visitor's browser, five minutes in Cloudflare's shared cache: a deleted
+            # picture is served from there until its time is up.
+            "object_parameters": {"CacheControl": "public, max-age=604800, s-maxage=300"},
+        },
+    }
+    # Send a document through Wagtail, which checks who may read it, not as a link to the bucket.
+    WAGTAILDOCS_SERVE_METHOD = "serve_view"
 
 # Logging Configuration
 LOGGING = {

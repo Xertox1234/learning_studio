@@ -10,6 +10,7 @@ ssl
 # Version control and tooling
 .git
 .github
+.railway
 .claude
 .worktrees
 .vscode

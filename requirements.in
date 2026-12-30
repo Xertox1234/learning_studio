@@ -53,5 +53,8 @@ pillow
 python-magic
 bleach[css]
 
+# Uploaded files on Cloudflare R2 (production settings, only when R2_BUCKET is set)
+django-storages[s3]
+
 # Payments
 stripe
