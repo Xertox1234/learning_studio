@@ -14,19 +14,35 @@ const _numbers = ['No', 'One', 'Two', 'Three', 'Four', 'Five'];
 String numberInWords(int number) =>
     number < _numbers.length ? _numbers[number] : '$number';
 
-/// Alto, the tutor. Decoration, so a screen reader passes over him.
+/// Alto, the tutor: he breathes, blinks and looks around. He stands still for
+/// someone who asked for less motion. Decoration, so a screen reader passes
+/// over him.
 class Alto extends StatelessWidget {
   const Alto({super.key, required this.height});
 
   final double height;
 
   @override
-  Widget build(BuildContext context) => Image.asset(
-    'assets/tutor/alto.webp',
-    height: height,
-    cacheHeight: (height * MediaQuery.devicePixelRatioOf(context)).round(),
-    excludeFromSemantics: true,
-  );
+  Widget build(BuildContext context) {
+    final width = height * 4 / 5; // the shape of both pictures
+    final still = Image.asset(
+      'assets/tutor/alto.webp',
+      width: width,
+      height: height,
+      cacheHeight: (height * MediaQuery.devicePixelRatioOf(context)).round(),
+      excludeFromSemantics: true,
+    );
+    if (MediaQuery.disableAnimationsOf(context)) return still;
+    return Image.asset(
+      'assets/tutor/alto-idle.webp',
+      width: width,
+      height: height,
+      excludeFromSemantics: true,
+      // The film takes a moment to load.
+      frameBuilder: (_, film, frame, _) => frame == null ? still : film,
+      errorBuilder: (_, _, _) => still,
+    );
+  }
 }
 
 /// A page's one message, with what to do about it.
