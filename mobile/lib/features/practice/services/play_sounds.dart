@@ -77,7 +77,7 @@ class _AssetSoundPlayer implements SoundPlayer {
   @override
   Future<void> play(PlaySound sound) async {
     final player = await _players[sound]!;
-    // The knock of a piece follows the tap that sent it.
+    // The sound of a piece landing follows the tap that sent it.
     if (sound == PlaySound.place) {
       await Future<void>.delayed(const Duration(milliseconds: 70));
     }
