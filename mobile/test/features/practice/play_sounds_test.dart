@@ -141,10 +141,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a sound that never says it has ended leaves no work behind', (
+  testWidgets('a sound plays softly, and leaves no work behind', (
     tester,
   ) async {
-    final calls = fakePhoneSounds(tester);
+    final volumes = <double>[];
+    final calls = fakePhoneSounds(tester, onVolume: volumes.add);
     final container = ProviderContainer();
     var played = false;
     container
@@ -156,6 +157,7 @@ void main() {
     }
     expect(played, isTrue);
     expect(calls, contains('resume'));
+    expect(volumes, List.filled(PlaySound.values.length, 0.35));
     expect(calls, isNot(contains('getCurrentPosition')));
     expect(tester.binding.hasScheduledFrame, isFalse);
     container.dispose();

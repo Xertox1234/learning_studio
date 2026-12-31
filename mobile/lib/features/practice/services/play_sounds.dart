@@ -73,6 +73,10 @@ class _AssetSoundPlayer implements SoundPlayer {
     iOS: AudioContextIOS(category: AVAudioSessionCategory.playback),
   );
 
+  /// About half as loud as the files: at full volume they were too loud on a
+  /// real phone.
+  static const _volume = 0.35;
+
   /// Longer than any effect that a film can follow.
   static const _effectLasts = Duration(milliseconds: 900);
 
@@ -90,6 +94,7 @@ class _AssetSoundPlayer implements SoundPlayer {
     await player.setPlayerMode(PlayerMode.lowLatency);
     await player.setAudioContext(_context);
     await player.setReleaseMode(ReleaseMode.stop);
+    await player.setVolume(_volume);
     await player.setSource(AssetSource(sound.asset));
     return player;
   }

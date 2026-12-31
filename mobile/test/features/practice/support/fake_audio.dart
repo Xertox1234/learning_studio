@@ -10,10 +10,12 @@ class _NamesOnly extends AudioCache {
 
 /// The phone's side of the sound package. As on Android it plays, and never
 /// says that a short sound has ended. Returns the calls it gets.
-/// [onContext] hears of each audio session that is asked for.
+/// [onContext] hears of each audio session that is asked for, and [onVolume] of
+/// each volume.
 List<String> fakePhoneSounds(
   WidgetTester tester, {
   void Function(String category)? onContext,
+  void Function(double volume)? onVolume,
 }) {
   final cache = AudioCache.instance;
   AudioCache.instance = _NamesOnly();
@@ -39,6 +41,9 @@ List<String> fakePhoneSounds(
   );
   messenger.setMockMethodCallHandler(channel, (call) async {
     calls.add(call.method);
+    if (call.method == 'setVolume') {
+      onVolume?.call((call.arguments as Map)['volume'] as double);
+    }
     hear(call);
     final id = (call.arguments as Map)['playerId'] as String;
     if (call.method == 'create') {
