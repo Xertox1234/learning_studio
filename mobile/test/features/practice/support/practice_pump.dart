@@ -9,6 +9,7 @@ import 'package:learning_studio_mobile/features/forum/services/forum_api.dart';
 import 'package:learning_studio_mobile/features/forum/services/forum_sync_store.dart';
 import 'package:learning_studio_mobile/features/forum/services/forum_unlock_store.dart';
 import 'package:learning_studio_mobile/features/forum/models/models.dart';
+import 'package:learning_studio_mobile/features/practice/services/play_sounds.dart';
 import 'package:learning_studio_mobile/services/api_service.dart';
 import 'package:learning_studio_mobile/services/auth_service.dart';
 import 'package:learning_studio_mobile/services/user_profile_service.dart';
@@ -50,11 +51,24 @@ final practiceForum = FakeForumApi()
     ),
   ];
 
+/// Keeps what was played instead of making a sound.
+class FakeSoundPlayer implements SoundPlayer {
+  final List<PlaySound> played = [];
+  bool isBroken = false;
+
+  @override
+  Future<void> play(PlaySound sound) async {
+    if (isBroken) throw StateError('no sound');
+    played.add(sound);
+  }
+}
+
 /// The app at the Practice tab, through its own router.
 Future<GoRouter> pumpPractice(
   WidgetTester tester,
   FakePracticeApi api, {
   bool loggedIn = true,
+  FakeSoundPlayer? sounds,
 }) async {
   final container = ProviderContainer(
     overrides: [
@@ -67,6 +81,7 @@ Future<GoRouter> pumpPractice(
         ),
       ),
       apiServiceProvider.overrideWithValue(api),
+      soundPlayerProvider.overrideWithValue(sounds ?? FakeSoundPlayer()),
       forumApiProvider.overrideWithValue(practiceForum),
       forumUnlockStoreProvider.overrideWithValue(FakeForumUnlockStore()),
       forumSyncStoreProvider.overrideWithValue(InMemoryForumSyncStore()),

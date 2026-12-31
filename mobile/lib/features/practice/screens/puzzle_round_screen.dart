@@ -147,6 +147,7 @@ class _PuzzleRoundScreenState extends ConsumerState<PuzzleRoundScreen> {
               card: card,
               onChecked: _onChecked,
               onContinue: _onContinue,
+              isLast: _shownFrom(_index + 1) == _round.length,
             ),
           ),
         ],

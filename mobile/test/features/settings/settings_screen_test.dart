@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio_mobile/config/density_notifier.dart';
 import 'package:learning_studio_mobile/core/theme/app_theme.dart';
@@ -41,6 +42,7 @@ void main() {
 
   testWidgets('shows the canonical product name', (tester) async {
     await tester.pumpWidget(_wrap(const SettingsScreen()));
+    await tester.scrollUntilVisible(find.text('Learning Studio'), 200);
     expect(find.text('Learning Studio'), findsOneWidget);
   });
 
@@ -49,5 +51,23 @@ void main() {
     expect(find.text('Comfortable'), findsOneWidget);
     expect(find.text('Cozy'), findsOneWidget);
     expect(find.text('Compact'), findsOneWidget);
+  });
+
+  testWidgets('sound effects can be turned off', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await tester.pumpWidget(_wrap(const SettingsScreen()));
+    final tile = find.widgetWithText(SwitchListTile, 'Sound effects');
+    await tester.scrollUntilVisible(tile, 200);
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    expect(find.text('PRACTICE'), findsOneWidget);
+    expect(tester.widget<SwitchListTile>(tile).value, isTrue);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+    expect(
+      await const FlutterSecureStorage().read(key: 'practice_sounds'),
+      'off',
+    );
   });
 }

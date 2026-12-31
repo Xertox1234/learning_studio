@@ -1,28 +1,47 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/theme/studio_theme.dart';
 import '../models/practice_set.dart';
+import '../services/play_sounds.dart';
 import 'practice_parts.dart';
 import 'puzzle_question.dart';
 import 'quiz_question.dart';
+import 'sound_switch.dart';
 
 /// A question of whatever kind. Give it a key of its own for each question.
-class QuestionView extends StatelessWidget {
+class QuestionView extends ConsumerWidget {
   const QuestionView({
     super.key,
     required this.card,
     required this.onChecked,
     required this.onContinue,
+    this.isLast = false,
   });
 
   final PracticeCard card;
   final OnChecked onChecked;
   final VoidCallback onContinue;
 
+  /// A right answer ends the round, and sounds like it.
+  final bool isLast;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    void onCheck({required bool correct, required bool helped}) {
+      playEffect(
+        ref,
+        !correct
+            ? PlaySound.wrong
+            : isLast
+            ? PlaySound.done
+            : PlaySound.right,
+      );
+      onChecked(correct: correct, helped: helped);
+    }
+
     void onAskForum() => askForum(
       context,
       question: switch (card) {
@@ -33,13 +52,13 @@ class QuestionView extends StatelessWidget {
     return switch (card) {
       final QuizCard card => QuizQuestion(
         card: card,
-        onChecked: onChecked,
+        onChecked: onCheck,
         onContinue: onContinue,
         onAskForum: onAskForum,
       ),
       final PuzzleCard card => PuzzleQuestion(
         card: card,
-        onChecked: onChecked,
+        onChecked: onCheck,
         onContinue: onContinue,
         onAskForum: onAskForum,
       ),
@@ -76,6 +95,7 @@ class PracticePage extends StatelessWidget {
       ),
       titleSpacing: 0,
       title: progress,
+      actions: [if (progress != null) const SoundSwitch()],
     ),
     body: SafeArea(bottom: !hasBar, child: child),
   );
@@ -113,7 +133,7 @@ class StepBar extends StatelessWidget {
       label: 'Question ${index + 1} of $length',
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.only(right: AppSpacing.md),
+        padding: const EdgeInsets.only(right: AppSpacing.xs),
         child: Row(
           children: [
             Expanded(

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/studio_theme.dart';
 import '../../../shared/widgets/studio_surfaces.dart';
 import '../../forum/widgets/forum_html_text.dart';
 import '../models/practice_set.dart';
+import '../services/play_sounds.dart';
 import 'code_text.dart';
 import 'question_frame.dart';
 
@@ -13,7 +15,7 @@ typedef OnChecked =
     void Function({required bool correct, required bool helped});
 
 /// A question with a few answers to choose from.
-class QuizQuestion extends StatefulWidget {
+class QuizQuestion extends ConsumerStatefulWidget {
   const QuizQuestion({
     super.key,
     required this.card,
@@ -28,14 +30,19 @@ class QuizQuestion extends StatefulWidget {
   final VoidCallback onAskForum;
 
   @override
-  State<QuizQuestion> createState() => _QuizQuestionState();
+  ConsumerState<QuizQuestion> createState() => _QuizQuestionState();
 }
 
-class _QuizQuestionState extends State<QuizQuestion> {
+class _QuizQuestionState extends ConsumerState<QuizQuestion> {
   int? _chosen;
   bool _checked = false;
 
   bool get _isRight => _chosen == widget.card.correct;
+
+  void _choose(int index) {
+    playEffect(ref, PlaySound.tick);
+    setState(() => _chosen = index);
+  }
 
   void _check() {
     setState(() => _checked = true);
@@ -78,7 +85,7 @@ class _QuizQuestionState extends State<QuizQuestion> {
                 text: option,
                 isChosen: _chosen == index,
                 isRight: _checked && _chosen == index ? _isRight : null,
-                onTap: _checked ? null : () => setState(() => _chosen = index),
+                onTap: _checked ? null : () => _choose(index),
               ),
           ],
         ),

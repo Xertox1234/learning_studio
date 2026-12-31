@@ -11,6 +11,7 @@ import '../../core/theme/theme_preview_screen.dart';
 import '../../shared/widgets/brand_mark.dart';
 import '../../shared/widgets/studio_label.dart';
 import '../legal/legal_links.dart';
+import '../practice/services/play_sounds.dart';
 import 'live_updates_tile.dart';
 import 'notification_status_tile.dart';
 
@@ -95,6 +96,16 @@ class SettingsScreen extends ConsumerWidget {
             const StudioLabel('NOTIFICATIONS'),
             SizedBox(height: ext.gapY),
             const NotificationStatusTile(),
+            SizedBox(height: ext.gapY * 2),
+
+            const StudioLabel('PRACTICE'),
+            SizedBox(height: ext.gapY),
+            SwitchListTile(
+              title: const Text('Sound effects'),
+              subtitle: const Text('Taps and answers. Films keep their sound.'),
+              value: ref.watch(soundSettingProvider),
+              onChanged: ref.read(soundSettingProvider.notifier).setEnabled,
+            ),
             SizedBox(height: ext.gapY * 2),
 
             // Forum: the per-device "Live updates" switch (live replies,
