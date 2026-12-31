@@ -81,7 +81,8 @@ type Part =
   | PartBase & { who: 'alto'; kind: 'put'; at: [number, number]   // line, character: where the gap is
       pieces: { code: string; reply: Line; to: string }[]; right: number; again: Line }
   | PartBase & { who: 'orb'; kind: 'call'; run: string[]; fresh: [number, string]  // line, the new piece
-      pages: { code: string; label: string }[]; right: number; go: Line; knew: Line; found: Line; to: string }
+      pages: { code: string; label: string; made?: { by: string[]; fresh: [number, string]; reply: Line } }[]
+      right: number; go: Line; knew: Line; found: Line; to: string }   // `made`: on each wrong page, the whole code that would have made it
   | PartBase & { who: 'shard'; kind: 'find'; right: number; found: Line; fixed: string[]
       wrong: Record<number, { reply: Line; to: string }>; again: Line }
   | PartBase & { who: 'joe'; kind: 'match'; wanted: string[]
@@ -153,9 +154,9 @@ The app calls `window.practiceSession.open(message)` once, then `pause()` when i
 
 **Interfaces — Produces:** `read_script(folder: Path) -> tuple[dict[str, Any], list[Problem]]` (`Problem` from `course_import.files`); `lines_of(script) -> Iterator[tuple[str, dict]]`, each line with who says it; `spoken(say: str) -> str`, the words without stars. Python is the only checker: the player trusts what it is given.
 
-- [ ] **Step 1: Write the failing tests.** `test_moon_cafe_is_fine` (`read_script` gives no problems), and one test per refusal, each changing a copy of Moon Café: unknown field; `format` not 1; two parts of the same kind; a kind with the wrong character; `right` out of range; two pieces the same; a wrong line in `find` without a reply; a line of `wanted` without words in `misplaced`; `match` whose starting lines are not `wanted` in another order; a `link` to a line that isn't there; a `type` into a line that isn't there; more than six lines of code, or more than five in `find`; a colour that isn't `#rrggbb`; a shape path with characters other than path letters, digits, spaces, `,`, `.` and `-`; `</style`, `@import` or `url(` in `look.page`; a picture over 200 KB or not WebP, PNG or JPEG.
+- [ ] **Step 1: Write the failing tests.** `test_moon_cafe_is_fine` (`read_script` gives no problems), and one test per refusal, each changing a copy of Moon Café: unknown field; `format` not 1; two parts of the same kind; a kind with the wrong character; `right` out of range; two pieces the same; a wrong page in `call` without `made`, or with it on the right one; a `made.by` that is the same as `run`; a wrong line in `find` without a reply; two wrong answers of one part with the same words; a line of `wanted` without words in `misplaced`; `match` whose starting lines are not `wanted` in another order; a `link` to a line that isn't there; a `type` into a line that isn't there; more than six lines of code, or more than five in `find`; a colour that isn't `#rrggbb`; a shape path with characters other than path letters, digits, spaces, `,`, `.` and `-`; `</style`, `@import` or `url(` in `look.page`; a picture over 200 KB or not WebP, PNG or JPEG.
 - [ ] **Step 2:** Run `manage.py test apps.blog.test_practice_sessions`. Expected: FAIL, no module `practice_sessions`.
-- [ ] **Step 3:** Implement with `Fields` and `FileProblems`, as `course_import/voices.py` does. Write Moon Café from the sample's `run()`: same words, code and replies. Part 1 starts from `[""]` and types the heading, Soup and Bread. Part 2 starts from part 1's result. The tea and the tag left open are part 3's `before`, still said by Orb through `who`.
+- [ ] **Step 3:** Implement with `Fields` and `FileProblems`, as `course_import/voices.py` does. Write Moon Café from the sample's `run()`: same words and code, but with a reply of its own for each wrong answer in parts 2 and 3 (new words, shown to the owner before they are recorded). Part 1 starts from `[""]` and types the heading, Soup and Bread. Part 2 starts from part 1's result. The tea and the tag left open are part 3's `before`, still said by Orb through `who`.
 - [ ] **Step 4:** `check_sessions` checks every folder of `content/practice/`, prints each problem and exits 1 on any. Add it to `backend-ci.yml` after the migration check.
 - [ ] **Step 5:** Run the tests and `manage.py check_sessions`. Expected: PASS; "1 session is fine."
 - [ ] **Step 6:** Commit `feat: practice sessions are scripts, and Moon Café is the first`.
@@ -205,8 +206,8 @@ Voices use one `<audio>` element, as `sayLine.ts` does: no request to the media 
 
 - [ ] **Step 1: Write the failing tests.**
   - `put`: a tap on a piece and a drag to the gap both place it; a drop elsewhere takes it home and counts as nothing; a wrong piece runs, gets its reply, comes out again, and `again` is said; `firstTime` is false after one wrong.
-  - `call`: the three pages are buttons with their labels; the pick shows `run`; right says `knew`, wrong says `found`; either way the part is done.
-  - `find`: every line is a button; a wrong line is marked with a sign and not only a colour, and gets its own reply; the right one ends it.
+  - `call`: the three pages are buttons with their labels; the pick shows `run`; right says `knew` and the part is done; wrong says `found`, then shows that page's `made.by` with its `fresh` piece lit and a line of light, says its `reply`, and goes back to `run`; the wrong pages that were not picked are never explained.
+  - `find`: every line is a button; a wrong line is marked with a sign and not only a colour, and gets its own reply, which says what that line does; the right one ends it.
   - `match`: the wanted page stands beside the learner's; lines swap by drag, or by tapping one and then another; each move redraws the learner's page; **the answer is right when the two pages are the same, whatever the order of equal lines**; Check says the `misplaced` line for the first one out of place.
   - all: **a second tap while an answer is being shown does nothing**; every button has a name a screen reader can say.
 - [ ] **Step 2:** Run. Expected: FAIL. **Step 3:** Implement, porting `drag` from the sample. In `match` the two pages are half-width and scaled down; there is no tray. **Step 4:** Run: PASS.
@@ -272,7 +273,7 @@ PRACTICE_SESSION_CSP = (
 - [ ] **Step 3:** Remove `FILM`, `_next_film`, `Subject.films`, `Content.films`, `practice_film_as_json` and `PracticeFilm`. Keep `film_question` only if recaps still use it. Migrations in this order: `learning` deletes film rounds and drops `film` and the choice; then `blog`, depending on it, deletes `PracticeFilm`. The recap films themselves are not touched.
 - [ ] **Step 4:** Run `manage.py makemigrations --check blog learning`, `manage.py migrate`, `manage.py test`, `.venv/bin/mypy apps/ --config-file=mypy.ini`, `pre-commit run --all-files` twice. Expected: all PASS. The local site's lessons still play their recaps.
 - [ ] **Step 5:** Rewrite the CLAUDE.md entry "Practice at any time" for sessions: where scripts are, `check_sessions`, `load_session`, and that `/practice-session/` is security code. Commit `feat: practice no longer uses course films`. `/code-review`, pull request.
-- [ ] **Step 6, after merging:** load Moon Café on the local site from the approved recordings and switch it on. `cut.py` gives `voice.json`; a small script beside it writes one `.json` for each line, with the loudness track for Orb and Shard. No credits.
+- [ ] **Step 6, after merging:** load Moon Café on the local site from the approved recordings and switch it on. `cut.py` gives `voice.json`; a small script beside it writes one `.json` for each line, with the loudness track for Orb and Shard. The new replies to wrong answers are recorded first: about 250 credits, on the owner's yes to the words and the count.
 
 ---
 

@@ -84,9 +84,11 @@ When code changes, the page changes with it, and a line of light runs from the p
 | Kind | What the learner does | Usually |
 |---|---|---|
 | **Put it in** | Drags a piece into the gap in the code, or taps it. Every piece really runs: the wrong one shows its own effect. | Alto |
-| **Call it** | Sees new code that has not run yet, and picks which of three small pages it will make. Then it runs. | Orb |
-| **Find it** | Something is wrong on the page. Taps the line that did it. A wrong line lights up what it really makes. | Shard |
+| **Call it** | Sees new code that has not run yet, and picks which of three small pages it will make. Then it runs. After a wrong pick, the code that would have made that page runs too, and Orb says what it is. | Orb |
+| **Find it** | Something is wrong on the page. Taps the line that did it. A wrong line lights up what it really makes, and Shard says what that line does. | Shard |
 | **Match it** | Two pages side by side: the one wanted, and theirs. Drags lines of code into order until they match. | Joe |
+
+**A wrong answer is explained when it is picked, and only then** (the owner, 2026-12-31). Each one has words of its own: no reply is shared between two wrong answers. Someone who is right first time goes straight on.
 
 The first three are in the sample. "Match it" is new *(my call)*: it gives Joe a part, and building something in order suits a gardener. A session has three parts of three different kinds. Characters keep their kind, so that a learner comes to know what is coming from who appears.
 
