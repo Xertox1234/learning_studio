@@ -13,6 +13,7 @@ import 'services/push_foreground_presenter.dart';
 import 'services/push_message_router_service.dart';
 import 'services/push_registration_service.dart';
 import 'shared/root_scaffold_messenger.dart';
+import 'shared/widgets/reduced_motion.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -79,6 +80,7 @@ class MyApp extends ConsumerWidget {
       ),
       themeMode: themeChoice.themeMode,
       routerConfig: router,
+      builder: (context, child) => ReducedMotion(child: child!),
     );
   }
 }

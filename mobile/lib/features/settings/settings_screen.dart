@@ -101,8 +101,9 @@ class SettingsScreen extends ConsumerWidget {
             const StudioLabel('PRACTICE'),
             SizedBox(height: ext.gapY),
             SwitchListTile(
+              secondary: const Icon(LucideIcons.volume2),
               title: const Text('Sound effects'),
-              subtitle: const Text('Taps and answers. Films keep their sound.'),
+              subtitle: const Text('When you tap and check an answer.'),
               value: ref.watch(soundSettingProvider),
               onChanged: ref.read(soundSettingProvider.notifier).setEnabled,
             ),
