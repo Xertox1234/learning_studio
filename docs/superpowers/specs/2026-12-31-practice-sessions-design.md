@@ -85,10 +85,10 @@ When code changes, the page changes with it, and a line of light runs from the p
 |---|---|---|
 | **Put it in** | Drags a piece into the gap in the code, or taps it. Every piece really runs: the wrong one shows its own effect. | Alto |
 | **Call it** | Sees new code that has not run yet, and picks which of three small pages it will make. Then it runs. After a wrong pick, the code that would have made that page runs too, and Orb says what it is. | Orb |
-| **Find it** | Something is wrong on the page. Taps the line that did it. A wrong line lights up what it really makes, and Shard says what that line does. | Shard |
+| **Find it** | Something is wrong on the page. Taps the exact tag that did it, not its line (the owner, 2026-12-31). A wrong tag lights up what it really makes, and Shard says what that tag does. | Shard |
 | **Match it** | Two pages side by side: the one wanted, and theirs. Drags lines of code into order until they match. | Joe |
 
-**A wrong answer is explained when it is picked, and only then** (the owner, 2026-12-31). Each one has words of its own: no reply is shared between two wrong answers. Someone who is right first time goes straight on.
+**A wrong answer is explained when it is picked, and only then** (the owner, 2026-12-31). Each one has words of its own; only the same tag used twice may share a reply. Someone who is right first time goes straight on.
 
 The first three are in the sample. "Match it" is new *(my call)*: it gives Joe a part, and building something in order suits a gardener. A session has three parts of three different kinds. Characters keep their kind, so that a learner comes to know what is coming from who appears.
 
@@ -98,6 +98,13 @@ The first three are in the sample. "Match it" is new *(my call)*: it gives Joe a
 - In practice they may talk about code. The course's rule that Orb and Shard don't know HTML is for the course.
 - Alto and Joe have mouths that follow their words. Orb's face glows with his voice; he has no mouth in his model. Shard's rings spread while she thinks to you.
 - One character is on screen at a time. When not talking they still breathe, blink and look about.
+
+### The look, after the owner played it on their iPhone (2026-12-31)
+
+- The page hangs as a **real sign**: a wooden frame with screws, on two chains. Another place may use another frame.
+- The large thing in the sky or room looks **real**, not a flat shape: the café's moon has seas and craters. It may be a small picture.
+- **Shard glows a little less** than in lessons, and her rings are fainter.
+- The model is the third sample, in `keep/practice-sample-3` on U34Bolt.
 
 ### When things go wrong
 
@@ -147,7 +154,7 @@ A session is one round, with three steps where puzzles have five. The existing r
 
 ### Accessibility
 
-- Every drag can also be done by tapping. Targets are at least 44 points high; on the shortest phones the lines in "Find it" may be 33 *(my call: five lines must fit)*.
+- Every drag can also be done by tapping. Targets are at least 44 points high; on the shortest phones the tags in "Find it" may be 35 *(my call: five lines must fit)*.
 - VoiceOver and TalkBack read the code, the question and what changed. Nothing is told by sound or colour alone.
 - With Reduce Motion a character's body holds still, but the mouth, the glow and the eyes go on: a voice never comes from a dead face. Today the 3D scene stops all of it together, so it needs a way to stop the body alone. Shard's rings glow without spreading. Changes appear at once.
 - Large text: the words grow until they would cover the page, then stop.

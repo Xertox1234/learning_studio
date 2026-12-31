@@ -9,7 +9,7 @@
 **Tech Stack:** Django 6.1, Wagtail 8.1, PostgreSQL; TypeScript 6, Vite 8, three.js, Vitest, Playwright; Flutter 3.47.9, Riverpod 3, `webview_flutter ^4.14.1`.
 
 **Spec:** `docs/superpowers/specs/2026-12-31-practice-sessions-design.md`
-**Model to match:** `/Volumes/U34Bolt/learning_studio/keep/practice-sample-2/out/` ("the sample"; its script is at the end of `index.html`). It is a throwaway: port its look, timings and words, not its structure.
+**Model to match:** `/Volumes/U34Bolt/learning_studio/keep/practice-sample-3/out/` ("the sample"; its script is at the end of `index.html`). It is a throwaway: port its look, timings and words, not its structure.
 
 **Phone check (Task 0), simulator half done 2026-12-31.** iPhone 17 Pro simulator, iOS 26.5: the café opens over plain http with no extra setting, draws at about 60 frames a second once loaded, and plays to the end; a drag moves only the tag. The owner's iPhone is still to do: smoothness, voices, silent switch, warmth. Two things learned:
 
@@ -25,7 +25,7 @@
 - The sign-in never enters the page.
 - Alto asks `put`, Orb `call`, Shard `find`, Joe `match`. Three parts, three different kinds.
 - No lives, countdowns, lost points or buzzer. Nothing told by sound or colour alone.
-- Targets at least 44 points high; lines in `find` at least 33 when the screen is 600 high or less.
+- Targets at least 44 points high; tags in `find` at least 35 when the screen is 600 high or less.
 - Effects are the "Little robot" sounds at 0.35 of full volume.
 - App copy is exactly as the spec quotes it. No price and no promise about one.
 - HTML sessions only. The player has room for CSS: six lines, two groups.
@@ -56,7 +56,8 @@ interface Script {
   intro: string            // one line on the cover
   look: {
     sky: [string, string, string]; sill: [string, string]   // colours, #rrggbb
-    shape: { path: string; fill: string; glow: string }     // SVG path in a 100 x 100 box
+    shape: { picture: string; glow: string } | { path: string; fill: string; glow: string }   // a file in pictures/, or an SVG path in a 100 x 100 box
+    frame: 'wood' | 'none'   // what the page hangs in; its picture and the chains belong to the player
     page: string           // styling of the page that is not shown, plain CSS
   }
   parts: [Part, Part, Part]
@@ -83,8 +84,8 @@ type Part =
   | PartBase & { who: 'orb'; kind: 'call'; run: string[]; fresh: [number, string]  // line, the new piece
       pages: { code: string; label: string; made?: { by: string[]; fresh: [number, string]; reply: Line } }[]
       right: number; go: Line; knew: Line; found: Line; to: string }   // `made`: on each wrong page, the whole code that would have made it
-  | PartBase & { who: 'shard'; kind: 'find'; right: number; found: Line; fixed: string[]
-      wrong: Record<number, { reply: Line; to: string }>; again: Line }
+  | PartBase & { who: 'shard'; kind: 'find'; right: [number, number]; found: Line; fixed: string[]   // line, and which tag on it
+      wrong: { at: [number, number][]; reply: Line; to: string }[] }   // covers every other tag
   | PartBase & { who: 'joe'; kind: 'match'; wanted: string[]
       misplaced: Record<number, Line>; right: Line }   // by line of `wanted`: said when it is the first one out of place
 ```
@@ -154,7 +155,7 @@ The app calls `window.practiceSession.open(message)` once, then `pause()` when i
 
 **Interfaces — Produces:** `read_script(folder: Path) -> tuple[dict[str, Any], list[Problem]]` (`Problem` from `course_import.files`); `lines_of(script) -> Iterator[tuple[str, dict]]`, each line with who says it; `spoken(say: str) -> str`, the words without stars. Python is the only checker: the player trusts what it is given.
 
-- [ ] **Step 1: Write the failing tests.** `test_moon_cafe_is_fine` (`read_script` gives no problems), and one test per refusal, each changing a copy of Moon Café: unknown field; `format` not 1; two parts of the same kind; a kind with the wrong character; `right` out of range; two pieces the same; a wrong page in `call` without `made`, or with it on the right one; a `made.by` that is the same as `run`; a wrong line in `find` without a reply; two wrong answers of one part with the same words; a line of `wanted` without words in `misplaced`; `match` whose starting lines are not `wanted` in another order; a `link` to a line that isn't there; a `type` into a line that isn't there; more than six lines of code, or more than five in `find`; a colour that isn't `#rrggbb`; a shape path with characters other than path letters, digits, spaces, `,`, `.` and `-`; `</style`, `@import` or `url(` in `look.page`; a picture over 200 KB or not WebP, PNG or JPEG.
+- [ ] **Step 1: Write the failing tests.** `test_moon_cafe_is_fine` (`read_script` gives no problems), and one test per refusal, each changing a copy of Moon Café: unknown field; `format` not 1; two parts of the same kind; a kind with the wrong character; `right` out of range; two pieces the same; a wrong page in `call` without `made`, or with it on the right one; a `made.by` that is the same as `run`; a tag in `find` without a reply, or named twice; `right` that is not a tag; two wrong answers of one part with the same words, unless `find` lists them together; a line of `wanted` without words in `misplaced`; `match` whose starting lines are not `wanted` in another order; a `link` to a line that isn't there; a `type` into a line that isn't there; more than six lines of code, or more than five in `find`; a colour that isn't `#rrggbb`; a shape path with characters other than path letters, digits, spaces, `,`, `.` and `-`; `</style`, `@import` or `url(` in `look.page`; a picture over 200 KB or not WebP, PNG or JPEG.
 - [ ] **Step 2:** Run `manage.py test apps.blog.test_practice_sessions`. Expected: FAIL, no module `practice_sessions`.
 - [ ] **Step 3:** Implement with `Fields` and `FileProblems`, as `course_import/voices.py` does. Write Moon Café from the sample's `run()`: same words and code, but with a reply of its own for each wrong answer in parts 2 and 3 (new words, shown to the owner before they are recorded). Part 1 starts from `[""]` and types the heading, Soup and Bread. Part 2 starts from part 1's result. The tea and the tag left open are part 3's `before`, still said by Orb through `who`.
 - [ ] **Step 4:** `check_sessions` checks every folder of `content/practice/`, prints each problem and exits 1 on any. Add it to `backend-ci.yml` after the migration check.
@@ -207,7 +208,7 @@ Voices use one `<audio>` element, as `sayLine.ts` does: no request to the media 
 - [ ] **Step 1: Write the failing tests.**
   - `put`: a tap on a piece and a drag to the gap both place it; a drop elsewhere takes it home and counts as nothing; a wrong piece runs, gets its reply, comes out again, and `again` is said; `firstTime` is false after one wrong.
   - `call`: the three pages are buttons with their labels; the pick shows `run`; right says `knew` and the part is done; wrong says `found`, then shows that page's `made.by` with its `fresh` piece lit and a line of light, says its `reply`, and goes back to `run`; the wrong pages that were not picked are never explained.
-  - `find`: every line is a button; a wrong line is marked with a sign and not only a colour, and gets its own reply, which says what that line does; the right one ends it.
+  - `find`: every tag is a button and nothing else is; the buttons are at least 44 points high and wide (35 high on screens of 600 or less) and never overlap; a wrong tag is marked with a sign and not only a colour, and gets its own reply, which says what that tag does; the right one ends it, and `fixed` changes only that tag.
   - `match`: the wanted page stands beside the learner's; lines swap by drag, or by tapping one and then another; each move redraws the learner's page; **the answer is right when the two pages are the same, whatever the order of equal lines**; Check says the `misplaced` line for the first one out of place.
   - all: **a second tap while an answer is being shown does nothing**; every button has a name a screen reader can say.
 - [ ] **Step 2:** Run. Expected: FAIL. **Step 3:** Implement, porting `drag` from the sample. In `match` the two pages are half-width and scaled down; there is no tray. **Step 4:** Run: PASS.
@@ -233,7 +234,7 @@ PRACTICE_SESSION_CSP = (
 
 - [ ] **Step 2: Failing player tests** (`play.test.ts`, characters and voice stubbed): messages come in the order ready, part, part, part, finished; **`part` with `solved: 3` is sent before the last line, so closing during it loses nothing**; opened with `solved: 1` it starts at part 2 from that part's own code, with `firstTime` carried on; an unknown `version` or an error inside answers `failed`; `pause()` stops clock, voice and character, and the pause button resumes; when a character can't be drawn its portrait stands there and the session goes on.
 - [ ] **Step 3:** Run both. Expected: FAIL.
-- [ ] **Step 4:** Implement. `main.ts` adds the passive `touchstart` listener described under "Phone check", with a comment that says why, and a test that it is there. Port the sample's layout and its media queries, the hand-over of characters (the next one is loaded early, the old one disposed), and the line of light, with `boxOf` for its far end. Only the characters of this session are downloaded. Add what the sample lacks: a close button, Joe, and large text up to where the words would cover the page. With Reduce Motion use `setBodyStill`; Shard's rings glow without spreading. Without an app (`PracticeApp` missing) the page shows nothing but "This page is part of the Learning Studio app."
+- [ ] **Step 4:** Implement. `main.ts` adds the passive `touchstart` listener described under "Phone check", with a comment that says why, and a test that it is there. Port the sample's layout and its media queries, the hand-over of characters (the next one is loaded early, the old one disposed), and the line of light, with `boxOf` for its far end. Only the characters of this session are downloaded. Add what the sample lacks: a close button, Joe, and large text up to where the words would cover the page. Shard is drawn with `setGlow(0.18)` here; lessons keep their own. With Reduce Motion use `setBodyStill`; Shard's rings glow without spreading. Without an app (`PracticeApp` missing) the page shows nothing but "This page is part of the Learning Studio app."
 - [ ] **Step 5: The browser test.** `sessions.spec.ts` serves the build and stands in for the app. For each folder of `content/practice/`, plus the test scripts in `frontend/tests/practice/scripts/` (one `match` part, one with a CSS layout), at 375x600, 390x664, 402x760 and 440x860:
   - played all right and then with every wrong answer once: it finishes, no error in the console, nothing blocked by the policy;
   - the words shown are the words of the script;
@@ -273,7 +274,7 @@ PRACTICE_SESSION_CSP = (
 - [ ] **Step 3:** Remove `FILM`, `_next_film`, `Subject.films`, `Content.films`, `practice_film_as_json` and `PracticeFilm`. Keep `film_question` only if recaps still use it. Migrations in this order: `learning` deletes film rounds and drops `film` and the choice; then `blog`, depending on it, deletes `PracticeFilm`. The recap films themselves are not touched.
 - [ ] **Step 4:** Run `manage.py makemigrations --check blog learning`, `manage.py migrate`, `manage.py test`, `.venv/bin/mypy apps/ --config-file=mypy.ini`, `pre-commit run --all-files` twice. Expected: all PASS. The local site's lessons still play their recaps.
 - [ ] **Step 5:** Rewrite the CLAUDE.md entry "Practice at any time" for sessions: where scripts are, `check_sessions`, `load_session`, and that `/practice-session/` is security code. Commit `feat: practice no longer uses course films`. `/code-review`, pull request.
-- [ ] **Step 6, after merging:** load Moon Café on the local site from the approved recordings and switch it on. `cut.py` gives `voice.json`; a small script beside it writes one `.json` for each line, with the loudness track for Orb and Shard. The new replies to wrong answers are recorded first: about 250 credits, on the owner's yes to the words and the count.
+- [ ] **Step 6, after merging:** load Moon Café on the local site from the approved recordings and switch it on. `cut.py` gives `voice.json`; a small script beside it writes one `.json` for each line, with the loudness track for Orb and Shard. The new replies to wrong answers are recorded first: on the owner's yes to the words and the count.
 
 ---
 
