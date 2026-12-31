@@ -109,6 +109,21 @@ def _tidy(asks: str) -> str:
     return "\n".join(line for line in lines if line)
 
 
+def asks_as_quiz(asks: str) -> dict[str, Any] | None:
+    """`LessonVideo.asks` read back as a quiz, or None when it isn't one with one right answer."""
+    question, *answers = _tidy(asks).split("\n")
+    options = [answer.removeprefix("*").strip() for answer in answers]
+    right = [index for index, answer in enumerate(answers) if answer.startswith("*")]
+    if len(options) < 2 or not all(options) or len(right) != 1:
+        return None
+    return {"question": question, "options": options, "correct": right[0]}
+
+
+def film_question(video: Any) -> dict[str, Any] | None:
+    """The question a film stops for, or None when it does not stop or asks nothing readable."""
+    return None if video.stop_at is None else asks_as_quiz(video.asks)
+
+
 def recap_problem(video: Any, last_type: str, last_value: Any) -> str | None:
     """Why this film can't be the recap of a lesson that ends on this card, or None."""
     if video.stop_at is None:

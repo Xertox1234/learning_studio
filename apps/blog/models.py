@@ -45,6 +45,7 @@ from apps.blog.chapters import (
 from apps.blog.concept_lessons import ConceptLessonForm, transcript_lines
 from apps.blog.lesson_videos import (
     captions_extension,
+    film_question,
     poster_extension,
     recap_problem,
     validate_captions,
@@ -1309,6 +1310,11 @@ class CourseChapter(Orderable, ClusterableModel):
 
     page = ParentalKey("blog.CoursePage", on_delete=models.CASCADE, related_name="chapters")
     title = models.CharField(max_length=120)
+    short_title = models.CharField(
+        max_length=20,
+        blank=True,
+        help_text='A word or two for the phone app, like "Text". Empty uses the title.',
+    )
     description = models.TextField(blank=True)
     end_video = models.ForeignKey(
         LessonVideo,
@@ -1321,6 +1327,7 @@ class CourseChapter(Orderable, ClusterableModel):
 
     panels = [
         FieldPanel("title"),
+        FieldPanel("short_title"),
         FieldPanel("description"),
         FieldPanel("end_video"),
         InlinePanel("skills", label="Skill"),
@@ -1346,6 +1353,61 @@ class CourseSkill(Orderable):
 
     def __str__(self) -> str:
         return self.name
+
+
+@register_snippet
+class PracticeFilm(models.Model):
+    """A film the phone app may show under "Watch and answer".
+
+    The film must stop for a question; its answers come from the film's own `asks`.
+    """
+
+    video = models.OneToOneField(LessonVideo, on_delete=models.CASCADE, related_name="+")
+    chapter = models.ForeignKey(
+        CourseChapter,
+        on_delete=models.CASCADE,
+        related_name="practice_films",
+        help_text="The subject it belongs to.",
+    )
+    lesson = models.ForeignKey(
+        "blog.LessonPage",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="The lesson it repeats. Empty for a puzzle anyone can do.",
+    )
+    position = models.PositiveIntegerField(default=0, help_text="Lower comes first.")
+    in_use = models.BooleanField(default=True, help_text="Untick to take it out of practice.")
+
+    panels = [
+        FieldPanel("video"),
+        FieldPanel("chapter"),
+        FieldPanel("lesson"),
+        FieldPanel("position"),
+        FieldPanel("in_use"),
+    ]
+
+    class Meta:
+        ordering = ["position", "pk"]
+
+    def __str__(self) -> str:
+        return str(self.video)
+
+    def clean(self) -> None:
+        super().clean()
+        problems = {}
+        # An empty form gets here too, and reading a missing video would raise.
+        if self.video_id is not None and film_question(self.video) is None:
+            problems["video"] = (
+                "This video does not stop for a question with two or more answers, one of "
+                "them right."
+            )
+        if self.lesson is not None and self.chapter_id is not None:
+            if not self.lesson.is_child_of(self.chapter.page):
+                problems["lesson"] = "Pick a lesson of the chapter's own course."
+        if problems:
+            raise ValidationError(problems)
 
 
 def _puzzle_json(value: Any) -> Any:
