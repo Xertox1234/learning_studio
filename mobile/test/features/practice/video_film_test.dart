@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio_mobile/features/practice/models/play.dart';
+import 'package:learning_studio_mobile/features/practice/services/film_player.dart';
 import 'package:learning_studio_mobile/features/practice/services/play_sounds.dart';
 import 'package:learning_studio_mobile/features/practice/services/video_film.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
@@ -79,12 +81,13 @@ void main() {
   late List<String> log;
   late _Sounds sounds;
   late VideoFilm film;
+  late _FakeVideos videos;
 
   setUp(() {
     log = [];
     sounds = _Sounds(log);
     final before = VideoPlayerPlatform.instance;
-    VideoPlayerPlatform.instance = _FakeVideos(log);
+    VideoPlayerPlatform.instance = videos = _FakeVideos(log);
     addTearDown(() => VideoPlayerPlatform.instance = before);
     film = VideoFilm(PlayFilm.fromJson(filmJson), sounds);
   });
@@ -153,4 +156,36 @@ void main() {
       );
     },
   );
+
+  testWidgets('breaks off: the screen may turn off, and the sound is back', (
+    tester,
+  ) async {
+    const screen = MethodChannel('learning_studio/screen');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(screen, (call) async {
+      log.add('${call.method} ${call.arguments}');
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(screen, null));
+    final player = FilmPlayer(
+      PlayFilm.fromJson({...filmJson, 'captions': ''}),
+      source: (film) => VideoFilm(film, sounds),
+    );
+    await player.load();
+    player.play();
+    await tester.pump();
+    expect(log, contains('stayOn true'));
+    log.clear();
+
+    videos.events.addError(
+      PlatformException(code: 'VideoError', message: 'offline'),
+    );
+    await tester.pump();
+    // The end of a stream does not follow the test's clock.
+    await tester.runAsync(pumpEventQueue);
+    expect(player.stage, FilmStage.failed);
+    expect(log, unorderedEquals(['stayOn false', 'effects sound', 'dispose']));
+    player.dispose();
+    await tester.pump();
+  });
 }
