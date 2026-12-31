@@ -1,6 +1,6 @@
 # Practice sessions: three quick jobs with the tutors
 
-Status: draft for the owner's approval, 2026-12-31. Replaces everything about films ("Watch and answer") in `2026-12-30-practice-any-time-design.md`. The rest of that design stands: quick puzzles, ten free rounds, sounds, Alto's own practice.
+Status: approved by the owner, 2026-12-31. Replaces everything about films ("Watch and answer") in `2026-12-30-practice-any-time-design.md`. The rest of that design stands: quick puzzles, ten free rounds, sounds, Alto's own practice.
 
 ## Intent
 
