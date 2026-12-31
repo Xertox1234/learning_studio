@@ -227,6 +227,24 @@ void main() {
     });
   });
 
+  test('a finish outlives a sign-in that has run out', () async {
+    final api = FakePlayApi()
+      ..reportErrors.add(ApiException('Sign in again', statusCode: 401));
+    String? viewer = '1';
+    final progress = RoundProgress(api, viewer: () => viewer);
+    final left = await finish(progress);
+    expect(left, 6);
+    viewer = null;
+    await progress.settle();
+    expect(api.reports, hasLength(1));
+    progress.dispose();
+
+    // The app was closed in the meantime.
+    final later = FakePlayApi();
+    await progressOf(later).settle();
+    expect(later.reports.single.round, 'round-1');
+  });
+
   test('a start sends a waiting finish first', () async {
     final api = FakePlayApi(starts: [startJson(id: 'round-2')])
       ..reportErrors.add(_offline);

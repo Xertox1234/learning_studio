@@ -211,7 +211,9 @@ class RoundProgress {
       final json = response.data as Map<String, dynamic>;
       return (left: json['free_rounds_left'] as int?);
     } on Exception catch (error) {
-      if (isRefused(error)) {
+      // A 401 is about the sign-in: the round is sent after the next one.
+      final isSignedOut = error is ApiException && error.statusCode == 401;
+      if (isRefused(error) && !isSignedOut) {
         _forget(report);
       } else {
         _tryLater(report, attempt);

@@ -64,6 +64,9 @@ class _AssetSoundPlayer implements SoundPlayer {
 
   static Future<AudioPlayer> _load(PlaySound sound) async {
     final player = AudioPlayer();
+    // It asks where the sound is on every frame until the sound ends, and
+    // Android never says that a low-latency one has.
+    player.positionUpdater = null;
     await player.setPlayerMode(PlayerMode.lowLatency);
     await player.setAudioContext(_context);
     await player.setReleaseMode(ReleaseMode.stop);
