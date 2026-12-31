@@ -140,6 +140,7 @@ The app calls `window.practiceSession.open(message)` once, then `pause()` when i
 | If | Then |
 |---|---|
 | all good | go on as planned |
+| **the result, 2026-12-31, owner's iPhone: "silent mode has no effect", so both are heard** | voices as planned in Task 4; the app sets no audio session of its own for a session. Listen again in the real app (Task 9): there the puzzle sounds set a session that does follow the silent switch |
 | only `<audio>` is heard on silent | as planned: voices use `<audio>` (Task 4) |
 | neither is heard on silent | the app sets the playback audio session while a session is open; take `setFilmPlaying` from PR 346 (Task 9) |
 | it stutters | lower the pixel ratio and drop the bloom in the player, and try again before anything else |
