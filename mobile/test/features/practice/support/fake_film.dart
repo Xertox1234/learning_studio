@@ -87,6 +87,7 @@ class FakeFilm extends ChangeNotifier implements FilmSource {
   @override
   void dispose() {
     isDisposed = true;
-    super.dispose();
+    // A video closes a moment later too, so its own listener may close it.
+    scheduleMicrotask(super.dispose);
   }
 }

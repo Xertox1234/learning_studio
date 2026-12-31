@@ -63,7 +63,7 @@ class FilmPlayer extends ChangeNotifier {
   final PlayFilm film;
   final FilmSource Function(PlayFilm) _open;
 
-  /// Null before the first [load] and after [dispose].
+  /// Null before the first [load], after a failure and after [dispose].
   FilmSource? _source;
   FilmStage _stage = FilmStage.loading;
   List<Caption> _captions = const [];
@@ -106,8 +106,7 @@ class FilmPlayer extends ChangeNotifier {
 
   /// Opens the film, or opens it again after it failed.
   Future<void> load() async {
-    if (_source != null && _stage != FilmStage.failed) return;
-    _drop();
+    if (_source != null) return;
     final source = _source = _open(film);
     _position = Duration.zero;
     _isAnswered = false;
@@ -118,7 +117,7 @@ class FilmPlayer extends ChangeNotifier {
       await source.open().timeout(_longestLoad);
     } catch (error) {
       debugPrint('[PRACTICE] A film did not open: $error');
-      if (_source == source) _go(FilmStage.failed);
+      if (_source == source) _fail();
       return;
     }
     if (_source == source && _stage == FilmStage.loading) _go(FilmStage.ready);
@@ -194,8 +193,14 @@ class FilmPlayer extends ChangeNotifier {
     if (_isAnswered) {
       if (_stage != FilmStage.ended) _go(FilmStage.ended);
     } else if (_stage != FilmStage.asking && _stage != FilmStage.failed) {
-      _go(FilmStage.failed);
+      _fail();
     }
+  }
+
+  /// Lets go of the video, which kept the screen on and other sound away.
+  void _fail() {
+    _drop();
+    _go(FilmStage.failed);
   }
 
   void _onChange() {

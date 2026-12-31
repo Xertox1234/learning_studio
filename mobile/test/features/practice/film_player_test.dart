@@ -314,4 +314,26 @@ void main() {
       expect(films.single.calls, isNot(contains('play')));
     });
   });
+
+  test('a film that fails is let go, so that the phone may sleep', () {
+    // While it plays,
+    run((time, player, films) {
+      player.play();
+      time.flushMicrotasks();
+      films.single.change(() => films.single.hasError = true);
+      time.flushMicrotasks();
+      expect(player.stage, FilmStage.failed);
+      expect(films.single.isDisposed, isTrue);
+      // and it can be opened again.
+      unawaited(player.load());
+      time.flushMicrotasks();
+      expect(player.stage, FilmStage.ready);
+      expect(films, hasLength(2));
+    });
+    // and when it does not open.
+    run((time, player, films) {
+      expect(player.stage, FilmStage.failed);
+      expect(films.single.isDisposed, isTrue);
+    }, film: (_) => FakeFilm(openError: Exception('offline')));
+  });
 }
