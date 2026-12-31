@@ -1,10 +1,12 @@
 """
 The learning app's live models: puzzle hint use, tutor exchanges, lesson scores,
-first answers, and practice questions with their answers.
+first answers, practice questions with their answers, and rounds of practice.
 
 Courses, lessons and exercises are Wagtail pages in apps.blog; these rows point
 at those pages.
 """
+
+import uuid
 
 from django.contrib.auth import get_user_model
 from django.db import models
@@ -217,3 +219,49 @@ class PracticeAnswer(models.Model):
     def __str__(self) -> str:
         result = "right" if self.correct else "wrong"
         return f"{self.user_id} {result} on practice question {self.question_id}"
+
+
+class PracticeRound(models.Model):
+    """One round of the phone app's practice at any time: five puzzles, or one film.
+
+    What it holds is fixed when it starts, so quitting and starting again shows the
+    same. The rules are in apps/api/services/play.py.
+    """
+
+    PUZZLES = "puzzles"
+    FILM = "film"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="practice_rounds")
+    activity = models.CharField(max_length=10, choices=[(PUZZLES, "Puzzles"), (FILM, "Film")])
+    # "mix", or a chapter's id. No foreign key: a deleted chapter must not give rounds back.
+    subject = models.CharField(max_length=20)
+    # The PracticeQuestions' ids, in the order they are asked.
+    questions = models.JSONField(default=list)
+    film = models.ForeignKey(
+        "blog.PracticeFilm", null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    # Started without a subscription: one of the free ones.
+    counts = models.BooleanField()
+    solved = models.PositiveSmallIntegerField(default=0)
+    # Solved at the first try, without a hint.
+    first_time = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "activity", "subject"],
+                condition=models.Q(finished_at__isnull=True),
+                name="practice_round_one_open",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id} {self.activity} {self.subject} {self.solved}/{self.length}"
+
+    @property
+    def length(self) -> int:
+        return 1 if self.activity == self.FILM else len(self.questions)
