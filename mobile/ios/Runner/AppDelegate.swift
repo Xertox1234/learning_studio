@@ -17,5 +17,16 @@ import UserNotifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+    // Whether films start with captions (film_captions.dart).
+    FlutterMethodChannel(
+      name: "learning_studio/captions",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setMethodCallHandler { call, result in
+      result(
+        call.method == "enabled"
+          ? UIAccessibility.isClosedCaptioningEnabled
+          : FlutterMethodNotImplemented)
+    }
   }
 }

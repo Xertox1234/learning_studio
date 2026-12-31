@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
@@ -28,6 +30,7 @@ class VideoFilm implements FilmSource {
         ),
       );
 
+  static const _screen = MethodChannel('learning_studio/screen');
   static const _longestWait = Duration(seconds: 10);
 
   final PlayFilm _film;
@@ -76,12 +79,15 @@ class VideoFilm implements FilmSource {
   @override
   Future<void> play() async {
     await _sounds.setFilmPlaying(true);
-    if (!_isDisposed) await _video.play();
+    if (_isDisposed) return;
+    unawaited(_stayOn(true));
+    await _video.play();
   }
 
   @override
   Future<void> pause() async {
     await _video.pause();
+    unawaited(_stayOn(false));
     await _sounds.setFilmPlaying(false);
   }
 
@@ -101,6 +107,18 @@ class VideoFilm implements FilmSource {
     _isDisposed = true;
     // It waits for a video that is still opening.
     _video.dispose().ignore();
+    unawaited(_stayOn(false));
     unawaited(_sounds.setFilmPlaying(false));
+  }
+
+  /// Nobody touches the phone during a film, which would turn its screen off.
+  /// The video package sees to that on an iPhone only.
+  static Future<void> _stayOn(bool on) async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _screen.invokeMethod<void>('stayOn', on);
+    } catch (error) {
+      debugPrint('[PRACTICE] The screen may turn off: $error');
+    }
   }
 }

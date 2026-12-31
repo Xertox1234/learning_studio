@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/studio_theme.dart';
-import '../../../shared/widgets/studio_surfaces.dart';
 import '../../forum/widgets/forum_html_text.dart';
 import '../models/practice_set.dart';
 import '../services/play_sounds.dart';
-import 'code_text.dart';
+import 'answer_option.dart';
 import 'question_frame.dart';
 
 /// Called with each checked answer: whether it was right, and whether a hint
@@ -81,7 +80,7 @@ class _QuizQuestionState extends ConsumerState<QuizQuestion> {
           spacing: 10,
           children: [
             for (final (index, option) in card.options.indexed)
-              _Option(
+              AnswerOption(
                 text: option,
                 isChosen: _chosen == index,
                 isRight: _checked && _chosen == index ? _isRight : null,
@@ -90,75 +89,6 @@ class _QuizQuestionState extends ConsumerState<QuizQuestion> {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _Option extends StatelessWidget {
-  const _Option({
-    required this.text,
-    required this.isChosen,
-    required this.isRight,
-    required this.onTap,
-  });
-
-  final String text;
-  final bool isChosen;
-
-  /// Null until it has been checked.
-  final bool? isRight;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final ext = context.studio;
-    final color = switch (isRight) {
-      true => ext.statusOk,
-      false => theme.colorScheme.error,
-      null => theme.colorScheme.primary,
-    };
-    return Semantics(
-      container: true,
-      inMutuallyExclusiveGroup: true,
-      checked: isChosen,
-      enabled: onTap != null,
-      onTap: onTap,
-      label: switch (isRight) {
-        true => '$text, right',
-        false => '$text, not right',
-        null => text,
-      },
-      excludeSemantics: true,
-      child: StudioCard(
-        onTap: onTap,
-        accentBorder: isChosen ? color : null,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          spacing: 12,
-          children: [
-            Container(
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isChosen ? color : ext.line2,
-                  width: isChosen ? 6 : 1.5,
-                ),
-              ),
-            ),
-            Expanded(
-              child: CodeText(
-                text,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurface,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -96,6 +96,11 @@ class FilmPlayer extends ChangeNotifier {
     _ => _source?.picture(),
   };
 
+  /// The question is still ahead.
+  bool get canSkip =>
+      !_isAnswered &&
+      (_isRunning || _stage == FilmStage.ready || _stage == FilmStage.paused);
+
   bool get _isRunning =>
       _stage == FilmStage.playing || _stage == FilmStage.ending;
 
@@ -131,10 +136,7 @@ class FilmPlayer extends ChangeNotifier {
   }
 
   void skipToQuestion() {
-    if (_isAnswered) return;
-    if (_stage case FilmStage.ready || FilmStage.playing || FilmStage.paused) {
-      _stop();
-    }
+    if (canSkip) _stop();
   }
 
   /// Goes on after the question.

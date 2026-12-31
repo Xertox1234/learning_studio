@@ -50,7 +50,7 @@ class PracticeMessage extends StatelessWidget {
   const PracticeMessage({
     super.key,
     required this.title,
-    required this.text,
+    this.text = '',
     this.action,
   });
 
@@ -92,14 +92,16 @@ class PracticeMessage extends StatelessWidget {
           style: theme.textTheme.titleLarge,
           textAlign: TextAlign.center,
         ),
-        SizedBox(height: gap),
-        Text(
-          text,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: context.studio.ink2,
+        if (text.isNotEmpty) ...[
+          SizedBox(height: gap),
+          Text(
+            text,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: context.studio.ink2,
+            ),
+            textAlign: TextAlign.center,
           ),
-          textAlign: TextAlign.center,
-        ),
+        ],
         if (action case final action?) ...[
           SizedBox(height: gap * 2),
           SizedBox(width: double.infinity, child: action),

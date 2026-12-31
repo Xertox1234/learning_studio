@@ -3,14 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:learning_studio_mobile/features/practice/services/film_player.dart';
 
-/// A film with no picture. [at] is where it is: tests move it by hand.
+/// A film with no picture. [at] is where it is: tests move it by hand, or it
+/// [moves] a little each time it is asked.
 class FakeFilm extends ChangeNotifier implements FilmSource {
   FakeFilm({
     this.aspectRatio = 16 / 9,
     this.captionText = _none,
     this.openGate,
     this.openError,
+    this.moves = false,
   });
+
+  final bool moves;
 
   static Future<String> _none() async => '';
 
@@ -55,7 +59,8 @@ class FakeFilm extends ChangeNotifier implements FilmSource {
   Future<String> captions() => captionText();
 
   @override
-  Future<Duration?> position() async => at;
+  Future<Duration?> position() async =>
+      moves && isPlaying ? at += const Duration(milliseconds: 1) : at;
 
   @override
   Future<void> play() async {

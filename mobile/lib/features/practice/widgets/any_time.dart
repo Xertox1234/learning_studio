@@ -12,9 +12,6 @@ import '../services/play_service.dart';
 import 'round_end.dart';
 import 'round_starter.dart';
 
-/// Whether this app can play the films yet.
-const filmsInPlay = false;
-
 /// The part of the Practice tab with something to do at any time: a subject,
 /// and puzzles or a film from it.
 class AnyTime extends ConsumerStatefulWidget {
@@ -55,11 +52,9 @@ class _AnyTimeState extends ConsumerState<AnyTime> with RoundStarter {
       required String text,
       required Widget art,
     }) {
-      final reason = !subject.has(activity)
-          ? 'None for ${subject.title} yet'
-          : activity == PlayActivity.film && !filmsInPlay
-          ? 'Coming soon'
-          : null;
+      final reason = subject.has(activity)
+          ? null
+          : 'None for ${subject.title} yet';
       return _Activity(
         title: title,
         text: reason ?? text,

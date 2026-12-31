@@ -10,11 +10,13 @@ import 'package:learning_studio_mobile/features/forum/services/forum_sync_store.
 import 'package:learning_studio_mobile/features/forum/services/forum_unlock_store.dart';
 import 'package:learning_studio_mobile/features/forum/models/models.dart';
 import 'package:learning_studio_mobile/features/practice/services/play_sounds.dart';
+import 'package:learning_studio_mobile/features/practice/services/video_film.dart';
 import 'package:learning_studio_mobile/services/api_service.dart';
 import 'package:learning_studio_mobile/services/auth_service.dart';
 import 'package:learning_studio_mobile/services/user_profile_service.dart';
 
 import '../../forum/support/forum_test_support.dart';
+import 'fake_film.dart';
 import 'practice_fixtures.dart';
 
 /// One forum to post in, and one to read only.
@@ -72,6 +74,7 @@ Future<GoRouter> pumpPractice(
   FakePracticeApi api, {
   bool loggedIn = true,
   FakeSoundPlayer? sounds,
+  FakeFilm Function()? film,
 }) async {
   final container = ProviderContainer(
     overrides: [
@@ -85,6 +88,9 @@ Future<GoRouter> pumpPractice(
       ),
       apiServiceProvider.overrideWithValue(api),
       soundPlayerProvider.overrideWithValue(sounds ?? FakeSoundPlayer()),
+      filmSourceProvider.overrideWithValue(
+        (_) => film?.call() ?? FakeFilm(moves: true),
+      ),
       forumApiProvider.overrideWithValue(practiceForum),
       forumUnlockStoreProvider.overrideWithValue(FakeForumUnlockStore()),
       forumSyncStoreProvider.overrideWithValue(InMemoryForumSyncStore()),

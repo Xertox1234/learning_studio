@@ -6,11 +6,10 @@ import '../../../core/routing/app_router.dart';
 import '../../forum/providers/forum_providers.dart';
 import '../models/play.dart';
 import '../services/play_service.dart';
-import '../widgets/any_time.dart' show filmsInPlay;
-import '../widgets/practice_parts.dart';
 import '../widgets/question_view.dart';
 import '../widgets/round_end.dart';
 import '../widgets/round_starter.dart';
+import 'film_round_screen.dart';
 import 'puzzle_round_screen.dart';
 
 /// Called when a round is finished: how it went, and the free rounds left.
@@ -55,7 +54,6 @@ class _RoundScreenState extends ConsumerState<RoundScreen> with RoundStarter {
     final other = round.activity == PlayActivity.film
         ? PlayActivity.puzzles
         : PlayActivity.film;
-    if (other == PlayActivity.film && !filmsInPlay) return null;
     final overview = ref
         .read(playOverviewProvider(ref.read(forumViewerProvider)))
         .value;
@@ -102,12 +100,13 @@ class _RoundScreenState extends ConsumerState<RoundScreen> with RoundStarter {
       );
     }
     if (round.activity == PlayActivity.film) {
-      return _message(
-        PracticeMessage(
-          title: 'Films are coming soon',
-          text: 'This one waits for you until then.',
-          action: FilledButton(onPressed: _close, child: const Text('Done')),
-        ),
+      return FilmRoundScreen(
+        key: ValueKey(round.id),
+        round: round,
+        leftBefore: _start.freeRoundsLeft,
+        finishFirst: _start.finishFirst,
+        onClose: _close,
+        onFinished: _onFinished,
       );
     }
     return PuzzleRoundScreen(
@@ -116,10 +115,12 @@ class _RoundScreenState extends ConsumerState<RoundScreen> with RoundStarter {
       leftBefore: _start.freeRoundsLeft,
       finishFirst: _start.finishFirst,
       onClose: _close,
-      onFinished: (title, left) =>
-          setState(() => _end = (title: title, left: left)),
+      onFinished: _onFinished,
     );
   }
+
+  void _onFinished(String title, int? left) =>
+      setState(() => _end = (title: title, left: left));
 
   Widget _message(Widget child) => PracticePage(
     onClose: _close,

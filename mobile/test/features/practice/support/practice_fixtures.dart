@@ -190,6 +190,27 @@ Map<String, dynamic> startJson({
   };
 }
 
+/// The answer of `POST /learning/play/rounds/`, with a film.
+Map<String, dynamic> filmStartJson({
+  String id = 'film-1',
+  int? left = 7,
+  bool finishFirst = false,
+  Map<String, dynamic>? film = filmJson,
+}) => {
+  'free_rounds_left': left,
+  'finish_first': finishFirst,
+  'round': {
+    'id': id,
+    'activity': 'film',
+    'subject': 'mix',
+    'solved': 0,
+    'first_time': 0,
+    'length': 1,
+    'cards': <dynamic>[],
+    'film': film,
+  },
+};
+
 /// [FakePracticeApi] with practice at any time beside Alto's set.
 class FakePlayApi extends FakePracticeApi {
   FakePlayApi({
