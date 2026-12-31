@@ -247,7 +247,9 @@ def start(user: User, activity: str, subject: str) -> Started:
         user = User.objects.select_for_update().get(pk=user.pk)
         content = _content()
         opened: list[PracticeRound] = []
-        for unfinished in PracticeRound.objects.filter(user=user, finished_at__isnull=True):
+        # Locked, so that a finish being saved right now is waited for, and left out.
+        rounds = PracticeRound.objects.select_for_update()
+        for unfinished in rounds.filter(user=user, finished_at__isnull=True):
             if content.holds(unfinished):
                 opened.append(unfinished)
             else:

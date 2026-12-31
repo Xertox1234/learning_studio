@@ -9,7 +9,7 @@ import uuid
 from typing import Any
 
 from django.contrib.auth import get_user_model
-from django.db import connection
+from django.db import connection, transaction
 from django.test import TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
@@ -556,12 +556,37 @@ class PlayRouteTests(PlayCase):
 class TwoAtOnceTests(TransactionTestCase):
     """The count is read and the round made under one lock."""
 
-    def test_two_phones_cannot_pass_ten(self) -> None:
+    def make_case(self) -> PlayCase:
         # An earlier TransactionTestCase's flush removes the rows Wagtail's migrations made.
         Locale.objects.get_or_create(language_code="en")
         case = PlayCase()
         self.addCleanup(case.doCleanups)
         case.setUp()
+        return case
+
+    def test_a_round_being_finished_is_not_handed_out_again(self) -> None:
+        case = self.make_case()
+        old = play.start(case.learner, "puzzles", "mix").round
+        assert old is not None
+        results: list[Started] = []
+
+        def start() -> None:
+            try:
+                results.append(play.start(case.learner, "puzzles", "mix"))
+            finally:
+                connection.close()
+
+        thread = threading.Thread(target=start)
+        with transaction.atomic():
+            play.progress(case.learner, old.pk, 5, 5)
+            thread.start()
+            thread.join(1)  # Long enough to reach the round, whose finish is not saved yet.
+        thread.join(20)
+        self.assertNotEqual(results[0].round, old)
+        self.assertEqual(PracticeRound.objects.count(), 2)
+
+    def test_two_phones_cannot_pass_ten(self) -> None:
+        case = self.make_case()
         chapter = str(case.one.pk)
         for _ in range(9):
             case.play()
