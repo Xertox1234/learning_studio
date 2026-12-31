@@ -35,6 +35,7 @@ from apps.blog.models import (
     LearningIndexPage,
     LessonPage,
     LessonVideo,
+    PracticeFilm,
     WagtailLessonProgress,
 )
 from learning_community.dev_media import serve_media
@@ -432,6 +433,18 @@ class VideoImportTests(MediaCase):
         self.write()
         import_course(self.root)
         self.assertEqual(self.saved(), (None, None))
+
+    def test_importing_again_keeps_the_short_title_and_the_practice_films(self) -> None:
+        import_course(self.root)
+        chapter = CourseChapter.objects.get(end_video=self.film)
+        chapter.short_title = "Text"
+        chapter.save()
+        # Wagtail keeps chapters in the course's revision as well.
+        CoursePage.objects.get().save_revision()
+        film = PracticeFilm.objects.create(video=self.intro, chapter=chapter)
+        import_course(self.root)
+        film.refresh_from_db()
+        self.assertEqual(film.chapter.short_title, "Text")
 
     def test_a_video_that_is_not_there_is_a_problem_and_nothing_is_written(self) -> None:
         self.write(intro="nope", film="gone")

@@ -124,6 +124,14 @@ def film_question(video: Any) -> dict[str, Any] | None:
     return None if video.stop_at is None else asks_as_quiz(video.asks)
 
 
+def practice_film_as_json(video: Any) -> dict[str, Any] | None:
+    """What the phone app needs to play a film, stop it and ask its question."""
+    question = film_question(video)
+    if question is None:
+        return None
+    return {**_stopping_as_json(video), **question}
+
+
 def recap_problem(video: Any, last_type: str, last_value: Any) -> str | None:
     """Why this film can't be the recap of a lesson that ends on this card, or None."""
     if video.stop_at is None:
@@ -144,6 +152,10 @@ def recap_as_json(video: Any, content: Any) -> dict[str, Any] | None:
     last = content[-1]
     if recap_problem(video, last.block_type, last.value) is not None:
         return None
+    return _stopping_as_json(video)
+
+
+def _stopping_as_json(video: Any) -> dict[str, Any]:
     return {
         **(video_as_json(video) or {}),
         "stop_at": float(video.stop_at),
