@@ -12,4 +12,11 @@ void main() {
       'http://localhost:8000/terms',
     );
   });
+
+  test("the plans are on the API's website", () {
+    expect(
+      siteUri('/subscribe', 'https://example.com/api/v1').toString(),
+      'https://example.com/subscribe',
+    );
+  });
 }

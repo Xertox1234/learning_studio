@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,11 +14,13 @@ import '../forum/models/models.dart';
 import '../forum/providers/forum_providers.dart';
 import '../forum/widgets/author_identity.dart';
 import 'models/practice_set.dart';
+import 'services/play_service.dart';
 import 'services/practice_service.dart';
+import 'widgets/any_time.dart';
 import 'widgets/practice_parts.dart';
 
-/// The Practice tab: a short set of questions from the lessons a learner has
-/// finished on the website, chosen by what they are due to go over again.
+/// The Practice tab: the questions Alto picked, from the lessons a learner has
+/// finished on the website, and under them puzzles and films for any time.
 class PracticeScreen extends ConsumerWidget {
   const PracticeScreen({super.key});
 
@@ -43,42 +43,85 @@ class PracticeScreen extends ConsumerWidget {
                 icon: LucideIcons.codeXml,
                 title: 'Sign in to practise',
                 message:
-                    'A few short questions at a time, from the lessons you '
-                    'have finished on the website.',
+                    'Quick puzzles and short films, and a few questions from '
+                    'the lessons you have finished on the website.',
               )
-            : _NextSet(viewer: viewer),
+            : _Practice(key: ValueKey(viewer), viewer: viewer),
       ),
     );
   }
 }
 
-class _NextSet extends ConsumerWidget {
-  const _NextSet({required this.viewer});
+class _Practice extends ConsumerStatefulWidget {
+  const _Practice({super.key, required this.viewer});
 
   final String viewer;
 
-  Future<void> _refresh(WidgetRef ref) async {
+  @override
+  ConsumerState<_Practice> createState() => _PracticeState();
+}
+
+class _PracticeState extends ConsumerState<_Practice> {
+  /// Someone may have subscribed on the website in the meantime.
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onResume: () => ref.invalidate(playOverviewProvider),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle; // starts to listen
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refreshSet() async {
     refreshPractice(ref);
     try {
-      await ref.read(practiceSetProvider(viewer).future);
+      await ref.read(practiceSetProvider(widget.viewer).future);
     } catch (_) {
       // The page shows the error and Try again.
     }
   }
 
+  Future<void> _refreshPlay() async {
+    ref.invalidate(playOverviewProvider);
+    try {
+      await ref.read(playOverviewProvider(widget.viewer).future);
+    } catch (_) {
+      // The same.
+    }
+  }
+
+  Future<void> _refresh() => Future.wait([_refreshSet(), _refreshPlay()]);
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final next = ref.watch(practiceSetProvider(viewer));
-    // After a failed refresh the value is still the set before it.
+  Widget build(BuildContext context) {
+    final next = ref.watch(practiceSetProvider(widget.viewer));
+    final play = ref.watch(playOverviewProvider(widget.viewer));
+    // After a failed refresh the value is still the one before it.
     final set = next.hasError ? null : next.value;
+    final overview = play.hasError ? null : play.value;
+    final bothFailed = next.hasError && play.hasError;
     return RefreshIndicator(
-      onRefresh: () => _refresh(ref),
+      onRefresh: _refresh,
       child: ListView(
         // A short page must still scroll, or a pull cannot refresh it.
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.all(context.studio.padScreen),
         children: [
-          if (set == null && next.isLoading)
+          if (next.hasError)
+            PracticeMessage.error(
+              next.error!,
+              onRetry: bothFailed ? _refresh : _refreshSet,
+            )
+          // What an empty set means depends on the other answer.
+          else if (set == null ||
+              (set.cards.isEmpty && overview == null && play.isLoading))
             const Padding(
               padding: EdgeInsets.all(AppSpacing.xl),
               child: Center(
@@ -87,21 +130,65 @@ class _NextSet extends ConsumerWidget {
                 ),
               ),
             )
-          else if (set == null)
-            PracticeMessage.error(next.error!, onRetry: () => _refresh(ref))
           else if (set.cards.isEmpty)
-            const PracticeMessage.nothingDue()
-          else ...[
+            _NothingDue(hasFinishedLesson: overview?.hasFinishedLesson ?? true)
+          else
             _SetCard(
               set: set,
               onStart: () => context.push(AppRoutes.practiceSet),
             ),
-            if (set.skills.isNotEmpty) _Skills(set: set),
-          ],
+          if (overview != null && overview.subjects.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.lg),
+              child: AnyTime(overview: overview),
+            )
+          else if (play.hasError && !bothFailed)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.lg),
+              child: AnyTimeFailed(error: play.error!, onRetry: _refreshPlay),
+            ),
         ],
       ),
     );
   }
+}
+
+/// Alto beside a few words. Large text needs his room.
+class _AltoCard extends StatelessWidget {
+  const _AltoCard({required this.child, required this.altoHeight});
+
+  final Widget child;
+  final double altoHeight;
+
+  @override
+  Widget build(BuildContext context) => StudioCard(
+    child: Row(
+      spacing: AppSpacing.sm,
+      children: [
+        Expanded(child: child),
+        if (MediaQuery.textScalerOf(context).scale(16) < 24)
+          Alto(height: altoHeight),
+      ],
+    ),
+  );
+}
+
+class _NothingDue extends StatelessWidget {
+  const _NothingDue({required this.hasFinishedLesson});
+
+  final bool hasFinishedLesson;
+
+  @override
+  Widget build(BuildContext context) => _AltoCard(
+    altoHeight: 100,
+    child: Text(
+      hasFinishedLesson
+          ? "You're up to date. Alto will bring skills back when it's time."
+          : 'Finish a lesson on the website and Alto will pick practice for '
+                'you.',
+      style: Theme.of(context).textTheme.bodyLarge,
+    ),
+  );
 }
 
 class _SetCard extends StatelessWidget {
@@ -113,84 +200,25 @@ class _SetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final count = set.cards.length;
-    // A question takes a little over half a minute, as the website says.
-    final minutes = math.max(1, (count * 0.6).round());
-    return StudioCard(
+    return _AltoCard(
+      altoHeight: 130,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.md,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 6,
-                  children: [
-                    Text(
-                      '${numberInWords(count)} quick '
-                      '${count == 1 ? 'question' : 'questions'}',
-                      style: theme.textTheme.titleLarge,
-                    ),
-                    Text(
-                      'From ${set.courseTitle}. About $minutes '
-                      '${minutes == 1 ? 'minute' : 'minutes'}.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: context.studio.ink2,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // Large text needs his room.
-              if (MediaQuery.textScalerOf(context).scale(16) < 24)
-                const Alto(height: 130),
-            ],
+          Text(
+            'Alto picked ${numberInWords(set.cards.length).toLowerCase()} '
+            'for you',
+            style: theme.textTheme.titleLarge,
           ),
-          FilledButton(onPressed: onStart, child: const Text('Start')),
-        ],
-      ),
-    );
-  }
-}
-
-class _Skills extends StatelessWidget {
-  const _Skills({required this.set});
-
-  final PracticeSet set;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final ext = context.studio;
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.sm,
-        children: [
-          Text('Skills in this set', style: theme.textTheme.titleMedium),
-          StudioCard(
-            padding: EdgeInsets.symmetric(horizontal: ext.padCard, vertical: 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, skill) in set.skills.indexed) ...[
-                  if (i > 0) const Divider(height: 1),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    child: Text(
-                      skill.name,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+          const SizedBox(height: 6),
+          Text(
+            'From ${set.courseTitle}. Always free.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: context.studio.ink2,
             ),
           ),
+          const SizedBox(height: AppSpacing.md),
+          FilledButton(onPressed: onStart, child: const Text('Start')),
         ],
       ),
     );

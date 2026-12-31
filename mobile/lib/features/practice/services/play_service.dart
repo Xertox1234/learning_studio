@@ -169,7 +169,7 @@ class RoundProgress {
   /// Tries this member's waiting reports again now. Completes when none is
   /// being sent, or after a few seconds.
   Future<void> settle() async {
-    await _loaded;
+    await _loaded.timeout(_longestWait, onTimeout: () {});
     final viewer = _viewer();
     if (viewer == null) return;
     for (final report in [..._unsent.values]) {

@@ -89,6 +89,10 @@ class FakePracticeApi extends ApiService {
     Map<String, dynamic>? queryParameters,
     Options? options,
   }) async {
+    // Nothing to play at any time; FakePlayApi has something.
+    if (path == '/learning/play/') {
+      return _ok(path, playJson(subjects: const []));
+    }
     final set = sets[gets < sets.length ? gets : sets.length - 1];
     gets++;
     if (set is Exception) throw set;

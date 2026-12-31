@@ -9,7 +9,9 @@ import '../../features/splash/splash_screen.dart';
 import '../../shared/root_navigator.dart';
 import '../../features/inbox/inbox_screen.dart';
 import '../../features/practice/practice_screen.dart';
+import '../../features/practice/models/play.dart';
 import '../../features/practice/screens/practice_set_screen.dart';
+import '../../features/practice/screens/round_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
 import '../../features/profile/profile_screen.dart';
@@ -45,6 +47,8 @@ abstract class AppRoutes {
 
   // One set of questions, over the tabs.
   static const practiceSet = '/practice/set';
+  // A round of puzzles or a film, over the tabs. Its `extra` is a [PlayStart].
+  static const practiceRound = '/practice/round';
 
   static const settings = '/settings';
   // Auth routes. The redirect below bounces an already-authenticated user off
@@ -170,6 +174,19 @@ GoRouter appRouter(Ref ref) {
                       context: context,
                       state: state,
                       child: const PracticeSetScreen(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'round',
+                    name: 'practiceRound',
+                    parentNavigatorKey: rootNavigatorKey,
+                    // Only the tab can start one.
+                    redirect: (context, state) =>
+                        state.extra is PlayStart ? null : AppRoutes.practice,
+                    pageBuilder: (context, state) => _buildPageWithTransition(
+                      context: context,
+                      state: state,
+                      child: RoundScreen(start: state.extra! as PlayStart),
                     ),
                   ),
                 ],

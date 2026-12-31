@@ -14,6 +14,11 @@ import 'support/practice_fixtures.dart';
 
 final _offline = ApiException('No connection', connectivity: true);
 
+class _SilentStorage extends Fake implements FlutterSecureStorage {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => Completer<String?>().future;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
@@ -252,6 +257,23 @@ void main() {
     final api = FakePlayApi();
     await progressOf(api).settle();
     expect(await finish(progressOf(api)), 6);
+  });
+
+  test('storage that never answers holds nothing up for long', () {
+    fakeAsync((async) {
+      final api = FakePlayApi(starts: [startJson()]);
+      final progress = RoundProgress(
+        api,
+        viewer: () => '1',
+        storage: _SilentStorage(),
+      );
+      PlayStart? start;
+      progress
+          .start(PlayActivity.puzzles, 'mix')
+          .then((value) => start = value);
+      async.elapse(const Duration(seconds: 6));
+      expect(start, isNotNull);
+    });
   });
 
   test('the overview counts finishes the server has not seen', () async {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio_mobile/core/routing/app_router.dart';
 import 'package:learning_studio_mobile/features/forum/models/models.dart';
@@ -23,6 +24,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../features/forum/support/forum_test_support.dart';
 
 void main() {
+  // The Practice tab reads it.
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
   group('AppRouter Tests', () {
     testWidgets('Initial route should be splash screen', (
       WidgetTester tester,
