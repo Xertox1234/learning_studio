@@ -10,6 +10,7 @@ const scene: AvatarScene = {
   playGesture: vi.fn(),
   setSpeaking: vi.fn(),
   setPaused: vi.fn(),
+  setBodyStill: vi.fn(),
   setMouth: vi.fn(),
   setGaze: vi.fn(),
   setFraming: vi.fn(),
