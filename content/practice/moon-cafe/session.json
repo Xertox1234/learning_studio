@@ -1,0 +1,378 @@
+{
+  "format": 1,
+  "title": "Opening night at Moon Caf\u00e9",
+  "intro": "Three quick jobs with Alto, Orb and Shard before the doors open.",
+  "look": {
+    "sky": [
+      "#071530",
+      "#10285a",
+      "#1d3a70"
+    ],
+    "sill": [
+      "#0b1a3a",
+      "#081430"
+    ],
+    "shape": {
+      "picture": "moon.webp",
+      "glow": "#e2e8ff"
+    },
+    "frame": "wood",
+    "page": "body { background: linear-gradient(100deg, rgba(255,255,255,.34), transparent 42%), linear-gradient(#fff3d8, #f3e3bf); color: #182447 } h1 { font: 800 1.52em/1.1 Manrope; letter-spacing: -.03em; margin: 0 0 .22em } b { font-family: Manrope; font-weight: 800; -webkit-text-stroke: .5px } small { font-size: .62em } s { text-decoration: none; background: linear-gradient(#e2503d, #e2503d) 0 56%/100% 4px no-repeat } s s { background: none }"
+  },
+  "parts": [
+    {
+      "who": "alto",
+      "kind": "put",
+      "start": [
+        ""
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "Welcome to *Moon Caf\u00e9!* Doors open soon, and the menu is *empty.*",
+            "gesture": "wave"
+          }
+        },
+        {
+          "line": {
+            "say": "You write up top. The *menu* changes below.",
+            "gesture": "point"
+          },
+          "does": [
+            {
+              "type": 0,
+              "text": "<h1>Moon Caf\u00e9</h1>"
+            }
+          ]
+        },
+        {
+          "does": [
+            {
+              "link": 0,
+              "to": "Moon Caf\u00e9",
+              "piece": "<h1>"
+            }
+          ]
+        },
+        {
+          "line": {
+            "say": "Now, the food."
+          },
+          "does": [
+            {
+              "type": 1,
+              "text": "Soup"
+            },
+            {
+              "type": 2,
+              "text": "Bread"
+            }
+          ]
+        },
+        {
+          "line": {
+            "say": "Two lines of code, but only *one line* on the menu.",
+            "gesture": "think"
+          },
+          "does": [
+            {
+              "sway": true
+            }
+          ]
+        }
+      ],
+      "ask": {
+        "say": "Drag in the tag that puts Bread on a *new line.*"
+      },
+      "at": [
+        1,
+        4
+      ],
+      "pieces": [
+        {
+          "code": "<b>",
+          "to": "Bread",
+          "reply": {
+            "say": "That made Bread *bold.* It's still one line."
+          }
+        },
+        {
+          "code": "<br>",
+          "to": "Bread",
+          "reply": {
+            "say": "*Yes!* That one breaks the line.",
+            "mood": "happy",
+            "gesture": "happy_hop"
+          }
+        },
+        {
+          "code": "<small>",
+          "to": "Bread",
+          "reply": {
+            "say": "That made Bread *small.* It's still one line."
+          }
+        }
+      ],
+      "right": 1,
+      "again": {
+        "say": "Try another one. Bread needs a *new line.*"
+      },
+      "after": [
+        {
+          "line": {
+            "say": "Orb, the *cake* is yours!",
+            "mood": "happy"
+          }
+        }
+      ]
+    },
+    {
+      "who": "orb",
+      "kind": "call",
+      "start": [
+        "<h1>Moon Caf\u00e9</h1>",
+        "Soup<br>",
+        "Bread"
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "Ooh, cake! It was 9, and tonight it's *5.*",
+            "mood": "happy",
+            "gesture": "happy_hop"
+          }
+        }
+      ],
+      "ask": {
+        "say": "What's this little tag? What will it do to the *9?*",
+        "gesture": "think"
+      },
+      "run": [
+        "<h1>Moon Caf\u00e9</h1>",
+        "Cake <s>9</s> 5<br>",
+        "Soup<br>",
+        "Bread"
+      ],
+      "fresh": [
+        1,
+        "<s>9</s>"
+      ],
+      "pages": [
+        {
+          "code": "Cake <small>9</small> 5",
+          "label": "Make it smaller",
+          "made": {
+            "by": [
+              "<h1>Moon Caf\u00e9</h1>",
+              "Cake <small>9</small> 5<br>",
+              "Soup<br>",
+              "Bread"
+            ],
+            "fresh": [
+              1,
+              "<small>9</small>"
+            ],
+            "reply": {
+              "say": "For a smaller 9, you'd write *small.*",
+              "gesture": "think"
+            }
+          }
+        },
+        {
+          "code": "Cake <s>9</s> 5",
+          "label": "Cross it out"
+        },
+        {
+          "code": "Cake <b>9</b> 5",
+          "label": "Make it bolder",
+          "made": {
+            "by": [
+              "<h1>Moon Caf\u00e9</h1>",
+              "Cake <b>9</b> 5<br>",
+              "Soup<br>",
+              "Bread"
+            ],
+            "fresh": [
+              1,
+              "<b>9</b>"
+            ],
+            "reply": {
+              "say": "For a bolder 9, you'd write *b.*",
+              "gesture": "think"
+            }
+          }
+        }
+      ],
+      "right": 1,
+      "to": "9",
+      "go": {
+        "say": "Let's find out!"
+      },
+      "knew": {
+        "say": "*You knew!* It crosses out the old price!",
+        "mood": "happy",
+        "gesture": "cheer"
+      },
+      "found": {
+        "say": "Oh! It *crosses out* the old price. So that's what it does!",
+        "mood": "happy",
+        "gesture": "nod"
+      },
+      "after": []
+    },
+    {
+      "who": "shard",
+      "kind": "find",
+      "start": [
+        "<h1>Moon Caf\u00e9</h1>",
+        "Cake <s>9</s> 5<br>",
+        "Soup<br>",
+        "Bread"
+      ],
+      "before": [
+        {
+          "line": {
+            "who": "orb",
+            "say": "Wait, who's adding tea? Why so *fast?*",
+            "gesture": "think"
+          }
+        },
+        {
+          "does": [
+            {
+              "light": "down"
+            },
+            {
+              "code": [
+                "<h1>Moon Caf\u00e9</h1>",
+                "Cake <s>9<s> 5<br>",
+                "Soup<br>",
+                "Bread<br>",
+                "Tea"
+              ]
+            },
+            {
+              "light": "up"
+            },
+            {
+              "sway": true
+            }
+          ]
+        },
+        {
+          "line": {
+            "who": "orb",
+            "say": "Oh no! Why is *everything* crossed out? Shard?",
+            "mood": "worried",
+            "gesture": "no"
+          },
+          "does": [
+            {
+              "draw": "s"
+            }
+          ]
+        }
+      ],
+      "ask": {
+        "say": "Be calm. *One tag* did all of this. Can you find it?"
+      },
+      "right": [
+        1,
+        1
+      ],
+      "wrong": [
+        {
+          "at": [
+            [
+              0,
+              0,
+              "Moon Caf\u00e9"
+            ],
+            [
+              0,
+              1,
+              "Moon Caf\u00e9"
+            ]
+          ],
+          "reply": {
+            "say": "Not this one. It makes the *big title.*",
+            "gesture": "think"
+          }
+        },
+        {
+          "at": [
+            [
+              1,
+              0,
+              "9"
+            ]
+          ],
+          "reply": {
+            "say": "This one *starts* the crossing out, as it should. What should stop it?",
+            "gesture": "think"
+          }
+        },
+        {
+          "at": [
+            [
+              1,
+              2,
+              "Soup"
+            ],
+            [
+              2,
+              0,
+              "Bread"
+            ],
+            [
+              3,
+              0,
+              "Tea"
+            ]
+          ],
+          "reply": {
+            "say": "This one only starts a *new line.* It crosses nothing out.",
+            "gesture": "think"
+          }
+        }
+      ],
+      "found": {
+        "say": "There. It opens *twice,* and it never closes.",
+        "gesture": "nod"
+      },
+      "fixed": [
+        "<h1>Moon Caf\u00e9</h1>",
+        "Cake <s>9</s> 5<br>",
+        "Soup<br>",
+        "Bread<br>",
+        "Tea"
+      ],
+      "after": [
+        {
+          "line": {
+            "say": "One small *slash,* and the menu is itself again."
+          },
+          "does": [
+            {
+              "link": 1,
+              "to": "9",
+              "piece": "</s>"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "end": {
+    "all": {
+      "say": "*All three,* first time. The doors are open.",
+      "mood": "happy",
+      "gesture": "spin"
+    },
+    "some": {
+      "say": "The menu is right. *The doors are open.*",
+      "mood": "happy",
+      "gesture": "spin"
+    }
+  }
+}

@@ -85,7 +85,7 @@ type Part =
       pages: { code: string; label: string; made?: { by: string[]; fresh: [number, string]; reply: Line } }[]
       right: number; go: Line; knew: Line; found: Line; to: string }   // `made`: on each wrong page, the whole code that would have made it
   | PartBase & { who: 'shard'; kind: 'find'; right: [number, number]; found: Line; fixed: string[]   // line, and which tag on it
-      wrong: { at: [number, number][]; reply: Line; to: string }[] }   // covers every other tag
+      wrong: { at: [number, number, string][]; reply: Line }[] }   // covers every other tag: line, which tag, the words on the page it lights up
   | PartBase & { who: 'joe'; kind: 'match'; wanted: string[]
       misplaced: Record<number, Line>; right: Line }   // by line of `wanted`: said when it is the first one out of place
 ```
