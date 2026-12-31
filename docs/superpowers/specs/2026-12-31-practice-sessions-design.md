@@ -17,7 +17,7 @@ A **session** is that: about a minute and a half of full-screen, talking, moving
 - Shard joins: "She does not need to speak with a mouth. She can convey her thoughts wirelessly with a bit of robotic static."
 - Voices: Orb is "Pip 3". Shard is "Selkie 1, Twin". Alto and Joe keep theirs.
 - New content only, separate from the course.
-- The first sessions mix HTML and CSS.
+- The first twelve sessions are HTML only. "CSS needs its own course", and the CSS sessions wait for it.
 - From before, still true: ten free rounds then subscribe; Alto's own practice stays free; the "Little robot" sounds at the lower level; characters never stand frozen; the owner hears new voices and sees new sessions before learners do.
 
 Everything marked *(my call)* was not discussed.
@@ -33,6 +33,7 @@ Everything marked *(my call)* was not discussed.
 
 - Typing code. Buying in the app (its own project). Playing without a connection or an account.
 - Sessions on the website. The page that plays them is on our site, but nothing there links to it.
+- CSS sessions, until the CSS course exists. That course is a project of its own.
 - Languages without a page to show, such as Python. They would need another kind of picture.
 - The five social clips that part 4 of the old plan would have cut. They are dropped. *(my call: they are recycled too)*
 - An editor for sessions in Wagtail.
@@ -163,16 +164,18 @@ Each has its own small place and problem, stands alone, and explains the one thi
 | 4 | A treasure map | links, and one that goes nowhere |
 | 5 | A photo wall | pictures, and one that is missing |
 | 6 | A train timetable | tables |
-| 7 | A birthday invitation | first colours |
-| 8 | A rocket's control panel | sizes and spacing |
-| 9 | A neon sign | borders and round corners |
-| 10 | A plant shop's shelf | things side by side |
-| 11 | A weather card | a class used twice |
+| 7 | A lab label | small raised and lowered figures |
+| 8 | A recipe card | a list inside a list |
+| 9 | A storybook page | paragraphs, a quotation, a dividing line |
+| 10 | A scoreboard | table cells that span two columns |
+| 11 | A riddle book | answers that fold away |
 | 12 | A ticket booth | a form and its button |
 
-1 to 6 and 12 are HTML; 7 to 11 are CSS, which the course does not teach. The mix is the owner's choice; the places and what each is about are proposals. CSS shows best what this format is good at: one small change and the whole page looks different.
+The places and what each is about are proposals *(my call)*.
 
-### How a CSS session looks *(my call)*
+### How a CSS session will look, later *(my call)*
+
+None is written now, but the player is laid out for them, so that they can be added without rebuilding it.
 
 - The code panel shows the style rule being worked on, and under a thin line the piece of HTML it styles, in quieter colours. Together at most six lines, of which at most five can be tapped.
 - The question is always about the rule. The line of light runs from the rule to everything it changes.
