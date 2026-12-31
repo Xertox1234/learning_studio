@@ -17,6 +17,7 @@ A **session** is that: about a minute and a half of full-screen, talking, moving
 - Shard joins: "She does not need to speak with a mouth. She can convey her thoughts wirelessly with a bit of robotic static."
 - Voices: Orb is "Pip 3". Shard is "Selkie 1, Twin". Alto and Joe keep theirs.
 - New content only, separate from the course.
+- The first sessions mix HTML and CSS.
 - From before, still true: ten free rounds then subscribe; Alto's own practice stays free; the "Little robot" sounds at the lower level; characters never stand frozen; the owner hears new voices and sees new sessions before learners do.
 
 Everything marked *(my call)* was not discussed.
@@ -169,7 +170,7 @@ Each has its own small place and problem, stands alone, and explains the one thi
 | 11 | A weather card | a class used twice |
 | 12 | A ticket booth | a form and its button |
 
-1 to 6 and 12 are HTML; 7 to 11 are CSS, which the course does not teach. CSS shows best what this format is good at: one small change and the whole page looks different.
+1 to 6 and 12 are HTML; 7 to 11 are CSS, which the course does not teach. The mix is the owner's choice; the places and what each is about are proposals. CSS shows best what this format is good at: one small change and the whole page looks different.
 
 ### How a CSS session looks *(my call)*
 
