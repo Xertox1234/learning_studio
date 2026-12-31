@@ -11,7 +11,7 @@
 **Spec:** `docs/superpowers/specs/2026-12-31-practice-sessions-design.md`
 **Model to match:** `/Volumes/U34Bolt/learning_studio/keep/practice-sample-3/out/` ("the sample"; its script is at the end of `index.html`). It is a throwaway: port its look, timings and words, not its structure.
 
-**Phone check (Task 0), simulator half done 2026-12-31.** iPhone 17 Pro simulator, iOS 26.5: the café opens over plain http with no extra setting, draws at about 60 frames a second once loaded, and plays to the end; a drag moves only the tag. The owner's iPhone is still to do: smoothness, voices, silent switch, warmth. Two things learned:
+**Phone check (Task 0), simulator half done 2026-12-31.** iPhone 17 Pro simulator, iOS 26.5: the café opens over plain http with no extra setting, draws at about 60 frames a second once loaded, and plays to the end; a drag moves only the tag. **Passed on the owner's iPhone the same day:** "I played it on my phone and I like it"; heard on silent; then "Yes, start building". Warmth was not mentioned. Two things learned:
 
 - **A tap was lost.** After a dragged element is taken out of the page, an iPhone web view drops the next tap. One line cures it: `document.addEventListener('touchstart', () => {}, { passive: true })`. Chromium doesn't show the fault, so the browser test can't catch it.
 - **The web view keeps old pages.** The player's page must be sent with `Cache-Control: no-cache`; its scripts have hashed names and may be kept.
