@@ -11,6 +11,11 @@
 **Spec:** `docs/superpowers/specs/2026-12-31-practice-sessions-design.md`
 **Model to match:** `/Volumes/U34Bolt/learning_studio/keep/practice-sample-2/out/` ("the sample"; its script is at the end of `index.html`). It is a throwaway: port its look, timings and words, not its structure.
 
+**Phone check (Task 0), simulator half done 2026-12-31.** iPhone 17 Pro simulator, iOS 26.5: the café opens over plain http with no extra setting, draws at about 60 frames a second once loaded, and plays to the end; a drag moves only the tag. The owner's iPhone is still to do: smoothness, voices, silent switch, warmth. Two things learned:
+
+- **A tap was lost.** After a dragged element is taken out of the page, an iPhone web view drops the next tap. One line cures it: `document.addEventListener('touchstart', () => {}, { passive: true })`. Chromium doesn't show the fault, so the browser test can't catch it.
+- **The web view keeps old pages.** The player's page must be sent with `Cache-Control: no-cache`; its scripts have hashed names and may be kept.
+
 ## Global Constraints
 
 - **Nothing after Task 0 is built until Task 0 has passed on the owner's iPhone.**
@@ -213,7 +218,7 @@ Voices use one `<audio>` element, as `sayLine.ts` does: no request to the media 
 
 **Interfaces — Produces:** address `/practice-session/`, name `practice-session`; `window.practiceSession` and the messages of contract 3; `play(session, from: {solved, firstTime}, app: AppLink): Promise<void>`.
 
-- [ ] **Step 1: Failing Django tests:** the address serves `practice.html` from the build; 503 without a build; its policy is exactly `PRACTICE_SESSION_CSP`; neither site policy is added; it sets no cookie; only GET and HEAD.
+- [ ] **Step 1: Failing Django tests:** the address serves `practice.html` from the build; 503 without a build; its policy is exactly `PRACTICE_SESSION_CSP`; neither site policy is added; it sets no cookie; it is sent with `Cache-Control: no-cache`; only GET and HEAD.
 
 ```python
 # {media} is the origin of MEDIA_URL when it is another host, else nothing.
@@ -227,7 +232,7 @@ PRACTICE_SESSION_CSP = (
 
 - [ ] **Step 2: Failing player tests** (`play.test.ts`, characters and voice stubbed): messages come in the order ready, part, part, part, finished; **`part` with `solved: 3` is sent before the last line, so closing during it loses nothing**; opened with `solved: 1` it starts at part 2 from that part's own code, with `firstTime` carried on; an unknown `version` or an error inside answers `failed`; `pause()` stops clock, voice and character, and the pause button resumes; when a character can't be drawn its portrait stands there and the session goes on.
 - [ ] **Step 3:** Run both. Expected: FAIL.
-- [ ] **Step 4:** Implement. Port the sample's layout and its media queries, the hand-over of characters (the next one is loaded early, the old one disposed), and the line of light, with `boxOf` for its far end. Only the characters of this session are downloaded. Add what the sample lacks: a close button, Joe, and large text up to where the words would cover the page. With Reduce Motion use `setBodyStill`; Shard's rings glow without spreading. Without an app (`PracticeApp` missing) the page shows nothing but "This page is part of the Learning Studio app."
+- [ ] **Step 4:** Implement. `main.ts` adds the passive `touchstart` listener described under "Phone check", with a comment that says why, and a test that it is there. Port the sample's layout and its media queries, the hand-over of characters (the next one is loaded early, the old one disposed), and the line of light, with `boxOf` for its far end. Only the characters of this session are downloaded. Add what the sample lacks: a close button, Joe, and large text up to where the words would cover the page. With Reduce Motion use `setBodyStill`; Shard's rings glow without spreading. Without an app (`PracticeApp` missing) the page shows nothing but "This page is part of the Learning Studio app."
 - [ ] **Step 5: The browser test.** `sessions.spec.ts` serves the build and stands in for the app. For each folder of `content/practice/`, plus the test scripts in `frontend/tests/practice/scripts/` (one `match` part, one with a CSS layout), at 375x600, 390x664, 402x760 and 440x860:
   - played all right and then with every wrong answer once: it finishes, no error in the console, nothing blocked by the policy;
   - the words shown are the words of the script;
@@ -284,7 +289,7 @@ PRACTICE_SESSION_CSP = (
 - [ ] **Step 3:** Run `flutter test test/features/practice`. Expected: FAIL.
 - [ ] **Step 4:** Implement. The page's address is `/practice-session/` on the origin of `API_BASE_URL`. The session goes in through `runJavaScript` with `jsonEncode`, never pasted into code by hand. A black-blue screen with Close stands until `ready`. Turn on inline media, no tap needed for media, no zoom, no back swipe inside the page. Bring from PR 346: effects at 0.35, the screen kept on, and `setFilmPlaying` only if Task 0 showed it is needed.
 - [ ] **Step 5:** Run `flutter analyze` and `flutter test`. Expected: clean; all PASS. Build for Android.
-- [ ] **Step 6:** Play a whole session in the simulator and on an Android emulator against the local server: right, wrong, closed and gone on with, the tenth round, large text, Reduce Motion, VoiceOver's order.
+- [ ] **Step 6:** Play a whole session in the simulator and on an Android emulator against the local server: the first tap after a drag, right, wrong, closed and gone on with, the tenth round, large text, Reduce Motion, VoiceOver's order.
 - [ ] **Step 7:** Update `mobile/README.md`. Commit `feat: practice sessions in the app`. `/code-review`, pull request.
 - [ ] **Step 8: The owner plays it on their iPhone:** sound, silent, the drag, warmth, the puzzle sounds at their new level. **Nothing more is recorded before their yes.**
 - [ ] **Step 9:** Ask to close PR 346. It is closed only on their yes; its branch stays.
