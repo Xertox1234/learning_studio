@@ -31,6 +31,12 @@ Future<PracticeSet> practiceSet(Ref ref, String? viewer) async {
 /// not renew itself.
 void refreshPractice(WidgetRef ref) => ref.invalidate(practiceSetProvider);
 
+/// The server understood and said no, so asking again would not help.
+bool isRefused(Exception error) {
+  final status = error is ApiException ? error.statusCode ?? 0 : 0;
+  return status >= 400 && status < 500 && status != 429;
+}
+
 @Riverpod(keepAlive: true)
 PracticeAnswers practiceAnswers(Ref ref) {
   final answers = PracticeAnswers(
@@ -108,7 +114,7 @@ class PracticeAnswers {
     try {
       await _api.post('${_practicePath}answers/', data: answer);
     } on Exception catch (error) {
-      if (attempt == retryWaits.length || _isRefused(error)) return;
+      if (attempt == retryWaits.length || isRefused(error)) return;
       void sendAgain(int attempt) {
         // Never under the account of someone who signed in since.
         if (_viewer() == viewer) _send(answer, viewer, attempt);
@@ -122,12 +128,6 @@ class PracticeAnswers {
       // An early try is an extra one, so it does not use up a wait.
       _retries[timer] = () => sendAgain(attempt);
     }
-  }
-
-  /// The server understood and said no, so asking again would not help.
-  static bool _isRefused(Exception error) {
-    final status = error is ApiException ? error.statusCode ?? 0 : 0;
-    return status >= 400 && status < 500 && status != 429;
   }
 
   void dispose() {
