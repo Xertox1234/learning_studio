@@ -74,8 +74,10 @@ class FilmView extends StatelessWidget {
           ConstrainedBox(
             constraints: BoxConstraints(maxHeight: page.maxHeight * 0.4),
             child: ColoredBox(
+              key: const Key('film-box'),
               color: Colors.black,
               child: Center(
+                heightFactor: 1,
                 child: AspectRatio(
                   aspectRatio: player.stage == FilmStage.loading
                       ? 16 / 9
@@ -105,6 +107,7 @@ class FilmView extends StatelessWidget {
   Widget _onItsSide(BuildContext context) => Scaffold(
     backgroundColor: Colors.black,
     body: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
           flex: 11,
@@ -112,7 +115,13 @@ class FilmView extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               _Picture(player: player, fit: BoxFit.contain),
-              _Over(player: player, onClose: onClose, note: note),
+              _Over(
+                player: player,
+                onClose: onClose,
+                note: note,
+                // The films have a code window at the bottom right.
+                skipAlignment: Alignment.centerLeft,
+              ),
             ],
           ),
         ),
@@ -120,6 +129,7 @@ class FilmView extends StatelessWidget {
           Expanded(
             flex: 9,
             child: Material(
+              key: const Key('film-panel'),
               color: context.studio.surface,
               child: SafeArea(left: false, child: question),
             ),
@@ -164,11 +174,13 @@ class _Over extends StatelessWidget {
     required this.player,
     required this.onClose,
     required this.note,
+    this.skipAlignment = Alignment.center,
   });
 
   final FilmPlayer player;
   final VoidCallback onClose;
   final String? note;
+  final Alignment skipAlignment;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -185,7 +197,11 @@ class _Over extends StatelessWidget {
                 Flexible(
                   child: SingleChildScrollView(child: _Caption(player: player)),
                 ),
-                _Skip(player: player),
+                Align(
+                  alignment: skipAlignment,
+                  heightFactor: 1,
+                  child: _Skip(player: player),
+                ),
               ],
             ),
           ),

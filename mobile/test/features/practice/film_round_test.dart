@@ -171,6 +171,26 @@ void main() {
     expect(films.single.isDisposed, isTrue);
   });
 
+  testWidgets('a wide film has no bars above and below it', (tester) async {
+    usePhone(tester, (width: 393.0, scale: 1.0), height: 852);
+    await open(tester, api());
+    final box = tester.getSize(find.byKey(const Key('film-box')));
+    expect(box.width, 393);
+    expect(box.height, moreOrLessEquals(393 * 9 / 16, epsilon: 0.5));
+  });
+
+  testWidgets('on its side: the code in the corner shows, and the question '
+      'is as high as the screen', (tester) async {
+    usePhone(tester, (width: 852.0, scale: 1.0), height: 393);
+    await open(tester, api());
+    // The films have their code window at the bottom right.
+    final skip = find.widgetWithText(FilledButton, 'Skip to the question');
+    expect(tester.getRect(skip).right, lessThan(852 / 2));
+    await goTo(tester, 12.5);
+    final panel = tester.getRect(find.byKey(const Key('film-panel')));
+    expect((panel.top, panel.bottom), (0, 393));
+  });
+
   testWidgets('pause and play', (tester) async {
     await open(tester, api());
     await tapOn(tester, find.byTooltip('Pause'));
@@ -423,10 +443,16 @@ void main() {
         await look();
         // The film is still there to look back at.
         final question = tester.getRect(find.byKey(const Key('film-question')));
-        expect(
-          question.height * question.width,
-          lessThanOrEqualTo(phone.width * height * 0.61),
-        );
+        if (aspectRatio > 1 && phone.width < height) {
+          final box = tester.getRect(find.byKey(const Key('film-box')));
+          expect(question.top, greaterThanOrEqualTo(box.bottom));
+          expect(box.height, greaterThan(150));
+        } else {
+          expect(
+            question.height * question.width,
+            lessThanOrEqualTo(phone.width * height * 0.61),
+          );
+        }
         await tapOn(tester, find.byType(AnswerOption).last);
         expect(find.text('Not quite'), findsOneWidget);
         await look();
