@@ -61,6 +61,9 @@ dependencies:
   # DateTime.timeZoneName is only an abbreviation.
   flutter_timezone: ^5.1.1
 
+  # The sound effects of practice.
+  audioplayers: ^6.8.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -97,6 +100,8 @@ flutter:
   # is a 16 second loop filmed from the website's 3D Alto.
   assets:
     - assets/tutor/
+    # Practice: made with ElevenLabs, see ../docs/superpowers/specs/2026-12-30-practice-any-time-design.md
+    - assets/sounds/
 
   # The website's fonts. Their licences are beside them.
   fonts:
