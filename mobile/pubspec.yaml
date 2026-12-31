@@ -64,6 +64,9 @@ dependencies:
   # The sound effects of practice.
   audioplayers: ^6.8.1
 
+  # The films of practice.
+  video_player: ^2.14.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -86,6 +89,9 @@ dev_dependencies:
   # a transitive dependency at this resolved version; listed explicitly to
   # satisfy depend_on_referenced_packages now a test file imports it.
   firebase_messaging_platform_interface: ^4.12.0
+
+  # Stands in for the phone's video player in video_film_test.dart.
+  video_player_platform_interface: ^6.9.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

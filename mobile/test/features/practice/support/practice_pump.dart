@@ -61,6 +61,9 @@ class FakeSoundPlayer implements SoundPlayer {
     if (isBroken) throw StateError('no sound');
     played.add(sound);
   }
+
+  @override
+  Future<void> setFilmPlaying(bool playing) async {}
 }
 
 /// The app at the Practice tab, through its own router.

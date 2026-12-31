@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -10,54 +9,12 @@ import 'package:learning_studio_mobile/features/practice/services/play_sounds.da
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../support/phones.dart';
+import 'support/fake_audio.dart';
 import 'support/practice_fixtures.dart';
 import 'support/practice_pump.dart';
 
 const _light = 'HapticFeedbackType.lightImpact';
 const _medium = 'HapticFeedbackType.mediumImpact';
-
-/// Hands out the assets' own names, where the real one copies them to a folder.
-class _NamesOnly extends AudioCache {
-  @override
-  Future<String> loadPath(String fileName) async => fileName;
-}
-
-/// The phone's side of the sound package as it is on Android: it plays, and
-/// never says that a short sound has ended. Returns the calls it gets.
-List<String> _fakeAndroidSounds(WidgetTester tester) {
-  const channel = MethodChannel('xyz.luan/audioplayers');
-  const global = MethodChannel('xyz.luan/audioplayers.global');
-  final messenger = tester.binding.defaultBinaryMessenger;
-  final calls = <String>[];
-  final events = <String, MockStreamHandlerEventSink>{};
-  messenger.setMockMethodCallHandler(global, (_) async => null);
-  messenger.setMockStreamHandler(
-    const EventChannel('xyz.luan/audioplayers.global/events'),
-    MockStreamHandler.inline(onListen: (_, _) {}),
-  );
-  messenger.setMockMethodCallHandler(channel, (call) async {
-    calls.add(call.method);
-    final id = (call.arguments as Map)['playerId'] as String;
-    if (call.method == 'create') {
-      messenger.setMockStreamHandler(
-        EventChannel('xyz.luan/audioplayers/events/$id'),
-        MockStreamHandler.inline(
-          onListen: (_, sink) {
-            events[id] = sink;
-          },
-        ),
-      );
-    } else if (call.method == 'setSourceUrl') {
-      events[id]!.success({'event': 'audio.onPrepared', 'value': true});
-    }
-    return null;
-  });
-  addTearDown(() {
-    messenger.setMockMethodCallHandler(channel, null);
-    messenger.setMockMethodCallHandler(global, null);
-  });
-  return calls;
-}
 
 void main() {
   late FakeSoundPlayer sounds;
@@ -187,10 +144,7 @@ void main() {
   testWidgets('a sound that never says it has ended leaves no work behind', (
     tester,
   ) async {
-    final cache = AudioCache.instance;
-    AudioCache.instance = _NamesOnly();
-    addTearDown(() => AudioCache.instance = cache);
-    final calls = _fakeAndroidSounds(tester);
+    final calls = fakePhoneSounds(tester);
     final container = ProviderContainer();
     var played = false;
     container

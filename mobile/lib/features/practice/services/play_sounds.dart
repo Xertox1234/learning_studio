@@ -32,6 +32,13 @@ enum PlaySound {
 
 abstract class SoundPlayer {
   Future<void> play(PlaySound sound);
+
+  /// Call with true before a film plays, and with false once it stands still.
+  /// Never throws.
+  ///
+  /// An iPhone has one audio session for the whole app. The effects want it
+  /// silent when the phone is, and a film wants it heard.
+  Future<void> setFilmPlaying(bool playing);
 }
 
 /// Loads the sounds when it is first read, so that the first tap is not late.
@@ -49,8 +56,7 @@ class _AssetSoundPlayer implements SoundPlayer {
     }
   }
 
-  /// Silent when the phone is, and beside someone's music. It belongs to these
-  /// players only: a film has rules of its own.
+  /// Silent when the phone is, and beside someone's music.
   static final _context = AudioContext(
     iOS: AudioContextIOS(category: AVAudioSessionCategory.ambient),
     android: const AudioContextAndroid(
@@ -60,7 +66,21 @@ class _AssetSoundPlayer implements SoundPlayer {
     ),
   );
 
+  /// Heard on a silent phone too, and in place of other sound. The video
+  /// package asks for this once, when the first film opens, and the effects
+  /// take it back.
+  static final _filmContext = AudioContext(
+    iOS: AudioContextIOS(category: AVAudioSessionCategory.playback),
+  );
+
+  /// Longer than any effect that a film can follow.
+  static const _effectLasts = Duration(milliseconds: 900);
+
   final Map<PlaySound, Future<AudioPlayer>> _players = {};
+
+  /// Runs while an effect may still be playing.
+  Future<void> _quiet = Future.value();
+  Future<void> _session = Future.value();
 
   static Future<AudioPlayer> _load(PlaySound sound) async {
     final player = AudioPlayer();
@@ -83,7 +103,31 @@ class _AssetSoundPlayer implements SoundPlayer {
     }
     // From the start, also when it is still playing.
     await player.stop();
+    _quiet = Future.delayed(_effectLasts);
     await player.resume();
+  }
+
+  @override
+  Future<void> setFilmPlaying(bool playing) =>
+      defaultTargetPlatform == TargetPlatform.iOS
+      ? _session = _session.then((_) => _setSession(playing))
+      : Future.value(); // each player has its own
+
+  Future<void> _setSession(bool playing) async {
+    try {
+      // Loading an effect sets the session too.
+      for (final player in _players.values) {
+        await player.then<void>((_) {}, onError: (_) {});
+      }
+      // The package turns the session off when its last sound ends, and a film
+      // would stop with it.
+      if (playing) await _quiet;
+      await AudioPlayer.global.setAudioContext(
+        playing ? _filmContext : _context,
+      );
+    } catch (error) {
+      debugPrint('[PRACTICE] The audio session was not set: $error');
+    }
   }
 
   void dispose() {
