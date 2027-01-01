@@ -13,6 +13,18 @@ content/practice/<name>/
 `manage.py check_sessions` lists everything that is wrong with the scripts. CI runs it, and plays
 every session in a browser with each of its answers (`frontend/tests/practice/`).
 
+## Putting one on the site
+
+`manage.py load_session content/practice/<name> <recordings>` checks a script, joins it with its
+recordings and saves it. The recordings are a folder for each character (`alto/`, `orb/`, …), in it
+an MP3 for each line with a `.json` of the same name: `text` (the words without stars), `duration` in
+seconds, and `mouth`, 30 pairs of numbers a second from 0 to 100, how open and how round. Orb and
+Shard have no moving mouth: for them "open" is how loud the voice is.
+
+A new session goes last and is **not in use**: play it through in the app, then switch it on in
+Wagtail, where its place can be changed too. Loading it again replaces the script, also for someone
+who is halfway.
+
 ## The script
 
 `frontend/src/practice/script.ts` has the format as types; `moon-cafe` is the one to copy. What the
