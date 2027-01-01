@@ -278,6 +278,7 @@ for (const folder of folders) {
     }
 
     test('with the characters themselves', async ({ page }) => {
+      test.slow() // CI draws the 3D without a graphics card: half a minute, twice that on a bad day
       await page.setViewportSize({ width: 402, height: 760 })
       const { told, problems } = await open(page, folder, opening, { real3D: true })
       await playThrough(page, session, null)
