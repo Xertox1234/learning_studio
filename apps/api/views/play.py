@@ -17,14 +17,11 @@ from apps.api.content_serializers.streamfield import serialize_streamfield
 from apps.api.request_user import signed_in_user
 from apps.api.services import play, practice
 from apps.blog.course_import.sessions import session_as_json
-from apps.blog.lesson_videos import practice_film_as_json
 from apps.learning.models import PracticeRound
 
 
 class StartSerializer(serializers.Serializer):
-    activity = serializers.ChoiceField(
-        [PracticeRound.PUZZLES, PracticeRound.FILM, PracticeRound.SESSION]
-    )
+    activity = serializers.ChoiceField([PracticeRound.PUZZLES, PracticeRound.SESSION])
     subject = serializers.CharField(max_length=20)
 
 
@@ -36,10 +33,6 @@ class ProgressSerializer(serializers.Serializer):
 def _round_as_json(played: PracticeRound, request: Request) -> dict[str, Any]:
     questions = play.questions_of(played)
     cards = serialize_streamfield(practice.as_stream(questions), request)
-    film = practice_film_as_json(played.film.video) if played.film is not None else None
-    if film is not None:
-        for name in ("src", "poster", "captions"):
-            film[name] = request.build_absolute_uri(film[name])
     return {
         "id": str(played.pk),
         "activity": played.activity,
@@ -51,7 +44,6 @@ def _round_as_json(played: PracticeRound, request: Request) -> dict[str, Any]:
             {**card, "skill": question.skill}
             for card, question in zip(cards, questions, strict=True)
         ],
-        "film": film,
         "session": played.session and session_as_json(played.session, request.build_absolute_uri),
     }
 

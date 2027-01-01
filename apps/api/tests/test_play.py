@@ -21,16 +21,7 @@ from apps.api.services.play import Started
 from apps.api.services.practice import choose_set
 from apps.api.tests.test_code_execution_endpoints import frozen_ratelimit_clock
 from apps.api.tests.test_practice import PracticeCase
-from apps.blog.models import (
-    CourseChapter,
-    CoursePage,
-    CourseSkill,
-    LessonPage,
-    LessonVideo,
-    PracticeFilm,
-    PracticeSession,
-)
-from apps.blog.test_lesson_videos import make_video, recap_fields
+from apps.blog.models import CourseChapter, CoursePage, CourseSkill, LessonPage, PracticeSession
 from apps.learning.models import PracticeAnswer, PracticeQuestion, PracticeRound
 
 User = get_user_model()
@@ -117,14 +108,6 @@ class PlayCase(PracticeCase):
             **{"position": PracticeQuestion.objects.count() + 100, **changes},
         )
 
-    def add_film(self, slug: str, chapter: Any = None, position: int = 0, **changes: Any) -> Any:
-        return PracticeFilm.objects.create(
-            video=make_video(slug, **recap_fields()),
-            chapter=chapter or self.one,
-            position=position,
-            **changes,
-        )
-
     def add_session(self, slug: str, position: int = 1, **changes: Any) -> PracticeSession:
         fields = {"title": slug, "script": a_script(slug), "in_use": True, **changes}
         session: PracticeSession = PracticeSession.objects.create(
@@ -153,11 +136,6 @@ class FreeRoundTests(PlayCase):
             self.play()
         self.assertEqual(play.free_rounds_left(self.learner), 0)
         self.assertEqual(play.start(self.learner, "puzzles", "mix"), Started(None, False))
-
-    def test_a_film_uses_a_round_too(self) -> None:
-        self.add_film("a")
-        self.play("film")
-        self.assertEqual(play.free_rounds_left(self.learner), 9)
 
     def test_quitting_costs_nothing_and_returns_the_same_round(self) -> None:
         first = play.start(self.learner, "puzzles", "mix").round
@@ -330,29 +308,12 @@ class WithdrawnTests(PlayCase):
         self.assertNotEqual(new, old)
         self.assertFalse(PracticeRound.objects.filter(pk=old.pk).exists())
         self.assertEqual(play.free_rounds_left(self.learner), 10)
-        if new is not None and activity == "film":
-            self.assertNotEqual(new.film_id, old.film_id)
 
     def test_a_retired_question(self) -> None:
         self.assert_replaced(
             "puzzles",
             lambda old: PracticeQuestion.objects.filter(pk=old.questions[2]).update(retired=True),
         )
-
-    def test_a_film_taken_out_deleted_or_with_no_question_any_more(self) -> None:
-        films = PracticeFilm.objects
-        for number, withdraw in enumerate(
-            (
-                lambda old: films.filter(pk=old.film_id).update(in_use=False),
-                lambda old: films.filter(pk=old.film_id).delete(),
-                lambda old: LessonVideo.objects.filter(pk=old.film.video_id).update(stop_at=None),
-            )
-        ):
-            with self.subTest(number):
-                PracticeRound.objects.all().delete()
-                self.add_film(f"a{number}")
-                self.add_film(f"b{number}")
-                self.assert_replaced("film", withdraw)
 
     def test_a_session_taken_out_or_deleted(self) -> None:
         sessions = PracticeSession.objects
@@ -376,11 +337,11 @@ class WithdrawnTests(PlayCase):
         )
 
     def test_at_the_cap_a_withdrawn_round_makes_room(self) -> None:
-        self.add_film("a")
-        play.start(self.learner, "film", "mix")
+        self.add_session("a")
+        play.start(self.learner, "session", "mix")
         for _ in range(9):
             self.play()
-        PracticeFilm.objects.update(in_use=False)
+        PracticeSession.objects.update(in_use=False)
         started = play.start(self.learner, "puzzles", "mix")
         self.assertIsNotNone(started.round)
         self.assertFalse(started.finish_first)
@@ -388,7 +349,7 @@ class WithdrawnTests(PlayCase):
 
 class ChoiceTests(PlayCase):
     def test_nothing_to_play(self) -> None:
-        for activity, subject in (("film", "mix"), ("puzzles", "999"), ("puzzles", "x")):
+        for activity, subject in (("session", "mix"), ("puzzles", "999"), ("puzzles", "x")):
             with self.subTest(activity=activity, subject=subject):
                 self.assertEqual(play.start(self.learner, activity, subject), Started(None, False))
         self.assertFalse(PracticeRound.objects.exists())
@@ -460,38 +421,16 @@ class ChoiceTests(PlayCase):
         keys = self.keys(self.play())
         self.assertEqual((keys[1], keys[3]), ("tables-c0", "tables-c1"))
 
-    def test_the_order_of_films(self) -> None:
-        self.subscribe()
-        two = self.add_chapter("Forms", 1)
-        self.add_film("recap-1", position=1, lesson=self.lessons["tags"])
-        self.add_film("recap-2", position=2, lesson=self.lessons["links"])
-        self.add_film("recap-3", two, position=3, lesson=self.lessons["lists"])
-        self.add_film("clip-2", two, position=50)
-        self.add_film("clip-1", position=40)
-        self.add_film("off", position=0, in_use=False)
-        self.finish("lists")
-        mix = [self.play("film").film.video.slug for _ in range(6)]
-        self.assertEqual(mix, ["clip-1", "clip-2", "recap-3", "recap-1", "recap-2", "clip-1"])
-        subject = str(self.one.pk)
-        slugs = [self.play("film", subject).film.video.slug for _ in range(3)]
-        self.assertEqual(slugs, ["recap-1", "recap-2", "clip-1"])
-
-    def test_subjects_say_what_they_have(self) -> None:
+    def test_subjects_are_the_chapters_with_puzzles(self) -> None:
         self.assertEqual(
             play.subjects(self.learner),
-            [("mix", "Mix", True, False), (str(self.one.pk), "One", True, False)],
+            [("mix", "Mix", True), (str(self.one.pk), "One", True)],
         )
         CourseChapter.objects.filter(pk=self.one.pk).update(short_title="1st")
-        films = self.add_chapter("Films", 1, quizzes=0)
-        self.add_film("a", films)
-        self.add_chapter("Empty", 2, quizzes=0)
+        self.add_chapter("Empty", 1, quizzes=0)
         self.assertEqual(
             play.subjects(self.learner),
-            [
-                ("mix", "Mix", True, True),
-                (str(self.one.pk), "1st", True, False),
-                (str(films.pk), "Films", False, True),
-            ],
+            [("mix", "Mix", True), (str(self.one.pk), "1st", True)],
         )
 
     def test_no_subjects_when_there_is_nothing(self) -> None:
@@ -514,8 +453,8 @@ class PlayRouteTests(PlayCase):
                 "has_finished_lesson": False,
                 "sessions": False,
                 "subjects": [
-                    {"id": "mix", "title": "Mix", "puzzles": True, "films": False},
-                    {"id": str(self.one.pk), "title": "One", "puzzles": True, "films": False},
+                    {"id": "mix", "title": "Mix", "puzzles": True},
+                    {"id": str(self.one.pk), "title": "One", "puzzles": True},
                 ],
             },
         )
@@ -546,7 +485,6 @@ class PlayRouteTests(PlayCase):
                     "solved": 0,
                     "first_time": 0,
                     "length": 5,
-                    "film": None,
                     "session": None,
                 },
             },
@@ -554,29 +492,6 @@ class PlayRouteTests(PlayCase):
         self.assertEqual([card["id"] for card in cards], [str(pk) for pk in made.questions])
         self.assertEqual(cards[0]["type"], "quiz")
         self.assertEqual((cards[1]["type"], cards[1]["skill"]), ("tap_build_code", "tags"))
-
-    def test_a_film(self) -> None:
-        self.add_film("a")
-        played = self.post({"activity": "film", "subject": "mix"})["round"]
-        self.assertEqual((played["length"], played["cards"]), (1, []))
-        film = played["film"]
-        for name, end in (("src", ".mp4"), ("poster", ".jpg"), ("captions", ".vtt")):
-            address = film.pop(name)
-            self.assertTrue(address.startswith("http://testserver/media/lesson_videos/a"), address)
-            self.assertTrue(address.endswith(end), address)
-        self.assertEqual(
-            film,
-            {
-                "title": "Video a",
-                "transcript": ["Hello.", "Goodbye."],
-                "ending_transcript": ["Yes!", "Done."],
-                "stop_at": 26.6,
-                "wrong_hint": "Look at the tags.",
-                "question": "Which tag makes a paragraph?",
-                "options": ["<p>", "<a>"],
-                "correct": 0,
-            },
-        )
 
     def test_a_session(self) -> None:
         self.add_session("a")
@@ -616,7 +531,12 @@ class PlayRouteTests(PlayCase):
         opened = play.start(self.learner, "puzzles", "mix").round
         assert opened is not None
         url = f"{ROUNDS}{opened.pk}/"
-        for body in ({"activity": "chess", "subject": "mix"}, {"activity": "film"}, {}):
+        for body in (
+            {"activity": "chess", "subject": "mix"},
+            {"activity": "film", "subject": "mix"},
+            {"activity": "session"},
+            {},
+        ):
             with self.subTest(body):
                 self.post(body, status=400)
         for report in ({"solved": -1, "first_time": 0}, {"solved": 1}, {"solved": 10**9}):
@@ -661,17 +581,15 @@ class PlayRouteTests(PlayCase):
                             ROUNDS, {"activity": activity, "subject": "mix"}, format="json"
                         )
                     )
-                    for activity in ("puzzles", "film", "session")
+                    for activity in ("puzzles", "session")
                 ),
             ]
 
-        self.add_film("a")
         self.add_session("a")
         counts()  # Fills what is looked up once and kept.
         before = counts()
         for number in range(1, 4):
-            chapter = self.add_chapter(f"More{number}", number, quizzes=2, code=2)
-            self.add_film(f"more-{number}", chapter)
+            self.add_chapter(f"More{number}", number, quizzes=2, code=2)
             self.add_session(f"more-{number}", number)
         self.assertEqual(counts(), before)
 

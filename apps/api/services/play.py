@@ -1,5 +1,5 @@
-"""Practice at any time: rounds of five puzzles, one film or a
-session of three jobs, ten of them free.
+"""Practice at any time: rounds of five puzzles or a session of
+three jobs, ten of them free.
 
 The server chooses what a round holds and counts it. A round counts from its start
 when no subscription covers it, so finished and unfinished free rounds together never
@@ -20,12 +20,10 @@ from typing import NamedTuple
 from django.db import transaction
 from django.utils import timezone
 
-from apps.blog.lesson_videos import film_question
 from apps.blog.models import (
     CourseChapter,
     CoursePage,
     LessonPage,
-    PracticeFilm,
     PracticeSession,
     WagtailLessonProgress,
 )
@@ -46,7 +44,6 @@ class Subject(NamedTuple):
     id: str
     title: str
     puzzles: bool
-    films: bool
 
 
 class Started(NamedTuple):
@@ -60,13 +57,10 @@ class Content:
 
     chapters: list[CourseChapter]
     questions: dict[int, list[PracticeQuestion]]  # by chapter id
-    films: dict[int, list[PracticeFilm]]
     sessions: list[int]  # by position
 
     def holds(self, played: PracticeRound) -> bool:
         """Whether nothing in the round has been withdrawn since it started."""
-        if played.activity == PracticeRound.FILM:
-            return any(film.pk == played.film_id for films in self.films.values() for film in films)
         if played.activity == PracticeRound.SESSION:
             return played.session_id in self.sessions
         there = {question.pk for group in self.questions.values() for question in group}
@@ -94,7 +88,6 @@ def _content() -> Content:
     content = Content(
         chapters,
         {c.pk: [] for c in chapters},
-        {c.pk: [] for c in chapters},
         list(PracticeSession.objects.filter(in_use=True).values_list("pk", flat=True)),
     )
     questions = PracticeQuestion.objects.filter(
@@ -104,11 +97,6 @@ def _content() -> Content:
         chapter_id = of_skill.get((question.course_id, question.skill))
         if chapter_id is not None:
             content.questions[chapter_id].append(question)
-    films = PracticeFilm.objects.filter(chapter__in=content.films, in_use=True)
-    for film in films.select_related("video"):
-        # The video may have been edited since the film was chosen.
-        if film_question(film.video) is not None:
-            content.films[film.chapter_id].append(film)
     return content
 
 
@@ -136,22 +124,14 @@ def has_sessions() -> bool:
 
 
 def subjects(user: User) -> list[Subject]:
-    """Mix, then each chapter with something to play; empty when no chapter has any."""
+    """Mix, then each chapter with puzzles; empty when no chapter has any."""
     content = _content()
     found = [
-        Subject(
-            str(chapter.pk),
-            chapter.short_title or chapter.title,
-            bool(content.questions[chapter.pk]),
-            bool(content.films[chapter.pk]),
-        )
+        Subject(str(chapter.pk), chapter.short_title or chapter.title, True)
         for chapter in content.chapters
-        if content.questions[chapter.pk] or content.films[chapter.pk]
+        if content.questions[chapter.pk]
     ]
-    if not found:
-        return []
-    mix = Subject(MIX, "Mix", any(s.puzzles for s in found), any(s.films for s in found))
-    return [mix, *found]
+    return [Subject(MIX, "Mix", True), *found] if found else []
 
 
 def pick_five(fresh: list[PracticeQuestion], old: list[PracticeQuestion]) -> list[PracticeQuestion]:
@@ -219,41 +199,6 @@ def _mixed_puzzles(user: User, content: Content, seen: Iterable[int]) -> list[Pr
     ]
 
 
-def _next_film(user: User, subject: str, content: Content) -> PracticeFilm | None:
-    rounds = PracticeRound.objects.filter(user=user, activity=PracticeRound.FILM)
-    seen = dict(rounds.order_by("created_at").values_list("film_id", "created_at"))
-    courses = list(dict.fromkeys(chapter.page_id for chapter in content.chapters))
-    films = [
-        (courses.index(chapter.page_id), film)
-        for chapter in content.chapters
-        if subject in (MIX, str(chapter.pk))
-        for film in content.films[chapter.pk]
-    ]
-    finished: set[int] = set()
-    if subject == MIX:
-        finished = set(
-            WagtailLessonProgress.objects.filter(user=user).values_list("lesson_id", flat=True)
-        )
-
-    def turn(row: tuple[int, PracticeFilm]) -> tuple[bool, float, int, int, int, int]:
-        course_number, film = row
-        at = seen.get(film.pk)
-        if subject != MIX or film.lesson_id is None:
-            group = 0  # In Mix, a puzzle that needs no lesson.
-        else:
-            group = 1 if film.lesson_id in finished else 2
-        return (
-            at is not None,
-            at.timestamp() if at else 0,
-            group,
-            course_number,
-            film.position,
-            film.pk,
-        )
-
-    return min(films, key=turn)[1] if films else None
-
-
 def _next_session(user: User, content: Content) -> int | None:
     """The first one not played yet, else the one played longest ago."""
     rounds = PracticeRound.objects.filter(user=user, activity=PracticeRound.SESSION)
@@ -289,11 +234,7 @@ def start(user: User, activity: str, subject: str) -> Started:
             return Started(oldest, oldest is not None)
 
         new = PracticeRound(user=user, activity=activity, subject=subject, counts=not unlimited)
-        if activity == PracticeRound.FILM:
-            new.film = _next_film(user, subject, content)
-            if new.film is None:
-                return Started(None, False)
-        elif activity == PracticeRound.SESSION:
+        if activity == PracticeRound.SESSION:
             new.session_id = _next_session(user, content)
             if new.session_id is None:
                 return Started(None, False)
