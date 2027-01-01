@@ -1,0 +1,293 @@
+{
+  "format": 1,
+  "title": "X marks the spot",
+  "intro": "Three quick jobs with Alto, Shard and Joe to mend a treasure map.",
+  "look": {
+    "sky": [
+      "#06222b",
+      "#0c4150",
+      "#1c6a6c"
+    ],
+    "sill": [
+      "#0a2a30",
+      "#051619"
+    ],
+    "shape": {
+      "picture": "compass.webp",
+      "glow": "#ffe0a0"
+    },
+    "frame": "wood",
+    "page": "body { background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(120,72,20,.38)), linear-gradient(#f0dcae, #e2c88e); color: #3a2410 } h1 { font: 800 1.5em/1.1 Manrope; letter-spacing: -.03em; margin: 0 0 .25em } h2 { font: 800 1.2em/1.1 Manrope } p { margin: .2em 0 } b { font-family: Manrope; font-weight: 800; -webkit-text-stroke: .5px } small { font-size: .62em } a:not([href]) { color: inherit } a[href] { color: #0b4fc4 } h1 ~ a:not(:only-of-type) { display: block }"
+  },
+  "parts": [
+    {
+      "who": "alto",
+      "kind": "put",
+      "start": [
+        ""
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "A *treasure map!* Every place on it should be a link.",
+            "gesture": "wave"
+          },
+          "does": [
+            {
+              "type": 0,
+              "text": "<h1>Old map</h1>"
+            }
+          ]
+        },
+        {
+          "line": {
+            "say": "But look at this one. It goes *nowhere.*",
+            "gesture": "point"
+          },
+          "does": [
+            {
+              "type": 1,
+              "text": "Go to the bay"
+            },
+            {
+              "link": 1,
+              "to": "bay",
+              "piece": "bay"
+            }
+          ]
+        }
+      ],
+      "ask": {
+        "say": "Drag in the tag that turns bay into a *link.*"
+      },
+      "at": [
+        1,
+        10
+      ],
+      "pieces": [
+        {
+          "code": "<a href=\"#bay\">",
+          "to": "bay",
+          "reply": {
+            "say": "*Yes!* It's a link, and it says where to go.",
+            "mood": "happy",
+            "gesture": "happy_hop"
+          }
+        },
+        {
+          "code": "<u>",
+          "to": "bay",
+          "reply": {
+            "say": "It looks like a link, but it isn't one. It's only *underlined.*"
+          }
+        },
+        {
+          "code": "<b>",
+          "to": "bay",
+          "reply": {
+            "say": "That's *bold.* It still goes nowhere."
+          }
+        }
+      ],
+      "right": 0,
+      "again": {
+        "say": "Try another one. It has to say *where* to go."
+      },
+      "after": [
+        {
+          "line": {
+            "say": "Close it after the word. Shard, are the *other* paths all right?",
+            "mood": "happy"
+          },
+          "does": [
+            {
+              "code": [
+                "<h1>Old map</h1>",
+                "Go to the <a href=\"#bay\">bay</a>"
+              ]
+            },
+            {
+              "link": 1,
+              "to": "bay",
+              "piece": "</a>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "who": "shard",
+      "kind": "find",
+      "start": [
+        "<h1>Old map</h1>",
+        "<a href=\"#sea\">Sea</a>",
+        "<a href=\"#bay\">Bay</a>",
+        "<a>Hut</a>"
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "Three places. I can follow only *two.*",
+            "gesture": "think"
+          },
+          "does": [
+            {
+              "sway": true
+            }
+          ]
+        }
+      ],
+      "ask": {
+        "say": "Which tag forgot to say *where?*"
+      },
+      "right": [
+        3,
+        0
+      ],
+      "wrong": [
+        {
+          "at": [
+            [
+              0,
+              0,
+              "Old map"
+            ],
+            [
+              0,
+              1,
+              "Old map"
+            ]
+          ],
+          "reply": {
+            "say": "This one makes the *title.* It is not a path.",
+            "gesture": "think"
+          }
+        },
+        {
+          "at": [
+            [
+              1,
+              0,
+              "Sea"
+            ],
+            [
+              2,
+              0,
+              "Bay"
+            ]
+          ],
+          "reply": {
+            "say": "This one knows its way. Do you see the *place* in it?",
+            "gesture": "think"
+          }
+        },
+        {
+          "at": [
+            [
+              1,
+              1,
+              "Sea"
+            ],
+            [
+              2,
+              1,
+              "Bay"
+            ],
+            [
+              3,
+              1,
+              "Hut"
+            ]
+          ],
+          "reply": {
+            "say": "This one only *ends* a link. Look where a link begins.",
+            "gesture": "think"
+          }
+        }
+      ],
+      "found": {
+        "say": "There. A link with *no place* to go.",
+        "gesture": "nod"
+      },
+      "fixed": [
+        "<h1>Old map</h1>",
+        "<a href=\"#sea\">Sea</a>",
+        "<a href=\"#bay\">Bay</a>",
+        "<a href=\"#hut\">Hut</a>"
+      ],
+      "after": [
+        {
+          "line": {
+            "say": "Now it knows the way. Joe, *bring a spade.*"
+          },
+          "does": [
+            {
+              "link": 3,
+              "to": "Hut",
+              "piece": "href=\"#hut\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "who": "joe",
+      "kind": "match",
+      "start": [
+        "Dig here",
+        "<a href=\"#x\">",
+        "<p>Mind the roots</p>",
+        "</a>"
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "Hello. Somebody's linked the *roots,* not the treasure.",
+            "gesture": "wave"
+          }
+        }
+      ],
+      "ask": {
+        "say": "Put the lines in order, to match the one that's *wanted.*"
+      },
+      "wanted": [
+        "<a href=\"#x\">",
+        "Dig here",
+        "</a>",
+        "<p>Mind the roots</p>"
+      ],
+      "misplaced": {
+        "0": {
+          "say": "The link has to *open* first."
+        },
+        "1": {
+          "say": "*Dig here* goes inside the link."
+        },
+        "2": {
+          "say": "Close the link *right after* Dig here."
+        },
+        "3": {
+          "say": "The roots stay *outside* the link."
+        }
+      },
+      "right": {
+        "say": "That's it. Only the *treasure* is a link now.",
+        "mood": "happy",
+        "gesture": "nod"
+      },
+      "after": []
+    }
+  ],
+  "end": {
+    "all": {
+      "say": "*All three,* first time. X marks the spot. Start digging!",
+      "mood": "happy",
+      "gesture": "cheer"
+    },
+    "some": {
+      "say": "The map's mended. X marks the spot. *Start digging!*",
+      "mood": "happy",
+      "gesture": "cheer"
+    }
+  }
+}

@@ -23,6 +23,10 @@ export async function ask(part: PutPart, stage: Stage): Promise<void> {
   const withPiece = (piece: string): string[] => code.map((text, index) => (index === line ? left + piece + right : text))
 
   stage.write(code)
+  // As small as the longest piece needs, and two letters for the edges of the gap: it must not
+  // jump when a piece goes in.
+  const longest = part.pieces.flatMap((piece) => withPiece(piece.code)).map((text, index) => text.length + (index % code.length === line ? 2 : 0))
+  stage.code.style.setProperty('--letters', String(Math.max(...longest)))
   const slot = document.createElement('span')
   stage.code.children[line].replaceChildren(paint(left), slot, paint(right))
   const empty = (): void => {
@@ -83,6 +87,9 @@ export async function ask(part: PutPart, stage: Stage): Promise<void> {
     tile.addEventListener('pointerup', () => !busy && !slot.classList.contains('near') && tile.classList.remove('held'))
     return tile
   })
+  // Long pieces make all of them smaller, so that the row fits.
+  stage.tray.style.setProperty('--pieces', String(tiles.length))
+  stage.tray.style.setProperty('--letters', String(part.pieces.reduce((sum, piece) => sum + piece.code.length, 0)))
   stage.tray.replaceChildren(...tiles)
 
   void stage.say(part.ask)

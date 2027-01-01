@@ -1,0 +1,282 @@
+{
+  "format": 1,
+  "title": "Five minutes to showtime",
+  "intro": "Three quick jobs with Alto, Joe and Orb before the band goes on.",
+  "look": {
+    "sky": [
+      "#150b2e",
+      "#35175a",
+      "#6a2a78"
+    ],
+    "sill": [
+      "#1c0f33",
+      "#0d0719"
+    ],
+    "shape": {
+      "picture": "mirror-ball.webp",
+      "glow": "#e6b8ff"
+    },
+    "frame": "none",
+    "page": "body { background: linear-gradient(165deg, #fdfcff, #e9e4f2); color: #241436 } h1 { font: 800 1.5em/1.1 Manrope; letter-spacing: -.03em; margin: 0 0 .25em } h2 { font: 800 1.2em/1.1 Manrope } p { margin: .2em 0 } b { font-family: Manrope; font-weight: 800; -webkit-text-stroke: .5px } small { font-size: .62em } ol, ul { margin: 0; padding-left: 1.45em } .small { margin-top: -1.15em; text-align: left; font-size: .92em; line-height: 1.15 } body > li, body > b > li { list-style: none } li::marker { font-family: Manrope; font-weight: 800; color: #b3257e }"
+  },
+  "parts": [
+    {
+      "who": "alto",
+      "kind": "put",
+      "start": [
+        "",
+        "<li>Moonrise</li>",
+        "<li>Paper Boats</li>",
+        "<li>Goodnight</li>"
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "The band is on in *five minutes!*",
+            "gesture": "wave"
+          }
+        },
+        {
+          "line": {
+            "say": "They have the songs, but what comes *first?*",
+            "gesture": "think"
+          },
+          "does": [
+            {
+              "sway": true
+            }
+          ]
+        }
+      ],
+      "ask": {
+        "say": "Drag in the tag that gives each song a *number.*"
+      },
+      "at": [
+        0,
+        0
+      ],
+      "pieces": [
+        {
+          "code": "<ul>",
+          "to": "Moonrise",
+          "reply": {
+            "say": "That's a list with *dots.* Which song is first?"
+          }
+        },
+        {
+          "code": "<ol>",
+          "to": "Moonrise",
+          "reply": {
+            "say": "*Yes!* One, two, three. They can play!",
+            "mood": "happy",
+            "gesture": "happy_hop"
+          }
+        },
+        {
+          "code": "<b>",
+          "to": "Moonrise",
+          "reply": {
+            "say": "Now the songs are *bold,* and still not numbered."
+          }
+        }
+      ],
+      "right": 1,
+      "again": {
+        "say": "Try another one. Each song needs a *number.*"
+      },
+      "after": [
+        {
+          "line": {
+            "say": "And we close the list. Joe, can you help with the *encore?*",
+            "mood": "happy"
+          },
+          "does": [
+            {
+              "code": [
+                "<ol>",
+                "<li>Moonrise</li>",
+                "<li>Paper Boats</li>",
+                "<li>Goodnight</li>",
+                "</ol>"
+              ]
+            },
+            {
+              "link": 4,
+              "to": "Goodnight",
+              "piece": "</ol>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "who": "joe",
+      "kind": "match",
+      "start": [
+        "<li>Comet</li>",
+        "<ol>",
+        "<li>Tide</li>",
+        "</ol>",
+        "<p>Then bow</p>"
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "Evening. The encore's got itself in a *tangle.*",
+            "gesture": "wave"
+          }
+        }
+      ],
+      "ask": {
+        "say": "Put the lines in order, to match the one that's *wanted.*"
+      },
+      "wanted": [
+        "<ol>",
+        "<li>Tide</li>",
+        "<li>Comet</li>",
+        "</ol>",
+        "<p>Then bow</p>"
+      ],
+      "misplaced": {
+        "0": {
+          "say": "The list has to *open* before the first song."
+        },
+        "1": {
+          "say": "See number one? *Tide* goes there."
+        },
+        "2": {
+          "say": "*Comet* wants to be second."
+        },
+        "3": {
+          "say": "Close the list *after* the last song."
+        },
+        "4": {
+          "say": "The bow's no song. It goes *last.*"
+        }
+      },
+      "right": {
+        "say": "There now. Like *two peas in a pod.*",
+        "mood": "happy",
+        "gesture": "nod"
+      },
+      "after": [
+        {
+          "line": {
+            "say": "Orb, count them *in.*"
+          }
+        }
+      ]
+    },
+    {
+      "who": "orb",
+      "kind": "call",
+      "start": [
+        "<ol>",
+        "<li>Lights</li>",
+        "<li>Smoke</li>",
+        "<li>Band</li>",
+        "</ol>"
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "Lights, smoke, band! I get to do the *countdown!*",
+            "mood": "happy",
+            "gesture": "happy_hop"
+          }
+        }
+      ],
+      "ask": {
+        "say": "There's a new word in the list. What will it do to the *numbers?*",
+        "gesture": "think"
+      },
+      "run": [
+        "<ol reversed>",
+        "<li>Lights</li>",
+        "<li>Smoke</li>",
+        "<li>Band</li>",
+        "</ol>"
+      ],
+      "fresh": [
+        0,
+        "reversed"
+      ],
+      "pages": [
+        {
+          "code": "<ol class=\"small\" reversed><li>Lights<li>Smoke<li>Band</ol>",
+          "label": "Count down"
+        },
+        {
+          "code": "<ol class=\"small\"><li>Lights<li>Smoke<li>Band</ol>",
+          "label": "Count up",
+          "made": {
+            "by": [
+              "<ol>",
+              "<li>Lights</li>",
+              "<li>Smoke</li>",
+              "<li>Band</li>",
+              "</ol>"
+            ],
+            "fresh": [
+              0,
+              "<ol>"
+            ],
+            "reply": {
+              "say": "To count up, you'd leave the new word *out.*",
+              "gesture": "think"
+            }
+          }
+        },
+        {
+          "code": "<ul class=\"small\"><li>Lights<li>Smoke<li>Band</ul>",
+          "label": "Show dots",
+          "made": {
+            "by": [
+              "<ul>",
+              "<li>Lights</li>",
+              "<li>Smoke</li>",
+              "<li>Band</li>",
+              "</ul>"
+            ],
+            "fresh": [
+              0,
+              "<ul>"
+            ],
+            "reply": {
+              "say": "For dots, you'd write *u l.*",
+              "gesture": "think"
+            }
+          }
+        }
+      ],
+      "right": 0,
+      "to": "Lights",
+      "go": {
+        "say": "Ready? Go!"
+      },
+      "knew": {
+        "say": "*You knew!* It counts down! Three, two, one!",
+        "mood": "happy",
+        "gesture": "cheer"
+      },
+      "found": {
+        "say": "Oh! It counts *backwards!* Three, two, one!",
+        "mood": "happy",
+        "gesture": "nod"
+      },
+      "after": []
+    }
+  ],
+  "end": {
+    "all": {
+      "say": "*All three,* first time! Lights, smoke, band!",
+      "mood": "happy",
+      "gesture": "spin"
+    },
+    "some": {
+      "say": "The list is right! Lights, smoke, *band!*",
+      "mood": "happy",
+      "gesture": "spin"
+    }
+  }
+}

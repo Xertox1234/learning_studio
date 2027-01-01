@@ -1,0 +1,346 @@
+{
+  "format": 1,
+  "title": "Have you seen Biscuit?",
+  "intro": "Three quick jobs with Alto, Orb and Shard to find a lost cat.",
+  "look": {
+    "sky": [
+      "#0d1a2e",
+      "#1f3350",
+      "#4a4a66"
+    ],
+    "sill": [
+      "#1b2233",
+      "#0e1420"
+    ],
+    "shape": {
+      "picture": "lamp.webp",
+      "glow": "#ffd48a"
+    },
+    "frame": "none",
+    "page": "body { background: linear-gradient(rgba(214,190,130,.55), rgba(214,190,130,.55)) 50% -10px/92px 24px no-repeat, linear-gradient(170deg, #fffdf6, #f1ead8); color: #20242e } h1 { font: 800 1.5em/1.1 Manrope; letter-spacing: -.03em; margin: 0 0 .25em } h2 { font: 800 1.2em/1.1 Manrope } p { margin: .2em 0 } b { font-family: Manrope; font-weight: 800; -webkit-text-stroke: .5px } small { font-size: .62em } mark { background: #ffe14d; color: inherit; padding: 0 .12em; border-radius: .15em }"
+  },
+  "parts": [
+    {
+      "who": "alto",
+      "kind": "put",
+      "start": [
+        ""
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "Biscuit the cat is *missing.* Let's make a poster.",
+            "gesture": "wave"
+          },
+          "does": [
+            {
+              "type": 0,
+              "text": "Lost cat"
+            }
+          ]
+        },
+        {
+          "line": {
+            "say": "Hm. Nobody can read that from *across the street.*",
+            "gesture": "think"
+          },
+          "does": [
+            {
+              "sway": true
+            }
+          ]
+        }
+      ],
+      "ask": {
+        "say": "Drag in the tag that makes it a *big title.*"
+      },
+      "at": [
+        0,
+        0
+      ],
+      "pieces": [
+        {
+          "code": "<small>",
+          "to": "Lost cat",
+          "reply": {
+            "say": "Now it's even *smaller.* Only an ant could read it."
+          }
+        },
+        {
+          "code": "<i>",
+          "to": "Lost cat",
+          "reply": {
+            "say": "Now it *leans.* It's no bigger."
+          }
+        },
+        {
+          "code": "<h1>",
+          "to": "Lost cat",
+          "reply": {
+            "say": "*Yes!* That's the biggest title there is.",
+            "mood": "happy",
+            "gesture": "happy_hop"
+          }
+        }
+      ],
+      "right": 2,
+      "again": {
+        "say": "Try another one. We need a *big title.*"
+      },
+      "after": [
+        {
+          "line": {
+            "say": "Close it after the title. Orb, what does Biscuit *look like?*",
+            "mood": "happy"
+          },
+          "does": [
+            {
+              "code": [
+                "<h1>Lost cat</h1>"
+              ]
+            },
+            {
+              "link": 0,
+              "to": "Lost cat",
+              "piece": "</h1>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "who": "orb",
+      "kind": "call",
+      "start": [
+        "<h1>Lost cat</h1>",
+        "Grey, and very shy.<br>"
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "Grey, and very shy. And look at those *paws!*",
+            "mood": "happy",
+            "gesture": "happy_hop"
+          }
+        }
+      ],
+      "ask": {
+        "say": "Ooh, a tiny tag. What will it do to the *white paws?*",
+        "gesture": "think"
+      },
+      "run": [
+        "<h1>Lost cat</h1>",
+        "Grey, and very shy.<br>",
+        "Has <b>white paws</b>"
+      ],
+      "fresh": [
+        2,
+        "<b>white paws</b>"
+      ],
+      "pages": [
+        {
+          "code": "Has <i>white paws</i>",
+          "label": "Make them lean",
+          "made": {
+            "by": [
+              "<h1>Lost cat</h1>",
+              "Grey, and very shy.<br>",
+              "Has <i>white paws</i>"
+            ],
+            "fresh": [
+              2,
+              "<i>white paws</i>"
+            ],
+            "reply": {
+              "say": "To make words lean, you'd write *i.*",
+              "gesture": "think"
+            }
+          }
+        },
+        {
+          "code": "Has <b>white paws</b>",
+          "label": "Make them bolder"
+        },
+        {
+          "code": "Has <mark>white paws</mark>",
+          "label": "Highlight them",
+          "made": {
+            "by": [
+              "<h1>Lost cat</h1>",
+              "Grey, and very shy.<br>",
+              "Has <mark>white paws</mark>"
+            ],
+            "fresh": [
+              2,
+              "<mark>white paws</mark>"
+            ],
+            "reply": {
+              "say": "For a yellow pen, you'd write *mark.*",
+              "gesture": "think"
+            }
+          }
+        }
+      ],
+      "right": 1,
+      "to": "white paws",
+      "go": {
+        "say": "Let's try it!"
+      },
+      "knew": {
+        "say": "*You knew!* They're bold! Nobody can miss them!",
+        "mood": "happy",
+        "gesture": "cheer"
+      },
+      "found": {
+        "say": "Oh! It makes them *bold!* Nobody can miss them!",
+        "mood": "happy",
+        "gesture": "nod"
+      },
+      "after": []
+    },
+    {
+      "who": "shard",
+      "kind": "find",
+      "start": [
+        "<h1>Lost cat</h1>",
+        "Grey, and very shy",
+        "<p>White paws</p>",
+        "<b>Call Mia</b>"
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "One last thing. I'll just move this bit...",
+            "who": "orb",
+            "gesture": "think"
+          }
+        },
+        {
+          "does": [
+            {
+              "light": "down"
+            }
+          ]
+        },
+        {
+          "line": {
+            "say": "Eek! Now the poster is *shouting!* Shard?",
+            "who": "orb",
+            "mood": "worried",
+            "gesture": "no"
+          },
+          "does": [
+            {
+              "code": [
+                "<h1>Lost cat",
+                "Grey, and very shy</h1>",
+                "<p>White paws</p>",
+                "<b>Call Mia</b>"
+              ]
+            },
+            {
+              "light": "up"
+            },
+            {
+              "sway": true
+            }
+          ]
+        }
+      ],
+      "ask": {
+        "say": "Hush. One tag is in the *wrong place.* Can you find it?"
+      },
+      "right": [
+        1,
+        0
+      ],
+      "wrong": [
+        {
+          "at": [
+            [
+              0,
+              0,
+              "Lost cat"
+            ]
+          ],
+          "reply": {
+            "say": "This one *starts* the title, as it should. Where should the title stop?",
+            "gesture": "think"
+          }
+        },
+        {
+          "at": [
+            [
+              2,
+              0,
+              "White paws"
+            ],
+            [
+              2,
+              1,
+              "White paws"
+            ]
+          ],
+          "reply": {
+            "say": "This one gives the paws a *paragraph.* It is quiet enough.",
+            "gesture": "think"
+          }
+        },
+        {
+          "at": [
+            [
+              3,
+              0,
+              "Call Mia"
+            ],
+            [
+              3,
+              1,
+              "Call Mia"
+            ]
+          ],
+          "reply": {
+            "say": "This one makes Mia's line *bold.* It is not big.",
+            "gesture": "think"
+          }
+        }
+      ],
+      "found": {
+        "say": "There. The title closes *too late.*",
+        "gesture": "nod"
+      },
+      "fixed": [
+        "<h1>Lost cat</h1>",
+        "Grey, and very shy",
+        "<p>White paws</p>",
+        "<b>Call Mia</b>"
+      ],
+      "after": [
+        {
+          "line": {
+            "say": "Close it here, and only the title is *loud.*"
+          },
+          "does": [
+            {
+              "link": 0,
+              "to": "Lost cat",
+              "piece": "</h1>"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "end": {
+    "all": {
+      "say": "*All three,* first time. Listen. Mia's phone is ringing.",
+      "mood": "happy",
+      "gesture": "spin"
+    },
+    "some": {
+      "say": "The poster is right. Listen. *Mia's phone is ringing.*",
+      "mood": "happy",
+      "gesture": "spin"
+    }
+  }
+}

@@ -49,6 +49,16 @@ describe('put it in', () => {
     expect(stage.log).toContain('say ask')
   })
 
+  it('says how much has to fit in the row, so that long pieces get smaller', () => {
+    expect(stage.tray.style.getPropertyValue('--pieces')).toBe('3')
+    expect(stage.tray.style.getPropertyValue('--letters')).toBe('14')
+  })
+
+  it('makes the code small enough for its longest piece from the start', () => {
+    // Soup<small>, and two for the edges of the gap
+    expect(stage.code.style.getPropertyValue('--letters')).toBe('13')
+  })
+
   it('takes a tap on the right piece', async () => {
     tiles()[1].click()
     await settle()

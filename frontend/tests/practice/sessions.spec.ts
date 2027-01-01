@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
-import type { Line, Part, Session } from '../../src/practice/script'
+import { codeAfter, type Line, type Part, type Session } from '../../src/practice/script'
 
 // Every practice session, played in a browser as the phone app plays it: by the built page, under the
 // policy Django sends with it, and with this test in the app's place. Recordings are not in git, so
@@ -254,6 +254,30 @@ for (const folder of folders) {
       }
     }
 
+    if (session.parts.some(({ kind }) => kind === 'match')) {
+      test('on a slow phone the page that is wanted has its own height at once', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 600 })
+        await open(page, folder, opening)
+        const slow = await page.context().newCDPSession(page)
+        await slow.send('Emulation.setCPUThrottlingRate', { rate: 8 })
+        await page.evaluate(() => {
+          const view = window as unknown as { heights: number[] }
+          view.heights = []
+          const note = (): void => {
+            const height = document.querySelector<HTMLElement>('#wanted iframe')?.offsetHeight
+            if (height) view.heights.push(height)
+            requestAnimationFrame(note)
+          }
+          note()
+        })
+        await playThrough(page, session, null)
+        const heights = await page.evaluate(() => (window as unknown as { heights: number[] }).heights)
+        expect(heights.length).toBeGreaterThan(0)
+        expect([...new Set(heights)]).toEqual([heights.at(-1)])
+        expect(await page.evaluate(() => (window as unknown as { overlaps: string[] }).overlaps)).toEqual([])
+      })
+    }
+
     test('with large text nothing is covered', async ({ page }) => {
       await page.setViewportSize({ width: 402, height: 760 })
       await open(page, folder, { ...opening, textScale: 1.3 })
@@ -261,8 +285,8 @@ for (const folder of folders) {
       expect(await page.evaluate(() => (window as unknown as { overlaps: string[] }).overlaps)).toEqual([])
     })
 
-    if (name === 'moon-cafe') {
-      test('the character is large and the moon is seen beside the sign', async ({ page }) => {
+    if (name !== 'shelf') {
+      test('the character is large and the large shape is seen beside the sign', async ({ page }) => {
         await page.setViewportSize({ width: 402, height: 680 }) // an iPhone, in Safari with its bars
         await open(page, folder, opening)
         await page.click('#start')
@@ -291,10 +315,12 @@ for (const folder of folders) {
     test('only the right answer makes the page that is wanted', async ({ page }) => {
       await page.setViewportSize({ width: 402, height: 760 })
       const looks = await photograph(page, folder, session)
+      const [same] = answersOf(session.parts[0])
+      expect(await differ(page, await looks(same), await looks(same)), 'the same code twice').toBe(false)
       for (const part of session.parts) {
         const [right, others] = answersOf(part)
         const wanted = await looks(right)
-        for (const code of others) expect((await looks(code)).equals(wanted), `looks right too: ${code.join(' ')}`).toBe(false)
+        for (const code of others) expect(await differ(page, await looks(code), wanted), `looks right too: ${code.join(' ')}`).toBe(true)
       }
     })
   })
@@ -304,11 +330,7 @@ for (const folder of folders) {
 function answersOf(part: Part): [string[], string[][]] {
   switch (part.kind) {
     case 'put': {
-      const code = [...part.start]
-      for (const effect of part.before.flatMap((step) => step.does ?? [])) {
-        if ('code' in effect) code.splice(0, code.length, ...effect.code)
-        if ('type' in effect) code[effect.type] = effect.text
-      }
+      const code = codeAfter(part.start, part.before)
       const [line, at] = part.at
       const all = part.pieces.map(({ code: piece }) => code.map((text, index) => (index === line ? text.slice(0, at) + piece + text.slice(at) : text)))
       return [all[part.right], [code, ...all.filter((_, index) => index !== part.right)]]
@@ -316,7 +338,7 @@ function answersOf(part: Part): [string[], string[][]] {
     case 'call':
       return [part.run, part.pages.flatMap((page) => (page.made ? [page.made.by] : []))]
     case 'find':
-      return [part.fixed, [part.start]]
+      return [part.fixed, [codeAfter(part.start, part.before)]]
     case 'match': {
       const swapped = part.wanted.flatMap((line, one) =>
         part.wanted.flatMap((other, two) => {
@@ -331,14 +353,37 @@ function answersOf(part: Part): [string[], string[][]] {
   }
 }
 
+/** Whether the eye can tell two photographs apart: a browser draws a soft gradient a shade off now and then. */
+async function differ(page: Page, one: Buffer, other: Buffer): Promise<boolean> {
+  return page.evaluate(async (photos) => {
+    const [a, b] = await Promise.all(
+      photos.map(async (photo) => {
+        const picture = new Image()
+        picture.src = `data:image/png;base64,${photo}`
+        await picture.decode()
+        const { width, height } = picture
+        const canvas = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')!
+        canvas.drawImage(picture, 0, 0)
+        return { width, height, dots: canvas.getImageData(0, 0, width, height).data }
+      }),
+    )
+    if (a.width !== b.width || a.height !== b.height) return true
+    return a.dots.reduce((count, value, index) => count + Number(Math.abs(value - b.dots[index]) > 40), 0) > 60
+  }, [one.toString('base64'), other.toString('base64')])
+}
+
 /** Photographs the page a code makes: the cover stands over the page a session ends with. */
 async function photograph(page: Page, folder: string, session: Session): Promise<(code: string[]) => Promise<Buffer>> {
   return async (code) => {
     const fresh = await page.context().newPage()
+    await fresh.emulateMedia({ reducedMotion: 'reduce' })
     await fresh.setViewportSize({ width: 402, height: 760 })
     const find = { ...session.parts[0], who: 'shard', kind: 'find', fixed: code, right: [0, 0], found: session.end.all, wrong: [], after: [] }
     await open(fresh, folder, { version: 1, session: { ...session, parts: [find, find, find] }, solved: 0, firstTime: 0 })
-    await fresh.addStyleTag({ content: '#cover{display:none!important}' }).catch(() => {})
+    // Only the page: nothing in front of it, and nothing that moves behind its corners.
+    await fresh.evaluate(() => {
+      for (const part of document.querySelectorAll<HTMLElement>('#cover, #shape, #dock, #light')) part.style.setProperty('display', 'none', 'important')
+    })
     await fresh.frameLocator('#own iframe').locator('body').evaluate((body) => body.ownerDocument.fonts.ready.then(() => null))
     const photo = await fresh.locator('#own .page').screenshot()
     await fresh.close()
