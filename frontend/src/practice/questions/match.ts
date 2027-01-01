@@ -44,6 +44,7 @@ export async function ask(part: MatchPart, stage: Stage): Promise<void> {
       },
       dropped() {
         home()
+        if (busy) return
         const box = line.getBoundingClientRect()
         const at = box.top + box.height / 2 + moved
         const onto = lines().findIndex((other) => {

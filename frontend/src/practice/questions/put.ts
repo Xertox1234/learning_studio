@@ -70,6 +70,8 @@ export async function ask(part: PutPart, stage: Stage): Promise<void> {
         slot.classList.toggle('near', near())
       },
       dropped() {
+        // Another finger may have put a piece in since this one was taken up.
+        if (busy) return home()
         if (near()) return void place()
         stage.effect('lift')
         home()

@@ -23,6 +23,8 @@ const GLOWS: readonly Who[] = ['orb', 'shard']
 /** Shard's own glow is too much on a dark sky; lessons keep it. */
 const SHARD_GLOW = 0.18
 const LEAVE_MS = 500
+/** How long a session waits for a model it needs now: a download can stand still without failing. */
+export const LATE_MS = 8000
 
 interface Actor {
   who: Who
@@ -41,6 +43,17 @@ export function createCast(
 
   clock.watch((paused) => on?.scene?.setPaused(paused))
 
+  const portrait = (who: Who): Actor => {
+    const element = document.createElement('img')
+    element.src = PORTRAITS[MODEL[who]]
+    element.alt = CHARACTER_SPECS[MODEL[who]].name
+    host.append(element)
+    return { who, element, scene: null }
+  }
+  const dismiss = (actor: Actor): void => {
+    actor.scene?.dispose()
+    actor.element.remove()
+  }
   const load = async (who: Who): Promise<Actor> => {
     const canvas = document.createElement('canvas')
     canvas.setAttribute('role', 'img')
@@ -57,11 +70,7 @@ export function createCast(
     } catch (error) {
       console.warn('A portrait instead of 3D:', error)
       canvas.remove()
-      const portrait = document.createElement('img')
-      portrait.src = PORTRAITS[MODEL[who]]
-      portrait.alt = CHARACTER_SPECS[MODEL[who]].name
-      host.append(portrait)
-      return { who, element: portrait, scene: null }
+      return portrait(who)
     }
   }
   const get = (who: Who): Promise<Actor> => {
@@ -69,6 +78,22 @@ export function createCast(
     if (!actor) actors.set(who, (actor = load(who)))
     return actor
   }
+
+  /** This one, or after a while a portrait in its place. */
+  const getInTime = (who: Who): Promise<Actor> =>
+    new Promise((resolve) => {
+      const coming = get(who)
+      const timer = window.setTimeout(() => {
+        const instead = portrait(who)
+        actors.set(who, Promise.resolve(instead))
+        void coming.then(dismiss)
+        resolve(instead)
+      }, LATE_MS)
+      void coming.then((actor) => {
+        window.clearTimeout(timer)
+        resolve(actor)
+      })
+    })
 
   /** The glow follows the voice: up at once, down slowly, so it holds between two words. */
   const glow = (actor: Actor): void => {
@@ -88,7 +113,7 @@ export function createCast(
       await get(who)
     },
     async enter(who) {
-      const actor = await get(who)
+      const actor = await getInTime(who)
       if (on === actor) return
       const left = on
       on = actor
@@ -98,10 +123,7 @@ export function createCast(
       if (!left) return
       actors.delete(left.who)
       left.element.className = 'off'
-      window.setTimeout(() => {
-        left.scene?.dispose()
-        left.element.remove()
-      }, LEAVE_MS)
+      window.setTimeout(() => dismiss(left), LEAVE_MS)
     },
     act(line) {
       on?.scene?.setExpression(line.mood ?? 'neutral')

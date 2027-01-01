@@ -607,6 +607,7 @@ export async function createAvatarScene(
           // under a gesture that goes on fading out (it may already have ended).
           if (settling && settling === actions.get(spec.clips.idle)) {
             current = settling.stopFading().setEffectiveWeight(1)
+            current.paused = bodyStill
           } else {
             play('idle')
           }

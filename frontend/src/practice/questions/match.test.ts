@@ -95,4 +95,18 @@ describe('match it', () => {
     await settle()
     expect(stage.log).toContain('solved false')
   })
+
+  it('moves no line that is let go while an answer is being explained', async () => {
+    lines().forEach((line, index) => (line.getBoundingClientRect = () => new DOMRect(0, index * 50, 200, 50)))
+    const line = lines()[0]
+    const at = (type: string, clientY: number) => line.dispatchEvent(new PointerEvent(type, { pointerId: 1, clientX: 10, clientY, bubbles: true }))
+    at('pointerdown', 25)
+    at('pointermove', 120)
+    stage.hold()
+    check().click()
+    await settle()
+    at('pointerup', 120)
+    expect(order()).toBe('c|<br>|a|<br>|b')
+    expect(line.style.transform).toBe('')
+  })
 })

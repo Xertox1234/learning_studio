@@ -143,4 +143,17 @@ describe('a tutor whose body holds still', () => {
     expect(mouth).toHaveBeenCalled()
     expect(body.position.y).toBeCloseTo(before)
   })
+
+  it('holds still when it is let go while still easing to rest', async () => {
+    // Joe eases to rest when he is paused. A session loads him paused, and may need him at once.
+    const scene = await createAvatarScene(document.createElement('canvas'), 'full', 'joe')
+    scene.setPaused(true)
+    scene.setBodyStill(true)
+    pass(0.1)
+    scene.setPaused(false)
+    pass(0.5)
+    const before = body.position.y
+    pass(1)
+    expect(body.position.y).toBeCloseTo(before)
+  })
 })

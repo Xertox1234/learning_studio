@@ -101,4 +101,24 @@ describe('put it in', () => {
     await settle()
     expect(stage.log.at(-1)).toBe('say again')
   })
+
+  it('sends a second piece home that is let go while the first is being explained', async () => {
+    const [wrong, right] = tiles()
+    const finger = (tile: HTMLElement, type: string, y: number) =>
+      tile.dispatchEvent(new PointerEvent(type, { pointerId: tile === wrong ? 1 : 2, clientX: 10, clientY: y, bubbles: true }))
+    finger(right, 'pointerdown', 10)
+    finger(right, 'pointermove', 30)
+    stage.hold()
+    wrong.click()
+    await settle()
+    finger(right, 'pointerup', 30) // everything measures nothing here, so this is near the gap
+    await settle()
+    expect(right.style.visibility).toBe('')
+    expect(right.style.transform).toBe('')
+    stage.release()
+    await settle()
+    right.click()
+    await settle()
+    expect(stage.log).toContain('solved false')
+  })
 })

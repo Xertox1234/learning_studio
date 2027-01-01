@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createCast } from './cast'
+import { createCast, LATE_MS } from './cast'
 import { createClock } from './clock'
 import { said } from './questions/testStage'
 
 const scenes: Record<string, Record<string, ReturnType<typeof vi.fn>>> = {}
 let fails = false
+let arrives: Promise<void> | undefined
 vi.mock('@/components/tutor/avatarScene', () => ({
   createAvatarScene: async (_canvas: HTMLCanvasElement, _view: string, character: string) => {
+    await arrives
     if (fails) throw new Error('no WebGL')
     const names = ['setPaused', 'setGlow', 'setExpression', 'playGesture', 'setMouth', 'setSpeaking', 'setGaze', 'setBodyStill', 'dispose']
     return (scenes[character] = Object.fromEntries(names.map((name) => [name, vi.fn()])))
@@ -22,6 +24,7 @@ const make = (still = false) => {
 beforeEach(() => {
   for (const name of Object.keys(scenes)) delete scenes[name]
   fails = false
+  arrives = undefined
   host = document.createElement('div')
   document.body.replaceChildren(host)
 })
@@ -99,5 +102,31 @@ describe('the cast', () => {
     expect(portrait.alt).toBe('Joe')
     expect(() => cast.act(said('a'))).not.toThrow()
     expect(host.querySelector('canvas')).toBeNull()
+  })
+
+  it('is a portrait when its model does not come in time, and stays one', async () => {
+    vi.useFakeTimers()
+    try {
+      let come = (): void => {}
+      arrives = new Promise((resolve) => (come = resolve))
+      const { cast } = make()
+      void cast.call('joe')
+      await vi.advanceTimersByTimeAsync(LATE_MS * 2) // not wanted yet, so it may take its time
+      expect(host.querySelector('img')).toBeNull()
+      let there = false
+      void cast.enter('joe').then(() => (there = true))
+      await vi.advanceTimersByTimeAsync(LATE_MS - 100)
+      expect(there).toBe(false)
+      await vi.advanceTimersByTimeAsync(200)
+      expect(there).toBe(true)
+      expect(host.querySelector('img')!.className).toBe('on')
+      come()
+      await vi.advanceTimersByTimeAsync(10)
+      expect(scenes.joe.dispose).toHaveBeenCalled()
+      expect(host.querySelectorAll('canvas')).toHaveLength(0)
+      expect(host.querySelectorAll('img')).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
