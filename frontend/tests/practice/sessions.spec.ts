@@ -384,7 +384,10 @@ async function photograph(page: Page, folder: string, session: Session): Promise
     await fresh.evaluate(() => {
       for (const part of document.querySelectorAll<HTMLElement>('#cover, #shape, #dock, #light')) part.style.setProperty('display', 'none', 'important')
     })
-    await fresh.frameLocator('#own iframe').locator('body').evaluate((body) => body.ownerDocument.fonts.ready.then(() => null))
+    await fresh.frameLocator('#own iframe').locator('body').evaluate((body) => Promise.all([
+      body.ownerDocument.fonts.ready,
+      ...[...body.querySelectorAll('img')].map((picture) => picture.decode().catch(() => null)), // one is missing on purpose
+    ]).then(() => null))
     const photo = await fresh.locator('#own .page').screenshot()
     await fresh.close()
     return photo

@@ -368,8 +368,12 @@ class _Reader:
         )
         if wanted is None:
             return
-        if set(misplaced) != {str(number) for number in range(len(wanted))}:
-            self.errors.add("'misplaced' needs words for each line of 'wanted'", part.where)
+        # The last line is never the first one out of place, so words for it would not be heard.
+        numbers = [str(number) for number in range(len(wanted))]
+        if set(misplaced) not in (set(numbers), set(numbers[:-1])):
+            self.errors.add(
+                "'misplaced' needs words for each line of 'wanted' but the last", part.where
+            )
         if code is not None and (code == wanted or sorted(code) != sorted(wanted)):
             self.errors.add("the lines must be those of 'wanted', in another order", part.where)
 

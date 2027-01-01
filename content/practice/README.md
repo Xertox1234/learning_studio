@@ -41,11 +41,14 @@ types don't say:
 - **Every wrong answer is explained when it is picked, in words of its own.** In `find`, one reply may
   cover several places only when they are the same tag. Each place names the words it lights up on the
   page: `[line, tag, "words"]`.
+- **`misplaced` in `match` needs no words for the last line.** Joe speaks about the first line that is
+  out of place, and that is never the last one.
 - **`*stars*` mark the bright words.** Everything else in `say` is shown as it is, and it must be what
   the recording says. A figure may stand for a number: "9" is said "nine".
 - **`look.page` styles the page that is shown.** Give sizes in `em`: the player sets the base size to
   fit the phone. It may not fetch anything.
 - **Pictures** are WebP, PNG or JPEG, up to 200 KB. Code names them plainly: `<img src="cat.webp">`.
+  A name that isn't there shows as a missing picture. `to` finds a picture by its `alt` or its name.
 - At most six lines of code, and five in a part where tags are tapped.
 
 | Effect | What happens |

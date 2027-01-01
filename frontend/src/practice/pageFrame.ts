@@ -9,7 +9,7 @@ export interface PageFrame {
   /** Settled once the frame can be written to. `show` may be called before. */
   readonly ready: Promise<void>
   show(code: readonly string[]): void
-  /** Where these words are, or the picture they describe, in the window's coordinates. */
+  /** Where these words are, or the picture they describe or name, in the window's coordinates. */
   boxOf(words: string): DOMRect | null
   strokes(selector: string): HTMLElement[]
 }
@@ -45,9 +45,11 @@ function parse(code: readonly string[], pictures: ReadonlyMap<string, string>): 
   const page = made.body
   page.prepend(...made.head.querySelectorAll('style'))
   cleanPage(page)
-  for (const picture of page.querySelectorAll('img[src]')) {
-    const address = pictures.get(picture.getAttribute('src')!)
-    if (address) picture.setAttribute('src', address)
+  for (const picture of page.querySelectorAll<HTMLElement>('img[src]')) {
+    const name = picture.getAttribute('src')!
+    picture.dataset.name = name
+    // An unknown name is a picture that is missing: shown as one, without asking for it.
+    picture.setAttribute('src', pictures.get(name) ?? '')
   }
   // The page is for looking at.
   for (const element of page.querySelectorAll('a, button, input, select, textarea, summary, [tabindex]')) {
@@ -147,7 +149,7 @@ export function createPageFrame(host: HTMLElement, look: string, pictures: Reado
     boxOf(words) {
       const body = frame.contentDocument?.body
       if (!body) return null
-      const picture = [...body.querySelectorAll('img')].find((img) => img.alt === words)
+      const picture = [...body.querySelectorAll('img')].find((img) => img.alt === words || img.dataset.name === words)
       const box = (rangeOf(body, words) ?? picture)?.getBoundingClientRect()
       if (!box) return null
       const at = frame.getBoundingClientRect()
