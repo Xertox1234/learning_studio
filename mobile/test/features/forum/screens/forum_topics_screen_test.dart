@@ -18,7 +18,6 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:learning_studio_mobile/shared/widgets/studio_accents.dart';
 
-import '../../../support/phones.dart';
 import '../support/forum_test_support.dart';
 
 const _board = ForumBoard(
@@ -45,10 +44,6 @@ Widget _wrap(FakeForumApi api, {bool loggedIn = true}) => ProviderScope(
 );
 
 void main() {
-  // The stand-in test font is far wider than the app's: with it, a date from
-  // another year ("Jan 2, 2026") does not fit a small phone at large text.
-  setUpAll(loadAppFonts);
-
   group('ForumTopicsScreen viewer change', () {
     testWidgets('a forum locked for the new viewer drops the previous '
         'viewer\'s topics', (tester) async {
@@ -274,6 +269,9 @@ void main() {
           tester.view.devicePixelRatio = 1.0;
           addTearDown(tester.view.reset);
           final handle = tester.ensureSemantics();
+          // Recent, so that the row reads the same whatever the year is.
+          // topic_row_fit_test.dart has the longest date.
+          final posted = DateTime.now().subtract(const Duration(days: 3));
           final api = FakeForumApi()
             ..categories = [
               categoryOf(const [
@@ -290,8 +288,18 @@ void main() {
             ]
             ..topics = CursorPage(
               items: [
-                topic(id: 1, title: 'Read first', isPinned: true),
-                topic(id: 2, title: 'Monstera albo', tags: ['monstera']),
+                topic(
+                  id: 1,
+                  title: 'Read first',
+                  isPinned: true,
+                  lastPostAt: posted,
+                ),
+                topic(
+                  id: 2,
+                  title: 'Monstera albo',
+                  tags: ['monstera'],
+                  lastPostAt: posted,
+                ),
               ],
             );
           await tester.pumpWidget(
