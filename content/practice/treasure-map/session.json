@@ -29,7 +29,7 @@
       "before": [
         {
           "line": {
-            "say": "A *treasure map!* And you can tap it.",
+            "say": "A *treasure map!* Every place on it should be a link.",
             "gesture": "wave"
           },
           "does": [
@@ -41,7 +41,7 @@
         },
         {
           "line": {
-            "say": "Well, you should. This word goes *nowhere.*",
+            "say": "But look at this one. It goes *nowhere.*",
             "gesture": "point"
           },
           "does": [
@@ -78,7 +78,7 @@
           "code": "<u>",
           "to": "bay",
           "reply": {
-            "say": "It's *underlined,* but it's no link. Tap it, and nothing happens."
+            "say": "It looks like a link, but it isn't one. It's only *underlined.*"
           }
         },
         {
@@ -91,7 +91,7 @@
       ],
       "right": 0,
       "again": {
-        "say": "Try another one. Tapping it should *take* you there."
+        "say": "Try another one. It has to say *where* to go."
       },
       "after": [
         {
