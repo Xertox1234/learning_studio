@@ -153,7 +153,10 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px }
 [data-kind='find'] #tray, [data-kind='end'] #tray { display: none }
 [data-kind='find'] #dock, [data-kind='end'] #dock { padding-bottom: 6px }
 .tile {
-  touch-action: none; font: 21px/1 Code, monospace; color: var(--tag); height: 58px; padding: 0 17px; border-radius: 14px; background: #17294b;
+  /* As for the code: 32px at the sides of the row, 10px between pieces, 34px in each. */
+  touch-action: none; font: 21px/1 Code, monospace; color: var(--tag); height: 58px; padding: 0 17px;
+  font-size: min(21px, calc((min(100vw, 520px) - 22px - var(--pieces, 1) * 44px) / (var(--letters, 1) * .605)));
+  border-radius: 14px; background: #17294b;
   box-shadow: 0 0 0 1.5px var(--edge), 0 5px 0 #050c20; position: relative; white-space: pre;
 }
 .tile.held { z-index: 20; background: #22406f; box-shadow: 0 0 0 2px var(--sun), 0 20px 30px rgba(0, 5, 20, .6) }
@@ -210,7 +213,8 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px }
 }
 /* The learner's page and the one that is wanted, side by side. */
 .two .hung { flex: 1; width: auto; min-width: 0 }
-.two .tag { display: block; font: 600 15px/1 Words, sans-serif; color: var(--ink-2); text-align: center; margin: -14px 0 6px }
+/* On a dark ground of its own: the large shape can be behind it. */
+.two .tag { display: block; position: relative; width: fit-content; font: 600 15px/1 Words, sans-serif; color: var(--ink-2); margin: -17px auto 3px; padding: 3px 9px; border-radius: 9px; background: var(--slab) }
 .two .page { --page-padding: 8px 12px; --least: 90px; font-size: clamp(14px, 3.8vw, 17px); line-height: 1.15 }
 .two .board::before { display: none }
 [data-kind='match'] #tray { min-height: 52px }
