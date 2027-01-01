@@ -27,13 +27,13 @@ export async function ask(part: FindPart, stage: Stage): Promise<void> {
     const picked = tags[await choose(tags.map((tag) => tag.button))]
     const is = ([line, index]: readonly (number | string)[]): boolean => line === picked.line && index === picked.index
     if (is(part.right)) {
-      for (const tag of tags) tag.button.classList.remove('fine')
+      for (const tag of tags) tag.button.classList.remove('no')
       picked.button.classList.add('found')
       stage.effect('right')
       stage.solved(tries === 1)
       break
     }
-    picked.button.classList.add('fine')
+    picked.button.classList.add('no')
     picked.button.setAttribute('aria-label', `${picked.button.textContent}, line ${picked.line + 1}, not this one`)
     stage.effect('wrong')
     const wrong = part.wrong.find(({ at }) => at.some(is))!

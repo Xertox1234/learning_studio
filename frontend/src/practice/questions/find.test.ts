@@ -34,7 +34,7 @@ describe('find it', () => {
     tags()[2].click()
     await settle()
     expect(stage.log.slice(-3)).toEqual(['wrong', 'say starts', 'link <s> > 9'])
-    expect(tags()[2].className).toContain('fine')
+    expect(tags()[2].classList.contains('no')).toBe(true)
     expect(tags()[2].getAttribute('aria-label')).toBe('<s>, line 2, not this one')
     tags()[4].click()
     await settle()

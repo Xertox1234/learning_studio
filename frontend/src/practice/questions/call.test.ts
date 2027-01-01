@@ -52,6 +52,15 @@ describe('call it', () => {
     ])
   })
 
+  it('marks the wrong page that was picked and the right one, once the code has run', async () => {
+    const marks = () => pages().map((page) => ['no', 'yes'].filter((mark) => page.classList.contains(mark)).join())
+    const all = pages()
+    all[2].click()
+    expect(marks()).toEqual(['', '', ''])
+    await settle()
+    expect(all.map((page) => page.className.replace('mini', '').replace('picked', '').trim())).toEqual(['', 'yes', 'no'])
+  })
+
   it('takes one pick', async () => {
     stage.hold()
     pages()[0].click()

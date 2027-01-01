@@ -32,6 +32,8 @@ export async function ask(part: CallPart, stage: Stage): Promise<void> {
   stage.sway()
   await stage.draw('s', DRAW_MS)
   const right = index === part.right
+  if (!right) pages[index].classList.add('no')
+  pages[part.right].classList.add('yes')
   stage.effect(right ? 'right' : 'wrong')
   stage.solved(right)
   const light = (piece: string) => stage.link({ link: line, piece, to: part.to })

@@ -261,6 +261,22 @@ for (const folder of folders) {
       expect(await page.evaluate(() => (window as unknown as { overlaps: string[] }).overlaps)).toEqual([])
     })
 
+    if (name === 'moon-cafe') {
+      test('the character is large and the moon is seen beside the sign', async ({ page }) => {
+        await page.setViewportSize({ width: 402, height: 680 }) // an iPhone, in Safari with its bars
+        await open(page, folder, opening)
+        await page.click('#start')
+        await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('#stage')!.offsetHeight)).toBeGreaterThan(160)
+        await page.waitForTimeout(1700) // it rises
+        const seen = await page.evaluate(() => {
+          const [moon, sign, sill] = ['#shape', '.board', '#sill'].map((each) => document.querySelector(each)!.getBoundingClientRect())
+          const right = Math.min(moon.right, innerWidth)
+          return (Math.min(moon.bottom, sill.top) - Math.max(moon.top, sign.bottom)) * (right - moon.left) + Math.max(0, sign.bottom - moon.top) * Math.max(0, right - Math.max(sign.right, moon.left))
+        })
+        expect(seen).toBeGreaterThan(8000) // of 31,000 square pixels
+      })
+    }
+
     test('with the characters themselves', async ({ page }) => {
       await page.setViewportSize({ width: 402, height: 760 })
       const { told, problems } = await open(page, folder, opening, { real3D: true })

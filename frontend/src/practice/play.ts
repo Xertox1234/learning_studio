@@ -39,6 +39,29 @@ function answered(part: Part): string[] {
   }
 }
 
+/** Every code a part can show. */
+function codesOf(part: Part): string[][] {
+  const steps = (code: string[], all: readonly Step[]): string[][] =>
+    all.flatMap(({ does = [] }) => does).reduce((codes, effect) => [...codes, codeWith(codes.at(-1)!, effect)], [code])
+  const before = steps([...part.start], part.before)
+  const asked = before.at(-1)!
+  const tried = (): string[][] => {
+    switch (part.kind) {
+      case 'put':
+        return part.pieces.map(({ code: piece }) => {
+          const [line, at] = part.at
+          return asked.map((text, index) => (index === line ? text.slice(0, at) + piece + text.slice(at) : text))
+        })
+      case 'call':
+        return part.pages.flatMap(({ made }) => (made ? [made.by] : []))
+      case 'find':
+      case 'match':
+        return []
+    }
+  }
+  return [...before, ...tried(), ...steps([...answered(part)], part.after)]
+}
+
 /** Who speaks, in order, without the lines only some learners hear. */
 function speakers(parts: readonly Part[]): Who[] {
   const all = parts.flatMap((part) => {
@@ -200,6 +223,10 @@ export async function play(
     app.dataset.kind = part.kind
     screen.speaker = part.who
     prepare(index)
+    screen.makeRoom(codesOf(part), {
+      panel: part.kind === 'find' ? 'pick' : part.kind === 'match' ? 'sort' : undefined,
+      wanted: part.kind === 'match' ? part.wanted : undefined,
+    })
     code = [...part.start]
     screen.write(code)
     screen.run(code)
@@ -211,6 +238,7 @@ export async function play(
   }
 
   app.dataset.kind = 'end'
+  screen.makeRoom([end])
   screen.speaker = last.who
   effects.play('done')
   await screen.say(firstTime === parts.length ? session.end.all : session.end.some)

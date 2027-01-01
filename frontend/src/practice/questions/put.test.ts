@@ -58,6 +58,16 @@ describe('put it in', () => {
     expect(stage.code.children[0].textContent).toBe('Soup<br>')
   })
 
+  it('looks wrong in the gap while a wrong piece is explained, and no longer', async () => {
+    stage.hold()
+    tiles()[0].click()
+    await settle()
+    expect(slot().classList.contains('no')).toBe(true)
+    stage.release()
+    await settle()
+    expect(slot().classList.contains('no')).toBe(false)
+  })
+
   it('takes a drag to the gap', async () => {
     drag(tiles()[1], 0, -190)
     await settle()

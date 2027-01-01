@@ -99,6 +99,7 @@ export async function ask(part: PutPart, stage: Stage): Promise<void> {
       await Promise.all([stage.say(piece.reply), stage.link({ from: slot, to: piece.to })])
       return
     }
+    slot.classList.add('no')
     stage.effect('wrong')
     await Promise.all([stage.say(piece.reply), stage.link({ from: slot, to: piece.to })])
     stage.effect('lift')

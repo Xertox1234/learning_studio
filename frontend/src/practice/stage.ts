@@ -27,12 +27,22 @@ export interface Screen extends Stage {
   /** Types the line, and the page follows each letter. */
   typeLive(code: readonly string[], line: number): Promise<void>
   light(to: 'down' | 'up'): Promise<void>
+  /**
+   * Gives the character all the height that this part leaves free, whichever of these codes is
+   * shown; so one size holds for the whole part. Leaves the last code standing.
+   */
+  makeRoom(codes: readonly (readonly string[])[], look?: { panel?: 'pick' | 'sort'; wanted?: readonly string[] }): void
 }
 
 const LETTER_MS = 50
 const LINK_MS = 1700
 const SWAY_MS = 900
 const DIM_MS = 500
+/** The character's height, in pixels: no less, and no more than this or half the screen's width. */
+const SMALLEST = 98
+const TALLEST = 230
+/** Between the page and the character. */
+const GAP = 10
 const SVG = 'http://www.w3.org/2000/svg'
 const NAMES: Record<Who, string> = {
   alto: CHARACTER_SPECS.robot.name,
@@ -110,6 +120,28 @@ export function createScreen(
     words.style.setProperty('--share', '1') // It is not the words that are in the way.
   }
 
+  /** How far down the page comes in this part. */
+  let lowest = 0
+  const reach = (): void => {
+    for (const board of document.querySelectorAll('.hung:not([hidden]) .board')) {
+      lowest = Math.max(lowest, board.getBoundingClientRect().bottom)
+    }
+  }
+  const size = (): void => {
+    const dock = find<HTMLElement>('#dock')
+    const tray = find<HTMLElement>('#tray')
+    const answers = tray.offsetHeight && tray.offsetHeight + parseFloat(getComputedStyle(tray).marginTop)
+    const below = parseFloat(getComputedStyle(app).paddingBottom) + parseFloat(getComputedStyle(dock).paddingBottom)
+    const free = app.getBoundingClientRect().bottom - below - answers - GAP - lowest
+    const tall = Math.max(SMALLEST, Math.min(TALLEST, app.clientWidth / 2, free))
+    app.style.setProperty('--tall', `${Math.round(tall)}px`)
+  }
+  // Safari's bars come and go, and a phone is turned.
+  window.addEventListener('resize', () => {
+    reach()
+    size()
+  })
+
   const typed = async (line: number, text: string, each: (text: string) => void): Promise<void> => {
     while (code.children.length <= line) {
       const empty = document.createElement('div')
@@ -171,6 +203,24 @@ export function createScreen(
       if (!lines) return
       wish ??= frameIn(wanted.querySelector<HTMLElement>('.page')!)
       wish.show(lines)
+    },
+    makeRoom(codes, { panel, wanted: beside } = {}) {
+      lowest = 0
+      const measure = (lines: readonly string[]): void => {
+        page.show(lines)
+        reach()
+      }
+      for (const lines of codes) {
+        screen.write(lines)
+        measure(lines)
+        if (!panel) continue
+        // And once more as it stands while the question is asked.
+        code.classList.add(panel)
+        if (beside) screen.want(beside)
+        measure(lines)
+        if (beside) screen.want(null)
+      }
+      size()
     },
     async say(line: Line) {
       const mine = ++spoken
