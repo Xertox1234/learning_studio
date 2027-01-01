@@ -248,7 +248,7 @@
         }
       ],
       "ask": {
-        "say": "Put the lines in order, till yours looks like the one that's *wanted.*"
+        "say": "Put the lines in order, to match the one that's *wanted.*"
       },
       "wanted": [
         "<a href=\"#x\">",

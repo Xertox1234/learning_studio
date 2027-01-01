@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
-import type { Line, Part, Session } from '../../src/practice/script'
+import { codeAfter, type Line, type Part, type Session } from '../../src/practice/script'
 
 // Every practice session, played in a browser as the phone app plays it: by the built page, under the
 // policy Django sends with it, and with this test in the app's place. Recordings are not in git, so
@@ -291,6 +291,8 @@ for (const folder of folders) {
     test('only the right answer makes the page that is wanted', async ({ page }) => {
       await page.setViewportSize({ width: 402, height: 760 })
       const looks = await photograph(page, folder, session)
+      const [same] = answersOf(session.parts[0])
+      expect((await looks(same)).equals(await looks(same)), 'the same code twice').toBe(true)
       for (const part of session.parts) {
         const [right, others] = answersOf(part)
         const wanted = await looks(right)
@@ -304,11 +306,7 @@ for (const folder of folders) {
 function answersOf(part: Part): [string[], string[][]] {
   switch (part.kind) {
     case 'put': {
-      const code = [...part.start]
-      for (const effect of part.before.flatMap((step) => step.does ?? [])) {
-        if ('code' in effect) code.splice(0, code.length, ...effect.code)
-        if ('type' in effect) code[effect.type] = effect.text
-      }
+      const code = codeAfter(part.start, part.before)
       const [line, at] = part.at
       const all = part.pieces.map(({ code: piece }) => code.map((text, index) => (index === line ? text.slice(0, at) + piece + text.slice(at) : text)))
       return [all[part.right], [code, ...all.filter((_, index) => index !== part.right)]]
@@ -316,7 +314,7 @@ function answersOf(part: Part): [string[], string[][]] {
     case 'call':
       return [part.run, part.pages.flatMap((page) => (page.made ? [page.made.by] : []))]
     case 'find':
-      return [part.fixed, [part.start]]
+      return [part.fixed, [codeAfter(part.start, part.before)]]
     case 'match': {
       const swapped = part.wanted.flatMap((line, one) =>
         part.wanted.flatMap((other, two) => {
@@ -335,10 +333,14 @@ function answersOf(part: Part): [string[], string[][]] {
 async function photograph(page: Page, folder: string, session: Session): Promise<(code: string[]) => Promise<Buffer>> {
   return async (code) => {
     const fresh = await page.context().newPage()
+    await fresh.emulateMedia({ reducedMotion: 'reduce' })
     await fresh.setViewportSize({ width: 402, height: 760 })
     const find = { ...session.parts[0], who: 'shard', kind: 'find', fixed: code, right: [0, 0], found: session.end.all, wrong: [], after: [] }
     await open(fresh, folder, { version: 1, session: { ...session, parts: [find, find, find] }, solved: 0, firstTime: 0 })
-    await fresh.addStyleTag({ content: '#cover{display:none!important}' }).catch(() => {})
+    // Only the page: nothing in front of it, and nothing that moves behind its corners.
+    await fresh.evaluate(() => {
+      for (const part of document.querySelectorAll<HTMLElement>('#cover, #shape, #dock, #light')) part.style.setProperty('display', 'none', 'important')
+    })
     await fresh.frameLocator('#own iframe').locator('body').evaluate((body) => body.ownerDocument.fonts.ready.then(() => null))
     const photo = await fresh.locator('#own .page').screenshot()
     await fresh.close()

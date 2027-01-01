@@ -153,9 +153,10 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px }
 [data-kind='find'] #tray, [data-kind='end'] #tray { display: none }
 [data-kind='find'] #dock, [data-kind='end'] #dock { padding-bottom: 6px }
 .tile {
-  /* As for the code: 32px at the sides of the row, 10px between pieces, 34px in each. */
+  /* As for the code: 32px at the sides of the row, 10px between pieces, 34px in each. Where letters
+     stand on whole pixels each can be half a pixel wider. */
   touch-action: none; font: 21px/1 Code, monospace; color: var(--tag); height: 58px; padding: 0 17px;
-  font-size: min(21px, calc((min(100vw, 520px) - 22px - var(--pieces, 1) * 44px) / (var(--letters, 1) * .605)));
+  font-size: min(21px, calc((min(100vw, 520px) - 22px - var(--pieces, 1) * 44px - var(--letters, 1) * .5px) / (var(--letters, 1) * .605)));
   border-radius: 14px; background: #17294b;
   box-shadow: 0 0 0 1.5px var(--edge), 0 5px 0 #050c20; position: relative; white-space: pre;
 }
