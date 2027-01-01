@@ -67,10 +67,10 @@
           }
         },
         {
-          "code": "<b>",
+          "code": "<i>",
           "to": "Lost cat",
           "reply": {
-            "say": "That made it *bold.* It's no bigger."
+            "say": "Now it *leans.* It's no bigger."
           }
         },
         {
@@ -113,7 +113,7 @@
       "kind": "call",
       "start": [
         "<h1>Lost cat</h1>",
-        "Grey, and very shy."
+        "Grey, and very shy.<br>"
       ],
       "before": [
         {
@@ -125,17 +125,17 @@
         }
       ],
       "ask": {
-        "say": "Ooh, a new tag. What will it do to the *white paws?*",
+        "say": "Ooh, a tiny tag. What will it do to the *white paws?*",
         "gesture": "think"
       },
       "run": [
         "<h1>Lost cat</h1>",
         "Grey, and very shy.<br>",
-        "Has <mark>white paws</mark>"
+        "Has <b>white paws</b>"
       ],
       "fresh": [
         2,
-        "<mark>white paws</mark>"
+        "<b>white paws</b>"
       ],
       "pages": [
         {
@@ -159,40 +159,40 @@
         },
         {
           "code": "Has <b>white paws</b>",
-          "label": "Make them bolder",
+          "label": "Make them bolder"
+        },
+        {
+          "code": "Has <mark>white paws</mark>",
+          "label": "Highlight them",
           "made": {
             "by": [
               "<h1>Lost cat</h1>",
               "Grey, and very shy.<br>",
-              "Has <b>white paws</b>"
+              "Has <mark>white paws</mark>"
             ],
             "fresh": [
               2,
-              "<b>white paws</b>"
+              "<mark>white paws</mark>"
             ],
             "reply": {
-              "say": "To make words bolder, you'd write *b.*",
+              "say": "For a yellow pen, you'd write *mark.*",
               "gesture": "think"
             }
           }
-        },
-        {
-          "code": "Has <mark>white paws</mark>",
-          "label": "Highlight them"
         }
       ],
-      "right": 2,
+      "right": 1,
       "to": "white paws",
       "go": {
         "say": "Let's try it!"
       },
       "knew": {
-        "say": "*You knew!* It's like a yellow pen!",
+        "say": "*You knew!* They're bold! Nobody can miss them!",
         "mood": "happy",
         "gesture": "cheer"
       },
       "found": {
-        "say": "Oh! It *highlights* them, like a yellow pen!",
+        "say": "Oh! It makes them *bold!* Nobody can miss them!",
         "mood": "happy",
         "gesture": "nod"
       },

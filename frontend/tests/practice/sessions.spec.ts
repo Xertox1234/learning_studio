@@ -261,8 +261,8 @@ for (const folder of folders) {
       expect(await page.evaluate(() => (window as unknown as { overlaps: string[] }).overlaps)).toEqual([])
     })
 
-    if (name === 'moon-cafe') {
-      test('the character is large and the moon is seen beside the sign', async ({ page }) => {
+    if (name !== 'shelf') {
+      test('the character is large and the large shape is seen beside the sign', async ({ page }) => {
         await page.setViewportSize({ width: 402, height: 680 }) // an iPhone, in Safari with its bars
         await open(page, folder, opening)
         await page.click('#start')

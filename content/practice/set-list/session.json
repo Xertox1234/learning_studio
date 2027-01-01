@@ -17,14 +17,13 @@
       "glow": "#e6b8ff"
     },
     "frame": "none",
-    "page": "body { background: linear-gradient(165deg, #fdfcff, #e9e4f2); color: #241436 } h1 { font: 800 1.5em/1.1 Manrope; letter-spacing: -.03em; margin: 0 0 .25em } h2 { font: 800 1.2em/1.1 Manrope } p { margin: .2em 0 } b { font-family: Manrope; font-weight: 800; -webkit-text-stroke: .5px } small { font-size: .62em } ol, ul { margin: 0; padding-left: 1.45em } .small { margin-top: -1.15em; text-align: left; font-size: .92em; line-height: 1.15 } body > li { list-style-position: inside } li::marker { font-family: Manrope; font-weight: 800; color: #b3257e }"
+    "page": "body { background: linear-gradient(165deg, #fdfcff, #e9e4f2); color: #241436 } h1 { font: 800 1.5em/1.1 Manrope; letter-spacing: -.03em; margin: 0 0 .25em } h2 { font: 800 1.2em/1.1 Manrope } p { margin: .2em 0 } b { font-family: Manrope; font-weight: 800; -webkit-text-stroke: .5px } small { font-size: .62em } ol, ul { margin: 0; padding-left: 1.45em } .small { margin-top: -1.15em; text-align: left; font-size: .92em; line-height: 1.15 } body > li, body > b > li { list-style: none } li::marker { font-family: Manrope; font-weight: 800; color: #b3257e }"
   },
   "parts": [
     {
       "who": "alto",
       "kind": "put",
       "start": [
-        "<h1>Tonight</h1>",
         "",
         "<li>Moonrise</li>",
         "<li>Paper Boats</li>",
@@ -53,7 +52,7 @@
         "say": "Drag in the tag that gives each song a *number.*"
       },
       "at": [
-        1,
+        0,
         0
       ],
       "pieces": [
@@ -94,13 +93,17 @@
           "does": [
             {
               "code": [
-                "<h1>Tonight</h1>",
                 "<ol>",
                 "<li>Moonrise</li>",
                 "<li>Paper Boats</li>",
                 "<li>Goodnight</li>",
                 "</ol>"
               ]
+            },
+            {
+              "link": 4,
+              "to": "Goodnight",
+              "piece": "</ol>"
             }
           ]
         }
