@@ -93,6 +93,9 @@ jobs:
       - name: Check for missing migrations
         run: python manage.py makemigrations --check --dry-run
 
+      - name: Check the practice sessions
+        run: python manage.py check_sessions
+
       - name: Type-check with mypy
         # The Django plugin loads the settings, so this needs the env above.
         run: python -m mypy apps/ --config-file=mypy.ini

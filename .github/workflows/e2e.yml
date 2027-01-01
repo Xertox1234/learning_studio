@@ -117,6 +117,18 @@ jobs:
           e2e-tests/auth-protected-routes.spec.js
           e2e-tests/auth-token-refresh.spec.js
 
+      # Plays every practice session of the phone app with each of its answers.
+      # It needs the built page and no server.
+      - name: Install the practice test's Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Play the practice sessions
+        working-directory: frontend
+        run: |
+          npm run build
+          npx playwright test -c playwright.practice.config.js
+
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -125,4 +137,5 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            frontend/test-results/
           retention-days: 7

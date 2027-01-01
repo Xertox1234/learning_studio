@@ -61,6 +61,11 @@ export interface AvatarScene {
   /** 0 to 1: how strongly the visor pulses, for "speaking". */
   setSpeaking(level: number): void
   setPaused(paused: boolean): void
+  /**
+   * The body eases to its resting pose and holds it, and plays no gesture, while the
+   * face goes on: it talks, blinks and looks about. For a learner who has asked for less motion.
+   */
+  setBodyStill(still: boolean): void
   /** Asked for the mouth's shape on every frame, open and round, 0 to 1 each; null when it has none to give. */
   setMouth(shape: MouthShape | undefined): void
   /**
@@ -431,6 +436,7 @@ export async function createAvatarScene(
   // Pulled back for by the bust view only: the full one shows them whole.
   const wideClips = new Set(spec.wideGestures?.map((gesture) => spec.clips[gesture]))
   let wide = 0
+  let bodyStill = false
 
   const play = (name: 'idle' | AnyGesture): void => {
     const next = actions.get(spec.clips[name])
@@ -443,6 +449,8 @@ export async function createAvatarScene(
     }
     current?.fadeOut(CROSSFADE_SECONDS)
     next.reset().fadeIn(CROSSFADE_SECONDS).play()
+    // A clip held still goes on giving its pose, so the fade into it still runs.
+    next.paused = bodyStill
     current = next
   }
   const onFinished = (event: { action: AnimationAction }): void => {
@@ -563,6 +571,7 @@ export async function createAvatarScene(
       face.setExpression(expression)
     },
     playGesture(gesture) {
+      if (bodyStill) return
       if (settleLeft > 0) {
         // Asked for while easing to rest: it waits, as on any paused robot,
         // and plays when he moves again.
@@ -598,6 +607,7 @@ export async function createAvatarScene(
           // under a gesture that goes on fading out (it may already have ended).
           if (settling && settling === actions.get(spec.clips.idle)) {
             current = settling.stopFading().setEffectiveWeight(1)
+            current.paused = bodyStill
           } else {
             play('idle')
           }
@@ -606,6 +616,14 @@ export async function createAvatarScene(
         timer.update() // drop the time spent paused
         renderer.setAnimationLoop(frame)
       }
+    },
+    setBodyStill(value) {
+      if (value === bodyStill) return
+      bodyStill = value
+      const idle = actions.get(spec.clips.idle)
+      // Resting already: it stops, or goes on, just where it is.
+      if (current && current === idle) current.paused = value
+      else if (value && current) play('idle')
     },
     setMouth(shape) {
       mouthShape = shape
