@@ -71,7 +71,7 @@ final class PlayOverviewProvider
   }
 }
 
-String _$playOverviewHash() => r'11a53f5c7c1e5062c9ee6fdbf799e4479fab0025';
+String _$playOverviewHash() => r'aee4f8982a211a40471bd19c0e1beb19d93fc277';
 
 /// What [viewer] can play now. Finished rounds that are on their way are sent
 /// first, and one that the server still does not have is taken off here.

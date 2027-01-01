@@ -39,8 +39,9 @@ void main() {
       expect(overview.hasFinishedLesson, isTrue);
       final lists = overview.subjects[2];
       expect((lists.id, lists.title), ('4', 'Lists'));
-      expect(lists.has(PlayActivity.puzzles), isTrue);
-      expect(lists.has(PlayActivity.film), isFalse);
+      expect(lists.puzzles, isTrue);
+      expect(overview.sessions, isTrue);
+      expect(PlayOverview.fromJson(playJson(sessions: false)).sessions, false);
     });
 
     test('no limit', () {
@@ -65,33 +66,17 @@ void main() {
       expect((round.id, round.activity), ('round-1', PlayActivity.puzzles));
       expect((round.solved, round.firstTime, round.length), (2, 1, 3));
       expect(round.cards, [isA<QuizCard>(), isNull, isA<PuzzleCard>()]);
-      expect(round.film, isNull);
+      expect(round.session, isNull);
     });
 
-    test('a film', () {
-      final start = PlayStart.fromJson({
-        'free_rounds_left': null,
-        'finish_first': false,
-        'round': {
-          'id': 'f',
-          'activity': 'film',
-          'subject': '3',
-          'solved': 0,
-          'first_time': 0,
-          'length': 1,
-          'cards': <dynamic>[],
-          'film': filmJson,
-        },
-      });
-      expect(start.round!.activity, PlayActivity.film);
-      final film = start.round!.film!;
-      expect(film.stopAt, const Duration(milliseconds: 12500));
-      expect((film.question, film.correct), ('Which tag?', 1));
-      expect(film.options, ['ul', 'ol']);
-      expect(film.transcript, ['Alto: Look at this.']);
-      expect(film.endingTranscript, ['Alto: That is it.']);
-      expect(film.wrongHint, 'Look at the dots.');
-      expect(film.src, 'http://fake.local/media/list.mp4');
+    test('a session is passed on unread', () {
+      final start = PlayStart.fromJson(
+        sessionStartJson(solved: 1, firstTime: 1),
+      );
+      final round = start.round!;
+      expect((round.activity, round.length), (PlayActivity.session, 3));
+      expect((round.solved, round.firstTime), (1, 1));
+      expect(round.session, sessionJson);
     });
 
     test('nothing to play', () {
@@ -106,9 +91,9 @@ void main() {
 
   test('starts what was asked for', () async {
     final api = FakePlayApi(starts: [startJson()]);
-    final start = await progressOf(api).start(PlayActivity.film, '4');
+    final start = await progressOf(api).start(PlayActivity.session, 'mix');
     expect(api.started, [
-      {'activity': 'film', 'subject': '4'},
+      {'activity': 'session', 'subject': 'mix'},
     ]);
     expect(start.round!.id, 'round-1');
   });

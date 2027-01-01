@@ -36,7 +36,11 @@ List<String> _fakeAndroidSounds(WidgetTester tester) {
     MockStreamHandler.inline(onListen: (_, _) {}),
   );
   messenger.setMockMethodCallHandler(channel, (call) async {
-    calls.add(call.method);
+    calls.add(
+      call.method == 'setVolume'
+          ? 'setVolume ${(call.arguments as Map)['volume']}'
+          : call.method,
+    );
     final id = (call.arguments as Map)['playerId'] as String;
     if (call.method == 'create') {
       messenger.setMockStreamHandler(
@@ -202,6 +206,8 @@ void main() {
     }
     expect(played, isTrue);
     expect(calls, contains('resume'));
+    // The level the owner chose on a real phone.
+    expect(calls, contains('setVolume 0.35'));
     expect(calls, isNot(contains('getCurrentPosition')));
     expect(tester.binding.hasScheduledFrame, isFalse);
     container.dispose();

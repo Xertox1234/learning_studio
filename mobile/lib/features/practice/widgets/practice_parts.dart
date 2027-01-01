@@ -14,6 +14,14 @@ const _numbers = ['No', 'One', 'Two', 'Three', 'Four', 'Five'];
 String numberInWords(int number) =>
     number < _numbers.length ? _numbers[number] : '$number';
 
+/// How a round of [length] went, [firstTime] of them at the first try.
+String roundTitle(int firstTime, int length) {
+  final all = numberInWords(length).toLowerCase();
+  if (firstTime == length) return 'All $all first time';
+  final some = firstTime == 0 ? 'None' : numberInWords(firstTime);
+  return '$some of $all first time';
+}
+
 /// Alto, the tutor: he breathes, blinks and looks around. He stands still for
 /// someone who asked for less motion. Decoration, so a screen reader passes
 /// over him.
@@ -50,7 +58,7 @@ class PracticeMessage extends StatelessWidget {
   const PracticeMessage({
     super.key,
     required this.title,
-    required this.text,
+    this.text,
     this.action,
   });
 
@@ -76,7 +84,7 @@ class PracticeMessage extends StatelessWidget {
        );
 
   final String title;
-  final String text;
+  final String? text;
   final Widget? action;
 
   @override
@@ -92,14 +100,16 @@ class PracticeMessage extends StatelessWidget {
           style: theme.textTheme.titleLarge,
           textAlign: TextAlign.center,
         ),
-        SizedBox(height: gap),
-        Text(
-          text,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: context.studio.ink2,
+        if (text case final text?) ...[
+          SizedBox(height: gap),
+          Text(
+            text,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: context.studio.ink2,
+            ),
+            textAlign: TextAlign.center,
           ),
-          textAlign: TextAlign.center,
-        ),
+        ],
         if (action case final action?) ...[
           SizedBox(height: gap * 2),
           SizedBox(width: double.infinity, child: action),

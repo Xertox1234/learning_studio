@@ -20,7 +20,7 @@ import 'widgets/any_time.dart';
 import 'widgets/practice_parts.dart';
 
 /// The Practice tab: the questions Alto picked, from the lessons a learner has
-/// finished on the website, and under them puzzles and films for any time.
+/// finished on the website, and under them jobs and puzzles for any time.
 class PracticeScreen extends ConsumerWidget {
   const PracticeScreen({super.key});
 
@@ -43,7 +43,7 @@ class PracticeScreen extends ConsumerWidget {
                 icon: LucideIcons.codeXml,
                 title: 'Sign in to practise',
                 message:
-                    'Quick puzzles and short films, and a few questions from '
+                    'Quick jobs and puzzles, and a few questions from '
                     'the lessons you have finished on the website.',
               )
             : _Practice(key: ValueKey(viewer), viewer: viewer),
@@ -137,7 +137,7 @@ class _PracticeState extends ConsumerState<_Practice> {
               set: set,
               onStart: () => context.push(AppRoutes.practiceSet),
             ),
-          if (overview != null && overview.subjects.isNotEmpty)
+          if (overview != null && !overview.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.lg),
               child: AnyTime(overview: overview),

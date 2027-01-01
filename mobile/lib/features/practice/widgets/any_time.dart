@@ -12,15 +12,12 @@ import '../services/play_service.dart';
 import 'round_end.dart';
 import 'round_starter.dart';
 
-/// Whether this app can play the films yet.
-const filmsInPlay = false;
-
-/// The part of the Practice tab with something to do at any time: a subject,
-/// and puzzles or a film from it.
+/// The part of the Practice tab with something to do at any time: a session with
+/// the tutors, and puzzles on a subject.
 class AnyTime extends ConsumerStatefulWidget {
   const AnyTime({super.key, required this.overview});
 
-  /// With at least one subject.
+  /// Not empty.
   final PlayOverview overview;
 
   @override
@@ -28,8 +25,8 @@ class AnyTime extends ConsumerStatefulWidget {
 }
 
 class _AnyTimeState extends ConsumerState<AnyTime> with RoundStarter {
-  Future<void> _start(PlayActivity activity, PlaySubject subject) async {
-    final start = await startRound(activity, subject.id);
+  Future<void> _start(PlayActivity activity, String subject) async {
+    final start = await startRound(activity, subject);
     if (start == null || !mounted) return;
     if (start.round == null && start.freeRoundsLeft != 0) {
       // What there is to play has changed.
@@ -42,35 +39,28 @@ class _AnyTimeState extends ConsumerState<AnyTime> with RoundStarter {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final PlayOverview(:subjects, freeRoundsLeft: left) = widget.overview;
+    final PlayOverview(:sessions, :subjects, freeRoundsLeft: left) =
+        widget.overview;
     final chosen = ref.watch(playSubjectChoiceProvider);
-    final subject = subjects.firstWhere(
-      (subject) => subject.id == chosen,
-      orElse: () => subjects.first,
-    );
+    final subject = widget.overview.chosen(chosen);
 
     Widget activity(
-      PlayActivity activity, {
+      PlayActivity activity,
+      String subject, {
       required String title,
       required String text,
       required Widget art,
-    }) {
-      final reason = !subject.has(activity)
-          ? 'None for ${subject.title} yet'
-          : activity == PlayActivity.film && !filmsInPlay
-          ? 'Coming soon'
-          : null;
-      return _Activity(
-        title: title,
-        text: reason ?? text,
-        art: art,
-        isStarting: starting == activity,
-        onTap: reason == null && starting == null
-            ? () => _start(activity, subject)
-            : null,
-        isDim: reason != null,
-      );
-    }
+      bool canStart = true,
+    }) => _Activity(
+      title: title,
+      text: text,
+      art: art,
+      isStarting: starting == activity,
+      onTap: canStart && starting == null
+          ? () => _start(activity, subject)
+          : null,
+      isDim: !canStart,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -89,45 +79,52 @@ class _AnyTimeState extends ConsumerState<AnyTime> with RoundStarter {
           ],
         ),
         if (left != null) RoundsBar(left: left),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          child: Row(
-            spacing: AppSpacing.sm,
-            children: [
-              for (final option in subjects)
-                ChoiceChip(
-                  label: Text(option.title),
-                  selected: option == subject,
-                  showCheckmark: false,
-                  selectedColor: theme.colorScheme.primary,
-                  labelStyle: option == subject
-                      ? TextStyle(color: theme.colorScheme.onPrimary)
-                      : null,
-                  onSelected: (_) => ref
-                      .read(playSubjectChoiceProvider.notifier)
-                      .choose(option.id),
-                ),
-            ],
+        if (sessions)
+          activity(
+            PlayActivity.session,
+            PlaySubject.mix,
+            title: 'Three quick jobs',
+            text: 'With the tutors. About 2 minutes.',
+            art: Image.asset(
+              'assets/tutor/session.webp',
+              fit: BoxFit.cover,
+              excludeFromSemantics: true,
+            ),
           ),
-        ),
-        activity(
-          PlayActivity.puzzles,
-          title: 'Quick puzzles',
-          text: 'Five to tap. About 2 minutes.',
-          art: const _Pieces(),
-        ),
-        activity(
-          PlayActivity.film,
-          title: 'Watch and answer',
-          text: 'One short film with one question.',
-          art: Image.asset(
-            'assets/tutor/film.webp',
-            fit: BoxFit.cover,
-            alignment: const Alignment(-0.64, 0),
-            excludeFromSemantics: true,
+        if (subject != null) ...[
+          activity(
+            PlayActivity.puzzles,
+            subject.id,
+            title: 'Quick puzzles',
+            text: subject.puzzles
+                ? 'Five to tap. About 2 minutes.'
+                : 'None for ${subject.title} yet',
+            art: const _Pieces(),
+            canStart: subject.puzzles,
           ),
-        ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(
+              spacing: AppSpacing.sm,
+              children: [
+                for (final option in subjects)
+                  ChoiceChip(
+                    label: Text(option.title),
+                    selected: option == subject,
+                    showCheckmark: false,
+                    selectedColor: theme.colorScheme.primary,
+                    labelStyle: option == subject
+                        ? TextStyle(color: theme.colorScheme.onPrimary)
+                        : null,
+                    onSelected: (_) => ref
+                        .read(playSubjectChoiceProvider.notifier)
+                        .choose(option.id),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -150,7 +147,7 @@ class AnyTimeFailed extends StatelessWidget {
         spacing: AppSpacing.sm,
         children: [
           Text(
-            'Puzzles and films could not be loaded',
+            'Puzzles and jobs could not be loaded',
             style: theme.textTheme.titleMedium,
           ),
           Text(

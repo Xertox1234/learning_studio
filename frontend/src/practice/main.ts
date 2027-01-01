@@ -21,6 +21,8 @@ interface Opening {
   firstTime?: number
   sound?: boolean
   textScale?: number
+  /** How much of the screen the phone keeps for itself. Its web view doesn't say. */
+  insets?: { top?: number; bottom?: number }
 }
 
 declare global {
@@ -50,6 +52,10 @@ if (app) {
   const open = async (message: Opening): Promise<void> => {
     const scale = Math.min(LARGEST_TEXT, Math.max(1, message.textScale ?? 1))
     document.documentElement.style.setProperty('--text', String(scale))
+    for (const side of ['top', 'bottom'] as const) {
+      const inset = message.insets?.[side]
+      if (typeof inset === 'number' && inset > 0) document.documentElement.style.setProperty(`--inset-${side}`, `${inset}px`)
+    }
     document.querySelector<HTMLElement>('#alone')!.hidden = true
     document.querySelector<HTMLElement>('#app')!.hidden = false
 

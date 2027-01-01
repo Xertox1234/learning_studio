@@ -37,7 +37,12 @@ void main() {
     expect(isChosen(tester, 'Mix'), isTrue);
     expect(find.text('Quick puzzles'), findsOneWidget);
     expect(find.text('Five to tap. About 2 minutes.'), findsOneWidget);
-    expect(find.text('Watch and answer'), findsOneWidget);
+    expect(find.text('Three quick jobs'), findsOneWidget);
+    expect(find.text('With the tutors. About 2 minutes.'), findsOneWidget);
+    // Jobs first; the subjects belong to the puzzles, under them.
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('Three quick jobs'), lessThan(top('Quick puzzles')));
+    expect(top('Quick puzzles'), lessThan(top('Lists')));
   });
 
   testWidgets('no lesson finished yet', (tester) async {
@@ -65,11 +70,39 @@ void main() {
     expect(find.text('1 free round left'), findsOneWidget);
   });
 
-  testWidgets('a subject without films says so', (tester) async {
-    await pumpPractice(tester, FakePlayApi());
+  testWidgets('no session in use: no such card', (tester) async {
+    await pumpPractice(
+      tester,
+      FakePlayApi(overviews: [playJson(sessions: false)]),
+    );
+    expect(find.text('Three quick jobs'), findsNothing);
+    expect(find.text('Quick puzzles'), findsOneWidget);
+  });
+
+  testWidgets('sessions and no subject: the jobs stand alone', (tester) async {
+    await pumpPractice(
+      tester,
+      FakePlayApi(overviews: [playJson(subjects: const [])]),
+    );
+    expect(find.text('Any time'), findsOneWidget);
+    expect(find.text('7 free rounds left'), findsOneWidget);
+    expect(find.text('Three quick jobs'), findsOneWidget);
+    expect(find.text('Quick puzzles'), findsNothing);
+    expect(find.byType(ChoiceChip), findsNothing);
+  });
+
+  testWidgets('a session is asked for without the chosen subject', (
+    tester,
+  ) async {
+    final api = FakePlayApi(starts: [sessionStartJson()]);
+    await pumpPractice(tester, api);
     await tapText(tester, 'Lists');
-    expect(isChosen(tester, 'Lists'), isTrue);
-    expect(find.text('None for Lists yet'), findsOneWidget);
+    await tester.ensureVisible(find.text('Three quick jobs'));
+    await tester.tap(find.text('Three quick jobs'));
+    await tester.pump();
+    expect(api.started, [
+      {'activity': 'session', 'subject': 'mix'},
+    ]);
   });
 
   testWidgets('a subject without puzzles cannot start any', (tester) async {
@@ -77,7 +110,7 @@ void main() {
       overviews: [
         playJson(
           subjects: [
-            {'id': 'mix', 'title': 'Mix', 'puzzles': false, 'films': true},
+            {'id': 'mix', 'title': 'Mix', 'puzzles': false},
           ],
         ),
       ],
@@ -88,10 +121,10 @@ void main() {
     expect(find.text('None for Mix yet'), findsOneWidget);
   });
 
-  testWidgets('nothing in any subject: no such part', (tester) async {
+  testWidgets('nothing to play: no such part', (tester) async {
     await pumpPractice(
       tester,
-      FakePlayApi(overviews: [playJson(subjects: const [])]),
+      FakePlayApi(overviews: [playJson(sessions: false, subjects: const [])]),
     );
     expect(find.text('Any time'), findsNothing);
     expect(find.textContaining('free rounds left'), findsNothing);
@@ -115,7 +148,7 @@ void main() {
       overviews: [_offline, playJson()],
     );
     await pumpPractice(tester, api);
-    expect(find.text('Puzzles and films could not be loaded'), findsOneWidget);
+    expect(find.text('Puzzles and jobs could not be loaded'), findsOneWidget);
     await tapText(tester, 'Try again');
     expect(find.text('Quick puzzles'), findsOneWidget);
     await tapText(tester, 'Start');
@@ -207,7 +240,7 @@ void main() {
     expect(find.text("You've played your ten free rounds"), findsOneWidget);
     expect(
       find.text(
-        'Subscribe to keep playing puzzles and films whenever you like.',
+        'Subscribe to keep playing puzzles and quick jobs whenever you like.',
       ),
       findsOneWidget,
     );

@@ -18,6 +18,7 @@ const load = async (): Promise<void> => {
 
 beforeEach(() => {
   document.documentElement.innerHTML = html.slice(html.indexOf('<head>'), html.lastIndexOf('<script'))
+  document.documentElement.removeAttribute('style')
   posted.length = 0
   played.mockReset().mockResolvedValue(undefined)
   page.PracticeApp = { postMessage: (json: string) => posted.push(JSON.parse(json)) }
@@ -85,6 +86,20 @@ describe('between the app and the page', () => {
     await load()
     page.practiceSession!.open({ ...message, textScale: 3 })
     expect(document.documentElement.style.getPropertyValue('--text')).toBe('1.3')
+  })
+
+  it('keeps clear of the clock and the edges the app tells it of', async () => {
+    await load()
+    const edge = (side: string): string => document.documentElement.style.getPropertyValue(`--inset-${side}`)
+    page.practiceSession!.open({ ...message, insets: { top: 62, bottom: 34 } })
+    expect([edge('top'), edge('bottom')]).toEqual(['62px', '34px'])
+  })
+
+  it('leaves the edges to the browser when it is told of none', async () => {
+    await load()
+    page.practiceSession!.open({ ...message, insets: { top: 'url(x)', bottom: -4 } })
+    expect(document.documentElement.style.getPropertyValue('--inset-top')).toBe('')
+    expect(document.documentElement.style.getPropertyValue('--inset-bottom')).toBe('')
   })
 
   it('pauses when the app says so, and when the page is hidden', async () => {

@@ -12,6 +12,10 @@ part 'play_sounds.g.dart';
 /// Where the phone keeps whether the effects are on.
 const soundSettingKey = 'practice_sounds';
 
+/// And whether a session with the tutors talks and sounds. That is a choice of
+/// its own, made on the session's page.
+const sessionSoundKey = 'practice_session_sound';
+
 /// The sounds of practice. They only go along with what the screen shows.
 enum PlaySound {
   /// A piece or an answer is tapped.
@@ -50,7 +54,7 @@ class _AssetSoundPlayer implements SoundPlayer {
   }
 
   /// Silent when the phone is, and beside someone's music. It belongs to these
-  /// players only: a film has rules of its own.
+  /// players only: a session's page has rules of its own.
   static final _context = AudioContext(
     iOS: AudioContextIOS(category: AVAudioSessionCategory.ambient),
     android: const AudioContextAndroid(
@@ -59,6 +63,9 @@ class _AssetSoundPlayer implements SoundPlayer {
       audioFocus: AndroidAudioFocus.none,
     ),
   );
+
+  /// At full volume the files were too loud on a real phone.
+  static const _volume = 0.35;
 
   final Map<PlaySound, Future<AudioPlayer>> _players = {};
 
@@ -70,6 +77,7 @@ class _AssetSoundPlayer implements SoundPlayer {
     await player.setPlayerMode(PlayerMode.lowLatency);
     await player.setAudioContext(_context);
     await player.setReleaseMode(ReleaseMode.stop);
+    await player.setVolume(_volume);
     await player.setSource(AssetSource(sound.asset));
     return player;
   }
@@ -94,7 +102,7 @@ class _AssetSoundPlayer implements SoundPlayer {
 }
 
 /// Whether the effects are on: at first they are, and also when the stored
-/// value can't be read. Films do not follow it.
+/// value can't be read. Sessions do not follow it.
 @Riverpod(keepAlive: true)
 class SoundSetting extends _$SoundSetting {
   static const _storage = FlutterSecureStorage();
@@ -129,6 +137,26 @@ class SoundSetting extends _$SoundSetting {
     } catch (error) {
       debugPrint('[PRACTICE] Failed to save the sound setting: $error');
     }
+  }
+}
+
+/// On at first, and when the stored value can't be read.
+Future<bool> readSessionSound() async {
+  try {
+    const storage = FlutterSecureStorage();
+    return await storage.read(key: sessionSoundKey) != 'off';
+  } catch (error) {
+    debugPrint('[PRACTICE] Failed to load the session sound: $error');
+    return true;
+  }
+}
+
+Future<void> saveSessionSound(bool on) async {
+  try {
+    const storage = FlutterSecureStorage();
+    await storage.write(key: sessionSoundKey, value: on ? 'on' : 'off');
+  } catch (error) {
+    debugPrint('[PRACTICE] Failed to save the session sound: $error');
   }
 }
 

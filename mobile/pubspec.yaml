@@ -64,6 +64,12 @@ dependencies:
   # The sound effects of practice.
   audioplayers: ^6.8.1
 
+  # The page of our own site that plays a practice session. The other two are
+  # its iPhone and Android halves, for settings that only one of them has.
+  webview_flutter: ^4.14.1
+  webview_flutter_wkwebview: ^3.27.2
+  webview_flutter_android: ^4.14.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

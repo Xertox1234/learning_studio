@@ -47,7 +47,7 @@ abstract class AppRoutes {
 
   // One set of questions, over the tabs.
   static const practiceSet = '/practice/set';
-  // A round of puzzles or a film, over the tabs. Its `extra` is a [PlayStart].
+  // A round of puzzles or a session, over the tabs. Its `extra` is a [PlayStart].
   static const practiceRound = '/practice/round';
 
   static const settings = '/settings';

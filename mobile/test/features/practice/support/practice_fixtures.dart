@@ -91,7 +91,7 @@ class FakePracticeApi extends ApiService {
   }) async {
     // Nothing to play at any time; FakePlayApi has something.
     if (path == '/learning/play/') {
-      return _ok(path, playJson(subjects: const []));
+      return _ok(path, playJson(sessions: false, subjects: const []));
     }
     final set = sets[gets < sets.length ? gets : sets.length - 1];
     gets++;
@@ -119,18 +119,20 @@ class FakePracticeApi extends ApiService {
 Map<String, dynamic> playJson({
   int? left = 7,
   bool hasFinishedLesson = true,
+  bool sessions = true,
   List<Map<String, dynamic>>? subjects,
 }) => {
   'free_rounds_left': left,
   'has_finished_lesson': hasFinishedLesson,
+  'sessions': sessions,
   'subjects':
       subjects ??
       [
-        {'id': 'mix', 'title': 'Mix', 'puzzles': true, 'films': true},
-        {'id': '3', 'title': 'Text', 'puzzles': true, 'films': true},
-        {'id': '4', 'title': 'Lists', 'puzzles': true, 'films': false},
-        {'id': '5', 'title': 'Links', 'puzzles': true, 'films': true},
-        {'id': '6', 'title': 'Pictures', 'puzzles': true, 'films': true},
+        {'id': 'mix', 'title': 'Mix', 'puzzles': true},
+        {'id': '3', 'title': 'Text', 'puzzles': true},
+        {'id': '4', 'title': 'Lists', 'puzzles': true},
+        {'id': '5', 'title': 'Links', 'puzzles': true},
+        {'id': '6', 'title': 'Pictures', 'puzzles': true},
       ],
 };
 
@@ -150,18 +152,37 @@ List<Map<String, dynamic>> easyCards(int count) => [
     },
 ];
 
-const filmJson = {
-  'title': 'Two ways to list',
-  'src': 'http://fake.local/media/list.mp4',
-  'poster': 'http://fake.local/media/list.jpg',
-  'captions': 'http://fake.local/media/list.vtt',
-  'transcript': ['Alto: Look at this.'],
-  'stop_at': 12.5,
-  'ending_transcript': ['Alto: That is it.'],
-  'wrong_hint': 'Look at the dots.',
-  'question': 'Which tag?',
-  'options': ['ul', 'ol'],
-  'correct': 1,
+/// A script as the server sends it. Only the page reads it.
+const sessionJson = {
+  'format': 1,
+  'title': "Opening night at Moon Café </script>   '\"",
+  'parts': [
+    {'kind': 'put', 'who': 'alto'},
+    {'kind': 'call', 'who': 'orb'},
+    {'kind': 'find', 'who': 'shard'},
+  ],
+};
+
+/// The answer of `POST /learning/play/rounds/`, with a session.
+Map<String, dynamic> sessionStartJson({
+  String id = 'session-1',
+  int? left = 7,
+  bool finishFirst = false,
+  int solved = 0,
+  int firstTime = 0,
+}) => {
+  'free_rounds_left': left,
+  'finish_first': finishFirst,
+  'round': {
+    'id': id,
+    'activity': 'session',
+    'subject': 'mix',
+    'solved': solved,
+    'first_time': firstTime,
+    'length': 3,
+    'cards': <dynamic>[],
+    'session': sessionJson,
+  },
 };
 
 /// The answer of `POST /learning/play/rounds/`, with a round of puzzles.
@@ -185,7 +206,7 @@ Map<String, dynamic> startJson({
       'first_time': firstTime,
       'length': asked.length,
       'cards': asked,
-      'film': null,
+      'session': null,
     },
   };
 }
