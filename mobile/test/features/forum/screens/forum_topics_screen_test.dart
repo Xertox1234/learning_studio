@@ -18,6 +18,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:learning_studio_mobile/shared/widgets/studio_accents.dart';
 
+import '../../../support/phones.dart';
 import '../support/forum_test_support.dart';
 
 const _board = ForumBoard(
@@ -44,6 +45,10 @@ Widget _wrap(FakeForumApi api, {bool loggedIn = true}) => ProviderScope(
 );
 
 void main() {
+  // The stand-in test font is far wider than the app's: with it, a date from
+  // another year ("Jan 2, 2026") does not fit a small phone at large text.
+  setUpAll(loadAppFonts);
+
   group('ForumTopicsScreen viewer change', () {
     testWidgets('a forum locked for the new viewer drops the previous '
         'viewer\'s topics', (tester) async {
