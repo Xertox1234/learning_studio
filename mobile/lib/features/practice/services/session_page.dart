@@ -191,7 +191,8 @@ class WebSessionPage implements SessionPage {
           },
           onHttpError: (error) {
             final url = error.request?.uri ?? error.response?.uri;
-            if (isPage(_address, url?.toString())) {
+            // An iPhone tells of pages only, and never which.
+            if (url == null || isPage(_address, '$url')) {
               _fail('${error.response?.statusCode}');
             }
           },
@@ -242,7 +243,8 @@ class WebSessionPage implements SessionPage {
     unawaited(_stayOn(false));
     unawaited(_messages.close());
     // The web view outlives its widget for a while, and would go on talking.
-    unawaited(_web.loadHtmlString('').catchError((_) {}));
+    // It refuses an empty text.
+    unawaited(_web.loadHtmlString('<html></html>').catchError((_) {}));
   }
 
   /// Someone who listens or thinks does not touch the phone, which would turn
