@@ -241,21 +241,6 @@
           "does": [
             {
               "light": "down"
-            },
-            {
-              "code": [
-                "<h1>Moon Caf\u00e9</h1>",
-                "Cake <s>9<s> 5<br>",
-                "Soup<br>",
-                "Bread<br>",
-                "Tea"
-              ]
-            },
-            {
-              "light": "up"
-            },
-            {
-              "sway": true
             }
           ]
         },
@@ -268,7 +253,22 @@
           },
           "does": [
             {
+              "code": [
+                "<h1>Moon Caf\u00e9</h1>",
+                "Cake <s>9<s> 5<br>",
+                "Soup<br>",
+                "Bread<br>",
+                "Tea"
+              ]
+            },
+            {
               "draw": "s"
+            },
+            {
+              "light": "up"
+            },
+            {
+              "sway": true
             }
           ]
         }

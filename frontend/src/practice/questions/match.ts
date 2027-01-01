@@ -63,8 +63,9 @@ export async function ask(part: MatchPart, stage: Stage): Promise<void> {
   }
 
   stage.write(code)
-  stage.run(code)
+  // First, because the page beside it makes the learner's own narrower.
   stage.want(part.wanted)
+  stage.run(code)
   draw()
   stage.code.classList.add('sort')
   const check = button('go', 'Check', 'Check')

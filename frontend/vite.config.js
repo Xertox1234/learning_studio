@@ -59,6 +59,8 @@ export default defineConfig(({ command }) => ({
     rolldownOptions: {
       input: {
         main: path.resolve(import.meta.dirname, 'index.html'),
+        // The player of practice sessions, which the phone app opens (src/practice/).
+        practice: path.resolve(import.meta.dirname, 'practice.html'),
       },
     },
   },

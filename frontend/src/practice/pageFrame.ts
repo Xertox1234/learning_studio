@@ -32,7 +32,7 @@ function shell(pictures: readonly string[]): string {
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}">` +
     '<meta name="color-scheme" content="light"><style>' +
     fonts.map(([name, address]) => `@font-face{font-family:'${name}';src:url('${address}')}`).join('') +
-    "html{overflow:hidden;font-family:'Instrument Sans',sans-serif;-webkit-text-size-adjust:none}" +
+    "html{box-sizing:border-box;overflow:hidden;font-family:'Instrument Sans',sans-serif;-webkit-text-size-adjust:none}" +
     ':where(body){margin:0;display:flow-root;overflow-wrap:break-word}:where(img){max-width:100%}' +
     ':where(h1,h2,h3){margin:.4em 0;line-height:1.15}:where(h1){font-size:1.5em}:where(h2){font-size:1.25em}:where(h3){font-size:1.1em}' +
     '</style></html>'
@@ -57,7 +57,7 @@ function parse(code: readonly string[], pictures: ReadonlyMap<string, string>): 
 }
 
 /** The text nodes under `root` that hold these words, as a range; the words may run through several. */
-function rangeOf(root: HTMLElement, words: string): Range | null {
+export function rangeOf(root: HTMLElement, words: string): Range | null {
   const doc = root.ownerDocument
   const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   const nodes: { node: Node; from: number }[] = []
@@ -80,7 +80,7 @@ function rangeOf(root: HTMLElement, words: string): Range | null {
 
 /**
  * Puts the frame in `host`. The page takes its text size, line height and padding from it:
- * `font-size`, `line-height` and `--page-padding`.
+ * `font-size`, `line-height`, `text-align`, `--page-padding` and its least height, `--least`.
  */
 export function createPageFrame(host: HTMLElement, look: string, pictures: Readonly<Record<string, string>>): PageFrame {
   const addresses = new Map(Object.entries(pictures).map(([name, address]) => [name, absolute(address)]))
@@ -97,7 +97,10 @@ export function createPageFrame(host: HTMLElement, look: string, pictures: Reado
     const style = getComputedStyle(host)
     root.style.fontSize = style.fontSize
     root.style.lineHeight = style.lineHeight
+    root.style.textAlign = style.textAlign
     root.style.padding = style.getPropertyValue('--page-padding')
+    // The page itself is this high, not only its frame, or its background would start again below it.
+    root.style.minHeight = style.getPropertyValue('--least')
     frame.style.height = `${root.offsetHeight}px`
   }
   const fill = (): void => {

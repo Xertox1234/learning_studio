@@ -27,7 +27,7 @@ beforeEach(async () => {
 
 describe('match it', () => {
   it('stands the wanted page beside the one there is', () => {
-    expect(stage.log).toEqual(['write c|<br>|a|<br>|b', 'run c|<br>|a|<br>|b', 'want a|<br>|b|<br>|c', 'say ask'])
+    expect(stage.log).toEqual(['write c|<br>|a|<br>|b', 'want a|<br>|b|<br>|c', 'run c|<br>|a|<br>|b', 'say ask'])
     expect(lines().map((line) => line.getAttribute('aria-label'))[0]).toBe('Line 1: c')
     expect(check().textContent).toBe('Check')
   })

@@ -730,3 +730,54 @@ class StaticReferenceTests(SimpleTestCase):
         django_icon = settings.BASE_DIR / "static" / "images" / "favicon.svg"
         react_icon = settings.BASE_DIR / "frontend" / "public" / "favicon.svg"
         self.assertEqual(django_icon.read_bytes(), react_icon.read_bytes())
+
+
+class PracticeSessionPageTests(BuiltAppTestCase):
+    """The player of practice sessions, which the phone app opens in a web view."""
+
+    PAGE = '<!doctype html><script type="module" src="/static/react/assets/practice-1.js"></script>'
+
+    def setUp(self) -> None:
+        self.page = Path(settings.REACT_BUILD_DIR, "practice.html")
+        self.page.write_text(self.PAGE, encoding="utf-8")
+        self.addCleanup(self.page.unlink, missing_ok=True)
+
+    def test_the_built_page_is_sent(self) -> None:
+        response = self.client.get("/practice-session/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content.decode(), self.PAGE)
+
+    def test_its_policy_is_its_own_and_the_only_one(self) -> None:
+        response = self.client.get("/practice-session/")
+        self.assertEqual(
+            response["Content-Security-Policy"],
+            "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data: blob:; media-src 'self'; font-src 'self'; "
+            "connect-src 'self'; frame-src 'self'; form-action 'none'; base-uri 'none'; "
+            "frame-ancestors 'none'",
+        )
+        self.assertNotIn("Content-Security-Policy-Report-Only", response)
+
+    @override_settings(MEDIA_URL="https://media.example.com/uploads/")
+    def test_recordings_and_pictures_may_come_from_the_media_host(self) -> None:
+        policy = self.client.get("/practice-session/")["Content-Security-Policy"]
+        self.assertIn("img-src 'self' data: blob: https://media.example.com;", policy)
+        self.assertIn("media-src 'self' https://media.example.com;", policy)
+        self.assertEqual(policy.count("media.example.com"), 2)
+
+    def test_a_phone_asks_again_for_it_each_time(self) -> None:
+        # A web view keeps old pages, and an old one names scripts a deploy has taken away.
+        self.assertEqual(self.client.get("/practice-session/")["Cache-Control"], "no-cache")
+
+    def test_it_sets_no_cookie(self) -> None:
+        self.assertEqual(len(self.client.get("/practice-session/").cookies), 0)
+
+    def test_it_is_only_read(self) -> None:
+        self.assertEqual(self.client.head("/practice-session/").status_code, 200)
+        self.assertEqual(self.client.post("/practice-session/").status_code, 405)
+
+    def test_without_a_build_it_says_so(self) -> None:
+        self.page.unlink()
+        response = self.client.get("/practice-session/")
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response["Cache-Control"], "no-cache")

@@ -30,6 +30,7 @@ from apps.frontend.views import (
     healthz,
     home_view,
     playground_view,
+    practice_session_page,
     react_login_view,
     react_register_view,
 )
@@ -75,6 +76,7 @@ urlpatterns = [
     path("forum/", forum_home_view, name="forum_home"),
     path("preview-frame/", preview_frame, name="preview-frame"),
     path("concept-frame/<slug:slug>/", concept_frame, name="concept-frame"),
+    path("practice-session/", practice_session_page, name="practice-session"),
     # For crawlers: the public pages' addresses, and where that list is.
     path("sitemap.xml", sitemap_view, name="sitemap"),
     path("robots.txt", robots_view, name="robots"),
