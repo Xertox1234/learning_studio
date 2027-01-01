@@ -222,7 +222,8 @@ class PracticeAnswer(models.Model):
 
 
 class PracticeRound(models.Model):
-    """One round of the phone app's practice at any time: five puzzles, or one film.
+    """One round of the phone app's practice at any time: five puzzles, one film, or
+    a session of three jobs.
 
     What it holds is fixed when it starts, so quitting and starting again shows the
     same. The rules are in apps/api/services/play.py.
@@ -230,16 +231,23 @@ class PracticeRound(models.Model):
 
     PUZZLES = "puzzles"
     FILM = "film"
+    SESSION = "session"
+    JOBS = 3  # in every session: PARTS in apps/blog/practice_sessions.py
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="practice_rounds")
-    activity = models.CharField(max_length=10, choices=[(PUZZLES, "Puzzles"), (FILM, "Film")])
+    activity = models.CharField(
+        max_length=10, choices=[(PUZZLES, "Puzzles"), (FILM, "Film"), (SESSION, "Session")]
+    )
     # "mix", or a chapter's id. No foreign key: a deleted chapter must not give rounds back.
     subject = models.CharField(max_length=20)
     # The PracticeQuestions' ids, in the order they are asked.
     questions = models.JSONField(default=list)
     film = models.ForeignKey(
         "blog.PracticeFilm", null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    session = models.ForeignKey(
+        "blog.PracticeSession", null=True, on_delete=models.SET_NULL, related_name="+"
     )
     # Started without a subscription: one of the free ones.
     counts = models.BooleanField()
@@ -264,4 +272,6 @@ class PracticeRound(models.Model):
 
     @property
     def length(self) -> int:
+        if self.activity == self.SESSION:
+            return self.JOBS
         return 1 if self.activity == self.FILM else len(self.questions)

@@ -178,24 +178,35 @@ def _numbers(value: Any) -> bool:
     )
 
 
-def timing_problem(text: str, starts: Any, duration: Any, mouth: Any) -> str | None:
-    """What is wrong with a recording's timings, or None.
+def sound_problem(duration: Any, mouth: Any) -> str | None:
+    """What is wrong with a recording's length or its mouth shapes, or None.
 
-    `starts` is when each character is said, in seconds. `mouth` is how open and how
-    round the mouth is, 0 to 100 each, in turn, MOUTH_FPS times a second.
+    `mouth` is how open and how round the mouth is, 0 to 100 each, in turn, MOUTH_FPS
+    times a second.
     """
     if not _numbers([duration]) or duration <= 0:
         return "its length is not a number of seconds"
+    if not _numbers(mouth) or len(mouth) % 2 or not all(0 <= item <= 100 for item in mouth):
+        return "its mouth shapes are not pairs of numbers from 0 to 100"
+    if abs(len(mouth) / 2 / MOUTH_FPS - duration) > 0.25:
+        return "its mouth shapes are not as long as the recording"
+    return None
+
+
+def timing_problem(text: str, starts: Any, duration: Any, mouth: Any) -> str | None:
+    """What is wrong with a recording's timings, or None.
+
+    `starts` is when each character is said, in seconds; the others as in `sound_problem`.
+    """
+    problem = sound_problem(duration, mouth)
+    if problem:
+        return problem
     if not _numbers(starts) or len(starts) != len(text):
         return "it needs one start time for each character of the words"
     if any(late < early for early, late in zip(starts, starts[1:])):
         return "its start times go backwards"
     if starts[0] < 0 or starts[-1] > duration:
         return "a character starts outside the recording"
-    if not _numbers(mouth) or len(mouth) % 2 or not all(0 <= item <= 100 for item in mouth):
-        return "its mouth shapes are not pairs of numbers from 0 to 100"
-    if abs(len(mouth) / 2 / MOUTH_FPS - duration) > 0.25:
-        return "its mouth shapes are not as long as the recording"
     return None
 
 

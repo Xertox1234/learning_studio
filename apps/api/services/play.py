@@ -1,4 +1,5 @@
-"""Practice at any time: rounds of five puzzles or one film, ten of them free.
+"""Practice at any time: rounds of five puzzles, one film or a
+session of three jobs, ten of them free.
 
 The server chooses what a round holds and counts it. A round counts from its start
 when no subscription covers it, so finished and unfinished free rounds together never
@@ -25,6 +26,7 @@ from apps.blog.models import (
     CoursePage,
     LessonPage,
     PracticeFilm,
+    PracticeSession,
     WagtailLessonProgress,
 )
 from apps.learning.models import PracticeQuestion, PracticeRound
@@ -59,11 +61,14 @@ class Content:
     chapters: list[CourseChapter]
     questions: dict[int, list[PracticeQuestion]]  # by chapter id
     films: dict[int, list[PracticeFilm]]
+    sessions: list[int]  # by position
 
     def holds(self, played: PracticeRound) -> bool:
         """Whether nothing in the round has been withdrawn since it started."""
         if played.activity == PracticeRound.FILM:
             return any(film.pk == played.film_id for films in self.films.values() for film in films)
+        if played.activity == PracticeRound.SESSION:
+            return played.session_id in self.sessions
         there = {question.pk for group in self.questions.values() for question in group}
         return there.issuperset(played.questions)
 
@@ -86,7 +91,12 @@ def _content() -> Content:
         for chapter in chapters
         for skill in chapter.skills.all()
     }
-    content = Content(chapters, {c.pk: [] for c in chapters}, {c.pk: [] for c in chapters})
+    content = Content(
+        chapters,
+        {c.pk: [] for c in chapters},
+        {c.pk: [] for c in chapters},
+        list(PracticeSession.objects.filter(in_use=True).values_list("pk", flat=True)),
+    )
     questions = PracticeQuestion.objects.filter(
         course__in=order, retired=False, card_type__in=KINDS
     )
@@ -119,6 +129,10 @@ def free_rounds_left(user: User) -> int | None:
 
 def has_finished_lesson(user: User) -> bool:
     return bool(WagtailLessonProgress.objects.filter(user=user).exists())
+
+
+def has_sessions() -> bool:
+    return PracticeSession.objects.filter(in_use=True).exists()
 
 
 def subjects(user: User) -> list[Subject]:
@@ -240,8 +254,18 @@ def _next_film(user: User, subject: str, content: Content) -> PracticeFilm | Non
     return min(films, key=turn)[1] if films else None
 
 
+def _next_session(user: User, content: Content) -> int | None:
+    """The first one not played yet, else the one played longest ago."""
+    rounds = PracticeRound.objects.filter(user=user, activity=PracticeRound.SESSION)
+    seen = dict(rounds.order_by("created_at").values_list("session_id", "created_at"))
+    fresh = [pk for pk in content.sessions if pk not in seen]
+    return fresh[0] if fresh else min(content.sessions, key=seen.__getitem__, default=None)
+
+
 def start(user: User, activity: str, subject: str) -> Started:
     """The round to play now: the unfinished one of this kind, else a new one."""
+    if activity == PracticeRound.SESSION:
+        subject = MIX  # Sessions belong to no chapter.
     with transaction.atomic():
         # Two phones starting at once must not both find the last free round.
         user = User.objects.select_for_update().get(pk=user.pk)
@@ -268,6 +292,10 @@ def start(user: User, activity: str, subject: str) -> Started:
         if activity == PracticeRound.FILM:
             new.film = _next_film(user, subject, content)
             if new.film is None:
+                return Started(None, False)
+        elif activity == PracticeRound.SESSION:
+            new.session_id = _next_session(user, content)
+            if new.session_id is None:
                 return Started(None, False)
         else:
             new.questions = [question.pk for question in _new_puzzles(user, subject, content)]

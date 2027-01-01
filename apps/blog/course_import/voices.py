@@ -110,7 +110,7 @@ def _check_against_cards(lines: list[_Line], cards: list[Card], errors: FileProb
                 errors.add(problem, line.where)
 
 
-def _recordings(folder: Path, problems: list[Problem]) -> dict[str, tuple[Path, dict[str, Any]]]:
+def recordings(folder: Path, problems: list[Problem]) -> dict[str, tuple[Path, dict[str, Any]]]:
     """Each recording of the folder by the words said in it."""
     found: dict[str, tuple[Path, dict[str, Any]]] = {}
     if not folder.is_dir():
@@ -131,16 +131,19 @@ def _recordings(folder: Path, problems: list[Problem]) -> dict[str, tuple[Path, 
     return found
 
 
-def _stored(sound: Path) -> str:
-    """The recording's name in the site's storage, put there unless it is already."""
-    data = sound.read_bytes()
-    name = f"{FOLDER}/{hashlib.sha256(data).hexdigest()[:20]}.mp3"
+def store_file(path: Path, folder: str) -> str:
+    """The file's name in this folder of the site's storage, put there unless it is already.
+
+    Named by what is in it, so the same file is kept once and a changed one has a new address.
+    """
+    data = path.read_bytes()
+    name = f"{folder}/{hashlib.sha256(data).hexdigest()[:20]}{path.suffix.lower()}"
     if default_storage.exists(name):
         return name
     return default_storage.save(name, ContentFile(data))
 
 
-def load_voice(path: Path, recordings: Path, *, dry_run: bool = False) -> tuple[LessonVoice, int]:
+def load_voice(path: Path, recorded: Path, *, dry_run: bool = False) -> tuple[LessonVoice, int]:
     """Save one tutor's words, replacing the lines that tutor had. Returns the voice and
     the number of lines.
 
@@ -173,7 +176,7 @@ def load_voice(path: Path, recordings: Path, *, dry_run: bool = False) -> tuple[
         cards = _cards(path, path.parents[1 if tutor == ALTO else 2], slug, problems)
         if cards:
             _check_against_cards(lines, cards, errors)
-    by_text = _recordings(recordings, problems)
+    by_text = recordings(recorded, problems)
 
     rows: list[tuple[VoiceLine, Path]] = []
     for position, line in enumerate(lines, start=1):
@@ -214,6 +217,6 @@ def load_voice(path: Path, recordings: Path, *, dry_run: bool = False) -> tuple[
         voice.lines.filter(tutor=tutor).delete()
         for row, sound in rows:
             row.voice = voice
-            row.audio = _stored(sound)
+            row.audio = store_file(sound, FOLDER)
             row.save()
     return voice, len(rows)

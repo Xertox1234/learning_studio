@@ -16,12 +16,15 @@ from rest_framework.response import Response
 from apps.api.content_serializers.streamfield import serialize_streamfield
 from apps.api.request_user import signed_in_user
 from apps.api.services import play, practice
+from apps.blog.course_import.sessions import session_as_json
 from apps.blog.lesson_videos import practice_film_as_json
 from apps.learning.models import PracticeRound
 
 
 class StartSerializer(serializers.Serializer):
-    activity = serializers.ChoiceField([PracticeRound.PUZZLES, PracticeRound.FILM])
+    activity = serializers.ChoiceField(
+        [PracticeRound.PUZZLES, PracticeRound.FILM, PracticeRound.SESSION]
+    )
     subject = serializers.CharField(max_length=20)
 
 
@@ -49,6 +52,7 @@ def _round_as_json(played: PracticeRound, request: Request) -> dict[str, Any]:
             for card, question in zip(cards, questions, strict=True)
         ],
         "film": film,
+        "session": played.session and session_as_json(played.session, request.build_absolute_uri),
     }
 
 
@@ -62,6 +66,7 @@ def overview(request: Request) -> Response:
         {
             "free_rounds_left": play.free_rounds_left(user),
             "has_finished_lesson": play.has_finished_lesson(user),
+            "sessions": play.has_sessions(),
             "subjects": [subject._asdict() for subject in play.subjects(user)],
         }
     )

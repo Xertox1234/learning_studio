@@ -28,6 +28,7 @@ from apps.blog.models import (
     LessonPage,
     LessonVideo,
     PracticeFilm,
+    PracticeSession,
 )
 from apps.blog.test_lesson_videos import make_video, recap_fields
 from apps.learning.models import PracticeAnswer, PracticeQuestion, PracticeRound
@@ -59,6 +60,19 @@ CODE = {
         "ai_hints": {"1": "a"},
     },
 }
+
+
+def a_script(title: str) -> dict[str, Any]:
+    """As `load_session` stores one, cut down to what is looked at here."""
+    line = {
+        "say": "*Hi.*", "audio": "practice_sessions/hi.mp3", "duration": 1.0, "mouth": [0, 0] * 30
+    }  # fmt: skip
+    return {
+        "format": 1,
+        "title": title,
+        "parts": [{"who": "alto", "kind": "put", "ask": line}],
+        "pictures": {"moon.webp": "practice_sessions/moon.webp"},
+    }
 
 
 class PlayCase(PracticeCase):
@@ -110,6 +124,13 @@ class PlayCase(PracticeCase):
             position=position,
             **changes,
         )
+
+    def add_session(self, slug: str, position: int = 1, **changes: Any) -> PracticeSession:
+        fields = {"title": slug, "script": a_script(slug), "in_use": True, **changes}
+        session: PracticeSession = PracticeSession.objects.create(
+            slug=slug, position=position, **fields
+        )
+        return session
 
     def play(self, activity: str = "puzzles", subject: str = "mix", user: Any = None) -> Any:
         user = user or self.learner
@@ -199,6 +220,72 @@ class FreeRoundTests(PlayCase):
         self.assertFalse(PracticeAnswer.objects.exists())
 
 
+class SessionTests(PlayCase):
+    """Three quick jobs with the tutors: one round each."""
+
+    def played(self, times: int) -> list[str]:
+        return [self.play("session").session.slug for _ in range(times)]
+
+    def test_each_in_turn_then_the_one_played_longest_ago(self) -> None:
+        self.add_session("c", 3)
+        self.add_session("a", 1)
+        self.add_session("off", 0, in_use=False)
+        self.add_session("b", 2)
+        self.assertEqual(self.played(5), ["a", "b", "c", "a", "b"])
+        self.add_session("new", 9)
+        self.assertEqual(self.played(2), ["new", "c"])
+
+    def test_nothing_to_play(self) -> None:
+        self.add_session("off", in_use=False)
+        self.assertEqual(play.start(self.learner, "session", "mix"), Started(None, False))
+
+    def test_sessions_and_puzzles_share_the_ten_free_rounds(self) -> None:
+        self.add_session("a")
+        for activity in ("session", "puzzles") * 5:
+            self.play(activity)
+        self.assertEqual(play.free_rounds_left(self.learner), 0)
+        for activity in ("session", "puzzles"):
+            self.assertEqual(play.start(self.learner, activity, "mix"), Started(None, False))
+
+    def test_whatever_the_subject_it_is_the_same_round(self) -> None:
+        self.add_session("a")
+        self.add_session("b", 2)
+        first = play.start(self.learner, "session", str(self.one.pk)).round
+        assert first is not None
+        self.assertEqual(first.subject, "mix")
+        self.assertEqual(play.start(self.learner, "session", "mix").round, first)
+
+    def test_an_unfinished_one_goes_on_and_the_third_job_ends_it(self) -> None:
+        self.add_session("a")
+        self.add_session("b", 2)
+        opened = play.start(self.learner, "session", "mix").round
+        assert opened is not None
+        play.progress(self.learner, opened.pk, 2, 1)
+        again = play.start(self.learner, "session", "mix").round
+        assert again is not None
+        self.assertEqual((again, again.solved, again.first_time), (opened, 2, 1))
+        done = play.progress(self.learner, opened.pk, 3, 2)
+        assert done is not None
+        self.assertIsNotNone(done.finished_at)
+        self.assertEqual(play.free_rounds_left(self.learner), 9)
+
+    def test_one_loaded_again_goes_on_with_its_new_script(self) -> None:
+        session = self.add_session("a")
+        opened = play.start(self.learner, "session", "mix").round
+        PracticeSession.objects.filter(pk=session.pk).update(script=a_script("Mended"))
+        again = play.start(self.learner, "session", "mix").round
+        assert again is not None and again.session is not None
+        self.assertEqual((again, again.session.script["title"]), (opened, "Mended"))
+
+    def test_play_changes_nothing_for_alto(self) -> None:
+        self.add_session("a")
+        self.finish("tags", "links")
+        before = [question.pk for question in choose_set(self.learner).questions]
+        self.play("session")
+        self.assertEqual([q.pk for q in choose_set(self.learner).questions], before)
+        self.assertFalse(PracticeAnswer.objects.exists())
+
+
 class ProgressTests(PlayCase):
     def setUp(self) -> None:
         super().setUp()
@@ -266,6 +353,22 @@ class WithdrawnTests(PlayCase):
                 self.add_film(f"a{number}")
                 self.add_film(f"b{number}")
                 self.assert_replaced("film", withdraw)
+
+    def test_a_session_taken_out_or_deleted(self) -> None:
+        sessions = PracticeSession.objects
+        for number, withdraw in enumerate(
+            (
+                lambda old: sessions.filter(pk=old.session_id).update(in_use=False),
+                lambda old: sessions.filter(pk=old.session_id).delete(),
+            )
+        ):
+            with self.subTest(number):
+                PracticeRound.objects.all().delete()
+                sessions.all().delete()
+                self.add_session("a")
+                self.add_session("b", 2)
+                self.assert_replaced("session", withdraw)
+                self.assertEqual(PracticeRound.objects.get().session.slug, "b")
 
     def test_a_closed_course(self) -> None:
         self.assert_replaced(
@@ -409,12 +512,17 @@ class PlayRouteTests(PlayCase):
             {
                 "free_rounds_left": 10,
                 "has_finished_lesson": False,
+                "sessions": False,
                 "subjects": [
                     {"id": "mix", "title": "Mix", "puzzles": True, "films": False},
                     {"id": str(self.one.pk), "title": "One", "puzzles": True, "films": False},
                 ],
             },
         )
+        session = self.add_session("a", in_use=False)
+        self.assertFalse(self.client.get(PLAY).data["sessions"])
+        PracticeSession.objects.filter(pk=session.pk).update(in_use=True)
+        self.assertTrue(self.client.get(PLAY).data["sessions"])
         self.finish("tags")
         self.play()
         self.subscribe()
@@ -439,6 +547,7 @@ class PlayRouteTests(PlayCase):
                     "first_time": 0,
                     "length": 5,
                     "film": None,
+                    "session": None,
                 },
             },
         )
@@ -468,6 +577,18 @@ class PlayRouteTests(PlayCase):
                 "correct": 0,
             },
         )
+
+    def test_a_session(self) -> None:
+        self.add_session("a")
+        played = self.post({"activity": "session", "subject": "mix"})["round"]
+        self.assertEqual((played["length"], played["cards"]), (3, []))
+        session = played["session"]
+        self.assertEqual(session["title"], "a")
+        line = session["parts"][0]["ask"]
+        self.assertEqual((line["say"], line["duration"]), ("*Hi.*", 1.0))
+        media = "http://testserver/media/practice_sessions/"
+        self.assertEqual(line["audio"], media + "hi.mp3")
+        self.assertEqual(session["pictures"], {"moon.webp": media + "moon.webp"})
 
     def test_progress_and_the_end(self) -> None:
         made = self.post({"activity": "puzzles", "subject": "mix"})["round"]
@@ -540,16 +661,18 @@ class PlayRouteTests(PlayCase):
                             ROUNDS, {"activity": activity, "subject": "mix"}, format="json"
                         )
                     )
-                    for activity in ("puzzles", "film")
+                    for activity in ("puzzles", "film", "session")
                 ),
             ]
 
         self.add_film("a")
+        self.add_session("a")
         counts()  # Fills what is looked up once and kept.
         before = counts()
         for number in range(1, 4):
             chapter = self.add_chapter(f"More{number}", number, quizzes=2, code=2)
             self.add_film(f"more-{number}", chapter)
+            self.add_session(f"more-{number}", number)
         self.assertEqual(counts(), before)
 
 
