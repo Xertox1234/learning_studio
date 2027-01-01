@@ -75,8 +75,8 @@ interface Told {
   firstTime?: number
 }
 
-/** Opens the page as the app does. `real3D` loads the characters themselves; portraits stand in otherwise. */
-async function open(page: Page, folder: string, message: object, { real3D = false } = {}): Promise<{ told: Told[]; problems: string[] }> {
+/** Opens the page as the app does. `real3D` loads the characters themselves; portraits stand in otherwise. Pictures come `late` by so many ms. */
+async function open(page: Page, folder: string, message: object, { real3D = false, late = 0 } = {}): Promise<{ told: Told[]; problems: string[] }> {
   const told: Told[] = []
   const problems: string[] = []
   page.on('console', (entry) => entry.type() === 'error' && problems.push(entry.text()))
@@ -86,7 +86,7 @@ async function open(page: Page, folder: string, message: object, { real3D = fals
     const view = window as unknown as Record<string, unknown>
     view.PracticeApp = { postMessage: (json: string) => (view.tellTest as (json: string) => void)(json) }
   })
-  await page.route('**/*', (route) => {
+  await page.route('**/*', async (route) => {
     const { origin, pathname } = new URL(route.request().url())
     if (origin !== HOME) {
       problems.push(`asked for ${route.request().url()}`)
@@ -97,6 +97,7 @@ async function open(page: Page, folder: string, message: object, { real3D = fals
     }
     if (pathname === '/media/line.wav') return route.fulfill({ body: SILENCE, contentType: 'audio/wav' })
     if (!real3D && pathname.includes('/avatarScene-')) return route.fulfill({ body: 'export {}', contentType: 'text/javascript' })
+    if (late && pathname.startsWith('/media/')) await new Promise((done) => setTimeout(done, late))
     const path = pathname.startsWith('/media/') ? join(folder, 'pictures', pathname.slice(7)) : join(BUILD, pathname.replace('/static/react/', ''))
     if (existsSync(path)) return route.fulfill({ path, contentType: TYPES[extname(path)] ?? 'application/octet-stream' })
     problems.push(`not found: ${pathname}`)
@@ -275,6 +276,23 @@ for (const folder of folders) {
         expect(heights.length).toBeGreaterThan(0)
         expect([...new Set(heights)]).toEqual([heights.at(-1)])
         expect(await page.evaluate(() => (window as unknown as { overlaps: string[] }).overlaps)).toEqual([])
+      })
+    }
+
+    const shows = session.parts.flatMap((part) => (part.kind === 'put' && part.pieces[part.right].code.startsWith('<img') ? [part] : []))
+    for (const part of shows) {
+      test('a photo that comes late does not push the page onto the words', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 600 })
+        await open(page, folder, { ...opening, solved: session.parts.indexOf(part) }, { late: 1000 })
+        await page.click('#start')
+        const piece = page.getByRole('button', { name: `Put ${part.pieces[part.right].code} in the gap`, exact: true })
+        await piece.waitFor({ timeout: 15_000 })
+        await page.waitForTimeout(1200) // by now every photo is there
+        await piece.click()
+        await expect(page.locator('#say')).toHaveText(plain(part.pieces[part.right].reply.say))
+        await expect.poll(() => page.frameLocator('#own iframe').locator('img').first().evaluate((photo) => (photo as HTMLImageElement).offsetHeight)).toBeGreaterThan(40)
+        const over = await page.evaluate(() => document.querySelector('#own .board')!.getBoundingClientRect().bottom - document.querySelector('#dock')!.getBoundingClientRect().top)
+        expect(over).toBeLessThanOrEqual(2)
       })
     }
 

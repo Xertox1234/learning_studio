@@ -22,6 +22,8 @@ export interface Tools {
 }
 
 export interface Screen extends Stage {
+  /** Settled once the photos that the code shows are there, or after a while without them. */
+  photos(): Promise<void>
   /** Who says the lines that name nobody. */
   speaker: Who
   /** Types the line, and the page follows each letter. */
@@ -38,6 +40,7 @@ const LETTER_MS = 50
 const LINK_MS = 1700
 const SWAY_MS = 900
 const DIM_MS = 500
+const PHOTOS_MS = 3000
 /** The character's height, in pixels: no less, and no more than this or half the screen's width. */
 const SMALLEST = 98
 const TALLEST = 230
@@ -203,6 +206,12 @@ export function createScreen(
       wanted.parentElement!.classList.toggle('two', !!lines)
       if (!lines) return
       wish?.show(lines)
+    },
+    async photos() {
+      const script = JSON.stringify(session.parts)
+      const names = Object.keys(session.pictures).filter((name) => script.includes(name))
+      if (!names.length) return
+      await Promise.race([page.fetched(names), new Promise((resolve) => setTimeout(resolve, PHOTOS_MS))])
     },
     makeRoom(codes, { panel, wanted: beside } = {}) {
       lowest = 0
