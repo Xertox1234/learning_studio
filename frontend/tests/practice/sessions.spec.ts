@@ -143,7 +143,7 @@ async function watch(page: Page): Promise<void> {
 const press = (page: Page, name: string): Promise<void> => page.getByRole('button', { name, exact: true }).click()
 const hear = async (page: Page, line: Line): Promise<void> => {
   await expect
-    .poll(() => page.evaluate(() => (window as unknown as { shown: string[] }).shown), { intervals: [50] })
+    .poll(() => page.evaluate(() => (window as unknown as { shown: string[] }).shown), { intervals: [50], timeout: test.info().timeout / 4 })
     .toContain(plain(line.say))
 }
 const forget = (page: Page): Promise<unknown> =>
@@ -320,7 +320,7 @@ for (const folder of folders) {
     }
 
     test('with the characters themselves', async ({ page }) => {
-      test.slow() // CI draws the 3D without a graphics card: half a minute, twice that on a bad day
+      test.setTimeout(300_000) // CI draws the 3D without a graphics card, and several at once: over two minutes on a bad day
       await page.setViewportSize({ width: 402, height: 760 })
       const { told, problems } = await open(page, folder, opening, { real3D: true })
       await playThrough(page, session, null)
