@@ -108,7 +108,8 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px }
   --page-padding: 16px 20px 18px; --least: 150px; position: relative; font-size: clamp(20px, 5.6vw, 25px); line-height: 1.42;
   overflow: hidden; background: #fff;
 }
-.page iframe, .mini-page iframe { display: block; width: 100%; border: 0; pointer-events: none; color-scheme: light }
+/* The height is set once the page is in it; the browser's own guess, 150px, can be too much. */
+.page iframe, .mini-page iframe { display: block; width: 100%; height: var(--least); border: 0; pointer-events: none; color-scheme: light }
 [data-frame='wood'] .board { border: 16px solid transparent; border-image: url('./pictures/frame.webp') 56/16px stretch; filter: drop-shadow(0 16px 16px rgba(0, 5, 20, .5)) }
 [data-frame='wood'].dark .board { filter: drop-shadow(0 16px 16px rgba(0, 5, 20, .5)) brightness(.45) }
 [data-frame='wood'] .board::before {

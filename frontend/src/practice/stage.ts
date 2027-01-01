@@ -74,7 +74,8 @@ export function createScreen(
   const wanted = find<HTMLElement>('#wanted')
   const frameIn = (host: HTMLElement): PageFrame => createPageFrame(host, session.look.page, session.pictures)
   const page = frameIn(find('#own .page'))
-  let wish: PageFrame | undefined
+  // Made with the cover still up: until a frame has loaded, nobody knows how high its page is.
+  const wish = session.parts.some(({ kind }) => kind === 'match') ? frameIn(wanted.querySelector<HTMLElement>('.page')!) : undefined
 
   let onStage: Who | null = null
   let coming = Promise.resolve()
@@ -201,8 +202,7 @@ export function createScreen(
       wanted.hidden = !lines
       wanted.parentElement!.classList.toggle('two', !!lines)
       if (!lines) return
-      wish ??= frameIn(wanted.querySelector<HTMLElement>('.page')!)
-      wish.show(lines)
+      wish?.show(lines)
     },
     makeRoom(codes, { panel, wanted: beside } = {}) {
       lowest = 0

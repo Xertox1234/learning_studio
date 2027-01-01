@@ -254,6 +254,30 @@ for (const folder of folders) {
       }
     }
 
+    if (session.parts.some(({ kind }) => kind === 'match')) {
+      test('on a slow phone the page that is wanted has its own height at once', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 600 })
+        await open(page, folder, opening)
+        const slow = await page.context().newCDPSession(page)
+        await slow.send('Emulation.setCPUThrottlingRate', { rate: 8 })
+        await page.evaluate(() => {
+          const view = window as unknown as { heights: number[] }
+          view.heights = []
+          const note = (): void => {
+            const height = document.querySelector<HTMLElement>('#wanted iframe')?.offsetHeight
+            if (height) view.heights.push(height)
+            requestAnimationFrame(note)
+          }
+          note()
+        })
+        await playThrough(page, session, null)
+        const heights = await page.evaluate(() => (window as unknown as { heights: number[] }).heights)
+        expect(heights.length).toBeGreaterThan(0)
+        expect([...new Set(heights)]).toEqual([heights.at(-1)])
+        expect(await page.evaluate(() => (window as unknown as { overlaps: string[] }).overlaps)).toEqual([])
+      })
+    }
+
     test('with large text nothing is covered', async ({ page }) => {
       await page.setViewportSize({ width: 402, height: 760 })
       await open(page, folder, { ...opening, textScale: 1.3 })
@@ -292,11 +316,11 @@ for (const folder of folders) {
       await page.setViewportSize({ width: 402, height: 760 })
       const looks = await photograph(page, folder, session)
       const [same] = answersOf(session.parts[0])
-      expect((await looks(same)).equals(await looks(same)), 'the same code twice').toBe(true)
+      expect(await differ(page, await looks(same), await looks(same)), 'the same code twice').toBe(false)
       for (const part of session.parts) {
         const [right, others] = answersOf(part)
         const wanted = await looks(right)
-        for (const code of others) expect((await looks(code)).equals(wanted), `looks right too: ${code.join(' ')}`).toBe(false)
+        for (const code of others) expect(await differ(page, await looks(code), wanted), `looks right too: ${code.join(' ')}`).toBe(true)
       }
     })
   })
@@ -327,6 +351,25 @@ function answersOf(part: Part): [string[], string[][]] {
       return [part.wanted, swapped]
     }
   }
+}
+
+/** Whether the eye can tell two photographs apart: a browser draws a soft gradient a shade off now and then. */
+async function differ(page: Page, one: Buffer, other: Buffer): Promise<boolean> {
+  return page.evaluate(async (photos) => {
+    const [a, b] = await Promise.all(
+      photos.map(async (photo) => {
+        const picture = new Image()
+        picture.src = `data:image/png;base64,${photo}`
+        await picture.decode()
+        const { width, height } = picture
+        const canvas = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d')!
+        canvas.drawImage(picture, 0, 0)
+        return { width, height, dots: canvas.getImageData(0, 0, width, height).data }
+      }),
+    )
+    if (a.width !== b.width || a.height !== b.height) return true
+    return a.dots.reduce((count, value, index) => count + Number(Math.abs(value - b.dots[index]) > 40), 0) > 60
+  }, [one.toString('base64'), other.toString('base64')])
 }
 
 /** Photographs the page a code makes: the cover stands over the page a session ends with. */
