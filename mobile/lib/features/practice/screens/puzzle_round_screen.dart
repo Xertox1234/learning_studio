@@ -97,15 +97,7 @@ class _PuzzleRoundScreenState extends ConsumerState<PuzzleRoundScreen> {
 
   Future<void> _finish() async {
     final left = await _finishing;
-    if (mounted) widget.onFinished(_title(), left);
-  }
-
-  String _title() {
-    String word(int number) => numberInWords(number).toLowerCase();
-    final length = _round.length;
-    if (_firstTime == length) return 'All ${word(length)} first time';
-    final some = _firstTime == 0 ? 'None' : numberInWords(_firstTime);
-    return '$some of ${word(length)} first time';
+    if (mounted) widget.onFinished(roundTitle(_firstTime, _round.length), left);
   }
 
   @override

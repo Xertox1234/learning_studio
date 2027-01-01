@@ -6,12 +6,11 @@ import '../../../core/routing/app_router.dart';
 import '../../forum/providers/forum_providers.dart';
 import '../models/play.dart';
 import '../services/play_service.dart';
-import '../widgets/any_time.dart' show filmsInPlay;
-import '../widgets/practice_parts.dart';
 import '../widgets/question_view.dart';
 import '../widgets/round_end.dart';
 import '../widgets/round_starter.dart';
 import 'puzzle_round_screen.dart';
+import 'session_round_screen.dart';
 
 /// Called when a round is finished: how it went, and the free rounds left.
 typedef OnRoundFinished = void Function(String title, int? left);
@@ -50,21 +49,21 @@ class _RoundScreenState extends ConsumerState<RoundScreen> with RoundStarter {
     });
   }
 
-  /// The activity that was not played, if [round]'s subject has it.
-  PlayActivity? _otherThan(PlayRound round) {
-    final other = round.activity == PlayActivity.film
-        ? PlayActivity.puzzles
-        : PlayActivity.film;
-    if (other == PlayActivity.film && !filmsInPlay) return null;
+  /// Starts the activity that [round] was not, if there is any of it.
+  VoidCallback? _otherThan(PlayRound round) {
     final overview = ref
         .read(playOverviewProvider(ref.read(forumViewerProvider)))
         .value;
-    final hasIt =
-        overview?.subjects.any(
-          (subject) => subject.id == round.subject && subject.has(other),
-        ) ??
-        false;
-    return hasIt ? other : null;
+    if (overview == null) return null;
+    switch (round.activity) {
+      case PlayActivity.puzzles:
+        if (!overview.sessions) return null;
+        return () => _next(PlayActivity.session, PlaySubject.mix);
+      case PlayActivity.session:
+        final chosen = overview.chosen(ref.read(playSubjectChoiceProvider));
+        if (chosen == null || !chosen.puzzles) return null;
+        return () => _next(PlayActivity.puzzles, chosen.id);
+    }
   }
 
   @override
@@ -88,7 +87,6 @@ class _RoundScreenState extends ConsumerState<RoundScreen> with RoundStarter {
       );
     }
     if (end != null) {
-      final other = _otherThan(round);
       return _message(
         RoundDone(
           title: end.title,
@@ -96,29 +94,31 @@ class _RoundScreenState extends ConsumerState<RoundScreen> with RoundStarter {
           activity: round.activity,
           starting: starting,
           onAnother: () => _next(round.activity, round.subject),
-          onOther: other == null ? null : () => _next(other, round.subject),
+          onOther: _otherThan(round),
           onDone: _close,
         ),
       );
     }
-    if (round.activity == PlayActivity.film) {
-      return _message(
-        PracticeMessage(
-          title: 'Films are coming soon',
-          text: 'This one waits for you until then.',
-          action: FilledButton(onPressed: _close, child: const Text('Done')),
-        ),
-      );
-    }
-    return PuzzleRoundScreen(
-      key: ValueKey(round.id),
-      round: round,
-      leftBefore: _start.freeRoundsLeft,
-      finishFirst: _start.finishFirst,
-      onClose: _close,
-      onFinished: (title, left) =>
-          setState(() => _end = (title: title, left: left)),
-    );
+    void onFinished(String title, int? left) =>
+        setState(() => _end = (title: title, left: left));
+    return switch (round.activity) {
+      PlayActivity.puzzles => PuzzleRoundScreen(
+        key: ValueKey(round.id),
+        round: round,
+        leftBefore: _start.freeRoundsLeft,
+        finishFirst: _start.finishFirst,
+        onClose: _close,
+        onFinished: onFinished,
+      ),
+      PlayActivity.session => SessionRoundScreen(
+        key: ValueKey(round.id),
+        round: round,
+        leftBefore: _start.freeRoundsLeft,
+        finishFirst: _start.finishFirst,
+        onClose: _close,
+        onFinished: onFinished,
+      ),
+    };
   }
 
   Widget _message(Widget child) => PracticePage(

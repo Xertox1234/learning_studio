@@ -1754,6 +1754,7 @@ ForumTopicListItem topic({
   ForumAuthor? authorOverride,
   List<String> tags = const [],
   bool isPinned = false,
+  DateTime? lastPostAt,
 }) {
   return ForumTopicListItem(
     id: id,
@@ -1765,7 +1766,7 @@ ForumTopicListItem topic({
     locked: false,
     replyCount: 3,
     viewCount: 12,
-    lastPostAt: DateTime(2026, 1, 2),
+    lastPostAt: lastPostAt ?? DateTime(2026, 1, 2),
     lastPostAuthor: author(),
     isUnread: false,
     tags: tags,

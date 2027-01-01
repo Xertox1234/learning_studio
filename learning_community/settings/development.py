@@ -31,7 +31,10 @@ if not TESTING:
         "apps.api.middleware.query_count_middleware.QueryCountMiddleware",
     ]
 
-    # Debug Toolbar Configuration
+    # Debug Toolbar Configuration. It would cover a practice session in the phone app's simulator.
+    DEBUG_TOOLBAR_CONFIG = {
+        "SHOW_TOOLBAR_CALLBACK": "learning_community.dev_toolbar.show_toolbar",
+    }
     INTERNAL_IPS = [
         "127.0.0.1",
         "localhost",

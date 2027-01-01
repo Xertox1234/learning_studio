@@ -269,6 +269,9 @@ void main() {
           tester.view.devicePixelRatio = 1.0;
           addTearDown(tester.view.reset);
           final handle = tester.ensureSemantics();
+          // Recent, so that the row reads the same whatever the year is.
+          // topic_row_fit_test.dart has the longest date.
+          final posted = DateTime.now().subtract(const Duration(days: 3));
           final api = FakeForumApi()
             ..categories = [
               categoryOf(const [
@@ -285,8 +288,18 @@ void main() {
             ]
             ..topics = CursorPage(
               items: [
-                topic(id: 1, title: 'Read first', isPinned: true),
-                topic(id: 2, title: 'Monstera albo', tags: ['monstera']),
+                topic(
+                  id: 1,
+                  title: 'Read first',
+                  isPinned: true,
+                  lastPostAt: posted,
+                ),
+                topic(
+                  id: 2,
+                  title: 'Monstera albo',
+                  tags: ['monstera'],
+                  lastPostAt: posted,
+                ),
               ],
             );
           await tester.pumpWidget(

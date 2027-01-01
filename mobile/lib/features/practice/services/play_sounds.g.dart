@@ -9,16 +9,16 @@ part of 'play_sounds.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 /// Whether the effects are on: at first they are, and also when the stored
-/// value can't be read. Films do not follow it.
+/// value can't be read. Sessions do not follow it.
 
 @ProviderFor(SoundSetting)
 final soundSettingProvider = SoundSettingProvider._();
 
 /// Whether the effects are on: at first they are, and also when the stored
-/// value can't be read. Films do not follow it.
+/// value can't be read. Sessions do not follow it.
 final class SoundSettingProvider extends $NotifierProvider<SoundSetting, bool> {
   /// Whether the effects are on: at first they are, and also when the stored
-  /// value can't be read. Films do not follow it.
+  /// value can't be read. Sessions do not follow it.
   SoundSettingProvider._()
     : super(
         from: null,
@@ -49,7 +49,7 @@ final class SoundSettingProvider extends $NotifierProvider<SoundSetting, bool> {
 String _$soundSettingHash() => r'cfbd9402315b0d872f917758b576a93b2967bf0d';
 
 /// Whether the effects are on: at first they are, and also when the stored
-/// value can't be read. Films do not follow it.
+/// value can't be read. Sessions do not follow it.
 
 abstract class _$SoundSetting extends $Notifier<bool> {
   bool build();

@@ -137,7 +137,9 @@ class RoundDone extends StatelessWidget {
           OutlinedButton(
             onPressed: isIdle ? onOther : null,
             child: label(
-              activity == PlayActivity.film ? 'Quick puzzles' : 'Watch a film',
+              activity == PlayActivity.session
+                  ? 'Quick puzzles'
+                  : 'Three quick jobs',
               isStarting: !isIdle && starting != activity,
             ),
           ),
@@ -174,7 +176,7 @@ class SubscribePage extends StatelessWidget {
               : "You've played your ten free rounds",
         ),
         Text(
-          'Subscribe to keep playing puzzles and films whenever you like.',
+          'Subscribe to keep playing puzzles and quick jobs whenever you like.',
           style: text.bodyLarge?.copyWith(color: ink2),
           textAlign: TextAlign.center,
         ),

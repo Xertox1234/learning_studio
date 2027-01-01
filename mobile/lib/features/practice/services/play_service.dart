@@ -29,6 +29,7 @@ Future<PlayOverview> playOverview(Ref ref, String? viewer) async {
   return PlayOverview(
     freeRoundsLeft: progress.leftFor(viewer, overview.freeRoundsLeft),
     hasFinishedLesson: overview.hasFinishedLesson,
+    sessions: overview.sessions,
     subjects: overview.subjects,
   );
 }

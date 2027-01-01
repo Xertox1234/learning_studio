@@ -107,7 +107,7 @@ The app calls `window.practiceSession.open(message)` once, then `pause()` when i
 
 | Way | Message |
 |---|---|
-| app to page | `{version: 1, session, solved, firstTime, sound, textScale}` (`textScale`: the phone's text size, 1 is normal; a web view doesn't follow it by itself) |
+| app to page | `{version: 1, session, solved, firstTime, sound, textScale, insets: {top, bottom}}` (`textScale`: the phone's text size, 1 is normal; `insets`: what the phone keeps for its clock and its edges, in points; a web view follows neither by itself) |
 | page to app | `{version: 1, type: 'ready'}` |
 | | `{version: 1, type: 'part', solved, firstTime}` after each right answer |
 | | `{version: 1, type: 'finished', firstTime}` after the last line |
