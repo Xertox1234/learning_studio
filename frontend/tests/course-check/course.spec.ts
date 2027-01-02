@@ -88,7 +88,7 @@ function pressDelay(source: string, name: string): number {
 }
 
 const WELCOME_START_DELAY = pressDelay('pages/CourseWelcomePage.tsx', 'START_DELAY_MS')
-const LESSON_START_DELAY = pressDelay('components/step-player/StepPlayer.tsx', 'START_DELAY_MS')
+const LESSON_START_DELAY = pressDelay('components/step-player/startDelay.ts', 'START_DELAY_MS')
 const TOUR_STOP_DELAY = pressDelay('components/tour/LessonTour.tsx', 'STOP_DELAY_MS')
 
 const course = readJson<CourseFile>(path.join(courseDir, 'course.json'))
