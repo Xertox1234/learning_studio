@@ -26,100 +26,60 @@
     {
       "card": 3,
       "when": "opens",
-      "say": "Somebody on the home page has a lamp to mend. Look at the file name. Where does this link go?"
+      "say": "This is Alto's link, the one that went wrong. Finish {gap|its first tag}. One of the pieces caused all the trouble, so choose slowly."
     },
     {
       "card": 3,
       "when": "right",
-      "say": "That's right. It's only a few steps across the Yard, even at my speed."
-    },
-    {
-      "card": 4,
-      "when": "opens",
-      "say": "This is Alto's link, the one that went wrong. Finish {gap|its first tag}. One of the pieces caused all the trouble, so choose slowly."
-    },
-    {
-      "card": 4,
-      "when": "right",
       "say": "Thank you. {page|The link} works again, and my beans will have company."
     },
     {
-      "card": 5,
-      "when": "opens",
-      "say": "Here's that slip again, this time for Alto's kitchen. The browser does just what it's told. So where does it look?"
-    },
-    {
-      "card": 5,
-      "when": "right",
-      "say": "Yes. It wanders off to find a whole website, and the kitchen was right here all along."
-    },
-    {
-      "card": 6,
-      "when": "opens",
-      "say": "Now {page|Alto's page} stops halfway. Something has dropped out of the link. Put it back in {gap|the gap}."
-    },
-    {
-      "card": 6,
-      "when": "right",
-      "say": "{page|There are the photographs}. A file name needs its pair of marks as well."
-    },
-    {
-      "card": 7,
+      "card": 4,
       "when": "opens",
       "say": "Five files, one for each page. Read {page|the words of the link}, and type the file that belongs with them in {gap|the gap}."
     },
     {
-      "card": 7,
+      "card": 4,
       "when": "right",
       "say": "That's it. The whole name, right down to the last letter."
     },
     {
-      "card": 8,
+      "card": 5,
       "when": "opens",
       "say": "Every garden has a front gate, and so does a website. Its file has a special name. Which of these links goes there?"
     },
     {
-      "card": 8,
+      "card": 5,
       "when": "right",
       "say": "Yes. The link says Home, but the file has a name of its own. Plants are the same. Ask one for its Latin name some time."
     },
     {
-      "card": 9,
-      "when": "opens",
-      "say": "Somebody in Orb's workshop is hungry. Fill {gap|both gaps}, and send them over to Alto."
-    },
-    {
-      "card": 9,
-      "when": "right",
-      "say": "{page|Soup is next door}. They'll smell it before they see it."
-    },
-    {
-      "card": 10,
+      "card": 6,
       "when": "opens",
       "say": "This one's for my own page. Folk need a way back to the front gate. There are {gap|three things} to fill in, and the first one goes in both tags."
     },
     {
-      "card": 10,
+      "card": 6,
       "when": "right",
       "say": "Thank you. Now nobody will get lost among the beans."
     },
     {
-      "card": 11,
+      "card": 7,
       "when": "opens",
       "say": "This shop isn't in the Yard. It's a good walk down the road, with a website of its own. So what does the link need?"
     },
     {
-      "card": 11,
+      "card": 7,
       "when": "right",
       "say": "That's it. Far away needs the whole address. Next door only needs a name."
     },
     {
-      "card": 12,
+      "card": 8,
       "when": "opens",
       "say": "Last question. The gallery is just across from my gate. Which of these will get you there?"
     },
     {
-      "card": 12,
+      "card": 8,
       "when": "right",
       "say": "Yes. The whole file name, and nothing in front of it. Come and see the beans when you have a moment. See you next time."
     }

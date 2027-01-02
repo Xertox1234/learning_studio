@@ -7,7 +7,7 @@
   "voice": "html-lesson-14-voice",
   "chapter": "links",
   "is_chapter_quiz": false,
-  "estimated_duration": "5 minutes",
+  "estimated_duration": "4 minutes",
   "cards": [
     {
       "type": "quiz",
@@ -85,18 +85,6 @@
       "skill": "html-link-other-site"
     },
     {
-      "type": "quiz",
-      "question": "In the opening tag of a link, what is href for?",
-      "options": [
-        "It says which words to show",
-        "It says where the link goes",
-        "It says how big the words are"
-      ],
-      "correct_answer": 1,
-      "explanation": "<p><code>href</code> holds the address that the link leads to. The words to show go between the two tags.</p>",
-      "skill": "html-link-other-site"
-    },
-    {
       "type": "tap_build_code",
       "title": "The home page tells people about the bus. The link does not stop after Bus times, so end it there and watch the line below",
       "language": "html",
@@ -111,25 +99,6 @@
       ],
       "explanation": "With no closing tag, the browser carried the link on into the next paragraph. </a> ends it. The piece </p> closes a paragraph, so the link would have gone on.",
       "skill": "html-close-elements"
-    },
-    {
-      "type": "fill_blank_code",
-      "title": "Orb runs the workshop. Type the name of the attribute that gives this link its address",
-      "language": "html",
-      "template": "<p>New bulbs: <a {{BLANK_1}}=\"https://lampshop.example\">the lamp shop</a></p>",
-      "solutions": {
-        "1": "href"
-      },
-      "alternative_solutions": {
-        "1": [
-          "HREF",
-          "Href"
-        ]
-      },
-      "ai_hints": {
-        "1": "href tells the browser where to go. With another name there, the words would not be a link."
-      },
-      "skill": "html-link-other-site"
     },
     {
       "type": "fill_blank_code",
@@ -154,39 +123,6 @@
         "2": "href holds the address."
       },
       "skill": "html-link-other-site"
-    },
-    {
-      "type": "fill_blank_code",
-      "title": "Joe has one more notice. Make it a paragraph, and finish the link inside it",
-      "language": "html",
-      "template": "{{BLANK_1}}Read about beans at the\n<a {{BLANK_2}}=\"https://seedswap.example\">seed swap{{BLANK_3}}.{{BLANK_4}}",
-      "solutions": {
-        "1": "<p>",
-        "2": "href",
-        "3": "</a>",
-        "4": "</p>"
-      },
-      "alternative_solutions": {
-        "1": [
-          "<P>"
-        ],
-        "2": [
-          "HREF",
-          "Href"
-        ],
-        "3": [
-          "</A>"
-        ],
-        "4": [
-          "</P>"
-        ]
-      },
-      "ai_hints": {
-        "1": "The paragraph starts before the first word.",
-        "3": "The link starts inside the paragraph, so it also ends inside it, before the full stop.",
-        "4": "The paragraph ends last."
-      },
-      "skill": "html-paragraphs"
     },
     {
       "type": "quiz",

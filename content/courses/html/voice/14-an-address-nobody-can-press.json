@@ -55,60 +55,30 @@
     {
       "card": 6,
       "when": "opens",
-      "say": "You've used this little word a few times now. What does it do?"
+      "say": "Uh-oh, {page|this link} doesn't know when to stop. The next line is a link too! End it in {gap|the gap}."
     },
     {
       "card": 6,
       "when": "right",
-      "say": "Exactly! It tells the browser where to go."
-    },
-    {
-      "card": 7,
-      "when": "opens",
-      "say": "Uh-oh, {page|this link} doesn't know when to stop. The next line is a link too! End it in {gap|the gap}."
-    },
-    {
-      "card": 7,
-      "when": "right",
       "say": "{page|That's better}! Only the bus times, and the rest is plain again."
     },
     {
-      "card": 8,
-      "when": "opens",
-      "say": "Orb needs new bulbs. The link has its address, but something is missing just before it. Type {gap|the name}."
-    },
-    {
-      "card": 8,
-      "when": "right",
-      "say": "That's the one! Off to the lamp shop, Orb."
-    },
-    {
-      "card": 9,
+      "card": 7,
       "when": "opens",
       "say": "Shard's visitors want to get home. This time {gap|two names} are missing, and the first one goes in both tags."
     },
     {
-      "card": 9,
+      "card": 7,
       "when": "right",
       "say": "{page|There}! Nobody will miss the bus now."
     },
     {
-      "card": 10,
-      "when": "opens",
-      "say": "This is the biggest one today. A paragraph, with a link inside it. Take {gap|the gaps} one at a time, from the start."
-    },
-    {
-      "card": 10,
-      "when": "right",
-      "say": "You did all four! {page|The link} sits snugly inside the paragraph."
-    },
-    {
-      "card": 11,
+      "card": 8,
       "when": "opens",
       "say": "Last question! One of these takes you to the bus. The other two have something missing, or in the wrong place."
     },
     {
-      "card": 11,
+      "card": 8,
       "when": "right",
       "say": "Yes! The address in the tag, and the words in the middle. Now Joe can order his beans. See you next time!"
     }

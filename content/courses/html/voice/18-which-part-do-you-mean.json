@@ -25,22 +25,22 @@
     {
       "card": 3,
       "when": "opens",
-      "say": "This heading has a name, and it has words. Which will people see?"
+      "say": "Two classes, and two headings that look just alike. Give each one its own name, in {gap|the gaps}. A name has to be all in one piece."
     },
     {
       "card": 3,
       "when": "right",
-      "say": "That's right! The name keeps quiet, inside the tag."
+      "say": "Now the bikes and the lamps won't get mixed up. Well done!"
     },
     {
       "card": 4,
       "when": "opens",
-      "say": "Two classes, and two headings that look just alike. Give each one its own name, in {gap|the gaps}. A name has to be all in one piece."
+      "say": "Two links, and each one wants its own part. Read what {page|this part} is about, and then fill {gap|the gaps}."
     },
     {
       "card": 4,
       "when": "right",
-      "say": "Now the bikes and the lamps won't get mixed up. Well done!"
+      "say": "Spot on! Letter for letter, so the link will find it."
     },
     {
       "card": 5,
@@ -55,60 +55,30 @@
     {
       "card": 6,
       "when": "opens",
-      "say": "Oh no, two parts with the same name. It's like having two Joes in the garden! If a link calls, who comes?"
+      "say": "{page|Shard's page} has gone blank. You've seen this before! Put {gap|the missing mark} back."
     },
     {
       "card": 6,
       "when": "right",
-      "say": "Yes! The first one answers, and no link ever finds the other."
-    },
-    {
-      "card": 7,
-      "when": "opens",
-      "say": "{page|Shard's page} has gone blank. You've seen this before! Put {gap|the missing mark} back."
-    },
-    {
-      "card": 7,
-      "when": "right",
       "say": "{page|The frames} are back! A name needs its pair of marks too."
     },
     {
-      "card": 8,
-      "when": "opens",
-      "say": "People always ask me when I'm open. Which attribute lets a link find this heading? Type it in {gap|the gap}."
-    },
-    {
-      "card": 8,
-      "when": "right",
-      "say": "Thank you! Now a link can take people straight there."
-    },
-    {
-      "card": 9,
+      "card": 7,
       "when": "opens",
       "say": "Joe's heading already has a name. But what level is it? Think about what watering is a part of, and type it in {gap|the gap}."
     },
     {
-      "card": 9,
+      "card": 7,
       "when": "right",
       "say": "That's it! One step down. Joe's beans are thirsty already."
     },
     {
-      "card": 10,
-      "when": "opens",
-      "say": "Two links, and each one wants its own part. Read what {page|this part} is about, and then fill {gap|the gaps}."
-    },
-    {
-      "card": 10,
-      "when": "right",
-      "say": "Spot on! Letter for letter, so the link will find it."
-    },
-    {
-      "card": 11,
+      "card": 8,
       "when": "opens",
       "say": "Last question! Three headings, and only one has a name that a link can find. Which one?"
     },
     {
-      "card": 11,
+      "card": 8,
       "when": "right",
       "say": "Yes! Next time, we'll make the links that go there. See you then!"
     }

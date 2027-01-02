@@ -26,90 +26,70 @@
     {
       "card": 3,
       "when": "opens",
-      "say": "Some folk read only the links, and step over all the rest. Which three would help them?"
+      "say": "This link goes to the bus website. What would you call it, if a neighbour asked you over the fence?"
     },
     {
       "card": 3,
       "when": "right",
-      "say": "Yes. Each one tells you what you'll find there."
-    },
-    {
-      "card": 4,
-      "when": "opens",
-      "say": "This link goes to the bus website. What would you call it, if a neighbour asked you over the fence?"
-    },
-    {
-      "card": 4,
-      "when": "right",
       "say": "That's right. Short, and plain, and true."
     },
     {
-      "card": 5,
+      "card": 4,
       "when": "opens",
       "say": "Three links, and they all come to my garden. Put your hand over the rest of the sentence. Which link still makes sense?"
     },
     {
-      "card": 5,
+      "card": 4,
       "when": "right",
       "say": "That's it. Seed day, and everybody knows what's coming. Except for the weather."
     },
     {
-      "card": 6,
+      "card": 5,
       "when": "opens",
       "say": "My garden could use some helpers. Build {gap|the whole link}, with words that say what folk will find. And look closely at the marks."
     },
     {
-      "card": 6,
+      "card": 5,
       "when": "right",
       "say": "{page|Jobs in the garden}. Thank you. There's one for everybody, and the quiet ones too."
     },
     {
-      "card": 7,
-      "when": "opens",
-      "say": "Two links, and both say the same thing. One is for Alto's kitchen, and one is for the gallery. How would you help folk choose?"
-    },
-    {
-      "card": 7,
-      "when": "right",
-      "say": "Yes. Say whose door it is, and nobody has to guess."
-    },
-    {
-      "card": 8,
+      "card": 6,
       "when": "opens",
       "say": "The words of a link are like the picture on a packet of seeds. What comes up should match. Read {page|this one}, and type the file that fits in {gap|the gap}."
     },
     {
-      "card": 8,
+      "card": 6,
       "when": "right",
       "say": "Just what it said on the packet. Straight to Shard's gallery."
     },
     {
-      "card": 9,
-      "when": "opens",
-      "say": "This one is from my page, and it has good words already. But {gap|two names} are missing from the code. You know them as well as I know my beans."
-    },
-    {
-      "card": 9,
-      "when": "right",
-      "say": "{page|There we are}. And nobody had to say click here."
-    },
-    {
-      "card": 10,
+      "card": 7,
       "when": "opens",
       "say": "Think of somebody hungry, pressing this. Now look at the file. What's gone wrong?"
     },
     {
-      "card": 10,
+      "card": 7,
       "when": "right",
       "say": "Yes. They'd ask Orb for soup, and he'd hand them a spanner."
     },
     {
-      "card": 11,
+      "card": 8,
+      "when": "opens",
+      "say": "This one is from my page, and it has good words already. But {gap|two names} are missing from the code. You know them as well as I know my beans."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "{page|There we are}. And nobody had to say click here."
+    },
+    {
+      "card": 9,
       "when": "opens",
       "say": "Last question. Which words would you put on the link to Shard's gallery?"
     },
     {
-      "card": 11,
+      "card": 9,
       "when": "right",
       "say": "Yes. Now folk know where they're going, and Shard can get back to her photographs. See you next time."
     }

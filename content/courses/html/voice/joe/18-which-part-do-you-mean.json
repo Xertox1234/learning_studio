@@ -26,22 +26,22 @@
     {
       "card": 3,
       "when": "opens",
-      "say": "This heading has a name, and it has words. Which will folk see?"
+      "say": "Two classes, and two headings as alike as sparrows. Give each one its own name, in {gap|the gaps}. A name has to be all in one piece."
     },
     {
       "card": 3,
       "when": "right",
-      "say": "That's right. The name stays under the ground."
+      "say": "Well done. On bike day, the lamps can stay at home."
     },
     {
       "card": 4,
       "when": "opens",
-      "say": "Two classes, and two headings as alike as sparrows. Give each one its own name, in {gap|the gaps}. A name has to be all in one piece."
+      "say": "Two links, each looking for a part of its own, like bees after the right flower. Read what {page|this part} is about, and then fill {gap|the gaps}."
     },
     {
       "card": 4,
       "when": "right",
-      "say": "Well done. On bike day, the lamps can stay at home."
+      "say": "That's it, letter for letter. The link will find it."
     },
     {
       "card": 5,
@@ -56,60 +56,30 @@
     {
       "card": 6,
       "when": "opens",
-      "say": "Two parts with the same name. Imagine two of me in one garden. There'd be no room for the beans. If a link calls, who comes?"
+      "say": "{page|Shard's page} has gone blank. You've seen this kind of weather before. Put {gap|the missing mark} back."
     },
     {
       "card": 6,
       "when": "right",
-      "say": "Yes. The first one answers. The other just stands there, and no link ever finds it."
-    },
-    {
-      "card": 7,
-      "when": "opens",
-      "say": "{page|Shard's page} has gone blank. You've seen this kind of weather before. Put {gap|the missing mark} back."
-    },
-    {
-      "card": 7,
-      "when": "right",
       "say": "{page|The frames} are back, and the sky is clear. A name needs its pair of marks too."
     },
     {
-      "card": 8,
-      "when": "opens",
-      "say": "Folk ask me when Alto is open. They ask me a great deal. Which attribute lets a link find this heading? Type it in {gap|the gap}."
-    },
-    {
-      "card": 8,
-      "when": "right",
-      "say": "Thank you. Now a link can take them straight there, and I can finish my digging."
-    },
-    {
-      "card": 9,
+      "card": 7,
       "when": "opens",
       "say": "This heading is mine, and it already has a name. But what level is it? Think about what watering is a part of, and type it in {gap|the gap}."
     },
     {
-      "card": 9,
+      "card": 7,
       "when": "right",
       "say": "Yes, one step down. That reminds me. The beans are thirsty."
     },
     {
-      "card": 10,
-      "when": "opens",
-      "say": "Two links, each looking for a part of its own, like bees after the right flower. Read what {page|this part} is about, and then fill {gap|the gaps}."
-    },
-    {
-      "card": 10,
-      "when": "right",
-      "say": "That's it, letter for letter. The link will find it."
-    },
-    {
-      "card": 11,
+      "card": 8,
       "when": "opens",
       "say": "Last question. Three headings, and only one has a name that a link can find. Which one?"
     },
     {
-      "card": 11,
+      "card": 8,
       "when": "right",
       "say": "Yes. The names are planted. Next time, we'll make the links that go to them."
     }

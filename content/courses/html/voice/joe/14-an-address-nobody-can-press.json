@@ -56,60 +56,30 @@
     {
       "card": 6,
       "when": "opens",
-      "say": "You've planted this little word a few times today. What does it do?"
+      "say": "{page|This link} has grown like a bramble, right into the next line. Stop it in {gap|the gap}."
     },
     {
       "card": 6,
       "when": "right",
-      "say": "Yes. It's like a signpost. It tells the browser which way to go."
-    },
-    {
-      "card": 7,
-      "when": "opens",
-      "say": "{page|This link} has grown like a bramble, right into the next line. Stop it in {gap|the gap}."
-    },
-    {
-      "card": 7,
-      "when": "right",
       "say": "{page|Much better}. Only the bus times, and the rest is plain again."
     },
     {
-      "card": 8,
-      "when": "opens",
-      "say": "Orb wants new bulbs. Not the kind I plant. His link has its address, but something is missing just before it. Type {gap|the name}."
-    },
-    {
-      "card": 8,
-      "when": "right",
-      "say": "That's the one. He'll have light by the evening."
-    },
-    {
-      "card": 9,
+      "card": 7,
       "when": "opens",
       "say": "Shard's visitors would like to get home. This time {gap|two names} are missing, and the first one goes in both tags."
     },
     {
-      "card": 9,
+      "card": 7,
       "when": "right",
       "say": "{page|There}. Nobody will be left standing in the yard after dark."
     },
     {
-      "card": 10,
-      "when": "opens",
-      "say": "This is the biggest one today, and it's another notice of mine. A paragraph, with a link inside it. Take {gap|the gaps} one at a time, from the start."
-    },
-    {
-      "card": 10,
-      "when": "right",
-      "say": "All four of them. {page|The link} sits in its paragraph like a bean in a pod."
-    },
-    {
-      "card": 11,
+      "card": 8,
       "when": "opens",
       "say": "Last question. One of these takes you to the bus. The other two have something missing, or in the wrong place."
     },
     {
-      "card": 11,
+      "card": 8,
       "when": "right",
       "say": "Yes. The address in the tag, and the words in the middle. I can order my beans now. See you next time."
     }

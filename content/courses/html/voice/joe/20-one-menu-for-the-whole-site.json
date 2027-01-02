@@ -46,80 +46,40 @@
     {
       "card": 5,
       "when": "opens",
-      "say": "Oh dear. Alto's kitchen isn't on {page|the menu}. Put {gap|the missing mark} back, before he sees."
+      "say": "The home page gets a menu as well. Two of its links don't know where to go yet. Read the words, and fill {gap|the gaps}."
     },
     {
       "card": 5,
       "when": "right",
-      "say": "{page|There's the kitchen}, back in its place. We won't say a word to him."
-    },
-    {
-      "card": 6,
-      "when": "opens",
-      "say": "What would you put on the menu for Orb's page? Think of somebody in a hurry. Not me, then."
-    },
-    {
-      "card": 6,
-      "when": "right",
-      "say": "That's right. On a menu, the name is enough."
-    },
-    {
-      "card": 7,
-      "when": "opens",
-      "say": "{page|My garden} has no dot in front of it. What does the line above have, that mine doesn't? Fill {gap|the gaps}."
-    },
-    {
-      "card": 7,
-      "when": "right",
-      "say": "Thank you. Now I'm on the list, the same as everybody else."
-    },
-    {
-      "card": 8,
-      "when": "opens",
-      "say": "The home page gets a menu as well. Two of its links don't know where to go yet. Read the words, and fill {gap|the gaps}."
-    },
-    {
-      "card": 8,
-      "when": "right",
       "say": "Both right. Every path goes where the sign says."
     },
     {
-      "card": 9,
+      "card": 6,
       "when": "opens",
-      "say": "However far you wander, you should be able to get home. Type what the link needs in {gap|the gaps}."
+      "say": "Oh dear. Alto's kitchen isn't on {page|the menu}. Put {gap|the missing mark} back, before he sees."
     },
     {
-      "card": 9,
+      "card": 6,
       "when": "right",
-      "say": "There. Now there's always a way back."
+      "say": "{page|There's the kitchen}, back in its place. We won't say a word to him."
     },
     {
-      "card": 10,
+      "card": 7,
       "when": "opens",
       "say": "Somebody went home and left three things open. I'd never sleep. What was opened last? Start there, and fill {gap|the gaps}."
     },
     {
-      "card": 10,
+      "card": 7,
       "when": "right",
       "say": "All closed, and {page|the menu} is tidy. Now I can sleep."
     },
     {
-      "card": 11,
-      "when": "opens",
-      "say": "Six gaps. It looks like a long row to dig, but you know every bit of this ground. Start on the left, and take {gap|the gaps} one by one."
-    },
-    {
-      "card": 11,
-      "when": "right",
-      "say": "You made {page|a menu item} on your own, from the first tag to the last. I'd shake your hand, but mine is covered in soil."
-    },
-    {
-      "card": 12,
+      "card": 8,
       "when": "opens",
       "say": "Last question. One of these takes you to my garden. Check the file as well as the words."
     },
     {
-      "card": 12,
+      "card": 8,
       "when": "right",
       "say": "Yes. Put the same menu on every page, and folk can wander where they like. There's a quiz next, and you're ready for it."
     }

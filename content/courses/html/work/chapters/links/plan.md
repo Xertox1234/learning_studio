@@ -1,12 +1,14 @@
 # Chapter 3 plan: Links (`links`)
 
+**Shortened on 2027-01-01** for the owner's notes 1 to 3. The card lists below are the lessons as first written, and their numbers are the old ones. Each lesson has a line "Now" with the cards that are left, in their order; `reshape.md` has the reason for every card. The tables of skills below count the old cards: `reshape.md`, "Checked across the chapter", has them as they are now.
+
 **The chapter ends when** the learner can build a page's menu, with links to other pages, other sites and parts of a page.
 
 **Earlier skills it brings back:**
 
 | Skill | Where |
 |---|---|
-| `html-paragraphs` | 14 |
+| `html-paragraphs` | none since 2027-01-01: its one card, lesson 14's card 10, had four typed gaps |
 | `html-close-elements` | 14, 15 (an `a` with no closing tag), 20 |
 | `html-nest-elements` | 14, 20, 21 |
 | `html-section-headings` | 18 |
@@ -17,12 +19,12 @@
 
 | Skill | Lessons |
 |---|---|
-| `html-link-other-site` | 14, 15, 17, 19 |
-| `html-quote-attributes` | 15, 16, 17, 18, 19, 20 |
+| `html-link-other-site` | 14, 16, 17 |
+| `html-quote-attributes` | 15, 17, 18, 20 |
 | `html-link-own-page` | 16, 17, 20 |
 | `html-name-a-part` | 18, 19 |
 
-**Beginner mistakes it deals with or brings back:** a missing quote mark (15, then 16, 18, 19, 20 and 21), a missing closing tag (14), "click here" (17, then 19, 20 and 21), tags that cross (20, 21), something in a list outside an item (20), a heading level skipped (18).
+**Beginner mistakes it deals with or brings back:** a missing quote mark (15, then 17, 18, 20 and 21), a missing closing tag (14), "click here" (17, then 21), tags that cross (20, 21), something in a list outside an item (20), a heading level skipped (18).
 
 **How the lessons are made.** They follow the owner's ruling of 2026-12-23: the story is in the lesson's opening screen, and every card is a quiz or a puzzle. There is no reading screen. No explainer about links exists, so no lesson starts with one.
 
@@ -58,6 +60,7 @@
 - **Scenario:** Joe looks after the garden at Maple Yard. His page asks volunteers to order their seeds from the seed swap, which has its own website, and gives its address as plain text. Nobody can press it. People type it out by hand, slip on a letter and end up nowhere. The learner makes it a link.
 - **The change that saves the day:** `<a href="https://seedswap.example">` and `</a>` round the words "seed swap".
 - **Rule without the story:** put `a` round the words that people should press, and the address in `href`.
+- **Now:** cards 1, 2, 3, 4, 5, 7, 9, 11: 8 cards, about 4 minutes.
 - **Cards:** 11, about 5 minutes.
   1. Quiz, two options: `a` turns words into a link, and `href` in its opening tag holds the address. Which code is a link to the seed swap? The other option is the address in a paragraph.
   2. Tap, no wrong pieces: the opening tag with the address, the words "Seed swap", the closing tag. First shows what a link looks like. Explanation: the words are blue and underlined, and the address does not show.
@@ -81,6 +84,7 @@
 - **Scenario:** Orb runs the workshop at Maple Yard. His page says "Buy a bulb at the lamp shop" with a link, and under it "Bring it on Tuesday". The helper who types up the pages left out one quote mark. Now the page stops after "Buy a bulb at the", so people come to the lamp class with no bulb. The learner puts the mark back.
 - **The change that saves the day:** the second `"`, after the address.
 - **Rule without the story:** a value starts and ends with the same quote mark. If part of a page is gone, look for a missing one just before the gap.
+- **Now:** cards 1, 2, 7, 4, 5, 6, 10, 11: 8 cards, about 4 minutes.
 - **Cards:** 11, about 5 minutes.
   1. Quiz, two options: an address in a tag sits between two quote marks. Which tag has both?
   2. Tap, one piece: the missing `"` in Orb's link. The page starts cut off and comes back. Explanation: with no second mark, the browser took everything that followed as part of the address.
@@ -104,6 +108,7 @@
 - **Scenario:** Alto runs the kitchen at Maple Yard. His page says that the beans in the soup come from the Yard's garden, with a link to the garden page. The helper who types up the pages copied a link to another website and put the garden page in it, so pressing it brings up an error. People who would like to help with the beans give up. The learner makes the link lead next door.
 - **The change that saves the day:** `garden.html` in `href`, with no `https://` before it. With `https://`, the browser looks for a whole website called garden.html, and there is none.
 - **Rule without the story:** for a page of your own site, `href` holds its file name. For another website, it holds the whole address, from `https://`.
+- **Now:** cards 1, 2, 4, 7, 8, 10, 11, 12: 8 cards, about 4 minutes.
 - **Cards:** 12, about 6 minutes.
   1. Quiz, two options: each page of a site is kept in a file, and the file's name ends in `.html`. Which is the file name of the garden page: `garden.html`, or The garden?
   2. Tap, no wrong pieces: the opening tag with `garden.html`, the words, the closing tag. Explanation: the browser looks for that file on the same site, so the name is enough.
@@ -128,6 +133,7 @@
 - **Scenario:** Shard runs the gallery at Maple Yard. Her page ends with two links, one to the kitchen for soup and one to the town's bus times. Both say "click here". Links stand out, so people look at those words and skip the rest. A visitor in a hurry for the bus pressed the first one and got the soup. The learner gives each link words of its own.
 - **The change that saves the day:** "Soup in the kitchen" and "Bus times" as the words of the links. The addresses were right all along.
 - **Rule without the story:** read the link's words alone. If you cannot tell where it goes, change them.
+- **Now:** cards 1, 2, 4, 5, 6, 8, 10, 9, 11: 9 cards, about 5 minutes.
 - **Cards:** 11, about 6 minutes.
   1. Quiz, two options: links stand out, so many people read only them. Which words say where a link goes: "Click here", or "Bus times"?
   2. Tap: the words of Shard's two links, chosen by where each one leads. One wrong piece: "Click here".
@@ -151,6 +157,7 @@
 - **Scenario:** Orb runs the workshop at Maple Yard. His page has two parts called "What to bring", one for the lamp class and one for the bike class. The email that each class gets has a link that asks for one part by name, `lamp-kit` or `bike-kit`. No part of the page has either name, so both links open the top of the page. Bike people read the first list they meet and bring a lamp. The learner names the two parts.
 - **The change that saves the day:** `id="lamp-kit"` and `id="bike-kit"`, each in the opening tag of the right heading. The words of the headings cannot do it, because they are the same. The links in the emails are finished, and the next lesson shows how one is written.
 - **Rule without the story:** when a link has to find one part of a page, give that part an `id`: one word, or words joined by a hyphen, used once on the page.
+- **Now:** cards 1, 2, 4, 10, 5, 7, 9, 11: 8 cards, about 4 minutes.
 - **Cards:** 11, about 6 minutes.
   1. Quiz, two options: `id` is an attribute that gives one element a name, so that a link can find it. Which heading is named `soup`? The other option has soup as its words.
   2. Tap, no wrong pieces: `<h2 `, `id="soup"`, `>` before "Eat today" (kitchen page). Explanation: the page looks the same, because the name is for links and not for readers.
@@ -174,6 +181,7 @@
 - **Scenario:** Alto runs the kitchen at Maple Yard. His page has grown long: a welcome, the opening times, a recipe, and today's soup near the end. Some people come for the soup and some for the times, so no order suits everybody. On a phone, people give up before they reach the soup, and ask at the door. The learner puts links at the top that go straight to each part.
 - **The change that saves the day:** `href="#soup"` in a link at the top, and `id="soup"` on the heading.
 - **Rule without the story:** to lead to a part of the same page, write `#` and that part's `id` in `href`. The `#` is only in the link.
+- **Now:** cards 1, 2, 4, 5, 7, 8, 12, 13: 8 cards, about 4 minutes.
 - **Cards:** 13, about 7 minutes.
   1. Quiz, two options: in `href`, `#` means "the part of this page with this id". Which link leads to the part named `soup`: `#soup`, or `soup.html`?
   2. Tap, no wrong pieces: `<a href="`, `#`, `soup`, `">` before "Today's soup", with the heading and its `id` below. Explanation: `#` is in the link and not in the `id`.
@@ -199,6 +207,7 @@
 - **Scenario:** Shard runs the gallery at Maple Yard. People arrive on her page from a link that a friend sent, look at the photographs and leave. The page mentions the kitchen in one line near its end, and nothing on it says that the site has a workshop and a garden too. A visitor with a broken lamp at home never learns that they could mend it two doors away. The learner builds a menu, and the same menu goes on all five pages.
 - **The change that saves the day:** a `ul` with an `li` for each page, and in each `li` a link with that page's file name and its name as the words.
 - **Rule without the story:** a site's menu is a list with one link for each page. The same list goes on every page.
+- **Now:** cards 1, 2, 3, 4, 8, 5, 10, 12: 8 cards, about 4 minutes.
 - **Cards:** 12, about 7 minutes.
   1. Quiz: a menu is a list with a link in each item. Which code is one item? Wrong ones put the `li` inside the `a`, and give the `li` an `href`. Carries `html-list-items`.
   2. Tap, no wrong pieces: the kitchen's item: `<li>`, the opening tag of the link, "Kitchen", `</a>`, `</li>`. Carries `html-nest-elements`.
@@ -223,6 +232,7 @@
 - **Scenario:** Joe looks after the garden at Maple Yard. His page has been typed up afresh for spring, and its links came out half done: some are plain words, some have a slip by the helper in them, and the menu is not finished. New volunteers cannot get from the page to anything it mentions. The learner puts its links right from top to bottom.
 - **The change that saves the day:** a finished menu, and links that lead to the seed swap, to the workshop page and to seed day.
 - **Rule without the story:** none new.
+- **Now:** cards 1, 2, 4, 9, 3, 10, 11, 6, 7, 13: 10 cards, about 6 minutes.
 - **Cards:** 13, about 8 minutes.
   1. Typed: the tags `<ul>` and `</ul>` round the menu, and `<li>` and `</li>` round its last link. Carries `html-bulleted-list`.
   2. Tap: a menu item for the kitchen, with its link, from its pieces. One wrong piece: `</ul>`. Carries `html-nest-elements`.

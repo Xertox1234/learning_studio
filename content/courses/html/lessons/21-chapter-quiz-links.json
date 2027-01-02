@@ -5,7 +5,7 @@
   "voice": "html-lesson-21-voice",
   "chapter": "links",
   "is_chapter_quiz": true,
-  "estimated_duration": "8 minutes",
+  "estimated_duration": "6 minutes",
   "cards": [
     {
       "type": "fill_blank_code",
@@ -63,18 +63,6 @@
       "skill": "html-nest-elements"
     },
     {
-      "type": "quiz",
-      "question": "The menu needs a link to the workshop page. In which list is the link inside an item?",
-      "options": [
-        "<ul><a href=\"workshop.html\">Workshop</a></ul>",
-        "<ul><li><a href=\"workshop.html\">Workshop</a></li></ul>",
-        "<ul><p><a href=\"workshop.html\">Workshop</a></p></ul>"
-      ],
-      "correct_answer": 1,
-      "explanation": "<p>Only <code>li</code> may stand directly in a list, and the link goes inside it. A link or a paragraph directly in the <code>ul</code> gets no bullet and does not count as an item.</p>",
-      "skill": "html-list-items"
-    },
-    {
       "type": "fill_blank_code",
       "title": "Volunteers order their seeds from the seed swap, which has its own website. Finish the link",
       "language": "html",
@@ -100,15 +88,59 @@
     },
     {
       "type": "quiz",
-      "question": "What does the page show for <p>Order from the <a href=\"https://seedswap.example>seed swap</a>.</p><p>Bring gloves.</p>?",
+      "question": "The page has a link to the seed swap. Which words suit it best?",
       "options": [
-        "\"Order from the\" and \"Bring gloves.\"",
-        "\"Order from the seed swap.\" and \"Bring gloves.\"",
-        "Only \"Order from the\""
+        "Click here for more",
+        "Order seeds",
+        "https://seedswap.example"
       ],
-      "correct_answer": 2,
-      "explanation": "<p>The address has no second quote mark, so the browser takes everything after it as part of the address. The next paragraph goes too.</p>",
-      "skill": "html-quote-attributes"
+      "correct_answer": 1,
+      "explanation": "<p>\u201cOrder seeds\u201d says what the link is for, even when you read it alone. \u201cClick here for more\u201d leaves people to guess: more of what? The address is long to read and does not say what is there.</p>",
+      "skill": "html-link-text"
+    },
+    {
+      "type": "quiz",
+      "question": "The menu needs a link to the workshop page. In which list is the link inside an item?",
+      "options": [
+        "<ul><a href=\"workshop.html\">Workshop</a></ul>",
+        "<ul><li><a href=\"workshop.html\">Workshop</a></li></ul>",
+        "<ul><p><a href=\"workshop.html\">Workshop</a></p></ul>"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>Only <code>li</code> may stand directly in a list, and the link goes inside it. A link or a paragraph directly in the <code>ul</code> gets no bullet and does not count as an item.</p>",
+      "skill": "html-list-items"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Links should be able to find the part about seed day. Type the attribute that names its heading",
+      "language": "html",
+      "template": "<h2 {{BLANK_1}}=\"seed-day\">Come and sow</h2>\n<p>The first Saturday of the month.</p>",
+      "solutions": {
+        "1": "id"
+      },
+      "alternative_solutions": {
+        "1": [
+          "ID",
+          "Id"
+        ]
+      },
+      "ai_hints": {
+        "1": "id gives the heading the name seed-day. The page does not show it."
+      },
+      "skill": "html-name-a-part"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Now link to that part from the top of the page. Type what goes in href",
+      "language": "html",
+      "template": "<p><a href=\"{{BLANK_1}}\">When is seed day?</a></p>\n<h2 id=\"seed-day\">Come and sow</h2>\n<p>The first Saturday of the month.</p>",
+      "solutions": {
+        "1": "#seed-day"
+      },
+      "ai_hints": {
+        "1": "\u201cStraight there, like a bean up a pole.\u201d # means a part of this page, and seed-day is the name in its id."
+      },
+      "skill": "html-link-to-part"
     },
     {
       "type": "tap_build_code",
@@ -149,74 +181,6 @@
         "2": "The page is on the same site, so its file name is enough, with no https://."
       },
       "skill": "html-link-own-page"
-    },
-    {
-      "type": "quiz",
-      "question": "Joe's link to the kitchen page of the same site brings up an error. On this site, a link must give a page's whole file name. Which opening tag puts it right?",
-      "options": [
-        "<a href=\"kitchen.html\">",
-        "<a href=\"https://kitchen.html\">",
-        "<a href=\"kitchen\">"
-      ],
-      "correct_answer": 0,
-      "explanation": "<p>A page of your own site needs only its file name, but all of it. <code>https://</code> would send people to another website, and <code>kitchen</code> is not the whole name.</p>",
-      "skill": "html-link-own-page"
-    },
-    {
-      "type": "quiz",
-      "question": "The page has a link to the seed swap. Which words suit it best?",
-      "options": [
-        "Click here for more",
-        "Order seeds",
-        "https://seedswap.example"
-      ],
-      "correct_answer": 1,
-      "explanation": "<p>\u201cOrder seeds\u201d says what the link is for, even when you read it alone. \u201cClick here for more\u201d leaves people to guess: more of what? The address is long to read and does not say what is there.</p>",
-      "skill": "html-link-text"
-    },
-    {
-      "type": "fill_blank_code",
-      "title": "Links should be able to find the part about seed day. Type the attribute that names its heading",
-      "language": "html",
-      "template": "<h2 {{BLANK_1}}=\"seed-day\">Come and sow</h2>\n<p>The first Saturday of the month.</p>",
-      "solutions": {
-        "1": "id"
-      },
-      "alternative_solutions": {
-        "1": [
-          "ID",
-          "Id"
-        ]
-      },
-      "ai_hints": {
-        "1": "id gives the heading the name seed-day. The page does not show it."
-      },
-      "skill": "html-name-a-part"
-    },
-    {
-      "type": "fill_blank_code",
-      "title": "Now link to that part from the top of the page. Type what goes in href",
-      "language": "html",
-      "template": "<p><a href=\"{{BLANK_1}}\">When is seed day?</a></p>\n<h2 id=\"seed-day\">Come and sow</h2>\n<p>The first Saturday of the month.</p>",
-      "solutions": {
-        "1": "#seed-day"
-      },
-      "ai_hints": {
-        "1": "\u201cStraight there, like a bean up a pole.\u201d # means a part of this page, and seed-day is the name in its id."
-      },
-      "skill": "html-link-to-part"
-    },
-    {
-      "type": "quiz",
-      "question": "Two headings on the page both have id=\"jobs\", so links always go to the first. What lets a link find the second one?",
-      "options": [
-        "Writing its words in capitals",
-        "Adding another link to #jobs",
-        "Giving it an id of its own"
-      ],
-      "correct_answer": 2,
-      "explanation": "<p>A name can lead to one part only, so the second heading needs a different one. Another link to <code>#jobs</code> would go to the first heading too.</p>",
-      "skill": "html-name-a-part"
     },
     {
       "type": "quiz",

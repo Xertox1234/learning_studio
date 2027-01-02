@@ -7,7 +7,7 @@
   "voice": "html-lesson-15-voice",
   "chapter": "links",
   "is_chapter_quiz": false,
-  "estimated_duration": "5 minutes",
+  "estimated_duration": "4 minutes",
   "cards": [
     {
       "type": "quiz",
@@ -36,14 +36,14 @@
     },
     {
       "type": "quiz",
-      "question": "What does the page show for <p>Go to the <a href=\"https://lampshop.example>shop</a>.</p><p>Thank you.</p>?",
+      "question": "A page shows the words See the, and then nothing more. Which code did that?",
       "options": [
-        "Only \"Go to the\"",
-        "\"Go to the shop.\" and \"Thank you.\"",
-        "\"Go to the\" and \"Thank you.\""
+        "<p>See the <a href=\"https://townbus.example\">bus times</a>.</p>",
+        "See the <a href=\"https://townbus.example\">bus times</a>.",
+        "<p>See the <a href=\"https://townbus.example>bus times</a>.</p>"
       ],
-      "correct_answer": 0,
-      "explanation": "<p>The second quote mark is missing, so the browser takes the rest as part of the address: the link, the full stop and the next paragraph too.</p>",
+      "correct_answer": 2,
+      "explanation": "<p>The page stops where the opening tag starts, because that tag has no second quote mark. The code with no <code>p</code> tags still shows all its words and its link.</p>",
       "skill": "html-quote-attributes"
     },
     {
@@ -90,67 +90,6 @@
       "correct_answer": 2,
       "explanation": "<p>The value started with a double quote mark, so a double quote mark ends it. The <code>&gt;</code> comes after that, to end the tag. With a single mark, the browser would go on looking for the double one.</p>",
       "skill": "html-quote-attributes"
-    },
-    {
-      "type": "quiz",
-      "question": "A page shows the words See the, and then nothing more. Which code did that?",
-      "options": [
-        "<p>See the <a href=\"https://townbus.example\">bus times</a>.</p>",
-        "See the <a href=\"https://townbus.example\">bus times</a>.",
-        "<p>See the <a href=\"https://townbus.example>bus times</a>.</p>"
-      ],
-      "correct_answer": 2,
-      "explanation": "<p>The page stops where the opening tag starts, because that tag has no second quote mark. The code with no <code>p</code> tags still shows all its words and its link.</p>",
-      "skill": "html-quote-attributes"
-    },
-    {
-      "type": "tap_build_code",
-      "title": "Joe looks after the garden. Put all four quote marks on his two links",
-      "language": "html",
-      "template": "<p><a href={{SLOT_1}}https://seedswap.example{{SLOT_2}}>Order seeds</a></p>\n<p><a href={{SLOT_3}}https://townbus.example{{SLOT_4}}>Bus times</a></p>",
-      "solutions": {
-        "1": [
-          "\""
-        ],
-        "2": [
-          "\""
-        ],
-        "3": [
-          "\""
-        ],
-        "4": [
-          "\""
-        ]
-      },
-      "distractors": [
-        "'"
-      ],
-      "explanation": "Two marks for each address, all of the same kind. One ' among them would have left an address with no end.",
-      "skill": "html-quote-attributes"
-    },
-    {
-      "type": "fill_blank_code",
-      "title": "Orb has another link to the lamp shop. The quote marks are there, so type the tag name and the name of the attribute",
-      "language": "html",
-      "template": "<p>Lost a screw? Try the\n<{{BLANK_1}} {{BLANK_2}}=\"https://lampshop.example\">lamp shop</{{BLANK_1}}>.</p>",
-      "solutions": {
-        "1": "a",
-        "2": "href"
-      },
-      "alternative_solutions": {
-        "1": [
-          "A"
-        ],
-        "2": [
-          "HREF",
-          "Href"
-        ]
-      },
-      "ai_hints": {
-        "1": "a makes the words a link.",
-        "2": "href gives the address, and the value in quote marks follows the equals sign."
-      },
-      "skill": "html-link-other-site"
     },
     {
       "type": "quiz",
