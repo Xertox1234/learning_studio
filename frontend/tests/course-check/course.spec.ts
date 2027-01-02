@@ -33,6 +33,7 @@ interface LessonFile {
   chapter?: string
   is_chapter_quiz?: boolean
   intro_video?: string
+  recap_video?: string
   cards: CardFile[]
 }
 interface CourseFile {
@@ -273,6 +274,20 @@ async function answerQuiz(page: Page, fields: Fields, seen: TourSeen): Promise<v
   await checkCorrect(page, `Quiz "${String(fields.question)}"`, seen)
 }
 
+/**
+ * A recap film stands in the place of the lesson's last card and asks its question when it stops,
+ * or at Skip. Without the film's file on this machine the question is up at once.
+ */
+async function passRecapFilm(page: Page, seen: TourSeen, name: string): Promise<void> {
+  const skip = page.locator('.sp-footer .sp-primary', { hasText: /^Skip to the question/ })
+  await expect(page.locator('.sp-film')).toBeVisible()
+  await expect(skip.or(page.locator('.sp-option').first())).toBeVisible()
+  await page.waitForTimeout(LESSON_START_DELAY) // until then a press on Skip is ignored
+  if ((await skip.count()) === 0) return
+  await shot(page, `${name}-recap`)
+  await primary(page, 'Skip to the question', seen)
+}
+
 async function placeToken(page: Page, text: string): Promise<void> {
   const label = `Place ${text.trim()}`
   const token = page.getByRole('button', { name: label, exact: true }).first()
@@ -437,6 +452,7 @@ async function playLesson(
       throw new Error(`${where} could not be shown: ${notice}`)
     }
     try {
+      if (lesson.recap_video && i === steps.length - 1 && step.kind === 'quiz') await passRecapFilm(page, seen, name)
       if (step.kind === 'quiz') await walkTour(page, 'question', seen, name, `${lesson.file}, ${where}`)
       else if (step.kind === 'puzzle') await walkTour(page, 'puzzle', seen, name, `${lesson.file}, ${where}`)
       if (step.kind === 'quiz') await answerQuiz(page, step.fields, seen)
