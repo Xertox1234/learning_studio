@@ -69,7 +69,16 @@ The chapter went from 94 cards to 67. No card is reworded and none is new. `resh
 
 - **Drafts to open:** none yet. The lessons are live, so the importer leaves them alone until they are unpublished and the course is private again.
 - **Your notes:** 1 to 3 in `owner-notes.md`. Cards removed from every lesson; a card moved in lessons 15, 17, 18, 20 and the quiz; at most two typed cards a lesson, none with more than three gaps.
-- **Browser checks:** not run. They need the Docker daemon, which was not running on 2027-01-01. The chapter stays at `reviewed` until both have passed.
+- **Browser checks:** both passed on 2027-01-02, on the files as they are.
+  - Lessons: `/Volumes/U34Bolt/learning_studio/tmp/course-check/html-first-website/20270101-235320`. All 29 lessons played to the end and every page saved in the Wagtail editor.
+  - Pool: `/Volumes/U34Bolt/learning_studio/tmp/course-check/html-first-website-pool/20270102-000050`.
+  - The check itself had to be mended first: it read a delay from a file it had moved out of, and did not know that a recap film stands in the last card's place. That is pull request 357, merged into this branch.
+  - Every screenshot of lessons 14 to 21 and of the links pool was opened (126 files). Every answer is marked correct, no gap is empty, every page matches its code, and the counters do not skip. No fault comes from the cards that were removed or moved, so no lesson file changed after the check.
+  - What a learner would see as wrong, all of it there before this work and none of it in the cards' order. The pictures are kept in `/Volumes/U34Bolt/learning_studio/keep/course-check-2027-01-02`, and each point has a todo in pull request 357:
+    - the app: in lesson 14, cards 2 and 5, a long placed piece is cut off at the edge of the code panel, so its `>` does not show; code wraps inside a word or a closing tag (14 card 6, 17 card 8, 18 card 7, 20 card 3);
+    - the app: in lesson 16, card 3, the outline of the link covers the whole sentence, because the link wraps;
+    - the app, smaller: the end screen says "all 8 cards" after a counter of "of 11"; a tall footer covers the tutor's feet; lesson 20, card 6 is taller than the window; `https://` looks like `https: //` in the code font; a puzzle's explanation shows tag names as plain words;
+    - the lesson files: lesson 18, card 5 has its three lines of code inside the question's sentence; lesson 19, card 7's explanation "# and the name, because the part is on this page."; the pool item on `late-opening` says "The page still shows only the heading." beside a page with a paragraph too. Changing a lesson card's words silences its recorded lines, so these wait for your word.
 - **Parked findings:** the three in `status.md`, with their card numbers brought up to date. Lesson 20's part of the first one went with its card.
 - **Videos:** none made or changed. `reshape.md`, "Films", lists what the intro and recap films of lessons 14, 15, 16, 18 and 19 say that the lessons no longer do: each names a character whose card is gone, and lesson 19's intro also mentions the opening times.
 - **Tutor lines:** nothing has to be recorded again. `rerecord.md` says why.
@@ -77,4 +86,4 @@ The chapter went from 94 cards to 67. No card is reworded and none is new. `resh
 - **Dropped pool items:** none.
 - **Changed after the review:** lesson 14's order, lesson 15's card 6 and lesson 17's card 4, all for the reviewers' findings. No second look, as the pipeline has it.
 - **For you to decide:** lesson 17 has nine cards, and rule 13 of the story bible now says 6 to 9 where the design said 8. Its card 8, the typed `a` and `href` on Joe's link, is the one that could go. And `html-paragraphs` has no card in this chapter now: its one card had four typed gaps.
-- **What I need from you:** start Docker, so that the browser checks can run. Then unpublish lessons 14 to 21 and set the course private, so that the import can bring them in.
+- **What I need from you:** unpublish lessons 14 to 21 and set the course private, for the groups Editors and Moderators, so that the import can bring them in.
