@@ -148,7 +148,12 @@ def changed_lines(
     """
     rewritten: list[tuple[Line, Line]] = []
     problems: list[str] = []
-    said_before = {line.get("say") for line in old}
+    # What each kept card said before, to tell new words from another card's line.
+    said_by_kept = {
+        (line.get("card"), line.get("when"), line.get("say"))
+        for line in old
+        if line.get("card") in keep
+    }
     for line in new:
         number = line.get("card")
         if number is not None and not (isinstance(number, int) and 1 <= number <= len(keep)):
@@ -167,7 +172,11 @@ def changed_lines(
             for was_said, is_said in zip(had, has):
                 if was_said.get("say") == is_said.get("say"):
                     continue
-                if is_said.get("say") in said_before:
+                if any(
+                    (other, when, is_said.get("say")) in said_by_kept
+                    for other in keep
+                    if other != was
+                ):
                     # Not new words: another card's line, so the numbers are mixed up.
                     problems.append(f"{where}: its {when!r} line is another card's old line")
                 else:
@@ -206,6 +215,9 @@ def voice_files(lesson: Path) -> list[tuple[str, Path]]:
 
 def old_version(base: str, path: Path) -> str | None:
     """The file's text at the git ref ``base``, or None if it is not there."""
+    if not path.parent.is_dir():
+        # A course without a voice folder: git could not even be started there.
+        return None
     shown = subprocess.run(  # nosec B603 B607
         ["git", "show", f"{base}:./{path.name}"],
         cwd=path.parent,

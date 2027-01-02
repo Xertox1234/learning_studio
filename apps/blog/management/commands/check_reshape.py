@@ -54,6 +54,8 @@ class Command(BaseCommand):
     def handle(self, *args: Any, **options: Any) -> None:
         course: Path = options["course_dir"].resolve()
         base: str = options["base"]
+        if base.startswith("-"):
+            raise CommandError("--base takes a branch, tag or commit, not an option")
         if not (course / "lessons").is_dir():
             raise CommandError(f"{course}: it has no lessons folder")
         problems = 0

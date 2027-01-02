@@ -257,6 +257,16 @@ class ChangedLinesTests(SimpleTestCase):
             ),
         )
 
+    def test_new_words_may_be_what_a_removed_card_used_to_say(self) -> None:
+        old = five_cards_lines()
+        new, _dropped = renumber(old, [1, 4, 2, 5])
+        new[2] = {**new[2], "say": "three opens"}
+
+        rewritten, problems = changed_lines(old, new, [1, 4, 2, 5])
+
+        self.assertEqual(problems, [])
+        self.assertEqual([after["say"] for _before, after in rewritten], ["three opens"])
+
     def test_a_line_for_a_card_that_is_not_there_is_a_problem(self) -> None:
         old = five_cards_lines()
         new, _dropped = renumber(old, [1, 4, 2, 5])
@@ -287,6 +297,19 @@ class AsTextTests(SimpleTestCase):
             with self.subTest(path=path.name):
                 raw = path.read_text(encoding="utf-8")
                 self.assertEqual(as_text(json.loads(raw), like=raw), raw)
+
+
+class OldVersionTests(SimpleTestCase):
+    def test_a_file_in_a_folder_that_is_not_there_has_no_old_version(self) -> None:
+        missing = Path(settings.BASE_DIR) / "content" / "no-such-folder" / "01-first.json"
+
+        self.assertIsNone(reshape.old_version("HEAD", missing))
+
+    def test_a_tracked_file_has_one(self) -> None:
+        shown = reshape.old_version("HEAD", HTML_COURSE / "course.json")
+
+        self.assertIsNotNone(shown)
+        self.assertIn("chapters", json.loads(shown or "{}"))
 
 
 class ReshapeFolder(CourseFolder):
@@ -461,6 +484,11 @@ class CheckReshapeCommandTests(ReshapeFolder):
         self.check("--base", "some-branch")
 
         self.assertEqual({call.args[0] for call in self.shown.call_args_list}, {"some-branch"})
+
+    def test_a_base_that_git_would_read_as_an_option_is_refused(self) -> None:
+        with self.assertRaisesMessage(CommandError, "--base"):
+            self.check("--base=--output=somewhere")
+        self.shown.assert_not_called()
 
     def test_a_lesson_that_is_not_on_the_base_is_new(self) -> None:
         self.write("lessons/02-second.json", valid_lesson("second"))
