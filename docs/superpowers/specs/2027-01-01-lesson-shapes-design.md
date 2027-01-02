@@ -117,8 +117,8 @@ Lesson 16, "Next door on the same site", teaches linking to a page of your own s
 | 1 | Choose: which is the garden page's file name | kept | first card; teaches that a page is a file ending in `.html` |
 | 2 | Build the whole link to `garden.html` | kept | the new thing, built once |
 | 3 | Choose: where does `workshop.html` lead | removed | asks again what card 2 just showed |
-| 4 | Build: mend Alto's link | kept, moved after 5 | the story's problem is put right here |
-| 5 | Choose: where does the browser look for `https://kitchen.html` | kept, moved before 4 | see it break; names the slip |
+| 4 | Build: mend Alto's link | kept | the story's problem is put right here; its explanation is where the slip is first put into words |
+| 5 | Choose: where does the browser look for `https://kitchen.html` | kept | asks for what card 4 explained |
 | 6 | Build: put back the missing quote mark | removed | the quote mark, which returns two lessons later |
 | 7 | Type the file name that fits the link | kept | first typed card |
 | 8 | Choose: which link leads to the home page | kept | tells the learner that the home page is `index.html` |
@@ -127,18 +127,9 @@ Lesson 16, "Next door on the same site", teaches linking to a page of your own s
 | 11 | Choose: a link to another site | removed | an earlier skill that comes back in lessons 17 and 19 |
 | 12 | Choose: the link to the gallery page | kept | last card; the recap film ends on it |
 
-After: 8 cards in the order 1, 2, 5, 4, 7, 8, 10, 12. Build, see it break, mend, type, a new fact, type it in a new place, the closing question. Two typed cards, with a question between them; card 10 has three gaps, the most allowed. No card is reworded.
+After: 8 cards in the order 1, 2, 4, 5, 7, 8, 10, 12. Build, mend, say why it broke, type, a new fact, type it in a new place, the closing question. Two typed cards, with a question between them; card 10 has three gaps, the most allowed. No card is reworded.
 
-Lines to record again, from Joe's side: card 5 opens with "Here's that slip again, this time for Alto's kitchen", which must now introduce the slip; card 4's opening line ("This is Alto's link, the one that went wrong") is read again against the new order and probably stands. Alto's lines for this lesson are on PR #306 and are read the same way once it is merged.
-
-For the other lessons the doc gives only targets, because a first attempt to sketch them from card titles alone got lesson 16 wrong (it dropped card 8). Each lesson is chosen with its cards and both tutors' lines open.
-
-| Chapter | Graded cards now | Target |
-| --- | --- | --- |
-| 1 Text on a page (lessons 1 to 8) | 54 | about 44 |
-| 2 Lists (9 to 13) | 33 | about 29 |
-| 3 Links (14 to 21) | 94 | about 58 |
-| 4 Pictures and line breaks (22 to 29) | 95 | about 58 |
+No card changes place in this lesson, and no line is recorded again. A swap of cards 4 and 5, so that the learner sees the link break before mending it, was tried on paper and dropped: card 5 asks what `https://` does in front of a file name, and the only place that says so is card 4's explanation (the chapter plan, lesson 16, card 5: "Put in words in card 4"). Lesson 16 is therefore one of the lessons that differs from its neighbours by what is kept, not by order. Which lessons of the chapter do allow a move is found with each lesson's cards open, during the trial.
 
 ## How the work is done
 
