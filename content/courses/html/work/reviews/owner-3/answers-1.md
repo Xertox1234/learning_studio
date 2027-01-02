@@ -2,7 +2,7 @@
 
 | # | Finding | Answer |
 |---|---|---|
-| 1 | CU-04: lesson 17's last card rests on the removed card 4 | Fixed. Card 4 is back after card 2: lesson 17 has nine cards, 1, 2, 4, 5, 6, 8, 10, 9, 11. Rule 13 of the story bible says 6 to 9 for that reason, which is **for the owner to decide**: the design said 8. The one card that could go to keep eight is card 9, the typed `a` and `href` on Joe's link: nothing later rests on it alone. It stays for now because it is the lesson's only card on links to another site and one of its two typed cards; without it the lesson is five quizzes, two tap puzzles and one typed card. Every other card has a later card, the quiz or a pool item resting on it. The quiz's card 9 has the bare address as a wrong answer, so it rests on the same card. |
+| 1 | CU-04: lesson 17's last card rests on the removed card 4 | Fixed. Card 4 is back after card 2: lesson 17 has nine cards, 1, 2, 4, 5, 6, 8, 10, 9, 11. Rule 13 of the story bible says 6 to 9 for that reason, which the owner approved on 2027-01-02 ("Keep nine"); the design had said 8. The one card that could go to keep eight is card 9, the typed `a` and `href` on Joe's link: nothing later rests on it alone. It stays for now because it is the lesson's only card on links to another site and one of its two typed cards; without it the lesson is five quizzes, two tap puzzles and one typed card. Every other card has a later card, the quiz or a pool item resting on it. The quiz's card 9 has the bare address as a wrong answer, so it rests on the same card. |
 
 Noted by the reviewer without a finding:
 

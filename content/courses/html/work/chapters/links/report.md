@@ -88,5 +88,6 @@ The chapter went from 94 cards to 67. No card is reworded and none is new. `resh
 - **Refused lessons:** all eight, because they are live.
 - **Dropped pool items:** none.
 - **Changed after the review:** lesson 14's order, lesson 15's card 6 and lesson 17's card 4, all for the reviewers' findings; with them rule 13 of the story bible (6 to 9 cards), the two skill tables of the plan and the outline's table of where skills come back, and `rerecord.md`, which now says "None." No second look, as the pipeline has it. Nothing changed in the browser stage.
-- **For you to decide:** lesson 17 has nine cards, and rule 13 of the story bible now says 6 to 9 where the design said 8. Its card 8, the typed `a` and `href` on Joe's link, is the one that could go. And `html-paragraphs` has no card in this chapter now: its one card had four typed gaps.
-- **What I need from you:** first your word on lesson 17, nine cards or eight, because eight changes the lesson and both browser checks run again. Then unpublish lessons 14 to 21 and set the course private, for the groups Editors and Moderators, so that the import can bring them in.
+- **Decided:** lesson 17 keeps its nine cards, and rule 13 of the story bible stays at 6 to 9 (your word of 2027-01-02, "Keep nine").
+- **For you to decide:** `html-paragraphs` has no card in this chapter now: its one card had four typed gaps.
+- **What I need from you:** unpublish lessons 14 to 21 and set the course private, for the groups Editors and Moderators, so that the import can bring them in.
