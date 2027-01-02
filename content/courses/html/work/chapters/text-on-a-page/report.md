@@ -59,3 +59,33 @@ None.
 ## What I need from you
 
 Nothing more for this chapter: you said it is done on 2026-12-22. The files are on the branch `content/html-course`, in [pull request 202](https://github.com/Xertox1234/learning_studio/pull/202).
+
+## After the owner's notes of 2027-01-01 and 2027-01-02: shorter lessons
+
+The chapter's eight lessons are reshaped as chapter 3's were. They go from 54 graded cards to 44. No card is reworded and none is new. `reshape.md` has every card's fate.
+
+**Not imported yet.** Lessons 1 to 8 are live on the local site in their old form. The importer refuses a live lesson and a public course, so nothing on the site has changed.
+
+**What changed**
+
+- Lesson 1: 11 cards to 8. The four-gap typed card is gone, and a question now stands between the two typed cards.
+- Lessons 2, 4, 5, 6 and 7: one card gone from each. In each it is one of the two typed cards that ended the lesson.
+- Lessons 3, 5 and 7: a new order, so that a task comes sooner and lessons next to each other do not run the same way. In lesson 3 the learner mends Orb's heading straight after seeing it broken.
+- Lesson 8, the quiz: 11 cards to 9, one a skill and two for closing in order.
+
+**For you to know**
+
+- Lessons 4, 5 and 6 now have four tasks each, after three cards of reading. They had five. The design allowed one to go from each of these short lessons.
+- One line of Joe's has one word changed and must be recorded again: at the end of lesson 1, "just like my notices" becomes "just like Alto's notices", because Joe's own notices were on a card that is gone. 88 characters, so 88 ElevenLabs credits, about 97 with a second take. Nothing is recorded yet (`rerecord.md`).
+- The films of six lessons (1, 2, 4, 5, 6, 7) name somebody the learner "helped" whose card is gone, and the chapter's end film says a heading "ran on and on" on a card that is gone. No film is made again. `reshape.md`, "Films", has each one.
+
+**The single look (2027-01-02):** `lesson-reviewer` and `question-reviewer` both passed it with no finding. A fresh beginner played lessons 1 to 8 and got all 44 cards right, none "not taught" (`reviews/owner-1/`).
+
+**Browser checks:** not run yet. They need Docker, which is not running, and they are heavy on the computer.
+
+**What I need from you**
+
+1. Your yes to Joe's new words and their cost.
+2. Docker started, and a time when the browser checks may run.
+3. Then, as for chapter 3, your word for each step from the command line: unpublish lessons 1 to 8 and set the course private, mark their import records unedited if the importer refuses them, import, and publish again.
+

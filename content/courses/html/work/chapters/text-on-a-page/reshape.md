@@ -156,10 +156,11 @@ Every kept line was read in its new place, for both tutors. One points at a card
 
 - **Lesson 1, last card, Joe, "right":** "Yes, just like my notices." Joe's notices were card 10. New words in `rerecord.md`: "Yes, just like Alto's notices."
 
-Two were looked at and left:
+Three were looked at and left:
 
 - **Lesson 1, card 9, both tutors:** "This time, type {gap|both tags} yourself." It now follows a question, with the typed letter two cards back. It still reads.
 - **Lesson 2, card 8, both tutors:** "Type {gap|both tags} yourself this time." Written against card 7, where the learner typed the name. After the pick in card 4 it reads as "this time you type".
+- **Lesson 7, card 5, both tutors:** "Sometimes you'll want both." The card that used `em` and `strong` together (7) is gone, and the quiz has none. The line is about pages in general and promises no card. The lesson reviewer pointed it out.
 
 ## Films
 
