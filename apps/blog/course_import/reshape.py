@@ -5,6 +5,11 @@ recorded line is tied to the words on its card, and a voice file names a card by
 number. So the cards and both voice files change in one step (``reorder``, ``renumber``),
 and the result is compared with the lesson as it was (``shape_problems``,
 ``changed_lines``). Nothing here reads the database.
+
+A card here is a screen of the lesson, as the learner and the voice files count them: a
+question or a puzzle, or a heading with the reading under it (``screens``). A lesson
+file lists the blocks of that reading one by one, so a file is turned into screens
+first and back into blocks after (``cards_of``).
 """
 
 from __future__ import annotations
@@ -16,10 +21,14 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from apps.blog.lesson_voices import OWN_CARD
+
 Card = dict[str, Any]
 Line = dict[str, Any]
 
 TYPED = "fill_blank_code"
+# A screen of reading. No block of a lesson has this type.
+READING = "reading"
 MAX_TYPED = 2
 MAX_GAPS = 3
 
@@ -27,6 +36,37 @@ MAX_GAPS = 3
 TUTOR_FOLDERS = (("Alto", ""), ("Joe", "joe"))
 
 _MARK = re.compile(r"\{[^|}]+\|([^}]+)\}")
+
+
+def screens(cards: list[Card]) -> list[Card]:
+    """A lesson file's cards as the screens the learner goes through.
+
+    A question or a puzzle is a screen of its own, given as it is. Reading is grouped as
+    ``lesson_cards`` groups a saved lesson: a heading starts a screen, and the reading
+    after it joins that screen until the next question or puzzle. Such a screen is
+    ``{"type": "reading", "blocks": [...]}``.
+    """
+    shown: list[Card] = []
+    reading = False
+    for card in cards:
+        alone = card.get("type") in OWN_CARD
+        if alone:
+            shown.append(card)
+        elif card.get("type") == "heading" or not reading:
+            shown.append({"type": READING, "blocks": [card]})
+        else:
+            shown[-1]["blocks"].append(card)
+        reading = not alone
+    return shown
+
+
+def cards_of(shown: list[Card]) -> list[Card]:
+    """The cards of a lesson file whose screens are ``shown``: what ``screens`` undoes."""
+    return [
+        card
+        for screen in shown
+        for card in (screen["blocks"] if screen.get("type") == READING else [screen])
+    ]
 
 
 def keep_problems(count: int, keep: list[int]) -> list[str]:
