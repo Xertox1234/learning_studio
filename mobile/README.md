@@ -34,6 +34,12 @@ A set is up to five questions, chosen by the backend from lessons the learner ha
 - **Sounds.** The six in `assets/sounds/` were made with ElevenLabs and approved by the owner. `services/play_sounds.dart` plays them with a vibration; the switch at the top of a question and in Settings stops the sounds only. They are silent when the phone is, and never pause other audio. A simulator can't show any of that, so try a change on a real phone.
 - To have something to practise on your computer: import a course, publish it, load its questions with `manage.py load_pool content/courses/html`, and finish a lesson on the website with the same account. Without a finished lesson Alto has nothing for you, but the puzzles below are there.
 
+## Wide screens
+
+The pages are designed for a phone held upright. On an iPad, an unfolded phone or a phone on its side, every page is a column 600 wide in the middle of the screen (`lib/shared/widgets/page_column.dart`). The router puts each page in that column, so a new page needs nothing. A page that has to reach the edges of the screen, as a session does, says `fillsScreen` on its route. There is no layout of its own for a tablet.
+
+A session asks for an upright screen. An iPad, and an Android screen 600 wide or more, do not obey that, so there a session can be played sideways.
+
 ## What does not work yet
 
 - **Notifications on the phone itself.** Replies, mentions, quotes and accepted answers appear in the Inbox. Alerts outside the app need a Firebase project (the `FIREBASE_*` values in `.env.example`) and a `push-devices/` address on the backend; without them the app says phone alerts are not ready. Never commit real values, and never use another app's Firebase files.
@@ -48,7 +54,7 @@ CI (`.github/workflows/mobile-ci.yml`) runs these:
 ```bash
 flutter analyze
 flutter test
-dart run build_runner build      # after changing a @riverpod class; commit what it writes
+dart run build_runner build      # after changing a file that has @riverpod in it, a provider's body too; commit what it writes
 flutter build apk --debug
 ```
 
