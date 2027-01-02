@@ -63,17 +63,17 @@ class ChapterShortfallsTests(CountsFolder):
         self.assertEqual(self.shortfalls("tags"), [])
         self.assertEqual(self.shortfalls("links"), [])
 
-    def test_seven_and_sixteen_cards_fall_short_and_eight_and_fifteen_do_not(self) -> None:
+    def test_four_and_sixteen_cards_fall_short_and_five_and_fifteen_do_not(self) -> None:
         self.write_complete_course()
-        for number, size in ((4, 7), (5, 8), (6, 15), (7, 16), (8, 1)):
+        for number, size in ((4, 4), (5, 5), (6, 15), (7, 16), (8, 1)):
             self.write_lesson(number, "tags", [*filler(size - 1), quiz()])
 
         self.assertEqual(
             self.shortfalls(),
             [
-                "lessons/04-lesson-4.json: 7 cards, wanted 8 to 15",
-                "lessons/07-lesson-7.json: 16 cards, wanted 8 to 15",
-                "lessons/08-lesson-8.json: 1 card, wanted 8 to 15",
+                "lessons/04-lesson-4.json: 4 cards, wanted 5 to 15",
+                "lessons/07-lesson-7.json: 16 cards, wanted 5 to 15",
+                "lessons/08-lesson-8.json: 1 card, wanted 5 to 15",
             ],
         )
 

@@ -58,7 +58,7 @@ DJANGO_SETTINGS_MODULE=learning_community.settings.development \
   .venv/bin/python manage.py course_counts content/courses/<course>
 ```
 
-In each chapter every lesson has 8 to 15 cards, the chapter quiz asks every skill of the chapter,
+In each chapter every lesson has 5 to 15 cards, the chapter quiz asks every skill of the chapter,
 and the chapter's own pool file has at least three items for each of them; items in another
 chapter's file do not count. It lists what falls short and exits with status 1. `--chapter <key>`
 counts one chapter. It refuses files it cannot read, but does not repeat the dry run's other
