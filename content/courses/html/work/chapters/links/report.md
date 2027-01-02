@@ -71,7 +71,7 @@ The chapter went from 94 cards to 67. No card is reworded and none is new. `resh
 - **Your notes:** 1 to 3 in `owner-notes.md`. Cards removed from every lesson; a card moved in lessons 15, 17, 18, 20 and the quiz; at most two typed cards a lesson, none with more than three gaps.
 - **Browser checks:** not run. They need the Docker daemon, which was not running on 2027-01-01. The chapter stays at `reviewed` until both have passed.
 - **Parked findings:** the three in `status.md`, with their card numbers brought up to date. Lesson 20's part of the first one went with its card.
-- **Videos:** none made or changed. `reshape.md`, "Films", lists what six films say that the lessons no longer do: each names a character whose card is gone.
+- **Videos:** none made or changed. `reshape.md`, "Films", lists what the intro and recap films of lessons 14, 15, 16, 18 and 19 say that the lessons no longer do: each names a character whose card is gone, and lesson 19's intro also mentions the opening times.
 - **Tutor lines:** nothing has to be recorded again. `rerecord.md` has one doubtful pair (lesson 14, card 7) and what it would cost.
 - **Refused lessons:** all eight, because they are live.
 - **Dropped pool items:** none.
