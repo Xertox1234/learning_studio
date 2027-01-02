@@ -87,7 +87,7 @@
 - **The change that saves the day:** the `/` in `</h1>`.
 - **Rule without the story:** an element runs from its opening tag to its closing tag. If the closing tag is missing, the browser carries on.
 - **Cards:** 13, about 7 minutes.
-- **Now:** cards 1, 4, 2, 6, 3, 5, 7, 8: 8 cards, 5 of them tasks, about 7 minutes.
+- **Now:** cards 1, 4, 2, 6, 3, 5, 7, 8: 8 cards, 5 of them tasks, about 5 minutes.
   1. Heading: everything is a heading.
   2. Text: the scenario.
   3. Code example, marked as broken: `<h1>Workshop<h1>` and two paragraphs.
@@ -113,7 +113,7 @@
 - **The change that saves the day:** `h2` for "Seed day" and "Helping out", and `h3` for "Watering" and "Weeding", which are parts of helping out. More `h1` headings would not show that.
 - **Rule without the story:** go one level down for a part of the thing above. Choose the level by where the part belongs, not by its size.
 - **Cards:** 13, about 7 minutes.
-- **Now:** cards 1, 2, 3, 4, 5, 6, 8: 7 cards, 4 of them tasks, about 5 minutes.
+- **Now:** cards 1, 2, 3, 4, 5, 6, 8: 7 cards, 4 of them tasks, about 4 minutes.
   1. Heading: watering cans on seed day.
   2. Text: the scenario.
   3. Code example, marked as what the page has now: the names as paragraphs.
@@ -139,7 +139,7 @@
 - **The change that saves the day:** `<strong>` and `</strong>` round "side door".
 - **Rule without the story:** put `strong` round the few words that a reader must not miss.
 - **Cards:** 13, about 6 minutes.
-- **Now:** cards 1, 2, 4, 5, 3, 7, 8: 7 cards, 4 of them tasks, about 5 minutes.
+- **Now:** cards 1, 2, 4, 5, 3, 7, 8: 7 cards, 4 of them tasks, about 4 minutes.
   1. Heading: at the wrong door.
   2. Text: the scenario.
   3. Code example, marked as what the page has now.
@@ -165,7 +165,7 @@
 - **The change that saves the day:** `</strong>` before `</p>`, in the first paragraph.
 - **Rule without the story:** the element you opened last is the one you close first.
 - **Cards:** 13, about 7 minutes.
-- **Now:** cards 1, 2, 3, 4, 5, 6, 8: 7 cards, 4 of them tasks, about 5 minutes.
+- **Now:** cards 1, 2, 3, 4, 5, 6, 8: 7 cards, 4 of them tasks, about 4 minutes.
   1. Heading: the wrong line is bold.
   2. Text: the scenario.
   3. Code example, marked as broken: `strong` opens in one paragraph and closes in the next.
@@ -191,7 +191,7 @@
 - **The change that saves the day:** `<em>` and `</em>` round "one". `strong` would say that the word matters more, not that the sentence is about how many.
 - **Rule without the story:** read the sentence aloud. If your voice leans on a word, and leaning on another would change the meaning, that word goes in `em`.
 - **Cards:** 14, about 8 minutes.
-- **Now:** cards 1, 2, 4, 5, 6, 3, 8, 9: 8 cards, 5 of them tasks, about 6 minutes.
+- **Now:** cards 1, 2, 4, 5, 6, 3, 8, 9: 8 cards, 5 of them tasks, about 5 minutes.
   1. Heading: twenty-two lamps.
   2. Text: the scenario.
   3. Code example, marked as what the page has now.

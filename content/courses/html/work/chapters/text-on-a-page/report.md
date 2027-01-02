@@ -81,6 +81,8 @@ The chapter's eight lessons are reshaped as chapter 3's were. They go from 54 gr
 
 **The single look (2027-01-02):** `lesson-reviewer` and `question-reviewer` both passed it with no finding. A fresh beginner played lessons 1 to 8 and got all 44 cards right, none "not taught" (`reviews/owner-1/`).
 
+**GitHub's checks:** none ran on the pull request. They run only on pull requests to `main`, and this one is stacked on chapter 3's. Run here instead: the importer's 243 tests, and the lint hooks over every file.
+
 **Browser checks:** not run yet. They need Docker, which is not running, and they are heavy on the computer.
 
 **What I need from you**
@@ -88,4 +90,3 @@ The chapter's eight lessons are reshaped as chapter 3's were. They go from 54 gr
 1. Your yes to Joe's new words and their cost.
 2. Docker started, and a time when the browser checks may run.
 3. Then, as for chapter 3, your word for each step from the command line: unpublish lessons 1 to 8 and set the course private, mark their import records unedited if the importer refuses them, import, and publish again.
-

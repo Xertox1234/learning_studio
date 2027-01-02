@@ -29,4 +29,3 @@ Every answer is right.
 ## 08-chapter-quiz-text-on-a-page
 <claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
 Every answer is right.
-
