@@ -34,7 +34,7 @@ Leave these out:
 
 - **Matters of taste.** If no rule fails, it is not a finding, however you would have done it.
 - **Other reviewers' work:** what is taught and in what order (curriculum-reviewer), the clarity of the explanations (lesson-reviewer), and the questions and puzzles as questions (question-reviewer). You do not need their sheets.
-- **What machines check:** file format, skill slugs, the order of chapters, a quiz as the last card, and whether each puzzle can be played. `manage.py course_counts` checks three counts: every chapter skill in the chapter quiz, 8 to 15 cards in each lesson, and at least three pool items for each skill. Do not check these again.
+- **What machines check:** file format, skill slugs, the order of chapters, a quiz as the last card, and whether each puzzle can be played. `manage.py course_counts` checks three counts: every chapter skill in the chapter quiz, 5 to 15 cards in each lesson, and at least three pool items for each skill. Do not check these again.
 
 A finding needs a rule id and a place. A pass with no findings is a fine result: do not look for something to say.
 
