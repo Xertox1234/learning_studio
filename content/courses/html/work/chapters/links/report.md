@@ -62,3 +62,18 @@ Only the layout of the nine JSON files, line breaks and the like, which the repo
 ## What I need from you
 
 Open the drafts and tell me what to change, in any words, or say yes if the chapter is done. The files are on the branch `content/html-chapter-3-links`, in [pull request 296](https://github.com/Xertox1234/learning_studio/pull/296).
+
+## After the owner's notes of 2027-01-01: shorter lessons
+
+The chapter went from 94 cards to 67. No card is reworded and none is new. `reshape.md` has every card's fate; `reviews/owner-1/` has the look and the answers.
+
+- **Drafts to open:** none yet. The lessons are live, so the importer leaves them alone until they are unpublished and the course is private again.
+- **Your notes:** 1 to 3 in `owner-notes.md`. Cards removed from every lesson; a card moved in lessons 15, 17, 18, 20 and the quiz; at most two typed cards a lesson, none with more than three gaps.
+- **Browser checks:** not run. They need the Docker daemon, which was not running on 2027-01-01. The chapter stays at `reviewed` until both have passed.
+- **Parked findings:** the three in `status.md`, with their card numbers brought up to date. Lesson 20's part of the first one went with its card.
+- **Videos:** none made or changed. `reshape.md`, "Films", lists what six films say that the lessons no longer do: each names a character whose card is gone.
+- **Tutor lines:** nothing has to be recorded again. `rerecord.md` has one doubtful pair (lesson 14, card 7) and what it would cost.
+- **Refused lessons:** all eight, because they are live.
+- **Dropped pool items:** none.
+- **Changed after the review:** lesson 14's order, lesson 15's card 6 and lesson 17's card 4, all for the reviewers' findings. No second look, as the pipeline has it.
+- **What I need from you:** start Docker, so that the browser checks can run. Then unpublish lessons 14 to 21 and set the course private, so that the import can bring them in.
