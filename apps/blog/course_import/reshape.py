@@ -69,6 +69,21 @@ def cards_of(shown: list[Card]) -> list[Card]:
     ]
 
 
+def joined(shown: list[Card]) -> list[int]:
+    """The places, from 1, of screens that would join the screen before them in a file.
+
+    Reading with no heading of its own joins the reading before it, so it can stand only
+    after a question or a puzzle, or first.
+    """
+    return [
+        place
+        for place, (before, screen) in enumerate(zip(shown, shown[1:]), start=2)
+        if before.get("type") == READING
+        and screen.get("type") == READING
+        and screen["blocks"][0].get("type") != "heading"
+    ]
+
+
 def keep_problems(count: int, keep: list[int]) -> list[str]:
     """What is wrong with a list of card numbers to keep, for a lesson of ``count`` cards."""
     if not keep:

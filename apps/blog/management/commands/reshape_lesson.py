@@ -19,6 +19,7 @@ from django.core.management.base import BaseCommand, CommandError, CommandParser
 from apps.blog.course_import.reshape import (
     as_text,
     cards_of,
+    joined,
     keep_problems,
     renumber,
     reorder,
@@ -66,8 +67,17 @@ class Command(BaseCommand):
         if problems:
             raise CommandError("; ".join(problems))
 
-        kept_cards = cards_of(reorder(shown, keep))
-        to_write = [(lesson, as_text({**data, "cards": kept_cards}, like=raw))]
+        kept = reorder(shown, keep)
+        merged = joined(kept)
+        if merged:
+            raise CommandError(
+                "; ".join(
+                    f"cards {place - 1} and {place} would become one card: the second is "
+                    "reading with no heading, and the first is reading too"
+                    for place in merged
+                )
+            )
+        to_write = [(lesson, as_text({**data, "cards": cards_of(kept)}, like=raw))]
         self.stdout.write(f"{lesson.name}: {len(shown)} → {len(keep)} cards")
         for tutor, path in voice_files(lesson):
             if not path.is_file():

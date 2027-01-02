@@ -114,7 +114,9 @@ class ScreensTests(SimpleTestCase):
     def test_reading_without_a_heading_is_a_screen_too(self) -> None:
         shown = screens([text("a"), example("a"), ask("one"), text("b"), ask("two")])
 
-        self.assertEqual([screen["type"] for screen in shown], ["reading", "quiz", "reading", "quiz"])
+        self.assertEqual(
+            [screen["type"] for screen in shown], ["reading", "quiz", "reading", "quiz"]
+        )
         self.assertEqual(shown[0]["blocks"], [text("a"), example("a")])
 
     def test_the_cards_given_are_not_changed(self) -> None:
@@ -513,6 +515,15 @@ class ReshapeLessonCommandTests(ReshapeFolder):
             )
         self.assertIn("6 → 5 cards", out)
         self.assertIn("Alto: dropped card 5 opens: screen 5 opens", out)
+
+    def test_reading_without_a_heading_may_not_be_moved_onto_other_reading(self) -> None:
+        self.write_lesson([heading("a"), text("a"), ask("one"), text("b"), ask("two")])
+        before = self.snapshot()
+
+        with self.assertRaisesMessage(CommandError, "cards 1 and 2 would become one card"):
+            self.reshape("1,3,2,4")
+
+        self.assertEqual(self.snapshot(), before)
 
     def test_a_list_is_checked_against_the_screens_not_the_blocks(self) -> None:
         self.write_lesson(reading_lesson())
