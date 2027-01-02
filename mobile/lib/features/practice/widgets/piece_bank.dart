@@ -1,18 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/studio_theme.dart';
+import '../models/puzzle.dart';
 import '../models/puzzle_answer.dart';
+import '../services/play_sounds.dart';
 
 /// The pieces to tap into the gaps. A piece that is in the code leaves its
 /// outline behind, so that the others keep their places under the thumb.
-class PieceBank extends StatelessWidget {
+class PieceBank extends ConsumerWidget {
   const PieceBank({super.key, required this.answer});
 
   final PuzzleAnswer answer;
 
+  void _place(WidgetRef ref, PuzzlePiece piece) {
+    playEffect(ref, PlaySound.tick);
+    playEffect(ref, PlaySound.place);
+    answer.place(piece);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ext = context.studio;
     final cs = Theme.of(context).colorScheme;
     final canPlace = answer.isAnswering && answer.nextPlace != null;
@@ -43,7 +52,7 @@ class PieceBank extends StatelessWidget {
                 type: MaterialType.transparency,
                 child: InkWell(
                   borderRadius: radius,
-                  onTap: canPlace ? () => answer.place(piece) : null,
+                  onTap: canPlace ? () => _place(ref, piece) : null,
                   child: _Outline(
                     color: ext.surface2,
                     edge: ext.line2,

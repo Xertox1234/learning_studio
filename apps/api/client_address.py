@@ -31,7 +31,7 @@ def client_ip(request: HttpRequest | Request) -> str:
     and would otherwise answer 500.
     """
     remote_addr = str(request.META.get("REMOTE_ADDR") or "")
-    # get_ident reads only request.META, which both request types carry.
+    # get_ident reads only request.META and request.headers, which both request types carry.
     ident = str(BaseThrottle().get_ident(cast(Request, request)) or "").strip()
     try:
         ipaddress.ip_address(ident)

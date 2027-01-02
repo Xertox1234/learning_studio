@@ -1309,6 +1309,11 @@ class CourseChapter(Orderable, ClusterableModel):
 
     page = ParentalKey("blog.CoursePage", on_delete=models.CASCADE, related_name="chapters")
     title = models.CharField(max_length=120)
+    short_title = models.CharField(
+        max_length=20,
+        blank=True,
+        help_text='A word or two for the phone app, like "Text". Empty uses the title.',
+    )
     description = models.TextField(blank=True)
     end_video = models.ForeignKey(
         LessonVideo,
@@ -1321,6 +1326,7 @@ class CourseChapter(Orderable, ClusterableModel):
 
     panels = [
         FieldPanel("title"),
+        FieldPanel("short_title"),
         FieldPanel("description"),
         FieldPanel("end_video"),
         InlinePanel("skills", label="Skill"),
@@ -1346,6 +1352,43 @@ class CourseSkill(Orderable):
 
     def __str__(self) -> str:
         return self.name
+
+
+@register_snippet
+class PracticeSession(models.Model):
+    """Three quick jobs with the tutors, for the phone app's practice at any time.
+
+    `manage.py load_session` makes it and refills its script; in Wagtail it can only be
+    moved, switched on or off, or deleted. Its recordings and pictures are under MEDIA_ROOT,
+    open to anyone who has the address.
+    """
+
+    slug = models.SlugField(unique=True, help_text="Its folder in content/practice/.")
+    title = models.CharField(max_length=60)
+    # As the player reads it (frontend/src/practice/script.ts), with files by their names.
+    script = models.JSONField(default=dict, blank=True, editable=False)
+    position = models.PositiveIntegerField(default=0, help_text="Lower is played first.")
+    in_use = models.BooleanField(
+        default=False, help_text="Play it through in the app before you switch it on."
+    )
+
+    panels = [
+        FieldPanel("title", read_only=True),
+        FieldPanel("slug", read_only=True),
+        FieldPanel("position"),
+        FieldPanel("in_use"),
+    ]
+
+    class Meta:
+        ordering = ["position", "pk"]
+
+    def __str__(self) -> str:
+        return f"{self.title}{'' if self.in_use else ' (not in use)'}"
+
+    def clean(self) -> None:
+        super().clean()
+        if not self.script:
+            raise ValidationError("A session is made by manage.py load_session, not here.")
 
 
 def _puzzle_json(value: Any) -> Any:

@@ -264,19 +264,19 @@ They are made after the owner's yes to the lessons, from the finished words. Not
 | Video | For | State |
 |---|---|---|
 | Intro | Lesson 22 | approved |
-| Intro | Lesson 23 | not made |
+| Intro | Lesson 23 | approved |
 | Intro | Lesson 24 | approved |
 | Intro | Lesson 25 | approved |
 | Intro | Lesson 26 | approved |
 | Intro | Lesson 27 | approved |
-| Intro | Lesson 28 | not made |
-| Chapter film, after the quiz | The chapter | not made |
+| Intro | Lesson 28 | approved |
+| Chapter film, after the quiz | The chapter | approved |
 | Recap with the last question | Lesson 22 | approved |
-| Recap with the last question | Lesson 23 | not made |
-| Recap with the last question | Lesson 24 | not made |
-| Recap with the last question | Lesson 25 | not made |
-| Recap with the last question | Lesson 26 | not made |
-| Recap with the last question | Lesson 27 | not made |
-| Recap with the last question | Lesson 28 | not made |
+| Recap with the last question | Lesson 23 | approved |
+| Recap with the last question | Lesson 24 | approved |
+| Recap with the last question | Lesson 25 | approved |
+| Recap with the last question | Lesson 26 | approved |
+| Recap with the last question | Lesson 27 | approved |
+| Recap with the last question | Lesson 28 | approved |
 
-Lesson 23 already opens with a two-minute explainer. Whether it also needs an intro is the owner's call.
+Lesson 23 already opens with a two-minute explainer. The owner chose to give it an intro as well (2026-12-27).

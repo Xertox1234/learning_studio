@@ -71,6 +71,8 @@ const SKIP = (abs) => {
   return (
     rel.startsWith(`src${sep}forum${sep}`) ||
     rel === `src${sep}styles${sep}tokens.css` ||
+    // the phone app's practice sessions, which have colours of their own
+    rel === `src${sep}practice${sep}practice.css` ||
     // holds exact hex values on purpose (contrast and value tests)
     rel === `src${sep}styles${sep}tokens.test.ts` ||
     // pixels painted on the tutor robot's face screen: a 3D texture, the

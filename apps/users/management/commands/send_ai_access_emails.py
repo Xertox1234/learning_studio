@@ -11,6 +11,8 @@ from django.core.mail import send_mail
 from django.core.management.base import BaseCommand, CommandParser
 from django.utils import timezone
 
+from apps.api.services.tutor import is_set_up as ai_is_on
+from apps.billing.gateway import is_configured as subscriptions_are_open
 from apps.users.access import TRIAL_DAYS
 from apps.users.models import User
 
@@ -49,6 +51,10 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args: Any, **options: Any) -> None:
+        # Without AI nothing is ending, and without Stripe the link leads to a closed page.
+        if not (ai_is_on() and subscriptions_are_open()):
+            self.stdout.write("AI help or subscriptions are off on this site: no emails sent.")
+            return
         now = timezone.now()
         trial = timedelta(days=TRIAL_DAYS)
         candidates = (

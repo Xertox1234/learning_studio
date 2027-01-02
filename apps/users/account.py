@@ -23,6 +23,7 @@ from apps.learning.models import (
     FirstAnswer,
     LessonScore,
     PracticeAnswer,
+    PracticeRound,
     PuzzleHintUse,
     TutorExchange,
 )
@@ -208,6 +209,7 @@ def _delete_private_rows(user: User) -> None:
         PuzzleHintUse,
         FirstAnswer,
         PracticeAnswer,
+        PracticeRound,
         LessonScore,
         WagtailLessonPosition,
     ):

@@ -27,8 +27,10 @@ from apps.frontend.sitemap import robots_view, sitemap_view
 from apps.frontend.views import (
     blog_view,
     forum_home_view,
+    healthz,
     home_view,
     playground_view,
+    practice_session_page,
     react_login_view,
     react_register_view,
 )
@@ -37,6 +39,7 @@ from apps.users.views import AccountSignupView
 from learning_community.dev_media import serve_media
 
 urlpatterns = [
+    path("healthz/", healthz, name="healthz"),
     # Django Admin (moved to different URL)
     path("django-admin/", admin.site.urls),
     # API (must be before Wagtail catch-all)
@@ -73,6 +76,7 @@ urlpatterns = [
     path("forum/", forum_home_view, name="forum_home"),
     path("preview-frame/", preview_frame, name="preview-frame"),
     path("concept-frame/<slug:slug>/", concept_frame, name="concept-frame"),
+    path("practice-session/", practice_session_page, name="practice-session"),
     # For crawlers: the public pages' addresses, and where that list is.
     path("sitemap.xml", sitemap_view, name="sitemap"),
     path("robots.txt", robots_view, name="robots"),

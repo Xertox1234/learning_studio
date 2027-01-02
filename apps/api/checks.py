@@ -20,6 +20,8 @@ def check_runner_image(app_configs: Any, **kwargs: Any) -> list[CheckMessage]:
     Never an error: tests and migrations do not need the image. Never raises,
     since that would stop every manage.py command. Never builds or pulls.
     """
+    if not settings.CODE_EXECUTION_ENABLED:
+        return []
     if not getattr(settings, "CODE_EXECUTION_REQUIRE_DOCKER", True):
         return []
 

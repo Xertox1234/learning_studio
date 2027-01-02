@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:learning_studio_mobile/core/routing/app_router.dart';
@@ -86,6 +87,9 @@ Future<void> _tapTab(WidgetTester tester, String label) async {
 }
 
 void main() {
+  // The Practice tab reads it.
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
   setUpAll(loadAppFonts);
 
   for (final loggedIn in [false, true]) {

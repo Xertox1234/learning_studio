@@ -2,13 +2,14 @@
 
 Start with the root [`CLAUDE.md`](../CLAUDE.md): it has the commands, the setup steps and the things the code will not tell you. Detail for five areas (Wagtail pages and exercises, the API, code execution, the forum, tutor characters) is in [`.claude/rules/`](../.claude/rules/).
 
-The six guides below were checked against the code in December 2026. Everything else that used to live here — the July–October 2025 guides to subjects that have since been rebuilt, removed or moved into the rule files — is in [`archive/`](./archive/), as history.
+The seven guides below were checked against the code in December 2026. Everything else that used to live here — the July–October 2025 guides to subjects that have since been rebuilt, removed or moved into the rule files — is in [`archive/`](./archive/), as history.
 
 ## Current guides
 
 - [AUTHENTICATION_SYSTEM.md](./AUTHENTICATION_SYSTEM.md): the two login flows — React with JWT cookies for learners, django-allauth templates as fallback — plus lockout and rate limits
 - [DOCKER_INTEGRATION.md](./DOCKER_INTEGRATION.md): running learners' code in Docker (see also [`.claude/rules/code-execution.md`](../.claude/rules/code-execution.md))
 - [rate-limiting.md](./rate-limiting.md): the three limiting mechanisms — django-ratelimit, DRF throttles and account lockout — and which endpoints use which
+- [deployment-railway.md](./deployment-railway.md): putting the site online with Railway and Cloudflare R2, and what is switched off there
 - [monitoring.md](./monitoring.md): Sentry and logging setup
 - [error-boundaries.md](./error-boundaries.md): the React error boundaries that actually ship
 - [ACCESSIBILITY_TESTING.md](./ACCESSIBILITY_TESTING.md): manual accessibility testing, including the puzzle-card exercises

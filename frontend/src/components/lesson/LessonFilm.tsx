@@ -56,6 +56,8 @@ export default function LessonFilm({ video, start, onDone }: LessonFilmProps) {
           <video
             ref={film}
             className="h-full w-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+            // The captions may be on another host (R2), and load only if the film asks this way.
+            crossOrigin="anonymous"
             src={video.src}
             poster={video.poster}
             aria-label={video.title}

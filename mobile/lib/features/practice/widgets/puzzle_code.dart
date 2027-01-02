@@ -1,12 +1,14 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/studio_theme.dart';
 import '../models/puzzle.dart';
 import '../models/puzzle_answer.dart';
+import '../services/play_sounds.dart';
 import 'code_lines.dart';
 
 /// The controller and focus of one typed gap. The gap shows once for each time
@@ -18,7 +20,7 @@ typedef GapField = ({String gap, int copy});
 
 /// The code of a puzzle with its gaps: fields to type in, or places that hold
 /// tapped pieces.
-class PuzzleCode extends StatelessWidget {
+class PuzzleCode extends ConsumerWidget {
   const PuzzleCode({
     super.key,
     required this.answer,
@@ -43,8 +45,13 @@ class PuzzleCode extends StatelessWidget {
   /// A character's width, as a part of the font size: JetBrains Mono's own.
   static const double _characterWidth = 0.6;
 
+  void _takeOut(WidgetRef ref, String gapId, int index) {
+    playEffect(ref, PlaySound.lift);
+    answer.takeOut(gapId, index);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ext = context.studio;
     final cs = Theme.of(context).colorScheme;
     // Flutter scales a widget inside text as a picture, tap area and all. So
@@ -79,6 +86,7 @@ class PuzzleCode extends StatelessWidget {
                           ),
                         ],
                         CodeGap(:final gap) => _gap(
+                          ref,
                           gap,
                           fontSize,
                           copy: copies.update(
@@ -108,7 +116,12 @@ class PuzzleCode extends StatelessWidget {
     );
   }
 
-  List<InlineSpan> _gap(PuzzleGap gap, double fontSize, {required int copy}) {
+  List<InlineSpan> _gap(
+    WidgetRef ref,
+    PuzzleGap gap,
+    double fontSize, {
+    required int copy,
+  }) {
     InlineSpan inline(Widget child) =>
         WidgetSpan(alignment: PlaceholderAlignment.middle, child: child);
     final name = 'Gap ${gap.position} of ${answer.puzzle.gaps.length}';
@@ -150,7 +163,7 @@ class PuzzleCode extends StatelessWidget {
                 isNext: next == (gap: gap.id, index: index) || isHinted,
                 onTap: piece == null || !answer.isAnswering
                     ? null
-                    : () => answer.takeOut(gap.id, index),
+                    : () => _takeOut(ref, gap.id, index),
               ),
             ),
         ];

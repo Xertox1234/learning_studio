@@ -169,6 +169,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "wagtail.contrib.settings.context_processors.settings",
+                "apps.frontend.context.site_features",
             ],
         },
     },
@@ -480,6 +481,15 @@ X_FRAME_OPTIONS = "DENY"
 # 🔒 CRITICAL SECURITY SETTING: Require Docker for all code execution
 # This prevents the dangerous exec() fallback (CVE-2024-EXEC-001)
 CODE_EXECUTION_REQUIRE_DOCKER = config("CODE_EXECUTION_REQUIRE_DOCKER", default=True, cast=bool)
+
+# Whether this site runs learners' Python at all. Off, "Run" answers 503 and says so,
+# and nothing asks for Docker: for a host that cannot start containers. It is a
+# switch, not a fallback: no code runs anywhere while it is off.
+CODE_EXECUTION_ENABLED = config("CODE_EXECUTION_ENABLED", default=True, cast=bool)
+
+# The playground and the project workspace. Off, their pages are not served and nothing
+# links to them (apps/frontend/views.py tells the React app).
+PLAYGROUND_ENABLED = config("PLAYGROUND_ENABLED", default=True, cast=bool)
 
 # Project workspace limits: projects per learner, files per project, characters per file.
 PROJECTS_MAX_PER_USER = 20

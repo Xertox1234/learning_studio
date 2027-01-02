@@ -61,6 +61,15 @@ dependencies:
   # DateTime.timeZoneName is only an abbreviation.
   flutter_timezone: ^5.1.1
 
+  # The sound effects of practice.
+  audioplayers: ^6.8.1
+
+  # The page of our own site that plays a practice session. The other two are
+  # its iPhone and Android halves, for settings that only one of them has.
+  webview_flutter: ^4.14.1
+  webview_flutter_wkwebview: ^3.27.2
+  webview_flutter_android: ^4.14.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -83,6 +92,7 @@ dev_dependencies:
   # a transitive dependency at this resolved version; listed explicitly to
   # satisfy depend_on_referenced_packages now a test file imports it.
   firebase_messaging_platform_interface: ^4.12.0
+  webview_flutter_platform_interface: ^2.15.1
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -93,9 +103,12 @@ flutter:
     enable-swift-package-manager: false
   uses-material-design: true
 
-  # Alto, copied from the website's `robot-portrait.webp`.
+  # Alto: `alto.webp` is the website's `robot-portrait.webp`, and `alto-idle.webp`
+  # is a 16 second loop filmed from the website's 3D Alto.
   assets:
     - assets/tutor/
+    # Practice: made with ElevenLabs, see ../docs/superpowers/specs/2026-12-30-practice-any-time-design.md
+    - assets/sounds/
 
   # The website's fonts. Their licences are beside them.
   fonts:

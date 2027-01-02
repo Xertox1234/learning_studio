@@ -28,7 +28,11 @@ A set is up to five questions, chosen by the backend from lessons the learner ha
 
 - Reading and grading a puzzle must match the website (`parse.ts` and `grade.ts` in `frontend/src/components/`). `test/features/practice/puzzle_test.dart` runs both the website's own examples and every question in the HTML course's pool.
 - A right answer after a hint does not count as known, the same as on the website.
-- To have something to practise on your computer: import a course, publish it, load its questions with `manage.py load_pool content/courses/html`, and finish a lesson on the website with the same account. Without that, the tab says there is nothing to practise yet.
+- **Any time.** Below Alto's set are rounds of two kinds: "Three quick jobs", a session with the talking tutors, and five puzzles on a subject the member chooses. Ten rounds are free, and then they are for subscribers. The server chooses what is in a round and keeps count (`apps/api/services/play.py`); `services/play_service.dart` reads and reports. A finish that could not be sent is kept on the phone and sent later.
+- **Sessions.** The website's page at `/practice-session/` plays them, in a web view over the whole screen (`services/session_page.dart`, `screens/session_round_screen.dart`). The app hands it the session's script and is told how far the learner is; the sign-in never goes in, and the web view opens no other address. So a change to how a session looks or plays is made in `frontend/src/practice/` and needs no new app. The page comes from the site's build: run `npm run build` in `frontend/` first, or you get "This could not be opened".
+- The app never names a price or sells anything. "See the plans" opens the website.
+- **Sounds.** The six in `assets/sounds/` were made with ElevenLabs and approved by the owner. `services/play_sounds.dart` plays them with a vibration; the switch at the top of a question and in Settings stops the sounds only. They are silent when the phone is, and never pause other audio. A simulator can't show any of that, so try a change on a real phone.
+- To have something to practise on your computer: import a course, publish it, load its questions with `manage.py load_pool content/courses/html`, and finish a lesson on the website with the same account. Without a finished lesson Alto has nothing for you, but the puzzles below are there.
 
 ## What does not work yet
 

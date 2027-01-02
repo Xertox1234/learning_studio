@@ -62,3 +62,7 @@ ssl/
 
 # Impeccable critique reports (one file per run, kept locally)
 .impeccable/critique/
+
+# Railway's authoring package (.railway/package.json)
+.railway/node_modules/
+.railway/package-lock.json

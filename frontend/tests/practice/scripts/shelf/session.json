@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "title": "A test of the shelf",
+  "intro": "Three quick jobs that only the tests play.",
+  "look": {
+    "sky": ["#0a1524", "#16304a", "#2a4f68"],
+    "sill": ["#12202f", "#0a1420"],
+    "shape": { "path": "M10 90 L50 10 L90 90 Z", "fill": "#f2c46a", "glow": "#ffe2a0" },
+    "frame": "none",
+    "page": "body { background: #f6f8ff; color: #1b2440 } h1 { font: 800 1.4em/1.1 Manrope; margin: 0 0 .2em } .shelf { display: flex; gap: .4em } .box { background: #cfe0ff; padding: .1em .4em }"
+  },
+  "parts": [
+    {
+      "who": "joe", "kind": "match",
+      "start": ["<p>Cups</p>", "<h1>Shelf</h1>", "<b>Open</b>", "<p>Jars</p>"],
+      "before": [{ "line": { "say": "These lines fell off the *shelf.*", "gesture": "wave" } }],
+      "ask": { "say": "Put the lines in order, like the page on the left." },
+      "wanted": ["<h1>Shelf</h1>", "<p>Jars</p>", "<p>Cups</p>", "<b>Open</b>"],
+      "misplaced": {
+        "0": { "say": "The title goes *first.*" },
+        "1": { "say": "Jars come right *after* the title." },
+        "2": { "say": "Cups stand *under* the jars." },
+        "3": { "say": "The bold word comes *last.*" }
+      },
+      "right": { "say": "*Yes.* Now they are the same." },
+      "after": []
+    },
+    {
+      "who": "alto", "kind": "put",
+      "start": ["<h1>Shelf</h1>", "<div class=\"shelf\">", "<i class=\"box\">Jar</i>", "<i class=\"box\">Cup</i>", "</div>"],
+      "before": [{ "does": [{ "type": 5, "text": "Open" }, { "sway": true }] }],
+      "ask": { "say": "Make the word *Open* stand out." },
+      "at": [5, 0],
+      "pieces": [
+        { "code": "<h1>", "reply": { "say": "*Yes!* That is a title." }, "to": "Open" },
+        { "code": "<small>", "reply": { "say": "That made it *smaller.*" }, "to": "Open" },
+        { "code": "<br>", "reply": { "say": "That only moved it *down.*" }, "to": "Open" }
+      ],
+      "right": 0,
+      "again": { "say": "Try another one." },
+      "after": []
+    },
+    {
+      "who": "orb", "kind": "call",
+      "start": ["Jar"],
+      "before": [],
+      "ask": { "say": "What will this little tag do to the *jar?*" },
+      "run": ["Jar", "<s>Cup</s>"],
+      "fresh": [1, "<s>Cup</s>"],
+      "pages": [
+        { "code": "<s>Cup</s>", "label": "Cross it out" },
+        { "code": "<b>Cup</b>", "label": "Make it bolder", "made": { "by": ["Jar", "<b>Cup</b>"], "fresh": [1, "<b>Cup</b>"], "reply": { "say": "For a *bolder* cup, you'd write b." } } },
+        { "code": "<small>Cup</small>", "label": "Make it smaller", "made": { "by": ["Jar", "<small>Cup</small>"], "fresh": [1, "<small>Cup</small>"], "reply": { "say": "For a *smaller* cup, you'd write small." } } }
+      ],
+      "right": 0,
+      "go": { "say": "Let's find out!" },
+      "knew": { "say": "*You knew!*" },
+      "found": { "say": "Oh! It *crosses it out.*" },
+      "to": "Cup",
+      "after": []
+    }
+  ],
+  "end": { "all": { "say": "*All three,* first time." }, "some": { "say": "The shelf is full again." } }
+}

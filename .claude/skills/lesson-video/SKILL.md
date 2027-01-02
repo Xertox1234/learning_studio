@@ -84,12 +84,14 @@ Only when the owner says so. The files go to Wagtail, never into git.
 $PY $S/web_copy.py <work folder> "<film>" html-lesson-14-intro <poster second> $L/keep/lesson-intros/web <start ms of each clip...> --ending <E in ms>
 ```
 
-A chapter film has no `--ending`. Choose a poster that shows the idea and no face. Read the captions once against the film's words, then upload and connect the film as "Lesson videos" in `content/courses/README.md` says. The lesson file names it in `intro_video`, and `course.json` names a chapter's in `end_video`. The importer leaves a live lesson alone, so that one takes two steps:
+A chapter film has no `--ending`. Choose a poster that shows the problem as a picture, usually about ten to twenty seconds in: no face, no title card, and no finished code that a card asks for. The play button covers its middle. Read the captions once against the film's words, join one that shows for less than a second to its neighbour, then upload and connect the film as "Lesson videos" in `content/courses/README.md` says. The lesson file names it in `intro_video`, and `course.json` names a chapter's in `end_video`. The importer leaves a live lesson alone, so that one takes two steps:
 
 1. Look at the lesson's page in Wagtail first. If it has edits that are not published, stop and ask: publishing the film would publish them too.
 2. Choose the film there and publish. Name it in the lesson file as well, or an import into another site gives the lesson no film.
 
 Then play it in the lesson itself, with captions. The film comes after the opening card's Start. In a chapter's first lesson the chapter's own page comes before that card.
+
+**To replace a film that is already there,** save the new one in `keep/` under a new name that ends like the old one (`HTML lesson 1 new intro.mp4`), and give its web copy a new name too. Then change the files and the transcript in the film's own entry in Wagtail and keep its slug: every lesson that names it plays the new one, and no page has to be published.
 
 **A recap** takes the place of the lesson's last card, starts by itself and asks that card's question. Make its web copy with `--stop` in place of `--ending`, and a poster from before the stop:
 

@@ -433,6 +433,17 @@ class VideoImportTests(MediaCase):
         import_course(self.root)
         self.assertEqual(self.saved(), (None, None))
 
+    def test_importing_again_keeps_the_short_title(self) -> None:
+        import_course(self.root)
+        chapter = CourseChapter.objects.get(end_video=self.film)
+        chapter.short_title = "Text"
+        chapter.save()
+        # Wagtail keeps chapters in the course's revision as well.
+        CoursePage.objects.get().save_revision()
+        import_course(self.root)
+        chapter.refresh_from_db()  # the same row: learners' rounds name it
+        self.assertEqual(chapter.short_title, "Text")
+
     def test_a_video_that_is_not_there_is_a_problem_and_nothing_is_written(self) -> None:
         self.write(intro="nope", film="gone")
         for dry_run in (True, False):

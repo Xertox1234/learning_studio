@@ -6,6 +6,7 @@ import json
 import logging
 from typing import Any, Optional
 
+from django.conf import settings
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404
@@ -1739,6 +1740,9 @@ def wagtail_playground(request: Request) -> Response:
     Every key is always present, because the React page reads them without checking.
     """
     from apps.blog.models import CodePlaygroundPage
+
+    if not settings.PLAYGROUND_ENABLED:
+        return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
 
     page = CodePlaygroundPage.objects.live().public().first()
     if page is None:

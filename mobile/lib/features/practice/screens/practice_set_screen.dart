@@ -12,8 +12,7 @@ import '../../forum/providers/forum_providers.dart';
 import '../models/practice_set.dart';
 import '../services/practice_service.dart';
 import '../widgets/practice_parts.dart';
-import '../widgets/puzzle_question.dart';
-import '../widgets/quiz_question.dart';
+import '../widgets/question_view.dart';
 
 /// One practice set, a question at a time, and then how it went.
 class PracticeSetScreen extends ConsumerStatefulWidget {
@@ -95,8 +94,8 @@ class _PracticeSetScreenState extends ConsumerState<PracticeSetScreen> {
                   semanticsLabel: 'Choosing your questions',
                 ),
               )
-            : _scroll(
-                PracticeMessage.error(
+            : CentredScroll(
+                child: PracticeMessage.error(
                   next.error!,
                   onRetry: () => refreshPractice(ref),
                 ),
@@ -105,8 +104,8 @@ class _PracticeSetScreenState extends ConsumerState<PracticeSetScreen> {
     }
     if (set.cards.isEmpty) {
       return _page(
-        _scroll(
-          PracticeMessage.nothingDue(
+        CentredScroll(
+          child: PracticeMessage.nothingDue(
             action: FilledButton(onPressed: _close, child: const Text('Done')),
           ),
         ),
@@ -114,8 +113,13 @@ class _PracticeSetScreenState extends ConsumerState<PracticeSetScreen> {
     }
     if (_index == set.cards.length) {
       return _page(
-        _scroll(
-          _Results(set: set, good: _good, onDone: _close, onAnother: _another),
+        CentredScroll(
+          child: _Results(
+            set: set,
+            good: _good,
+            onDone: _close,
+            onAnother: _another,
+          ),
         ),
       );
     }
@@ -123,129 +127,34 @@ class _PracticeSetScreenState extends ConsumerState<PracticeSetScreen> {
     void onChecked({required bool correct, required bool helped}) =>
         _onChecked(set, card, correct: correct, helped: helped);
     void onContinue() => setState(() => _index++);
-    void onAskForum() => askForum(
-      context,
-      question: switch (card) {
-        QuizCard(:final question) => question,
-        PuzzleCard(:final title) => title,
-      },
-    );
     // A set can hold a card twice in a row only by another set following it,
     // so its place in the set is what tells two questions apart.
     final key = ValueKey((set.id, _index));
     return _page(
-      switch (card) {
-        QuizCard() => QuizQuestion(
-          key: key,
-          card: card,
-          onChecked: onChecked,
-          onContinue: onContinue,
-          onAskForum: onAskForum,
-        ),
-        PuzzleCard() => PuzzleQuestion(
-          key: key,
-          card: card,
-          onChecked: onChecked,
-          onContinue: onContinue,
-          onAskForum: onAskForum,
-        ),
-      },
-      progress: _Progress(index: _index, length: set.cards.length),
+      QuestionView(
+        key: key,
+        card: card,
+        onChecked: onChecked,
+        onContinue: onContinue,
+      ),
+      progress: StepBar(index: _index, length: set.cards.length),
       hasBar: true,
     );
   }
 
   /// However it is closed, the Practice tab behind it needs a new set.
-  /// [hasBar]: the page ends in a bar that fills the bottom of the screen and
-  /// keeps its own buttons clear of the edge.
   Widget _page(Widget body, {Widget? progress, bool hasBar = false}) =>
       PopScope(
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) refreshPractice(ref);
         },
-        child: Scaffold(
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
-            leading: IconButton(
-              tooltip: 'Close practice',
-              onPressed: _close,
-              icon: const Icon(LucideIcons.x),
-            ),
-            titleSpacing: 0,
-            title: progress,
-          ),
-          body: SafeArea(bottom: !hasBar, child: body),
+        child: PracticePage(
+          onClose: _close,
+          progress: progress,
+          hasBar: hasBar,
+          child: body,
         ),
       );
-
-  Widget _scroll(Widget child) => Center(
-    child: SingleChildScrollView(
-      padding: EdgeInsets.all(context.studio.padScreen),
-      child: child,
-    ),
-  );
-}
-
-/// The questions of the set as dots on a line, and which one this is.
-class _Progress extends StatelessWidget {
-  const _Progress({required this.index, required this.length});
-
-  final int index;
-  final int length;
-
-  @override
-  Widget build(BuildContext context) {
-    final ext = context.studio;
-    final accent = Theme.of(context).colorScheme.primary;
-    return Semantics(
-      container: true,
-      header: true,
-      label: 'Question ${index + 1} of $length',
-      excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.only(right: AppSpacing.md),
-        child: Row(
-          children: [
-            Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < length; i++) ...[
-                    if (i > 0)
-                      Flexible(
-                        child: Container(
-                          constraints: const BoxConstraints(maxWidth: 26),
-                          height: 2,
-                          color: i <= index ? accent : ext.line,
-                        ),
-                      ),
-                    Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: i < index ? accent : null,
-                        border: i > index
-                            ? Border.all(color: ext.line2, width: 1.5)
-                            : Border.all(color: accent, width: 2),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Text(
-              '${index + 1} of $length',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: ext.ink3),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _Results extends StatelessWidget {

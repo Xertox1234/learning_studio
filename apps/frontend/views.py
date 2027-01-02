@@ -1,11 +1,40 @@
 import os
+from urllib.parse import urlsplit
 
 from django.conf import settings
-from django.http import HttpRequest, HttpResponse
+from django.db import OperationalError, connection
+from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import render
+from django.views.decorators.http import require_safe
 from wagtail.views import serve as wagtail_serve
 
 from .head_tags import PageHead, head_for_request, with_general_picture, with_head
+
+# Read by frontend/src/utils/siteFeatures.ts. A tag, because the site's policy allows no
+# inline script. Vite's own page never has it, so everything is on in development.
+PLAYGROUND_OFF = '<meta name="learning-studio:playground" content="off" />'
+
+
+# The policy of the page that plays a practice session, which the phone app opens in a web
+# view. It works for nothing else: it may be framed by nobody, send no form and fetch from
+# nowhere but here. The page a learner's code makes stands in a frame inside it that runs no
+# script (frontend/src/practice/pageFrame.ts); 'unsafe-inline' is for the styles in that page.
+# {media} is where uploads are, when that is another host.
+PRACTICE_SESSION_CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: blob:{media}; media-src 'self'{media}; font-src 'self'; "
+    "connect-src 'self'; frame-src 'self'; form-action 'none'; base-uri 'none'; "
+    "frame-ancestors 'none'"
+)
+
+
+def healthz(request: HttpRequest) -> HttpResponse:
+    """For the host's health check: 200 once the app answers and reaches its database."""
+    try:
+        connection.ensure_connection()
+    except OperationalError:
+        return HttpResponse("The database can't be reached", status=503, content_type="text/plain")
+    return HttpResponse("ok", content_type="text/plain")
 
 
 def built_react_app(request: HttpRequest, head: PageHead | None = None) -> HttpResponse:
@@ -36,6 +65,8 @@ def built_react_app(request: HttpRequest, head: PageHead | None = None) -> HttpR
         if head is not None:
             html_content = with_head(html_content, head)
         html_content = with_general_picture(html_content, request)
+        if not settings.PLAYGROUND_ENABLED:
+            html_content = html_content.replace("</head>", f"  {PLAYGROUND_OFF}\n  </head>", 1)
         response = HttpResponse(html_content, content_type="text/html")
 
     response["Cache-Control"] = "no-store"
@@ -120,7 +151,36 @@ def playground_view(request: HttpRequest) -> HttpResponse:
     The address used to render an old Django template. That template still
     answers when there is no build on disk.
     """
+    if not settings.PLAYGROUND_ENABLED:
+        raise Http404
     app = built_react_app(request)
     if app.status_code == 200:
         return app
     return render(request, "learning/code_playground_modern.html")
+
+
+@require_safe
+def practice_session_page(request: HttpRequest) -> HttpResponse:
+    """
+    Serve the practice session player at /practice-session/.
+
+    It takes no input and holds nothing about anyone: the app hands it the session and never
+    the sign-in. Its policy is written here, and the response is marked so django-csp's
+    middleware adds neither the site's policy nor its report-only twin.
+
+    The web view has to ask for it again each time: a page kept from before a deploy names
+    script files that are gone.
+    """
+    try:
+        with open(os.path.join(settings.REACT_BUILD_DIR, "practice.html"), encoding="utf-8") as f:
+            response = HttpResponse(f.read())
+    except FileNotFoundError:
+        response = HttpResponse("The player is not built.", status=503, content_type="text/plain")
+    media = urlsplit(settings.MEDIA_URL)
+    origin = f" {media.scheme}://{media.netloc}" if media.netloc else ""
+    response["Content-Security-Policy"] = PRACTICE_SESSION_CSP.format(media=origin)
+    response["Cache-Control"] = "no-cache"
+    response["Referrer-Policy"] = "no-referrer"
+    response._csp_exempt = True  # type: ignore[attr-defined]
+    response._csp_exempt_ro = True  # type: ignore[attr-defined]
+    return response

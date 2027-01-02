@@ -16,6 +16,7 @@ from rest_framework.test import APIClient
 
 from apps.api.tests.test_code_execution_endpoints import frozen_ratelimit_clock
 from apps.billing.models import Subscription
+from apps.learning.models import PracticeRound
 from apps.projects.models import Project
 from apps.users import login_lockout
 from apps.users.account import EMAIL_CHANGE_SALT
@@ -357,6 +358,11 @@ class DeleteTests(AccountTestCase):
                 )
                 self.assertIs(self.browser.get(ACCOUNT).data["can_delete"], False)
                 self.assert_refused(self.post(DELETE, current_password=PASSWORD), "form", 403)
+
+    def test_the_rounds_played_go_with_the_account(self) -> None:
+        PracticeRound.objects.create(user=self.user, activity="film", subject="mix", counts=True)
+        self.assertEqual(self.post(DELETE, current_password=PASSWORD).status_code, 200)
+        self.assertFalse(PracticeRound.objects.exists())
 
     @mock.patch("apps.billing.gateway.is_configured", return_value=True)
     @mock.patch("apps.billing.gateway.cancel_subscription_now")

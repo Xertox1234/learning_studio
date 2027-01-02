@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext'
 import robotPortrait from '@/assets/tutor/robot-portrait.webp'
 import '../components/tutor/tutor-avatar.css'
 import { api } from '../utils/api'
+import { playgroundIsOn } from '../utils/siteFeatures'
 import trophyCup from '../assets/landing/trophy-cup.webp'
 import trophyMedal from '../assets/landing/trophy-medal.webp'
 // Frosted-glass icons drawn as one set (generated images).
@@ -329,7 +330,7 @@ export default function HomePage() {
             </h2>
             <p>
               Start with one language and add the next when you are ready. Learn with short lesson cards, practice
-              exercises, an open playground and a tutor on every lesson.
+              exercises{playgroundIsOn() ? ', an open playground' : ''} and a tutor on every lesson.
             </p>
             <p className="lp-head__start">New to coding? Start with Python.</p>
           </div>
@@ -449,7 +450,7 @@ export default function HomePage() {
             <p>Lessons teach the idea. These are the places to use it until it sticks.</p>
           </div>
           <div className="lp-practice__grid lp-lit">
-            {PRACTICE.map(({ icon, title, text, link }, i) => (
+            {PRACTICE.filter((way) => way.link?.to !== '/playground' || playgroundIsOn()).map(({ icon, title, text, link }, i) => (
               <article className="lp-pane lp-glass" key={title}>
                 <div className="lp-pane__top">
                   <img className="lp-icon" src={icon} alt="" width="44" height="44" />
