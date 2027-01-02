@@ -55,20 +55,30 @@
     {
       "card": 6,
       "when": "opens",
-      "say": "Say half of your page has gone. Where would you start looking?"
+      "say": "The address has just ended. What has to come right after it? Think about how it started."
     },
     {
       "card": 6,
       "when": "right",
-      "say": "Exactly! Find the last words you can see, and look right after them."
+      "say": "Yes! It ends the way it began."
     },
     {
       "card": 7,
       "when": "opens",
-      "say": "Last question! Check both ends of each address. Which tag is all right?"
+      "say": "Say half of your page has gone. Where would you start looking?"
     },
     {
       "card": 7,
+      "when": "right",
+      "say": "Exactly! Find the last words you can see, and look right after them."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Last question! Check both ends of each address. Which tag is all right?"
+    },
+    {
+      "card": 8,
       "when": "right",
       "say": "Yes, one at each end! Orb's class will bring their bulbs now. See you next time!"
     }

@@ -6,17 +6,17 @@ Kinds: Q a quiz, T a tap puzzle, F a typed puzzle.
 
 | Lesson | Shape | Before | After | Kept, in the new order | Kinds |
 |---|---|---|---|---|---|
-| 14 | New tag | 11 | 8 | 1, 2, 3, 4, 5, 9, 7, 11 | Q T T Q T F T Q |
-| 15 | Exact | 11 | 7 | 1, 2, 7, 4, 5, 10, 11 | Q T Q T T Q Q |
+| 14 | New tag | 11 | 8 | 1, 2, 3, 4, 5, 7, 9, 11 | Q T T Q T T F Q |
+| 15 | Exact | 11 | 8 | 1, 2, 7, 4, 5, 6, 10, 11 | Q T Q T T Q Q Q |
 | 16 | Exact | 12 | 8 | 1, 2, 4, 7, 8, 10, 11, 12 | Q T T F Q F Q Q |
-| 17 | Judgement | 11 | 8 | 1, 2, 5, 6, 8, 10, 9, 11 | Q T Q T F Q F Q |
+| 17 | Judgement | 11 | 9 | 1, 2, 4, 5, 6, 8, 10, 9, 11 | Q T Q Q T F Q F Q |
 | 18 | Exact | 11 | 8 | 1, 2, 4, 10, 5, 7, 9, 11 | Q T T F Q T F Q |
 | 19 | Exact | 13 | 8 | 1, 2, 4, 5, 7, 8, 12, 13 | Q T T Q F Q F Q |
 | 20 | Together | 12 | 8 | 1, 2, 3, 4, 8, 5, 10, 12 | Q T T Q F T F Q |
 | 21 | Chapter quiz | 13 | 10 | 1, 2, 4, 9, 3, 10, 11, 6, 7, 13 | F T F Q Q F F T F Q |
-| | | **94** | **65** | | |
+| | | **94** | **67** | | |
 
-The design guessed about 58. It came to 65 for three reasons. A fact has to come before the card that uses it. A card that brings back an earlier skill stays unless the skill returns within two lessons. And three recap films name a card by what the learner did in it (lessons 16, 18 and 20), so those cards stay: no film is made again.
+The design guessed about 58. It came to 67 for four reasons. A fact has to come before the card that uses it. A card that brings back an earlier skill stays unless the skill returns within two lessons. And three recap films name a card by what the learner did in it (lessons 16, 18 and 20), so those cards stay: no film is made again. And the reviewers of 2027-01-01 found two removed cards that later cards rest on (lesson 15, card 6; lesson 17, card 4), which came back.
 
 ## Lesson 14: An address nobody can press
 
@@ -28,13 +28,13 @@ The design guessed about 58. It came to 65 for three reasons. A fact has to come
 | 4 | kept | the one card that asks what the page shows for a link |
 | 5 | kept | the story's problem is put right here |
 | 6 | removed | asks what `href` is for straight after the learner has used it three times |
-| 7 | kept, moved after 9 | brings back closing tags from lesson 3, which no later lesson of the chapter does before lesson 20 |
+| 7 | kept | brings back closing tags from lesson 3, which no later lesson of the chapter does before lesson 20 |
 | 8 | removed | types the attribute's name; card 9 types it with the tag name |
-| 9 | kept, moved before 7 | the one typed card |
+| 9 | kept | the one typed card |
 | 10 | removed | four gaps, over the limit of three. **A ruling:** it was the chapter's only card for `html-paragraphs`, and the limit won |
 | 11 | kept | last card |
 
-Moved: the typed card comes before the mend, so the lesson ends on a page that visibly changes and not on typing. Card 7 is a tap puzzle on an old skill, not on the new tag, so it may follow the typed card (LW-03).
+Nothing moved. Card 9 was first put before card 7, so that the lesson ended on a page that visibly changes. The lesson reviewer found that this breaks LW-03: card 7 has the learner tap `</a>` one card after typing its name. The old order is back.
 
 ## Lesson 15: The link that vanished
 
@@ -45,7 +45,7 @@ Moved: the typed card comes before the mend, so the lesson ends on a page that v
 | 3 | removed | asks what card 2 has just shown |
 | 4 | kept | the missing first mark: the page looks right and the link is broken. Card 11's explanation rests on it |
 | 5 | kept | the two marks must be the same kind |
-| 6 | removed | asks what card 5 has just had the learner do, with the same wrong sign |
+| 6 | kept | the only card after card 5 that asks for the rule card 5 states in its own title (QP-01). First removed, and put back for the question reviewer |
 | 7 | kept, moved after 2 | which code cut the page off: the same idea as card 3, asked the other way round and with code to read |
 | 8 | removed | the same as card 5, four times over |
 | 9 | removed | types `a` and `href`, as lesson 14 did; it comes back in lesson 17 |
@@ -77,13 +77,15 @@ Nothing moved.
 
 ## Lesson 17: Click here for what?
 
+Nine cards, one more than rule 13 of the story bible first allowed; the rule now says 6 to 9. Every card left has a later card, the quiz or a pool item resting on it.
+
 | Card | Fate | Why |
 |---|---|---|
 | 1 | kept | first card |
 | 2 | kept | the story's problem is put right here |
 | 3 | removed | a third "which words say where it goes" |
-| 4 | removed | the same question as card 1, with the same answer |
-| 5 | kept | link words inside a sentence: "here" and "this page" |
+| 4 | kept | the only card that says why an address makes poor link words, which the lesson's last card and the quiz's card 9 both rest on. First removed, and put back for the curriculum reviewer and the lesson reviewer |
+| 5 | kept | link words inside a sentence: "here" and "this page"; a pool item rests on its explanation |
 | 6 | kept | the one build; it also brings the quote marks back |
 | 7 | removed | two links with the same words. The weakest of the choosing cards: its wrong answers are not mistakes anybody makes |
 | 8 | kept | brings back lesson 16's file names, which otherwise wait until lesson 20; card 10 uses its word "promise" |
@@ -178,7 +180,7 @@ Moved: after the menu come the seed swap (4, 9), the workshop's menu item (3), s
 
 Every kept line was read in its new place, for both tutors. None points at a card that is no longer before it, greets or says goodbye in the wrong place, or counts wrongly, with one doubtful pair:
 
-- **Lesson 14, card 6 (was 9), both tutors, "opens":** "This time {gap|two names} are missing, and the first one goes in both tags." "This time" was written against the removed card 8, where one name was missing. After the tap puzzles before it, it still reads as "this time you type". Left as it is; `rerecord.md` has the new words if the owner wants them.
+- **Lesson 14, card 7 (was 9), both tutors, "opens":** "This time {gap|two names} are missing, and the first one goes in both tags." "This time" was written against the removed card 8, where one name was missing. After the tap puzzles before it, it still reads as "this time you type". Left as it is; `rerecord.md` has the new words if the owner wants them.
 
 So nothing has to be recorded again for this chapter.
 

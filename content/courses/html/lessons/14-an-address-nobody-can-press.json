@@ -85,6 +85,22 @@
       "skill": "html-link-other-site"
     },
     {
+      "type": "tap_build_code",
+      "title": "The home page tells people about the bus. The link does not stop after Bus times, so end it there and watch the line below",
+      "language": "html",
+      "template": "<p><a href=\"https://townbus.example\">Bus times{{SLOT_1}}</p>\n<p>The Yard opens at 9.</p>",
+      "solutions": {
+        "1": [
+          "</a>"
+        ]
+      },
+      "distractors": [
+        "</p>"
+      ],
+      "explanation": "With no closing tag, the browser carried the link on into the next paragraph. </a> ends it. The piece </p> closes a paragraph, so the link would have gone on.",
+      "skill": "html-close-elements"
+    },
+    {
       "type": "fill_blank_code",
       "title": "Shard runs the gallery. Type the tag name of a link, and the name of its attribute",
       "language": "html",
@@ -107,22 +123,6 @@
         "2": "href holds the address."
       },
       "skill": "html-link-other-site"
-    },
-    {
-      "type": "tap_build_code",
-      "title": "The home page tells people about the bus. The link does not stop after Bus times, so end it there and watch the line below",
-      "language": "html",
-      "template": "<p><a href=\"https://townbus.example\">Bus times{{SLOT_1}}</p>\n<p>The Yard opens at 9.</p>",
-      "solutions": {
-        "1": [
-          "</a>"
-        ]
-      },
-      "distractors": [
-        "</p>"
-      ],
-      "explanation": "With no closing tag, the browser carried the link on into the next paragraph. </a> ends it. The piece </p> closes a paragraph, so the link would have gone on.",
-      "skill": "html-close-elements"
     },
     {
       "type": "quiz",

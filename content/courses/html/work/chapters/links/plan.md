@@ -60,7 +60,7 @@
 - **Scenario:** Joe looks after the garden at Maple Yard. His page asks volunteers to order their seeds from the seed swap, which has its own website, and gives its address as plain text. Nobody can press it. People type it out by hand, slip on a letter and end up nowhere. The learner makes it a link.
 - **The change that saves the day:** `<a href="https://seedswap.example">` and `</a>` round the words "seed swap".
 - **Rule without the story:** put `a` round the words that people should press, and the address in `href`.
-- **Now:** cards 1, 2, 3, 4, 5, 9, 7, 11: 8 cards, about 4 minutes.
+- **Now:** cards 1, 2, 3, 4, 5, 7, 9, 11: 8 cards, about 4 minutes.
 - **Cards:** 11, about 5 minutes.
   1. Quiz, two options: `a` turns words into a link, and `href` in its opening tag holds the address. Which code is a link to the seed swap? The other option is the address in a paragraph.
   2. Tap, no wrong pieces: the opening tag with the address, the words "Seed swap", the closing tag. First shows what a link looks like. Explanation: the words are blue and underlined, and the address does not show.
@@ -84,7 +84,7 @@
 - **Scenario:** Orb runs the workshop at Maple Yard. His page says "Buy a bulb at the lamp shop" with a link, and under it "Bring it on Tuesday". The helper who types up the pages left out one quote mark. Now the page stops after "Buy a bulb at the", so people come to the lamp class with no bulb. The learner puts the mark back.
 - **The change that saves the day:** the second `"`, after the address.
 - **Rule without the story:** a value starts and ends with the same quote mark. If part of a page is gone, look for a missing one just before the gap.
-- **Now:** cards 1, 2, 7, 4, 5, 10, 11: 7 cards, about 4 minutes.
+- **Now:** cards 1, 2, 7, 4, 5, 6, 10, 11: 8 cards, about 4 minutes.
 - **Cards:** 11, about 5 minutes.
   1. Quiz, two options: an address in a tag sits between two quote marks. Which tag has both?
   2. Tap, one piece: the missing `"` in Orb's link. The page starts cut off and comes back. Explanation: with no second mark, the browser took everything that followed as part of the address.
@@ -133,7 +133,7 @@
 - **Scenario:** Shard runs the gallery at Maple Yard. Her page ends with two links, one to the kitchen for soup and one to the town's bus times. Both say "click here". Links stand out, so people look at those words and skip the rest. A visitor in a hurry for the bus pressed the first one and got the soup. The learner gives each link words of its own.
 - **The change that saves the day:** "Soup in the kitchen" and "Bus times" as the words of the links. The addresses were right all along.
 - **Rule without the story:** read the link's words alone. If you cannot tell where it goes, change them.
-- **Now:** cards 1, 2, 5, 6, 8, 10, 9, 11: 8 cards, about 4 minutes.
+- **Now:** cards 1, 2, 4, 5, 6, 8, 10, 9, 11: 9 cards, about 5 minutes.
 - **Cards:** 11, about 6 minutes.
   1. Quiz, two options: links stand out, so many people read only them. Which words say where a link goes: "Click here", or "Bus times"?
   2. Tap: the words of Shard's two links, chosen by where each one leads. One wrong piece: "Click here".

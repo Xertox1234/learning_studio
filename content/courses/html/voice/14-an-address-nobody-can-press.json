@@ -55,22 +55,22 @@
     {
       "card": 6,
       "when": "opens",
-      "say": "Shard's visitors want to get home. This time {gap|two names} are missing, and the first one goes in both tags."
+      "say": "Uh-oh, {page|this link} doesn't know when to stop. The next line is a link too! End it in {gap|the gap}."
     },
     {
       "card": 6,
       "when": "right",
-      "say": "{page|There}! Nobody will miss the bus now."
+      "say": "{page|That's better}! Only the bus times, and the rest is plain again."
     },
     {
       "card": 7,
       "when": "opens",
-      "say": "Uh-oh, {page|this link} doesn't know when to stop. The next line is a link too! End it in {gap|the gap}."
+      "say": "Shard's visitors want to get home. This time {gap|two names} are missing, and the first one goes in both tags."
     },
     {
       "card": 7,
       "when": "right",
-      "say": "{page|That's better}! Only the bus times, and the rest is plain again."
+      "say": "{page|There}! Nobody will miss the bus now."
     },
     {
       "card": 8,

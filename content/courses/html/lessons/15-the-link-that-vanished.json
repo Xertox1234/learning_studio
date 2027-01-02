@@ -81,6 +81,18 @@
     },
     {
       "type": "quiz",
+      "question": "An opening tag starts with <a href=\"https://townbus.example and the address ends there. Which sign comes next?",
+      "options": [
+        "'",
+        ">",
+        "\""
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The value started with a double quote mark, so a double quote mark ends it. The <code>&gt;</code> comes after that, to end the tag. With a single mark, the browser would go on looking for the double one.</p>",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "quiz",
       "question": "The end of your page is gone. Where do you look for the missing quote mark?",
       "options": [
         "In the tag just after the last words that show",

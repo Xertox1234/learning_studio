@@ -77,4 +77,4 @@ A mistake in a page's code is a slip by the helper, who copies older pieces to m
 10. No character outside this cast is named. Others are "a visitor", "the helper" or "a family".
 11. Until chapter 5, a lesson shows only the contents of a page. If it matters, say that the lines around it come later.
 12. Each page keeps the facts given to it in earlier lessons, such as names, days and prices, so that pages do not contradict each other. The chapter plan lists them.
-13. A lesson's order follows from what it teaches (a new tag, a judgement, things used together, exact spelling): 6 to 8 graded cards, at most two typed cards, never one straight after the other, none with more than three gaps. Lessons next to each other do not unfold in the same order.
+13. A lesson's order follows from what it teaches (a new tag, a judgement, things used together, exact spelling): 6 to 9 graded cards, at most two typed cards, never one straight after the other, none with more than three gaps. Lessons next to each other do not unfold in the same order.

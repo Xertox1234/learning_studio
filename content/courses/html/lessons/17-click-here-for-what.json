@@ -7,7 +7,7 @@
   "voice": "html-lesson-17-voice",
   "chapter": "links",
   "is_chapter_quiz": false,
-  "estimated_duration": "4 minutes",
+  "estimated_duration": "5 minutes",
   "cards": [
     {
       "type": "quiz",
@@ -37,6 +37,18 @@
         "Click here"
       ],
       "explanation": "\u201cTwo links, two places. Nobody has to guess.\u201d Both links went to the right place all along. \u201cClick here\u201d did not say which was which.",
+      "skill": "html-link-text"
+    },
+    {
+      "type": "quiz",
+      "question": "A page has a link to https://townbus.example. Which words tell people, in plain words, what they will find there?",
+      "options": [
+        "https://townbus.example",
+        "Bus times",
+        "This website"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>\u201cBus times\u201d says what is there. The address is long to read and does not say it in plain words, and \u201cThis website\u201d could be any.</p>",
       "skill": "html-link-text"
     },
     {
