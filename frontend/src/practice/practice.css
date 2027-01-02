@@ -56,8 +56,9 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px }
 #app > #code {
   z-index: 2; flex: none; margin-top: 8px; border-radius: 18px; background: var(--slab); padding: 14px 10px; min-height: 120px;
   box-shadow: 0 0 0 1.5px rgba(170, 195, 255, .42), 0 14px 34px rgba(0, 6, 20, .5); font: clamp(18px, 5.3vw, 23px)/1.2 Code, monospace;
-  /* Each letter is .6 of the size wide; 70px is what stands at the sides. */
-  font-size: min(clamp(18px, 5.3vw, 23px), calc((min(100vw, 520px) - 70px) / (var(--letters, 1) * .605)));
+  /* Each letter is .6 of the size wide; 70px is what stands at the sides. Where letters
+     stand on whole pixels each can be half a pixel wider. */
+  font-size: min(clamp(18px, 5.3vw, 23px), calc((min(100vw, 520px) - 70px - var(--letters, 1) * .5px) / (var(--letters, 1) * .605)));
 }
 .ln { display: block; width: 100%; text-align: left; padding: 5px 9px; border-radius: 9px; white-space: pre; min-height: 1.7em; font: inherit; position: relative }
 .ln b { font-weight: inherit; color: var(--tag) }
@@ -197,7 +198,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px }
   #wall { --tilt: -20px; padding-top: 20px }
   .page { --page-padding: 10px 18px 12px; --least: 110px; line-height: 1.16 }
   #app > #code { padding: 8px 10px; min-height: 96px }
-  #app > #code.pick { font-size: min(18px, calc((min(100vw, 520px) - 70px) / (var(--letters, 1) * .605))) }
+  #app > #code.pick { font-size: min(18px, calc((min(100vw, 520px) - 70px - var(--letters, 1) * .5px) / (var(--letters, 1) * .605))) }
   .ln { padding: 3px 9px }
   .pick .ln { min-height: 40px }
   .pick .t { height: 32px }

@@ -20,8 +20,8 @@ export interface Cast {
 const MODEL: Record<Who, Character> = { alto: 'robot', orb: 'orb', shard: 'shard', joe: 'joe' }
 /** These two have no mouth: they glow with their voice instead. */
 const GLOWS: readonly Who[] = ['orb', 'shard']
-/** Shard's own glow is too much on a dark sky; lessons keep it. */
-const SHARD_GLOW = 0.18
+/** Their own glow is too much on a dark sky; lessons keep it. */
+const LESS_GLOW: Partial<Record<Who, number>> = { alto: 0.12, shard: 0.18 }
 const LEAVE_MS = 500
 /** How long a session waits for a model it needs now: a download can stand still without failing. */
 export const LATE_MS = 8000
@@ -63,7 +63,8 @@ export function createCast(
       const { createAvatarScene } = await import('@/components/tutor/avatarScene')
       const scene = await createAvatarScene(canvas, 'full', MODEL[who])
       scene.setPaused(true)
-      if (who === 'shard') scene.setGlow(SHARD_GLOW)
+      const less = LESS_GLOW[who]
+      if (less !== undefined) scene.setGlow(less)
       if (!GLOWS.includes(who)) scene.setMouth(mouth)
       if (still) scene.setBodyStill(true)
       return { who, element: canvas, scene }

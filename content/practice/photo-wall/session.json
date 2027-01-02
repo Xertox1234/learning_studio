@@ -1,0 +1,292 @@
+{
+  "format": 1,
+  "title": "Back from the trip",
+  "intro": "Three quick jobs with Alto, Orb and Shard to put the photos up.",
+  "look": {
+    "sky": [
+      "#1b1622",
+      "#3a2c3a",
+      "#6b4a48"
+    ],
+    "sill": [
+      "#2a1d22",
+      "#140e13"
+    ],
+    "shape": {
+      "picture": "lens.webp",
+      "glow": "#c9b4ff"
+    },
+    "frame": "none",
+    "page": "body { background: linear-gradient(168deg, #fffefa, #efe9dd); color: #2a2226 } h1 { font: 800 1.5em/1.1 Manrope; letter-spacing: -.03em; margin: 0 0 .25em } h2 { font: 800 1.2em/1.1 Manrope } p { margin: .2em 0 } b { font-family: Manrope; font-weight: 800; -webkit-text-stroke: .5px } small { font-size: .62em } img { display: inline-block; vertical-align: top; box-sizing: border-box; border: .22em solid #fff; box-shadow: 0 2px 7px rgba(40,20,20,.45); max-height: 5.4em; font-size: .8em } h1 ~ img { display: block } img:nth-last-of-type(2):first-of-type, img:nth-last-of-type(2):first-of-type ~ img { width: 47% } img:nth-last-of-type(3), img:nth-last-of-type(3) ~ img { width: 31%; height: 4.1em; object-fit: cover; margin-bottom: .2em } .g, .s { font-size: 1rem; line-height: 0 } .g img, .s img { border-width: 2px } .g { margin-top: -1.1em } .s { margin-top: -.15em }"
+  },
+  "parts": [
+    {
+      "who": "alto",
+      "kind": "put",
+      "start": [
+        "<h1>Our trip</h1>"
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "We're back from our *trip!* Let's put the photos up.",
+            "gesture": "wave"
+          }
+        },
+        {
+          "line": {
+            "say": "This one needs more than *words.*",
+            "gesture": "think"
+          },
+          "does": [
+            {
+              "type": 1,
+              "text": "Up we go!"
+            },
+            {
+              "sway": true
+            }
+          ]
+        }
+      ],
+      "ask": {
+        "say": "Drag in the tag that shows a *picture.*"
+      },
+      "at": [
+        1,
+        0
+      ],
+      "pieces": [
+        {
+          "code": "<b>",
+          "to": "Up we go!",
+          "reply": {
+            "say": "That's *bold.* They're still only words."
+          }
+        },
+        {
+          "code": "<img src=\"sky.webp\">",
+          "to": "sky.webp",
+          "reply": {
+            "say": "*Yes!* There's our balloon. Look how high we were!",
+            "mood": "happy",
+            "gesture": "happy_hop"
+          }
+        },
+        {
+          "code": "<h1>",
+          "to": "Up we go!",
+          "reply": {
+            "say": "Now the words are *huge.* I still can't see the balloon."
+          }
+        }
+      ],
+      "right": 1,
+      "again": {
+        "say": "Try another one. We want to *see* the balloon."
+      },
+      "after": [
+        {
+          "line": {
+            "say": "And it needs *no closing tag.* Orb, hang up the sea!",
+            "mood": "happy"
+          },
+          "does": [
+            {
+              "link": 1,
+              "to": "sky.webp",
+              "piece": "src=\"sky.webp\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "who": "orb",
+      "kind": "call",
+      "start": [
+        "<img src=\"sea.webp\">"
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "Here's the *sea!* I got my feet wet!",
+            "mood": "happy",
+            "gesture": "happy_hop"
+          }
+        }
+      ],
+      "ask": {
+        "say": "Ooh, a new word, and a number. What will it do to the *sea?*",
+        "gesture": "think"
+      },
+      "run": [
+        "<img src=\"sea.webp\" width=\"80\">"
+      ],
+      "fresh": [
+        0,
+        "width=\"80\""
+      ],
+      "pages": [
+        {
+          "code": "<div class=\"g\"><img src=\"sea.webp\" width=\"92\"></div>",
+          "label": "Keep it big",
+          "made": {
+            "by": [
+              "<img src=\"sea.webp\" width=\"190\">"
+            ],
+            "fresh": [
+              0,
+              "width=\"190\""
+            ],
+            "reply": {
+              "say": "To keep it big, you'd write a *bigger* number.",
+              "gesture": "think"
+            }
+          }
+        },
+        {
+          "code": "<div class=\"s\"><img src=\"sea.webp\" width=\"40\"></div>",
+          "label": "Make it small"
+        },
+        {
+          "code": "<div class=\"s\"><img src=\"sea.webp\" width=\"40\"><img src=\"sea.webp\" width=\"40\"></div>",
+          "label": "Show it twice",
+          "made": {
+            "by": [
+              "<img src=\"sea.webp\"><img src=\"sea.webp\">"
+            ],
+            "fresh": [
+              0,
+              "<img src=\"sea.webp\">"
+            ],
+            "reply": {
+              "say": "To see it twice, you'd write the tag *twice.*",
+              "gesture": "think"
+            }
+          }
+        }
+      ],
+      "right": 1,
+      "to": "sea.webp",
+      "go": {
+        "say": "Here it goes!"
+      },
+      "knew": {
+        "say": "*You knew!* It's tiny! I could put it in my pocket!",
+        "mood": "happy",
+        "gesture": "cheer"
+      },
+      "found": {
+        "say": "Oh! It makes the sea *small!* It fits in my pocket!",
+        "mood": "happy",
+        "gesture": "nod"
+      },
+      "after": []
+    },
+    {
+      "who": "shard",
+      "kind": "find",
+      "start": [
+        "<img src=\"sky.webp\" alt=\"Sky\">",
+        "<img src=\"hill.webp\" alt=\"Hills\">",
+        "<img src=\"sea.webp\" alt=\"Sea\">",
+        "<p>Home again</p>"
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "One photo has left only its *name* behind.",
+            "gesture": "think"
+          },
+          "does": [
+            {
+              "sway": true
+            }
+          ]
+        }
+      ],
+      "ask": {
+        "say": "Which tag can't find its *picture?*"
+      },
+      "right": [
+        1,
+        0
+      ],
+      "wrong": [
+        {
+          "at": [
+            [
+              0,
+              0,
+              "Sky"
+            ],
+            [
+              2,
+              0,
+              "Sea"
+            ]
+          ],
+          "reply": {
+            "say": "This one found its picture. It is there, on the *wall.*",
+            "gesture": "think"
+          }
+        },
+        {
+          "at": [
+            [
+              3,
+              0,
+              "Home again"
+            ],
+            [
+              3,
+              1,
+              "Home again"
+            ]
+          ],
+          "reply": {
+            "say": "This one holds *words.* It was never looking for a picture.",
+            "gesture": "think"
+          }
+        }
+      ],
+      "found": {
+        "say": "There. No photo has *that* name.",
+        "gesture": "nod"
+      },
+      "fixed": [
+        "<img src=\"sky.webp\" alt=\"Sky\">",
+        "<img src=\"hills.webp\" alt=\"Hills\">",
+        "<img src=\"sea.webp\" alt=\"Sea\">",
+        "<p>Home again</p>"
+      ],
+      "after": [
+        {
+          "line": {
+            "say": "It wanted one more letter. Now the *hills* are back."
+          },
+          "does": [
+            {
+              "link": 1,
+              "to": "Hills",
+              "piece": "src=\"hills.webp\""
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "end": {
+    "all": {
+      "say": "*All three,* first time. The wall is full. Where shall we go next?",
+      "mood": "happy",
+      "gesture": "spin"
+    },
+    "some": {
+      "say": "The wall is full. *Where shall we go next?*",
+      "mood": "happy",
+      "gesture": "spin"
+    }
+  }
+}

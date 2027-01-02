@@ -1,0 +1,279 @@
+{
+  "format": 1,
+  "title": "All aboard",
+  "intro": "Three quick jobs with Alto, Joe and Orb before the first train.",
+  "look": {
+    "sky": [
+      "#101c26",
+      "#24404a",
+      "#5d6a5a"
+    ],
+    "sill": [
+      "#15242a",
+      "#0a1317"
+    ],
+    "shape": {
+      "picture": "clock.webp",
+      "glow": "#fff0cf"
+    },
+    "frame": "none",
+    "page": "body { background: linear-gradient(165deg, #fffdf2, #ece6d0); color: #14232e } h1 { font: 800 1.5em/1.1 Manrope; letter-spacing: -.03em; margin: 0 0 .25em } h2 { font: 800 1.2em/1.1 Manrope } p { margin: .2em 0 } b { font-family: Manrope; font-weight: 800; -webkit-text-stroke: .5px } small { font-size: .62em } table { border-collapse: collapse } td, th { border: 1.5px solid #14232e; padding: .12em .5em; text-align: left; font-variant-numeric: tabular-nums } th { background: #14232e; color: #ffe08a; font-family: Manrope; font-weight: 800 } td:empty { padding: .12em .6em } caption { font: 800 1.1em Manrope; text-align: left; padding-bottom: .15em } .t { font-size: .74em; margin: -1.1em auto 0; line-height: 1 } .t caption { text-align: center }"
+  },
+  "parts": [
+    {
+      "who": "alto",
+      "kind": "put",
+      "start": [
+        "<table><tr>",
+        "<td>9:10</td><td>Bay</td>",
+        "",
+        "<td>9:40</td><td>Hill</td>",
+        "</tr></table>"
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "The first train leaves soon, and the *timetable* isn't ready!",
+            "gesture": "wave"
+          }
+        },
+        {
+          "line": {
+            "say": "Two trains, and they're both on *one row.*",
+            "gesture": "think"
+          },
+          "does": [
+            {
+              "sway": true
+            }
+          ]
+        }
+      ],
+      "ask": {
+        "say": "Drag in the tag that starts a *new row.*"
+      },
+      "at": [
+        2,
+        0
+      ],
+      "pieces": [
+        {
+          "code": "<td>",
+          "to": "9:40",
+          "reply": {
+            "say": "That's one more *box,* in the same row."
+          }
+        },
+        {
+          "code": "<br>",
+          "to": "9:40",
+          "reply": {
+            "say": "That breaks a line of *words.* The trains still share one *row.*"
+          }
+        },
+        {
+          "code": "<tr>",
+          "to": "9:40",
+          "reply": {
+            "say": "*Yes!* One row for each train. Easy to read!",
+            "mood": "happy",
+            "gesture": "happy_hop"
+          }
+        }
+      ],
+      "right": 2,
+      "again": {
+        "say": "Try another one. Each train needs its *own* row."
+      },
+      "after": [
+        {
+          "line": {
+            "say": "And we close the row above. Joe, can you *sort* the rest?",
+            "mood": "happy"
+          },
+          "does": [
+            {
+              "code": [
+                "<table><tr>",
+                "<td>9:10</td><td>Bay</td>",
+                "</tr><tr>",
+                "<td>9:40</td><td>Hill</td>",
+                "</tr></table>"
+              ]
+            },
+            {
+              "link": 2,
+              "to": "Bay",
+              "piece": "</tr>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "who": "joe",
+      "kind": "match",
+      "start": [
+        "<tr><td>9:10</td><td>Bay</td></tr>",
+        "<table>",
+        "<tr><th>Time</th><th>To</th></tr>",
+        "<tr><td>8:15</td><td>Farm</td></tr>",
+        "</table>"
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "Morning. Somebody's *shuffled* the trains.",
+            "gesture": "wave"
+          }
+        }
+      ],
+      "ask": {
+        "say": "Put the lines in order, to match the one that's *wanted.*"
+      },
+      "wanted": [
+        "<table>",
+        "<tr><th>Time</th><th>To</th></tr>",
+        "<tr><td>8:15</td><td>Farm</td></tr>",
+        "<tr><td>9:10</td><td>Bay</td></tr>",
+        "</table>"
+      ],
+      "misplaced": {
+        "0": {
+          "say": "The table has to *open* before the first row."
+        },
+        "1": {
+          "say": "*Time* and *To* are the headings. They go at the top."
+        },
+        "2": {
+          "say": "The *early* train comes first."
+        },
+        "3": {
+          "say": "The train to the Bay goes *inside* the table."
+        }
+      },
+      "right": {
+        "say": "That's it. First things *first.*",
+        "mood": "happy",
+        "gesture": "nod"
+      },
+      "after": [
+        {
+          "line": {
+            "say": "Orb, give them a *shout.*"
+          }
+        }
+      ]
+    },
+    {
+      "who": "orb",
+      "kind": "call",
+      "start": [
+        "<table>",
+        "<tr><td>8:15</td><td>Farm</td></tr>",
+        "<tr><td>9:10</td><td>Bay</td></tr>",
+        "</table>"
+      ],
+      "before": [
+        {
+          "line": {
+            "say": "Choo choo! I want *everyone* to see the trains!",
+            "mood": "happy",
+            "gesture": "happy_hop"
+          }
+        }
+      ],
+      "ask": {
+        "say": "There's a new tag in the table. Where will it put the word *Trains?*",
+        "gesture": "think"
+      },
+      "run": [
+        "<table>",
+        "<caption>Trains</caption>",
+        "<tr><td>8:15</td><td>Farm</td></tr>",
+        "<tr><td>9:10</td><td>Bay</td></tr>",
+        "</table>"
+      ],
+      "fresh": [
+        1,
+        "<caption>Trains</caption>"
+      ],
+      "pages": [
+        {
+          "code": "<table class=\"t\"><tr><td>Trains</tr><tr><td>8:15</table>",
+          "label": "In a box of its own",
+          "made": {
+            "by": [
+              "<table>",
+              "<tr><td>Trains</td></tr>",
+              "<tr><td>8:15</td><td>Farm</td></tr>",
+              "<tr><td>9:10</td><td>Bay</td></tr>",
+              "</table>"
+            ],
+            "fresh": [
+              1,
+              "<tr><td>Trains</td></tr>"
+            ],
+            "reply": {
+              "say": "For one more box, you'd write a *row.*",
+              "gesture": "think"
+            }
+          }
+        },
+        {
+          "code": "<table class=\"t\"><tr><td>8:15</table><div class=\"t\" style=\"margin:.3em 0 0\">Trains</div>",
+          "label": "Under the table",
+          "made": {
+            "by": [
+              "<table>",
+              "<tr><td>8:15</td><td>Farm</td></tr>",
+              "<tr><td>9:10</td><td>Bay</td></tr>",
+              "</table>",
+              "Trains"
+            ],
+            "fresh": [
+              4,
+              "Trains"
+            ],
+            "reply": {
+              "say": "To put it under, you'd write it *after* the table.",
+              "gesture": "think"
+            }
+          }
+        },
+        {
+          "code": "<table class=\"t\"><caption>Trains</caption><tr><td>8:15</table>",
+          "label": "On top of the table"
+        }
+      ],
+      "right": 2,
+      "to": "Trains",
+      "go": {
+        "say": "Here it comes!"
+      },
+      "knew": {
+        "say": "*You knew!* It sits on top, like a hat!",
+        "mood": "happy",
+        "gesture": "cheer"
+      },
+      "found": {
+        "say": "Oh! It sits *on top,* like a hat!",
+        "mood": "happy",
+        "gesture": "nod"
+      },
+      "after": []
+    }
+  ],
+  "end": {
+    "all": {
+      "say": "*All three,* first time! All aboard! Choo choo!",
+      "mood": "happy",
+      "gesture": "spin"
+    },
+    "some": {
+      "say": "The timetable's ready! *All aboard!* Choo choo!",
+      "mood": "happy",
+      "gesture": "spin"
+    }
+  }
+}

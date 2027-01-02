@@ -45,11 +45,11 @@ describe('the cast', () => {
     expect(host.querySelectorAll('canvas')).toHaveLength(1)
   })
 
-  it('gives Alto a mouth, and Shard less glow', async () => {
+  it('gives Alto a mouth, and him and Shard less glow', async () => {
     const { cast } = make()
     await cast.enter('alto')
     expect(scenes.robot.setMouth).toHaveBeenCalledWith(expect.any(Function))
-    expect(scenes.robot.setGlow).not.toHaveBeenCalled()
+    expect(scenes.robot.setGlow).toHaveBeenCalledWith(0.12)
     await cast.enter('shard')
     expect(scenes.shard.setGlow).toHaveBeenCalledWith(0.18)
     expect(scenes.shard.setMouth).not.toHaveBeenCalled()

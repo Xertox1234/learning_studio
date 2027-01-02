@@ -201,6 +201,14 @@ class RefusalTests(ScriptTestCase):
 
         self.assertRefused(change, "'misplaced'")
 
+    def test_the_last_line_needs_no_words_for_when_it_is_misplaced(self) -> None:
+        # It is never the first one out of place: with all others right, it is right too.
+        def change(s: Script) -> None:
+            with_match(s)
+            del s["parts"][0]["misplaced"]["2"]
+
+        self.assertEqual(self.problems(change), [])
+
     def test_lines_that_can_never_match(self) -> None:
         def change(s: Script) -> None:
             with_match(s)

@@ -9,7 +9,9 @@ export interface PageFrame {
   /** Settled once the frame can be written to. `show` may be called before. */
   readonly ready: Promise<void>
   show(code: readonly string[]): void
-  /** Where these words are, or the picture they describe, in the window's coordinates. */
+  /** Settled once these pictures are there, or have failed: from then on a page that shows one has its full height at once. */
+  fetched(names: readonly string[]): Promise<void>
+  /** Where these words are, or the picture they describe or name, in the window's coordinates. */
   boxOf(words: string): DOMRect | null
   strokes(selector: string): HTMLElement[]
 }
@@ -45,9 +47,11 @@ function parse(code: readonly string[], pictures: ReadonlyMap<string, string>): 
   const page = made.body
   page.prepend(...made.head.querySelectorAll('style'))
   cleanPage(page)
-  for (const picture of page.querySelectorAll('img[src]')) {
-    const address = pictures.get(picture.getAttribute('src')!)
-    if (address) picture.setAttribute('src', address)
+  for (const picture of page.querySelectorAll<HTMLElement>('img[src]')) {
+    const name = picture.getAttribute('src')!
+    picture.dataset.name = name
+    // An unknown name is a picture that is missing: shown as one, without asking for it.
+    picture.setAttribute('src', pictures.get(name) ?? '')
   }
   // The page is for looking at.
   for (const element of page.querySelectorAll('a, button, input, select, textarea, summary, [tabindex]')) {
@@ -90,6 +94,7 @@ export function createPageFrame(host: HTMLElement, look: string, pictures: Reado
   frame.tabIndex = -1
   let code: readonly string[] = []
   let loaded = false
+  const kept: HTMLImageElement[] = []
 
   const fit = (): void => {
     const root = frame.contentDocument?.documentElement
@@ -144,10 +149,23 @@ export function createPageFrame(host: HTMLElement, look: string, pictures: Reado
       code = next
       if (loaded) fill()
     },
+    async fetched(names) {
+      if (!names.length) return
+      await ready
+      await Promise.all(
+        names.map((name) => {
+          // In the frame's own document: a browser keeps what it has loaded for each document.
+          const picture = frame.contentDocument!.createElement('img')
+          picture.src = addresses.get(name) ?? ''
+          kept.push(picture)
+          return picture.decode().catch(() => {})
+        }),
+      )
+    },
     boxOf(words) {
       const body = frame.contentDocument?.body
       if (!body) return null
-      const picture = [...body.querySelectorAll('img')].find((img) => img.alt === words)
+      const picture = [...body.querySelectorAll('img')].find((img) => img.alt === words || img.dataset.name === words)
       const box = (rangeOf(body, words) ?? picture)?.getBoundingClientRect()
       if (!box) return null
       const at = frame.getBoundingClientRect()

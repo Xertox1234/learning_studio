@@ -75,8 +75,8 @@ interface Told {
   firstTime?: number
 }
 
-/** Opens the page as the app does. `real3D` loads the characters themselves; portraits stand in otherwise. */
-async function open(page: Page, folder: string, message: object, { real3D = false } = {}): Promise<{ told: Told[]; problems: string[] }> {
+/** Opens the page as the app does. `real3D` loads the characters themselves; portraits stand in otherwise. Pictures come `late` by so many ms. */
+async function open(page: Page, folder: string, message: object, { real3D = false, late = 0 } = {}): Promise<{ told: Told[]; problems: string[] }> {
   const told: Told[] = []
   const problems: string[] = []
   page.on('console', (entry) => entry.type() === 'error' && problems.push(entry.text()))
@@ -86,7 +86,7 @@ async function open(page: Page, folder: string, message: object, { real3D = fals
     const view = window as unknown as Record<string, unknown>
     view.PracticeApp = { postMessage: (json: string) => (view.tellTest as (json: string) => void)(json) }
   })
-  await page.route('**/*', (route) => {
+  await page.route('**/*', async (route) => {
     const { origin, pathname } = new URL(route.request().url())
     if (origin !== HOME) {
       problems.push(`asked for ${route.request().url()}`)
@@ -97,6 +97,7 @@ async function open(page: Page, folder: string, message: object, { real3D = fals
     }
     if (pathname === '/media/line.wav') return route.fulfill({ body: SILENCE, contentType: 'audio/wav' })
     if (!real3D && pathname.includes('/avatarScene-')) return route.fulfill({ body: 'export {}', contentType: 'text/javascript' })
+    if (late && pathname.startsWith('/media/')) await new Promise((done) => setTimeout(done, late))
     const path = pathname.startsWith('/media/') ? join(folder, 'pictures', pathname.slice(7)) : join(BUILD, pathname.replace('/static/react/', ''))
     if (existsSync(path)) return route.fulfill({ path, contentType: TYPES[extname(path)] ?? 'application/octet-stream' })
     problems.push(`not found: ${pathname}`)
@@ -142,7 +143,7 @@ async function watch(page: Page): Promise<void> {
 const press = (page: Page, name: string): Promise<void> => page.getByRole('button', { name, exact: true }).click()
 const hear = async (page: Page, line: Line): Promise<void> => {
   await expect
-    .poll(() => page.evaluate(() => (window as unknown as { shown: string[] }).shown), { intervals: [50] })
+    .poll(() => page.evaluate(() => (window as unknown as { shown: string[] }).shown), { intervals: [50], timeout: test.info().timeout / 4 })
     .toContain(plain(line.say))
 }
 const forget = (page: Page): Promise<unknown> =>
@@ -278,6 +279,23 @@ for (const folder of folders) {
       })
     }
 
+    const shows = session.parts.flatMap((part) => (part.kind === 'put' && part.pieces[part.right].code.startsWith('<img') ? [part] : []))
+    for (const part of shows) {
+      test('a photo that comes late does not push the page onto the words', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 600 })
+        await open(page, folder, { ...opening, solved: session.parts.indexOf(part) }, { late: 1000 })
+        await page.click('#start')
+        const piece = page.getByRole('button', { name: `Put ${part.pieces[part.right].code} in the gap`, exact: true })
+        await piece.waitFor({ timeout: 15_000 })
+        await page.waitForTimeout(1200) // by now every photo is there
+        await piece.click()
+        await expect(page.locator('#say')).toHaveText(plain(part.pieces[part.right].reply.say))
+        await expect.poll(() => page.frameLocator('#own iframe').locator('img').first().evaluate((photo) => (photo as HTMLImageElement).offsetHeight)).toBeGreaterThan(40)
+        const over = await page.evaluate(() => document.querySelector('#own .board')!.getBoundingClientRect().bottom - document.querySelector('#dock')!.getBoundingClientRect().top)
+        expect(over).toBeLessThanOrEqual(2)
+      })
+    }
+
     test('with large text nothing is covered', async ({ page }) => {
       await page.setViewportSize({ width: 402, height: 760 })
       await open(page, folder, { ...opening, textScale: 1.3 })
@@ -302,7 +320,7 @@ for (const folder of folders) {
     }
 
     test('with the characters themselves', async ({ page }) => {
-      test.slow() // CI draws the 3D without a graphics card: half a minute, twice that on a bad day
+      test.setTimeout(300_000) // CI draws the 3D without a graphics card, and several at once: over two minutes on a bad day
       await page.setViewportSize({ width: 402, height: 760 })
       const { told, problems } = await open(page, folder, opening, { real3D: true })
       await playThrough(page, session, null)
@@ -384,7 +402,10 @@ async function photograph(page: Page, folder: string, session: Session): Promise
     await fresh.evaluate(() => {
       for (const part of document.querySelectorAll<HTMLElement>('#cover, #shape, #dock, #light')) part.style.setProperty('display', 'none', 'important')
     })
-    await fresh.frameLocator('#own iframe').locator('body').evaluate((body) => body.ownerDocument.fonts.ready.then(() => null))
+    await fresh.frameLocator('#own iframe').locator('body').evaluate((body) => Promise.all([
+      body.ownerDocument.fonts.ready,
+      ...[...body.querySelectorAll('img')].map((picture) => picture.decode().catch(() => null)), // one is missing on purpose
+    ]).then(() => null))
     const photo = await fresh.locator('#own .page').screenshot()
     await fresh.close()
     return photo

@@ -169,6 +169,7 @@ export async function play(
     ])
   prepare(solved)
   void cast.call(order[0] ?? session.end.some.who ?? last.who)
+  const photos = screen.photos()
   const cover = find('#cover')
   cover.querySelector('h1')!.textContent = session.title
   cover.querySelector('p')!.textContent = session.intro
@@ -182,6 +183,9 @@ export async function play(
       resolve()
     }
   })
+
+  // A part is measured before it is played, and a photo has no height until it is there.
+  await photos
 
   /** The code now, as the script has changed it. */
   let code: string[] = []

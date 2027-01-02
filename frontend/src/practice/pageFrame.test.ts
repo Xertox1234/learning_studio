@@ -74,12 +74,12 @@ describe('the page', () => {
     expect(body().querySelector('style')).toBeNull()
   })
 
-  it('gives a known picture its address, and leaves an unknown name alone', () => {
+  it('gives a known picture its address, and shows one with an unknown name as missing', () => {
     page.show(['<img src="cat.webp"><img src="dog.webp"><img src="toString">'])
     expect([...body().querySelectorAll('img')].map((img) => img.getAttribute('src'))).toEqual([
       `${window.location.origin}/media/practice/cat.123.webp`,
-      'dog.webp',
-      'toString',
+      '',
+      '',
     ])
   })
 
@@ -128,6 +128,16 @@ describe('where things are', () => {
     frame().getBoundingClientRect = () => at(100, 200)
     body().querySelector('img')!.getBoundingClientRect = () => at(1, 1)
     expect(page.boxOf('A cat')).toMatchObject({ left: 101, top: 201 })
+  })
+
+  it('finds a picture by its name, also when there is none of that name', () => {
+    page.show(['<img src="cat.webp"><img src="dog.webp">'])
+    frame().getBoundingClientRect = () => at(100, 200)
+    const [cat, dog] = body().querySelectorAll('img')
+    cat.getBoundingClientRect = () => at(1, 1)
+    dog.getBoundingClientRect = () => at(30, 1)
+    expect(page.boxOf('cat.webp')).toMatchObject({ left: 101 })
+    expect(page.boxOf('dog.webp')).toMatchObject({ left: 130 })
   })
 
   it('gives the elements whose strokes are drawn', () => {
