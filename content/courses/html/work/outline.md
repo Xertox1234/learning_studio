@@ -329,15 +329,15 @@ Alto knows HTML and will teach you as you go. He taught Joe too, so either of th
 
 | Skill | Practised in its own chapter | Comes back in |
 |---|---|---|
-| `html-paragraphs` | 1, 2, 3, 5 | 14, 22, 30, 36 to 38, 40, 41, 59, 63 |
+| `html-paragraphs` | 1, 2, 3, 5 | 22, 30, 36 to 38, 40, 41, 59, 63 |
 | `html-main-heading` | 2, 3, 4 | 30, 31, 36, 63 |
 | `html-close-elements` | 3, 4, 5, 6, 7 | every later chapter |
 | `html-section-headings` | 4, 7 | 11, 13, 18, 40, 41, 60, 63 |
 | `html-nest-elements` | 6, 7 | every later chapter |
 | `html-bulleted-list` | 9, 11, 12 | 20, 39, 47, 60, 62 |
 | `html-list-items` | 11, 12 | 20, 39, 47, 61 |
-| `html-link-other-site` | 14, 15, 17, 19 | 62 |
-| `html-quote-attributes` | 15, 16, 17, 18, 19, 20 | every later chapter |
+| `html-link-other-site` | 14, 16, 17 | 62 |
+| `html-quote-attributes` | 15, 17, 18, 20 | every later chapter |
 | `html-link-own-page` | 16, 17, 20 | 23, 28, 39, 62 |
 | `html-name-a-part` | 18, 19 | 50, and every labelled field after it |
 | `html-no-closing-tag` | 22, 23 | 34, 38, 49 |

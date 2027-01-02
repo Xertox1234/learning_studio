@@ -77,7 +77,7 @@ Nothing moved.
 
 ## Lesson 17: Click here for what?
 
-Nine cards, one more than rule 13 of the story bible first allowed; the rule now says 6 to 9. Every card left has a later card, the quiz or a pool item resting on it.
+Nine cards, one more than rule 13 of the story bible first allowed; the rule now says 6 to 9, which is for the owner to decide. Card 9 is the one card that could go to keep eight: nothing later rests on it alone. Every other card has a later card, the quiz or a pool item resting on it.
 
 | Card | Fate | Why |
 |---|---|---|

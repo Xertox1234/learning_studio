@@ -72,8 +72,9 @@ The chapter went from 94 cards to 67. No card is reworded and none is new. `resh
 - **Browser checks:** not run. They need the Docker daemon, which was not running on 2027-01-01. The chapter stays at `reviewed` until both have passed.
 - **Parked findings:** the three in `status.md`, with their card numbers brought up to date. Lesson 20's part of the first one went with its card.
 - **Videos:** none made or changed. `reshape.md`, "Films", lists what the intro and recap films of lessons 14, 15, 16, 18 and 19 say that the lessons no longer do: each names a character whose card is gone, and lesson 19's intro also mentions the opening times.
-- **Tutor lines:** nothing has to be recorded again. `rerecord.md` has one doubtful pair (lesson 14, card 7) and what it would cost.
+- **Tutor lines:** nothing has to be recorded again. `rerecord.md` says why.
 - **Refused lessons:** all eight, because they are live.
 - **Dropped pool items:** none.
 - **Changed after the review:** lesson 14's order, lesson 15's card 6 and lesson 17's card 4, all for the reviewers' findings. No second look, as the pipeline has it.
+- **For you to decide:** lesson 17 has nine cards, and rule 13 of the story bible now says 6 to 9 where the design said 8. Its card 8, the typed `a` and `href` on Joe's link, is the one that could go. And `html-paragraphs` has no card in this chapter now: its one card had four typed gaps.
 - **What I need from you:** start Docker, so that the browser checks can run. Then unpublish lessons 14 to 21 and set the course private, so that the import can bring them in.

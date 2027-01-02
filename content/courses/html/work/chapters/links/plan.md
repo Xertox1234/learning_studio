@@ -8,7 +8,7 @@
 
 | Skill | Where |
 |---|---|
-| `html-paragraphs` | 14 |
+| `html-paragraphs` | none since 2027-01-01: its one card, lesson 14's card 10, had four typed gaps |
 | `html-close-elements` | 14, 15 (an `a` with no closing tag), 20 |
 | `html-nest-elements` | 14, 20, 21 |
 | `html-section-headings` | 18 |
@@ -19,12 +19,12 @@
 
 | Skill | Lessons |
 |---|---|
-| `html-link-other-site` | 14, 15, 17, 19 |
-| `html-quote-attributes` | 15, 16, 17, 18, 19, 20 |
+| `html-link-other-site` | 14, 16, 17 |
+| `html-quote-attributes` | 15, 17, 18, 20 |
 | `html-link-own-page` | 16, 17, 20 |
 | `html-name-a-part` | 18, 19 |
 
-**Beginner mistakes it deals with or brings back:** a missing quote mark (15, then 16, 18, 19, 20 and 21), a missing closing tag (14), "click here" (17, then 19, 20 and 21), tags that cross (20, 21), something in a list outside an item (20), a heading level skipped (18).
+**Beginner mistakes it deals with or brings back:** a missing quote mark (15, then 17, 18, 20 and 21), a missing closing tag (14), "click here" (17, then 21), tags that cross (20, 21), something in a list outside an item (20), a heading level skipped (18).
 
 **How the lessons are made.** They follow the owner's ruling of 2026-12-23: the story is in the lesson's opening screen, and every card is a quiz or a puzzle. There is no reading screen. No explainer about links exists, so no lesson starts with one.
 
