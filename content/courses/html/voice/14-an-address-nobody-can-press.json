@@ -1,0 +1,116 @@
+{
+  "slug": "html-lesson-14-voice",
+  "title": "HTML lesson 14: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! Joe's volunteers have cold fingers, and they're typing a whole address by hand. Let's give them something to press. Which of {answers|these} is a link?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "That's it! The address goes inside the tag, and the words go in the middle."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Let's build one! It's like a sandwich: a tag, then the words, then a tag. Put the pieces in {gap|the gap}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|There it is}, blue and underlined! That's how people know they can press it."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Now a closer look at the first tag. It comes in four small pieces, and they all go in {gap|this gap}. The card tells you the order."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Lovely! That's how every link begins."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "This one goes to the bus. What will people see on the page?"
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Yes! The address stays behind the scenes. The browser keeps it for when somebody presses."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Joe's sentence has two words in it that people should press. Put a tag on each side of them, in {gap|the gaps}."
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "{page|Just those two words}! Joe's volunteers can keep their gloves on."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "You've used this little word a few times now. What does it do?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Exactly! It tells the browser where to go."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Uh-oh, {page|this link} doesn't know when to stop. The next line is a link too! End it in {gap|the gap}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "{page|That's better}! Only the bus times, and the rest is plain again."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Orb needs new bulbs. The link has its address, but something is missing just before it. Type {gap|the name}."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "That's the one! Off to the lamp shop, Orb."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Shard's visitors want to get home. This time {gap|two names} are missing, and the first one goes in both tags."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "{page|There}! Nobody will miss the bus now."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "This is the biggest one today. A paragraph, with a link inside it. Take {gap|the gaps} one at a time, from the start."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "You did all four! {page|The link} sits snugly inside the paragraph."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Last question! One of these takes you to the bus. The other two have something missing, or in the wrong place."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "Yes! The address in the tag, and the words in the middle. Now Joe can order his beans. See you next time!"
+    }
+  ]
+}

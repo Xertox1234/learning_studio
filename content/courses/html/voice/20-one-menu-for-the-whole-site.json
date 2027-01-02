@@ -1,0 +1,126 @@
+{
+  "slug": "html-lesson-20-voice",
+  "title": "HTML lesson 20: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! People look at Shard's photographs, and then they go home. They never hear about the workshop or the garden! We need a menu. Not my kind, the kind with links. Which of {answers|these} is one item of it?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "That's it! The item is on the outside, and the link sits in it."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "My kitchen goes on the menu first! Build {gap|the item}, from the outside in, and then back out again."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|There I am}! You closed the link first, and then the item. Just right."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Two links, but nothing holds them together. What goes around a whole list? Fill {gap|the gaps}."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Now {page|it's a list}! Two more doors for people to find."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "The link was opened inside the item. So which one has to be closed first? Look at the ends."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Yes! Last in, first out."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Wait, where's my kitchen? It isn't on {page|the menu}! Put {gap|the missing mark} back, quickly!"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "Phew! {page|There's my kitchen}, back on the menu."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "What would you put on the menu for Orb's page? Think of somebody in a hurry."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "That's right! On a menu, the name is enough."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "{page|The garden} has no dot in front of it. What do the other lines have, that this one doesn't? Fill {gap|the gaps}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Now it's on the list, just like the others. Joe will be glad."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "The home page gets a menu too. Two links need their files. Read the words, and fill {gap|the gaps}."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Both right! Every link leads where it says."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Wherever you are, you should be able to get home. Type what the link needs in {gap|the gaps}."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "There! Now there's always a way back."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Somebody left in a hurry, and three things are still open. What was opened last? Start there, and fill {gap|the gaps}."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "All closed up, and {page|the menu} is tidy. Nicely done!"
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Six gaps! It looks like a lot, but you know every one. Start on the left, and take {gap|the gaps} one by one."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "You made {page|a menu item} all by yourself, from the first tag to the last! I'm impressed."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Last question! One of these takes you to Joe's garden. Check the file as well as the words."
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "Yes! Put the same menu on every page, and people can go wherever they like. There's a quiz next, and you're ready. See you there!"
+    }
+  ]
+}

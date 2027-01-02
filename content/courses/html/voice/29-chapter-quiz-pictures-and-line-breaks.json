@@ -1,0 +1,146 @@
+{
+  "slug": "html-lesson-29-voice",
+  "title": "HTML lesson 29: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! It's quiz time, and we're in Orb's workshop. The helper began to put up pictures, and didn't finish. We'll go from top to bottom, and there's no hurry. First the address. Fill in {gap|the gaps}."
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "{page|Three lines}! That's one job done."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Something in this notice has to go. Which tag is it?"
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "Yes! Out it goes."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "People need to see which lamp to bring. Finish the tag in {gap|the gaps}."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "{page|There's the lamp}! Nice and red."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "The bike has gone, and so has the line below it. What did the helper forget? Fill {gap|the gap}."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "{page|And it's back}! Off we ride."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Somebody can't see this picture, and they need to bring the right lamp. What would you tell them?"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "That's right! Now they know what to look for."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "These words are for people who can't see the bike. What is the attribute called? Type it in {gap|the gap}."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Good! Now everybody knows about the bike."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Here's a row of dots, just to look nice. What does it need in {gap|the gap}?"
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Exactly! They've got nothing to say, and that's fine."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Take each picture away, in your mind. Which one would nobody miss?"
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Yes! The other two are there to help."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Look at {code|the numbers}, and type what each one measures in {gap|the gaps}."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Both right! The bike has its place."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "The lamp is late again, and somebody is just about to press a link. What goes wrong?"
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "That's it! And then they press the wrong thing."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Give the bike its label, and then close what's still open. Build it in {gap|the gap}."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "{page|Mended in the bike class}! I'd be proud of that too."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "The lamp and its label belong together. Type {gap|the two names} that do it."
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "{page|There}! Nobody will wonder where that lamp was mended."
+    },
+    {
+      "card": 13,
+      "when": "opens",
+      "say": "This picture should take people somewhere. Its words tell you where. Fill {gap|the gaps}."
+    },
+    {
+      "card": 13,
+      "when": "right",
+      "say": "Good! One press, and they're at Shard's gallery."
+    },
+    {
+      "card": 14,
+      "when": "opens",
+      "say": "Last question of the chapter! One of these keeps the bike and its words together. Which one?"
+    },
+    {
+      "card": 14,
+      "when": "right",
+      "say": "You did it! Your pages have pictures now, and words for people who can't see them. Orb has counted every job, and they're all done. Come and eat with us, I'm so proud of you!"
+    }
+  ]
+}

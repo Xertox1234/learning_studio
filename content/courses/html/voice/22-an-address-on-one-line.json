@@ -1,0 +1,116 @@
+{
+  "slug": "html-lesson-22-voice",
+  "title": "HTML lesson 22: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! The flour went round the Yard three times, looking for number twelve. And no flour means no bread! Our address runs together on one line. Which of {answers|these} starts a new one?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "Yes! One small tag, and the line breaks right there."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "The name first, and then the street on a new line. Put the pieces in {gap|the gap}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|Two lines}! And there's nothing to close, because that tag doesn't hold any words."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Here's the whole address. It's three lines in {code|the code}, but only one on {page|the page}. Break it in {gap|the two gaps}."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "{page|Just like on an envelope}! Now the flour can find me."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Soup, bread and plum cake. My favourite kind of question! How many lines will they take up?"
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "That's right! Two breaks make three lines."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "The bus notice needs two things: a new line, and then an ending. Which piece goes where? Fill {gap|the gaps}."
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "{page|There}! One of those tags stands alone, and the other one closes the paragraph."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "This notice has an empty line, right between my soup and my bread. How would you fix it?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Exactly! It never needed closing in the first place."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "The gallery's days should go on a line of their own. Which tag does that? Type its name in {gap|the gap}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "{page|Good}! Now nobody will come on a Monday."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Orb has three things to say, and he wants three lines. Type {gap|the whole tag} each time."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "{page|One, two, three}! Orb will have counted them already."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Three gaps, and they're not all the same. Ask yourself each time: does this tag go around something? Then fill {gap|the gaps}."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "All three! You knew which ones to close, and which one to leave alone."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Some of these tags need closing, and some don't. How many closing tags are missing?"
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "Yes, just the one! The others have nothing to close."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Last question! Soup on one line, and bread on the next. Which code is right?"
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "That's the one! The flour is on its way, and the oven is hot. See you next time!"
+    }
+  ]
+}

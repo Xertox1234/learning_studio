@@ -1,0 +1,126 @@
+{
+  "slug": "html-lesson-28-voice",
+  "title": "HTML lesson 28: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! People press the picture of my soup four times, and nothing happens. And then they go home hungry! Let's make it work. Which of {answers|these} turns the picture into a link?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "Yes! The link goes around the picture, just as it goes around words."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Here's my soup, on the home page. Put the link around it, and give it words that say where you'll end up. Fill {gap|the gaps}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "Thank you! One press, and they're in my kitchen."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "This one goes to the garden, but {page|the picture} never turns up. What should it say? Fill {gap|the gap}, and watch."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "{page|There}! The words do the job, and you can still press them."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Where will you be when you've pressed it? Which words tell people that?"
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "That's right! In a link, say where it goes, and not what's in the picture."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "This picture is a link, and it has no words at all. What does somebody who's listening never find out?"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "Exactly! It's like a door with no sign on it."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "A picture, inside a link, inside a paragraph. Which one is closed properly?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Yes! From the inside out, every time."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "{page|Orb's lamp} has disappeared. You know what to look for! Fill {gap|the gap}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "{page|The lamp is back}, and it leads to Orb's page again."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "This lamp should be a link. Its words tell you where it goes. Fill {gap|the gaps}."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "That's it! Now the lamp takes you to the workshop, just as it says."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "The lanterns go to the gallery. The link is ready, but {gap|two names} are missing from the picture."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Both right! Shard will have visitors."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "There are still things open here. Ask yourself what was opened last, and fill {gap|the gaps}."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "Well done! {page|The tree} is a link, and everything is closed."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "My beans come from the garden, so let's show people the way. That's {gap|five gaps}! Start with the link, and then do the picture."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "All five, and you did it by yourself! Go and say hello to the beans."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Last question! Think of somebody who can't see the lamp. Which link still gets them to the workshop?"
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "Yes! Now a picture can open a door for everybody. There's a quiz next, and you're ready. I'll warm up the soup!"
+    }
+  ]
+}

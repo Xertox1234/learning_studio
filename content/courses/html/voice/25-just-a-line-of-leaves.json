@@ -1,0 +1,116 @@
+{
+  "slug": "html-lesson-25-voice",
+  "title": "HTML lesson 25: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! Joe put leaves all over his page, just to make it pretty. But the program that reads it out loud says the file's name, again and again. Which of {answers|these} would keep it quiet?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "Yes! Two marks, with nothing in between. That means there's nothing to say."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Hush, little leaves! Name the attribute, and then give it nothing at all. It goes in {gap|the gap}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|The leaves} are still there, but now they keep quiet."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Close your eyes, and listen to this page. What would you hear?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "That's right! Just the jobs, one after the other."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Leaving it out isn't the same as leaving it empty. What could go wrong?"
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Yes! Nobody told it that the picture is only pretty, so it may read out the file's name."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Take each picture away, in your mind. Which one would nobody miss?"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "Exactly! The map and the lamp have something to tell you. The wavy line doesn't."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Two pictures. One tells people something, and one is only there to look nice. Give each of them what it needs, in {gap|the gaps}."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Just right! The flowers speak, and the leaves stay quiet."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "Orb wants a row of dots between his notices. Nothing to read out, just dots! Build {gap|the whole tag}."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "{page|Very smart}! And anybody listening goes straight from the lamps to the bikes."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Volunteers have to find this tree. So what does the picture need?"
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Yes! They need to know which tree, so tell them about it."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Now I've got leaves on my page too! What do we leave empty, so that they keep quiet? Type its name in {gap|the gap}."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "Thank you! Now people hear about the soup, and not about the leaves."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Shard would like some dots as well. {gap|Three names} are missing. Take them from left to right."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "{page|There they are}! Pretty to look at, and nothing to hear."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Last question! The dots have nothing to say. Which tag tells the program to skip them?"
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "Yes! Joe says thank you, and the leaves don't say anything. See you next time!"
+    }
+  ]
+}
