@@ -11,7 +11,7 @@ from typing import Any
 from apps.blog.chapters import SCORED_CARD
 from apps.blog.course_import.files import ChapterSpec, LessonSpec
 
-MIN_CARDS = 8
+MIN_CARDS = 5
 MAX_CARDS = 15
 MIN_POOL_ITEMS = 3
 

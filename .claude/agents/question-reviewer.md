@@ -40,7 +40,7 @@ Leave these out:
 
 - **Matters of taste.** If no rule fails, it is not a finding, however you would have done it.
 - **Other reviewers' work:** the story (scenario-reviewer), and the lesson's text and order of help (lesson-reviewer). `questions.md` names rules from other sheets, such as CU-12 and LW-03; you do not apply those.
-- **What machines check:** file format, skill slugs, the order of chapters, a quiz as the last card, and whether each puzzle can be played. `manage.py course_counts` checks three counts: every chapter skill in the chapter quiz, 8 to 15 cards in each lesson, and at least three pool items for each skill. Do not check these again.
+- **What machines check:** file format, skill slugs, the order of chapters, a quiz as the last card, and whether each puzzle can be played. `manage.py course_counts` checks three counts: every chapter skill in the chapter quiz, 5 to 15 cards in each lesson, and at least three pool items for each skill. Do not check these again.
 
 A finding needs a rule id and a place. A pass with no findings is a fine result: do not look for something to say.
 

@@ -48,10 +48,10 @@ For course outlines and chapter plans. The [README](./README.md) explains the fo
 **Why:** Learners who practised the parts and then the whole did better than learners who practised only the whole. The evidence is mixed in our terms: the study taught university students to write Chinese characters.  
 **Source:** Lu, Kalyuga and Sweller (2020), Altering Element Interactivity and Variability in Example-Practice Sequences to Enhance Learning to Write Chinese Characters (abstract read), <https://eric.ed.gov/?id=EJ1261722>
 
-### CU-08 A lesson fits in about 5 to 8 minutes and about 8 to 15 cards
-**Do:** Plan each lesson to fit the limit. A lesson made only of small tasks may take less time, about 4 minutes. If it does not fit, split it at a point where the first half makes sense alone.  
-**Fail it when:** A lesson's plan needs clearly fewer than 8 or clearly more than 15 cards, or a split leaves a lesson with no finished idea.  
-**Why:** The numbers are a product decision, not a finding. A review of 56 investigations found small to medium gains in learning when multimedia lessons were cut into meaningful parts. It says nothing in favour of these exact limits, and people who already knew the subject remembered more from the cuts than beginners did.  
+### CU-08 A lesson fits in about 3 to 6 minutes and about 5 to 10 cards
+**Do:** Plan each lesson to fit the limit. A lesson made only of small tasks may take less time, about 3 minutes. If it does not fit, split it at a point where the first half makes sense alone.  
+**Fail it when:** A lesson's plan needs clearly fewer than 5 or clearly more than 10 cards, or a split leaves a lesson with no finished idea.  
+**Why:** The numbers are a product decision, not a finding. The owner lowered both on 2027-01-01. A review of 56 investigations found small to medium gains in learning when multimedia lessons were cut into meaningful parts. It says nothing in favour of these exact limits, and people who already knew the subject remembered more from the cuts than beginners did.  
 **Source:** The design document (proposal 3); Rey and others (2019), A Meta-Analysis of the Segmenting Effect (abstract read), <https://eric.ed.gov/?id=EJ1217373>
 
 ### CU-09 Read it before writing it
