@@ -153,7 +153,8 @@ When all four chapters are done, one more fresh beginner plays the whole course 
 
 Also changed once, with the first chapter:
 
-- `MIN_CARDS` from 8 to 5 in `apps/blog/course_import/counts.py`, its test, the sentence in `content/courses/README.md`, and the two reviewer descriptions that quote "8 to 15 cards" (`.claude/agents/lesson-reviewer.md`, `question-reviewer.md`).
+- `MIN_CARDS` from 8 to 5 in `apps/blog/course_import/counts.py`, its test, the sentence in `content/courses/README.md`, and the three reviewer descriptions that quote "8 to 15 cards" (`.claude/agents/lesson-reviewer.md`, `question-reviewer.md`, `scenario-reviewer.md`).
+- Rule CU-08 in `docs/learning-research/curriculum.md`, which serves every course and says of itself that "the numbers are a product decision, not a finding". Its title goes from "A lesson fits in about 5 to 8 minutes and about 8 to 15 cards" to "A lesson fits in about 3 to 6 minutes and about 5 to 10 cards", and its "Fail it when" from "clearly fewer than 8 or clearly more than 15 cards" to "clearly fewer than 5 or clearly more than 10 cards". `MAX_CARDS` stays 15 in the check, so that lessons not yet reshaped still pass.
 - A rule 13 in the story bible's "Rules for every lesson", for chapters still to be written: choose a lesson's shape from what it teaches; 6 to 8 graded cards; no growing run of typed cards at the end unless typing is the lesson. This is the owner's note turned into a rule, which the pipeline allows without a further yes.
 
 The `lesson-writer` and `chapter-plan` skills are not changed here. They say to write the cards the plan lists, and the plan will follow the story bible's new rule.
