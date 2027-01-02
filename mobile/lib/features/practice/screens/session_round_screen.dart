@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/app_spacing.dart';
+import '../../../shared/widgets/page_column.dart';
 import '../models/play.dart';
 import '../services/play_service.dart';
 import '../services/play_sounds.dart';
@@ -70,7 +71,10 @@ class _SessionRoundScreenState extends ConsumerState<SessionRoundScreen> {
   @override
   void initState() {
     super.initState();
-    // The page is made for an upright phone.
+    // The page is made for an upright phone, and a phone on its side is too
+    // low for it. An iPad and a wide Android screen (600 or more) do not obey
+    // this and can still turn. The page keeps itself to the middle of them,
+    // and is a tight fit where one is under about 750 high.
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     _app = AppLifecycleListener(
       onStateChange: (state) {
@@ -259,24 +263,26 @@ class _SessionRoundScreenState extends ConsumerState<SessionRoundScreen> {
     );
   }
 
-  Widget _failed() => PracticePage(
-    onClose: widget.onClose,
-    child: CentredScroll(
-      child: PracticeMessage(
-        title: 'This could not be opened',
-        action: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.sm,
-          children: [
-            FilledButton(
-              onPressed: () => setState(_load),
-              child: const Text('Try again'),
-            ),
-            OutlinedButton(
-              onPressed: widget.onClose,
-              child: const Text('Close'),
-            ),
-          ],
+  Widget _failed() => PageColumn(
+    child: PracticePage(
+      onClose: widget.onClose,
+      child: CentredScroll(
+        child: PracticeMessage(
+          title: 'This could not be opened',
+          action: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.sm,
+            children: [
+              FilledButton(
+                onPressed: () => setState(_load),
+                child: const Text('Try again'),
+              ),
+              OutlinedButton(
+                onPressed: widget.onClose,
+                child: const Text('Close'),
+              ),
+            ],
+          ),
         ),
       ),
     ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/routing/app_router.dart';
+import '../../../shared/widgets/page_column.dart';
 import '../../forum/providers/forum_providers.dart';
 import '../models/play.dart';
 import '../services/play_service.dart';
@@ -102,14 +103,17 @@ class _RoundScreenState extends ConsumerState<RoundScreen> with RoundStarter {
     void onFinished(String title, int? left) =>
         setState(() => _end = (title: title, left: left));
     return switch (round.activity) {
-      PlayActivity.puzzles => PuzzleRoundScreen(
-        key: ValueKey(round.id),
-        round: round,
-        leftBefore: _start.freeRoundsLeft,
-        finishFirst: _start.finishFirst,
-        onClose: _close,
-        onFinished: onFinished,
+      PlayActivity.puzzles => PageColumn(
+        child: PuzzleRoundScreen(
+          key: ValueKey(round.id),
+          round: round,
+          leftBefore: _start.freeRoundsLeft,
+          finishFirst: _start.finishFirst,
+          onClose: _close,
+          onFinished: onFinished,
+        ),
       ),
+      // Fills the screen: the page it plays keeps itself to the middle.
       PlayActivity.session => SessionRoundScreen(
         key: ValueKey(round.id),
         round: round,
@@ -121,8 +125,10 @@ class _RoundScreenState extends ConsumerState<RoundScreen> with RoundStarter {
     };
   }
 
-  Widget _message(Widget child) => PracticePage(
-    onClose: _close,
-    child: CentredScroll(child: child),
+  Widget _message(Widget child) => PageColumn(
+    child: PracticePage(
+      onClose: _close,
+      child: CentredScroll(child: child),
+    ),
   );
 }
