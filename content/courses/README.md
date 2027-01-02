@@ -254,7 +254,7 @@ The recordings folder holds an MP3 file per line and beside each a `.json` with 
 (when each character is said, in seconds), `duration` and `mouth` (how open and how round the mouth
 is, 0 to 100, in turn, 30 times a second). The timings must be those of the finished file: a
 recording that was slowed down needs its timings stretched too. Those of
-lessons 1 to 13 are in `/Volumes/U34Bolt/learning_studio/keep/alto-voice/lesson-<number>/ready/`,
+lessons 1 to 29 are in `/Volumes/U34Bolt/learning_studio/keep/alto-voice/lesson-<number>/ready/`,
 made by `prepare.py` two folders up. Joe's are in `keep/joe-voice/`, in `lesson-<number>/ready/` and
 `every-lesson/ready/`.
 

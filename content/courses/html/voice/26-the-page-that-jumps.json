@@ -1,0 +1,126 @@
+{
+  "slug": "html-lesson-26-voice",
+  "title": "HTML lesson 26: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! Three people pressed the bike class, and got the lamp class. The links moved, just as they pressed! The browser needs to know how big the picture is. Which of {answers|these tags} tells it how wide?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "Yes! The browser gets a number. The other words are only for people."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Let's give it both sizes. First how wide, and then how high. They go in {gap|the gap}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|It looks the same}, doesn't it? But now there's a place kept for the lamp, like a table that's been booked."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "The stars haven't turned up yet. Tell the browser how big they are, in {gap|the gap}, and watch {page|the page}."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Now their place is ready. When they come, nothing has to move."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "This lamp has no size at all. Name its file in {gap|the gap}, and keep your eye on {page|the line below}."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Did you see that? {page|The line} moved down! That's what happened to Orb's visitors."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "The picture is late, and nobody told the browser how big it is. What happens to the words below?"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "That's right! They have to shuffle down to make room."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "If you squash a cake tin, the cake comes out funny. It's the same with pictures! Choose {answers|the height} that keeps this one in shape."
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "{page|Perfect}! The lanterns look just as they should."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "You can keep a chair free for a guest, and a browser can keep a space free for a picture. When does it do that?"
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Yes! And when the picture comes, it sits right down."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "The bike is gone, and both classes with it! Put {gap|the missing mark} back."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "{page|Everything's back}! Even a number needs its pair of marks."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "We know how far the sunset goes from side to side. What's the other one called? Type it in {gap|the gap}."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "That's it! Now the browser knows both."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Careful with this one! Look at {code|the numbers} first, and then fill {gap|the gaps}."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "You checked the numbers first! {page|The bike} looks just as it should."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "My soup again, and this time it gets everything. That's {gap|four names}. Take them slowly."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "All four! {page|My soup} has its picture, its words and its place at the table."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Last question! Read the two sizes carefully. Which tag keeps the right space?"
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "Yes! Now the links stay where they are, and people get the class they wanted. See you next time!"
+    }
+  ]
+}

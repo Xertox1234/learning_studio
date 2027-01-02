@@ -1,0 +1,116 @@
+{
+  "slug": "html-lesson-23-voice",
+  "title": "HTML lesson 23: Alto",
+  "lines": [
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Hi, it's Alto! Shard's walls are full of pictures, and her page has only words. Let's change that! Which of {answers|these} would show the tree?"
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "Yes! The tag puts up a picture, and inside it is the name of the file."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "Let's hang the first picture! Build {gap|the tag}, piece by piece. The card tells you the order."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "Oh, {page|look at that}! Lanterns! I could look at them all evening."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "There's a little word in this tag, just before the file. What is it for?"
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "That's right! It tells the browser which picture to fetch."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Shard has three pictures. We want the one where the sun goes down. Type {gap|the file's name}, all of it, and watch {page|the page}."
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "{page|Beautiful}! It came up as soon as the name was right."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Read the two names again, letter by letter. What will the page show?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Yes! The names don't match, and the browser won't guess."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "{page|Joe's page} is empty! But there's a tree in the code, and some words too. Put {gap|the missing mark} back."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "{page|There's the tree}! And the words came back with it."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Joe's flowers are out, and he wants to show them off. Which tag puts up a picture? Type its name in {gap|the gap}."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "{page|Look at those}! I can almost smell them."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Now his tree. This time there are {gap|two gaps}: the tag, and the word that names the file."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "{page|Lovely}! You're getting quick at this."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Does this tag go around anything? Think about that, and then choose."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "Yes! One tag, all by itself."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Let's finish Shard's page. A picture, and a line about when she opens. Take {gap|the gaps} one at a time."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "All five! {page|The gallery} looks like a gallery at last."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Last question! We want the tree, and not the sunset. Check each part of the tag."
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "That's it! Some people can't see these pictures, though. Next time, we'll find words for them. See you then!"
+    }
+  ]
+}

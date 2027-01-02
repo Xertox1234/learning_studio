@@ -1,0 +1,116 @@
+{
+  "slug": "html-lesson-18-voice",
+  "title": "HTML lesson 18: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! Four people came to the bike class, and every one of them brought a lamp. Orb's page has two parts with the same title. A link needs a name to look for. Which of {answers|these headings} has the name?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "Yes! The name goes inside the tag, where links can find it."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Let's give a heading its name. It's about my soup, so I like this one! Build the tag in {gap|the gap}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "Good! {page|The page} doesn't show the name. It's only there for links."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "This heading has a name, and it has words. Which will people see?"
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "That's right! The name keeps quiet, inside the tag."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "Two classes, and two headings that look just alike. Give each one its own name, in {gap|the gaps}. A name has to be all in one piece."
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "Now the bikes and the lamps won't get mixed up. Well done!"
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Don't read the headings, read their names. Which one is the link looking for?"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "You didn't let it trick you! The link looks at the name, and never at the words."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Oh no, two parts with the same name. It's like having two Joes in the garden! If a link calls, who comes?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Yes! The first one answers, and no link ever finds the other."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "{page|Shard's page} has gone blank. You've seen this before! Put {gap|the missing mark} back."
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "{page|The frames} are back! A name needs its pair of marks too."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "People always ask me when I'm open. Which attribute lets a link find this heading? Type it in {gap|the gap}."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "Thank you! Now a link can take people straight there."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Joe's heading already has a name. But what level is it? Think about what watering is a part of, and type it in {gap|the gap}."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "That's it! One step down. Joe's beans are thirsty already."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Two links, and each one wants its own part. Read what {page|this part} is about, and then fill {gap|the gaps}."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "Spot on! Letter for letter, so the link will find it."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "Last question! Three headings, and only one has a name that a link can find. Which one?"
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "Yes! Next time, we'll make the links that go there. See you then!"
+    }
+  ]
+}

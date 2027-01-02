@@ -1,0 +1,126 @@
+{
+  "slug": "html-lesson-24-voice",
+  "title": "HTML lesson 24: Alto",
+  "lines": [
+    {
+      "card": 1,
+      "when": "opens",
+      "say": "Hi, it's Alto! One of Shard's visitors can't see, so a program reads the page out loud. And all it could say was the name of a file! Which of {answers|these tags} has words for the picture?"
+    },
+    {
+      "card": 1,
+      "when": "right",
+      "say": "Yes! Now the visitor can hear about the lanterns too."
+    },
+    {
+      "card": 2,
+      "when": "opens",
+      "say": "Let's give the lanterns their words. First the name of the attribute, and then the words. They go in {gap|the gap}."
+    },
+    {
+      "card": 2,
+      "when": "right",
+      "say": "{page|The page} looks just the same. But somebody who's listening will hear about three paper lanterns."
+    },
+    {
+      "card": 3,
+      "when": "opens",
+      "say": "This phone is slow, and {page|the boats} never turn up. Give them some words in {gap|the gap}, and see what happens."
+    },
+    {
+      "card": 3,
+      "when": "right",
+      "say": "{page|There}! No picture, but you know just what you're missing."
+    },
+    {
+      "card": 4,
+      "when": "opens",
+      "say": "The picture can't be loaded, but its tag has words. So what do people get?"
+    },
+    {
+      "card": 4,
+      "when": "right",
+      "say": "That's right! The words step in for the picture."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Imagine you're telling a friend about {page|this picture} on the phone. Which of {answers|these} would you say?"
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "Yes! Now they can picture the flowers too."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "You've used this one a few times now. What is it really for?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Exactly! It's for everybody the picture doesn't reach."
+    },
+    {
+      "card": 7,
+      "when": "opens",
+      "say": "People are standing outside, and they want to come in. What do they need to know?"
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "Yes! Tell them what they need, and leave out the weather."
+    },
+    {
+      "card": 8,
+      "when": "opens",
+      "say": "Joe's tree is gone again, and the line below it too. Put {gap|the missing mark} back, and watch {page|the page}."
+    },
+    {
+      "card": 8,
+      "when": "right",
+      "say": "{page|Back again}! These words need their pair of marks too."
+    },
+    {
+      "card": 9,
+      "when": "opens",
+      "say": "Joe's flowers have some words, but the browser doesn't know what they're for. Type the name that goes in {gap|the gap}."
+    },
+    {
+      "card": 9,
+      "when": "right",
+      "say": "That's it! It's short for alternative."
+    },
+    {
+      "card": 10,
+      "when": "opens",
+      "say": "Two names this time. Look at what comes after each one. Is it a file, or is it words? Then fill {gap|the gaps}."
+    },
+    {
+      "card": 10,
+      "when": "right",
+      "say": "Both right! One is for the browser, and one is for people."
+    },
+    {
+      "card": 11,
+      "when": "opens",
+      "say": "My soup is going on the page! Type {gap|all three names}, and mind you don't spill any."
+    },
+    {
+      "card": 11,
+      "when": "right",
+      "say": "{page|Doesn't that look good}? And it's there for everybody, whether they see it or hear it."
+    },
+    {
+      "card": 12,
+      "when": "opens",
+      "say": "Last question! A file and some words, and each has its own place. Which tag gets it right?"
+    },
+    {
+      "card": 12,
+      "when": "right",
+      "say": "Yes! Now Shard's pictures have something to say to everybody. See you next time!"
+    }
+  ]
+}
