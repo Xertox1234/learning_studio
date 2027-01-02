@@ -3,7 +3,7 @@ Outline: approved 2026-12-22
 ## Chapters
 | Chapter | Stage | Review rounds used |
 |---|---|---|
-| text-on-a-page | owner reviewed | plan 2, chapter 2 |
+| text-on-a-page | reviewed | plan 2, chapter 2 |
 | lists | owner reviewed | plan 2, chapter 3 |
 | links | owner reviewed | plan 2, chapter 3 |
 | pictures | owner reviewed | plan 2, chapter 3 |

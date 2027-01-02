@@ -7,7 +7,7 @@
   "voice": "html-lesson-4-voice",
   "chapter": "text-on-a-page",
   "is_chapter_quiz": false,
-  "estimated_duration": "7 minutes",
+  "estimated_duration": "5 minutes",
   "cards": [
     {
       "type": "heading",
@@ -109,28 +109,6 @@
       },
       "ai_hints": {
         "1": "The show is a part of the page, one level under h1. The opening night is a part of the show, one more level down. As an h2 it would be a part of the gallery page in its own right."
-      },
-      "skill": "html-section-headings"
-    },
-    {
-      "type": "fill_blank_code",
-      "title": "Alto runs the kitchen. Type both tags to make Opening times a part of his page",
-      "language": "html",
-      "template": "<h1>Kitchen</h1>\n{{BLANK_1}}Opening times{{BLANK_2}}\n<p>Every day but Monday.</p>",
-      "solutions": {
-        "1": "<h2>",
-        "2": "</h2>"
-      },
-      "alternative_solutions": {
-        "1": [
-          "<H2>"
-        ],
-        "2": [
-          "</H2>"
-        ]
-      },
-      "ai_hints": {
-        "1": "Opening times are a part of the kitchen page, so they go one level under h1. An h3 would skip a level."
       },
       "skill": "html-section-headings"
     },

@@ -16,65 +16,55 @@
     {
       "card": 3,
       "when": "opens",
-      "say": "Say it quietly to yourself, and lean on the word between the tags. What is Shard really telling us?"
+      "say": "How many lamps does Orb want? Build {gap|the missing piece}, so that the page leans on the right word."
     },
     {
       "card": 3,
       "when": "right",
-      "say": "Yes. This photograph, and not one of the others."
-    },
-    {
-      "card": 4,
-      "when": "opens",
-      "say": "How many lamps does Orb want? Build {gap|the missing piece}, so that the page leans on the right word."
-    },
-    {
-      "card": 4,
-      "when": "right",
       "say": "{page|One}. That's how Orb says it, with one finger in the air."
     },
     {
-      "card": 5,
+      "card": 4,
       "when": "opens",
       "say": "So there are two jobs. The new tag is for how you say a word. Strong is for words folk must not miss. Now and then, you'll want both."
     },
     {
-      "card": 6,
+      "card": 5,
       "when": "opens",
       "say": "Folk keep asking Shard if they may take photographs. {gap|Which tag} makes her answer sound right?"
     },
     {
-      "card": 6,
+      "card": 5,
       "when": "right",
       "say": "{page|You can}. It sounds like a kind yes now."
     },
     {
-      "card": 7,
+      "card": 6,
       "when": "opens",
-      "say": "This is a big one, and it's from my garden. The whole warning is important, and one word in it needs a lean. Fill {gap|the gaps} one at a time, from left to right."
+      "say": "Say it quietly to yourself, and lean on the word between the tags. What is Shard really telling us?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Yes. This photograph, and not one of the others."
     },
     {
       "card": 7,
-      "when": "right",
-      "say": "All four, and in the right order. {page|Not} at noon. My seedlings thank you, and so do I."
-    },
-    {
-      "card": 8,
       "when": "opens",
       "say": "Two classes on Orb's page, and both names need a heading. {gap|Which level} are they? Think about what they're a part of."
     },
     {
-      "card": 8,
+      "card": 7,
       "when": "right",
       "say": "That's right, side by side on the same level. Now {page|the lamps and the bikes} each have a bed of their own."
     },
     {
-      "card": 9,
+      "card": 8,
       "when": "opens",
       "say": "Last question. Folk come to the bike class at the wrong time. Say the sentence, and try leaning on each word in turn."
     },
     {
-      "card": 9,
+      "card": 8,
       "when": "right",
       "say": "Yes, in the morning. That's when I do my best work too. There's a quiz next, and you're ready for it."
     }

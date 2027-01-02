@@ -50,20 +50,10 @@
     {
       "card": 7,
       "when": "opens",
-      "say": "This one is my heading, with a strong word inside it. Mark the word today, then close {gap|whatever is still open}."
-    },
-    {
-      "card": 7,
-      "when": "right",
-      "say": "Wonderful! {page|Open today}! Now I'd better put the soup on."
-    },
-    {
-      "card": 8,
-      "when": "opens",
       "say": "Last question, and it's a tricky one. Follow each line from left to right, and keep track of what is still open."
     },
     {
-      "card": 8,
+      "card": 7,
       "when": "right",
       "say": "You've got it! Last opened, first closed. See you next time!"
     }

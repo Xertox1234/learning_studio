@@ -31,90 +31,70 @@
     {
       "card": 4,
       "when": "opens",
-      "say": "Our helper types fast, and slips happen. Go through this one slowly, one tag at a time."
+      "say": "This is Alto's part of the page. Choose {answers|a piece} for the end of each line."
     },
     {
       "card": 4,
       "when": "right",
-      "say": "Well spotted. One little slash was missing, and Alto's soup grew as big as the heading."
-    },
-    {
-      "card": 5,
-      "when": "opens",
-      "say": "This is Alto's part of the page. Choose {answers|a piece} for the end of each line."
-    },
-    {
-      "card": 5,
-      "when": "right",
       "say": "There. {page|Alto's kitchen} is tidy again. The page is, at least."
     },
     {
-      "card": 6,
+      "card": 5,
       "when": "opens",
       "say": "Now my part. Think about what belongs to what, and type {gap|the two levels}."
     },
     {
-      "card": 6,
+      "card": 5,
       "when": "right",
       "say": "{page|That's my garden}, with seed day in its place. Thank you. It looks well."
     },
     {
-      "card": 7,
+      "card": 6,
       "when": "opens",
       "say": "It's a long walk to find the kitchen door shut. Build {gap|the missing piece}, so that hungry folk see the day."
     },
     {
-      "card": 7,
+      "card": 6,
       "when": "right",
       "say": "{page|There}. Nobody can miss that now."
     },
     {
-      "card": 8,
-      "when": "opens",
-      "say": "Say this one quietly to yourself, the way it's marked. What is it putting right?"
-    },
-    {
-      "card": 8,
-      "when": "right",
-      "say": "Yes. Up the stairs, then. I'll take them slowly."
-    },
-    {
-      "card": 9,
+      "card": 7,
       "when": "opens",
       "say": "Folk keep reaching for their money at the gallery. Type {gap|both tags}, and help Shard answer them."
     },
     {
-      "card": 9,
+      "card": 7,
       "when": "right",
       "say": "{page|No ticket}. Same as the garden. You just come in."
     },
     {
-      "card": 10,
+      "card": 8,
       "when": "opens",
       "say": "Somebody went home and left this sentence with everything open. Finish it in {gap|the two gaps}."
     },
     {
-      "card": 10,
+      "card": 8,
       "when": "right",
       "say": "{page|Good}. Everything is closed, and folk will find the way in."
     },
     {
-      "card": 11,
+      "card": 9,
       "when": "opens",
       "say": "Three lines, and they look almost the same. Take them one at a time, from left to right."
     },
     {
-      "card": 11,
+      "card": 9,
       "when": "right",
       "say": "That's the one. You looked closely, and it shows."
     },
     {
-      "card": 12,
+      "card": 10,
       "when": "opens",
       "say": "Last question. Count carefully. What makes a paragraph?"
     },
     {
-      "card": 12,
+      "card": 10,
       "when": "right",
       "say": "You did it. That's the whole first chapter, planted and growing. Come and sit in the garden a while. Next time, we make lists."
     }

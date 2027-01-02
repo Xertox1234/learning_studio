@@ -5,7 +5,7 @@
   "voice": "html-lesson-8-voice",
   "chapter": "text-on-a-page",
   "is_chapter_quiz": true,
-  "estimated_duration": "8 minutes",
+  "estimated_duration": "6 minutes",
   "cards": [
     {
       "type": "heading",
@@ -54,18 +54,6 @@
         "1": "The p tags say where the paragraph starts and ends. With h1 tags the line would be a second main heading, and it is an ordinary sentence."
       },
       "skill": "html-paragraphs"
-    },
-    {
-      "type": "quiz",
-      "question": "The helper typed this. What does the page show? <h2>Kitchen<h2><p>Soup is served from 12 to 3.</p>",
-      "options": [
-        "The heading large, the other line ordinary",
-        "Both lines, as large as a heading",
-        "Both lines, at the ordinary size"
-      ],
-      "correct_answer": 1,
-      "explanation": "<p>The second tag has no slash, so it opens another heading, and the paragraph becomes part of it. With <code>&lt;/h2&gt;</code> there, only Kitchen would be large.</p>",
-      "skill": "html-close-elements"
     },
     {
       "type": "multiple_choice_code",
@@ -130,18 +118,6 @@
       ],
       "explanation": "strong marks what matters most, inside the sentence. A p tag there would break the sentence into two paragraphs.",
       "skill": "html-important-words"
-    },
-    {
-      "type": "quiz",
-      "question": "What does the stress in this sentence tell you? <p>Shard's photographs are <em>upstairs</em> this week.</p>",
-      "options": [
-        "They are upstairs and not downstairs",
-        "They are photographs and not paintings",
-        "They are there this week and not next"
-      ],
-      "correct_answer": 0,
-      "explanation": "<p>The <code>em</code> is round upstairs, so the place is what the sentence puts right. To rule out paintings, the stress would be on photographs.</p>",
-      "skill": "html-stressed-words"
     },
     {
       "type": "fill_blank_code",

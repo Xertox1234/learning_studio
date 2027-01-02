@@ -10,42 +10,42 @@
     {
       "card": 2,
       "when": "opens",
-      "say": "A heading starts, and it keeps going until somebody closes it. No closing tag, no stopping!"
-    },
-    {
-      "card": 3,
-      "when": "opens",
-      "say": "Look for the place where this heading ends. Then tell me what the page will show."
-    },
-    {
-      "card": 3,
-      "when": "right",
-      "say": "Yes! Nobody closed the heading, so it swallowed the next line too."
-    },
-    {
-      "card": 4,
-      "when": "opens",
       "say": "Let's stop Orb's heading. Which of {answers|these} goes right after the word Workshop?"
     },
     {
-      "card": 4,
+      "card": 2,
       "when": "right",
       "say": "{page|There we go}! One name, and two ordinary lines. Orb can stop counting."
     },
     {
-      "card": 5,
+      "card": 3,
       "when": "opens",
-      "say": "Some missing tags don't show on the page. I close mine anyway, like my kitchen cupboards. Then nobody bumps into anything later."
+      "say": "A heading starts, and it keeps going until somebody closes it. No closing tag, no stopping!"
     },
     {
-      "card": 6,
+      "card": 4,
       "when": "opens",
       "say": "Joe's heading runs on into the line about the gate. Type what's missing in {gap|the gap}."
     },
     {
-      "card": 6,
+      "card": 4,
       "when": "right",
       "say": "Lovely! Now {page|the garden's name} is big, and the line about the gate is its ordinary size again."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Look for the place where this heading ends. Then tell me what the page will show."
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "Yes! Nobody closed the heading, so it swallowed the next line too."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Some missing tags don't show on the page. I close mine anyway, like my kitchen cupboards. Then nobody bumps into anything later."
     },
     {
       "card": 7,

@@ -51,30 +51,20 @@
     {
       "card": 7,
       "when": "opens",
-      "say": "Orb mends things in the workshop, and he likes a clear sign. What goes in {gap|both tags}?"
+      "say": "This is the home page, and it belongs to all four of us. Type {gap|both tags} yourself this time, and keep an eye on {page|the page}."
     },
     {
       "card": 7,
       "when": "right",
-      "say": "There it is, {page|big and bold}. Orb has read it twice already, to be sure."
-    },
-    {
-      "card": 8,
-      "when": "opens",
-      "say": "This is the home page, and it belongs to all four of us. Type {gap|both tags} yourself this time, and keep an eye on {page|the page}."
-    },
-    {
-      "card": 8,
-      "when": "right",
       "say": "Look at {page|that}. Four doors and one name, like four beds in one garden."
     },
     {
-      "card": 9,
+      "card": 8,
       "when": "opens",
       "say": "Last question, and it's for my garden. It needs a main heading. Read {answers|all three} slowly. Two of them are as alike as two peas."
     },
     {
-      "card": 9,
+      "card": 8,
       "when": "right",
       "say": "That's it, the h and the number together. Now folk will know they've found the garden. See you next time."
     }

@@ -7,7 +7,7 @@
   "voice": "html-lesson-7-voice",
   "chapter": "text-on-a-page",
   "is_chapter_quiz": false,
-  "estimated_duration": "8 minutes",
+  "estimated_duration": "6 minutes",
   "cards": [
     {
       "type": "heading",
@@ -37,18 +37,6 @@
       "language": "html",
       "code": "<p>We <em>do</em> have soup on Sundays.</p>",
       "explanation": "<p>The stress on do answers somebody who thought that there was no soup on Sundays. Without it, the sentence is a plain piece of news.</p>"
-    },
-    {
-      "type": "quiz",
-      "question": "What does the stress in this sentence tell you? <p>Shard took <em>this</em> photograph.</p>",
-      "options": [
-        "She took it and did not paint it",
-        "Shard took it and nobody else did",
-        "She took this one and not another"
-      ],
-      "correct_answer": 2,
-      "explanation": "<p>The <code>em</code> is round this, so the sentence picks out one photograph from the others. To say that it was Shard and nobody else, the <code>em</code> would go round her name.</p>",
-      "skill": "html-stressed-words"
     },
     {
       "type": "tap_build_code",
@@ -96,37 +84,16 @@
       "skill": "html-stressed-words"
     },
     {
-      "type": "fill_blank_code",
-      "title": "This whole warning on Joe's garden page is important. Stress the word not inside it, then close the two elements that are still open",
-      "language": "html",
-      "template": "<p><strong>Do {{BLANK_1}}not{{BLANK_2}} water\nthe seedlings at noon.{{BLANK_3}}{{BLANK_4}}",
-      "solutions": {
-        "1": "<em>",
-        "2": "</em>",
-        "3": "</strong>",
-        "4": "</p>"
-      },
-      "alternative_solutions": {
-        "1": [
-          "<EM>",
-          "<Em>"
-        ],
-        "2": [
-          "</EM>",
-          "</Em>"
-        ],
-        "3": [
-          "</STRONG>",
-          "</Strong>"
-        ],
-        "4": [
-          "</P>"
-        ]
-      },
-      "ai_hints": {
-        "1": "em is the innermost element, so it closes first, right after its word. strong was opened before it and closes next, and the paragraph closes last."
-      },
-      "skill": "html-nest-elements"
+      "type": "quiz",
+      "question": "What does the stress in this sentence tell you? <p>Shard took <em>this</em> photograph.</p>",
+      "options": [
+        "She took it and did not paint it",
+        "Shard took it and nobody else did",
+        "She took this one and not another"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The <code>em</code> is round this, so the sentence picks out one photograph from the others. To say that it was Shard and nobody else, the <code>em</code> would go round her name.</p>",
+      "skill": "html-stressed-words"
     },
     {
       "type": "fill_blank_code",
