@@ -11,6 +11,42 @@
         ],
         "createdAt": "2026-12-25T22:53:05.447Z",
         "reason": "Claude decided: the hit is the 8px bracket and arrowhead of .pz-link-rail, not a card; it copies #rail in the owner's approved linked-code mockup"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "display",
+        "createdAt": "2027-01-02T04:50:02.582Z",
+        "reason": "Claude decided: 'Display' is the practice player's own name for Manrope-SemiBold.ttf (practice.css line 3); Manrope is the heading font in DESIGN.md",
+        "files": [
+          "frontend/src/practice/practice.css"
+        ]
+      },
+      {
+        "rule": "design-system-font",
+        "value": "text",
+        "createdAt": "2027-01-02T04:50:02.593Z",
+        "reason": "Claude decided: 'Text' is the practice player's own name for InstrumentSans-Medium.ttf (practice.css line 5); Instrument Sans is the body font in DESIGN.md",
+        "files": [
+          "frontend/src/practice/practice.css"
+        ]
+      },
+      {
+        "rule": "design-system-font",
+        "value": "code",
+        "createdAt": "2027-01-02T04:50:02.603Z",
+        "reason": "Claude decided: 'Code' is the practice player's own name for JetBrainsMono-Medium.ttf (practice.css line 6); JetBrains Mono is the mono font in DESIGN.md",
+        "files": [
+          "frontend/src/practice/practice.css"
+        ]
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "createdAt": "2027-01-02T04:50:02.613Z",
+        "reason": "Claude decided: Instrument Sans is the body font that DESIGN.md declares for the whole product; pageFrame.ts uses it so a practice page matches the lessons",
+        "files": [
+          "frontend/src/practice/pageFrame.ts"
+        ]
       }
     ]
   }
