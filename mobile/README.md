@@ -54,7 +54,7 @@ CI (`.github/workflows/mobile-ci.yml`) runs these:
 ```bash
 flutter analyze
 flutter test
-dart run build_runner build      # after changing a @riverpod class; commit what it writes
+dart run build_runner build      # after changing a file that has @riverpod in it, a provider's body too; commit what it writes
 flutter build apk --debug
 ```
 
