@@ -37,24 +37,6 @@
       "skill": "html-paragraphs"
     },
     {
-      "type": "fill_blank_code",
-      "title": "Type Bread between the two tags, and watch the page",
-      "language": "html",
-      "template": "<p>{{BLANK_1}} is baked at 8.</p>",
-      "solutions": {
-        "1": "Bread"
-      },
-      "alternative_solutions": {
-        "1": [
-          "bread"
-        ]
-      },
-      "ai_hints": {
-        "1": "Whatever is between the tags shows on the page."
-      },
-      "skill": "html-paragraphs"
-    },
-    {
       "type": "quiz",
       "question": "The closing tag has a slash before the letter. Which tag ends a paragraph?",
       "options": [
@@ -64,23 +46,6 @@
       ],
       "correct_answer": 2,
       "explanation": "<p>In <code>&lt;/p&gt;</code> the slash comes right after the first bracket. Without a slash, <code>&lt;p&gt;</code> starts a paragraph.</p>",
-      "skill": "html-paragraphs"
-    },
-    {
-      "type": "tap_build_code",
-      "title": "Now build the closing tag yourself, one piece at a time",
-      "language": "html",
-      "template": "<p>Shut on Mondays.{{SLOT_1}}",
-      "solutions": {
-        "1": [
-          "<",
-          "/",
-          "p",
-          ">"
-        ]
-      },
-      "distractors": [],
-      "explanation": "Bracket, slash, p, bracket. That ends the paragraph.",
       "skill": "html-paragraphs"
     },
     {
@@ -107,18 +72,6 @@
       "skill": "html-paragraphs"
     },
     {
-      "type": "quiz",
-      "question": "How does the page show these two paragraphs? <p>We open at 9.</p><p>Everyone is welcome.</p>",
-      "options": [
-        "On one line, side by side",
-        "One under the other",
-        "With the p tags showing"
-      ],
-      "correct_answer": 1,
-      "explanation": "<p>Each paragraph starts on a new line, even when the code is all on one line. The tags do not show.</p>",
-      "skill": "html-paragraphs"
-    },
-    {
       "type": "fill_blank_code",
       "title": "Shard runs the gallery. Type the letter that makes this a paragraph",
       "language": "html",
@@ -134,6 +87,18 @@
       "ai_hints": {
         "1": "The same letter goes in both tags."
       },
+      "skill": "html-paragraphs"
+    },
+    {
+      "type": "quiz",
+      "question": "How does the page show these two paragraphs? <p>We open at 9.</p><p>Everyone is welcome.</p>",
+      "options": [
+        "On one line, side by side",
+        "One under the other",
+        "With the p tags showing"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>Each paragraph starts on a new line, even when the code is all on one line. The tags do not show.</p>",
       "skill": "html-paragraphs"
     },
     {
@@ -156,36 +121,6 @@
       "ai_hints": {
         "1": "The opening tag starts the paragraph.",
         "2": "The closing tag, with its slash, ends it."
-      },
-      "skill": "html-paragraphs"
-    },
-    {
-      "type": "fill_blank_code",
-      "title": "Joe looks after the garden. Make his two notices into two paragraphs",
-      "language": "html",
-      "template": "{{BLANK_1}}The gate shuts at 5.{{BLANK_2}}\n{{BLANK_3}}Gloves are welcome.{{BLANK_4}}",
-      "solutions": {
-        "1": "<p>",
-        "2": "</p>",
-        "3": "<p>",
-        "4": "</p>"
-      },
-      "alternative_solutions": {
-        "1": [
-          "<P>"
-        ],
-        "2": [
-          "</P>"
-        ],
-        "3": [
-          "<P>"
-        ],
-        "4": [
-          "</P>"
-        ]
-      },
-      "ai_hints": {
-        "1": "Joe had pressed Enter between his notices, but they still ran together. Each one needed its own pair of tags."
       },
       "skill": "html-paragraphs"
     },

@@ -11,42 +11,42 @@
     {
       "card": 2,
       "when": "opens",
-      "say": "A heading is a bit like mint. It keeps on spreading until something stops it. The closing tag is what stops it."
-    },
-    {
-      "card": 3,
-      "when": "opens",
-      "say": "Find the place where this heading ends. Then tell me what the page will show."
-    },
-    {
-      "card": 3,
-      "when": "right",
-      "say": "Yes. Nobody closed the heading, so it grew right over the next line."
-    },
-    {
-      "card": 4,
-      "when": "opens",
       "say": "Let's put a stop to Orb's heading, before it reaches the lamps. Which of {answers|these} goes right after the word Workshop?"
     },
     {
-      "card": 4,
+      "card": 2,
       "when": "right",
       "say": "{page|There}. One name, and two ordinary lines. Orb has counted them, and he's happy."
     },
     {
-      "card": 5,
+      "card": 3,
       "when": "opens",
-      "say": "Some missing tags don't show on the page. I close mine all the same, like the garden gate. You may not see the trouble today, but it finds its way in."
+      "say": "A heading is a bit like mint. It keeps on spreading until something stops it. The closing tag is what stops it."
     },
     {
-      "card": 6,
+      "card": 4,
       "when": "opens",
       "say": "This one is my own page. The heading runs on into the line about the gate. When you have a moment, type what's missing in {gap|the gap}."
     },
     {
-      "card": 6,
+      "card": 4,
       "when": "right",
       "say": "Thank you. {page|The garden's name} stands tall, and the line about the gate is back to its own size."
+    },
+    {
+      "card": 5,
+      "when": "opens",
+      "say": "Find the place where this heading ends. Then tell me what the page will show."
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "Yes. Nobody closed the heading, so it grew right over the next line."
+    },
+    {
+      "card": 6,
+      "when": "opens",
+      "say": "Some missing tags don't show on the page. I close mine all the same, like the garden gate. You may not see the trouble today, but it finds its way in."
     },
     {
       "card": 7,

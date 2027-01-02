@@ -30,90 +30,70 @@
     {
       "card": 4,
       "when": "opens",
-      "say": "Our helper types fast, and slips happen. Read this one slowly, one tag at a time."
+      "say": "This is my part of the page! Choose {answers|a piece} for the end of each line."
     },
     {
       "card": 4,
       "when": "right",
-      "say": "Well spotted! One little slash was missing, and my soup turned into a heading."
-    },
-    {
-      "card": 5,
-      "when": "opens",
-      "say": "This is my part of the page! Choose {answers|a piece} for the end of each line."
-    },
-    {
-      "card": 5,
-      "when": "right",
       "say": "Thank you! {page|My kitchen} looks tidy again."
     },
     {
-      "card": 6,
+      "card": 5,
       "when": "opens",
       "say": "Now Joe's part. Think about what belongs to what, and type {gap|the two levels}."
     },
     {
-      "card": 6,
+      "card": 5,
       "when": "right",
       "say": "{page|That's Joe's garden}, with seed day in its place. He'll be so pleased!"
     },
     {
-      "card": 7,
+      "card": 6,
       "when": "opens",
       "say": "I don't want anybody to turn up hungry and find my door shut. Build {gap|the missing piece}."
     },
     {
-      "card": 7,
+      "card": 6,
       "when": "right",
       "say": "{page|There}! Nobody can miss that now."
     },
     {
-      "card": 8,
-      "when": "opens",
-      "say": "Say this one in your head, the way it's marked. What is it putting right?"
-    },
-    {
-      "card": 8,
-      "when": "right",
-      "say": "Yes! Up the stairs you go."
-    },
-    {
-      "card": 9,
+      "card": 7,
       "when": "opens",
       "say": "People keep reaching for their money at the gallery. Type {gap|both tags}, and help Shard answer them."
     },
     {
-      "card": 9,
+      "card": 7,
       "when": "right",
       "say": "{page|No ticket}! I can hear her saying it."
     },
     {
-      "card": 10,
+      "card": 8,
       "when": "opens",
       "say": "This sentence was left with everything open. Finish it in {gap|the two gaps}."
     },
     {
-      "card": 10,
+      "card": 8,
       "when": "right",
       "say": "{page|Perfect}! Everything is closed, and people will find the way in."
     },
     {
-      "card": 11,
+      "card": 9,
       "when": "opens",
       "say": "Three lines that look almost the same. Take them one at a time, from left to right."
     },
     {
-      "card": 11,
+      "card": 9,
       "when": "right",
       "say": "That's the one! You didn't let them trick you."
     },
     {
-      "card": 12,
+      "card": 10,
       "when": "opens",
       "say": "Last question! Count carefully. What makes a paragraph?"
     },
     {
-      "card": 12,
+      "card": 10,
       "when": "right",
       "say": "You did it! That's the whole first chapter. Come by the kitchen, there's soup for you. Next time, we make lists!"
     }

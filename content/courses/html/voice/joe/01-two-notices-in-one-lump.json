@@ -26,92 +26,62 @@
     {
       "card": 3,
       "when": "opens",
-      "say": "This notice has lost its first word. Type Bread in {gap|the gap}, and keep an eye on {page|the page}."
+      "say": "A paragraph needs an ending too. Which of {answers|these} closes it? Take your time, and look closely at the slash."
     },
     {
       "card": 3,
       "when": "right",
-      "say": "Up it comes. Whatever you plant between the tags, people can read."
-    },
-    {
-      "card": 4,
-      "when": "opens",
-      "say": "A paragraph needs an ending too. Which of {answers|these} closes it? Take your time, and look closely at the slash."
-    },
-    {
-      "card": 4,
-      "when": "right",
       "say": "That's right. First the slash, then the p."
     },
     {
-      "card": 5,
-      "when": "opens",
-      "say": "This one has no end to it. Build {gap|its closing tag}, one small piece at a time. Slow is fine."
-    },
-    {
-      "card": 5,
-      "when": "right",
-      "say": "Good and steady. Now the paragraph has an end."
-    },
-    {
-      "card": 6,
+      "card": 4,
       "when": "opens",
       "say": "Here are {code|Alto's two notices}. On {page|the page} they've grown into each other, and people mix them up. When you have a moment, give each one its own tags."
     },
     {
-      "card": 6,
+      "card": 4,
       "when": "right",
       "say": "Look at {page|that}. Two notices, with room to breathe. Alto will be glad."
     },
     {
-      "card": 7,
-      "when": "opens",
-      "say": "Here are two paragraphs, typed on one line. How do you think the page will show them?"
-    },
-    {
-      "card": 7,
-      "when": "right",
-      "say": "Yes. Each paragraph gets a new line, however close together you type them."
-    },
-    {
-      "card": 8,
+      "card": 5,
       "when": "opens",
       "say": "This one is for Shard, at the gallery. {gap|Both tags} are missing the same letter. Which letter is it?"
     },
     {
-      "card": 8,
+      "card": 5,
       "when": "right",
       "say": "That's the one. Small as a seed, and now Shard has her paragraph."
     },
     {
-      "card": 9,
+      "card": 6,
+      "when": "opens",
+      "say": "Here are two paragraphs, typed on one line. How do you think the page will show them?"
+    },
+    {
+      "card": 6,
+      "when": "right",
+      "say": "Yes. Each paragraph gets a new line, however close together you type them."
+    },
+    {
+      "card": 7,
       "when": "opens",
       "say": "Orb, in the workshop, needs people to unplug their lamps. This time, type {gap|both tags} yourself. No rush."
     },
     {
-      "card": 9,
+      "card": 7,
       "when": "right",
       "say": "You typed every bit of that yourself. Orb will be delighted."
     },
     {
-      "card": 10,
-      "when": "opens",
-      "say": "These are {code|my own two notices}. They've run together, the same as Alto's did. When you have a moment, could you put them right for me?"
-    },
-    {
-      "card": 10,
-      "when": "right",
-      "say": "Thank you. Now folk will see when the gate shuts, and nobody gets locked in with the beans."
-    },
-    {
-      "card": 11,
+      "card": 8,
       "when": "opens",
       "say": "Last question. You type two sentences on two lines, with no tags at all. What will the page do?"
     },
     {
-      "card": 11,
+      "card": 8,
       "when": "right",
-      "say": "Yes, just like my notices. Only tags make a new paragraph. That's a good day's work."
+      "say": "Yes, just like Alto's notices. Only tags make a new paragraph. That's a good day's work."
     }
   ]
 }

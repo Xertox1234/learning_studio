@@ -15,55 +15,45 @@
     {
       "card": 3,
       "when": "opens",
-      "say": "Find the strong tags first. Then tell me which words will stand out."
+      "say": "Which door should people use? Build {gap|the missing piece}, with the tags right around the words."
     },
     {
       "card": 3,
       "when": "right",
-      "say": "That's right! Only those two words. The rest of the sentence stays quiet."
-    },
-    {
-      "card": 4,
-      "when": "opens",
-      "say": "Which door should people use? Build {gap|the missing piece}, with the tags right around the words."
-    },
-    {
-      "card": 4,
-      "when": "right",
       "say": "{page|There's the door}! Now nobody will be left standing at the front."
     },
     {
-      "card": 5,
+      "card": 4,
       "when": "opens",
       "say": "It's like salt in soup. A little makes all the difference, and too much spoils it."
     },
     {
-      "card": 6,
+      "card": 5,
       "when": "opens",
-      "say": "Orb worries about lamps that are still plugged in. {gap|Which tag} makes his warning stand out?"
+      "say": "Find the strong tags first. Then tell me which words will stand out."
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "That's right! Only those two words. The rest of the sentence stays quiet."
     },
     {
       "card": 6,
-      "when": "right",
-      "say": "{page|Unplug it}, nice and bold! Orb will sleep better tonight."
-    },
-    {
-      "card": 7,
       "when": "opens",
       "say": "People still knock on my door on Mondays. Type {gap|both tags}, so that they can see I'm shut."
     },
     {
-      "card": 7,
+      "card": 6,
       "when": "right",
       "say": "Thank you! {page|There it is}. Nobody will come for soup on a Monday again."
     },
     {
-      "card": 8,
+      "card": 7,
       "when": "opens",
       "say": "Last question! Imagine a page where every single sentence is marked. What would it be like to read?"
     },
     {
-      "card": 8,
+      "card": 7,
       "when": "right",
       "say": "Exactly! If everything shouts, you can't hear anything. See you next time!"
     }

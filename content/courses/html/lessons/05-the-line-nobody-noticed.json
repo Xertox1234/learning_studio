@@ -7,7 +7,7 @@
   "voice": "html-lesson-5-voice",
   "chapter": "text-on-a-page",
   "is_chapter_quiz": false,
-  "estimated_duration": "6 minutes",
+  "estimated_duration": "4 minutes",
   "cards": [
     {
       "type": "heading",
@@ -39,18 +39,6 @@
       "explanation": "<p>Only the time is between the <code>strong</code> tags. It is still part of the same sentence and the same paragraph.</p>"
     },
     {
-      "type": "quiz",
-      "question": "Which words stand out on the page? <p>Booking closes <strong>on Friday</strong> at noon.</p>",
-      "options": [
-        "The whole sentence",
-        "At noon",
-        "On Friday"
-      ],
-      "correct_answer": 2,
-      "explanation": "<p>Only the words between <code>&lt;strong&gt;</code> and <code>&lt;/strong&gt;</code> are marked. The <code>p</code> tags hold the whole sentence, but they only make it a paragraph.</p>",
-      "skill": "html-important-words"
-    },
-    {
       "type": "tap_build_code",
       "title": "Mark the words that tell visitors which door to use",
       "language": "html",
@@ -77,22 +65,15 @@
       "value": "<p>Shard walks through the directions once more. \u201cThe side door. You see it before you get there.\u201d</p><p>On any page, put <code>&lt;strong&gt;</code> round the few words that matter most to the reader. The more you mark, the less each one stands out.</p>"
     },
     {
-      "type": "fill_blank_code",
-      "title": "Orb runs the workshop. Mark what people must do before they pack a lamp",
-      "language": "html",
-      "template": "<p>Before you pack your lamp,\n<{{BLANK_1}}>unplug it</{{BLANK_1}}>\nand let it cool.</p>",
-      "solutions": {
-        "1": "strong"
-      },
-      "alternative_solutions": {
-        "1": [
-          "STRONG",
-          "Strong"
-        ]
-      },
-      "ai_hints": {
-        "1": "strong says that these words matter most in the sentence. An h1 would make them a heading, and they are a part of a sentence."
-      },
+      "type": "quiz",
+      "question": "Which words stand out on the page? <p>Booking closes <strong>on Friday</strong> at noon.</p>",
+      "options": [
+        "The whole sentence",
+        "At noon",
+        "On Friday"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>Only the words between <code>&lt;strong&gt;</code> and <code>&lt;/strong&gt;</code> are marked. The <code>p</code> tags hold the whole sentence, but they only make it a paragraph.</p>",
       "skill": "html-important-words"
     },
     {

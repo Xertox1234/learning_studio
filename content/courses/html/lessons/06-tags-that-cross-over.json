@@ -7,7 +7,7 @@
   "voice": "html-lesson-6-voice",
   "chapter": "text-on-a-page",
   "is_chapter_quiz": false,
-  "estimated_duration": "7 minutes",
+  "estimated_duration": "4 minutes",
   "cards": [
     {
       "type": "heading",
@@ -96,34 +96,6 @@
       },
       "ai_hints": {
         "1": "strong is inside the paragraph, so it ends first. With the two tags the other way round, strong would end outside the paragraph that it started in."
-      },
-      "skill": "html-nest-elements"
-    },
-    {
-      "type": "fill_blank_code",
-      "title": "Alto runs the kitchen. Mark the word today with strong, then close the heading",
-      "language": "html",
-      "template": "<h1>Kitchen: open\n{{BLANK_1}}today{{BLANK_2}}{{BLANK_3}}\n<p>There is soup and flatbread.</p>",
-      "solutions": {
-        "1": "<strong>",
-        "2": "</strong>",
-        "3": "</h1>"
-      },
-      "alternative_solutions": {
-        "1": [
-          "<STRONG>",
-          "<Strong>"
-        ],
-        "2": [
-          "</STRONG>",
-          "</Strong>"
-        ],
-        "3": [
-          "</H1>"
-        ]
-      },
-      "ai_hints": {
-        "1": "Here the outer element is a heading, and the order is the same: strong was opened last, so it is closed first, and then the h1."
       },
       "skill": "html-nest-elements"
     },

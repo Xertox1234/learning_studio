@@ -3,6 +3,9 @@
 Keeps the cards named, in the order given, and gives both tutors' voice files the new
 card numbers, dropping the lines of cards that have gone. No card is reworded. The
 database is not used; check the result with ``check_reshape``.
+
+A card is counted as the learner and the voice files count it: a heading with the
+reading under it is one card, and moves or goes as a whole.
 """
 
 from __future__ import annotations
@@ -13,7 +16,16 @@ from typing import Any
 
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 
-from apps.blog.course_import.reshape import as_text, keep_problems, renumber, reorder, voice_files
+from apps.blog.course_import.reshape import (
+    as_text,
+    cards_of,
+    joined,
+    keep_problems,
+    renumber,
+    reorder,
+    screens,
+    voice_files,
+)
 
 
 def read(path: Path) -> tuple[dict[str, Any], str]:
@@ -31,7 +43,8 @@ def read(path: Path) -> tuple[dict[str, Any], str]:
 class Command(BaseCommand):
     help = (
         "Keep the named cards of a lesson file, in the order given, and renumber what the "
-        "tutors say on them. The first and last cards stay where they are."
+        "tutors say on them. The first and last cards stay where they are. A heading with "
+        "the reading under it counts as one card."
     )
 
     def add_arguments(self, parser: CommandParser) -> None:
@@ -49,12 +62,23 @@ class Command(BaseCommand):
             keep = [int(number) for number in options["keep"].split(",")]
         except ValueError as error:
             raise CommandError(f"--keep takes card numbers with commas between: {error}") from error
-        problems = keep_problems(len(cards), keep)
+        shown = screens(cards)
+        problems = keep_problems(len(shown), keep)
         if problems:
             raise CommandError("; ".join(problems))
 
-        to_write = [(lesson, as_text({**data, "cards": reorder(cards, keep)}, like=raw))]
-        self.stdout.write(f"{lesson.name}: {len(cards)} → {len(keep)} cards")
+        kept = reorder(shown, keep)
+        merged = joined(kept)
+        if merged:
+            raise CommandError(
+                "; ".join(
+                    f"cards {place - 1} and {place} would become one card: the second is "
+                    "reading with no heading, and the first is reading too"
+                    for place in merged
+                )
+            )
+        to_write = [(lesson, as_text({**data, "cards": cards_of(kept)}, like=raw))]
+        self.stdout.write(f"{lesson.name}: {len(shown)} → {len(keep)} cards")
         for tutor, path in voice_files(lesson):
             if not path.is_file():
                 self.stdout.write(f"{tutor}: no voice file at {path}")

@@ -4,6 +4,8 @@
 
 **Earlier skills it brings back:** none. This is the first chapter.
 
+**Shortened on 2027-01-02** for the owner's notes 5 and 6. The card lists below are the lessons as first written, and they number every block. Each lesson has a line "Now" with the cards that are left, in their order; there a card is a screen, so a heading with its reading is one card, as in `reshape.md`, which has the reason for every card. The tables of skills count the old cards: `reshape.md`, "Checked across the chapter", has them as they are now.
+
 **Skills that later work rests on, and the lessons that practise them** (the quiz not counted):
 
 | Skill | Lessons |
@@ -12,7 +14,7 @@
 | `html-main-heading` | 2, 3, 4 |
 | `html-close-elements` | 3, 4, 5, 6, 7 |
 | `html-section-headings` | 4, 7 |
-| `html-nest-elements` | 6, 7 |
+| `html-nest-elements` | 6 (since 2027-01-02; lesson 7's card had four typed gaps) |
 
 **What the browser shows.** Each mistake below was opened in Chrome on 2026-12-22, and the lesson says only what was seen there.
 
@@ -34,6 +36,7 @@
 - **The change that saves the day:** `<p>` and `</p>` round each notice. Pressing Enter does not do it, because the browser shows a new line in the code as a space.
 - **Rule without the story:** on any page, each separate thought goes between its own `<p>` and `</p>`.
 - **Cards:** 11, about 4 minutes. Rebuilt on 2026-12-23 at the owner's request: less reading, more doing. Every card is a task, and the page is seen before a question asks about it.
+- **Now:** cards 1, 2, 4, 6, 8, 7, 9, 11: 8 cards, about 4 minutes.
   1. Quiz: which one is the paragraph tag. Explains tag.
   2. Tap: a whole paragraph from three pieces. Says that the closing tag is the one with the slash.
   3. Typed: a word between the tags.
@@ -57,6 +60,7 @@
 - **The change that saves the day:** `<h1>` and `</h1>` in place of the `p` tags round "Maple Yard Gallery".
 - **Rule without the story:** a page has one `h1`, and it says what the whole page is about.
 - **Cards:** 14, about 6 minutes.
+- **Now:** cards 1, 2, 3, 4, 5, 6, 8, 9: 8 cards, 5 of them tasks, about 5 minutes.
   1. Heading: whose page is this?
   2. Text: the scenario.
   3. Code example, marked as what the page has now: the name and a line of text, both in `p`.
@@ -83,6 +87,7 @@
 - **The change that saves the day:** the `/` in `</h1>`.
 - **Rule without the story:** an element runs from its opening tag to its closing tag. If the closing tag is missing, the browser carries on.
 - **Cards:** 13, about 7 minutes.
+- **Now:** cards 1, 4, 2, 6, 3, 5, 7, 8: 8 cards, 5 of them tasks, about 5 minutes.
   1. Heading: everything is a heading.
   2. Text: the scenario.
   3. Code example, marked as broken: `<h1>Workshop<h1>` and two paragraphs.
@@ -108,6 +113,7 @@
 - **The change that saves the day:** `h2` for "Seed day" and "Helping out", and `h3` for "Watering" and "Weeding", which are parts of helping out. More `h1` headings would not show that.
 - **Rule without the story:** go one level down for a part of the thing above. Choose the level by where the part belongs, not by its size.
 - **Cards:** 13, about 7 minutes.
+- **Now:** cards 1, 2, 3, 4, 5, 6, 8: 7 cards, 4 of them tasks, about 4 minutes.
   1. Heading: watering cans on seed day.
   2. Text: the scenario.
   3. Code example, marked as what the page has now: the names as paragraphs.
@@ -133,6 +139,7 @@
 - **The change that saves the day:** `<strong>` and `</strong>` round "side door".
 - **Rule without the story:** put `strong` round the few words that a reader must not miss.
 - **Cards:** 13, about 6 minutes.
+- **Now:** cards 1, 2, 4, 5, 3, 7, 8: 7 cards, 4 of them tasks, about 4 minutes.
   1. Heading: at the wrong door.
   2. Text: the scenario.
   3. Code example, marked as what the page has now.
@@ -158,6 +165,7 @@
 - **The change that saves the day:** `</strong>` before `</p>`, in the first paragraph.
 - **Rule without the story:** the element you opened last is the one you close first.
 - **Cards:** 13, about 7 minutes.
+- **Now:** cards 1, 2, 3, 4, 5, 6, 8: 7 cards, 4 of them tasks, about 4 minutes.
   1. Heading: the wrong line is bold.
   2. Text: the scenario.
   3. Code example, marked as broken: `strong` opens in one paragraph and closes in the next.
@@ -183,6 +191,7 @@
 - **The change that saves the day:** `<em>` and `</em>` round "one". `strong` would say that the word matters more, not that the sentence is about how many.
 - **Rule without the story:** read the sentence aloud. If your voice leans on a word, and leaning on another would change the meaning, that word goes in `em`.
 - **Cards:** 14, about 8 minutes.
+- **Now:** cards 1, 2, 4, 5, 6, 3, 8, 9: 8 cards, 5 of them tasks, about 5 minutes.
   1. Heading: twenty-two lamps.
   2. Text: the scenario.
   3. Code example, marked as what the page has now.
@@ -209,6 +218,7 @@
 - **The change that saves the day:** headings, paragraphs, `strong` and `em` where they belong, each closed in the right order.
 - **Rule without the story:** none new.
 - **Cards:** 13, about 8 minutes.
+- **Now:** cards 1, 2, 3, 5, 6, 7, 9, 10, 11, 12: 10 cards, 9 of them tasks, about 6 minutes.
   1. Heading: the page everyone shares.
   2. Text: the scenario, and what the learner will do.
   3. Typed: the tag name of the page's main heading.

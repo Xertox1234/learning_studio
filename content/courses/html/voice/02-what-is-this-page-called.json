@@ -50,30 +50,20 @@
     {
       "card": 7,
       "when": "opens",
-      "say": "Orb mends broken things in the workshop, and his page needs its sign too. What goes in {gap|both tags}?"
+      "say": "This is the home page, for all four of us. Type {gap|both tags} yourself this time, and watch {page|the page}."
     },
     {
       "card": 7,
       "when": "right",
-      "say": "There it is, {page|big and bold}! One problem, one fix. Orb will like that."
-    },
-    {
-      "card": 8,
-      "when": "opens",
-      "say": "This is the home page, for all four of us. Type {gap|both tags} yourself this time, and watch {page|the page}."
-    },
-    {
-      "card": 8,
-      "when": "right",
       "say": "Look at {page|that}! A kitchen, a workshop, a gallery and a garden, all under one name."
     },
     {
-      "card": 9,
+      "card": 8,
       "when": "opens",
       "say": "Last question! Joe's garden needs a main heading. Read {answers|all three} slowly, because two of them look very alike."
     },
     {
-      "card": 9,
+      "card": 8,
       "when": "right",
       "say": "That's it, the h and the number together! Now nobody has to guess whose page they're on. See you next time!"
     }

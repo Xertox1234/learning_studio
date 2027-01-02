@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from io import StringIO
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest import mock
 
@@ -15,16 +16,19 @@ from django.test import SimpleTestCase
 from apps.blog.course_import import reshape
 from apps.blog.course_import.reshape import (
     as_text,
+    cards_of,
     changed_lines,
     keep_problems,
     order_of,
     renumber,
     reorder,
+    screens,
     shape_problems,
     spoken,
 )
 from apps.blog.course_import.tests.test_files import valid_lesson
 from apps.blog.course_import.tests.test_pool import CourseFolder
+from apps.blog.lesson_voices import SCORED_CARD, lesson_cards
 
 HTML_COURSE = Path(settings.BASE_DIR) / "content" / "courses" / "html"
 NAMES = ["one", "two", "three", "four", "five"]
@@ -55,6 +59,99 @@ def five_cards_lines() -> list[dict[str, Any]]:
         if name in ("one", "three"):
             lines.append({"card": number, "when": "right", "say": f"{name} right"})
     return lines
+
+
+def heading(name: str) -> dict[str, Any]:
+    return {"type": "heading", "value": f"Heading {name}"}
+
+
+def text(name: str) -> dict[str, Any]:
+    return {"type": "text", "value": f"<p>Reading {name}.</p>"}
+
+
+def example(name: str) -> dict[str, Any]:
+    return {"type": "code_example", "title": f"Example {name}", "code": "<p>Bread</p>"}
+
+
+def reading_lesson() -> list[dict[str, Any]]:
+    """Six screens: two of reading, two questions, one of reading, the last question."""
+    return [
+        heading("a"),
+        text("a"),
+        example("a"),
+        heading("b"),
+        text("b"),
+        ask("one"),
+        ask("two"),
+        heading("c"),
+        text("c"),
+        ask("three"),
+    ]
+
+
+def six_screens_lines() -> list[dict[str, Any]]:
+    return [
+        {"card": number, "when": "opens", "say": f"screen {number} opens"} for number in range(1, 7)
+    ]
+
+
+class ScreensTests(SimpleTestCase):
+    def test_questions_and_puzzles_are_each_a_screen_as_they_are(self) -> None:
+        cards = [ask("a"), typed("b"), ask("c")]
+
+        self.assertEqual(screens(cards), cards)
+
+    def test_a_heading_and_the_reading_under_it_are_one_screen(self) -> None:
+        shown = screens(reading_lesson())
+
+        self.assertEqual(
+            [screen["type"] for screen in shown],
+            ["reading", "reading", "quiz", "quiz", "reading", "quiz"],
+        )
+        self.assertEqual(shown[0]["blocks"], [heading("a"), text("a"), example("a")])
+        self.assertEqual(shown[1]["blocks"], [heading("b"), text("b")])
+
+    def test_reading_without_a_heading_is_a_screen_too(self) -> None:
+        shown = screens([text("a"), example("a"), ask("one"), text("b"), ask("two")])
+
+        self.assertEqual(
+            [screen["type"] for screen in shown], ["reading", "quiz", "reading", "quiz"]
+        )
+        self.assertEqual(shown[0]["blocks"], [text("a"), example("a")])
+
+    def test_the_cards_given_are_not_changed(self) -> None:
+        cards = reading_lesson()
+
+        screens(cards)[0]["blocks"].append(text("more"))
+
+        self.assertEqual(cards, reading_lesson())
+
+    def test_the_screens_give_back_the_cards_they_came_from(self) -> None:
+        self.assertEqual(cards_of(screens(reading_lesson())), reading_lesson())
+
+    def test_screens_are_counted_as_a_saved_lesson_counts_its_cards(self) -> None:
+        cards = [*reading_lesson(), typed("d"), text("e"), heading("f"), ask("g")]
+        blocks = [SimpleNamespace(block_type=card["type"], value=card, id=None) for card in cards]
+
+        self.assertEqual(
+            [card.kind for card in lesson_cards(blocks)],
+            [
+                screen["blocks"][0]["type"] if screen["type"] == "reading" else screen["type"]
+                for screen in screens(cards)
+            ],
+        )
+
+    def test_every_tutor_line_of_the_html_course_names_a_screen(self) -> None:
+        for lesson in sorted((HTML_COURSE / "lessons").glob("*.json")):
+            shown = screens(json.loads(lesson.read_text(encoding="utf-8"))["cards"])
+            for _tutor, path in reshape.voice_files(lesson):
+                if not path.is_file():
+                    continue
+                for line in json.loads(path.read_text(encoding="utf-8"))["lines"]:
+                    with self.subTest(file=str(path.relative_to(HTML_COURSE)), line=line):
+                        self.assertLessEqual(line["card"], len(shown))
+                        if line["when"] == "right":
+                            self.assertIn(shown[line["card"] - 1]["type"], SCORED_CARD)
 
 
 class KeepProblemsTests(SimpleTestCase):
@@ -382,6 +479,58 @@ class ReshapeLessonCommandTests(ReshapeFolder):
         self.assertIn("Alto: dropped card 3 opens: three opens", out)
         self.assertIn("Joe: dropped card 3 right: three right", out)
 
+    def test_a_lesson_with_reading_is_reordered_by_its_screens(self) -> None:
+        self.write_lesson(reading_lesson())
+        for folder in ("voice", "voice/joe"):
+            self.write_voice(folder, six_screens_lines())
+
+        out = self.reshape("1,3,2,4,6")
+
+        self.assertEqual(
+            self.read(f"lessons/{self.NAME}")["cards"],
+            [
+                heading("a"),
+                text("a"),
+                example("a"),
+                ask("one"),
+                heading("b"),
+                text("b"),
+                ask("two"),
+                ask("three"),
+            ],
+        )
+        for folder in ("voice", "voice/joe"):
+            self.assertEqual(
+                [
+                    (line["card"], line["say"])
+                    for line in self.read(f"{folder}/{self.NAME}")["lines"]
+                ],
+                [
+                    (1, "screen 1 opens"),
+                    (2, "screen 3 opens"),
+                    (3, "screen 2 opens"),
+                    (4, "screen 4 opens"),
+                    (5, "screen 6 opens"),
+                ],
+            )
+        self.assertIn("6 → 5 cards", out)
+        self.assertIn("Alto: dropped card 5 opens: screen 5 opens", out)
+
+    def test_reading_without_a_heading_may_not_be_moved_onto_other_reading(self) -> None:
+        self.write_lesson([heading("a"), text("a"), ask("one"), text("b"), ask("two")])
+        before = self.snapshot()
+
+        with self.assertRaisesMessage(CommandError, "cards 1 and 2 would become one card"):
+            self.reshape("1,3,2,4")
+
+        self.assertEqual(self.snapshot(), before)
+
+    def test_a_list_is_checked_against_the_screens_not_the_blocks(self) -> None:
+        self.write_lesson(reading_lesson())
+
+        with self.assertRaisesMessage(CommandError, "there is no card 7: the lesson has 6"):
+            self.reshape("1,7,6")
+
     def test_everything_but_the_cards_and_lines_is_left_as_it_was(self) -> None:
         before = self.read(f"lessons/{self.NAME}")
 
@@ -479,6 +628,29 @@ class CheckReshapeCommandTests(ReshapeFolder):
 
         self.assertIn("01: 5 → 4 cards, order 1, 4, 2, 5", out)
         self.assertIn("No line has new words.", out)
+
+    def test_a_lesson_with_reading_is_listed_by_its_screens(self) -> None:
+        self.write_lesson(reading_lesson())
+        for folder in ("voice", "voice/joe"):
+            self.write_voice(folder, six_screens_lines())
+        self.old = {(self.root / name).resolve(): text for name, text in self.snapshot().items()}
+        self.reshape("1,3,2,4,6")
+
+        out = self.check()
+
+        self.assertIn("01: 6 → 5 cards, order 1, 3, 2, 4, 6", out)
+        self.assertNotIn("problem", out)
+        self.assertIn("No line has new words.", out)
+
+    def test_reading_moved_out_of_its_screen_fails_the_check(self) -> None:
+        self.write_lesson(reading_lesson())
+        self.old = {(self.root / name).resolve(): text for name, text in self.snapshot().items()}
+        cards = reading_lesson()
+        cards.insert(2, cards.pop(5))  # the first question, between the text and its example
+        self.write_lesson(cards)
+
+        with self.assertRaisesMessage(CommandError, "problem"):
+            self.check()
 
     def test_the_base_to_compare_with_can_be_named(self) -> None:
         self.check("--base", "some-branch")

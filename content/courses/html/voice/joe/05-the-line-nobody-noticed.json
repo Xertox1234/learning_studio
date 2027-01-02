@@ -16,55 +16,45 @@
     {
       "card": 3,
       "when": "opens",
-      "say": "Look for the strong tags first. Then tell me which words will stand up from the rest."
+      "say": "Which door should folk use? Build {gap|the missing piece}, with the tags close around the words."
     },
     {
       "card": 3,
       "when": "right",
-      "say": "That's right. Just those two words. The rest of the sentence stays low."
-    },
-    {
-      "card": 4,
-      "when": "opens",
-      "say": "Which door should folk use? Build {gap|the missing piece}, with the tags close around the words."
-    },
-    {
-      "card": 4,
-      "when": "right",
       "say": "{page|There's the door}. Nobody needs to stand out in the rain now."
     },
     {
-      "card": 5,
+      "card": 4,
       "when": "opens",
       "say": "It's like putting a stick beside a new seedling, so nobody treads on it. Put a stick beside everything, and nobody looks at the sticks."
     },
     {
-      "card": 6,
+      "card": 5,
       "when": "opens",
-      "say": "Orb frets about lamps that are still plugged in, the way I fret about frost. {gap|Which tag} makes his warning stand out?"
+      "say": "Look for the strong tags first. Then tell me which words will stand up from the rest."
+    },
+    {
+      "card": 5,
+      "when": "right",
+      "say": "That's right. Just those two words. The rest of the sentence stays low."
     },
     {
       "card": 6,
-      "when": "right",
-      "say": "{page|Unplug it}, plain to see. Orb can stop worrying, for a little while."
-    },
-    {
-      "card": 7,
       "when": "opens",
       "say": "Folk still knock at the kitchen on Mondays, and then they come and ask me. Type {gap|both tags}, so they can see that Alto is shut."
     },
     {
-      "card": 7,
+      "card": 6,
       "when": "right",
       "say": "Thank you. {page|There it is}. Mondays will be quiet now, and I do like a quiet Monday."
     },
     {
-      "card": 8,
+      "card": 7,
       "when": "opens",
       "say": "Last question. Think of a page where every single sentence is marked. What would it be like to read?"
     },
     {
-      "card": 8,
+      "card": 7,
       "when": "right",
       "say": "Yes. When everything is tall, nothing stands out. See you next time."
     }

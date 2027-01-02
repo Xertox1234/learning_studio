@@ -50,20 +50,10 @@
     {
       "card": 7,
       "when": "opens",
-      "say": "People keep asking when I'm open! Make Opening times a part of my page, and type {gap|both tags} yourself."
-    },
-    {
-      "card": 7,
-      "when": "right",
-      "say": "Perfect! Now {page|my opening times} are easy to find. Come by any day but Monday!"
-    },
-    {
-      "card": 8,
-      "when": "opens",
       "say": "Last question! Somebody picked a heading just because it looked smaller. What's the trouble with that?"
     },
     {
-      "card": 8,
+      "card": 7,
       "when": "right",
       "say": "Yes! One step at a time, like going down the stairs. See you next time!"
     }

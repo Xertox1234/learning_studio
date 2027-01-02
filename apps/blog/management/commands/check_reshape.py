@@ -4,6 +4,9 @@ For every lesson whose cards or tutor lines differ from ``--base`` (``origin/mai
 old and new order, each rule of a reshaped lesson that it breaks, and each tutor line
 that has new words, which is a line to record again. Exits 1 on a broken rule. New words
 break no rule. The database is not used.
+
+Cards are counted as the learner and the voice files count them: a heading with the
+reading under it is one card, so reading taken out of its card is a reworded card.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ from apps.blog.course_import.reshape import (
     Line,
     changed_lines,
     order_of,
+    screens,
     shape_problems,
     spoken,
     voice_files,
@@ -94,7 +98,7 @@ class Command(BaseCommand):
         old = _data(reshape.old_version(base, lesson))
         if old is None:
             return [f"{number}: new"]
-        old_cards, new_cards = old.get("cards") or [], new.get("cards") or []
+        old_cards, new_cards = screens(old.get("cards") or []), screens(new.get("cards") or [])
         found: list[str] = []
         if old_cards != new_cards:
             # A lesson nobody has touched is held to no rule: most were written before them.

@@ -51,20 +51,10 @@
     {
       "card": 7,
       "when": "opens",
-      "say": "Folk keep asking me when Alto is open. Make Opening times a part of his page, and type {gap|both tags} yourself."
-    },
-    {
-      "card": 7,
-      "when": "right",
-      "say": "That's right. {page|His opening times} are easy to find now, and I can get back to my beans."
-    },
-    {
-      "card": 8,
-      "when": "opens",
       "say": "Last question. Somebody picked a heading just because it looked smaller. What's the trouble with that?"
     },
     {
-      "card": 8,
+      "card": 7,
       "when": "right",
       "say": "Yes. A twig needs a branch to grow from. See you next time."
     }
