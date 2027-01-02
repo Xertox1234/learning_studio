@@ -26,6 +26,22 @@ void usePhone(WidgetTester tester, TestPhone phone, {double height = 852}) {
   addTearDown(tester.platformDispatcher.clearAllTestValues);
 }
 
+/// Screens wider than a phone held upright: an iPad upright and on its side,
+/// an unfolded phone, and a phone on its side.
+const wideScreens = <Size>[
+  Size(820, 1180),
+  Size(1180, 820),
+  Size(841, 701),
+  Size(852, 393),
+];
+
+String screenName(Size screen) =>
+    '${screen.width.round()} by ${screen.height.round()}';
+
+/// Sets the window up as [screen] until the test ends.
+void useScreen(WidgetTester tester, Size screen) =>
+    usePhone(tester, (width: screen.width, scale: 1), height: screen.height);
+
 /// Call from `setUpAll`.
 Future<void> loadAppFonts() async {
   const families = {

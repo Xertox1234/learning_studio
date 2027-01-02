@@ -31,6 +31,7 @@ import '../../features/forum/screens/forum_search_screen.dart';
 import '../../features/forum/screens/forum_user_profile_screen.dart';
 
 import '../../services/auth_service.dart';
+import '../../shared/widgets/page_column.dart';
 import 'error_screen.dart';
 import 'main_shell.dart';
 
@@ -140,6 +141,8 @@ GoRouter appRouter(Ref ref) {
         pageBuilder: (context, state) => _buildPageWithTransition(
           context: context,
           state: state,
+          // Its own ground runs to the edges, with the mark in the middle.
+          fillsScreen: true,
           child: const SplashScreen(),
         ),
       ),
@@ -186,6 +189,9 @@ GoRouter appRouter(Ref ref) {
                     pageBuilder: (context, state) => _buildPageWithTransition(
                       context: context,
                       state: state,
+                      // A session fills the screen, so the round keeps its
+                      // other pages to the column itself.
+                      fillsScreen: true,
                       child: RoundScreen(start: state.extra! as PlayStart),
                     ),
                   ),
@@ -436,7 +442,8 @@ GoRouter appRouter(Ref ref) {
           builder: (context, state) => const ThemePreviewScreen(),
         ),
     ],
-    errorBuilder: (context, state) => ErrorScreen(error: state.error),
+    errorBuilder: (context, state) =>
+        PageColumn(child: ErrorScreen(error: state.error)),
   );
 }
 
@@ -446,14 +453,18 @@ GoRouter appRouter(Ref ref) {
 /// which pumps past it (`_settle`) to see the shell mount. Lengthen the
 /// transition beyond that and those tests start reporting "no NavigationBar"
 /// when the truth is "not yet" -- bump `_settle` in the same change.
+///
+/// Every page is kept to [widestPage] here, so that no screen has to do it.
+/// [fillsScreen] is for a page that is drawn to the edges of any screen.
 CustomTransitionPage _buildPageWithTransition({
   required BuildContext context,
   required GoRouterState state,
   required Widget child,
+  bool fillsScreen = false,
 }) {
   return CustomTransitionPage(
     key: state.pageKey,
-    child: child,
+    child: fillsScreen ? child : PageColumn(child: child),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       return FadeTransition(opacity: animation, child: child);
     },

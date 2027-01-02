@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../features/inbox/inbox_providers.dart';
 import '../../features/practice/services/practice_service.dart';
+import '../../shared/widgets/page_column.dart';
 import 'app_router.dart';
 
 /// A tab in [MainShell]'s navigation bar.
@@ -103,19 +104,26 @@ class _MainShellState extends ConsumerState<MainShell> {
       body: widget.navigationShell,
       // Flutter caps these labels at 1.3x, which fits three tabs on the
       // narrowest phones.
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: widget.navigationShell.currentIndex,
-        onDestinationSelected: _onDestinationSelected,
-        destinations: [
-          for (final d in MainShell.destinations)
-            NavigationDestination(
-              icon: d.route == AppRoutes.inbox
-                  ? _UnreadBadge(child: Icon(d.icon))
-                  : Icon(d.icon),
-              label: d.label,
-              tooltip: d.label,
-            ),
-        ],
+      // On a wide screen the tabs stay under the page, and the bar's colour
+      // runs on to both edges.
+      bottomNavigationBar: PageColumn.bar(
+        color:
+            NavigationBarTheme.of(context).backgroundColor ??
+            Theme.of(context).colorScheme.surfaceContainer,
+        child: NavigationBar(
+          selectedIndex: widget.navigationShell.currentIndex,
+          onDestinationSelected: _onDestinationSelected,
+          destinations: [
+            for (final d in MainShell.destinations)
+              NavigationDestination(
+                icon: d.route == AppRoutes.inbox
+                    ? _UnreadBadge(child: Icon(d.icon))
+                    : Icon(d.icon),
+                label: d.label,
+                tooltip: d.label,
+              ),
+          ],
+        ),
       ),
     );
   }
