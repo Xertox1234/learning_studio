@@ -25,90 +25,60 @@
     {
       "card": 3,
       "when": "opens",
-      "say": "Some people only read the links, and skip all the rest. Which three would help them?"
+      "say": "Three links, and they all go to the garden. Cover up the rest of the sentence. Which link still makes sense?"
     },
     {
       "card": 3,
       "when": "right",
-      "say": "Exactly! Each one tells you what's behind the door."
-    },
-    {
-      "card": 4,
-      "when": "opens",
-      "say": "This link goes to the bus website. What would you call it, if you were telling a friend?"
-    },
-    {
-      "card": 4,
-      "when": "right",
-      "say": "That's right! Short, and plain, and true."
-    },
-    {
-      "card": 5,
-      "when": "opens",
-      "say": "Three links, and they all go to the garden. Cover up the rest of the sentence. Which link still makes sense?"
-    },
-    {
-      "card": 5,
-      "when": "right",
       "say": "That's it! Seed day, and everybody knows what's coming."
     },
     {
-      "card": 6,
+      "card": 4,
       "when": "opens",
       "say": "The garden needs helpers. Build {gap|the whole link}, and choose words that say what people will find. And look closely at the marks."
     },
     {
-      "card": 6,
+      "card": 4,
       "when": "right",
       "say": "Lovely! {page|Jobs in the garden}. Joe always has plenty of those."
     },
     {
-      "card": 7,
-      "when": "opens",
-      "say": "Two links, and both say the same thing. One of them is for my kitchen! How would you help people choose?"
-    },
-    {
-      "card": 7,
-      "when": "right",
-      "say": "Yes! Say whose door it is, and nobody has to guess."
-    },
-    {
-      "card": 8,
+      "card": 5,
       "when": "opens",
       "say": "The words of a link are like a promise. Read {page|this one}, and type the file that keeps it in {gap|the gap}."
     },
     {
-      "card": 8,
+      "card": 5,
       "when": "right",
       "say": "Promise kept! Straight to Shard's gallery."
     },
     {
-      "card": 9,
-      "when": "opens",
-      "say": "Joe has already found good words. Now {gap|two names} are missing from the code. You know these by heart!"
-    },
-    {
-      "card": 9,
-      "when": "right",
-      "say": "{page|There you go}! And not a click here in sight."
-    },
-    {
-      "card": 10,
+      "card": 6,
       "when": "opens",
       "say": "Somebody presses this because they're hungry. Look at the file. What's gone wrong?"
     },
     {
-      "card": 10,
+      "card": 6,
       "when": "right",
       "say": "Oh dear, yes! They'd get a screwdriver, and no soup."
     },
     {
-      "card": 11,
+      "card": 7,
+      "when": "opens",
+      "say": "Joe has already found good words. Now {gap|two names} are missing from the code. You know these by heart!"
+    },
+    {
+      "card": 7,
+      "when": "right",
+      "say": "{page|There you go}! And not a click here in sight."
+    },
+    {
+      "card": 8,
       "when": "opens",
       "say": "Last question! Which words would you put on the link to Shard's gallery?"
     },
     {
-      "card": 11,
+      "card": 8,
       "when": "right",
       "say": "Perfect! Now people know where they're going, and Shard has one question less. See you next time!"
     }

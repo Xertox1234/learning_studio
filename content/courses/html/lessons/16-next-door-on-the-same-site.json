@@ -7,7 +7,7 @@
   "voice": "html-lesson-16-voice",
   "chapter": "links",
   "is_chapter_quiz": false,
-  "estimated_duration": "6 minutes",
+  "estimated_duration": "4 minutes",
   "cards": [
     {
       "type": "quiz",
@@ -37,18 +37,6 @@
       "skill": "html-link-own-page"
     },
     {
-      "type": "quiz",
-      "question": "The home page has the link <a href=\"workshop.html\">Mend a lamp</a>. Where does the link lead?",
-      "options": [
-        "To another website, about lamps",
-        "To the page that the link is on",
-        "To another page of the same site"
-      ],
-      "correct_answer": 2,
-      "explanation": "<p><code>workshop.html</code> is a file name, so the browser looks for that page on the same site. The words of the link do not change where it goes.</p>",
-      "skill": "html-link-own-page"
-    },
-    {
       "type": "tap_build_code",
       "title": "Alto's link should lead to the garden page of his own site. Finish its opening tag",
       "language": "html",
@@ -65,34 +53,6 @@
       ],
       "explanation": "\u201cNow they can go and say hello to the beans!\u201d With https:// in front, the browser would look for a whole website called garden.html, and there is none. That was the slip.",
       "skill": "html-link-own-page"
-    },
-    {
-      "type": "quiz",
-      "question": "The kitchen page is on your own site, but the link says <a href=\"https://kitchen.html\">. Where does the browser look?",
-      "options": [
-        "For another website, called kitchen.html",
-        "On your own site, for the kitchen page",
-        "Nowhere, because it is not a link"
-      ],
-      "correct_answer": 0,
-      "explanation": "<p><code>https://</code> starts the address of a website, so the browser takes <code>kitchen.html</code> for the name of one. For a page of your own site, leave <code>https://</code> out.</p>",
-      "skill": "html-link-own-page"
-    },
-    {
-      "type": "tap_build_code",
-      "title": "The kitchen page stops where its link to the gallery starts. Put in the missing quote mark",
-      "language": "html",
-      "template": "<p>After lunch, see the\n<a href=\"gallery.html{{SLOT_1}}>photographs</a>.</p>\n<p>They are next door.</p>",
-      "solutions": {
-        "1": [
-          "\""
-        ]
-      },
-      "distractors": [
-        "'"
-      ],
-      "explanation": "A file name needs both its quote marks, as an address does. The value started with \", so ' would not have ended it.",
-      "skill": "html-quote-attributes"
     },
     {
       "type": "fill_blank_code",
@@ -117,27 +77,6 @@
       ],
       "correct_answer": 1,
       "explanation": "<p>The words can say Home, but <code>href</code> needs the file's real name, and that is <code>index.html</code>. With <code>https://</code> in front, the browser would look for another website.</p>",
-      "skill": "html-link-own-page"
-    },
-    {
-      "type": "fill_blank_code",
-      "title": "Orb runs the workshop. The site's files are index.html, kitchen.html, workshop.html, gallery.html and garden.html. Finish this link on his page",
-      "language": "html",
-      "template": "<p>Hungry? <a {{BLANK_1}}=\"{{BLANK_2}}\">Soup is next door</a></p>",
-      "solutions": {
-        "1": "href",
-        "2": "kitchen.html"
-      },
-      "alternative_solutions": {
-        "1": [
-          "HREF",
-          "Href"
-        ]
-      },
-      "ai_hints": {
-        "1": "href says where the link goes.",
-        "2": "The kitchen page is on the same site, so its file name is enough."
-      },
       "skill": "html-link-own-page"
     },
     {

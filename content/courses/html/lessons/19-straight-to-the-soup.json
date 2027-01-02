@@ -7,7 +7,7 @@
   "voice": "html-lesson-19-voice",
   "chapter": "links",
   "is_chapter_quiz": false,
-  "estimated_duration": "7 minutes",
+  "estimated_duration": "4 minutes",
   "cards": [
     {
       "type": "quiz",
@@ -35,18 +35,6 @@
       },
       "distractors": [],
       "explanation": "\u201cStraight to the soup, that's what I call a welcome!\u201d The # goes only in the link. The id is soup, with no #.",
-      "skill": "html-link-to-part"
-    },
-    {
-      "type": "quiz",
-      "question": "Which heading does <a href=\"#opening-times\"> lead to?",
-      "options": [
-        "<h2>opening-times</h2>",
-        "<h2 id=\"opening-times\">Hours</h2>",
-        "<h2 id=\"#opening-times\">Hours</h2>"
-      ],
-      "correct_answer": 1,
-      "explanation": "<p>The link takes the name after <code>#</code> and looks for an <code>id</code> that is the same. With <code>#</code> in the <code>id</code> too, the two no longer match. Text between the tags is not a name.</p>",
       "skill": "html-link-to-part"
     },
     {
@@ -81,22 +69,6 @@
       "skill": "html-link-to-part"
     },
     {
-      "type": "tap_build_code",
-      "title": "Orb runs the workshop. A quote mark is missing after lamp-kit, so the link has swallowed part of the page. Put it in",
-      "language": "html",
-      "template": "<p><a href=\"#lamp-kit{{SLOT_1}}>What to bring</a></p>\n<h2 id=\"lamp-kit\">For the lamp class</h2>\n<p>One lamp, unplugged.</p>",
-      "solutions": {
-        "1": [
-          "\""
-        ]
-      },
-      "distractors": [
-        "'"
-      ],
-      "explanation": "The link and the heading are both back. The browser had read on to the next \" in the code, which was in the heading's id. A ' would not have stopped it.",
-      "skill": "html-quote-attributes"
-    },
-    {
       "type": "fill_blank_code",
       "title": "Shard runs the gallery. Type what goes in href, so that the link leads to the heading below",
       "language": "html",
@@ -120,55 +92,6 @@
       "correct_answer": 0,
       "explanation": "<p><code>#</code> leads to a part of the page you are on. <code>gallery.html</code> leads to another page of the site, and an address from <code>https://</code> leads to another website.</p>",
       "skill": "html-link-to-part"
-    },
-    {
-      "type": "fill_blank_code",
-      "title": "Alto's link asks for a part of his page. Type the name that lets the link find this heading",
-      "language": "html",
-      "template": "<p><a href=\"#opening-times\">Opening times</a></p>\n<h2 id=\"{{BLANK_1}}\">When we are open</h2>\n<p>Every day but Monday.</p>",
-      "solutions": {
-        "1": "opening-times"
-      },
-      "ai_hints": {
-        "1": "The link asks for opening-times, so that is the id. The # stays in the link."
-      },
-      "skill": "html-name-a-part"
-    },
-    {
-      "type": "fill_blank_code",
-      "title": "The home page needs a link to the bus website. Type the tag name and the name of the attribute",
-      "language": "html",
-      "template": "<p><{{BLANK_1}} {{BLANK_2}}=\"https://townbus.example\">Bus times</{{BLANK_1}}></p>\n<h2>News</h2>\n<p>Seed day is on Saturday.</p>",
-      "solutions": {
-        "1": "a",
-        "2": "href"
-      },
-      "alternative_solutions": {
-        "1": [
-          "A"
-        ],
-        "2": [
-          "HREF",
-          "Href"
-        ]
-      },
-      "ai_hints": {
-        "1": "a makes the words a link.",
-        "2": "href can hold # and a name, a file name or a whole address."
-      },
-      "skill": "html-link-other-site"
-    },
-    {
-      "type": "quiz",
-      "question": "Alto's page is long, and a link at the top has href=\"#opening-times\". Which words suit the link best?",
-      "options": [
-        "Click here",
-        "#opening-times",
-        "Opening times"
-      ],
-      "correct_answer": 2,
-      "explanation": "<p>\u201cOpening times\u201d says what you will find there. <code>#opening-times</code> is for the browser, and \u201cClick here\u201d does not say where you will land.</p>",
-      "skill": "html-link-text"
     },
     {
       "type": "fill_blank_code",

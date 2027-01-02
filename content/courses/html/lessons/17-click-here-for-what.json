@@ -7,7 +7,7 @@
   "voice": "html-lesson-17-voice",
   "chapter": "links",
   "is_chapter_quiz": false,
-  "estimated_duration": "6 minutes",
+  "estimated_duration": "4 minutes",
   "cards": [
     {
       "type": "quiz",
@@ -37,30 +37,6 @@
         "Click here"
       ],
       "explanation": "\u201cTwo links, two places. Nobody has to guess.\u201d Both links went to the right place all along. \u201cClick here\u201d did not say which was which.",
-      "skill": "html-link-text"
-    },
-    {
-      "type": "quiz",
-      "question": "Someone reads only the three links on a page. Which three tell them what they can get?",
-      "options": [
-        "Here, Here, Here",
-        "More, Next, This page",
-        "Seed day, Lamp class, Soup"
-      ],
-      "correct_answer": 2,
-      "explanation": "<p>Each of these names what is behind the link. \u201cMore\u201d and \u201cNext\u201d make sense only to someone who has read the text around them.</p>",
-      "skill": "html-link-text"
-    },
-    {
-      "type": "quiz",
-      "question": "A page has a link to https://townbus.example. Which words tell people, in plain words, what they will find there?",
-      "options": [
-        "https://townbus.example",
-        "Bus times",
-        "This website"
-      ],
-      "correct_answer": 1,
-      "explanation": "<p>\u201cBus times\u201d says what is there. The address is long to read and does not say it in plain words, and \u201cThis website\u201d could be any.</p>",
       "skill": "html-link-text"
     },
     {
@@ -97,18 +73,6 @@
       "skill": "html-quote-attributes"
     },
     {
-      "type": "quiz",
-      "question": "The home page has two links that both say Opening times. One is for the kitchen and one for the gallery. What helps people choose?",
-      "options": [
-        "Name the place in each link",
-        "Make both links say Click here",
-        "Put the links on two lines"
-      ],
-      "correct_answer": 0,
-      "explanation": "<p>\u201cKitchen opening times\u201d and \u201cGallery opening times\u201d each say where they go. On two lines, the links would still say the same thing.</p>",
-      "skill": "html-link-text"
-    },
-    {
       "type": "fill_blank_code",
       "title": "The site's files are index.html, kitchen.html, workshop.html, gallery.html and garden.html. Type the one that these words promise",
       "language": "html",
@@ -120,6 +84,18 @@
         "1": "The photographs hang in the gallery. The words of a link are a promise, and the file in href keeps it."
       },
       "skill": "html-link-own-page"
+    },
+    {
+      "type": "quiz",
+      "question": "What is wrong with the link <a href=\"workshop.html\">Today's soup</a>?",
+      "options": [
+        "The words are too short",
+        "The words promise another page",
+        "The file name needs https://"
+      ],
+      "correct_answer": 1,
+      "explanation": "<p>Someone who presses \u201cToday's soup\u201d expects the kitchen, and lands in the workshop. Short words are fine when they are true.</p>",
+      "skill": "html-link-text"
     },
     {
       "type": "fill_blank_code",
@@ -144,18 +120,6 @@
         "2": "href takes people where the words say."
       },
       "skill": "html-link-other-site"
-    },
-    {
-      "type": "quiz",
-      "question": "What is wrong with the link <a href=\"workshop.html\">Today's soup</a>?",
-      "options": [
-        "The words are too short",
-        "The words promise another page",
-        "The file name needs https://"
-      ],
-      "correct_answer": 1,
-      "explanation": "<p>Someone who presses \u201cToday's soup\u201d expects the kitchen, and lands in the workshop. Short words are fine when they are true.</p>",
-      "skill": "html-link-text"
     },
     {
       "type": "quiz",

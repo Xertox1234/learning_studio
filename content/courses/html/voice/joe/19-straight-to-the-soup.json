@@ -26,110 +26,60 @@
     {
       "card": 3,
       "when": "opens",
-      "say": "The link is calling a name across the garden. Which heading will answer?"
+      "say": "One asks, and one answers, like two owls in the evening. Fill {gap|both gaps}, so that they fit together."
     },
     {
       "card": 3,
       "when": "right",
-      "say": "That's right. The sign is only in the link. The name itself goes without it."
-    },
-    {
-      "card": 4,
-      "when": "opens",
-      "say": "One asks, and one answers, like two owls in the evening. Fill {gap|both gaps}, so that they fit together."
-    },
-    {
-      "card": 4,
-      "when": "right",
       "say": "They found each other. Now you only need the flour and the water."
     },
     {
-      "card": 5,
+      "card": 4,
       "when": "opens",
       "say": "This link wants cakes, but nothing on the page has that name. What happens when you press it?"
     },
     {
-      "card": 5,
+      "card": 4,
       "when": "right",
       "say": "Yes. You stay right where you are. I do that myself, most afternoons."
     },
     {
-      "card": 6,
-      "when": "opens",
-      "say": "The link on {page|Orb's page} has swallowed something, the way a pond swallows a ball. Put {gap|the missing mark} back, and watch."
-    },
-    {
-      "card": 6,
-      "when": "right",
-      "say": "{page|There they both are}. Such a small mark, and so much was hiding behind it."
-    },
-    {
-      "card": 7,
+      "card": 5,
       "when": "opens",
       "say": "Shard's show is further down her page. What does the link need, to get there? Look at the heading, and type it in {gap|the gap}."
     },
     {
-      "card": 7,
+      "card": 5,
       "when": "right",
       "say": "That's it. The sign first, and then the name. Straight to the show."
     },
     {
-      "card": 8,
+      "card": 6,
       "when": "opens",
       "say": "These three are from my page. One goes far away, one goes next door, and one stays right here. Which one stays?"
     },
     {
-      "card": 8,
+      "card": 6,
       "when": "right",
       "say": "Yes. You know all three kinds of path now."
     },
     {
-      "card": 9,
-      "when": "opens",
-      "say": "The link is ready this time, but the heading still needs planting. What name is the link looking for? Type it in {gap|the gap}."
-    },
-    {
-      "card": 9,
-      "when": "right",
-      "say": "Good. The name, and nothing else. The sign stays up in the link."
-    },
-    {
-      "card": 10,
-      "when": "opens",
-      "say": "This one goes out to the bus website, and {gap|two names} are missing. You've done this one in all weathers."
-    },
-    {
-      "card": 10,
-      "when": "right",
-      "say": "Off it goes. I'll wave from the gate."
-    },
-    {
-      "card": 11,
-      "when": "opens",
-      "say": "What would you write on this link? Think of whoever is reading it."
-    },
-    {
-      "card": 11,
-      "when": "right",
-      "say": "Yes. The words are for people, and the code is for the browser."
-    },
-    {
-      "card": 12,
+      "card": 7,
       "when": "opens",
       "say": "My volunteers want to know what needs doing today. Make the link and the heading fit together. Take {gap|the gaps} one at a time."
     },
     {
-      "card": 12,
+      "card": 7,
       "when": "right",
       "say": "Thank you. {page|The beans} will get their water, and I might sit down for a minute."
     },
     {
-      "card": 13,
+      "card": 8,
       "when": "opens",
       "say": "Last question. Look at every letter, slowly. Which link gets there?"
     },
     {
-      "card": 13,
+      "card": 8,
       "when": "right",
       "say": "Yes. The sign, and the very same name. Now folk can go straight to seed day. See you next time."
     }

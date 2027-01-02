@@ -7,7 +7,7 @@
   "voice": "html-lesson-20-voice",
   "chapter": "links",
   "is_chapter_quiz": false,
-  "estimated_duration": "7 minutes",
+  "estimated_duration": "4 minutes",
   "cards": [
     {
       "type": "quiz",
@@ -71,53 +71,6 @@
       "skill": "html-nest-elements"
     },
     {
-      "type": "tap_build_code",
-      "title": "The kitchen is missing from this menu, because a quote mark was left out. Put it back, and watch the list",
-      "language": "html",
-      "template": "<ul>\n  <li><a href=\"index.html\">Home</a></li>\n  <li><a href=\"kitchen.html{{SLOT_1}}>Kitchen</a></li>\n  <li><a href=\"garden.html\">Garden</a></li>\n</ul>",
-      "solutions": {
-        "1": [
-          "\""
-        ]
-      },
-      "distractors": [
-        "'"
-      ],
-      "explanation": "The browser had read on to the next \" in the code, which was in the garden's link. So the kitchen was gone, and the garden's link led to the wrong place.",
-      "skill": "html-quote-attributes"
-    },
-    {
-      "type": "quiz",
-      "question": "The menu needs a link to the workshop page. Which words suit it best?",
-      "options": [
-        "Workshop",
-        "Click here",
-        "workshop.html"
-      ],
-      "correct_answer": 0,
-      "explanation": "<p>In a menu, the name of the page is enough: \u201cWorkshop\u201d says where you go. <code>workshop.html</code> is for <code>href</code>, where the browser reads it.</p>",
-      "skill": "html-link-text"
-    },
-    {
-      "type": "tap_build_code",
-      "title": "One link stands in the list without an item, so it has no bullet. Give it what it needs",
-      "language": "html",
-      "template": "<ul>\n  <li><a href=\"index.html\">Home</a></li>\n  {{SLOT_1}}<a href=\"garden.html\">Garden</a>{{SLOT_2}}\n</ul>",
-      "solutions": {
-        "1": [
-          "<li>"
-        ],
-        "2": [
-          "</li>"
-        ]
-      },
-      "distractors": [
-        "<p>"
-      ],
-      "explanation": "Only li may stand directly in a list, and everything else goes inside one. A p would give the link a line of its own, but no bullet.",
-      "skill": "html-list-items"
-    },
-    {
       "type": "fill_blank_code",
       "title": "The home page gets the same menu. The site's files are index.html, kitchen.html, workshop.html, gallery.html and garden.html. Type the one that each link needs",
       "language": "html",
@@ -132,25 +85,20 @@
       "skill": "html-link-own-page"
     },
     {
-      "type": "fill_blank_code",
-      "title": "From every page, people should get back to the home page. Finish its link",
+      "type": "tap_build_code",
+      "title": "The kitchen is missing from this menu, because a quote mark was left out. Put it back, and watch the list",
       "language": "html",
-      "template": "<ul>\n  <li><a {{BLANK_1}}=\"{{BLANK_2}}\">Home</a></li>\n  <li><a href=\"garden.html\">Garden</a></li>\n</ul>",
+      "template": "<ul>\n  <li><a href=\"index.html\">Home</a></li>\n  <li><a href=\"kitchen.html{{SLOT_1}}>Kitchen</a></li>\n  <li><a href=\"garden.html\">Garden</a></li>\n</ul>",
       "solutions": {
-        "1": "href",
-        "2": "index.html"
-      },
-      "alternative_solutions": {
         "1": [
-          "HREF",
-          "Href"
+          "\""
         ]
       },
-      "ai_hints": {
-        "1": "href says where the link goes.",
-        "2": "A home page is usually kept in index.html, even though the menu says Home."
-      },
-      "skill": "html-link-own-page"
+      "distractors": [
+        "'"
+      ],
+      "explanation": "The browser had read on to the next \" in the code, which was in the garden's link. So the kitchen was gone, and the garden's link led to the wrong place.",
+      "skill": "html-quote-attributes"
     },
     {
       "type": "fill_blank_code",
@@ -180,47 +128,6 @@
         "3": "The list was opened first, so it closes last."
       },
       "skill": "html-nest-elements"
-    },
-    {
-      "type": "fill_blank_code",
-      "title": "Start a new menu with an item for the gallery page. The quote marks are there for you",
-      "language": "html",
-      "template": "<ul>\n  {{BLANK_1}}<{{BLANK_2}} {{BLANK_3}}=\"{{BLANK_4}}\">Gallery{{BLANK_5}}{{BLANK_6}}\n</ul>",
-      "solutions": {
-        "1": "<li>",
-        "2": "a",
-        "3": "href",
-        "4": "gallery.html",
-        "5": "</a>",
-        "6": "</li>"
-      },
-      "alternative_solutions": {
-        "1": [
-          "<LI>",
-          "<Li>"
-        ],
-        "2": [
-          "A"
-        ],
-        "3": [
-          "HREF",
-          "Href"
-        ],
-        "5": [
-          "</A>"
-        ],
-        "6": [
-          "</LI>",
-          "</Li>"
-        ]
-      },
-      "ai_hints": {
-        "1": "Each link gets an item of its own.",
-        "4": "The gallery page is on this site, so its file name is enough.",
-        "5": "The link closes before the item.",
-        "6": "The same menu goes on every page, so people can get from any page to any other."
-      },
-      "skill": "html-link-own-page"
     },
     {
       "type": "quiz",

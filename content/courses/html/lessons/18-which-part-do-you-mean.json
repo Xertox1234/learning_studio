@@ -7,7 +7,7 @@
   "voice": "html-lesson-18-voice",
   "chapter": "links",
   "is_chapter_quiz": false,
-  "estimated_duration": "6 minutes",
+  "estimated_duration": "4 minutes",
   "cards": [
     {
       "type": "quiz",
@@ -37,18 +37,6 @@
       "skill": "html-name-a-part"
     },
     {
-      "type": "quiz",
-      "question": "What does the page show for <h2 id=\"frames\">For sale</h2>?",
-      "options": [
-        "frames",
-        "For sale",
-        "frames: For sale"
-      ],
-      "correct_answer": 1,
-      "explanation": "<p>The page shows what is between the tags. The <code>id</code> is inside the opening tag, so it does not show.</p>",
-      "skill": "html-name-a-part"
-    },
-    {
       "type": "tap_build_code",
       "title": "An id has no spaces, so its words are joined with a hyphen. Name each of Orb's headings for its own class",
       "language": "html",
@@ -66,83 +54,6 @@
       ],
       "explanation": "\u201cTwo parts. Two names. Each email finds its own!\u201d The piece with a space is not one name.",
       "skill": "html-name-a-part"
-    },
-    {
-      "type": "quiz",
-      "question": "A link asks for the part named bike-kit. Which heading does it find? <h3 id=\"lamp-kit\">Wires</h3> <h3 id=\"bike-kit\">Tools</h3> <h3 id=\"shop\">Bike kit</h3>",
-      "options": [
-        "Wires",
-        "Bike kit",
-        "Tools"
-      ],
-      "correct_answer": 2,
-      "explanation": "<p>The link looks at each <code>id</code>, and <code>bike-kit</code> is the <code>id</code> of the heading Tools. The heading that says Bike kit has another name, <code>shop</code>.</p><p>Use a name only once on a page. If two parts share one, a link goes to the first.</p>",
-      "skill": "html-name-a-part"
-    },
-    {
-      "type": "quiz",
-      "question": "Two headings on one page both have id=\"kit\". What does a link that asks for kit do?",
-      "options": [
-        "It goes to the first one",
-        "It goes to the second one",
-        "It shows both of them"
-      ],
-      "correct_answer": 0,
-      "explanation": "<p>The browser stops at the first part with that name, so no link can find the second. Give each part a name of its own.</p>",
-      "skill": "html-name-a-part"
-    },
-    {
-      "type": "tap_build_code",
-      "title": "Shard runs the gallery. This part of her page is blank because a quote mark is missing after the id, so put it in",
-      "language": "html",
-      "template": "<h2 id=\"frames{{SLOT_1}}>Frames</h2>\n<p>For sale by the door.</p>",
-      "solutions": {
-        "1": [
-          "\""
-        ]
-      },
-      "distractors": [
-        "'"
-      ],
-      "explanation": "An id is an attribute, so its value needs a quote mark at each end, both of the same kind. Without the second one, the heading and the line below were taken as part of the name.",
-      "skill": "html-quote-attributes"
-    },
-    {
-      "type": "fill_blank_code",
-      "title": "Alto runs the kitchen. Type the attribute that gives this heading a name",
-      "language": "html",
-      "template": "<h2 {{BLANK_1}}=\"opening-times\">When we are open</h2>\n<p>Every day but Monday.</p>",
-      "solutions": {
-        "1": "id"
-      },
-      "alternative_solutions": {
-        "1": [
-          "ID",
-          "Id"
-        ]
-      },
-      "ai_hints": {
-        "1": "id gives the heading a name that links can find. href would be for a link, to say where it goes."
-      },
-      "skill": "html-name-a-part"
-    },
-    {
-      "type": "fill_blank_code",
-      "title": "Joe looks after the garden. Watering is a part of Helping out, so type the tag name for a heading one level down",
-      "language": "html",
-      "template": "<h1>Garden</h1>\n<h2>Helping out</h2>\n<{{BLANK_1}} id=\"watering\">Watering</{{BLANK_1}}>\n<p>Every evening in summer.</p>",
-      "solutions": {
-        "1": "h3"
-      },
-      "alternative_solutions": {
-        "1": [
-          "H3"
-        ]
-      },
-      "ai_hints": {
-        "1": "h3 is one level below h2, so it shows a part of Helping out. The id gives the heading a name and does not change its level."
-      },
-      "skill": "html-section-headings"
     },
     {
       "type": "fill_blank_code",
@@ -164,6 +75,52 @@
         "2": "This part is about the photographs. The name must match what the link asks for, letter for letter."
       },
       "skill": "html-name-a-part"
+    },
+    {
+      "type": "quiz",
+      "question": "A link asks for the part named bike-kit. Which heading does it find? <h3 id=\"lamp-kit\">Wires</h3> <h3 id=\"bike-kit\">Tools</h3> <h3 id=\"shop\">Bike kit</h3>",
+      "options": [
+        "Wires",
+        "Bike kit",
+        "Tools"
+      ],
+      "correct_answer": 2,
+      "explanation": "<p>The link looks at each <code>id</code>, and <code>bike-kit</code> is the <code>id</code> of the heading Tools. The heading that says Bike kit has another name, <code>shop</code>.</p><p>Use a name only once on a page. If two parts share one, a link goes to the first.</p>",
+      "skill": "html-name-a-part"
+    },
+    {
+      "type": "tap_build_code",
+      "title": "Shard runs the gallery. This part of her page is blank because a quote mark is missing after the id, so put it in",
+      "language": "html",
+      "template": "<h2 id=\"frames{{SLOT_1}}>Frames</h2>\n<p>For sale by the door.</p>",
+      "solutions": {
+        "1": [
+          "\""
+        ]
+      },
+      "distractors": [
+        "'"
+      ],
+      "explanation": "An id is an attribute, so its value needs a quote mark at each end, both of the same kind. Without the second one, the heading and the line below were taken as part of the name.",
+      "skill": "html-quote-attributes"
+    },
+    {
+      "type": "fill_blank_code",
+      "title": "Joe looks after the garden. Watering is a part of Helping out, so type the tag name for a heading one level down",
+      "language": "html",
+      "template": "<h1>Garden</h1>\n<h2>Helping out</h2>\n<{{BLANK_1}} id=\"watering\">Watering</{{BLANK_1}}>\n<p>Every evening in summer.</p>",
+      "solutions": {
+        "1": "h3"
+      },
+      "alternative_solutions": {
+        "1": [
+          "H3"
+        ]
+      },
+      "ai_hints": {
+        "1": "h3 is one level below h2, so it shows a part of Helping out. The id gives the heading a name and does not change its level."
+      },
+      "skill": "html-section-headings"
     },
     {
       "type": "quiz",

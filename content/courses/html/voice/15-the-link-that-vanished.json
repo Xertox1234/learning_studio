@@ -25,12 +25,12 @@
     {
       "card": 3,
       "when": "opens",
-      "say": "One mark is missing here. Be the browser for a moment, and read from left to right. What would you show?"
+      "say": "Here's a page that stops after two words. One of these did it. Look at the marks, one code at a time."
     },
     {
       "card": 3,
       "when": "right",
-      "say": "That's right! Once the address starts, it swallows everything."
+      "say": "Got it! You're turning into a proper detective."
     },
     {
       "card": 4,
@@ -55,60 +55,20 @@
     {
       "card": 6,
       "when": "opens",
-      "say": "The address has just ended. What has to come right after it? Think about how it started."
+      "say": "Say half of your page has gone. Where would you start looking?"
     },
     {
       "card": 6,
       "when": "right",
-      "say": "Yes! It ends the way it began."
-    },
-    {
-      "card": 7,
-      "when": "opens",
-      "say": "Here's a page that stops after two words. One of these did it. Look at the marks, one code at a time."
-    },
-    {
-      "card": 7,
-      "when": "right",
-      "say": "Got it! You're turning into a proper detective."
-    },
-    {
-      "card": 8,
-      "when": "opens",
-      "say": "Joe has two links, and not one quote mark between them. That's {gap|four gaps} to fill. They all have to match!"
-    },
-    {
-      "card": 8,
-      "when": "right",
-      "say": "Four marks, and {page|two good links}! Joe will be so pleased."
-    },
-    {
-      "card": 9,
-      "when": "opens",
-      "say": "This time the marks are fine. But {gap|two names} have gone missing from Orb's link. You know them both!"
-    },
-    {
-      "card": 9,
-      "when": "right",
-      "say": "{page|There it is}! Orb does lose a lot of screws."
-    },
-    {
-      "card": 10,
-      "when": "opens",
-      "say": "Say half of your page has gone. Where would you start looking?"
-    },
-    {
-      "card": 10,
-      "when": "right",
       "say": "Exactly! Find the last words you can see, and look right after them."
     },
     {
-      "card": 11,
+      "card": 7,
       "when": "opens",
       "say": "Last question! Check both ends of each address. Which tag is all right?"
     },
     {
-      "card": 11,
+      "card": 7,
       "when": "right",
       "say": "Yes, one at each end! Orb's class will bring their bulbs now. See you next time!"
     }

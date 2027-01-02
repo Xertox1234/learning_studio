@@ -8,15 +8,15 @@ Kinds: Q a quiz, T a tap puzzle, F a typed puzzle.
 |---|---|---|---|---|---|
 | 14 | New tag | 11 | 8 | 1, 2, 3, 4, 5, 9, 7, 11 | Q T T Q T F T Q |
 | 15 | Exact | 11 | 7 | 1, 2, 7, 4, 5, 10, 11 | Q T Q T T Q Q |
-| 16 | Exact | 12 | 8 | 1, 2, 4, 5, 7, 8, 10, 12 | Q T T Q F Q F Q |
+| 16 | Exact | 12 | 8 | 1, 2, 4, 7, 8, 10, 11, 12 | Q T T F Q F Q Q |
 | 17 | Judgement | 11 | 8 | 1, 2, 5, 6, 8, 10, 9, 11 | Q T Q T F Q F Q |
-| 18 | Exact | 11 | 8 | 1, 2, 4, 10, 5, 6, 9, 11 | Q T T F Q Q F Q |
+| 18 | Exact | 11 | 8 | 1, 2, 4, 10, 5, 7, 9, 11 | Q T T F Q T F Q |
 | 19 | Exact | 13 | 8 | 1, 2, 4, 5, 7, 8, 12, 13 | Q T T Q F Q F Q |
-| 20 | Together | 12 | 7 | 1, 2, 3, 4, 5, 10, 12 | Q T T Q T F Q |
+| 20 | Together | 12 | 8 | 1, 2, 3, 4, 8, 5, 10, 12 | Q T T Q F T F Q |
 | 21 | Chapter quiz | 13 | 10 | 1, 2, 4, 9, 3, 10, 11, 6, 7, 13 | F T F Q Q F F T F Q |
-| | | **94** | **64** | | |
+| | | **94** | **65** | | |
 
-The design guessed about 58. It came to 64 because two of the keep rules held more cards than the guess allowed for: a fact has to come before the card that uses it, and a card that brings back an earlier skill stays unless the skill returns within two lessons.
+The design guessed about 58. It came to 65 for three reasons. A fact has to come before the card that uses it. A card that brings back an earlier skill stays unless the skill returns within two lessons. And three recap films name a card by what the learner did in it (lessons 16, 18 and 20), so those cards stay: no film is made again.
 
 ## Lesson 14: An address nobody can press
 
@@ -56,7 +56,24 @@ Moved: card 7 takes the place card 3 had, which breaks three tap puzzles in a ro
 
 ## Lesson 16: Next door on the same site
 
-As the design's worked example: cards 3, 6, 9 and 11 removed, nothing moved.
+The design's worked example kept card 5 and removed card 11. Here it is the other way round, because the lesson's recap film says "But the lamp shop really is another website. So that link still needs the rocket", which is card 11.
+
+| Card | Fate | Why |
+|---|---|---|
+| 1 | kept | first card |
+| 2 | kept | the new thing, built once |
+| 3 | removed | asks what card 2 has just shown |
+| 4 | kept | the story's problem is put right here |
+| 5 | removed | asks again for the slip that card 4 has just mended; card 11 asks for the same difference from the other side |
+| 6 | removed | the missing quote mark |
+| 7 | kept | first typed card |
+| 8 | kept | says that the home page is `index.html` |
+| 9 | removed | a second typed card of the same kind, between 7 and 10 |
+| 10 | kept | typed again in a new place, three gaps; needs card 8 |
+| 11 | kept | the recap film names it; it also brings back lesson 14's link to another site |
+| 12 | kept | last card |
+
+Nothing moved.
 
 ## Lesson 17: Click here for what?
 
@@ -83,8 +100,8 @@ As the design's worked example: cards 3, 6, 9 and 11 removed, nothing moved.
 | 3 | removed | asks what card 2 has just shown |
 | 4 | kept | the story's problem is put right here; says that a name has no spaces |
 | 5 | kept | a link goes by the name and not the words; its explanation says that a name is used once |
-| 6 | kept | asks what card 5 put in words; the only question on two parts with one name, now that the quiz's is gone |
-| 7 | removed | the missing quote mark, which stays in lessons 17 and 20 |
+| 6 | removed | asks what card 5's explanation has just said. With the quiz's card 12 gone too, two parts with one name are now only in that explanation |
+| 7 | kept | the recap film names it: "On Shard's page, a tiny mark was missing … out came the frames" |
 | 8 | removed | types `id`; card 10 types it with the name |
 | 9 | kept | brings back heading levels from lesson 4, which nothing later in the chapter does |
 | 10 | kept, moved after 4 | the new thing typed, straight after it was built |
@@ -121,13 +138,13 @@ Nothing moved.
 | 5 | kept | a broken menu mended; the quote mark's one return after lesson 17 |
 | 6 | removed | link words, which the quiz asks next |
 | 7 | removed | an item missing round a link, which the quiz asks next |
-| 8 | removed | a typed card; the shape has one |
+| 8 | kept, moved after 4 | the recap film names it: "Then the home page got the same menu" |
 | 9 | removed | a typed card. The beginners of the first rounds found its `index.html` hard (a parked finding, which goes with it) |
 | 10 | kept | the one typed card: close a menu alone, three gaps |
 | 11 | removed | six gaps |
 | 12 | kept | last card |
 
-Nothing moved.
+Moved: card 8 comes before the broken menu, so the two typed cards have a mend between them.
 
 ## Lesson 21: Chapter quiz: Links
 
@@ -151,8 +168,31 @@ Moved: after the menu come the seed swap (4, 9), the workshop's menu item (3), s
 
 ## Checked across the chapter
 
-- **Quote marks:** taught in 15, then 17 (card 6), 20 (card 5) and the quiz. Removed from 16, 18 and 19.
-- **A link to another site:** 14, 17, the quiz. **A page of the site:** 16, 17, 20, the quiz. **Naming a part:** 18, 19 (card 12 types `id`), the quiz. **Link words:** 17, the quiz.
+- **Quote marks:** taught in 15, then 17 (card 6), 18 (card 7), 20 (card 5) and the quiz. Removed from 16 and 19.
+- **A link to another site:** 14, 16, 17, the quiz. **A page of the site:** 16, 17, 20, the quiz. **Naming a part:** 18, 19 (card 12 types `id`), the quiz. **Link words:** 17, the quiz.
 - **Earlier chapters:** closing tags 14 and 20; heading levels 18; nesting, lists and items 20 and the quiz. Paragraphs: no card of their own (lesson 14, above).
 - **The quiz** still asks all nine skills.
-- **Story bible, rule 8:** see the end of this file, filled in after the cards were moved.
+- **Story bible, rule 8:** each of the six skills is still used on at least two pages (another site: garden, gallery, workshop; quote marks: workshop, home, gallery, the menu; a page of the site: kitchen, home, garden, gallery; link words: gallery, garden, home; naming a part: kitchen, workshop, gallery, garden; linking to a part: kitchen, gallery, garden). Joe, Orb, Alto and Shard each still have a lesson's story.
+
+## Tutor lines
+
+Every kept line was read in its new place, for both tutors. None points at a card that is no longer before it, greets or says goodbye in the wrong place, or counts wrongly, with one doubtful pair:
+
+- **Lesson 14, card 6 (was 9), both tutors, "opens":** "This time {gap|two names} are missing, and the first one goes in both tags." "This time" was written against the removed card 8, where one name was missing. After the tap puzzles before it, it still reads as "this time you type". Left as it is; `rerecord.md` has the new words if the owner wants them.
+
+So nothing has to be recorded again for this chapter.
+
+## Films
+
+No film is made again. Each recap film still ends on the lesson's last card, which is unchanged. What the films say that the lessons no longer do:
+
+| Film | Says | Now |
+|---|---|---|
+| Lesson 14, intro and recap | "then help Orb, and Shard"; "you helped Joe, Orb, and Shard" | Orb's card (8) is gone |
+| Lesson 15, intro and recap | "then help Shard, and Joe"; "you helped Orb, Shard, and Joe" | Joe's card (8) is gone |
+| Lesson 16, intro and recap | "then help Orb, and Joe"; "you helped Alto, Orb, and Joe" | Orb's own card (9) is gone; card 11 is about his page |
+| Lesson 18, intro and recap | "then help Shard, Alto, and Joe" | Alto's card (8) is gone; card 2 is his soup heading |
+| Lesson 19, intro | "somebody who only wants the opening times? They get a link too"; "then help Orb, Shard, and Joe" | the opening-times cards (3, 9, 11) and Orb's card (6) are gone |
+| Lesson 19, recap | "you helped Alto, Orb, Shard, and Joe" | Orb's card is gone |
+
+Lessons 17, 20 and 21 and the chapter's end film say nothing that is gone.
